@@ -53,7 +53,7 @@ drives the `sim-runner` service (`sim serve` on `127.0.0.1:5180`, socket driver 
   `\\wsl.localhost\Ubuntu-26.04\home\cstupi\src\tabletop`.
 - Windows reaches WSL at `127.0.0.1`, never `localhost`: Windows resolves `localhost` to `::1` first, which does not
   reach WSL, and .NET waits 21 s before falling back.
-- WSL `dotnet` is 10.0.400 from `~/.dotnet`. apt's 8.0 SDK is also at `/usr/bin/dotnet`; PATH order picks the right one.
+- WSL `dotnet` is `/usr/bin/dotnet` → `/usr/lib/dotnet`: SDK 10.0.400 beside apt's 10.0.115; `global.json` (10.0.400, `latestFeature`) picks 10.0.400 there and the newest 10.0.4xx in the SDK images.
 - `docker` works only while Docker Desktop runs on the Windows host. Never `docker compose down -v`.
 - Every compose service publishes on `127.0.0.1` only. The web app is `http://127.0.0.1:5173`, the viewer
   `http://127.0.0.1:5174`; both proxy `/v1` to the management container. `docker compose stop <service>` frees a port

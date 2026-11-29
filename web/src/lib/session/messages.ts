@@ -1,2 +1,2 @@
-import { errorMessage } from '$lib/api/errors';
+import { errorMessage } from '#lib/api/errors';
 export const loginErrorMessage = (e: unknown): string => errorMessage(e, 'auth');

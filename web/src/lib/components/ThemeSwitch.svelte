@@ -1,6 +1,6 @@
 <script lang="ts">
   // The two theme swatch tiles of the Godot Settings dialog: each drawn in its own theme's colours.
-  import { THEMES, applyTheme, loadTheme, saveTheme, type ThemeId } from '$lib/theme/theme';
+  import { THEMES, applyTheme, loadTheme, saveTheme, type ThemeId } from '#lib/theme/theme';
   // static/theme-init.js has already set data-theme from the same store.
   let current = $state<ThemeId>(loadTheme());
   function choose(id: ThemeId) { current = id; applyTheme(id); saveTheme(id); }

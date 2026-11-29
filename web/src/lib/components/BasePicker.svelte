@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { Base, BaseShape } from '$lib/api/types';
-  import { BASE_PRESETS, presetFor } from '$lib/units/bases';
-  import { inchesToMm, mmToInches, round } from '$lib/units/units';
+  import type { Base, BaseShape } from '#lib/api/types';
+  import { BASE_PRESETS, presetFor } from '#lib/units/bases';
+  import { inchesToMm, mmToInches, round } from '#lib/units/units';
 
   let { value = $bindable(), allowNone = false, label, onchangevalue }: { value: Base | null; allowNone?: boolean; label?: string; onchangevalue?: (b: Base | null) => void } = $props();
   let choice = $state<string>(value === null ? 'none' : presetFor(value)?.label ?? 'custom');

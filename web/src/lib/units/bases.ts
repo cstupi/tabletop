@@ -1,5 +1,5 @@
 // web/src/lib/units/bases.ts — presets are names over a shape; the stored value is always inches.
-import type { Base } from '$lib/api/types';
+import type { Base } from '#lib/api/types';
 import { inchesToMm, mmToInches, round } from './units';
 
 export interface BasePreset { label: string; base: Base }

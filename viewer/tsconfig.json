@@ -5,7 +5,7 @@
     "verbatimModuleSyntax": true, "isolatedModules": true, "esModuleInterop": true,
     "skipLibCheck": true, "sourceMap": true, "noEmit": true,
     "types": ["vite/client", "vitest/globals", "node"],
-    "resolveJsonModule": true, "baseUrl": ".", "paths": { "@builtin-catalog": ["../client/content/builtin/catalog.json"] }
+    "resolveJsonModule": true, "paths": { "@builtin-catalog": ["../client/content/builtin/catalog.json"] }
   },
   "include": ["src/**/*.ts", "src/**/*.svelte", "tests/**/*.ts", "vite.config.ts"]
 }

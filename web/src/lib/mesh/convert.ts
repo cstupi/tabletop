@@ -1,5 +1,5 @@
 // web/src/lib/mesh/convert.ts — the pipeline, in the spec's order: parse, merge, weld, decimate, normals, export, then the analysis the preview needs.
-import type { Volume } from '$lib/api/types';
+import type { Volume } from '#lib/api/types';
 import { terrainVolume } from './bounds';
 import { BUDGETS, decimate } from './decimate';
 import { exportGlb, readGlb } from './glb';

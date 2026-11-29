@@ -1,5 +1,5 @@
 // web/src/lib/meshpicker/memory.ts — recent picks and the picker's folder, per account in this browser (mesh-picker spec → Remembered).
-import type { FolderDto, Guid } from '$lib/api/types';
+import type { FolderDto, Guid } from '#lib/api/types';
 
 export const RECENT_MAX = 30;
 export const recentKey = (accountId: Guid) => `tabletop.meshRecent.${accountId}`;

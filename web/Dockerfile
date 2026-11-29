@@ -3,8 +3,8 @@
 # build's CSP <meta> tag cannot carry), and the viewer's hosted build (the admin Replays tool) under /viewer/. Build from the
 # repo root:
 #   docker build -f web/Dockerfile --build-arg TABLETOP_BLOB_ORIGIN=https://files.example.org -t tabletop-web .
-# TABLETOP_BLOB_ORIGIN is TABLETOP_S3_PUBLIC_ENDPOINT's origin: the CSP's connect-src and img-src name it (svelte.config.js).
-FROM node:24-alpine AS build
+# TABLETOP_BLOB_ORIGIN is TABLETOP_S3_PUBLIC_ENDPOINT's origin: the CSP's connect-src and img-src name it (web/kit.config.js).
+FROM node:26-alpine AS build
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json web/.npmrc ./
 RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci --no-audit --no-fund
@@ -26,7 +26,7 @@ COPY scripts/geometry-wasm scripts/
 RUN --mount=type=cache,target=/root/.nuget/packages,sharing=locked ./scripts/geometry-wasm --out /out
 
 # The viewer (viewer/), Vite mode hosted: base /viewer/, the website's session, the socket on the page's own host.
-FROM node:24-alpine AS viewer
+FROM node:26-alpine AS viewer
 WORKDIR /src/viewer
 COPY viewer/package.json viewer/package-lock.json viewer/.npmrc ./
 RUN --mount=type=cache,target=/root/.npm,sharing=locked npm ci --no-audit --no-fund

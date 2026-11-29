@@ -47,9 +47,8 @@ export class FrameTree {
 
   /** The parent of the innermost `resolve-hits` frame at or above the frame, else the frame itself. */
   private attackFrame(frame: string): string {
-    let resolve: string | null = null;
-    for (const f of this.up(frame)) if (this.sequence(f) === 'resolve-hits') { resolve = f; break; }
-    return (resolve !== null ? this.parent.get(resolve) ?? null : null) ?? frame;
+    for (const f of this.up(frame)) if (this.sequence(f) === 'resolve-hits') return this.parent.get(f) ?? frame;
+    return frame;
   }
 
   tag(step: StepCompleted, roll: RollRecord, rollContext: SequenceContext, n: Names): AttackTag {

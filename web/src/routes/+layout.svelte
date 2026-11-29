@@ -4,12 +4,12 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { session } from '$lib/session/session.svelte';
-  import { loginHref } from '$lib/session/redirect';
-  import { REPLAYS_URL } from '$lib/replays';
-  import Icon from '$lib/components/Icon.svelte';
-  import Menu from '$lib/components/Menu.svelte';
-  import ThemeSwitch from '$lib/components/ThemeSwitch.svelte';
+  import { session } from '#lib/session/session.svelte';
+  import { loginHref } from '#lib/session/redirect';
+  import { REPLAYS_URL } from '#lib/replays';
+  import Icon from '#lib/components/Icon.svelte';
+  import Menu from '#lib/components/Menu.svelte';
+  import ThemeSwitch from '#lib/components/ThemeSwitch.svelte';
 
   let { children } = $props();
   const publicRoutes = ['/login', '/reset-password'];

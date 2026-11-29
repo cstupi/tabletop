@@ -1,5 +1,5 @@
 // web/src/lib/library/selection.ts — the Library's multi-select over the assets in view. Immutable: each step returns a new selection.
-import type { Guid } from '$lib/api/types';
+import type { Guid } from '#lib/api/types';
 
 /** The selected ids and the anchor a range click extends from (the last tile toggled). */
 export interface Selection { ids: Set<Guid>; anchor: Guid | null }

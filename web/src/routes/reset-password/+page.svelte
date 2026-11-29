@@ -1,10 +1,10 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { api } from '$lib/api/client';
-  import { session } from '$lib/session/session.svelte';
-  import { loginErrorMessage } from '$lib/session/messages';
-  import { HOME } from '$lib/session/redirect';
+  import { api } from '#lib/api/client';
+  import { session } from '#lib/session/session.svelte';
+  import { loginErrorMessage } from '#lib/session/messages';
+  import { HOME } from '#lib/session/redirect';
 
   const token = $derived(page.url.searchParams.get('token'));
   let password = $state(''); let again = $state(''); let error = $state<string | null>(null); let busy = $state(false);

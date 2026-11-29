@@ -1,19 +1,19 @@
 <script lang="ts">
-  import OfferDialog from '$lib/components/OfferDialog.svelte';
+  import OfferDialog from '#lib/components/OfferDialog.svelte';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { api } from '$lib/api/client';
-  import { errorMessage } from '$lib/api/errors';
-  import type { AssetDto, Base, FolderDto } from '$lib/api/types';
-  import MeshPreview from '$lib/components/MeshPreview.svelte';
-  import BasePicker from '$lib/components/BasePicker.svelte';
-  import VolumeEditor from '$lib/components/VolumeEditor.svelte';
-  import ScaleOrientation from '$lib/components/ScaleOrientation.svelte';
-  import { describeGlb } from '$lib/mesh/convert';
-  import { sendThumbnail } from '$lib/thumbnail/render';
-  import type { Bounds } from '$lib/mesh/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import { formatBytes, MAX_NAME, nameProblem } from '$lib/validation';
+  import { api } from '#lib/api/client';
+  import { errorMessage } from '#lib/api/errors';
+  import type { AssetDto, Base, FolderDto } from '#lib/api/types';
+  import MeshPreview from '#lib/components/MeshPreview.svelte';
+  import BasePicker from '#lib/components/BasePicker.svelte';
+  import VolumeEditor from '#lib/components/VolumeEditor.svelte';
+  import ScaleOrientation from '#lib/components/ScaleOrientation.svelte';
+  import { describeGlb } from '#lib/mesh/convert';
+  import { sendThumbnail } from '#lib/thumbnail/render';
+  import type { Bounds } from '#lib/mesh/types';
+  import Icon from '#lib/components/Icon.svelte';
+  import { formatBytes, MAX_NAME, nameProblem } from '#lib/validation';
 
   const id = $derived(page.params.id!);
   let asset = $state<AssetDto | null>(null); let folders = $state<FolderDto[]>([]); let glb = $state<Uint8Array | null>(null); let error = $state<string | null>(null); let bounds = $state<Bounds | null>(null);

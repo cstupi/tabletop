@@ -1,5 +1,5 @@
 // web/src/lib/library/bulk.ts — filing and deleting many assets: where an upload lands, which folders to unfile from, chunked bulk requests.
-import type { BulkAssetsResponse, FolderDto, Guid } from '$lib/api/types';
+import type { BulkAssetsResponse, FolderDto, Guid } from '#lib/api/types';
 import { buildTree, descendantIds, type FolderNode } from './folders';
 
 /** The drag-and-drop type carrying dragged asset ids (a JSON array) from the grid to the folder tree. */

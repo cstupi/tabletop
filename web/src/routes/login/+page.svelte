@@ -2,10 +2,10 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import { tick } from 'svelte';
-  import { api } from '$lib/api/client';
-  import { session } from '$lib/session/session.svelte';
-  import { loginErrorMessage } from '$lib/session/messages';
-  import { safeNext } from '$lib/session/redirect';
+  import { api } from '#lib/api/client';
+  import { session } from '#lib/session/session.svelte';
+  import { loginErrorMessage } from '#lib/session/messages';
+  import { safeNext } from '#lib/session/redirect';
 
   const next = $derived(safeNext(page.url.searchParams.get('next')));
   const expired = $derived(page.url.searchParams.has('expired'));

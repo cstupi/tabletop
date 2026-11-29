@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { FolderDto, Guid } from '$lib/api/types';
-  import { buildTree, moveTargets, type FolderNode } from '$lib/library/folders';
-  import { ASSET_DRAG } from '$lib/library/bulk';
-  import { nameProblem } from '$lib/validation';
+  import type { FolderDto, Guid } from '#lib/api/types';
+  import { buildTree, moveTargets, type FolderNode } from '#lib/library/folders';
+  import { ASSET_DRAG } from '#lib/library/bulk';
+  import { nameProblem } from '#lib/validation';
   import Icon from './Icon.svelte';
   let { folders, selected, username = null, onselect, oncreate, onrename, onmove, ondelete, onassetsdrop, oninvalid, onmakeshared }: {
     folders: FolderDto[]; selected: Guid | null; onselect: (id: Guid | null) => void; oncreate: (parentId: Guid | null, name: string) => void;

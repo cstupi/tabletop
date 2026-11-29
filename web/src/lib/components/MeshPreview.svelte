@@ -10,8 +10,8 @@
   import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-  import type { Base, Orientation, Volume } from '$lib/api/types';
-  import { eulerFor } from '$lib/mesh/three-frame';
+  import type { Base, Orientation, Volume } from '#lib/api/types';
+  import { eulerFor } from '#lib/mesh/three-frame';
 
   let { glb, scale, orientation, base, mode = 'orbit', volumes = [], highlight, onmeasure, onerror }: {
     glb: Uint8Array | null; scale: number; orientation: Orientation; base: Base | null;

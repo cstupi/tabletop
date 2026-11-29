@@ -1,6 +1,6 @@
 # web
 
-The Svelte SPA for account, library and armies: SvelteKit 2 + Svelte 5, `adapter-static`, `ssr = false`, `prerender = false`. Talks only to the management API's `/v1`. Players use it to upload meshes and import armies for the Godot client.
+The Svelte SPA for account, library and armies: SvelteKit 3 + Svelte 5, `adapter-static`, `ssr = false`, `prerender = false`. Talks only to the management API's `/v1`. Players use it to upload meshes and import armies for the Godot client.
 
 ## Layout
 
@@ -88,7 +88,7 @@ The Svelte SPA for account, library and armies: SvelteKit 2 + Svelte 5, `adapter
 - `docker compose up -d` runs the dev server as the `web` service on `http://127.0.0.1:5173`, `/v1` proxied to
   `http://management:5100`. It shares `web/node_modules` with the host and runs `npm ci` on start when
   `package-lock.json` differs from the hash in `node_modules/.tabletop-lock.sha256`.
-- Host run: `npm install` once in `web/` (Node 24 from mise), `docker compose stop web`, then `./scripts/web`; `/v1` goes to
+- Host run: `npm install` once in `web/` (Node 26 LTS from mise), `docker compose stop web`, then `./scripts/web`; `/v1` goes to
   `TABLETOP_API_PROXY_TARGET`, default `http://localhost:5100`.
 - `cd web && npm test`: Vitest (`tests/**/*.test.ts`, node environment, 60 s timeout).
 - `cd web && npm run check`: `svelte-kit sync` and `svelte-check`.
@@ -127,7 +127,8 @@ The Svelte SPA for account, library and armies: SvelteKit 2 + Svelte 5, `adapter
   (`tests/Tabletop.ThemeTextures.Tests`).
 - `static/theme-init.js` duplicates `loadTheme`'s read; `tests/theme.test.ts` runs it to keep them in step. It loads after
   `%sveltekit.head%` so the CSP meta covers it.
-- `svelte.config.js` sets `kit.csp` (hash mode): `script-src 'self' 'wasm-unsafe-eval'` (meshoptimizer's WASM), `worker-src 'self' blob:`,
+- `src/lib` is imported as `#lib/...`: `package.json` `imports` for Vite and Node, `tsconfig.json` `paths` for extensionless imports in svelte-check (SvelteKit 3 has no `$lib`).
+- `kit.config.js` (the options `vite.config.ts` passes to `sveltekit()`) sets `csp` (hash mode): `script-src 'self' 'wasm-unsafe-eval'` (meshoptimizer's WASM), `worker-src 'self' blob:`,
   `connect-src` and `img-src` add the blob origin (`TABLETOP_BLOB_ORIGIN`, default `http://127.0.0.1:9000`) and `PUBLIC_API_BASE`'s origin. A new
   outside origin goes there. `font-src 'self'`: fonts are self-hosted, never a CDN.
 

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/client';
-  import { errorMessage } from '$lib/api/errors';
-  import type { Guid, OfferDto } from '$lib/api/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import LibraryTabs from '$lib/components/LibraryTabs.svelte';
-  import Thumb from '$lib/components/Thumb.svelte';
-  import { appendPage, day, offerSummary, STATE_LABELS, stateChip } from '$lib/library/offers';
+  import { api } from '#lib/api/client';
+  import { errorMessage } from '#lib/api/errors';
+  import type { Guid, OfferDto } from '#lib/api/types';
+  import Icon from '#lib/components/Icon.svelte';
+  import LibraryTabs from '#lib/components/LibraryTabs.svelte';
+  import Thumb from '#lib/components/Thumb.svelte';
+  import { appendPage, day, offerSummary, STATE_LABELS, stateChip } from '#lib/library/offers';
 
   const PAGE = 50;
   let offers = $state<OfferDto[]>([]); let next = $state<Guid | undefined>(); let loading = $state(true); let more = $state(false);

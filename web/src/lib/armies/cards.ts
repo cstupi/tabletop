@@ -1,6 +1,6 @@
 // web/src/lib/armies/cards.ts — what the army cards and the army page's unit cards draw (UX redesign, web → Armies, Army page).
-import type { Army, ModelSlot, Unit } from '$lib/api/types';
-import { sameBase } from '$lib/units/bases';
+import type { Army, ModelSlot, Unit } from '#lib/api/types';
+import { sameBase } from '#lib/units/bases';
 
 const SYSTEMS: Record<string, string> = { 'grimdark-future': 'Grimdark Future', 'age-of-fantasy': 'Age of Fantasy' };
 /** The game system's name, for the system icon's tooltip. */

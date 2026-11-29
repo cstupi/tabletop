@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { api } from '$lib/api/client';
-import type { Guid, Orientation } from '$lib/api/types';
-import { eulerFor } from '$lib/mesh/three-frame';
+import { api } from '#lib/api/client';
+import type { Guid, Orientation } from '#lib/api/types';
+import { eulerFor } from '#lib/mesh/three-frame';
 import { thumbnailView, THUMBNAIL_SIZE } from './frame';
 
 const FOV = 30;

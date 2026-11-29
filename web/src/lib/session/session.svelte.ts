@@ -1,7 +1,7 @@
 // web/src/lib/session/session.svelte.ts
-import { api } from '$lib/api/client';
-import { ApiError, http, setTokenProvider } from '$lib/api/http';
-import type { AccountRow, SessionResponse } from '$lib/api/types';
+import { api } from '#lib/api/client';
+import { ApiError, http, setTokenProvider } from '#lib/api/http';
+import type { AccountRow, SessionResponse } from '#lib/api/types';
 import { decodeExp, refreshDelayMs } from './jwt';
 
 export const STORAGE_KEY = 'tabletop.session';

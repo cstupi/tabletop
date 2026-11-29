@@ -1,23 +1,23 @@
 <script lang="ts">
-  import type { AssetKind, Base, FolderDto, Guid, Orientation } from '$lib/api/types';
-  import { api } from '$lib/api/client';
-  import { errorMessage } from '$lib/api/errors';
-  import { folderOptions } from '$lib/library/bulk';
+  import type { AssetKind, Base, FolderDto, Guid, Orientation } from '#lib/api/types';
+  import { api } from '#lib/api/client';
+  import { errorMessage } from '#lib/api/errors';
+  import { folderOptions } from '#lib/library/bulk';
   import MeshPreview from './MeshPreview.svelte';
   import BasePicker from './BasePicker.svelte';
   import Icon from './Icon.svelte';
   import ScaleOrientation from './ScaleOrientation.svelte';
-  import { BUDGETS } from '$lib/mesh/decimate';
-  import { convertInWorker, describeGlb, STEPS, type ConversionResult, type Progress } from '$lib/mesh/convert';
-  import type { Bounds } from '$lib/mesh/types';
-  import type { UpAxis } from '$lib/mesh/guess';
-  import { terrainVolume } from '$lib/mesh/bounds';
-  import { assetName, classifyFiles, PICKS, type BatchItem, type Intake } from '$lib/upload/intake';
-  import { STAGE_LABELS, stepStates, upload, type UploadOutcome, type UploadStage } from '$lib/upload/upload';
-  import { circle } from '$lib/units/bases';
-  import { GLB_DEFAULTS } from '$lib/mesh/size';
-  import { formatBytes, MAX_NAME, nameProblem, sizeProblem } from '$lib/validation';
-  import { sendThumbnail } from '$lib/thumbnail/render';
+  import { BUDGETS } from '#lib/mesh/decimate';
+  import { convertInWorker, describeGlb, STEPS, type ConversionResult, type Progress } from '#lib/mesh/convert';
+  import type { Bounds } from '#lib/mesh/types';
+  import type { UpAxis } from '#lib/mesh/guess';
+  import { terrainVolume } from '#lib/mesh/bounds';
+  import { assetName, classifyFiles, PICKS, type BatchItem, type Intake } from '#lib/upload/intake';
+  import { STAGE_LABELS, stepStates, upload, type UploadOutcome, type UploadStage } from '#lib/upload/upload';
+  import { circle } from '#lib/units/bases';
+  import { GLB_DEFAULTS } from '#lib/mesh/size';
+  import { formatBytes, MAX_NAME, nameProblem, sizeProblem } from '#lib/validation';
+  import { sendThumbnail } from '#lib/thumbnail/render';
 
   /** `folderId`: the folder selected in the Library when the dialog opens; each upload is filed there unless the user picks another or none. */
   let { open, onclose, onuploaded, folders = [], folderId = null }: { open: boolean; onclose: () => void; onuploaded: (o: UploadOutcome) => void; folders?: FolderDto[]; folderId?: Guid | null } = $props();

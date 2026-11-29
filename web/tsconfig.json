@@ -1,9 +1,12 @@
 {
-  "extends": "./.svelte-kit/tsconfig.json",
+  "extends": "$app/tsconfig",
   "compilerOptions": {
     "strict": true, "noUncheckedIndexedAccess": true, "moduleResolution": "bundler",
     "module": "esnext", "target": "es2022", "lib": ["es2022", "dom", "dom.iterable", "webworker"],
     "allowJs": true, "checkJs": true, "esModuleInterop": true, "skipLibCheck": true, "sourceMap": true,
-    "types": ["vitest/globals", "node"]
-  }
+    "types": ["$app/types", "vitest/globals", "node"],
+    "paths": { "#lib": ["./src/lib"], "#lib/*": ["./src/lib/*"] }
+  },
+  "include": ["src", "*"],
+  "exclude": ["src/service-worker"]
 }

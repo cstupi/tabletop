@@ -1,6 +1,6 @@
 // web/src/lib/library/folders.ts — folders are a client-side grouping over the whole library; nothing else reads them.
-import type { AssetDto, AssetKind, Base, FolderDto, Guid } from '$lib/api/types';
-import { sameBase } from '$lib/units/bases';
+import type { AssetDto, AssetKind, Base, FolderDto, Guid } from '#lib/api/types';
+import { sameBase } from '#lib/units/bases';
 export interface FolderNode { folder: FolderDto; children: FolderNode[] }
 
 /** Sorted by name, the Shared folder first. */

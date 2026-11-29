@@ -103,7 +103,7 @@ or a participant on the socket, and `/v1` requires a session.
 
 What the reverse proxy fronts, all on 127.0.0.1: the static `web/build` (SPA fallback to `index.html`) with the viewer under `/viewer/`, `/v1/*` →
 management 5100, `/ws` → game 5200, and the blob endpoint (`TABLETOP_S3_PUBLIC_ENDPOINT`) → MinIO 9000 or the provider.
-`/v1/dev/*` exists only in dev mode. The web build's CSP is in `web/svelte.config.js` (hash mode; `TABLETOP_BLOB_ORIGIN`
+`/v1/dev/*` exists only in dev mode. The web build's CSP is in `web/kit.config.js` (hash mode; `TABLETOP_BLOB_ORIGIN`
 names the blob origin it may connect to). Management reads client addresses from `X-Forwarded-For` only from
 `TABLETOP_TRUSTED_PROXIES`.
 
@@ -141,7 +141,7 @@ scripts/release --deploy home --version v1.0.0             # reads ./home.env, e
 No sudo: every build, test and deploy runs in Docker, as the clone's owner.
 
 With `--tests`, `--deploy home` runs the unit suite, the rules suite and the web and viewer checks in `mcr.microsoft.com/dotnet/sdk:10.0`
-and `node:24-alpine` containers over the clone (off by default: `main` is tested before it is tagged). It exports and packages the client in the builder
+and `node:26-alpine` containers over the clone (off by default: `main` is tested before it is tagged). It exports and packages the client in the builder
 container (Client releases, below), builds the images tagged with the version, runs `up -d`, waits on the containers' own
 states (`migrate` and `minio-init` exited 0; postgres, minio, management, game and web healthy), then uploads the client
 and publishes the built-in content (`builtin/`, same publisher and container, `--skip-builtin` skips it).

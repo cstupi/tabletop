@@ -139,7 +139,7 @@ need git
 if [[ $deploy == home ]]; then need docker
 else
   [[ $skip_tests == 1 ]] || need dotnet "install the .NET 10 SDK (global.json)"
-  need node "install Node 24"; need npm
+  need node "install Node 26"; need npm
 fi
 # The client: on the host with Godot, else (and always for home) in the builder container (scripts/release-client).
 client_args=()
@@ -194,7 +194,7 @@ in_sdk() { run docker run --rm -u "$owner" -v "$root:/src" -w /src -e HOME=/tmp 
 # in_node DIR CMD...: CMD in the Node image in the clone's DIR (web or viewer), the whole clone mounted: the viewer reads
 # web/src (Icon.svelte, the themes) and client/content/builtin/catalog.json.
 in_node() { local dir=$1; shift
-  run docker run --rm -u "$owner" -v "$root:/src" -w "/src/$dir" -e HOME=/tmp -e npm_config_cache=/tmp/npm node:24-alpine "$@"; }
+  run docker run --rm -u "$owner" -v "$root:/src" -w "/src/$dir" -e HOME=/tmp -e npm_config_cache=/tmp/npm node:26-alpine "$@"; }
 
 if [[ $skip_tests == 0 ]]; then
   step "Build and test"

@@ -1,5 +1,5 @@
 // web/src/lib/library/shared.ts — Shared folders (shared-folders spec): usernames, a player's shared tree, copy results.
-import type { CopySharedResponse, FolderDto, SharedLibraryDto } from '$lib/api/types';
+import type { CopySharedResponse, FolderDto, SharedLibraryDto } from '#lib/api/types';
 
 /** Management's username format (`Limits.Username`). */
 export const USERNAME = /^[A-Za-z0-9_-]{3,32}$/;
