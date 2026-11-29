@@ -1,6 +1,6 @@
 // web/src/lib/thumbnail/frame.ts — where the thumbnail camera stands: the model's box seen from the front-right and above (table
 // frame, Z up, the facing arrow along +Y), as the preview starts, far enough that the bounding sphere fills the square.
-import type { Bounds, Vec3 } from '$lib/mesh/types';
+import type { Bounds, Vec3 } from '#lib/mesh/types';
 
 export const THUMBNAIL_SIZE = 256;
 const POLAR = (55 * Math.PI) / 180, AZIMUTH = (30 * Math.PI) / 180;

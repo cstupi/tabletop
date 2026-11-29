@@ -1,10 +1,10 @@
 <script lang="ts">
   // Offer assets or a folder to players the account has been in a game with. A modal <dialog>: its close event is the one exit.
-  import { api } from '$lib/api/client';
-  import { errorMessage } from '$lib/api/errors';
-  import type { Guid, PlayerDto } from '$lib/api/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import { filterPlayers, playerContext } from '$lib/library/offers';
+  import { api } from '#lib/api/client';
+  import { errorMessage } from '#lib/api/errors';
+  import type { Guid, PlayerDto } from '#lib/api/types';
+  import Icon from '#lib/components/Icon.svelte';
+  import { filterPlayers, playerContext } from '#lib/library/offers';
 
   /** `what` names the offer in the heading ("3 models", "folder Orks"). Exactly one of `assetIds` and `folderId`. */
   let { open, what, assetIds = null, folderId = null, onclose }: { open: boolean; what: string; assetIds?: Guid[] | null; folderId?: Guid | null; onclose: () => void } = $props();

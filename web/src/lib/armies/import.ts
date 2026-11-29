@@ -1,6 +1,6 @@
-import { api } from '$lib/api/client';
-import { errorMessage } from '$lib/api/errors';
-import type { Army } from '$lib/api/types';
+import { api } from '#lib/api/client';
+import { errorMessage } from '#lib/api/errors';
+import type { Army } from '#lib/api/types';
 
 const ID = /^[A-Za-z0-9_-]{4,64}$/;
 

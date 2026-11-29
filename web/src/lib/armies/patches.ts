@@ -1,4 +1,4 @@
-import type { Base, Guid, ModelSlot, PatchArmyRequest, PropertyInstance } from '$lib/api/types';
+import type { Base, Guid, ModelSlot, PatchArmyRequest, PropertyInstance } from '#lib/api/types';
 
 /** One slot, or every slot named (a unit's "every model" row). */
 const slot = (ids: Guid | Guid[], over: Partial<{ assetId: Guid | null; clearAsset: boolean; base: Base | null; height: number | null }>): PatchArmyRequest =>

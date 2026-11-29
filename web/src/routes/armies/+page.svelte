@@ -1,11 +1,11 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { api } from '$lib/api/client';
-  import type { ArmySummary } from '$lib/api/types';
-  import { meshLine, meshPips, systemName } from '$lib/armies/cards';
-  import { importErrorMessage, normaliseSource, reimport } from '$lib/armies/import';
-  import Icon from '$lib/components/Icon.svelte';
-  import Menu from '$lib/components/Menu.svelte';
+  import { api } from '#lib/api/client';
+  import type { ArmySummary } from '#lib/api/types';
+  import { meshLine, meshPips, systemName } from '#lib/armies/cards';
+  import { importErrorMessage, normaliseSource, reimport } from '#lib/armies/import';
+  import Icon from '#lib/components/Icon.svelte';
+  import Menu from '#lib/components/Menu.svelte';
 
   let armies = $state<ArmySummary[]>([]); let next = $state<string | undefined>(); let source = $state('');
   let busy = $state<string | null>(null); let loading = $state(true); let loadingMore = $state(false);

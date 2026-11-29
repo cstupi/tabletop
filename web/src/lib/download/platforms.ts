@@ -1,6 +1,6 @@
 // web/src/lib/download/platforms.ts — which build the Download page offers first, and what an unsigned build asks of a
 // player on first run (client releases spec → Serving).
-import type { ClientDownload, ClientPlatform } from '$lib/api/types';
+import type { ClientDownload, ClientPlatform } from '#lib/api/types';
 
 export const PLATFORM_NAMES: Record<ClientPlatform, string> = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
 export const PLATFORM_DETAIL: Record<ClientPlatform, string> = { windows: '64-bit (x86-64)', macos: 'Apple silicon and Intel', linux: '64-bit (x86-64)' };

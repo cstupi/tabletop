@@ -1,6 +1,6 @@
 // web/src/lib/library/offers.ts — offering assets to players and answering offers (shared-models spec).
-import type { AssetDto, OfferDto, OfferState, PlayerDto } from '$lib/api/types';
-import { formatBytes } from '$lib/validation';
+import type { AssetDto, OfferDto, OfferState, PlayerDto } from '#lib/api/types';
+import { formatBytes } from '#lib/validation';
 
 const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const day = (iso: string) => DAY.format(new Date(iso));

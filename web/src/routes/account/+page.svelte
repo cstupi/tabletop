@@ -1,10 +1,10 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { api } from '$lib/api/client';
-  import { errorMessage } from '$lib/api/errors';
-  import { session } from '$lib/session/session.svelte';
-  import { MAX_NAME, nameProblem } from '$lib/validation';
-  import { usernameProblem } from '$lib/library/shared';
+  import { api } from '#lib/api/client';
+  import { errorMessage } from '#lib/api/errors';
+  import { session } from '#lib/session/session.svelte';
+  import { MAX_NAME, nameProblem } from '#lib/validation';
+  import { usernameProblem } from '#lib/library/shared';
 
   let name = $state(session.account?.name ?? '');
   let confirm = $state(''); let error = $state<string | null>(null); let saved = $state(false); let busy = $state(false);

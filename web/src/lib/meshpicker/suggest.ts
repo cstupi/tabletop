@@ -1,5 +1,5 @@
 // web/src/lib/meshpicker/suggest.ts — the picker's Suggested row (mesh-picker spec → Suggested).
-import type { ArmyMeshUse, Guid, ModelSlot, Unit } from '$lib/api/types';
+import type { ArmyMeshUse, Guid, ModelSlot, Unit } from '#lib/api/types';
 import { modelName } from './scope';
 import { bestScore, words, type Entry } from './search';
 

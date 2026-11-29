@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { Orientation } from '$lib/api/types';
-  import type { Bounds } from '$lib/mesh/types';
-  import { UNIT_SCALES, type MeshUnit } from '$lib/units/units';
-  import { describeSize, suggestUnit, toggleUpright } from '$lib/mesh/size';
+  import type { Orientation } from '#lib/api/types';
+  import type { Bounds } from '#lib/mesh/types';
+  import { UNIT_SCALES, type MeshUnit } from '#lib/units/units';
+  import { describeSize, suggestUnit, toggleUpright } from '#lib/mesh/size';
 
   /** The Scale and Orientation fieldsets shared by the upload dialog and the asset page. `checkUnit` turns on the Use mm / Use cm
    *  suggestion (a glTF's unit is known, so an implausible size means the exporter ignored it); `onstandup` replaces the plain

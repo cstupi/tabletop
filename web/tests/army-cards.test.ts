@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ModelSlot, Unit } from '$lib/api/types';
-import { meshLine, meshPips, shownUnits, slotGroups, slotMarks, slotRows, statBadges, systemName } from '$lib/armies/cards';
+import type { ModelSlot, Unit } from '#lib/api/types';
+import { meshLine, meshPips, shownUnits, slotGroups, slotMarks, slotRows, statBadges, systemName } from '#lib/armies/cards';
 
 const slot = (over: Partial<ModelSlot> = {}): ModelSlot => ({
   id: crypto.randomUUID(), ordinal: 0, name: 'Trooper', stats: {}, properties: [], base: { shape: 'circle', a: 1.26, b: 1.26 }, height: 1.9, weapons: [], ...over,

@@ -1,14 +1,14 @@
 <script lang="ts">
   // The army page's mesh picker (mesh-picker spec): search, filter chips, folders, a Suggested row and a virtual grid over the
   // library the page holds; a pick patches the slots of the chosen scope. A modal <dialog>: its close event is the one exit.
-  import type { Army, ArmyMeshUse, FolderDto, Guid, ModelSlot, Unit } from '$lib/api/types';
-  import { buildTree, type FolderNode } from '$lib/library/folders';
-  import { fits, search, type Entry } from '$lib/meshpicker/search';
-  import { suggest, type Suggestion } from '$lib/meshpicker/suggest';
-  import { changeLine, defaultScope, modelName, scopeChange, scopes, type RowKind, type Scope, type ScopeKind } from '$lib/meshpicker/scope';
-  import { gridMove } from '$lib/meshpicker/nav';
-  import { loadLastFolder, loadRecent, pushRecent, saveLastFolder } from '$lib/meshpicker/memory';
-  import { baseLabel } from '$lib/units/bases';
+  import type { Army, ArmyMeshUse, FolderDto, Guid, ModelSlot, Unit } from '#lib/api/types';
+  import { buildTree, type FolderNode } from '#lib/library/folders';
+  import { fits, search, type Entry } from '#lib/meshpicker/search';
+  import { suggest, type Suggestion } from '#lib/meshpicker/suggest';
+  import { changeLine, defaultScope, modelName, scopeChange, scopes, type RowKind, type Scope, type ScopeKind } from '#lib/meshpicker/scope';
+  import { gridMove } from '#lib/meshpicker/nav';
+  import { loadLastFolder, loadRecent, pushRecent, saveLastFolder } from '#lib/meshpicker/memory';
+  import { baseLabel } from '#lib/units/bases';
   import Icon from './Icon.svelte';
   import Thumb from './Thumb.svelte';
 

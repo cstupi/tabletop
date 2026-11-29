@@ -1,4 +1,4 @@
-import { MAX_NAME } from '$lib/validation';
+import { MAX_NAME } from '#lib/validation';
 
 export type ImageType = 'image/png' | 'image/jpeg' | 'image/webp';
 /** One file of a batch: a GLB or an image, uploaded as its own asset. */

@@ -1,8 +1,8 @@
 // web/src/lib/upload/upload.ts — the presigned path, in the management API's order. Nothing here converts; the plan carries finished bytes.
-import { api } from '$lib/api/client';
-import { errorMessage } from '$lib/api/errors';
-import { ApiError } from '$lib/api/http';
-import type { AssetDto, AssetKind, Base, ContentType, Orientation, TerrainVolume, Volume } from '$lib/api/types';
+import { api } from '#lib/api/client';
+import { errorMessage } from '#lib/api/errors';
+import { ApiError } from '#lib/api/http';
+import type { AssetDto, AssetKind, Base, ContentType, Orientation, TerrainVolume, Volume } from '#lib/api/types';
 import { sha256Hex } from './sha256';
 
 export type UploadStage = 'hash' | 'create' | 'put' | 'confirm' | 'volumes';

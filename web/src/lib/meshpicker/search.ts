@@ -1,6 +1,6 @@
 // web/src/lib/meshpicker/search.ts — the mesh picker's search over the library the army page already holds (mesh-picker spec → Search).
-import type { AssetDto, Base, FolderDto, Guid } from '$lib/api/types';
-import { sameBase } from '$lib/units/bases';
+import type { AssetDto, Base, FolderDto, Guid } from '#lib/api/types';
+import { sameBase } from '#lib/units/bases';
 
 /** A trailing s or z goes, so Boyz, boys and boy are one word. */
 export const stem = (w: string): string => (w.length > 3 && /[sz]$/.test(w) ? w.slice(0, -1) : w);

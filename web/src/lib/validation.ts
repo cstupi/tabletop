@@ -1,6 +1,6 @@
 // web/src/lib/validation.ts — the checks management makes (management design §6, §14), made before sending so the form can
 // say what is wrong next to the field. Management still checks; these mirror Http/Limits.cs and Content/Assets/UploadLimits.cs.
-import type { AssetKind } from '$lib/api/types';
+import type { AssetKind } from '#lib/api/types';
 
 export const MAX_NAME = 64;
 export const MIB = 1 << 20;

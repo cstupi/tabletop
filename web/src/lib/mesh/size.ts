@@ -1,6 +1,6 @@
 // web/src/lib/mesh/size.ts — a dropped GLB's defaults, the plausibility check on its units, and the size readout.
-import type { Orientation } from '$lib/api/types';
-import { inchesToMm, UNIT_SCALES, type MeshUnit } from '$lib/units/units';
+import type { Orientation } from '#lib/api/types';
+import { inchesToMm, UNIT_SCALES, type MeshUnit } from '#lib/units/units';
 import { worldExtent } from './guess';
 import type { Bounds } from './types';
 

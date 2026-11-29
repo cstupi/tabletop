@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { api } from '$lib/api/client';
-  import { errorMessage } from '$lib/api/errors';
-  import type { Orientation, Volume } from '$lib/api/types';
+  import { api } from '#lib/api/client';
+  import { errorMessage } from '#lib/api/errors';
+  import type { Orientation, Volume } from '#lib/api/types';
   import MeshPreview, { type Measure } from './MeshPreview.svelte';
-  import { fromDraft, screenToTable, toDraft, validate, type VolumeDraft } from '$lib/library/volume-edit';
-  import { DECLARATIONS, DECLARATION_LABELS, defaultVolume } from '$lib/units/volumes';
-  import { describeGlb } from '$lib/mesh/convert';
-  import { terrainVolume } from '$lib/mesh/bounds';
+  import { fromDraft, screenToTable, toDraft, validate, type VolumeDraft } from '#lib/library/volume-edit';
+  import { DECLARATIONS, DECLARATION_LABELS, defaultVolume } from '#lib/units/volumes';
+  import { describeGlb } from '#lib/mesh/convert';
+  import { terrainVolume } from '#lib/mesh/bounds';
 
   let { assetId, glb, scale, orientation }: { assetId: string; glb: Uint8Array; scale: number; orientation: Orientation } = $props();
   let drafts = $state<VolumeDraft[]>([]); let selected = $state(0); let error = $state<string | null>(null); let saved = $state(false);

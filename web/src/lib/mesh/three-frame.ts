@@ -1,4 +1,4 @@
-import type { Orientation } from '$lib/api/types';
+import type { Orientation } from '#lib/api/types';
 
 const rad = (d: number) => (d * Math.PI) / 180;
 

@@ -1,5 +1,5 @@
 // web/src/lib/units/volumes.ts — the eight declarations and the flags wire format; the bounding-box default.
-import type { Declaration, Volume } from '$lib/api/types';
+import type { Declaration, Volume } from '#lib/api/types';
 
 export const DECLARATIONS: Declaration[] = ['impassable', 'blocks_line_of_sight', 'see_in_and_out', 'cover', 'difficult', 'dangerous', 'dangerous_on_rush_charge', 'steep'];
 export const DECLARATION_LABELS: Record<Declaration, string> = {

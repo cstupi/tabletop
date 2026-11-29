@@ -1,6 +1,6 @@
 <script lang="ts">
   // The Library's views: the account's own assets, offers made to it (with their count), offers it made, and players' Shared folders.
-  import { api } from '$lib/api/client';
+  import { api } from '#lib/api/client';
   let { current, open = $bindable(null) }: { current: 'mine' | 'offered' | 'sent' | 'shared'; open?: number | null } = $props();
   $effect(() => { api.offers.count().then((c) => (open = c.open)).catch(() => {}); });
 </script>

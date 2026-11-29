@@ -11,7 +11,7 @@ derived from the **confirmed** values, including the terrain bounding-box volume
 
 ## Scope
 
-**In.** The whole of `web/`: a SvelteKit 2 / Svelte 5 application built by
+**In.** The whole of `web/`: a SvelteKit 3 / Svelte 5 application built by
 `@sveltejs/adapter-static` into a client-side SPA; one typed HTTP client over management's
 `/v1`; session storage and refresh; the mm-to-inch edge and the base presets; the STL-to-GLB
 pipeline (parse, merge, weld, decimate, creased normals, guesses, support detection, GLB
@@ -48,7 +48,7 @@ after contracts (step 1) and alongside geometry (step 2). The web app starts aft
 shapes, the compose stack with Postgres and MinIO) and after `2026-09-05-management-api/README.md` is
 far enough along to answer `/v1`. Tasks 4, 5, 13 and 15 run the SPA against a live management
 on `:5100` and MinIO on `:9000`. Tasks 1–3 and 6–10 are the pure modules and need nothing but
-Node 24.
+Node 26.
 
 ## Context
 
@@ -129,7 +129,7 @@ second renderer inside it for mesh preview, to avoid writing `Control` nodes.
 
 ### 2. The application shell
 
-SvelteKit 2 on Svelte 5, built by `@sveltejs/adapter-static` with `fallback: 'index.html'`,
+SvelteKit 3 on Svelte 5, built by `@sveltejs/adapter-static` with `fallback: 'index.html'`,
 `ssr = false` and `prerender = false` in `src/routes/+layout.ts`. It is a static SPA with real
 paths and no server. The reasons for these choices:
 
@@ -995,7 +995,7 @@ button, closed by a choice, Escape or a click elsewhere). Icons stay paths on th
 
 | Decision | Reason | Rejected alternative |
 | --- | --- | --- |
-| SvelteKit 2 + `adapter-static`, `ssr = false` | `/reset-password?token=` must be a real path; per-page splitting for `three` and WASM; file-based routing | Plain Vite + Svelte with a hash router |
+| SvelteKit 3 + `adapter-static`, `ssr = false` | `/reset-password?token=` must be a real path; per-page splitting for `three` and WASM; file-based routing | Plain Vite + Svelte with a hash router |
 | three.js for the preview | The volume editor needs the same scene under an orthographic camera with drawn footprints | `<model-viewer>` |
 | Own STL reader | Keeps `three` out of the headless pipeline, so all of `mesh/` runs under Node | three's `STLLoader` |
 | `meshoptimizer` | Embeds its WASM in the JS module (loads under Node and in a Worker with no asset plumbing); its error metric is the spec's quality knob | A JS-only simplifier; a custom edge-collapse |

@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { api } from '$lib/api/client';
-  import { errorMessage } from '$lib/api/errors';
-  import { ApiError } from '$lib/api/http';
-  import type { ClientDownload, ClientRelease } from '$lib/api/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import { detectPlatform, FIRST_RUN, orderDownloads, PLATFORM_DETAIL, PLATFORM_NAMES } from '$lib/download/platforms';
-  import { formatBytes } from '$lib/validation';
+  import { api } from '#lib/api/client';
+  import { errorMessage } from '#lib/api/errors';
+  import { ApiError } from '#lib/api/http';
+  import type { ClientDownload, ClientRelease } from '#lib/api/types';
+  import Icon from '#lib/components/Icon.svelte';
+  import { detectPlatform, FIRST_RUN, orderDownloads, PLATFORM_DETAIL, PLATFORM_NAMES } from '#lib/download/platforms';
+  import { formatBytes } from '#lib/validation';
 
   type NavigatorWithHints = Navigator & { userAgentData?: { platform?: string } };
   const nav = (typeof navigator === 'undefined' ? undefined : navigator) as NavigatorWithHints | undefined;

@@ -118,7 +118,7 @@ take `frame.obstacles` and need no change.
 - `src/lib/live/` holds no rules: every name it prints is a string the event already carries.
 - `VITE_API_BASE` (default empty, same-origin) sets the management base for the live feed; `VITE_GAME_SOCKET` sets the developer build's socket URL (the hosted build ignores it).
 - The hosted build depends on the web app's storage key and shape (`tabletop.session`); a change there changes `src/lib/hosted/hosted.ts`.
-- Node 24 via mise; `.npmrc` pins exact versions.
+- Node 26 (LTS) via mise; `.npmrc` pins exact versions.
 - Pages use the website's classes and tokens only (`docs/superpowers/specs/2026-10-25-play-ui-design.md` → Principles); check both themes. A page fits the window: side columns scroll inside themselves, the window never does. Show words, never ids or snake_case names.
 
 ## Spacing

@@ -1,5 +1,5 @@
-import type { Declaration, FootprintKind, Volume, VolumeKind } from '$lib/api/types';
-import { formatDeclarations, parseDeclarations } from '$lib/units/volumes';
+import type { Declaration, FootprintKind, Volume, VolumeKind } from '#lib/api/types';
+import { formatDeclarations, parseDeclarations } from '#lib/units/volumes';
 
 export interface VolumeDraft { kind: VolumeKind; footprintKind: FootprintKind; a: number; b: number; offsetX: number; offsetY: number; yawDegrees: number; bottom: number; top: number; declarations: Set<Declaration>; notes: string }
 

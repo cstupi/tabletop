@@ -1,17 +1,17 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { api } from '$lib/api/client';
-  import { errorMessage } from '$lib/api/errors';
-  import type { AssetDto, BlockedDto, FolderDto, Guid, OfferAssetDto, OfferDto } from '$lib/api/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import LibraryTabs from '$lib/components/LibraryTabs.svelte';
-  import MeshPreview from '$lib/components/MeshPreview.svelte';
-  import Menu from '$lib/components/Menu.svelte';
-  import Thumb from '$lib/components/Thumb.svelte';
-  import { folderOptions } from '$lib/library/bulk';
-  import { alreadyHeld, appendPage, day, offerSummary } from '$lib/library/offers';
-  import { baseLabel } from '$lib/units/bases';
-  import { formatBytes } from '$lib/validation';
+  import { api } from '#lib/api/client';
+  import { errorMessage } from '#lib/api/errors';
+  import type { AssetDto, BlockedDto, FolderDto, Guid, OfferAssetDto, OfferDto } from '#lib/api/types';
+  import Icon from '#lib/components/Icon.svelte';
+  import LibraryTabs from '#lib/components/LibraryTabs.svelte';
+  import MeshPreview from '#lib/components/MeshPreview.svelte';
+  import Menu from '#lib/components/Menu.svelte';
+  import Thumb from '#lib/components/Thumb.svelte';
+  import { folderOptions } from '#lib/library/bulk';
+  import { alreadyHeld, appendPage, day, offerSummary } from '#lib/library/offers';
+  import { baseLabel } from '#lib/units/bases';
+  import { formatBytes } from '#lib/validation';
 
   const PAGE = 20;
   let offers = $state<OfferDto[]>([]); let next = $state<Guid | undefined>(); let loading = $state(true); let more = $state(false);

@@ -1,22 +1,22 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { api } from '$lib/api/client';
-  import { errorMessage } from '$lib/api/errors';
-  import type { AssetDto, AssetKind, Base, FolderDto, Guid } from '$lib/api/types';
-  import FolderTree from '$lib/components/FolderTree.svelte';
-  import UploadDialog from '$lib/components/UploadDialog.svelte';
-  import BasePicker from '$lib/components/BasePicker.svelte';
-  import Icon from '$lib/components/Icon.svelte';
-  import LibraryTabs from '$lib/components/LibraryTabs.svelte';
-  import Thumb from '$lib/components/Thumb.svelte';
-  import OfferDialog from '$lib/components/OfferDialog.svelte';
-  import { filterAssets } from '$lib/library/folders';
-  import { ASSET_DRAG, folderOptions, holdersIn, runBulk, uploadTarget, type BulkOutcome } from '$lib/library/bulk';
-  import { clear, click, keepOnly, NONE, selectAll, type Selection } from '$lib/library/selection';
-  import { baseLabel } from '$lib/units/bases';
-  import { inchesToMm, round } from '$lib/units/units';
-  import { ASSET_QUOTA, formatBytes, libraryUsage } from '$lib/validation';
+  import { api } from '#lib/api/client';
+  import { errorMessage } from '#lib/api/errors';
+  import type { AssetDto, AssetKind, Base, FolderDto, Guid } from '#lib/api/types';
+  import FolderTree from '#lib/components/FolderTree.svelte';
+  import UploadDialog from '#lib/components/UploadDialog.svelte';
+  import BasePicker from '#lib/components/BasePicker.svelte';
+  import Icon from '#lib/components/Icon.svelte';
+  import LibraryTabs from '#lib/components/LibraryTabs.svelte';
+  import Thumb from '#lib/components/Thumb.svelte';
+  import OfferDialog from '#lib/components/OfferDialog.svelte';
+  import { filterAssets } from '#lib/library/folders';
+  import { ASSET_DRAG, folderOptions, holdersIn, runBulk, uploadTarget, type BulkOutcome } from '#lib/library/bulk';
+  import { clear, click, keepOnly, NONE, selectAll, type Selection } from '#lib/library/selection';
+  import { baseLabel } from '#lib/units/bases';
+  import { inchesToMm, round } from '#lib/units/units';
+  import { ASSET_QUOTA, formatBytes, libraryUsage } from '#lib/validation';
 
   let username = $state<string | null>(null);
   let folders = $state<FolderDto[]>([]); let assets = $state<AssetDto[]>([]); let loading = $state(true);

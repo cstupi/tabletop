@@ -1,6 +1,6 @@
 // web/src/lib/mesh/guess.ts — STL has no units and no up-axis; propose millimetres and the axis along which the model is tall.
-import type { Orientation } from '$lib/api/types';
-import { mmToInches } from '$lib/units/units';
+import type { Orientation } from '#lib/api/types';
+import { mmToInches } from '#lib/units/units';
 import { type Bounds, type IndexedMesh, bounds } from './types';
 
 export type UpAxis = 'y' | 'z';

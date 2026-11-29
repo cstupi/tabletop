@@ -1,5 +1,5 @@
 // web/src/lib/meshpicker/scope.ts — which slots a pick sets (mesh-picker spec → Apply to).
-import type { Army, Guid, ModelSlot, PatchArmyRequest, Unit } from '$lib/api/types';
+import type { Army, Guid, ModelSlot, PatchArmyRequest, Unit } from '#lib/api/types';
 
 export type ScopeKind = 'row' | 'type' | 'army';
 export interface Scope { kind: ScopeKind; label: string; slotIds: Guid[] }

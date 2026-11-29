@@ -3,13 +3,13 @@
 # this image when Godot is not on PATH (or with --in-container), tagged tabletop-client-build:<GODOT_VERSION>.
 # Every download is pinned and checked: Godot's against the release's SHA512-SUMS.txt, the AWS CLI's against its SHA-256.
 # No credentials are baked in; the upload step receives RELEASE_S3_* at run time.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.401-noble@sha256:e70cdb7f80b0348f5cb85f19a8f670fca061f033d57eed12fa003d58b0e06317
+FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble@sha256:8c6edfb26c85153f236d26efebd9ad349aec403583f343f201ee67838b23658d
 
 ARG GODOT_VERSION=4.7.2
 ARG GODOT_SHA512=1855960b27ee3ef5e66e5e228cced69d55637b24334a7411162687dcd077d8f9f645348cdb8eae984bec8135d49ed855a1e3a16476786b8bce60774fd8402d13
 ARG TEMPLATES_SHA512=bb5c41d72370ed743660361f6228006f808ab04ca33abdc545d740b044f3fe057f32ae8cb7873a1bc86ddcd82ae683b9f6dfdfe4179852f2c0f1acde2ff6bd5a
-ARG AWSCLI_VERSION=2.36.30
-ARG AWSCLI_SHA256=a0a4f1dd3fe547f7be0569d127b3adb77646e232ef69820aa79edf4f7ea2a5a2
+ARG AWSCLI_VERSION=2.42.6
+ARG AWSCLI_SHA256=00e2d9e4e721b5f936051f4fa2fc5ae061c744282cabf76a1762d82806cc1af3
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends zip unzip jq git ca-certificates curl \

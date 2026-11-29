@@ -2,19 +2,19 @@
   // Another player's Shared folder, opened by their username: browse its tree, preview, copy models or a folder into your library.
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { api } from '$lib/api/client';
-  import { ApiError } from '$lib/api/http';
-  import { errorMessage } from '$lib/api/errors';
-  import type { FolderDto, Guid, SharedAssetDto, SharedLibraryDto } from '$lib/api/types';
-  import Icon from '$lib/components/Icon.svelte';
-  import LibraryTabs from '$lib/components/LibraryTabs.svelte';
-  import MeshPreview from '$lib/components/MeshPreview.svelte';
-  import Thumb from '$lib/components/Thumb.svelte';
-  import { folderOptions } from '$lib/library/bulk';
-  import { buildTree, filterAssets, type FolderNode } from '$lib/library/folders';
-  import { copySummary, sharedFolders, usernameProblem } from '$lib/library/shared';
-  import { baseLabel } from '$lib/units/bases';
-  import { formatBytes } from '$lib/validation';
+  import { api } from '#lib/api/client';
+  import { ApiError } from '#lib/api/http';
+  import { errorMessage } from '#lib/api/errors';
+  import type { FolderDto, Guid, SharedAssetDto, SharedLibraryDto } from '#lib/api/types';
+  import Icon from '#lib/components/Icon.svelte';
+  import LibraryTabs from '#lib/components/LibraryTabs.svelte';
+  import MeshPreview from '#lib/components/MeshPreview.svelte';
+  import Thumb from '#lib/components/Thumb.svelte';
+  import { folderOptions } from '#lib/library/bulk';
+  import { buildTree, filterAssets, type FolderNode } from '#lib/library/folders';
+  import { copySummary, sharedFolders, usernameProblem } from '#lib/library/shared';
+  import { baseLabel } from '#lib/units/bases';
+  import { formatBytes } from '#lib/validation';
 
   const user = $derived(page.url.searchParams.get('user') ?? '');
   let typed = $state(page.url.searchParams.get('user') ?? '');

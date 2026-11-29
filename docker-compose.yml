@@ -29,7 +29,7 @@ x-dotnet: &dotnet
 # differs from the copy last installed, recorded as a hash in node_modules/.tabletop-lock.sha256. Vite's inotify watch
 # sees edits without polling: Docker Desktop's containers share the WSL kernel.
 x-vite: &vite
-  image: node:24.19.0-trixie-slim
+  image: node:26.13.1-trixie-slim
   user: "${TABLETOP_UID:-1000}:${TABLETOP_GID:-1000}"
   volumes:
     - ${PWD}:${PWD}
