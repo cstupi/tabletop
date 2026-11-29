@@ -1,8 +1,11 @@
 // web/src/lib/mesh/glb.ts — one mesh, one primitive, positions + normals + indices, a default material. Read back for previews and bounds.
 import { Document, WebIO } from '@gltf-transform/core';
+import { EXTTextureWebP, KHRMaterialsEmissiveStrength, KHRMaterialsUnlit, KHRMeshQuantization, KHRTextureTransform } from '@gltf-transform/extensions';
 import type { IndexedMesh } from './types';
 
-const io = new WebIO();
+// The extensionsRequired management accepts (UploadLimits.RequiredExtensions): a dropped GLB naming one still reads. KHR_mesh_quantization:
+// positions as normalized int16 under the node's translation and scale, normals as int8, UVs as uint16.
+const io = new WebIO().registerExtensions([KHRMeshQuantization, KHRTextureTransform, KHRMaterialsUnlit, KHRMaterialsEmissiveStrength, EXTTextureWebP]);
 
 export async function exportGlb(mesh: IndexedMesh, name: string): Promise<Uint8Array> {
   if (!mesh.normals) throw new Error('exportGlb needs normals; run creasedNormals first.');
@@ -36,10 +39,10 @@ export async function readGlb(bytes: Uint8Array): Promise<{ positions: Float32Ar
     const mesh = node.getMesh(); if (!mesh) continue;
     const m = node.getWorldMatrix();
     for (const prim of mesh.listPrimitives()) {
-      const src = prim.getAttribute('POSITION')?.getArray() as Float32Array | null; if (!src) continue;
-      const out = new Float32Array(src.length);
-      for (let i = 0; i < src.length; i += 3) {
-        const x = src[i]!, y = src[i + 1]!, z = src[i + 2]!;
+      const position = prim.getAttribute('POSITION'); if (!position) continue;
+      const out = new Float32Array(position.getCount() * 3), p = [0, 0, 0];
+      for (let i = 0; i < out.length; i += 3) {
+        const [x, y, z] = position.getElement(i / 3, p) as [number, number, number];   // denormalized when the accessor is normalized
         out[i] = m[0]! * x + m[4]! * y + m[8]! * z + m[12]!; out[i + 1] = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!; out[i + 2] = m[2]! * x + m[6]! * y + m[10]! * z + m[14]!;
       }
       chunks.push(out);

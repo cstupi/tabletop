@@ -21,11 +21,12 @@ public static class GlbPreflight
     /// <summary>Per accessor and summed over all of them, as count × element size: what Godot may allocate, buffer view or not.</summary>
     public const long MaxAccessorBytes = MaxBytes, MaxTotalAccessorBytes = 2 * MaxBytes;
 
-    /// <summary>No EXT_meshopt_compression: its buffer views carry compressed data this check cannot bound, and the web converter
-    /// (web/src/lib/mesh/glb.ts) writes no extensions.</summary>
+    /// <summary>Extensions Godot 4.7's runtime import loads (KHR_mesh_quantization once <c>GltfQuantization</c> is registered); the same
+    /// list as management's UploadLimits.RequiredExtensions. No EXT_meshopt_compression: its buffer views carry compressed data this
+    /// check cannot bound.</summary>
     public static readonly IReadOnlySet<string> AllowedRequiredExtensions = new HashSet<string>
     {
-        "KHR_mesh_quantization", "KHR_texture_transform", "KHR_materials_emissive_strength",
+        "KHR_mesh_quantization", "KHR_texture_transform", "KHR_materials_unlit", "KHR_materials_emissive_strength", "EXT_texture_webp",
     };
 
     const uint Magic = 0x46546C67, JsonChunk = 0x4E4F534A, BinChunk = 0x004E4942;
@@ -108,7 +109,7 @@ public static class GlbPreflight
             var view = Index(image, "bufferView", views.Count);
             var v = views[view];
             var bytes = bin.Slice((int)Int(v, "byteOffset", 0), (int)Int(v, "byteLength"));
-            var (w, h) = ImageHeader.Size(bytes) ?? throw new Refused("embedded image is not a readable PNG or JPEG");
+            var (w, h) = ImageHeader.Size(bytes) ?? throw new Refused("embedded image is not a readable PNG, JPEG or WebP");
             if (w > MaxImageSide || h > MaxImageSide) throw new Refused($"embedded image is {w}x{h}, over {MaxImageSide}");
         }
 
@@ -219,7 +220,7 @@ public static class GlbPreflight
 
 }
 
-/// <summary>Width and height from a PNG or JPEG header, without decoding. Null for anything else or a truncated header.</summary>
+/// <summary>Width and height from a PNG, JPEG or WebP (VP8, VP8L, VP8X) header, without decoding. Null for anything else or a truncated header.</summary>
 public static class ImageHeader
 {
     public static (int Width, int Height)? Size(ReadOnlySpan<byte> b)
@@ -228,6 +229,20 @@ public static class ImageHeader
         {
             var w = BinaryPrimitives.ReadUInt32BigEndian(b[16..]); var h = BinaryPrimitives.ReadUInt32BigEndian(b[20..]);
             return w > int.MaxValue || h > int.MaxValue ? null : ((int)w, (int)h);
+        }
+        if (b.Length >= 25 && b[..4].SequenceEqual("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8))
+        {
+            var fourcc = b[12..16];
+            if (b.Length >= 30 && fourcc.SequenceEqual("VP8 "u8) && b[23] == 0x9D && b[24] == 0x01 && b[25] == 0x2A)
+                return (BinaryPrimitives.ReadUInt16LittleEndian(b[26..]) & 0x3FFF, BinaryPrimitives.ReadUInt16LittleEndian(b[28..]) & 0x3FFF);
+            if (fourcc.SequenceEqual("VP8L"u8) && b[20] == 0x2F)
+            {
+                var bits = BinaryPrimitives.ReadUInt32LittleEndian(b[21..]);
+                return ((int)(bits & 0x3FFF) + 1, (int)((bits >> 14) & 0x3FFF) + 1);
+            }
+            if (b.Length >= 30 && fourcc.SequenceEqual("VP8X"u8))
+                return ((b[24] | b[25] << 8 | b[26] << 16) + 1, (b[27] | b[28] << 8 | b[29] << 16) + 1);
+            return null;
         }
         if (b.Length >= 4 && b[0] == 0xFF && b[1] == 0xD8)
         {

@@ -25,6 +25,7 @@ public partial class Main : Node
     public override void _Ready()
     {
         Instance = this;
+        GltfQuantization.Register();   // before the warm-up or any table loads a GLB
         DialogLayout.Install(GetTree());
         GetWindow().Title = BuildInfo.Current.WindowTitle;
         var data = UserData.Open(BuildInfo.Current, OS.GetUserDataDir());
