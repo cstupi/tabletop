@@ -148,6 +148,38 @@ public class GlbHeaderTests
         }))).Rejection);
     }
 
+    /// <summary>KHR_mesh_quantization's layout as the miniature export writes it: normalized int16 positions (stride 8), normalized int8
+    /// normals (stride 4), normalized uint16 UVs, uint16 indices; the node's translation and scale dequantize.</summary>
+    [Fact]
+    public async Task A_quantized_mesh_passes_with_its_triangles()
+    {
+        var json = """
+        {
+          "asset": { "version": "2.0" },
+          "extensionsUsed": [ "KHR_mesh_quantization" ], "extensionsRequired": [ "KHR_mesh_quantization" ],
+          "buffers": [ { "byteLength": 56 } ],
+          "bufferViews": [
+            { "buffer": 0, "byteOffset": 0, "byteLength": 24, "byteStride": 8, "target": 34962 },
+            { "buffer": 0, "byteOffset": 24, "byteLength": 12, "byteStride": 4, "target": 34962 },
+            { "buffer": 0, "byteOffset": 36, "byteLength": 12, "target": 34962 },
+            { "buffer": 0, "byteOffset": 48, "byteLength": 6, "target": 34963 }
+          ],
+          "accessors": [
+            { "bufferView": 0, "componentType": 5122, "normalized": true, "count": 3, "type": "VEC3", "min": [ -32767, -32767, 0 ], "max": [ 32767, 32767, 0 ] },
+            { "bufferView": 1, "componentType": 5120, "normalized": true, "count": 3, "type": "VEC3" },
+            { "bufferView": 2, "componentType": 5123, "normalized": true, "count": 3, "type": "VEC2" },
+            { "bufferView": 3, "componentType": 5123, "count": 3, "type": "SCALAR" }
+          ],
+          "meshes": [ { "primitives": [ { "attributes": { "POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2 }, "indices": 3 } ] } ],
+          "nodes": [ { "mesh": 0, "translation": [ 0, 0.04, 0 ], "scale": [ 0.04, 0.04, 0.04 ] } ],
+          "scenes": [ { "nodes": [ 0 ] } ], "scene": 0
+        }
+        """;
+        var c = await Check(TestGlb.Assemble(Encoding.UTF8.GetBytes(json), new byte[56]));
+        Assert.Null(c.Rejection);
+        Assert.Equal(1, c.Triangles);
+    }
+
     [Fact]
     public async Task Extensions_required_are_an_allowlist()
     {
