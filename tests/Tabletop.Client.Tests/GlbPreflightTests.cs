@@ -75,6 +75,30 @@ public class GlbPreflightTests
         0xFF, 0xD9,
     ];
 
+    /// <summary>A WebP header: lossy (VP8), lossless (VP8L) or extended (VP8X), with the given dimensions.</summary>
+    static byte[] Webp(string kind, int w, int h)
+    {
+        var b = new byte[32];
+        "RIFF"u8.CopyTo(b); BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(4), 24); "WEBP"u8.CopyTo(b.AsSpan(8));
+        Encoding.ASCII.GetBytes(kind.PadRight(4)).CopyTo(b, 12);
+        switch (kind)
+        {
+            case "VP8":
+                b[23] = 0x9D; b[24] = 0x01; b[25] = 0x2A;
+                BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(26), (ushort)w); BinaryPrimitives.WriteUInt16LittleEndian(b.AsSpan(28), (ushort)h);
+                break;
+            case "VP8L":
+                b[20] = 0x2F;
+                BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(21), (uint)(w - 1) | (uint)(h - 1) << 14);
+                break;
+            default:
+                b[24] = (byte)(w - 1); b[25] = (byte)((w - 1) >> 8); b[26] = (byte)((w - 1) >> 16);
+                b[27] = (byte)(h - 1); b[28] = (byte)((h - 1) >> 8); b[29] = (byte)((h - 1) >> 16);
+                break;
+        }
+        return b;
+    }
+
     /// <summary>The triangle plus the given images, each in its own buffer view after the geometry.</summary>
     static byte[] WithImages(params byte[][] images)
     {
@@ -180,6 +204,15 @@ public class GlbPreflightTests
     public void Embedded_images_within_limits_pass() => Passes(WithImages(Png(64, 64), Jpeg(4096, 4096)));
 
     [Fact]
+    public void Embedded_WebP_images_within_limits_pass() => Passes(WithImages(Webp("VP8", 64, 32), Webp("VP8L", 4096, 1), Webp("VP8X", 1, 4096)));
+
+    [Theory]
+    [InlineData("VP8", 4097, 1)]
+    [InlineData("VP8L", 1, 4097)]
+    [InlineData("VP8X", 5000, 10)]
+    public void A_WebP_over_4096_is_refused(string kind, int w, int h) => Refused(WithImages(Webp(kind, w, h)), $"{w}x{h}");
+
+    [Fact]
     public void More_than_eight_images_are_refused() => Refused(WithImages(Enumerable.Repeat(Png(4, 4), 9).ToArray()), "9 images");
 
     [Fact]
@@ -189,7 +222,11 @@ public class GlbPreflightTests
     public void A_JPEG_taller_than_4096_is_refused() => Refused(WithImages(Jpeg(10, 5000)), "10x5000");
 
     [Fact]
-    public void An_image_that_is_neither_PNG_nor_JPEG_is_refused() => Refused(WithImages("RIFF\0\0\0\0WEBPVP8 "u8.ToArray()), "PNG or JPEG");
+    public void An_unreadable_image_is_refused()
+    {
+        Refused(WithImages("RIFF\0\0\0\0WEBPVP8 "u8.ToArray()), "PNG, JPEG or WebP");   // a WebP header cut short
+        Refused(WithImages("GIF89a\x04\0\x04\0"u8.ToArray()), "PNG, JPEG or WebP");
+    }
 
     [Fact]
     public void An_accessor_past_its_buffer_view_is_refused()
@@ -244,11 +281,17 @@ public class GlbPreflightTests
         Refused(Glb(j, b), "triangles");
     }
 
-    [Fact]
-    public void An_allowed_required_extension_passes()
+    /// <summary>The extensions Godot 4.7's runtime import loads, and management's accepted list (UploadLimits.RequiredExtensions).</summary>
+    [Theory]
+    [InlineData("KHR_mesh_quantization")]
+    [InlineData("KHR_texture_transform")]
+    [InlineData("KHR_materials_unlit")]
+    [InlineData("KHR_materials_emissive_strength")]
+    [InlineData("EXT_texture_webp")]
+    public void An_allowed_required_extension_passes(string extension)
     {
         var (j, b) = Triangle();
-        j["extensionsRequired"] = new JsonArray("KHR_mesh_quantization");
+        j["extensionsRequired"] = new JsonArray(extension);
         Passes(Glb(j, b));
     }
 
@@ -280,6 +323,17 @@ public class GlbPreflightTests
         }
         """)!;
         Passes(Glb(json, new byte[56]));
+    }
+
+    /// <summary>A GLB management accepts is one the client loads: the two lists agree (UploadLimits.RequiredExtensions, read from its source).</summary>
+    [Fact]
+    public void The_allowed_extensions_are_managements()
+    {
+        var source = File.ReadAllText(Path.Combine(CallCases.RepoRoot(), "server", "management", "Content", "Assets", "UploadLimits.cs"));
+        var set = System.Text.RegularExpressions.Regex.Match(source, @"RequiredExtensions\s*=\s*new[^{]*\{([^}]*)\}").Groups[1].Value;
+        var management = System.Text.RegularExpressions.Regex.Matches(set, "\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToHashSet();
+        Assert.NotEmpty(management);
+        Assert.True(management.SetEquals(GlbPreflight.AllowedRequiredExtensions), $"management: {string.Join(", ", management.Order())}");
     }
 
     [Fact]
