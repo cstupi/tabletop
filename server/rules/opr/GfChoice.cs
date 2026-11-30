@@ -53,6 +53,8 @@ public static class GfChoice
         {
             var c = ctx.Frame.Context;
             if (c.TargetUnitIds is not [var defender, ..] || Teams.Of(ctx.State, defender) is not { } team) return new Complete([]);
+            // Attacks generated from the block roll (GfAttack.Generated.cs) are part of the attack that generated them: its choice stands until its close.
+            if (ctx.Frame.Parent?.Frame.Sequence == GfNames.AttackSequence) return new Complete([]);
             var live = ctx.Settle(GfAttack.AttackInteraction(ctx, c.ActorUnitId, defender, c.WeaponIds, GfAttack.KindOf(ctx), c.Action) with { Point = GfNames.Attacked });
             var offers = live.AtPoint(Side.Defender, GfNames.Attacked).Where(x => IsChoice(x.Effect)).GroupBy(x => x.Source.Entry.Name)
                 .Select(g => (Entry: g.First().Source.Entry, Choices: g.Select(x => x.Effect.TargetCondition!).Distinct().ToList())).ToList();
@@ -121,6 +123,9 @@ public static class GfChoice
         {
             var c = ctx.Frame.Context;
             if (c.ActorUnitId is not { } attacker || c.TargetUnitIds is not [var target, ..] || ctx.TeamOf(attacker) is not { } team || !ctx.Projection.Units.ContainsKey(target)) return new Complete([]);
+            // Attacks generated from the block roll (GfAttack.Generated.cs) are part of the attack that generated them: they copy its removed tokens.
+            if (ctx.Frame.Parent is { Frame.Sequence: GfNames.AttackSequence } generator)
+                return new Complete([], generator.Values.Where(kv => kv.Key.StartsWith(TokensPrefix, StringComparison.Ordinal)).ToDictionary(kv => kv.Key, kv => kv.Value) is { Count: > 0 } copied ? copied : null);
             if (Shared(ctx, attacker, target) is { } shared) return new Complete([], shared.Count == 0 ? null : shared);
             var offers = RemovableTokens(ctx.State, ctx.Properties, attacker, target);
             if (offers.Count == 0) return new Complete([]);
