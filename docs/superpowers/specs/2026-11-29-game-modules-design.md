@@ -213,7 +213,7 @@ public interface IGameModule
   AoF rules spec; until it lands, the coverage gate (`sim/Suite/Coverage.cs`) reports the AoF set's uncovered entries
   without failing on them.
 - Tests keep one `Tabletop.GameServer.Tests` project referencing all three assemblies; folder-path constants
-  (`ContentFoldersTests`, `RollEffects36Tests`) follow the move. `ContentFoldersTests` pins the
+  (`ContentFoldersTests`, `RollEffects36Tests`, `SpellsPlayedTests`) follow the move. `ContentFoldersTests` pins the
   3.5.1 and 3.6 hashes; they must not move.
 - AoF ships in the same batch as this refactor, visible to every player; the AoF rules spec follows before the batch is
   tagged.

@@ -69,7 +69,7 @@ public class SpellGamesTests
         Assert.All(BookGamesOf(RuleSets.Aof36.Id), g => Assert.EndsWith("@aof-3.6", g.Name));
     }
 
-    /// <summary>Shifting Form, translated to remove_spell_tokens, is played and cast in its book's game.</summary>
+    /// <summary>No Grimdark Future spell is text-only (SpellsPlayedTests): Shifting Form, translated to remove_spell_tokens, is played and cast in its book's game.</summary>
     [Fact]
     public void Shifting_Form_is_played_and_cast_in_its_books_3_6_game()
     {
