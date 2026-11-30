@@ -11,6 +11,28 @@ public class HandPlacementTests
 
     static ModelSlot Slot() => new(Guid.CreateVersion7(), 1, "m", new Dictionary<string, string>(), [], Base.Circle(1.26), 1.5, null, []);
 
+    static ModelSlot Slot(Base b) => new(Guid.CreateVersion7(), 1, "m", new Dictionary<string, string>(), [], b, 1.5, null, []);
+
+    [Theory]
+    [InlineData(5, 60, 35)]      // Automa-Horse Riders: five in a row of 60x35 mm ovals spread 9.08" edge to edge
+    [InlineData(5, 25, 25)]
+    [InlineData(10, 25, 25)]
+    [InlineData(3, 60, 35)]
+    public void A_units_grid_lays_it_in_coherency(int models, double lengthMm, double widthMm)
+    {
+        // p.7: "within 1” of at least one other model, and ... within 9” of all other models".
+        var slots = Enumerable.Range(0, models).Select(_ => Slot(lengthMm == widthMm ? Base.Circle(lengthMm / 25.4) : Base.Oval(lengthMm / 25.4, widthMm / 25.4))).ToList();
+        var placed = HandPlacement.Grid(slots).Select((o, i) => new PlacedModel(new ModelBody(slots[i].Base, 1.5), new Placement(new Point3(10 + o.X, 10 + o.Y, 0), new Yaw(0)))).ToList();
+        Assert.True(Coherency.Check(placed, 1, 3, 9).Coherent, string.Join(", ", HandPlacement.Grid(slots)));
+    }
+
+    [Fact]
+    public void Five_small_bases_still_stand_in_one_row()
+    {
+        var slots = Enumerable.Range(0, 5).Select(_ => Slot(Base.Circle(1))).ToList();
+        Assert.All(HandPlacement.Grid(slots), o => Assert.Equal(0, o.Y));
+    }
+
     [Fact]
     public void An_anchor_the_random_draws_miss_is_found_clear_of_every_base_and_inside_the_zone()
     {
