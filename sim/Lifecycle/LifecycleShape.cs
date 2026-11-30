@@ -5,7 +5,7 @@ namespace Tabletop.Sim.Lifecycle;
 
 /// <summary>
 /// An account of the shape (an index into LifecycleRunner.Players) on a team ordinal, bringing an army of its own: a whole list when List names
-/// one (LifecycleArmy.Lists), else the three-unit cut of a book (an index into LifecycleArmy.Books of the shape's rule set).
+/// one of the shape's rule set (LifecycleArmy.Lists), else the three-unit cut of a book (an index into LifecycleArmy.Books of the shape's rule set).
 /// </summary>
 public sealed record Seat(int Account, int Team, int Book = 0, string? List = null);
 
@@ -49,6 +49,8 @@ public static class LifecycleShapes
             [new(0, 1, List: "hdf-artillery-blob"), new(1, 2, List: "ratmen-clans")]),
         new("self-play-ratmen-hdf", "one account holds both teams, the whole Ratmen Clans and HDF Artillery Blob lists", Enforcement.Warn,
             [new(0, 1, List: "ratmen-clans"), new(0, 2, List: "hdf-artillery-blob")]),
+        new("whole-lists-aof", "two accounts on the Age of Fantasy 3.6 rule set, the whole Vinci Wagons and Wood Elf Host lists", Enforcement.Strict,
+            [new(0, 1, List: "vinci-wagons"), new(1, 2, List: "wood-elf-host")], Rules: RuleSets.Aof36.Id),
         new("leave-and-delete", "a lobby game: a player joins, takes a team and leaves; the creator deletes it", Enforcement.Strict, [new(0, 1), new(1, 2)], LobbyOnly: true),
     ];
 

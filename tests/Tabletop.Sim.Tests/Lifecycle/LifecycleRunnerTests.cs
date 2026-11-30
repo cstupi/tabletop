@@ -79,7 +79,7 @@ public class LifecycleRunnerTests
     }
 
     [Fact]
-    public void The_3_5_shape_plays_two_players_on_the_3_5_1_rule_set_and_every_other_shape_on_3_6_0()
+    public void The_3_5_shape_plays_two_players_on_the_3_5_1_rule_set_the_aof_shapes_age_of_fantasy_and_every_other_shape_3_6_0()
     {
         var shape = LifecycleShapes.Select(["two-players-3.5"])[0];
         var two = LifecycleShapes.Select(["two-players"])[0];
@@ -87,12 +87,13 @@ public class LifecycleRunnerTests
         Assert.Equal(Tabletop.Content.ArmyEditions.V35, shape.Edition);
         Assert.Equal(two.Seats, shape.Seats);
         Assert.Equal(Tabletop.Content.RuleSets.Default.Id, two.Rules);
-        Assert.All(LifecycleShapes.All.Where(s => s.Name is not ("two-players-3.5" or "two-players-aof")), s =>
+        Assert.All(LifecycleShapes.All.Where(s => s.Name is not ("two-players-3.5" or "two-players-aof" or "whole-lists-aof")), s =>
         {
             Assert.Equal(Tabletop.Content.RuleSets.Gf360.Id, s.Rules);
             Assert.Equal(Tabletop.Content.ArmyEditions.V36, s.Edition);
             Assert.All(s.Seats, seat => Assert.Equal(3, LifecycleArmy.List(seat.Book, ruleSet: s.Rules)["units"]!.AsArray().Count));
         });
+        Assert.All(LifecycleShapes.Select(["two-players-aof", "whole-lists-aof"]), s => Assert.Equal(Tabletop.Content.RuleSets.Aof36.Id, s.Rules));
     }
 
     [Fact]

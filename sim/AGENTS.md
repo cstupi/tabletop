@@ -209,15 +209,20 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
 - Spec `docs/superpowers/specs/2026-10-20-lifecycle-suite-design.md`. Every step goes through management's `/v1` (`ManagementApi`) or
   the game socket (`ClientSocket` outside play, `SocketDriver` in it); nothing is written to Postgres, so it needs no database connection.
 - Shapes (`LifecycleShapes.All`): `two-players`, `two-players-3.5`, `two-players-aof`, `self-play`, `team-game`, `late-joiner`, `ambusher`, `four-teams`,
-  `goblins-vs-disciples`, `hdf-vs-ratmen`, `self-play-ratmen-hdf`, `leave-and-delete`.
+  `goblins-vs-disciples`, `hdf-vs-ratmen`, `self-play-ratmen-hdf`, `whole-lists-aof`, `leave-and-delete`.
   Account 0 creates; `lifecycle-player-0..7` take seats, `lifecycle-spectator` joins every played game and is the driver's recorder. Never deleted.
 - Armies come from `POST /v1/dev/armies/import` (dev mode only) with the body `LifecycleArmy.List(book, ambush, ruleSet)` builds, its books by the shape's rule set (`LifecycleArmy.Books(ruleSet)`). 3.6
   (the default): `Lifecycle/Armies/3.6/<uid>.json`, three units of each book at their default loadout, cut from the 3.6 Army Forge dump:
   book 0 Daemons of War (Blood Warriors, Blood Hounds, Blood Beast Riders), then Human Defense Force, Battle Brothers and Orc Marauders.
   3.5: book 0 is management's Army Forge fixture (embedded from `tests/Tabletop.Management.Tests/Fixtures/`), cut to three units; books
   1..3 are `Lifecycle/Armies/<uid>.json`. Age of Fantasy 3.6: `Lifecycle/Armies/aof-3.6/<uid>.json` (embedded as `lifecycle-army-aof-3.6-<uid>`, the rule set's `SuiteCatalog.EditionLabel`), Dwarves and Orcs, about 750 points each of unjoined units at their default loadout, cut from the AoF 3.6 Army Forge dump. The `ambusher` shape adds Ambush to book 0's riders (`LifecycleArmy.AmbushUnit(ruleSet)`, Grimdark Future only). A
-  `Seat` names its book, or a whole list (`Seat.List`, `LifecycleArmy.Lists`: `Lifecycle/Armies/3.6/lists/<name>.json`, 1000-point Army
-  Forge export bodies imported as they stand, joined Heroes, combined units and upgrades included); `LifecycleArmy.For(seat, …)` gives the
+  `Seat` names its book, or a whole list of the shape's rule set (`Seat.List`; `LifecycleArmy.Lists(ruleSet)` and `List(ruleSet, name)`:
+  `Lifecycle/Armies/<label>/lists/<name>.json`, the label `SuiteCatalog.EditionLabel`, embedded as `lifecycle-list-<label>-<name>`; 1000-point
+  Army Forge export bodies imported as they stand, joined Heroes, combined units and upgrades included). Grimdark Future 3.6: `goblin-reclaimers`,
+  `war-disciples`, `hdf-artillery-blob`, `ratmen-clans`. Age of Fantasy 3.6: `vinci-wagons` (Duchies of Vinci: Vinci Leader joined to Militia
+  with Sergeant, Musician and Banner, a Vinci Scholar with Caster(2), a Support Wagon with Transport(11)) and `wood-elf-host` (Wood Elves: Glade
+  Leader joined to Glade Defenders with Sergeant, Musician and Banner, combined Glade Guardians, an Eternal Elder with Caster(2), Glade
+  Scouts), composed by hand from the AoF 3.6.1 Army Forge dump in the export's shape (Adding a real Army Forge list). `LifecycleArmy.For(seat, …)` gives the
   body and the lobby asserts the import holds `LifecycleArmy.UnitsOf(body)` units besides reserve copies (entries that join no other). Nothing calls Army Forge.
 - A shape with a whole-list seat is `Whole`: after EndSetup every unit the creator socket's `ModelFacts.MaySetAside` names is set aside
   (Scout, Ambush, an Ambush Aura), it is played by `LifecyclePlayer` (the uniform policy over each Ask's legal set, taking a charge or a shot
@@ -230,7 +235,8 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
   answered by question) is printed as the shape finishes. `TABLETOP_SIM_LIFECYCLE_SEED` sets the policy's and placement's seed (default 1).
 - `LifecycleShape.Rules` (default `Gf360`) is the game-rules id the game is created on and `Edition` the army edition it takes; the import
   body carries `edition`, and the lobby step asserts a `Gf360` game's set is the default. `two-players-3.5` is `two-players` on `Gf351`
-  with the 3.5 lists, the one shape that keeps 3.5.1 covered; `two-players-aof` is `two-players` on `Aof36`, Dwarves against Orcs. The lobby asserts the import's and `GET /v1/armies`' (game system, edition) are the rule set's.
+  with the 3.5 lists, the one shape that keeps 3.5.1 covered; `two-players-aof` is `two-players` on `Aof36`, Dwarves against Orcs, and
+  `whole-lists-aof` the whole `vinci-wagons` against `wood-elf-host` on `Aof36`. The lobby asserts the import's and `GET /v1/armies`' (game system, edition) are the rule set's.
 - After play every shape is read by `FreeForAllChecks` (`Suite/`; p.50 and p.6): the roll-off ranks every team, deployment and each
   round's turns go round the order one unit a turn, every model stands in its team's zone at round one, round one follows the deployment
   order and later rounds who finished activating first, every team on the table takes turns, and `game_ended` names the teams holding the
@@ -245,11 +251,17 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
 
 ### Adding a real Army Forge list as a lifecycle shape
 
-1. Save the list's Army Forge export body (the JSON management's import reads; fetched by hand, never by a test) as
-   `sim/Lifecycle/Armies/3.6/lists/<name>.json`; the `lists/*.json` glob in `Tabletop.Sim.csproj` embeds it.
-2. Add `<name>` to `LifecycleArmy.Lists`, and an `InlineData` (entries, units that join no other) to
+1. Save the list's Army Forge export body (the JSON management's import reads, `GET https://army-forge.onepagerules.com/api/tts?id=<list id>`
+   of a saved list; fetched by hand, never by a test) as `sim/Lifecycle/Armies/<label>/lists/<name>.json`, `<label>` the rule set's
+   `SuiteCatalog.EditionLabel` (`3.6`, `aof-3.6`); each folder's `lists/*.json` glob in `Tabletop.Sim.csproj` embeds it. Army Forge saves a
+   list only to a signed-in account: without one, compose the body from the Army Forge book dump (`.superpowers/armyforge/<system>/<edition>/books/`)
+   in the shape of the committed exports: per entry the book unit (no `product`), `armyId`, `selectionId`, `combined`, `joinToUnit`, each
+   `selectedUpgrades` row (`instanceId`, the section, the option with its `costs` row for the unit) and the `loadout` the selections give (a
+   replaced weapon's count down, the option's weapons and items added; a rule gain such as Sergeant stays in `selectedUpgrades`); `listPoints`
+   the units' and options' costs. `LifecycleAofListImportTests` (management) runs such a body through `ArmyForgeImport`.
+2. Add `<name>` to the rule set's list in `LifecycleArmy.Lists`, and an `InlineData` (rule set, entries, units that join no other) to
    `LifecycleArmyTests.A_whole_list_is_the_army_forge_export_with_joined_entries_counted_once`.
-3. Add a shape seating it: `new Seat(account, team, List: "<name>")`, a name of at most 21 characters (the game name's 64). `Whole` follows.
+3. Add a shape seating it: `new Seat(account, team, List: "<name>")` with the shape's `Rules`, a name of at most 21 characters (the game name's 64). `Whole` follows.
 4. `dotnet run --project sim -- lifecycle --only <shape>` against the stack (`TABLETOP_SIM_MANAGEMENT=http://127.0.0.1:5173` on WSL), on
    `TABLETOP_SIM_LIFECYCLE_SEED` 1..3. A refusal, stall or warning names the game, Ask and frames; that is the server's finding, not the script's.
 
