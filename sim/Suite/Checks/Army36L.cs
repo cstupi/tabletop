@@ -17,9 +17,11 @@ public static partial class SuiteCatalog
                 var verdicts = (from s in log.StepsOf(AttackSequence, "roll-to-hit")
                                 where s.Frame.Nearest(MeleeSequence) is not null && s.Frame.Context.TargetUnitIds is [var t, ..] && Holds(run, t, "Dodge")
                                 let target = s.Frame.Context.TargetUnitIds[0]
+                                let living = log.LocationsBefore(s.Seq).Where(kv => run.Final.Models[kv.Key].UnitId == target && kv.Value is not OnShelf).Select(kv => run.Final.Models[kv.Key]).ToList()
+                                where living.Count(m => m.Slot.Properties.Any(p => p.Name == "Dodge")) * 2 > living.Count   // "If most models in this unit have this rule"
                                 from r in s.Rolls("hit")
                                 where !(r.Roll.Threshold == 6 && r.Roll.Modifiers.Count == 0)
-                                let fatigued = log.HasCondition(target, "fatigued", s.Seq)
+                                let fatigued = log.HasCondition(target, "fatigued", s.Seq) || log.HasCondition(target, "shaken", s.Seq)   // p.10: Shaken "may strike back counting as Fatigued"
                                 let dodged = r.Roll.Modifiers.Any(m => m.Source == "Dodge")
                                 select dodged == !fatigued ? null : fatigued ? "-1 at a Fatigued unit" : "no -1 at a unit not Fatigued").ToList();
                 return Reasons(verdicts);

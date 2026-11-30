@@ -22,8 +22,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 
 - `ScenarioCatalog` holds `skirmish`, `terrain`, `player-turn`, `free-for-all`, `stalemate`, `final-round`, `final-round-warn`, `final-round-silent`, `casting`, `army-rules`, `objectives`. `--list` prints them.
 - A scenario has a seed, a round cap, a scheduler shape, an enforcement setting, armies, terrain, an optional `AnswerScript` and `Expectation`s.
-- A scenario plays Grimdark Future v3.6.0 (`Scenario.Rules`, `ScenarioBuilder.Rules(id)`; default `RuleSets.Gf360`) unless it names
-  `RuleSets.Gf351`; every catalog scenario plays 3.6.0, its rules named as the 3.6 books print them (`army-rules`: Grounded Defense).
+- A scenario plays Grimdark Future v3.6.1 (`Scenario.Rules`, `ScenarioBuilder.Rules(id)`; default `RuleSets.Gf360`) unless it names
+  `RuleSets.Gf351`; every catalog scenario plays 3.6.1, its rules named as the 3.6 books print them (`army-rules`: Grounded Defense).
 - `ScenarioCompiler` turns it into a `CompiledScenario`; `CorePropertiesOf(rulesId)` gives an edition's shipped set and `CoreProperties` is 3.5.1's; `Program.PlayAsync` builds `ComposedAnswers`: the script first, then `Scenario.Policy()` unless `ScriptOnly`.
 - `RunLoop` asks the driver for open Asks, answers each, drains events, and ends in a `RunOutcome`: `Ended`, `RoundLimit`, `Stuck`, `Failed` or `Paused`.
 - `AnswerPolicy` picks uniformly over exactly the legal set the server sent, one case per `LegalSet` shape. It never narrows the set.
@@ -102,6 +102,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   narrowed by `When.Shooting` or `When.Charging`. They never select by `Applied`, so a rule that stops acting on some occasions fails.
 - Fired: the entry is in a step's `StepCompleted.Applied` or a `RollModifier.Source` of the effective log (`Fired.In`). A rule that acts
   where no step completes (Scout, Ambush, Immobile, Aircraft's Advance-only restriction) gets the game's `Evidence` predicate instead.
+- An army game's holding side (`SuiteCatalog.Army.cs` `Game`: the rule side when it shoots or is shot or charged, the opponents unless they charge) holds by Immobile; under 3.6.1 p.14 Immobile "May not move or be moved", so a 3.6 game whose rule moves a holding unit (Hit & Run, Guerrilla, Harassing, Mind Control's target) passes `holdByImmobile: false`, which scripts a Hold on each of that side's activations instead.
 - `DiceFix(roll, ordinal, faces, key?)`: the ordinal-th roll of that kind in the game gets those faces by `SetDice`. With a `RollKey`
   (actor, target, weapon, action, by name), only the rolls whose frame's context matches are counted, so the fix lands on that unit's
   roll however many others the seed rolled first; a game that needs a situation places and scripts its units into it and keys its fixes. `SetDice` is no player

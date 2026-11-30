@@ -287,7 +287,7 @@ public static class GfMelee
         }
     }
 
-    /// <summary>p.9: the target's models not in base contact move up to 3" into contact — their models, their Ask.</summary>
+    /// <summary>p.9: the target's models not in base contact move up to 3" into contact — their models, their Ask; none for a unit that may not be moved (GfMoves.MayNotBeMoved).</summary>
     sealed class DefenderClosesStep : IStep
     {
         public string Name => "defender-closes";
@@ -297,7 +297,7 @@ public static class GfMelee
             var charger = Charger(ctx);
             if (ctx.History.LastClosed() is { } closed) return Settled(ctx, closed);
             var free = Lookup.LivingModels(ctx.State, target).Where(t => Lookup.LivingModels(ctx.State, charger).All(m => Battlefield.Distance(ctx.State, m, t) > Touching)).ToList();
-            if (free.Count == 0 || ctx.TeamOf(target) is not { } team) return new Complete([]);
+            if (free.Count == 0 || ctx.TeamOf(target) is not { } team || GfMoves.MayNotBeMoved(ctx.State, ctx.Properties, target)) return new Complete([]);
             return new OpenAsks([ctx.Ask("move", $"Move up to {GfNames.ChargeCloseIn}\" into contact", team, new MoveRegion(free, GfNames.ChargeCloseIn, Impassable(ctx, target), [], null), allowPass: true)]);   // a close-in: impassable terrain, no difficult cap
         }
     }
@@ -502,8 +502,9 @@ public static class GfMelee
     }
 
     /// <summary>p.10: sum wounds caused each way; a destroyed unit always loses; the loser tests morale; a tie tests nobody. Values: charger_wounds, defender_wounds, loser (0 none, 1 charger, 2 defender).
-    /// 3.6.0 p.10 (GfEdition.MeleeLossByWoundsTaken): "compare the number of wounds each unit took during this activation instead. The unit with the highest
-    /// total loses": charger_wounds and defender_wounds hold the wounds each unit took (WoundsTaken), the charge move's dangerous-terrain wounds included.</summary>
+    /// 3.6.1 p.10 (GfEdition.MeleeLossByWoundsTaken): "Sum the total number of wounds that each unit took, and compare the two. If one unit took more wounds
+    /// than the other, then it counts as the loser and must take a Morale Test"; "compare the number of wounds each unit took during this activation instead.
+    /// The unit with the highest total loses": charger_wounds and defender_wounds hold the wounds each unit took (WoundsTaken), the charge move's dangerous-terrain wounds included.</summary>
     sealed class CompareStep : IStep
     {
         public string Name => "compare";
@@ -530,7 +531,7 @@ public static class GfMelee
         }
     }
 
-    /// <summary>p.10: a destroyed or routed unit lets the other move 3"; otherwise the charger moves back 1", unless the game plays without melee separation.</summary>
+    /// <summary>p.10: a destroyed or routed unit lets the other move 3"; otherwise the charger moves back 1", unless the game plays without melee separation or the mover may not be moved (GfMoves.MayNotBeMoved).</summary>
     sealed class ConsolidateStep : IStep
     {
         public string Name => "consolidate";
@@ -543,6 +544,7 @@ public static class GfMelee
             // p.10: "players may agree not to separate units by 1"" (optional rule melee_separation off): both alive, nobody moves back.
             if (chargerAlive.Count > 0 && defenderAlive.Count > 0 && !GfOptions.Of(ctx.State).MeleeSeparation) return new Complete([]);
             var (mover, distance) = chargerAlive.Count == 0 ? (defender, GfNames.Consolidate) : defenderAlive.Count == 0 ? (charger, GfNames.Consolidate) : (charger, GfNames.FallBack);
+            if (GfMoves.MayNotBeMoved(ctx.State, ctx.Properties, mover)) return new Complete([]);
             return new OpenAsks([ctx.Ask("move", $"Move up to {distance}\"", ctx.TeamOf(mover)!.Value, new MoveRegion(Lookup.LivingModels(ctx.State, mover), distance, Impassable(ctx, mover), [], null), allowPass: true)]);   // fall back / consolidate: impassable terrain, no difficult cap
         }
     }

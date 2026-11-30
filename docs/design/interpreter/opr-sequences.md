@@ -28,7 +28,7 @@ or, where a step's logic differs, by a per-edition copy (`dangerous-terrain-36`,
 | `dangerous-terrain` | `test`, `deal` | `GfMoves` | `activation-terrain`, `move` phase 1, `wreck-test` |
 | `dangerous-terrain-36` | `test`, `deal` | `GfMoves` (`GfMoves.Dangerous36.cs`) | the same pushers under 3.6.0 (`GfEdition.UnitDangerousTest`, `GfMoves.DangerousSeq`) |
 | `transport-destroyed` | `wreck-test`, `place` | `GfContainers` | `deal-wounds`' `disgorge` |
-| `casting` | `pick-spell`, `origin`, `spend-tokens`, `roll`, `result`, `targets`, `effects` | `GfCasting` | a `before-attacking` window |
+| `casting` | 3.5.1: `pick-spell`, `origin`, `spend-tokens`, `roll`, `result`, `targets`, `effects`; 3.6: `pick-spell`, `origin`, `targets`, `spend-tokens`, `roll`, `result`, `effects` | `GfCasting` | a `before-attacking` window |
 | `spell-hits` | `hit`, `score-hits`, `resolve`, `self-wounds`, `attack-end` | `GfCasting` | `casting`'s `effects`, `pick-rule`'s `rule-effects` |
 | `spell-test` | `test`, `consequence` | `GfCasting` | `casting`'s `effects` or `pick-rule`'s `rule-effects`, for a `take_test` row |
 | `reposition` | `reposition` | `GfMoves` | a `move` or `place` row offered at its point by `GfHooks.ReactionsAt` |
@@ -312,7 +312,8 @@ slowest model to retain cohesion." The allowance is the least over the unit's mo
 one model (`GfMoves.SlowestDistance`; the unit's own and granted rules and a "This model and its unit" rule of any model, a Fast Aura
 or a Musician, reach every party), so a Slow squad with a joined Hero without Slow moves at Slow's distance and a Fast squad with one
 without Fast does not get Fast; the threat ranges read the same. Immobile, 3.5.1 Artillery and 3.6 Cumbersome ("models with this special
-rule may only use …") restrict the whole unit when any model in play holds them (`GfMoves.AnyModelHas`). That is the reason an
+rule may only use …") restrict the whole unit when any model in play holds them (`GfMoves.AnyModelHas`). 3.6.1 p.14 Immobile also
+*"May not move or be moved"* (`GfMoves.MayNotBeMoved`): no close-in when charged, no consolidation, no move or place of its own rules, no spell's move. That is the reason an
 action is a row at all. `Values["distance_used_tenths"]` accumulates the largest
 `Movement.Check(...).Distance` over the moved models, in tenths of an inch, because `Values` is a
 map of integers. A `Passed` answer is a zero move. A once grant the allowance reads (Shock Speed's +2"/+4") holds for
@@ -548,6 +549,13 @@ still takes its test.
 `GfHooks.ReactionsAt` finds a caster that can afford a spell it has not tried this activation
 (`GfCasting.SpellOptions`, the same list `pick-spell` offers). The two invokers are `hold`'s own
 `casting-window` step and the move step's phase 2.
+
+The step order is the edition's (`GfEdition.TargetBeforeSpend`). 3.5.1 p.13 spends, rolls, and picks the targets of a spell that was
+cast. 3.6.0 p.13: *"Pick a target and roll one die, and on 4+ resolve the spell's effect. Models within 18" of the Caster may spend any
+number of spell tokens at the same time before rolling"*, so under 3.6 `targets` runs after `origin` and before `spend-tokens`, and a
+failed roll resolves nothing on the target picked. `pick-spell` records `targets_first` under that order; a casting frame whose
+`pick-spell` completed without it runs the spend-first order to its end (`GfCasting.SpendFirst`, `IGameRules.SequenceOf`), because a
+frame's position counts its completed steps.
 
 | Step | Does |
 | --- | --- |

@@ -50,6 +50,7 @@ public sealed class WithSequences(IGameRules inner, params Sequence[] extra) : I
     public string HitRoll => inner.HitRoll;
     public string DefenseRoll => inner.DefenseRoll;
     public Sequence Sequence(string name) => extra.FirstOrDefault(s => s.Name == name) ?? inner.Sequence(name);
+    public Sequence SequenceOf(GameState state, Frame frame) => extra.FirstOrDefault(s => s.Name == frame.Sequence) ?? inner.SequenceOf(state, frame);
     public string? ActionSequence(string actionName) => inner.ActionSequence(actionName);
     public RollSpec RollSpec(string roll) => inner.RollSpec(roll);
     public IReadOnlyList<Reaction> ReactionsAt(GameState state, PropertySet properties, string point, FrameView frame) => inner.ReactionsAt(state, properties, point, frame);

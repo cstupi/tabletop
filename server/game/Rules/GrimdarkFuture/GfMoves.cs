@@ -39,6 +39,11 @@ public static partial class GfMoves
     public static bool AnyModelHas(GameState state, PropertySet props, Guid unit, string rule) =>
         Lookup.UnitHas(state, props, unit, rule) || Lookup.AliveModels(state, unit).Any(m => state.Projection.Models[m].Slot.Properties.Any(p => p.Name == rule));
 
+    /// <summary>3.6.1 p.14 Immobile (GfEdition.ImmobileNotMoved): "May not move or be moved, and may only use Hold actions." The unit makes no move of its own
+    /// rules, no close-in when charged and no consolidation, and no spell or rule moves it; under 3.5.1 Immobile limits only its actions.</summary>
+    public static bool MayNotBeMoved(GameState state, PropertySet props, Guid unit) =>
+        GfEdition.Of(state).ImmobileNotMoved && AnyModelHas(state, props, unit, GfNames.Immobile);
+
     /// <summary>A count_as_terrain row of this type live on the holder (spell library, kind 13), recorded as read so the step that acts spends it.</summary>
     static bool CountsAsIn(LiveSet live, TargetTerrain terrain)
     {
@@ -408,6 +413,7 @@ public static partial class GfMoves
         {
             var unit = ctx.Frame.Context.ActorUnitId!.Value; var entry = ctx.Frame.Context.Action!;
             if (ctx.Frame.Value("dangerous_dice") > 0) return ctx.History.Children.Count == 0 ? new Push(DangerousSeq(ctx.State), new SequenceContext(unit, [], [], entry)) : new Complete([]);
+            if (MayNotBeMoved(ctx.State, ctx.Properties, unit)) return new Finish([]);
             var live = Lone(ctx, unit, ActionOf(ctx.Frame));
             if (Offered(live, entry) is not var (source, row)) return new Finish([]);
             if (row.Kind == EffectKind.Place) return Place(ctx, unit, entry, live, source, row);
