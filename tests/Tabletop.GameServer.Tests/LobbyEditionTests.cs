@@ -144,7 +144,7 @@ public class LobbyEditionTests
         // The seeded game plays 3.5.1: the 3.6 army is refused, nothing written.
         await creator.SendAsync(Edit(new PickArmy(v36!.Id)));
         var refused = await creator.ExpectAsync<Refused>();
-        Assert.Equal((RefusalReason.NotPermitted, "this army is a 3.6 list; the game plays Grimdark Future 3.5"), (refused.Reason, refused.Detail));
+        Assert.Equal((RefusalReason.NotPermitted, "the game plays Grimdark Future 3.5; this army is Grimdark Future 3.6"), (refused.Reason, refused.Detail));
         Assert.Null(db.GameRows.Participant(g.Participants[0].ParticipantId)!.ArmyId);
         await creator.SendAsync(Edit(new PickArmy(v35!.Id)));
         Assert.Equal(v35.Id, (await other.ExpectAsync<GameInfoMessage>()).Game.Participants.Single(p => p.Id == g.Participants[0].ParticipantId).ArmyId);
@@ -154,9 +154,77 @@ public class LobbyEditionTests
         await other.ExpectAsync<GameInfoMessage>();
         await creator.SendAsync(Edit(new PickArmy(v35.Id)));
         refused = await creator.ExpectAsync<Refused>();
-        Assert.Equal((RefusalReason.NotPermitted, "this army is a 3.5 list; the game plays Grimdark Future 3.6"), (refused.Reason, refused.Detail));
+        Assert.Equal((RefusalReason.NotPermitted, "the game plays Grimdark Future 3.6; this army is Grimdark Future 3.5"), (refused.Reason, refused.Detail));
         await creator.SendAsync(Edit(new PickArmy(v36.Id)));
         Assert.Equal(v36.Id, (await other.ExpectAsync<GameInfoMessage>()).Game.Participants.Single(p => p.Id == g.Participants[0].ParticipantId).ArmyId);
+    }
+
+    static Army Sample(string system, string edition) => Tabletop.Content.Tests.ArmyTests.Sample() with { GameSystem = system, Edition = edition };
+
+    /// <summary>The lobby moved onto the rule set, the creator holding one army of each of the given (system, edition) pairs.</summary>
+    async Task<(GameServerFactory F, SeededGame G, TestClient Creator, TestClient Other, Army Gf, Army Aof)> GfAndAofArmiesOnAsync(string ruleSetId)
+    {
+        var hash = await db.SeedPropertiesAsync(ruleSetId, ruleSetId);
+        Army? gf = null, aof = null;
+        var (f, g, creator, other) = await LobbyAsync(seeded =>
+        {
+            gf = db.SeedArmyAsync(seeded.CreatorAccountId, Sample(RuleSets.GrimdarkFuture.Id, ArmyEditions.V36)).GetAwaiter().GetResult();
+            aof = db.SeedArmyAsync(seeded.CreatorAccountId, Sample(RuleSets.AgeOfFantasy.Id, ArmyEditions.V36)).GetAwaiter().GetResult();
+        });
+        await creator.SendAsync(Edit(Configure(hash)));
+        await other.ExpectAsync<GameInfoMessage>();
+        return (f, g, creator, other, gf!, aof!);
+    }
+
+    [Fact]
+    public async Task Aof_army_is_refused_in_a_gf_game()
+    {
+        var (f, g, creator, other, gf, aof) = await GfAndAofArmiesOnAsync(RuleSets.Gf360.Id);
+        await using var _ = creator; await using var __ = other; using var ___ = f;
+
+        await creator.SendAsync(Edit(new PickArmy(aof.Id)));
+        var refused = await creator.ExpectAsync<Refused>();
+        Assert.Equal((RefusalReason.NotPermitted, "the game plays Grimdark Future 3.6; this army is Age of Fantasy 3.6"), (refused.Reason, refused.Detail));
+        Assert.Null(db.GameRows.Participant(g.Participants[0].ParticipantId)!.ArmyId);
+    }
+
+    [Fact]
+    public async Task Gf_army_is_refused_in_an_aof_game()
+    {
+        var (f, g, creator, other, gf, aof) = await GfAndAofArmiesOnAsync(RuleSets.Aof36.Id);
+        await using var _ = creator; await using var __ = other; using var ___ = f;
+
+        await creator.SendAsync(Edit(new PickArmy(gf.Id)));
+        var refused = await creator.ExpectAsync<Refused>();
+        Assert.Equal((RefusalReason.NotPermitted, "the game plays Age of Fantasy 3.6; this army is Grimdark Future 3.6"), (refused.Reason, refused.Detail));
+        await creator.SendAsync(Edit(new PickArmy(aof.Id)));
+        Assert.Equal(aof.Id, (await other.ExpectAsync<GameInfoMessage>()).Game.Participants.Single(p => p.Id == g.Participants[0].ParticipantId).ArmyId);
+    }
+
+    [Fact]
+    public async Task Legacy_aof_import_still_plays_gf()
+    {
+        // An army imported from an aof list before armies carried their game system: stored as ("grimdark-future", "3.6").
+        var (f, g, creator, other, gf, aof) = await GfAndAofArmiesOnAsync(RuleSets.Gf360.Id);
+        await using var _ = creator; await using var __ = other; using var ___ = f;
+
+        await creator.SendAsync(Edit(new PickArmy(gf.Id)));
+        Assert.Equal(gf.Id, (await other.ExpectAsync<GameInfoMessage>()).Game.Participants.Single(p => p.Id == g.Participants[0].ParticipantId).ArmyId);
+    }
+
+    [Fact]
+    public async Task Changing_rule_set_unpicks_other_system_armies()
+    {
+        var (f, g, creator, other, gf, aof) = await GfAndAofArmiesOnAsync(RuleSets.Gf360.Id);
+        await using var _ = creator; await using var __ = other; using var ___ = f;
+        await creator.SendAsync(Edit(new PickArmy(gf.Id)));
+        Assert.Equal(gf.Id, (await other.ExpectAsync<GameInfoMessage>()).Game.Participants.Single(p => p.Id == g.Participants[0].ParticipantId).ArmyId);
+
+        var aofSet = await db.SeedPropertiesAsync(RuleSets.Aof36.Id, "Age of Fantasy v3.6.1");
+        await creator.SendAsync(Edit(Configure(aofSet)));
+        var info = (await other.ExpectAsync<GameInfoMessage>()).Game;
+        Assert.Equal(RuleSets.Aof36.Id, info.GameRules);
+        Assert.Null(info.Participants.Single(p => p.Id == g.Participants[0].ParticipantId).ArmyId);
     }
 
     [Fact]
@@ -175,7 +243,7 @@ public class LobbyEditionTests
         var refused = await creator.ExpectAsync<Refused>();
         var name = (await db.GameRows.ReadGameAsync(g.GameId, CancellationToken.None))!.Participants.Single(p => p.Id == g.Participants[1].ParticipantId).Name;
         Assert.Equal(RefusalReason.NotPermitted, refused.Reason);
-        Assert.Equal($"{name}'s army cannot be played: this army is a 3.6 list; the game plays Grimdark Future 3.5", refused.Detail);
+        Assert.Equal($"{name}'s army cannot be played: the game plays Grimdark Future 3.5; this army is Grimdark Future 3.6", refused.Detail);
         Assert.Equal(GameStatus.Setup, db.GameRows.Game(g.GameId)!.Status);
     }
 }

@@ -125,7 +125,7 @@ public class ArmyBookLoadoutInvariantTests(ITestOutputHelper output)
 
     static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = true };
     /// <summary>The list read as ArmyForgeClient.Parse reads it (the same options), straight from the nodes.</summary>
-    static Army Import(string edition, params JsonObject[] entries) => ArmyForgeImport.ToArmy(System.Text.Json.JsonSerializer.Deserialize<AfList>(ArmyForgeExportBuilder.List(entries), Json)!, "x", Catalog, edition);
+    static Army Import(string edition, params JsonObject[] entries) => ArmyForgeImport.ToArmy(System.Text.Json.JsonSerializer.Deserialize<AfList>(ArmyForgeExportBuilder.List(entries), Json)!, "x", Catalog, RuleSets.For(RuleSets.GrimdarkFuture.Id, edition));
 
     static readonly HashSet<string> Added = [ArmyBookAdditions.TakedownShot, ArmyBookAdditions.TakedownStrike];
     static bool Ranged(Weapon w) => w.Stats.ContainsKey("Range");

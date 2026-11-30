@@ -708,11 +708,11 @@ fetch established:
 | `combined: true` on two entries whose `joinToUnit` cross-reference | one unit of double size; sizes and loadout counts add |
 | `joinToUnit` on an entry that is not a `combined` partner | a hero joining that unit; its models become models of that unit (the plan's ruling 2). This list carries no such entry, so the join path is tested against hand-written lists |
 
-`ArmyForgeImport.ToArmy(list, source, catalog, edition)` is a pure function: no database, no HTTP. The
-mapping is the most heavily unit-tested piece in the module. The list carries no edition, so the stamp is the import
-time's: `Army.Edition` (`'3.5'` | `'3.6'`, `ArmyEditions`) defaults to `ArmyEditions.Served`, the edition Army Forge serves
-(`'3.6'`), and is stored as `army.edition`. An `ArmySnapshot` keeps it. The game server refuses an army whose edition is not the
-game's (`ArmyLimits.EditionBreach`); this module stores and stamps it and judges nothing. `ArmyBookReserves` reads the units file of the
+`ArmyForgeImport.ToArmy(list, source, catalog, ruleSet)` is a pure function: no database, no HTTP. The
+mapping is the most heavily unit-tested piece in the module. The list's code names its game system (`RuleSets.ByListCode`); the
+list carries no edition, so the rule set is the import time's: `RuleSets.Served(system)` (`ArmyForgeImport.ServedRuleSet`), whose
+game system and edition are stored as `army.game_system` and `army.edition`. An `ArmySnapshot` keeps both. The game server refuses
+an army that does not play the game's rule set (`ArmyLimits.RuleSetBreach`); this module stores and stamps it and judges nothing. `ArmyBookReserves` reads the units file of the
 edition (`Content/Armies/army-book-units.<edition>.json`), and startup requires the file of every edition in `ArmyEditions.All`.
 
 ```mermaid
@@ -1246,7 +1246,7 @@ writes `builtin/`.
 | `GET /v1/client/latest` | → `ClientRelease(Version, Date, Notes, ProtocolVersion, Downloads, ExpiresAt)`; `404` before the first release (§15) | bearer |
 | `GET /v1/builtin` | → `ServedBuiltin(Version, Meshes, Textures, Terrain, Files, ExpiresAt)`; `404` before the first publish (§16) | bearer |
 | **`POST /v1/dev/sessions`, development only, not a product endpoint** | `DevSessionRequest(Name, Roles?)` → `SessionResponse` | none, and the route exists only under `IHostEnvironment.IsDevelopment()` |
-| **`POST /v1/dev/armies/import`, dev mode only, not a product endpoint** | `DevArmyImportRequest(Source, List)` (an Army Forge export) → `201 Army`, the import's `422`s | bearer; mapped only in dev mode |
+| **`POST /v1/dev/armies/import`, dev mode only, not a product endpoint** | `DevArmyImportRequest(Source, List, RuleSet?)` (an Army Forge export; a rule-set id of the list's system, none the served one) → `201 Army`, the import's `422`s | bearer; mapped only in dev mode |
 
 The dev armies route is `/v1/armies/import` with the list in the body (`ArmyEndpoints.ImportAsync`), for the simulator's lifecycle
 suite, which never calls Army Forge. The sessions route is the simulator's token source. Nothing else calls it, no client and no web app may,

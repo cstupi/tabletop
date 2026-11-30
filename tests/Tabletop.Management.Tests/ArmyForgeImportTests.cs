@@ -245,11 +245,39 @@ public class ArmyForgeImportTests
         Assert.All(army.Units.Skip(1), u => Assert.Single(u.Models));
     }
 
+    static AfList Aof() => ArmyForgeClient.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "army-forge-aof-minimal.json")));
+
+    [Fact]
+    public void Aof_list_imports_as_age_of_fantasy()
+    {
+        var army = ArmyForgeImport.ToArmy(Aof(), "x", Catalog, RuleSets.Aof36);
+        Assert.Equal(("age-of-fantasy", "3.6", 2), (army.GameSystem, army.Edition, army.Units.Count));
+        Assert.Equal(RuleSets.Aof36, ArmyForgeImport.ServedRuleSet(Aof()));
+    }
+
+    [Fact]
+    public void Gf_list_imports_as_grimdark_future_3_6()
+    {
+        Assert.Equal(RuleSets.Gf360, ArmyForgeImport.ServedRuleSet(Fixture()));
+        var army = ArmyForgeImport.ToArmy(Fixture(), "x", Catalog, RuleSets.Gf360);
+        Assert.Equal(("grimdark-future", "3.6"), (army.GameSystem, army.Edition));
+    }
+
+    [Fact]
+    public void Unknown_list_code_is_refused()
+    {
+        var e = Assert.Throws<UnsupportedGameSystemException>(() => ArmyForgeImport.ServedRuleSet(Fixture() with { GameSystem = "aofs" }));
+        Assert.Equal("Only Grimdark Future and Age of Fantasy lists import; this list is 'aofs'.", e.Message);
+        Assert.Throws<UnsupportedGameSystemException>(() => ArmyForgeImport.ToArmy(Fixture() with { GameSystem = "aofs" }, "x", Catalog, RuleSets.Gf360));
+    }
+
+    [Fact]
+    public void A_list_is_refused_under_another_systems_rule_set() =>
+        Assert.Throws<InvalidArmyException>(() => ArmyForgeImport.ToArmy(Aof(), "x", Catalog, RuleSets.Gf360));
+
     [Fact]
     public void Other_game_systems_are_refused_and_ids_are_read_from_share_links()
     {
-        Assert.Equal("grimdark-future", ArmyForgeImport.ToArmy(Fixture() with { GameSystem = "aof" }, "x", Catalog).GameSystem);   // one rules implementation, two list kinds
-        Assert.Throws<UnsupportedGameSystemException>(() => ArmyForgeImport.ToArmy(Fixture() with { GameSystem = "aofs" }, "x", Catalog));
         Assert.Equal("c2-6YsWRH3py", ArmyForgeClient.ListId("https://army-forge.onepagerules.com/share?id=c2-6YsWRH3py&name=Wormhole"));
         Assert.Equal("c2-6YsWRH3py", ArmyForgeClient.ListId("c2-6YsWRH3py"));
         Assert.Null(ArmyForgeClient.ListId("https://example.com/nothing"));

@@ -91,7 +91,7 @@ public sealed partial class LifecycleGame
         var account = _players[seat.Account];
         var ambush = shape.Ambush && seat.Account == 0;
         var list = LifecycleArmy.For(seat, ambush, shape.Edition);
-        var army = await account.ImportArmyAsync(list, shape.Edition, ct);
+        var army = await account.ImportArmyAsync(list, shape.Rules, ct);
         _armies.Add((account, army.Id));
         var units = army.Units.Count(u => u.Reserve is null);
         Check(units == LifecycleArmy.UnitsOf(list), $"the import of {seat.List ?? $"book {seat.Book}"} holds {units} units, not the list's {LifecycleArmy.UnitsOf(list)}");

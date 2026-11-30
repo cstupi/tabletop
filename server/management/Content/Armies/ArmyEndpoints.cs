@@ -47,20 +47,21 @@ public static class ArmyEndpoints
 
     /// <summary>
     /// An import once the source is known good: the account's cap, the list (Army Forge's fetch, or the dev route's body), its game
-    /// system, the mapping, the insert. Every problem is the fixed text above or the mapping's own.
+    /// system, the mapping, the insert. Every problem is the fixed text above or the mapping's own. ruleSet is the dev route's; null takes the
+    /// list's served rule set (<see cref="ArmyForgeImport.ServedRuleSet"/>).
     /// </summary>
     internal static async Task<IResult> ImportAsync(Guid owner, string source, string listId, Func<Task<AfList>> read,
-        ICatalogKinds kinds, IArmyRepository armies, ILogger log, string edition = ArmyEditions.Served)
+        ICatalogKinds kinds, IArmyRepository armies, ILogger log, RuleSet? ruleSet = null)
     {
         if (await armies.Count(owner) >= Limits.PerAccount) return Problems.Unprocessable($"An account keeps at most {Limits.PerAccount} armies.");
         Army army;
         try
         {
             var list = await read();
-            if (!ArmyForgeImport.GameRules.ContainsKey(list.GameSystem ?? "")) return Problems.Unprocessable($"Only Grimdark Future and Age of Fantasy lists import; this list is '{Printable(list.GameSystem)}'.");
-            var ruleSet = RuleSets.For(RuleSets.GrimdarkFuture.Id, edition) ?? throw new ArgumentException($"No rule set for edition '{edition}'.", nameof(edition));
-            army = ArmyForgeImport.ToArmy(list, source, await kinds.For(ruleSet.Id), edition);
+            ruleSet ??= ArmyForgeImport.ServedRuleSet(list);
+            army = ArmyForgeImport.ToArmy(list, source, await kinds.For(ruleSet.Id), ruleSet);
         }
+        catch (UnsupportedGameSystemException e) { return Problems.Unprocessable(UnsupportedGameSystemException.Refusal(Printable(e.GameSystem))); }
         catch (ArmyForgeException e)
         {
             log.LogWarning(e, "Army Forge fetch of list {ListId} failed", listId);

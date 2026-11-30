@@ -47,24 +47,36 @@ public class DevArmyImportTests(ManagementFactory f) : IClassFixture<ManagementF
     }
 
     [Fact]
-    public async Task An_edition_in_the_body_stamps_the_army_and_none_stamps_the_served_edition()
+    public async Task A_rule_set_in_the_body_stamps_the_army_and_none_stamps_the_lists_served_rule_set()
     {
         var c = await _dev.AuthenticatedClient(Guid.CreateVersion7());
-        Assert.Equal(ArmyEditions.Served, (await c.PostJson<Army>(Path, new { source = "lifecycle", list = Fixture() })).Edition);
-        foreach (var edition in ArmyEditions.All)
+        var served = await c.PostJson<Army>(Path, new { source = "lifecycle", list = Fixture() });
+        Assert.Equal((RuleSets.GrimdarkFuture.Id, ArmyEditions.V36), (served.GameSystem, served.Edition));
+        foreach (var ruleSet in new[] { RuleSets.Gf351, RuleSets.Gf360 })
         {
-            var posted = await c.PostJson<Army>(Path, new { source = "lifecycle", list = Fixture(), edition });
-            Assert.Equal(edition, posted.Edition);
-            Assert.Equal(edition, (await c.GetJson<Army>($"/v1/armies/{posted.Id}")).Edition);
+            var posted = await c.PostJson<Army>(Path, new { source = "lifecycle", list = Fixture(), ruleSet = ruleSet.Id });
+            Assert.Equal((ruleSet.GameSystem, ruleSet.Edition), (posted.GameSystem, posted.Edition));
+            Assert.Equal(ruleSet.Edition, (await c.GetJson<Army>($"/v1/armies/{posted.Id}")).Edition);
         }
     }
 
     [Fact]
-    public async Task An_edition_outside_the_known_ones_is_refused()
+    public async Task An_aof_list_imports_as_age_of_fantasy()
     {
         var c = await _dev.AuthenticatedClient(Guid.CreateVersion7());
-        var r = await c.PostAsJsonAsync(Path, new { source = "lifecycle", list = Fixture(), edition = "3.7" }, ContentJson.Options);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
+        var aof = JsonDocument.Parse(File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "army-forge-aof-minimal.json"))).RootElement;
+        var posted = await c.PostJson<Army>(Path, new { source = "lifecycle", list = aof });
+        Assert.Equal((RuleSets.AgeOfFantasy.Id, ArmyEditions.V36), (posted.GameSystem, posted.Edition));
+    }
+
+    [Fact]
+    public async Task A_rule_set_outside_the_known_ones_or_of_another_system_is_refused()
+    {
+        var c = await _dev.AuthenticatedClient(Guid.CreateVersion7());
+        var unknown = await c.PostAsJsonAsync(Path, new { source = "lifecycle", list = Fixture(), ruleSet = "grimdark-future-3.7" }, ContentJson.Options);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, unknown.StatusCode);
+        var other = await c.PostAsJsonAsync(Path, new { source = "lifecycle", list = Fixture(), ruleSet = RuleSets.Aof36.Id }, ContentJson.Options);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, other.StatusCode);
     }
 
     /// <summary>A one-model hero whose Unique Hero is model-level in the 3.6 catalog and unit-level in the 3.5.1 one.</summary>
@@ -84,10 +96,10 @@ public class DevArmyImportTests(ManagementFactory f) : IClassFixture<ManagementF
             _dev.Rows.SeedCatalogEntry("sha256:kinds-36", "Unique Hero", "model", false, "x");
         }
         var c = await _dev.AuthenticatedClient(Guid.CreateVersion7());
-        var v36 = (await c.PostJson<Army>(Path, new { source = "t", list = LoneHero(), edition = ArmyEditions.V36 })).Units.Single();
+        var v36 = (await c.PostJson<Army>(Path, new { source = "t", list = LoneHero(), ruleSet = RuleSets.Gf360.Id })).Units.Single();
         Assert.Empty(v36.Properties);
         Assert.Equal(["Unique Hero"], v36.Models.Single().Properties.Select(p => p.Name));
-        var v35 = (await c.PostJson<Army>(Path, new { source = "t", list = LoneHero(), edition = ArmyEditions.V35 })).Units.Single();
+        var v35 = (await c.PostJson<Army>(Path, new { source = "t", list = LoneHero(), ruleSet = RuleSets.Gf351.Id })).Units.Single();
         Assert.Equal(["Unique Hero"], v35.Properties.Select(p => p.Name));
         Assert.Empty(v35.Models.Single().Properties);
     }

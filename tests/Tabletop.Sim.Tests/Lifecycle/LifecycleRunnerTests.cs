@@ -96,9 +96,9 @@ public class LifecycleRunnerTests
     }
 
     [Fact]
-    public void The_import_body_carries_the_shapes_edition()
+    public void The_import_body_carries_the_shapes_rule_set()
     {
-        Assert.Equal("""{"source":"lifecycle","list":{"a":1},"edition":"3.6"}""",
-            ManagementApi.ImportBody(new System.Text.Json.Nodes.JsonObject { ["a"] = 1 }, "3.6").ToJsonString());
+        Assert.Equal("""{"source":"lifecycle","list":{"a":1},"ruleSet":"grimdark-future-3.6"}""",
+            ManagementApi.ImportBody(new System.Text.Json.Nodes.JsonObject { ["a"] = 1 }, "grimdark-future-3.6").ToJsonString());
     }
 }

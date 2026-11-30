@@ -40,7 +40,7 @@ export async function importArmy(jwt: string, book: string, ambush?: string): Pr
     unit.rules.push({ name: 'Ambush', label: 'Ambush' });
   }
   const response = await fetch(`${MANAGEMENT}/v1/dev/armies/import`, {
-    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${jwt}` }, body: JSON.stringify({ source: 'lifecycle', list, edition: '3.6' }),
+    method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${jwt}` }, body: JSON.stringify({ source: 'lifecycle', list, ruleSet: 'grimdark-future-3.6' }),
   });
   if (response.status !== 201) throw new Error(`army import answered ${response.status}: ${await response.text()}`);
   return ((await response.json()) as { id: string }).id;
