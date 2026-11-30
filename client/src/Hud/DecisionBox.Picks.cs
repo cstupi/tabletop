@@ -71,7 +71,7 @@ public partial class DecisionBox
         // A unit on the table (a charge's target, a spell's): a tile with its name and team band beside the glowing unit, so the card is
         // never an empty box (UX redesign part 2 → Pick a unit).
         if (offTable.Count == 0)
-            foreach (var unit in eligible.Where(p.Units.ContainsKey)) Add(Row(unit, 0, names, () => Toggle(unit)));
+            foreach (var unit in eligible.Where(p.Units.ContainsKey)) Add(Row(unit, 0, names, () => Toggle(unit), DecisionCard.TargetText(ask, unit, names.Piece(unit))));
         _onNumber = option => { if (Guid.TryParse(option, out var id) && eligible.Contains(id)) Toggle(id); };
         _input.Eligible = eligible.ToHashSet();
         _onTarget = clicked => { if (AskAnswers.Resolve(p, clicked, eligible) is { } id) { _input.CancelDrag(); Toggle(id); } };
@@ -86,8 +86,9 @@ public partial class DecisionBox
     /// <summary>The unit under the pointer in a deploy pick's tiles, for the unit card; null when the pointer leaves.</summary>
     public event Action<Guid?>? PickHovered;
 
-    /// <summary>A shelved unit as a wide tile: the army icon, its name, its set-aside chip during deployment, its pips in its team's colour, its key cap.</summary>
-    Button Row(Guid unit, int key, Names names, Action pressed)
+    /// <summary>A shelved unit as a wide tile: the army icon, its name (or <paramref name="text"/>: a target's name and tag), its set-aside chip during
+    /// deployment, its pips in its team's colour, its key cap.</summary>
+    Button Row(Guid unit, int key, Names names, Action pressed, string? text = null)
     {
         var b = new Button { FocusMode = FocusModeEnum.None, ThemeTypeVariation = Variation.Tile, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; row.AddThemeConstantOverride("separation", Space.S);
@@ -96,7 +97,7 @@ public partial class DecisionBox
         // The name over its set-aside chip, so a chip never takes the name's width (a row beside Set aside is narrow).
         var words = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
         words.AddThemeConstantOverride("separation", Space.XS);
-        words.AddChild(new Label { Text = names.Piece(unit), AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Space.XXL * 2, 0), MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center });
+        words.AddChild(new Label { Text = text ?? names.Piece(unit), AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(Space.XXL * 2, 0), MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center });
         if (_s.Projection is { } q && SetAsideView.Of(q, unit, _s.SetAsideRules) is { } chip) { var c = HudBits.AsideChip(); HudBits.FillAside(c, chip); c.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; words.AddChild(c); }
         row.AddChild(words);
         if (_s.Projection is { } p && p.Units.ContainsKey(unit)) { var pips = DecisionTiles.Pips(DecisionCard.UnitPips(p, unit, _s.MaxWounds), ordinal); pips.MouseFilter = MouseFilterEnum.Ignore; row.AddChild(pips); }
@@ -134,7 +135,7 @@ public partial class DecisionBox
                     var colour = ordinal > 0 ? Ui.Team(ordinal) : Ui.Text;
                     row.AddChild(new Label { Text = "→", MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center });
                     row.AddChild(new ColorRect { Color = colour, CustomMinimumSize = new Vector2(5, 0), MouseFilter = MouseFilterEnum.Ignore });
-                    var target = new Label { Text = names.Unit(unit), MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
+                    var target = new Label { Text = DecisionCard.TargetText(ask, unit, names.Unit(unit)), MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center };
                     target.AddThemeColorOverride("font_color", colour); row.AddChild(target);
                 }
                 else row.AddChild(new Label { Text = "holds fire", ThemeTypeVariation = Variation.Dim, MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center });
@@ -150,7 +151,24 @@ public partial class DecisionBox
         _onTarget = clicked => { if (_s.Projection is { } p && AskAnswers.Resolve(p, clicked, legal.Targets) is { } unit && t.Aim(unit)) Show(); };
         _onEnter = Fire;
         _onCancel = ClearTargets; _cancels = () => t.CanClear;
+        // The acting unit's closest valid targets, named before any aim (an Ask that lists none draws nothing here).
+        foreach (var r in DecisionCard.ClosestRows(ask, names)) Add(ClosestRow(r, names));
         Foot(fire); Foot(clear); Show();
+    }
+
+    /// <summary>A closest target under the weapon-group chips: a plain line laid out as a unit row (army icon, name and tag, pips), not a button.</summary>
+    Control ClosestRow(TargetRow r, Names names)
+    {
+        var inset = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
+        foreach (var side in new[] { "left", "right", "top", "bottom" }) inset.AddThemeConstantOverride($"margin_{side}", Space.S);
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; row.AddThemeConstantOverride("separation", Space.S);
+        var ordinal = names.TeamOfUnit(r.UnitId) is { } t ? _s.Game?.Teams.FirstOrDefault(x => x.Id == t)?.Ordinal ?? 0 : 0;
+        row.AddChild(DecisionTiles.Icon("army", 20, ordinal > 0 ? Ui.Team(ordinal) : null));
+        row.AddChild(new Label { Text = r.Text, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin, SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center });
+        if (_s.Projection is { } p && p.Units.ContainsKey(r.UnitId)) row.AddChild(DecisionTiles.Pips(DecisionCard.UnitPips(p, r.UnitId, _s.MaxWounds), ordinal));
+        inset.AddChild(row);
+        return inset;
     }
 
     /// <summary>remove_casualties: the title says how many models or wounds; the counter `1 of 2` and a pip per one to pick, lit as they are picked.

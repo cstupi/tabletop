@@ -39,11 +39,12 @@ public class ArmyForgeImportTests
         Assert.Equal(2, riders.Properties.Single(p => p.Name == "Impact").Parameter);
         Assert.All(riders.Models, m =>
         {
-            Assert.Equal([new Tabletop.Content.PropertyInstance("Tough", 3)], m.Properties);
+            Assert.Equal(new Tabletop.Content.PropertyInstance("Tough", 3), m.Properties[0]);
             Assert.Equal(Base.Oval(60 / 25.4, 35 / 25.4), m.Base);
             Assert.Equal(1.5 * 60 / 25.4, m.Height);                                            // scaled off the base's long axis, not a constant
             Assert.Null(m.AssetId);
         });
+        Assert.Equal([[], [], ["Banner"]], riders.Models.Select(m => m.Properties.Skip(1).Select(p => p.Name).ToList()));   // the Banner selection's model
         var claws = riders.Models[0].Weapons.Single(w => w.Name == "Heavy Claws");
         Assert.Equal(new Dictionary<string, string> { ["Attacks"] = "1" }, claws.Stats);        // melee: no Range
         Assert.Equal([new Tabletop.Content.PropertyInstance("AP", 1)], claws.Properties);

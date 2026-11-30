@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Applier } from '../src/lib/live/apply';
 import { Names } from '../src/lib/play/names';
 import { RuleTexts } from '../src/lib/play/ruleTexts';
-import { reserveOf } from '../src/lib/play/rosterReserve';
+import { onCard, reserveOf } from '../src/lib/play/rosterReserve';
 import { unitSheetOf, type SheetChip } from '../src/lib/play/unitSheet';
 import type { Board, EventPayload, GameInfo, ModelSlot, Unit, Weapon } from '../src/lib/protocol/wire.generated';
 import { BoardSample, Model, Unit as UnitId, grant } from './logSamples';
@@ -94,6 +94,10 @@ describe('UnitSheet', () => {
       { kind: 'spell_tokens', text: '2 spell tokens' }, { kind: 'grant', text: 'Regeneration from Battle Brothers · 1 use' },
     ];
     expect(sheetOf(a, game, UnitId, noFacts).chips).toEqual(chips);
+  });
+
+  it('activated and moved this round is bookkeeping, left off the card', () => {
+    expect(onCard(['activated and moved this round', 'shaken'])).toEqual(['shaken']);
   });
 
   it('moved and moved this round show as one chip', () => {

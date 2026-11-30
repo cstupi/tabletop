@@ -12,6 +12,8 @@ public static class GfNames
     /// <summary>Age of Fantasy's "haven't activated and moved during their activation this round" (Guarded, Hold the Line): a model of the unit was relocated by a move
     /// applied inside the unit's own activation (OprGame.MarksActivationMoves, GfMoves.MarkActivationMove); cleared as a round starts.</summary>
     public const string ActivatedAndMoved = "activated and moved this round";
+    /// <summary>Unit conditions a rule's roll sets "until the end of the round" (Reckless Piercing's success and its failure); cleared as a round starts.</summary>
+    public static readonly IReadOnlyList<string> RoundConditions = ["reckless piercing", "reckless piercing failed"];
     public const string BeforeAttacking = "before-attacking";
     /// <summary>Army-book rules spec → the pick: the sequence a Buff, Mark, Debuff or before-attacking active pushes, its Ask's question and its steps.</summary>
     public const string PickRuleSeq = "pick-rule", RuleTarget = "rule_target", RuleRollStep = "rule-roll", RuleTargetStep = "rule-target", RuleEffectsStep = "rule-effects";

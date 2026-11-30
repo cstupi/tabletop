@@ -25,33 +25,6 @@
       ]
     },
     {
-      "name": "Angelic Blessing",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "When a unit where most models have this rule takes wounds, roll one die for each. If the wound was from a spell, then it is ignored on a 2\u002B. If the wound was not from a spell, and the models haven\u0027t activated and moved during their activation this round, then it is ignored on a 6\u002B instead.",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Bane in Melee",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "This model gets Bane on its weapons in melee.",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Bloodthirsty Fighter",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "For each unmodified roll of 1 that enemies roll when blocking hits from this model\u0027s weapons in melee, this model may roll \u002B1 attack with that weapon. This rule doesn\u2019t apply to newly generated attacks.",
-      "effects": [],
-      "played": false
-    },
-    {
       "name": "Bounding Aura",
       "kind": "model",
       "takesParameter": false,
@@ -71,58 +44,38 @@
       ]
     },
     {
-      "name": "Brace in Melee",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "This model gets Brace(1) on its weapons in melee.",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Buccaneer",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "When this model shoots the closest valid target, unmodified result of 6 to hit deal 1 extra hit (only the original hit counts as a 6 for special rules).",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Defense Buff",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "Once per activation, before attacking, pick one friendly unit within 12\u0022, which gets \u002B1 to Defense rolls once (next time the effect would apply).",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Destroyer",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "When this model shoots/charges the closest valid target, unmodified results of 1 to block hits from weapons deal 1 extra wound.",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Empyrean Spirit",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "If most models in this unit have this rule, as long as they haven\u0027t activated and moved during their activation round, enemy units shooting/charging them get -1 to hit rolls .",
-      "effects": [],
-      "played": false
-    },
-    {
       "name": "Enhanced Angelic Blessing Buff",
       "kind": "model",
       "takesParameter": false,
-      "aggregation": "any",
+      "aggregation": "none",
       "ruleText": "Once per activation, before attacking, pick one friendly unit within 12\u0022, which gets Enhanced Angelic Blessing once (next time the effect would apply).",
-      "effects": [],
-      "played": false
+      "targeting": {
+        "side": "friendly",
+        "grain": "unit",
+        "count": 1,
+        "range": 12,
+        "lineOfSight": false
+      },
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 5,
+          "kind": "grant_property",
+          "targetEntry": "Enhanced Angelic Blessing",
+          "amountFromParameter": false,
+          "duration": "once",
+          "conditions": [
+            {
+              "kind": "at_point",
+              "comparison": "eq",
+              "values": [
+                "before-attacking"
+              ]
+            }
+          ],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Enhanced Bestial Aura",
@@ -149,8 +102,18 @@
       "takesParameter": false,
       "aggregation": "any",
       "ruleText": "This model and its unit get Enhanced Buccaneer.",
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 5,
+          "kind": "grant_property",
+          "targetEntry": "Enhanced Buccaneer",
+          "amountFromParameter": false,
+          "duration": "interaction",
+          "conditions": [],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Enhanced Changebound Aura",
@@ -211,8 +174,18 @@
       "takesParameter": false,
       "aggregation": "any",
       "ruleText": "This model and its unit get Enhanced Destroyer.",
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 5,
+          "kind": "grant_property",
+          "targetEntry": "Enhanced Destroyer",
+          "amountFromParameter": false,
+          "duration": "interaction",
+          "conditions": [],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Enhanced Empyrean Spirit Aura",
@@ -220,8 +193,18 @@
       "takesParameter": false,
       "aggregation": "any",
       "ruleText": "This model and its unit get Enhanced Empyrean Spirit.",
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 5,
+          "kind": "grant_property",
+          "targetEntry": "Enhanced Empyrean Spirit",
+          "amountFromParameter": false,
+          "duration": "interaction",
+          "conditions": [],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Enhanced Harassing Aura",
@@ -320,8 +303,18 @@
       "takesParameter": false,
       "aggregation": "any",
       "ruleText": "This model and its unit get Enhanced Lucky.",
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 5,
+          "kind": "grant_property",
+          "targetEntry": "Enhanced Lucky",
+          "amountFromParameter": false,
+          "duration": "interaction",
+          "conditions": [],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Enhanced Lustbound Aura",
@@ -553,8 +546,18 @@
       "takesParameter": false,
       "aggregation": "any",
       "ruleText": "This model and its unit get Enhanced Vinci Tech.",
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 5,
+          "kind": "grant_property",
+          "targetEntry": "Enhanced Vinci Tech",
+          "amountFromParameter": false,
+          "duration": "interaction",
+          "conditions": [],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Enhanced Warbound Aura",
@@ -614,31 +617,23 @@
       ]
     },
     {
-      "name": "Enhanced Wild Veil",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "If most models in this unit have Wild Veil, enemy units shooting/charging it always get -4\u0022/-2\u0022 range when targeting it from Wild Veil (instead of only as long as they haven\u0027t activated and moved during their activation).",
-      "effects": [],
-      "played": false
-    },
-    {
       "name": "Enhanced Wild Veil Aura",
       "kind": "model",
       "takesParameter": false,
       "aggregation": "any",
       "ruleText": "This model and its unit get Enhanced Wild Veil.",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Ethereal",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "Once per activation, before attacking, you may place this model anywhere fully within 6\u0022 of its position. If you do, this model moves -6\u0022 when using Advance, and -6\u0022 when using Rush/Charge until the end of that activation.",
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 5,
+          "kind": "grant_property",
+          "targetEntry": "Enhanced Wild Veil",
+          "amountFromParameter": false,
+          "duration": "interaction",
+          "conditions": [],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Evasive Aura",
@@ -784,33 +779,6 @@
       ]
     },
     {
-      "name": "Great Banner",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "Once per activation, before attacking, pick one friendly unit within 12\u0022, which gets \u002B1 to Morale Test rolls triggered by shooting/melee once (next time the effect would apply).",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Great Musician",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "Once per activation, before attacking, pick one friendly unit within 12\u0022, which moves \u002B1\u0022 when using move actions once (next time the effect would apply).",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Great Sergeant",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "This model gets AP(\u002B2) when attacking.",
-      "effects": [],
-      "played": false
-    },
-    {
       "name": "Grounded Defense Aura",
       "kind": "model",
       "takesParameter": false,
@@ -830,31 +798,23 @@
       ]
     },
     {
-      "name": "Grounded Protection",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "If a unit where most models have this rule has most of them within 1\u0022 of terrain, when they take wounds roll one die per wound, and on a 5\u002B it is ignored.",
-      "effects": [],
-      "played": false
-    },
-    {
       "name": "Grounded Protection Aura",
       "kind": "model",
       "takesParameter": false,
       "aggregation": "any",
       "ruleText": "This model and its unit get Grounded Protection.",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Grounded Speed",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "If most models in this unit are within 1\u0022 of terrain when activated, this model may move \u002B2\u0022 on Advance, and \u002B4\u0022 on Rush/Charge during this activation.",
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 5,
+          "kind": "grant_property",
+          "targetEntry": "Grounded Protection",
+          "amountFromParameter": false,
+          "duration": "interaction",
+          "conditions": [],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Hit \u0026 Run Fighter Aura",
@@ -893,15 +853,6 @@
           "children": []
         }
       ]
-    },
-    {
-      "name": "Lucky",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "When this model shoots/charges the closest valid target, unmodified result of 6 to hit deal 1 extra hit (only the original hit counts as a 6 for special rules).",
-      "effects": [],
-      "played": false
     },
     {
       "name": "Melee Evasion Aura",
@@ -1067,24 +1018,6 @@
       ]
     },
     {
-      "name": "Piercing Feat",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "Once per game, when this unit attacks, you may use this rule so that the weapons of all models with this rule in it get AP(\u002B1).",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Piercing Fighting Mark",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "Once per activation, before attacking, pick one enemy unit within 18\u0022 in line of sight, which friendly units gets AP(\u002B1) on their weapons in melee against once (next time the effect would apply).",
-      "effects": [],
-      "played": false
-    },
-    {
       "name": "Piercing Marksman Aura",
       "kind": "model",
       "takesParameter": false,
@@ -1102,24 +1035,6 @@
           "children": []
         }
       ]
-    },
-    {
-      "name": "Precision Feat",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "Once per game, when this unit attacks, you may use this rule so that all models with this rule in it get \u002B1 to hit rolls.",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Predator Fighter",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "For each unmodified roll of 6 to hit in melee, this model may roll \u002B1 attack with that weapon. This rule doesn\u2019t apply to newly generated attacks.",
-      "effects": [],
-      "played": false
     },
     {
       "name": "Quick Shot Aura",
@@ -1336,22 +1251,23 @@
       ]
     },
     {
-      "name": "Reckless Piercing",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "When a unit where most models have this rule is activated, you may roll one die. On a 2\u002B their weapons get AP(\u002B1) when attacking until the end of the round, but on a 1 enemy units get AP(\u002B1) on their weapons when attacking them instead.",
-      "effects": [],
-      "played": false
-    },
-    {
       "name": "Reckless Piercing Aura",
       "kind": "model",
       "takesParameter": false,
       "aggregation": "any",
       "ruleText": "This model and its unit get Reckless Piercing.",
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 5,
+          "kind": "grant_property",
+          "targetEntry": "Reckless Piercing",
+          "amountFromParameter": false,
+          "duration": "interaction",
+          "conditions": [],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Regeneration Aura",
@@ -1457,15 +1373,6 @@
           "children": []
         }
       ]
-    },
-    {
-      "name": "Retreating Strike",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "Once per round, when this unit ends its move within 3\u0022 of enemy units after being in melee, pick one of them and roll X dice for each model with this rule in this unit. For each 6\u002B the target takes one wound.",
-      "effects": [],
-      "played": false
     },
     {
       "name": "Scout Aura",
@@ -1687,15 +1594,6 @@
       ]
     },
     {
-      "name": "Takedown when Shooting",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "This model gets Takedown on its weapons when shooting.",
-      "effects": [],
-      "played": false
-    },
-    {
       "name": "Teleport Aura",
       "kind": "model",
       "takesParameter": false,
@@ -1713,15 +1611,6 @@
           "children": []
         }
       ]
-    },
-    {
-      "name": "Traversal",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "May move through friendly and enemy units.",
-      "effects": [],
-      "played": false
     },
     {
       "name": "Unpredictable Fighter Aura",
@@ -1865,24 +1754,6 @@
           "children": []
         }
       ]
-    },
-    {
-      "name": "Vinci Tech",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "When this unit is activated, pick one effect: until the end of the activation, when shooting/charging the closest valid target, all models with this rule in it either get AP(\u002B1) on their weapons or get \u002B1 to hit rolls.",
-      "effects": [],
-      "played": false
-    },
-    {
-      "name": "Wild Veil",
-      "kind": "model",
-      "takesParameter": false,
-      "aggregation": "any",
-      "ruleText": "If most models in this unit have this rule, as long as they haven\u0027t activated and moved during their activation this round, when they are targeted by an enemy unit for shooting/charging, the enemy unit gets -4\u0022/-2\u0022 range to a min. of 6\u0022.",
-      "effects": [],
-      "played": false
     }
   ]
 }

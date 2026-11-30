@@ -41,7 +41,7 @@ Writes `server/rules/opr/Content/<folder>/army-books/<uid>.book.json` and `serve
 ## Age of Fantasy 3.6
 
 - `age-of-fantasy-3.6` plays the 3.6 core (`OprCore.V36`); its `core.properties.json` and hand parts are Grimdark Future 3.6's with `gameRules` and the core's `name` ("Age of Fantasy v3.6.1") changed.
-- `ArmyRulesAof36Tests` holds the two facts of `ArmyRules36Tests` over the AoF dump and the AoF hand part; `AwaitingTheirAofText` and `NotYetRemoved` list the entries still to be re-authored or removed.
+- `ArmyRulesAof36Tests` holds the two facts of `ArmyRules36Tests` over the AoF dump and the AoF hand part; `NotYetRemoved` lists hand entries no AoF book uses (empty).
 - The generator writes no `text-only spells (untranslated)` line for the AoF dump.
 
 ## Commands

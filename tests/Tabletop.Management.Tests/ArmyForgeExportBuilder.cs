@@ -9,7 +9,7 @@ namespace Tabletop.Management.Tests;
 /// selection lowers its targets' lines by the models it affects (a line at 0 goes) and appends its gains, each with that count times the
 /// gain's own count ("Battle Rifle 8, Strike 10, Plas-Charge Rifle 1, Plas-Charge Rifle 1"; "Replace all Electro-Carbines and Strikes"
 /// after a Flamer gives "Strike 1, Flamer 1, Shotgun 4, Strike 4", the smaller of its targets' counts); "upgrade" and "attachment"
-/// append gains only. `selectedUpgrades` lists each selection in order with its section and option. The builder never decides which
+/// append gains only; a rule gain stays out of `rules` and `loadout`. `selectedUpgrades` lists each selection in order with its section and option. The builder never decides which
 /// model holds what: that is the importer's job, and what the invariant tests check.</summary>
 public sealed partial class ArmyForgeExportBuilder
 {
@@ -103,7 +103,7 @@ public sealed partial class ArmyForgeExportBuilder
         foreach (var g in option["gains"]?.AsArray() ?? [])
         {
             var per = Math.Max(1, Int(g!["count"], 1));
-            if ((string?)g["type"] == "ArmyBookRule") { Rules.Add(g.DeepClone()); continue; }
+            if ((string?)g["type"] == "ArmyBookRule") continue;   // a rule gain is in `selectedUpgrades` alone, as in the real export
             var json = g.DeepClone().AsObject();
             json["count"] = models * per;
             json.Remove("originalCount");
