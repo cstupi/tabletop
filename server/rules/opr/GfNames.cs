@@ -32,6 +32,7 @@ public static class GfNames
     /// <summary>Army-book rules spec, batch 8: the rules the grammar additions leave to the ruleset.</summary>
     public const string HeavyImpact = "Heavy Impact", NoRetreat = "No Retreat";
     public const string Deathstrike = "Deathstrike", Retaliate = "Retaliate", SelfDestruct = "Self-Destruct", Ravage = "Ravage", CrossingAttack = "Crossing Attack", Strafing = "Strafing";
+    public const string RetreatingStrike = "Retreating Strike";
     /// <summary>3.6.0 book rules the C# half reads by name. Crossing Strike (3.5 Strafing) and Unique Hero ("Counts as having Hero") are read beside the 3.5 name
     /// under either edition, as no 3.5 book carries the 3.6 one; Counter in Melee gives a model's weapons Counter (GfMelee.StrikesFirst).</summary>
     public const string CrossingStrike = "Crossing Strike", CounterInMelee = "Counter in Melee", UniqueHero = "Unique Hero";
