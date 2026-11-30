@@ -119,6 +119,7 @@ export interface Assignment {
   readonly targets: readonly string[];
   readonly maxDistinctTargets: number;
   readonly targetsByItem?: { readonly [key: string]: readonly string[] };
+  readonly closest?: readonly string[];
 }
 
 export interface AtRest {
@@ -541,6 +542,7 @@ export interface PieceSelection {
   readonly max: number;
   readonly keepAway?: { readonly [key: string]: KeepAway };
   readonly zoneReach?: { readonly [key: string]: number };
+  readonly closest?: readonly string[];
 }
 
 export interface Placement {
