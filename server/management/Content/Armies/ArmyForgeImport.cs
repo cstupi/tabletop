@@ -88,6 +88,7 @@ public static class ArmyForgeImport
                 return weapon;
             }
             Rules(u.Rules);
+            Rules(ArmyForgeModels.GainedRules(u));
             foreach (var item in u.Loadout ?? [])
             {
                 if (item.Type == "ArmyBookWeapon")
@@ -246,7 +247,8 @@ public static class ArmyForgeImport
         foreach (var entry in entries)
         {
             var lines = entry.Loadout ?? [];
-            var carriersOf = ArmyForgeModels.Carriers(entry);
+            var placement = ArmyForgeModels.Place(entry);
+            var carriersOf = placement.Lines;
             for (var l = 0; l < lines.Count; l++)
             {
                 var item = lines[l];
@@ -261,6 +263,13 @@ public static class ArmyForgeImport
                         if (content.IsWeapon) Arm(carriers, content.Name, content.Attacks, content.Range, content.SpecialRules);
                         else Place(new PropertyInstance(content.Name, Rating(content.Rating)), carriers);
                 }
+            }
+            // A rule an option gains (Sergeant, Musician, Banner) is its models'; one the entry's own rules already hold is not added again.
+            foreach (var (rule, models) in placement.Rules)
+            {
+                if (entry.Rules?.Any(r => r.Name == rule.Name) == true) continue;
+                var carriers = models.Select(i => i + offset).ToList();
+                Place(new PropertyInstance(rule.Name, Rating(rule.Rating)), carriers);
             }
             offset += entry.Size;
         }
