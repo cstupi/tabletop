@@ -159,4 +159,17 @@ public class GfAofNameReadsTests
         Assert.DoesNotContain(strike.State.Projection.OpenAsks.Values, o => o.Ask.Question == "takedown_target");
         Assert.DoesNotContain(strike.Emitted.OfType<AskOpened>(), o => o.Ask.Question == "takedown_target");
     }
+
+    /// <summary>A pick the granted Takedown offered and the player took lists the rule that granted it beside Takedown.</summary>
+    [Fact]
+    public void A_pick_a_granted_Takedown_made_lists_its_granting_rule()
+    {
+        var props = Props();
+        var a = Unit("A", "4+", "4+", [], 1, [P("Takedown when Shooting")], Gun("Bow", "24\"", 1));
+        var t = Unit("T", "4+", "4+", [], 3, []);
+        var shoot = Aof(State([a], [t], x1: -6, x2: 6).Under(RuleSets.Aof36Id), props, 6, 1);
+        shoot.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [t.Id], [.. a.Models.SelectMany(m => m.Weapons).Select(w => w.Id)], GfNames.Hold));
+        shoot.Answer(Samples.Team1, new SelectedPieces([t.Models[1].Id]));
+        Assert.Contains("Takedown when Shooting", shoot.Steps("pick-target-model").Single().Applied ?? []);
+    }
 }
