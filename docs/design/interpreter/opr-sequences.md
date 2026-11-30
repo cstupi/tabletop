@@ -762,6 +762,7 @@ the result as rolled:
 | `assign`'s wound-ignoring roll | `assign`'s next run | the successes each ignore a wound |
 | `roll-to-block`'s `defense`, against an attacker with an opponent add_hit attacks row (AoF Bloodthirsty Fighter) | `roll-to-block`'s repeat | the attacks each face offers (`offer_attacks_<roll>_<face>_<entry>`) |
 | a point's optional roll (AoF Reckless Piercing, `GfHooks.OptionalRoll`) | its step's repeat | success or failure, and the conditions it sets |
+| a Retreating Strike `rule-wounds` frame's `roll` (AoF) | the `roll` step's repeat | `wounds`, the 6s; none finishes the frame |
 | `dangerous-terrain`'s `test` | `deal`, then `WoundsToDeal` | the failures |
 | `impact` | `impact`'s repeat, then `GfAttack.HitsFrom` | the successes (`GfMelee.ImpactHits`) |
 | `attack-start`, `melee-start` | `GfAttack.FacesFor` | the first die of the roll `Values["rolled_<unit>_<entry>"]` names |

@@ -217,15 +217,13 @@ public static partial class GfAttack
         /// which the attack-sequence's `attack-end` pushes as a generated attack-sequence (GfAttack.Generated), and lists the entries.</summary>
         static StepOutcome OfferedAttacks(StepContext ctx, Interaction ix, CompletedStep recording)
         {
-            var keyed = recording.Values!.Where(kv => kv.Key.StartsWith(OfferAttacksPrefix, StringComparison.Ordinal))
-                .Select(kv => (Parts: kv.Key[OfferAttacksPrefix.Length..].Split('_', 3), kv.Value)).ToList();
-            static bool Mapped(string[] parts) => parts.Length == 3 && int.TryParse(parts[0], out _) && int.TryParse(parts[1], out _);
-            var mapped = keyed.Where(k => Mapped(k.Parts)).ToDictionary(k => (Roll: int.Parse(k.Parts[0]), Face: int.Parse(k.Parts[1]), Entry: k.Parts[2]), k => k.Value);
+            var mapped = recording.Values!.Where(kv => kv.Key.StartsWith(OfferAttacksPrefix, StringComparison.Ordinal))
+                .Select(kv => (Parts: kv.Key[OfferAttacksPrefix.Length..].Split('_', 3), kv.Value))
+                .Where(k => k.Parts.Length == 3 && int.TryParse(k.Parts[0], out _) && int.TryParse(k.Parts[1], out _))
+                .ToDictionary(k => (Roll: int.Parse(k.Parts[0]), Face: int.Parse(k.Parts[1]), Entry: k.Parts[2]), k => k.Value);
             var defense = recording.Rolls.Where(r => r.Roll == GfNames.DefenseRoll).ToList();
-            // A log written before the face map holds `offer_attacks_<entry>`, the count as rolled: read as it stands.
             var offers = mapped.Keys.Select(k => k.Entry).Distinct()
                 .Select(entry => (Entry: entry, Attacks: defense.Select((r, i) => r.Dice.Sum(d => mapped.GetValueOrDefault((i, d.Raw, entry)))).Sum()))
-                .Concat(keyed.Where(k => !Mapped(k.Parts)).Select(k => (Entry: string.Join('_', k.Parts), Attacks: k.Value)))
                 .Where(o => o.Attacks > 0).OrderBy(o => o.Entry, StringComparer.Ordinal).ToList();
             var total = offers.Sum(o => o.Attacks);
             if (total == 0) return new Complete([]);

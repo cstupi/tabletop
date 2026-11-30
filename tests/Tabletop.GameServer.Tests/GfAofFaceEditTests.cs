@@ -87,4 +87,46 @@ public class GfAofFaceEditTests
         Assert.Contains(set, sim.Unit(r.Id).Conditions);
         Assert.DoesNotContain(unset, sim.Unit(r.Id).Conditions);
     }
+
+    /// <summary>A Retreating Strike(2) unit of three charges a Tough(20) model on dice of one face; every Ask answered (strike back, the strike's target)
+    /// and the gate after the strike's roll used to edit its six dice.</summary>
+    static (Sim Sim, Unit D) Struck(int face, int[] edited)
+    {
+        var c = Unit("C", "4+", "4+", [], 3, [P(GfNames.RetreatingStrike, 2), P(GfNames.Tough, 12)], Melee("Claws", 1));
+        var d = Unit("D", "4+", "4+", [], 1, [P(GfNames.Tough, 20)], Melee("Spear", 1));
+        var sim = Game(c, d, -3, 0, [.. Enumerable.Repeat(face, 200)]);
+        sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], [.. c.Models.SelectMany(m => m.Weapons.Select(w => w.Id))], GfNames.Charge));
+        var done = false;
+        for (var i = 0; i < 200; i++)
+        {
+            if (!done && Gate(sim) is not null && sim.Steps("roll").SelectMany(s => s.Rolls).Any(r => r.Roll == GfNames.RetreatingStrike))
+            {
+                Edit(sim, "roll", GfNames.RetreatingStrike, edited);
+                done = true;
+            }
+            var open = sim.State.Projection.OpenAsks.Values.FirstOrDefault(a => a.Ask.Teams.Any(t => !a.Answers.ContainsKey(t)));
+            if (open is null) break;
+            var team = open.Ask.Teams.First(t => !open.Answers.ContainsKey(t));
+            sim.Answer(team, open.Ask switch
+            {
+                { Question: AskQuestions.Confirm } => new Confirmed(),
+                { Question: "strike_back" } => new Chosen("strike"),
+                { Legal: PieceSelection ps } when ps.Min > 0 => new SelectedPieces([ps.Eligible[0]]),
+                { AllowPass: true } => new Passed(),
+                { Legal: Options o } => new Chosen(o.Choices.Any(x => x.Id == "pass") ? "pass" : o.Choices[0].Id),
+                _ => new Passed(),
+            });
+        }
+        Assert.True(done);
+        return (sim, d);
+    }
+
+    [Theory]
+    [InlineData(5, new[] { 6, 6, 1, 1, 1, 1 }, 2)]
+    [InlineData(6, new[] { 6, 1, 1, 1, 1, 1 }, 1)]
+    public void Retreating_Strike_wounds_on_its_dice_as_they_stand(int face, int[] edited, int wounds)
+    {
+        var (sim, d) = Struck(face, edited);
+        Assert.Equal(wounds, sim.Model(d.Models[0].Id).Wounds);
+    }
 }

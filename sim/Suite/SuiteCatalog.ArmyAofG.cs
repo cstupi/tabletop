@@ -133,7 +133,7 @@ public static partial class SuiteCatalog
 
         /// <summary>
         /// Round one alone. Dark Elves unit 1 (three Tough(12) models, each Retreating Strike(2), a row from (14, 13.5)) charges Opponents unit 1
-        /// (three Immobile Tough(12) models, a row from (14, 11); 24" table); its team picks unit 1 for the strike. Opponents unit 2 (three Tough(12) models,
+        /// (three Immobile Tough(12) models, a row from (14, 11); 24" table); its team picks unit 1 for the strike, whose six dice are fixed at 6, 6, 1, 1, 1, 1. Opponents unit 2 (three Tough(12) models,
         /// a row from (24, 11)) then charges Dark Elves unit 1: its second melee of the round.
         /// </summary>
         static TestGame RetreatingStrikeG()
@@ -154,8 +154,8 @@ public static partial class SuiteCatalog
                 .Army("Opponents", 2, 3, modelRules: [R(1, "Immobile"), R(1, "Tough", 12), R(2, "Tough", 12)], weapons: [Blade(1)],
                     anchors: new Dictionary<int, Point2> { [1] = new(14, 11), [2] = new(24, 11) })
                 .Build();
-            return new TestGame(name, ArmyGroup(RuleSets.Gf351.Id, BooksAof.DarkElves.Uid), scenario, ["Retreating Strike"], [RollOff],
-                [StrikeDice(unit, 2), StrikeOncePerRound(unit)]).InAof();
+            return new TestGame(name, ArmyGroup(RuleSets.Gf351.Id, BooksAof.DarkElves.Uid), scenario, ["Retreating Strike"],
+                [RollOff, new DiceFix("Retreating Strike", 0, [6, 6, 1, 1, 1, 1], new RollKey(Actor: unit))], [StrikeDice(unit, 2, sixes: 2), StrikeOncePerRound(unit)]).InAof();
         }
 
         /// <summary>

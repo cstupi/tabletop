@@ -169,7 +169,8 @@ public static class GfHooks
         if (rows.FirstOrDefault(x => ctx.Frame.Values.GetValueOrDefault(Key(x.Source.Entry.Name)) == Rolled) is { Source: not null } rolled)
         {
             var name = rolled.Source.Entry.Name;
-            var stands = ctx.Frame.Frame.Steps.SelectMany(s => s.Rolls).Last(r => r.Roll == name);
+            var stands = ctx.Frame.Frame.Steps.SelectMany(s => s.Rolls).LastOrDefault(r => r.Roll == name);
+            if (stands is null) return new Complete([], new Dictionary<string, int> { [Key(name)] = 1 }, Repeat: true);
             var success = Tabletop.Engine.Dice.RollOutcome.Successes(stands) > 0;
             ctx.Applied.Add(name);
             var changes = rolled.Effect.Children.Where(c => c.OnFail != success && c.TargetCondition is not null)

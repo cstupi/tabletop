@@ -158,10 +158,10 @@ public static partial class SuiteCatalog
 
         /// <summary>
         /// Retreating Strike(X): each of the unit's strikes is a `rule-wounds` frame under a melee, after every attack there, rolling X dice per living model
-        /// holding it, each 6+ a wound the target takes with no roll to block.
+        /// holding it, each 6+ a wound the target takes with no roll to block: the fixed dice's sixes, exactly.
         /// </summary>
-        static GameCheck StrikeDice(string unit, int x) =>
-            Exact("Retreating Strike", $"{RetreatingStrikeText} (X {x}, three holders: {x * 3} dice after the melee, 6+ a wound unblocked)", (run, _) =>
+        static GameCheck StrikeDice(string unit, int x, int sixes) =>
+            Exact("Retreating Strike", $"{RetreatingStrikeText} (X {x}, three holders: {x * 3} dice after the melee; fixed 6, 6, 1, 1, 1, 1: {sixes} wounds unblocked)", (run, _) =>
             {
                 var log = LogQueries.Of(run);
                 var id = log.UnitNamed(unit);
@@ -170,14 +170,15 @@ public static partial class SuiteCatalog
                        let melee = w.Nearest(MeleeSequence)
                        let target = w.Context.TargetUnitIds[0]
                        let end = log.StepsUnder(w).Select(s => s.Seq).DefaultIfEmpty(w.Seq).Max() + 1
-                       let sixes = roll?.Dice.Count(d => d.Raw >= 6) ?? 0
+                       let six = roll?.Dice.Count(d => d.Raw >= 6) ?? 0
                        select roll is null ? "no roll"
                            : melee is null ? "rolled outside a melee"
                            : log.FramesOf("attack-sequence").Any(a => a.Under(melee) && a.Seq > w.Seq) ? "rolled before an attack of the melee"
                            : roll.Dice.Count != x * log.Living(id, w.Seq) ? $"{roll.Dice.Count} dice for {log.Living(id, w.Seq)} holders"
                            : roll.Roll.Threshold != 6 ? $"threshold {roll.Roll.Threshold}"
                            : log.StepsUnder(w).Any(s => s.Name == "roll-to-block") ? "the wounds were blocked"
-                           : log.WoundsTaken(target, w.Seq, end) != sixes ? $"{log.WoundsTaken(target, w.Seq, end)} wounds from {Faces(roll.Dice)}" : null;
+                           : six != sixes ? $"the dice stand at {Faces(roll.Dice)}, expected {sixes} sixes"
+                           : log.WoundsTaken(target, w.Seq, end) != sixes ? $"{log.WoundsTaken(target, w.Seq, end)} wounds from {Faces(roll.Dice)}, expected {sixes}" : null;
             });
 
         /// <summary>"Once per round": in a round with two melees of the unit, one strike of its own.</summary>
