@@ -1,3 +1,4 @@
+using Tabletop.GameServer.Modules;
 using Microsoft.Extensions.Logging.Abstractions;
 using Tabletop.Content;
 using Tabletop.Engine.Engine;
@@ -41,7 +42,7 @@ public class ThreatsDuringDeploymentTests
         }
         var dice = new QueueDice();
         dice.Dice.Enqueue(6); dice.Dice.Enqueue(1);                                                   // team A wins the roll-off
-        var services = new SessionServices(null!, new InMemoryEventLog(), new Engines(dice), Options, NullLoggerFactory.Instance);
+        var services = new SessionServices(null!, new InMemoryEventLog(), new Engines(dice), Options, NullLoggerFactory.Instance, GameModules.Shipped);
         var session = new GameSession(state.Info.Id, state.Info, state.Rules, null, state, services.Engines.Create(state.Rules, state.Info), services);
         await session.StartAsync();
         Assert.Equal(0, session.Play!.Projection.Scheduler.Round);

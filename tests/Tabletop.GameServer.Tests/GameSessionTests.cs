@@ -1,3 +1,4 @@
+using Tabletop.GameServer.Modules;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Net.WebSockets;
 using Tabletop.Engine.Log;
@@ -24,7 +25,7 @@ public class GameSessionTests
     static GameServerOptions CappedOptions(long events) => new() { DbConnection = "", StytchProjectId = "p", StytchJwksUrl = "u", MaxEventsPerGame = events };
 
     // The playing path reads the rows only when a socket closes; these sessions' game has no row, so the read changes nothing.
-    static SessionServices Services(IEventLog log, IRulesEngineFactory engines) => new(new InMemorySeeder().GameRows, log, engines, Options, NullLoggerFactory.Instance);
+    static SessionServices Services(IEventLog log, IRulesEngineFactory engines) => new(new InMemorySeeder().GameRows, log, engines, Options, NullLoggerFactory.Instance, GameModules.Shipped);
 
     static async Task<(GameSession Session, InMemoryEventLog Log, RecordingClient Clay, RecordingClient Opponent, RecordingClient Watcher)> PlayingAsync(IRulesEngineFactory? engines = null, GameStatus status = GameStatus.Playing)
     {
@@ -193,7 +194,7 @@ public class GameSessionTests
     public async Task A_full_log_refuses_further_commands()
     {
         var log = new InMemoryEventLog();
-        var session = await Hydrate(Info with { Status = GameStatus.Playing }, log, new SessionServices(null!, log, new InertEngineFactory(), CappedOptions(2), NullLoggerFactory.Instance));
+        var session = await Hydrate(Info with { Status = GameStatus.Playing }, log, new SessionServices(null!, log, new InertEngineFactory(), CappedOptions(2), NullLoggerFactory.Instance, GameModules.Shipped));
         var clay = new RecordingClient(Samples.P1);
         await session.AttachAsync(clay);
         for (var i = 0; i < 3; i++) await session.ReceiveAsync(clay, new CommandMessage(Guid.CreateVersion7(), new SetScore(Samples.Team1, i)));

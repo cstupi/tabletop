@@ -1,3 +1,4 @@
+using Tabletop.GameServer.Modules;
 using Microsoft.Extensions.Logging.Abstractions;
 using Tabletop.Engine.Dice;
 using Tabletop.Engine.Engine;
@@ -32,7 +33,7 @@ public class SightAndFactsSessionTests
         var state = new GameState(table.Info, table.Board, table.Applier, rules);
         var log = new InMemoryEventLog();
         await log.AppendAsync(state.Info.Id, state.Applier.Log, CancellationToken.None);
-        var services = new SessionServices(null!, log, new Engines(rules), Options, NullLoggerFactory.Instance);
+        var services = new SessionServices(null!, log, new Engines(rules), Options, NullLoggerFactory.Instance, GameModules.Shipped);
         var session = new GameSession(state.Info.Id, state.Info, rules, null, state, services.Engines.Create(rules, state.Info), services);
         await session.StartAsync();
         return (session, log, state, observers, targets);
@@ -90,7 +91,7 @@ public class SightAndFactsSessionTests
     {
         var log = new InMemoryEventLog();
         var info = Samples.Game with { Status = GameStatus.Lobby };
-        var services = new SessionServices(null!, log, new InertEngineFactory(), Options, NullLoggerFactory.Instance);
+        var services = new SessionServices(null!, log, new InertEngineFactory(), Options, NullLoggerFactory.Instance, GameModules.Shipped);
         var session = new GameSession(info.Id, info, GrimdarkFutureRules.Instance, null, null, null, services);
         await session.StartAsync();
         var clay = new RecordingClient(Samples.P1);

@@ -1,3 +1,4 @@
+using Tabletop.GameServer.Modules;
 using System.Reflection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Tabletop.Engine.Rules;
@@ -41,7 +42,7 @@ public class SessionRegistryTests
         var gated = (GatedRows)(object)rows;
         gated.Inner = db.Rows; gated.Held = slow.GameId;
         var options = new GameServerOptions { DbConnection = "", StytchProjectId = "p", StytchJwksUrl = "u" };
-        var registry = new SessionRegistry(new SessionServices(rows, db.Log, new InertEngineFactory(), options, NullLoggerFactory.Instance));
+        var registry = new SessionRegistry(new SessionServices(rows, db.Log, new InertEngineFactory(), options, NullLoggerFactory.Instance, GameModules.Shipped));
 
         var slowHydration = registry.GetOrHydrateAsync(slow.GameId, CancellationToken.None);
         var quickSession = await registry.GetOrHydrateAsync(quick.GameId, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
@@ -72,7 +73,7 @@ public class SessionRegistryTests
         var gated = (GatedRows)(object)rows;
         gated.Inner = db.Rows; gated.Held = seeded.GameId;
         var options = new GameServerOptions { DbConnection = "", StytchProjectId = "p", StytchJwksUrl = "u" };
-        var registry = new SessionRegistry(new SessionServices(rows, db.Log, new InertEngineFactory(), options, NullLoggerFactory.Instance));
+        var registry = new SessionRegistry(new SessionServices(rows, db.Log, new InertEngineFactory(), options, NullLoggerFactory.Instance, GameModules.Shipped));
 
         var hydrating = registry.GetOrHydrateAsync(seeded.GameId, CancellationToken.None);
         await gated.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -87,7 +88,7 @@ public class SessionRegistryTests
         var db = new InMemorySeeder();
         var seeded = await db.SeedGameAsync(GameStatus.Lobby);
         var options = new GameServerOptions { DbConnection = "", StytchProjectId = "p", StytchJwksUrl = "u" };
-        var registry = new SessionRegistry(new SessionServices(db.Rows, db.Log, new InertEngineFactory(), options, NullLoggerFactory.Instance));
+        var registry = new SessionRegistry(new SessionServices(db.Rows, db.Log, new InertEngineFactory(), options, NullLoggerFactory.Instance, GameModules.Shipped));
         return (registry, await registry.GetOrHydrateAsync(seeded.GameId, CancellationToken.None));
     }
 
