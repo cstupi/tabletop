@@ -53,7 +53,7 @@ public static partial class GfAttack
         if (actor is not { } a) return new Interaction(state, properties, Party.Whole(state, target), null, kind, action, null, Battlefield.TerrainUnder(state, target));
         var models = weapons.Count > 0 ? state.Projection.Models.Values.Where(m => m.Slot.Weapons.Any(w => weapons.Contains(w.Id))).Select(m => m.Id).ToList() : Lookup.LivingModels(state, a);
         return new Interaction(state, properties, Party.Of(state, a, models, weapons), Party.Whole(state, target), kind, action, ChargeRange(frame) ?? Battlefield.UnitDistance(state, a, target), Battlefield.TerrainUnder(state, target),
-            Faces: FacesFor(frame, a, target), SpellRules: spellRules, AttackerTerrain: Battlefield.TerrainUnder(state, a)) { ClosestTarget = GfTargets.IsClosest(frame, a, target) };
+            Faces: FacesFor(frame, a, target), SpellRules: spellRules, AttackerTerrain: Battlefield.TerrainUnder(state, a), OnceUnused: OnceUnused(state, properties, frame, a, target)) { ClosestTarget = GfTargets.IsClosest(frame, a, target) };
     }
 
     /// <summary>"Charges enemies over 9" away", "charged from over 9" away": in the melee of a Charge, the distance the charge-target step recorded

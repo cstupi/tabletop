@@ -29,7 +29,7 @@ public static partial class GfAttack
             {
                 if (!rolled.Add(source.Entry.Name)) continue;
                 // A table roll read by its raw face (Unpredictable's "on a 1-3"), never modified: the row's threshold is a raw face, so p.5's natural 1 does not fail it.
-                var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(source.Entry.Name, row.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, RequiredRaw: row.Threshold, new HashSet<int>()), Math.Max(1, row.Amount ?? 1));
+                var record = RawRoll(ctx, source.Entry.Name, row);
                 values[$"face_{unit:N}_{source.Entry.Name}"] = record.Dice[0].Raw;
                 values[$"rolled_{unit:N}_{source.Entry.Name}"] = ctx.Rolls.Count - 1;
                 live.Record(source);
@@ -60,6 +60,7 @@ public static partial class GfAttack
             // Nothing fires without a declared target the Ask offered, so nothing is rolled for.
             var targets = GfShooting.Declared(ctx)?.Targets.Values.Distinct().ToList() ?? [];
             if (targets.Count == 0) return new Complete([]);
+            if (AskFeats(ctx, [(ctx.Frame.Context.ActorUnitId!.Value, targets)], AttackKind.Shooting, values) is { } ask) return ask;
             RollAttackStart(ctx, ctx.Frame.Context.ActorUnitId!.Value, targets, AttackKind.Shooting, values);
             return new Complete([], values);
         }

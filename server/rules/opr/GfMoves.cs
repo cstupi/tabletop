@@ -429,8 +429,8 @@ public static partial class GfMoves
     {
         public string Name => name;
         /// <summary>A use taken here reopens the window with a fresh history, as the casting window does, so a unit holding several rules at the point is
-        /// offered each; a rule's own usage_count keeps it from being offered again.</summary>
-        public StepOutcome Run(StepContext ctx) => Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
+        /// offered each; a rule's own usage_count keeps it from being offered again. A rule's optional roll at the point is asked first (GfHooks.OptionalRoll).</summary>
+        public StepOutcome Run(StepContext ctx) => GfHooks.OptionalRoll(ctx, point) ?? Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
     }
 
     public static Sequence Reposition() => new(GfNames.RepositionSeq, [new RepositionStep()]);
