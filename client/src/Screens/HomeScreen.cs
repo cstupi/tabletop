@@ -10,7 +10,7 @@ namespace Tabletop.Client.Screens;
 /// Home (UX redesign part 1 → Home, HomeView): the header with the gear and the account menu; New game, the name filter, refresh and Ended too;
 /// my games as cards banded in their status colour, each with its state line, its primary action and a ▸ menu; the open games as rows with
 /// Join; my older ended games as rows with Replay after Your games, folded until Ended too. The line at the foot says what is loading, why the last game closed, or
-/// what went wrong.
+/// what went wrong. Esc, when nothing else takes it, asks to exit the application (ExitPrompt).
 /// </summary>
 public partial class HomeScreen : Control
 {
@@ -21,6 +21,7 @@ public partial class HomeScreen : Control
     VBoxContainer _body = null!;
     Label _status = null!, _hint = null!; PanelContainer _statusBox = null!;
     MenuButton _account = null!;
+    ConfirmationDialog? _exit;
     Action? _onAccount, _onTheme;
 
     const int CardWidth = 280;
@@ -334,6 +335,23 @@ public partial class HomeScreen : Control
         });
         d.VisibilityChanged += () => { if (!d.Visible) d.QueueFree(); };
         AddChild(d); d.PopupCentered(new Vector2I(DialogWidth, 0));
+    }
+
+    /// <summary>Esc asks to exit when nothing else takes it: a focused field (the first Esc lets go of it), an open dialog or popup (each a subwindow, which hears its own
+    /// keys first), Options over Home. The open prompt is a subwindow too and closes itself on Esc; the Close case covers a stray one.</summary>
+    public override void _Input(InputEvent e)
+    {
+        if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) return;
+        var open = _exit is { } x && IsInstanceValid(x) && x.Visible;
+        var focus = GetViewport().GuiGetFocusOwner();
+        var state = new HomeEscState(PromptOpen: open, TextFocus: focus is LineEdit or TextEdit or SpinBox,
+            WindowOpen: GetTree().Root.GetEmbeddedSubwindows().Any(w => w.Visible), Overlay: OptionsScreen.IsOpen);
+        switch (ExitPrompt.OnHomeEsc(state))
+        {
+            case HomeEsc.Unfocus: focus!.ReleaseFocus(); GetViewport().SetInputAsHandled(); break;
+            case HomeEsc.Open: _exit = ExitDialog.Open(this); GetViewport().SetInputAsHandled(); break;
+            case HomeEsc.Close: _exit!.Hide(); GetViewport().SetInputAsHandled(); break;
+        }
     }
 
     void Reload() { _games.Clear(); _next = null; _loaded = false; Render(); Run(LoadAll); }

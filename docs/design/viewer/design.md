@@ -610,7 +610,7 @@ page it loads the geometry for the zones, so it lives in `replay/`, outside the 
 ### The game page: lobby and setup
 
 `GamePage` puts a header strip over every state: back to the games, the game's name and status chip, the connection while it is
-not connected, Leave game (lobby and setup, not for a watcher), and in setup the creator's **End setup** (`endSetupText`, counting
+not connected, Leave game (every state, watchers and replays too: it closes the game to the games list and keeps the seat; giving the seat up is the games list's Leave), and in setup the creator's **End setup** (`endSetupText`, counting
 off-slab pieces) or, for everyone else, "Ann ends setup" (`header.ts`). The play spec (`2026-10-25-play-ui-design.md`) settles the
 layouts.
 

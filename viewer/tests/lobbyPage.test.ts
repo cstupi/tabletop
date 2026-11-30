@@ -61,7 +61,7 @@ describe('the header strip', () => {
 
   it('lobby: name, status, Leave; Start setup is the panel\'s, not the strip\'s', () => {
     const h = headerOf(snap(game([row('p1', 'a1', 'Ann')]), 'p1'), true);
-    expect(h).toMatchObject({ title: 'Friday', statusLabel: 'Lobby', connection: null, primary: null, waiting: null, canLeave: true });
+    expect(h).toMatchObject({ title: 'Friday', statusLabel: 'Lobby', connection: null, primary: null, waiting: null });
   });
 
   it('setup: End setup for the creator, the wait for everyone else', () => {
@@ -70,10 +70,10 @@ describe('the header strip', () => {
     expect(headerOf(snap(g, 'p2'), false)).toMatchObject({ primary: null, waiting: 'Ann ends setup' });
   });
 
-  it('a watcher cannot leave; the connection shows until connected', () => {
-    expect(headerOf(snap(game([]), WATCHER_ID), false)).toMatchObject({ canLeave: false, waiting: null });
+  it('the connection shows until connected', () => {
+    expect(headerOf(snap(game([]), WATCHER_ID), false)).toMatchObject({ waiting: null });
     expect(headerOf(null, false)).toMatchObject({ title: 'Game', connection: 'Connecting…', status: null });
     expect(headerOf(snap(game([]), 'p1', 'reconnecting'), false).connection).toBe('Reconnecting…');
-    expect(headerOf(snap(game([], 'playing'), 'p1'), false)).toMatchObject({ canLeave: false, statusLabel: 'Playing' });
+    expect(headerOf(snap(game([], 'playing'), 'p1'), false)).toMatchObject({ statusLabel: 'Playing' });
   });
 });
