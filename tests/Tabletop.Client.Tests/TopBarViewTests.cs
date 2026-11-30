@@ -10,7 +10,7 @@ public class TopBarViewTests
 {
     static readonly Guid Account = Guid.NewGuid(), Other = Guid.NewGuid();
 
-    static GameInfo Game(GameStatus status, params Participant[] rows) => Samples.Game with { Status = status, CreatedBy = Account, Participants = rows };
+    static GameInfo Game(GameStatus status, params Participant[] rows) => Samples.Game.WithRuleSetFacts() with { Status = status, CreatedBy = Account, Participants = rows };
 
     [Fact]
     public void A_chip_a_team_with_its_state_icon()
@@ -20,7 +20,7 @@ public class TopBarViewTests
         Assert.Equal([("Team 1", ColumnState.Ready, "ready"), ("Team 2", ColumnState.NeedsPlayer, "warning")], bar.Teams.Select(c => (c.Title, c.State, c.Icon)));
         Assert.Equal([1, 2], bar.Teams.Select(c => c.Ordinal));
         Assert.Equal([Samples.Team1, Samples.Team2], bar.Teams.Select(c => c.TeamId));
-        Assert.Equal("Team 1: Ready · Ann · Orcs · 3.5", bar.Teams[0].Tooltip);
+        Assert.Equal("Team 1: Ready · Ann · Orcs · Grimdark Future 3.5", bar.Teams[0].Tooltip);
         Assert.Equal("Team 2: Needs a player", bar.Teams[1].Tooltip);
     }
 

@@ -96,12 +96,12 @@ public class SetupRedesignTests
         var t1 = Guid.NewGuid(); var t2 = Guid.NewGuid(); var t3 = Guid.NewGuid();
         var game = Samples.Game with
         {
-            Status = GameStatus.Setup, GameRules = RuleSets.Gf360.Id, Teams = [new Team(t1, 1), new Team(t2, 2), new Team(t3, 3)],
+            Status = GameStatus.Setup, GameRules = RuleSets.Gf360.Id, DisplayName = "Grimdark Future 3.6", Teams = [new Team(t1, 1), new Team(t2, 2), new Team(t3, 3)],
             Participants = [new Participant(Guid.NewGuid(), Guid.NewGuid(), "Clay", t1, Guid.NewGuid(), "Orcs"), new Participant(Guid.NewGuid(), Guid.NewGuid(), "Ben", t1, null),
                 new Participant(Guid.NewGuid(), Guid.NewGuid(), "Sam", t2, null)],
         };
         var lines = TeamColumns.Of(game, null, false, compact: true).Select(TeamColumns.Line).ToList();
-        Assert.Equal(["Clay · Orcs · 3.6, Ben", "Sam · no army yet", "No players yet"], lines);
+        Assert.Equal(["Clay · Orcs · Grimdark Future 3.6, Ben", "Sam · no army yet", "No players yet"], lines);
     }
 
     [Fact]

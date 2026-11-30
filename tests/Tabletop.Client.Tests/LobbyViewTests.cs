@@ -14,25 +14,60 @@ public class LobbyViewTests
         Participants = [new Participant(Me, Guid.CreateVersion7(), "Clay", myTeam, myArmy), new Participant(Other, Guid.CreateVersion7(), "Ana", otherTeam, null)],
     };
 
+    /// <summary>The GET /v1/properties rows the pickers read: each system's served set, and GF 3.5 not served.</summary>
+    static readonly IReadOnlyList<PropertiesSummary> Sets =
+    [
+        new("sha256:a", "Grimdark Future v3.5.1", "grimdark-future", false, "grimdark-future", "3.5", "Grimdark Future 3.5", Served: false),
+        new("sha256:b", "Grimdark Future v3.6.0", "grimdark-future-3.6", true, "grimdark-future", "3.6", "Grimdark Future 3.6", Served: true),
+        new("sha256:c", "Age of Fantasy v3.6.1", "age-of-fantasy-3.6", false, "age-of-fantasy", "3.6", "Age of Fantasy 3.6", Served: true),
+    ];
+
+    static readonly GameInfo Gf36 = Samples.Game with { GameRules = "grimdark-future-3.6", GameSystem = "grimdark-future", Edition = "3.6", DisplayName = "Grimdark Future 3.6" };
+
+    static ArmySummary Army(string name, string system, string edition, string displayName) => new(Guid.CreateVersion7(), name, system, "x", 1, 1, edition, displayName);
+
     [Fact]
-    public void Army_label_is_name_and_edition()
+    public void Army_label_is_name_and_display_name()
     {
-        Assert.Equal("Orcs (3.6)", LobbyView.ArmyLabel(new ArmySummary(Guid.Empty, "Orcs", "gf", "x", 1, 1, "3.6")));
-        Assert.Equal("Orcs (3.5)", LobbyView.ArmyLabel(new ArmySummary(Guid.Empty, "Orcs", "gf", "x", 1, 1)));
+        Assert.Equal("Orcs (Grimdark Future 3.6)", LobbyView.ArmyLabel(Army("Orcs", "grimdark-future", "3.6", "Grimdark Future 3.6")));
     }
 
     [Fact]
-    public void Army_options_list_the_games_edition_first_and_the_other_disabled_with_the_reason()
+    public void Matching_army_is_selectable()
     {
-        ArmySummary old = new(Guid.CreateVersion7(), "Orcs", "gf", "x", 1, 1, "3.5"), current = new(Guid.CreateVersion7(), "Elves", "gf", "y", 2, 3, "3.6");
-        var in36 = LobbyView.ArmyOptions(Samples.Game with { GameRules = "grimdark-future-3.6" }, [old, current]);
-        Assert.Equal([(current.Id, "Elves (3.6)", (string?)null), (old.Id, "Orcs (3.5)", "3.5 list: re-import it from Army Forge on the website")],
-            in36.Select(o => (o.Army.Id, o.Label, o.DisabledReason)));
-        Assert.Equal(["Elves (3.6)", "Orcs (3.5) · 3.5 list: re-import it from Army Forge on the website"], in36.Select(o => o.Text));
+        var option = Assert.Single(LobbyView.ArmyOptions(Gf36, [Army("Elves", "grimdark-future", "3.6", "Grimdark Future 3.6")], Sets));
+        Assert.True(option.Enabled);
+        Assert.Equal("Elves (Grimdark Future 3.6)", option.Text);
+    }
 
-        var in35 = LobbyView.ArmyOptions("grimdark-future", [old, current]);
-        Assert.Equal([(old.Id, (string?)null), (current.Id, "3.6 list: Army Forge no longer serves 3.5 lists")], in35.Select(o => (o.Army.Id, o.DisabledReason)));
-        Assert.Equal([true, false], in35.Select(o => o.Enabled));
+    [Fact]
+    public void Army_of_another_system_is_disabled_with_reason()
+    {
+        var elves = Army("Elves", "grimdark-future", "3.6", "Grimdark Future 3.6"); var dwarves = Army("Dwarves", "age-of-fantasy", "3.6", "Age of Fantasy 3.6");
+        var options = LobbyView.ArmyOptions(Gf36, [dwarves, elves], Sets);
+        Assert.Equal([(elves.Id, (string?)null), (dwarves.Id, "Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6")], options.Select(o => (o.Army.Id, o.DisabledReason)));
+        Assert.Equal("Dwarves (Age of Fantasy 3.6) · Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6", options[1].Text);
+    }
+
+    [Fact]
+    public void Unserved_edition_adds_reimport()
+    {
+        var option = Assert.Single(LobbyView.ArmyOptions(Gf36, [Army("Orcs", "grimdark-future", "3.5", "Grimdark Future 3.5")], Sets));
+        Assert.Equal("Grimdark Future 3.5 list; this game plays Grimdark Future 3.6; re-import it from Army Forge", option.DisabledReason);
+    }
+
+    [Fact]
+    public void A_served_army_in_an_older_edition_game_is_disabled_without_reimport()
+    {
+        var gf35 = Samples.Game with { GameSystem = "grimdark-future", Edition = "3.5", DisplayName = "Grimdark Future 3.5" };
+        var option = Assert.Single(LobbyView.ArmyOptions(gf35, [Army("Elves", "grimdark-future", "3.6", "Grimdark Future 3.6")], Sets));
+        Assert.Equal("Grimdark Future 3.6 list; this game plays Grimdark Future 3.5", option.DisabledReason);
+    }
+
+    [Fact]
+    public void A_game_without_rule_set_facts_disables_nothing()
+    {
+        Assert.True(Assert.Single(LobbyView.ArmyOptions(Samples.Game, [Army("Dwarves", "age-of-fantasy", "3.6", "Age of Fantasy 3.6")], Sets)).Enabled);
     }
 
     /// <summary>Self-play: one account on both teams, a row per team, an army picker per team.</summary>

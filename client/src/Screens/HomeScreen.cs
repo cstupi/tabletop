@@ -243,7 +243,7 @@ public partial class HomeScreen : Control
         var card = new PanelContainer { CustomMinimumSize = new Vector2(CardWidth, 0) };
         card.AddThemeStyleboxOverride("panel", HomeLook.Card(g.Status));
         var col = new VBoxContainer(); col.AddThemeConstantOverride("separation", Space.S); card.AddChild(col);
-        col.AddChild(StatusLine(g, c.Edition));
+        col.AddChild(StatusLine(g, c.RuleSet));
         col.AddChild(new Label { Text = g.Name, ThemeTypeVariation = Variation.Display, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             TooltipText = g.Name, MouseFilter = MouseFilterEnum.Pass, CustomMinimumSize = new Vector2(CardWidth - 40, 0) });
         col.AddChild(Players(c));
@@ -263,7 +263,7 @@ public partial class HomeScreen : Control
         row.AddChild(new HomeLook.StatusMark(g.Status));
         row.AddChild(new Label { Text = g.Name, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = g.Name, MouseFilter = MouseFilterEnum.Pass, CustomMinimumSize = new Vector2(120, 0) });
-        row.AddChild(new Label { Text = c.Edition, ThemeTypeVariation = Variation.Dim, CustomMinimumSize = new Vector2(60, 0) });
+        row.AddChild(new Label { Text = c.RuleSet, ThemeTypeVariation = Variation.Dim, CustomMinimumSize = new Vector2(60, 0) });
         var players = Players(c); players.SizeFlagsHorizontal = SizeFlags.ExpandFill; players.SizeFlagsStretchRatio = 2;
         row.AddChild(players);
         row.AddChild(new Label { Text = g.Status == GameStatus.Ended && c.State != HomeView.Ago(g.CreatedAt, DateTimeOffset.Now) ? c.State : HomeView.Ago(g.CreatedAt, DateTimeOffset.Now),

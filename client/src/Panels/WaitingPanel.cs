@@ -49,7 +49,8 @@ public partial class WaitingPanel : PanelContainer
         if (pickers.Count == 0) return;
         Guarded.Run(async () =>
         {
-            var options = LobbyView.ArmyOptions(game, (await s.Management.ListArmies(null)).Items);
+            var armies = s.Management.ListArmies(null); var sets = s.Management.ListProperties();
+            var options = LobbyView.ArmyOptions(game, (await armies).Items, await sets);
             foreach (var (seat, box) in pickers)
             {
                 if (!IsInstanceValid(box) || !box.IsInsideTree()) continue;   // the columns were rebuilt while the list loaded

@@ -1,14 +1,13 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using Tabletop.Protocol;
 
 namespace Tabletop.Client.Core;
 
 public enum HomeAction { Play, Continue, Open, Replay, Join, End, Delete, Leave }
 
-/// <summary>One game on Home (UX redesign part 1 → Home): its edition, the first three players and how many more, one state line (StateWarns:
+/// <summary>One game on Home (UX redesign part 1 → Home): its rule set's display name, the first three players and how many more, one state line (StateWarns:
 /// in warning colour), the primary action on the card and the rest behind its ▸ menu.</summary>
-public sealed record HomeCard(GameSummary Game, string Edition, IReadOnlyList<string> Players, int MorePlayers, string State, bool StateWarns,
+public sealed record HomeCard(GameSummary Game, string RuleSet, IReadOnlyList<string> Players, int MorePlayers, string State, bool StateWarns,
     HomeAction Primary, IReadOnlyList<HomeAction> Menu);
 
 /// <summary>Home's sections: my games not ended (cards), the others not ended (rows with Join), my ended games (rows with Replay; empty
@@ -16,7 +15,7 @@ public sealed record HomeCard(GameSummary Game, string Edition, IReadOnlyList<st
 public sealed record HomeLists(IReadOnlyList<HomeCard> Yours, IReadOnlyList<HomeCard> Open, IReadOnlyList<HomeCard> Ended, bool HasAny);
 
 /// <summary>What Home shows for the games management lists. The viewer's games page reads the same (viewer/src/lib/games/homeView.ts).</summary>
-public static partial class HomeView
+public static class HomeView
 {
     public const int PlayersShown = 3;
     public static HomeLists Of(IEnumerable<GameSummary> games, Guid? me, string search, bool endedToo, DateTimeOffset now)
@@ -35,7 +34,7 @@ public static partial class HomeView
     {
         var names = g.ParticipantNames ?? [];
         var (state, warns) = StateOf(g, me, now);
-        return new(g, EditionOf(g.RuleSet), names.Take(PlayersShown).ToList(), Math.Max(0, names.Count - PlayersShown), state, warns, PrimaryOf(g), MenuOf(g, me));
+        return new(g, g.DisplayName ?? g.RuleSet ?? "", names.Take(PlayersShown).ToList(), Math.Max(0, names.Count - PlayersShown), state, warns, PrimaryOf(g), MenuOf(g, me));
     }
 
     static HomeAction PrimaryOf(GameSummary g) => !g.Joined ? HomeAction.Join : g.Status switch
@@ -75,12 +74,6 @@ public static partial class HomeView
             default: return (Ago(g.CreatedAt, now), false);
         }
     }
-
-    /// <summary>The version in a rule set's name ("Grimdark Future v3.6.0" → "3.6.0"); the name when it carries none.</summary>
-    public static string EditionOf(string? ruleSet) => ruleSet is null ? "" : Version().Match(ruleSet) is { Success: true } m ? m.Value : ruleSet;
-
-    [GeneratedRegex(@"\d+(\.\d+)+")]
-    private static partial Regex Version();
 
     public static string Label(HomeAction a) => a switch
     {

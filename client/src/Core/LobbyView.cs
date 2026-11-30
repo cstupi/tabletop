@@ -14,8 +14,8 @@ public sealed record ArmySeat(Guid? TeamId, string Label, Guid? ArmyId)
 {
     public PickArmy Pick(Guid? armyId) => new(armyId, TeamId);
 }
-/// <summary>One army in a picker. An army of another edition than the game's is listed disabled, with the reason (rule-set versions spec → A 3.5
-/// army in a 3.6 game, and the reverse); the game server refuses it either way.</summary>
+/// <summary>One army in a picker. An army of another game system or edition than the game's is listed disabled, with the reason (game modules
+/// spec → The API carries rule-set facts); the game server refuses it either way.</summary>
 public sealed record ArmyOption(ArmySummary Army, string? DisabledReason)
 {
     public string Label => LobbyView.ArmyLabel(Army);
@@ -30,21 +30,24 @@ public sealed record ArmyOption(ArmySummary Army, string? DisabledReason)
 /// </summary>
 public static class LobbyView
 {
-    /// <summary>An army in a picker: its name and the edition it was imported under.</summary>
-    public static string ArmyLabel(ArmySummary a) => $"{a.Name} ({a.Edition})";
+    /// <summary>An army in a picker: its name and its game system and edition ("Orcs (Grimdark Future 3.6)").</summary>
+    public static string ArmyLabel(ArmySummary a) => $"{a.Name} ({ArmyRules(a)})";
 
-    public const string ReimportReason = "3.5 list: re-import it from Army Forge on the website", NoLongerServedReason = "3.6 list: Army Forge no longer serves 3.5 lists";
+    static string ArmyRules(ArmySummary a) => a.DisplayName ?? $"{a.GameSystem} {a.Edition}";
 
-    /// <summary>A picker's armies for a game: the game's edition first, the rest disabled with the reason.</summary>
-    public static IReadOnlyList<ArmyOption> ArmyOptions(GameInfo game, IReadOnlyList<ArmySummary> armies) => ArmyOptions(game.GameRules, armies);
-
-    /// <summary>A picker's armies for a game on <paramref name="gameRules"/> (the create dialog's selected set). A rule set this build does not
-    /// ship disables nothing.</summary>
-    public static IReadOnlyList<ArmyOption> ArmyOptions(string gameRules, IReadOnlyList<ArmySummary> armies)
+    /// <summary>A picker's armies for a game: those of the game's game system and edition first, the rest disabled with the reason; an army
+    /// whose system and edition are not its system's served rule set (<paramref name="sets"/>, GET /v1/properties) adds the re-import. A game
+    /// without rule-set facts disables nothing.</summary>
+    public static IReadOnlyList<ArmyOption> ArmyOptions(GameInfo game, IReadOnlyList<ArmySummary> armies, IReadOnlyList<PropertiesSummary> sets)
     {
-        var edition = RuleSets.Find(gameRules)?.Edition;
-        return armies.Select(a => new ArmyOption(a, edition is null || a.Edition == edition ? null : a.Edition == ArmyEditions.V35 ? ReimportReason : NoLongerServedReason))
-            .OrderBy(o => o.Enabled ? 0 : 1).ToList();
+        string? Reason(ArmySummary a)
+        {
+            if (game.GameSystem is null || game.Edition is null || (a.GameSystem == game.GameSystem && a.Edition == game.Edition)) return null;
+            var why = $"{ArmyRules(a)} list; this game plays {game.DisplayName}";
+            var served = sets.FirstOrDefault(p => p.Served && p.GameSystem == a.GameSystem);
+            return served is not null && served.Edition != a.Edition ? why + "; re-import it from Army Forge" : why;
+        }
+        return armies.Select(a => new ArmyOption(a, Reason(a))).OrderBy(o => o.Enabled ? 0 : 1).ToList();
     }
 
     public const string CreatorOnly = "Only the game's creator changes the configuration.";
