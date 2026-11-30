@@ -502,8 +502,8 @@ sets the column. Nothing else reads it, and deleting a starter asset does not cl
 
 `seeded_at timestamptz not null default now()`, arriving as management's `004_properties_seeded_at.sql`. The game
 server's seeder inserts a new set and, for one already present, sets `seeded_at = now()`, so the sets the running
-server ships are the newest. `GET /v1/properties` lists one set per `(game_rules, name)`, the latest by `seeded_at`, newest first;
-editing a document under the same name supersedes the listing entry. A game that has not ended moves to the set the running game server seeded at its next hydration; an ended game keeps its hash ([games follow the current rules](superpowers/specs/2026-10-19-games-follow-the-current-rules-design.md)).
+server ships are the newest. `GET /v1/properties` lists one set per catalog rule set (`RuleSets.All`), the latest by `seeded_at`, newest first;
+a newer seed supersedes the listing entry, and a set outside the catalog is not listed. A game that has not ended moves to the set the running game server seeded at its next hydration; an ended game keeps its hash ([games follow the current rules](superpowers/specs/2026-10-19-games-follow-the-current-rules-design.md)).
 
 ### A deployment zone names a team ordinal, not a team
 

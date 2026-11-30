@@ -76,10 +76,10 @@
     {#each armies as a (a.id)}
       <li class="panel card">
         <div class="title">
-          <span class="system"><Icon name={systemIcon(a.gameSystem)} size="1.5rem" /></span>
+          <span class="system" title={a.displayName}><Icon name={systemIcon(a.gameSystem)} size="1.5rem" label={a.displayName} /></span>
           <h2><a href="/armies/{a.id}">{a.name}</a></h2>
-          <span class="chip" title="Game system">{a.displayName}</span>
         </div>
+        <span class="chip edition" title="Game system">{a.displayName}</span>
         <p class="facts"><span>{plural(a.units, 'unit')} · {plural(a.models, 'model')}</span></p>
         <p class="facts meshes" title="Slots with a mesh">
           <span class="pips" aria-hidden="true">{#each meshPips(a.meshes, a.models) as on, i (i)}<span class:on></span>{/each}</span>
@@ -104,6 +104,7 @@
   .help { flex-basis: 100%; margin: 0; min-height: 0 }
   .help:empty { display: none }
   h2 a { color: inherit; text-decoration: none } h2 a:hover { text-decoration: underline }
-  .title h2 { flex: 1 }
+  .title h2 { flex: 1; overflow-wrap: break-word }
+  .edition { align-self: flex-start }
   .system { display: inline-flex }
 </style>

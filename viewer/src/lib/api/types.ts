@@ -12,8 +12,10 @@ export interface CreateGameRequest {
   readonly enforcement: Enforcement;
   readonly waitsBetweenSteps: false;
 }
+/** A row of GET /v1/properties: the current set of one catalog rule set. */
 export interface PropertiesSummary {
   readonly contentHash: string; readonly name: string; readonly gameRules: string; readonly default: boolean;
+  readonly ruleSetFacts?: RuleSetFacts | null;
 }
 export interface ArmySummary {
   readonly id: string; readonly name: string; readonly gameSystem: string; readonly source: string;

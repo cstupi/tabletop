@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createDefaults } from '../src/lib/games/listModel';
+import { createDefaults, packLabel } from '../src/lib/games/listModel';
 
 describe('createDefaults', () => {
   const packs = [{ contentHash: 'h1', name: 'GF', gameRules: 'gf', default: false }, { contentHash: 'h2', name: 'W40k', gameRules: 'w40k', default: false }];
@@ -14,5 +14,13 @@ describe('createDefaults', () => {
   });
   it('is null without packs', () => {
     expect(createDefaults([])).toBeNull();
+  });
+});
+
+describe('packLabel', () => {
+  it("names a set by its rule set's display name, else its own name", () => {
+    const facts = { id: 'grimdark-future-3.6', gameSystem: 'grimdark-future', edition: '3.6', displayName: 'Grimdark Future 3.6' };
+    expect(packLabel({ contentHash: 'h', name: 'Grimdark Future v3.6.1', gameRules: facts.id, default: true, ruleSetFacts: facts })).toBe('Grimdark Future 3.6');
+    expect(packLabel({ contentHash: 'h', name: 'Grimdark Future v3.6.1', gameRules: facts.id, default: true })).toBe('Grimdark Future v3.6.1');
   });
 });

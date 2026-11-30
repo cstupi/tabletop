@@ -177,15 +177,18 @@ public abstract partial class RepositoryContract
     }
 
     [Fact]
-    public async Task Properties_list_the_most_recently_seeded_set_per_rules_and_name_newest_first()
+    public async Task Properties_list_the_newest_set_of_each_catalog_rule_set_newest_first()
     {
-        var name = "Contract listing " + Guid.NewGuid().ToString("N")[..6];
-        var (older, newer, aof) = ("sha256:contract-old-" + name, "sha256:contract-new-" + name, "sha256:contract-aof-" + name);
-        await SeedProperties(older, name, "grimdark-future", DateTimeOffset.UtcNow.AddDays(-1));
-        await SeedProperties(newer, name, "grimdark-future", DateTimeOffset.UtcNow);
-        await SeedProperties(aof, name, "age-of-fantasy", DateTimeOffset.UtcNow.AddDays(-2));
-        var listed = (await Games.ListProperties()).Where(p => p.Name == name).ToList();
-        Assert.Equal([new PropertiesSummary(newer, name, "grimdark-future"), new PropertiesSummary(aof, name, "age-of-fantasy")], listed);   // the create dialog's default is the first
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (older, aof, newer, other) = ("sha256:contract-old-" + tag, "sha256:contract-aof-" + tag, "sha256:contract-new-" + tag, "sha256:contract-34-" + tag);
+        var now = DateTimeOffset.UtcNow;
+        await SeedProperties(older, "Grimdark Future v3.6.0", RuleSets.Gf360Id, now.AddDays(-1));
+        await SeedProperties(aof, "Age of Fantasy v3.6.1", RuleSets.Aof36Id, now.AddSeconds(-1));
+        await SeedProperties(newer, "Grimdark Future v3.6.1", RuleSets.Gf360Id, now);
+        await SeedProperties(other, "GF 3.4", "grimdark-future-3.4", now);
+        var listed = (await Games.ListProperties()).Where(p => p.GameRules is RuleSets.Gf360Id or RuleSets.Aof36Id).ToList();
+        Assert.Equal([new PropertiesSummary(newer, "Grimdark Future v3.6.1", RuleSets.Gf360Id), new PropertiesSummary(aof, "Age of Fantasy v3.6.1", RuleSets.Aof36Id)], listed);
+        Assert.DoesNotContain(await Games.ListProperties(), p => p.RuleSetFacts is null);
         Assert.NotNull(await Games.Create(await NewAccount(), GameRequest(older)));
     }
 

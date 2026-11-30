@@ -25,8 +25,8 @@ public partial class HomeScreen : Control
 
     /// <summary>Wide enough for the longest status line, "PLAYING  ·  Grimdark Future 3.6", at the default text size.</summary>
     const int CardWidth = 320;
-    /// <summary>The rows' rule-set column: the widest rule-set name among the rows shown, so every row's columns line up.</summary>
-    float _ruleSetWidth;
+    /// <summary>Each row's fixed columns (rule set, time or result, action, menu), which <see cref="AlignRows"/> sizes alike.</summary>
+    readonly List<Control[]> _rows = new();
 
     public override void _Ready()
     {
@@ -177,8 +177,7 @@ public partial class HomeScreen : Control
         foreach (var c in _body.GetChildren()) { _body.RemoveChild(c); c.QueueFree(); }
         var me = Main.Instance.Session.Account?.Id;
         var lists = HomeView.Of(_games.Values, me, _search.Text.Trim(), _endedToo, DateTimeOffset.Now);
-        var font = _body.GetThemeFont("font", "Label"); var size = _body.GetThemeFontSize("font_size", "Label");
-        _ruleSetWidth = lists.Open.Concat(lists.Ended).Select(c => font.GetStringSize(c.RuleSet, HorizontalAlignment.Left, -1, size).X).DefaultIfEmpty(0).Max();
+        _rows.Clear();
 
         _body.AddChild(Caption("YOUR GAMES"));
         if (lists.Yours.Count == 0)
@@ -207,6 +206,18 @@ public partial class HomeScreen : Control
             var more = new Button { Text = "More games", Flat = true, ThemeTypeVariation = Variation.FlatButton, SizeFlagsHorizontal = SizeFlags.ShrinkBegin, Disabled = _busy };
             more.Pressed += () => Run(LoadPage);
             _body.AddChild(more);
+        }
+        AlignRows();
+    }
+
+    /// <summary>Every fixed column as wide as its widest cell over all rows: the name and players columns then stretch alike in every row, so each
+    /// column's left edge is the same down the list.</summary>
+    void AlignRows()
+    {
+        for (var i = 0; _rows.Count > 0 && i < _rows[0].Length; i++)
+        {
+            var width = _rows.Max(r => r[i].GetCombinedMinimumSize().X);
+            foreach (var r in _rows) r[i].CustomMinimumSize = new Vector2(width, 0);
         }
     }
 
@@ -270,13 +281,15 @@ public partial class HomeScreen : Control
         row.AddChild(new HomeLook.StatusMark(g.Status));
         row.AddChild(new Label { Text = g.Name, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = g.Name, MouseFilter = MouseFilterEnum.Pass, CustomMinimumSize = new Vector2(120, 0) });
-        row.AddChild(new Label { Text = c.RuleSet, ThemeTypeVariation = Variation.Dim, CustomMinimumSize = new Vector2(Mathf.Ceil(_ruleSetWidth), 0) });
+        var ruleSet = new Label { Text = c.RuleSet, ThemeTypeVariation = Variation.Dim };
+        row.AddChild(ruleSet);
         var players = Players(c); players.SizeFlagsHorizontal = SizeFlags.ExpandFill; players.SizeFlagsStretchRatio = 2;
         row.AddChild(players);
-        row.AddChild(new Label { Text = g.Status == GameStatus.Ended && c.State != HomeView.Ago(g.CreatedAt, DateTimeOffset.Now) ? c.State : HomeView.Ago(g.CreatedAt, DateTimeOffset.Now),
-            ThemeTypeVariation = Variation.Dim, CustomMinimumSize = new Vector2(110, 0), HorizontalAlignment = HorizontalAlignment.Right });
-        row.AddChild(PrimaryButton(c, filled: false));
-        if (c.Menu.Count > 0) row.AddChild(MenuOf(c)); else row.AddChild(new Control { CustomMinimumSize = new Vector2(32, 0) });
+        var when = new Label { Text = g.Status == GameStatus.Ended && c.State != HomeView.Ago(g.CreatedAt, DateTimeOffset.Now) ? c.State : HomeView.Ago(g.CreatedAt, DateTimeOffset.Now),
+            ThemeTypeVariation = Variation.Dim, HorizontalAlignment = HorizontalAlignment.Right };
+        Control action = PrimaryButton(c, filled: false), menu = c.Menu.Count > 0 ? MenuOf(c) : new Control();
+        row.AddChild(when); row.AddChild(action); row.AddChild(menu);
+        _rows.Add([ruleSet, when, action, menu]);
         return panel;
     }
 

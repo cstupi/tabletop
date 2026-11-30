@@ -25,8 +25,8 @@ public class RuleSetFactsTests : IClassFixture<ManagementFactory>
 
         var json = await c.GetStringAsync("/v1/properties");
         if (facts is not null) Assert.Contains($"\"ruleSetFacts\":{facts}", json);
-        var listed = (await c.GetJson<List<PropertiesSummary>>("/v1/properties")).Single(p => p.ContentHash == hash);
-        Assert.Equal(expected, listed.RuleSetFacts);
+        var listed = (await c.GetJson<List<PropertiesSummary>>("/v1/properties")).SingleOrDefault(p => p.ContentHash == hash);
+        Assert.Equal(expected, listed?.RuleSetFacts);     // a set outside the catalog is not listed
 
         var game = await c.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Saturday", hash, SchedulerShape.AlternatingActivation, Enforcement.Warn, false));
         Assert.Equal(expected, (await c.GetJson<GameInfo>($"/v1/games/{game.Id}")).RuleSetFacts);

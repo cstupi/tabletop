@@ -17,8 +17,8 @@ public sealed record GameSummary(Guid Id, string Name, GameStatus Status, Guid C
     IReadOnlyList<string>? ParticipantNames = null, int Teams = 0, int TeamsReady = 0, GameProgress? Progress = null, DateTimeOffset? EndedAt = null,
     RuleSetFacts? RuleSetFacts = null);
 public sealed record CreateGameRequest(string Name, string PropertiesHash, SchedulerShape SchedulerShape, Enforcement Enforcement, bool WaitsBetweenSteps);
-/// <summary>A row of GET /v1/properties.</summary>
-public sealed record PropertiesSummary(string ContentHash, string Name, string GameRules, bool Default = false);
+/// <summary>A row of GET /v1/properties: the current set of one catalog rule set, RuleSetFacts its facts.</summary>
+public sealed record PropertiesSummary(string ContentHash, string Name, string GameRules, bool Default = false, RuleSetFacts? RuleSetFacts = null);
 
 /// <summary>One catalog entry of a pinned property set (GET /v1/properties/{hash}/rules). Played is false on a generated text-only entry; a row without it is played.</summary>
 public sealed record RuleTextDto(string Name, string Kind, bool TakesParameter, string RuleText, bool Played = true);

@@ -31,10 +31,10 @@ public sealed class GameRepository(Database db) : IGameRepository
         await using var c = await db.Open();
         return (await c.QueryAsync<PropertiesRow>("""
             select ContentHash, Name, GameRules from (
-                select distinct on (game_rules, name) content_hash as ContentHash, name as Name, game_rules as GameRules, seeded_at
-                from properties order by game_rules, name, seeded_at desc) latest
+                select distinct on (game_rules) content_hash as ContentHash, name as Name, game_rules as GameRules, seeded_at
+                from properties where game_rules = any(@ids) order by game_rules, seeded_at desc) latest
             order by seeded_at desc
-            """)).Select(p => new PropertiesSummary(p.ContentHash, p.Name, p.GameRules)).ToList();
+            """, new { ids = RuleSets.All.Select(r => r.Id).ToArray() })).Select(p => new PropertiesSummary(p.ContentHash, p.Name, p.GameRules)).ToList();
     }
 
     /// <summary>Every catalog entry of a pinned set, by name; null when no set has this hash.</summary>

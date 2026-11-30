@@ -1,10 +1,10 @@
 namespace Tabletop.Client.Core;
 
-/// <summary>What the create-game dialog opens with: the default rule set selected, each set shown by its name.</summary>
+/// <summary>What the create-game dialog opens with: the default rule set selected, each set shown by its rule set's name ("Grimdark Future 3.6").</summary>
 public static class CreateDefaults
 {
     public static int DefaultIndex(IReadOnlyList<PropertiesSummary> packs) => Math.Max(0, packs.ToList().FindIndex(p => p.Default));
-    public static string PackLabel(PropertiesSummary p) => p.Name;
+    public static string PackLabel(PropertiesSummary p) => p.RuleSetFacts?.DisplayName ?? p.Name;
 
     /// <summary>What each enforcement setting does, one line under its picker (the viewer's ENFORCEMENT_HINT).</summary>
     public static string EnforcementHint(Tabletop.Protocol.Enforcement e) => e switch

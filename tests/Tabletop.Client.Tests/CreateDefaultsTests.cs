@@ -14,8 +14,15 @@ public class CreateDefaultsTests
     }
 
     [Fact]
-    public void A_set_is_labelled_by_its_name_only() =>
+    public void A_set_is_labelled_by_its_rule_sets_display_name_else_its_name()
+    {
+        var wire = System.Text.Json.JsonSerializer.Deserialize<PropertiesSummary>("""
+            {"contentHash":"sha256:a","name":"Grimdark Future v3.6.1","gameRules":"grimdark-future-3.6","default":true,
+             "ruleSetFacts":{"id":"grimdark-future-3.6","gameSystem":"grimdark-future","edition":"3.6","displayName":"Grimdark Future 3.6"}}
+            """, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+        Assert.Equal("Grimdark Future 3.6", CreateDefaults.PackLabel(wire));
         Assert.Equal("Grimdark Future v3.6.0", CreateDefaults.PackLabel(Pack("Grimdark Future v3.6.0", true)));
+    }
 
     [Fact]
     public void Each_enforcement_has_its_line_as_the_viewer_words_it()

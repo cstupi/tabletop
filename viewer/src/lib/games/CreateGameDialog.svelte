@@ -4,7 +4,7 @@
   import type { Api } from '../api/client';
   import { nameProblem } from '../api/names';
   import type { CreateGameRequest, Enforcement, PropertiesSummary, SchedulerShape } from '../api/types';
-  import { createDefaults } from './listModel';
+  import { createDefaults, packLabel } from './listModel';
   import Loading from '../components/Loading.svelte';
   import { ENFORCEMENT_HINT, ENFORCEMENT_LABEL, SHAPE_LABEL } from '../lobby/lobbyPage';
 
@@ -65,7 +65,7 @@
       {#if packs.length > 1}
         <label>Rule set
           <select bind:value={hash}>
-            {#each packs as pack (pack.contentHash)}<option value={pack.contentHash}>{pack.name}</option>{/each}
+            {#each packs as pack (pack.contentHash)}<option value={pack.contentHash}>{packLabel(pack)}</option>{/each}
           </select>
         </label>
       {/if}

@@ -102,7 +102,7 @@
 {#if army}
   <header class="head" title="Stats, weapons and rules are the list's; meshes, bases and heights are yours.">
     <div class="name-row">
-      <span><Icon name={systemIcon(army.gameSystem)} size="1.75rem" /></span>
+      <span title={army.displayName}><Icon name={systemIcon(army.gameSystem)} size="1.75rem" label={army.displayName} /></span>
       {#if editing}
         <form class="rename" onsubmit={saveName}>
           <input bind:this={nameInput} bind:value={name} maxlength={MAX_NAME} aria-label="Army name" aria-invalid={!!nameError} onblur={() => saveName()}

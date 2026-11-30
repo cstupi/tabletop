@@ -14,6 +14,7 @@
   import type { ArmySummary, PropertiesSummary } from '../api/types';
   import type { ConnectionState, GameConnection } from '../connection/gameConnection';
   import { sendEdit } from '../game/send';
+  import { packLabel } from '../games/listModel';
   import { ruleSetText } from '../play/headerText';
   import type { Edit, Enforcement, SchedulerShape } from '../protocol/wire.generated';
   import { startSetup } from './lobbyEdits';
@@ -122,7 +123,7 @@
             <div class="fold">
               <label>Rule set
                 <select value={game.propertiesHash} onchange={(e) => pickRuleSet(e.currentTarget.value)}>
-                  {#each sets as s (s.contentHash)}<option value={s.contentHash}>{s.name}</option>{/each}
+                  {#each sets as s (s.contentHash)}<option value={s.contentHash}>{packLabel(s)}</option>{/each}
                 </select>
               </label>
               <label>Activation
