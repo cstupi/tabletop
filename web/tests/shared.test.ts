@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { copySummary, sharedFolders, usernameProblem } from '../src/lib/library/shared';
+import { copySummary, latestRequest, sharedFolders, usernameProblem } from '../src/lib/library/shared';
 import { buildTree } from '../src/lib/library/folders';
 import { api } from '../src/lib/api/client';
 import type { FolderDto, SharedLibraryDto } from '../src/lib/api/types';
@@ -44,5 +44,14 @@ describe('shared folders', () => {
     ]);
     expect(JSON.parse(calls[0]![1].body as string)).toEqual({ username: 'kim_1' });
     expect(JSON.parse(calls[4]![1].body as string)).toEqual({ assetIds: null, folderId: 'o', destinationId: 'd' });
+  });
+});
+
+describe('latestRequest', () => {
+  it('only the newest ticket is current', () => {
+    const t = latestRequest();
+    const a = t.next(), b = t.next();
+    expect(a()).toBe(false);
+    expect(b()).toBe(true);
   });
 });

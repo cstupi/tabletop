@@ -12,7 +12,7 @@
   import Thumb from '#lib/components/Thumb.svelte';
   import { folderOptions } from '#lib/library/bulk';
   import { buildTree, filterAssets, type FolderNode } from '#lib/library/folders';
-  import { copySummary, sharedFolders, usernameProblem } from '#lib/library/shared';
+  import { copySummary, latestRequest, sharedFolders, usernameProblem } from '#lib/library/shared';
   import { baseLabel } from '#lib/units/bases';
   import { formatBytes } from '#lib/validation';
 
@@ -31,13 +31,19 @@
   const targets = $derived(folderOptions(mine));
   const intoLabel = $derived(into ? targets.find((t) => t.id === into)?.label ?? null : null);
 
+  const loads = latestRequest();
   async function load(name: string) {
+    const current = loads.next();
     view = null; folderId = null; picked = new Set(); preview = null; done = null; error = null;
-    if (!name) return;
+    if (!name) { loading = false; return; }
     loading = true;
-    try { [view, mine] = await Promise.all([api.shared.browse(name), api.folders.list()]); }
-    catch (e) { error = e instanceof ApiError && e.status === 404 ? `No Shared folder under the username ${name}.` : errorMessage(e); }
-    finally { loading = false; }
+    try {
+      const [v, m] = await Promise.all([api.shared.browse(name), api.folders.list()]);
+      if (!current()) return;
+      view = v; mine = m;
+    }
+    catch (e) { if (current()) error = e instanceof ApiError && e.status === 404 ? `No Shared folder under the username ${name}.` : errorMessage(e); }
+    finally { if (current()) loading = false; }
   }
   $effect(() => { void load(user); });
   function open(e: SubmitEvent) {
