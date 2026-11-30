@@ -18,6 +18,18 @@ compose=(docker compose "$@")
 die() { echo "upgrade-18: $*" >&2; exit 1; }
 say() { echo "upgrade-18: $*"; }
 
+# The home file requires TABLETOP_TRUSTED_PROXIES, which scripts/release derives from the gateway network's subnets when unset
+# (same network source: TABLETOP_GATEWAY_NETWORK, default gateway_default). Derived here only when compose asks for it.
+# TABLETOP_VERSION and RELEASE_S3_* have defaults in the compose files, so interpolation needs nothing else.
+if ! cfg_err=$("${compose[@]}" config -q 2>&1 >/dev/null) && [[ "$cfg_err" == *TABLETOP_TRUSTED_PROXIES* ]]; then
+  gateway=${TABLETOP_GATEWAY_NETWORK:-gateway_default}
+  docker network inspect "$gateway" >/dev/null 2>&1 || die "docker network $gateway not found; set TABLETOP_TRUSTED_PROXIES"
+  TABLETOP_TRUSTED_PROXIES=$(docker network inspect "$gateway" -f '{{range .IPAM.Config}}{{.Subnet}},{{end}}')
+  export TABLETOP_TRUSTED_PROXIES=${TABLETOP_TRUSTED_PROXIES%,}
+  [[ -n "$TABLETOP_TRUSTED_PROXIES" ]] || die "network $gateway has no subnet; set TABLETOP_TRUSTED_PROXIES"
+  say "trusted proxies: $TABLETOP_TRUSTED_PROXIES ($gateway)"
+fi
+
 old=$("${compose[@]}" ps -q postgres)
 [ -n "$old" ] || die "no running postgres container in this stack (compose options: ${*:-none})"
 docker exec "$old" postgres --version | grep -q ' 17\.' || die "the running postgres is not 17: $(docker exec "$old" postgres --version)"
