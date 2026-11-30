@@ -245,7 +245,7 @@ public static class GfMelee
         var terrain = Battlefield.Terrain(state);
         var vertical = OprCore.Of(state).MeleeVertical;
         bool? standsIn = null;
-        var standing = live.Has(Side.Attacker, "Flying") ? GfMoves.Others.None
+        var standing = live.Has(Side.Attacker, "Flying") || GfMoves.Traverses(state, props, unit) ? GfMoves.Others.None
             : GfMoves.Others.Except(state, state.Projection.Models.Values.Where(m => m.UnitId == unit).Select(m => m.Id).ToHashSet());
         return state.Projection.Units.Values.Where(u => Teams.Of(state, u.Id) != team && !Lookup.UnitHas(state, props, u.Id, GfNames.Aircraft)).Select(u => u.Id).Where(t =>
         {

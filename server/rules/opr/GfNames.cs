@@ -110,6 +110,11 @@ public static class GfNames
     public static bool IsStrafing(string name) => name is Strafing or CrossingStrike;
     /// <summary>p.13 Flying and p.14 Strider: the movement rules a move reads from the unit's live set (GfMoves.TerrainFor).</summary>
     public const string Flying = "Flying", Strider = "Strider";
+    /// <summary>AoF Traversal: "May move through friendly and enemy units." A move all of whose models hold it passes models (GfMoves.TerrainFor).</summary>
+    public const string Traversal = "Traversal";
+    /// <summary>AoF Ethereal's model condition, set by its place row's set_condition child; AoF Grounded Speed's unit condition, set by activation-terrain
+    /// when most living models are within 1" of terrain. Both cleared at the activation's end (GfHooks.OnTurnEnded).</summary>
+    public const string Ethereal = "ethereal", GroundedWhenActivated = "grounded when activated";
     /// <summary>p.36 Relic Wargear, Mystic Banners: "The Hero and its unit may ignore all terrain effects." Read with Flying and Strider (GfMoves.TerrainFor).</summary>
     public const string EternalFlame = "Banner of Eternal Flame";
     /// <summary>The Values key prefix a step writes for a granted Flying it used and kept (GfMoves.ConsumeKeepingFlying): "flying_held_{unit:N}_{grant:N}".</summary>
