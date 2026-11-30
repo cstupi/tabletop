@@ -29,7 +29,7 @@ public sealed partial class PostgresGameRows(NpgsqlDataSource db) : IGameRows
         await using (var pr = await cmd.ExecuteReaderAsync(ct))
             while (await pr.ReadAsync(ct)) participants.Add(new Participant(pr.GetGuid(0), pr.GetGuid(1), pr.GetString(2), NullableGuid(pr, 3), NullableGuid(pr, 4), pr.IsDBNull(5) ? null : pr.GetString(5)));
 
-        return new GameInfo(gameId, name, status, createdBy, rules, hash, shape, enforcement, waits, rngSeed, teams, participants) { OptionalRules = optional, RuleSet = ruleSet };
+        return new GameInfo(gameId, name, status, createdBy, rules, hash, shape, enforcement, waits, rngSeed, teams, participants) { OptionalRules = optional, RuleSet = ruleSet }.WithRuleSetFacts();
     }
 
     public async Task<Guid?> FindParticipantAsync(Guid gameId, Guid accountId, CancellationToken ct)

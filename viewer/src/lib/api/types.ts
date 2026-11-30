@@ -12,10 +12,13 @@ export interface CreateGameRequest {
   readonly enforcement: Enforcement;
   readonly waitsBetweenSteps: false;
 }
-export interface PropertiesSummary { readonly contentHash: string; readonly name: string; readonly gameRules: string; readonly default: boolean }
+export interface PropertiesSummary {
+  readonly contentHash: string; readonly name: string; readonly gameRules: string; readonly default: boolean;
+  readonly gameSystem?: string; readonly edition?: string; readonly displayName?: string; readonly served?: boolean;
+}
 export interface ArmySummary {
   readonly id: string; readonly name: string; readonly gameSystem: string; readonly source: string;
-  readonly units: number; readonly models: number; readonly edition: string;
+  readonly units: number; readonly models: number; readonly edition: string; readonly displayName?: string;
 }
 export interface Page<T> { readonly items: readonly T[]; readonly next?: string | null }
 

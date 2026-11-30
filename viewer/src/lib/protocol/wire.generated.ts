@@ -306,6 +306,9 @@ export interface GameInfo {
   readonly participants: readonly Participant[];
   readonly optionalRules: { readonly [key: string]: string };
   readonly ruleSet?: string;
+  readonly gameSystem?: string;
+  readonly edition?: string;
+  readonly displayName?: string;
 }
 
 export interface GameInfoMessage {

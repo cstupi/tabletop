@@ -151,7 +151,7 @@ public sealed class InMemoryGameRows(IPropertiesStore properties) : IGameRows
             var participants = _participants.Values.Where(p => p.GameId == gameId).OrderBy(p => p.Id)
                 .Select(p => new Participant(p.Id, p.AccountId, _accounts[p.AccountId], p.TeamId, p.ArmyId, (p.ArmyId is { } a && _armies.TryGetValue(a, out var owned) ? owned.Army.Name : null) ?? p.ArmySnapshot?.Name)).ToList();
             return Task.FromResult<GameInfo?>(new GameInfo(g.Id, g.Name, g.Status, g.CreatedBy, g.GameRules, g.PropertiesHash, g.SchedulerShape, g.Enforcement,
-                g.WaitsBetweenSteps, g.RngSeed, teams, participants) { OptionalRules = new Dictionary<string, string>(g.OptionalRules), RuleSet = RuleSetName(g.PropertiesHash) });
+                g.WaitsBetweenSteps, g.RngSeed, teams, participants) { OptionalRules = new Dictionary<string, string>(g.OptionalRules), RuleSet = RuleSetName(g.PropertiesHash) }.WithRuleSetFacts());
         }
     }
 

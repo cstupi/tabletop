@@ -100,7 +100,7 @@ export interface BulkAssetsResponse { done: Guid[]; notFound: Guid[] }
 
 // Armies
 /** `meshes`: the model slots with a mesh set. */
-export interface ArmySummary { id: Guid; name: string; gameSystem: string; edition: string; source: string; units: number; models: number; meshes: number }
+export interface ArmySummary { id: Guid; name: string; gameSystem: string; edition: string; displayName?: string; source: string; units: number; models: number; meshes: number }
 /** Which of Army Forge's two published bases the import writes for the whole army: `round` (circle or oval) or `square` (square or rectangle). */
 export interface ImportRequest { source: string }
 export interface UnitPatch { unitId: Guid; assetId: Guid | null }

@@ -47,6 +47,21 @@ public class GameTests
     }
 
     [Fact]
+    public void Old_shape_still_reads()
+    {
+        var game = new GameInfo(Guid.CreateVersion7(), "Friday", GameStatus.Lobby, Guid.CreateVersion7(),
+            "age-of-fantasy-3.6", "sha256:abc", SchedulerShape.PlayerTurn, Enforcement.Warn, false, 7, [], []);
+        var old = ContentJson.Deserialize<GameInfo>(ContentJson.Serialize(game));
+        Assert.Equal((null, null, null), (old.GameSystem, old.Edition, old.DisplayName));
+        var full = game.WithRuleSetFacts();
+        var json = ContentJson.Serialize(full);
+        Assert.Contains("\"gameSystem\":\"age-of-fantasy\"", json);
+        var back = ContentJson.Deserialize<GameInfo>(json);
+        Assert.Equal(("age-of-fantasy", "3.6", "Age of Fantasy 3.6"), (back.GameSystem, back.Edition, back.DisplayName));
+        Assert.Equal((null, null, null), ((game with { GameRules = "grimdark-future-3.4" }).WithRuleSetFacts() is var u ? (u.GameSystem, u.Edition, u.DisplayName) : default));
+    }
+
+    [Fact]
     public void Welcome_carries_the_rulesets_option_catalog()
     {
         var catalog = new RulesOptionCatalog(

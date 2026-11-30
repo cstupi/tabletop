@@ -58,4 +58,11 @@ public static class RuleSets
 
     /// <summary>The player-visible name: "Grimdark Future 3.6".</summary>
     public static string DisplayName(RuleSet ruleSet) => $"{SystemOf(ruleSet).Name} {ruleSet.Edition}";
+
+    /// <summary>The player-visible name of an army's game system and edition: its rule set's, else the system's name (or id) and the edition.</summary>
+    public static string DisplayName(string gameSystemId, string edition) =>
+        For(gameSystemId, edition) is { } r ? DisplayName(r) : $"{Systems.FirstOrDefault(s => s.Id == gameSystemId)?.Name ?? gameSystemId} {edition}";
+
+    /// <summary>Whether ruleSet is the one its game system's imports take today.</summary>
+    public static bool IsServed(RuleSet ruleSet) => Served(ruleSet.GameSystem) == ruleSet;
 }

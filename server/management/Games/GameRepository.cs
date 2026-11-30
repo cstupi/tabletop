@@ -21,7 +21,7 @@ public sealed class GameRepository(Database db) : IGameRepository
     // CreatedAt comes back as DateTime (Npgsql's CLR type for timestamptz), not DateTimeOffset: Dapper picks a
     // constructor by the reader's exact field type, so the row type must match it and GameSummary's DateTimeOffset
     // is built afterwards.
-    private sealed record SummaryRow(Guid Id, string Name, string Status, Guid CreatedBy, DateTime CreatedAt, int Participants, Array ParticipantNames, bool Joined, string? RuleSet,
+    private sealed record SummaryRow(Guid Id, string Name, string Status, Guid CreatedBy, DateTime CreatedAt, int Participants, Array ParticipantNames, bool Joined, string? RuleSet, string GameRules,
         int Teams, int TeamsReady, int? Round, int? ActingTeam, Array WaitingOn, Array? Outcome, DateTime? EndedAt);   // Array: the reader reports text[] as System.Array
     private static readonly IReadOnlyDictionary<string, SchedulerShape> Shapes = new Dictionary<string, SchedulerShape> { ["player-turn"] = SchedulerShape.PlayerTurn, ["alternating-activation"] = SchedulerShape.AlternatingActivation };
     private static string Wire(SchedulerShape s) => Shapes.First(kv => kv.Value == s).Key;
@@ -34,7 +34,7 @@ public sealed class GameRepository(Database db) : IGameRepository
                 select distinct on (game_rules, name) content_hash as ContentHash, name as Name, game_rules as GameRules, seeded_at
                 from properties order by game_rules, name, seeded_at desc) latest
             order by seeded_at desc
-            """)).Select(p => new PropertiesSummary(p.ContentHash, p.Name, p.GameRules, p.GameRules == RuleSets.Default.Id)).ToList();
+            """)).Select(p => PropertiesSummary.Of(p.ContentHash, p.Name, p.GameRules)).ToList();
     }
 
     /// <summary>Every catalog entry of a pinned set, by name; null when no set has this hash.</summary>
@@ -85,7 +85,7 @@ public sealed class GameRepository(Database db) : IGameRepository
             array(select a.name from (select distinct on (p.account_id) p.account_id, p.id from participant p where p.game_id = g.id and p.left_at is null order by p.account_id, p.id) p
                   join account a on a.id = p.account_id order by p.id) as ParticipantNames,
             exists(select 1 from participant p where p.game_id = g.id and p.account_id = @viewer and p.left_at is null) as Joined,
-            (select pr.name from properties pr where pr.content_hash = g.properties_hash) as RuleSet,
+            (select pr.name from properties pr where pr.content_hash = g.properties_hash) as RuleSet, g.game_rules as GameRules,
             (select count(*) from team t where t.game_id = g.id)::int as Teams,
             (select count(*) from team t where t.game_id = g.id and exists(select 1 from participant p where p.team_id = t.id and p.army_id is not null))::int as TeamsReady,
             g.round as Round, g.acting_team as ActingTeam, g.waiting_on as WaitingOn, g.outcome as Outcome, g.ended_at as EndedAt
@@ -95,7 +95,7 @@ public sealed class GameRepository(Database db) : IGameRepository
         return rows.Select(r => new GameSummary(r.Id, r.Name, Enum.Parse<GameStatus>(r.Status, true), r.CreatedBy, new DateTimeOffset(r.CreatedAt, TimeSpan.Zero), r.Participants,
             r.ParticipantNames.Cast<string>().ToList(), r.Joined, r.RuleSet, r.Teams, r.TeamsReady,
             r.Round is { } round ? new GameProgress(round, r.ActingTeam, r.WaitingOn.Cast<Guid>().ToList(), r.Outcome?.Cast<int>().ToList()) : null,
-            r.EndedAt is { } ended ? new DateTimeOffset(DateTime.SpecifyKind(ended, DateTimeKind.Utc)) : null)).ToList();
+            r.EndedAt is { } ended ? new DateTimeOffset(DateTime.SpecifyKind(ended, DateTimeKind.Utc)) : null).WithRuleSetFacts(r.GameRules)).ToList();
     }
 
     public async Task<GameInfo?> Get(Guid id)
@@ -108,7 +108,7 @@ public sealed class GameRepository(Database db) : IGameRepository
         var participants = (await c.QueryAsync<ParticipantRow>(@"select p.id as Id, p.account_id as AccountId, a.name as Name, p.team_id as TeamId, p.army_id as ArmyId
             from participant p join account a on a.id = p.account_id where p.game_id = @id order by p.id", new { id })).Select(p => new Participant(p.Id, p.AccountId, p.Name, p.TeamId, p.ArmyId)).ToList();
         return new GameInfo(g.Id, g.Name, Enum.Parse<GameStatus>(g.Status, true), g.CreatedBy, g.GameRules, g.PropertiesHash, Shapes[g.SchedulerShape], Enum.Parse<Enforcement>(g.Enforcement, true), g.WaitsBetweenSteps, g.RngSeed, teams, participants)
-        { OptionalRules = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(g.OptionalRules) ?? [], RuleSet = g.RuleSet };
+        { OptionalRules = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(g.OptionalRules) ?? [], RuleSet = g.RuleSet }.WithRuleSetFacts();
     }
 
     public async Task<bool> IsParticipant(Guid id, Guid accountId)

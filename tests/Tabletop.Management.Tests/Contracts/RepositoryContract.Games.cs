@@ -187,7 +187,7 @@ public abstract partial class RepositoryContract
         await SeedProperties(newer, name, "grimdark-future", DateTimeOffset.UtcNow);
         await SeedProperties(aof, name, "age-of-fantasy", DateTimeOffset.UtcNow.AddDays(-2));
         var listed = (await Games.ListProperties()).Where(p => p.Name == name).ToList();
-        Assert.Equal([new PropertiesSummary(newer, name, "grimdark-future", false), new PropertiesSummary(aof, name, "age-of-fantasy", false)], listed);   // the create dialog's default is the first
+        Assert.Equal([PropertiesSummary.Of(newer, name, "grimdark-future"), PropertiesSummary.Of(aof, name, "age-of-fantasy")], listed);   // the create dialog's default is the first
         Assert.NotNull(await Games.Create(await NewAccount(), GameRequest(older)));
     }
 

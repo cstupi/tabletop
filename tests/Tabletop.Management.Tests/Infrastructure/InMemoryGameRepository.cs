@@ -16,7 +16,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
         if (!rows.Games.TryGetValue(id, out var g)) return null;
         return new GameInfo(id, g.Name, g.Status, g.CreatedBy, g.GameRules, g.PropertiesHash, g.SchedulerShape, g.Enforcement, g.WaitsBetweenSteps, g.RngSeed, [],
             Seated(id).Select(p => new Participant(p.Id, p.AccountId, rows.Accounts[p.AccountId].Name, null, p.ArmyId)).ToList())
-        { RuleSet = RuleSetName(g.PropertiesHash) };
+        { RuleSet = RuleSetName(g.PropertiesHash) }.WithRuleSetFacts();
     }
 
     private string? RuleSetName(string hash) => rows.Properties.TryGetValue(hash, out var p) ? p.Name : null;
@@ -28,7 +28,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
                 .GroupBy(p => (p.Value.GameRules, p.Value.Name))
                 .Select(g => g.MaxBy(p => p.Value.SeededAt))
                 .OrderByDescending(p => p.Value.SeededAt)
-                .Select(p => new PropertiesSummary(p.Key, p.Value.Name, p.Value.GameRules, p.Value.GameRules == RuleSets.Default.Id)).ToList());
+                .Select(p => PropertiesSummary.Of(p.Key, p.Value.Name, p.Value.GameRules)).ToList());
     }
 
     public Task<IReadOnlyList<CatalogRuleText>?> RuleTexts(string hash)
@@ -82,7 +82,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
                     var teams = rows.Teams.Where(t => t.GameId == g.Key).ToList();
                     var ready = teams.Count(t => seated.Any(p => p.TeamId == t.Id && p.ArmyId is not null));
                     return new GameSummary(g.Key, g.Value.Name, g.Value.Status, g.Value.CreatedBy, g.Value.CreatedAt, accounts.Count, accounts.Select(a => rows.Accounts[a].Name).ToList(), accounts.Contains(viewer),
-                        RuleSetName(g.Value.PropertiesHash), teams.Count, ready, g.Value.Progress, g.Value.EndedAt);
+                        RuleSetName(g.Value.PropertiesHash), teams.Count, ready, g.Value.Progress, g.Value.EndedAt).WithRuleSetFacts(g.Value.GameRules);
                 }).ToList());
     }
 

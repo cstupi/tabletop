@@ -6,8 +6,12 @@ using Tabletop.Management.Persistence;
 
 namespace Tabletop.Management.Content.Armies;
 
-/// <summary><c>Meshes</c>: the model slots with a mesh set. A Reinforcement copy counts in none of the three: it stands on its original's miniatures.</summary>
-public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models, string Edition = ArmyEditions.V35, int Meshes = 0);
+/// <summary><c>Meshes</c>: the model slots with a mesh set. A Reinforcement copy counts in none of the three: it stands on its original's miniatures.
+/// <c>DisplayName</c>: the player-visible name of its game system and edition ("Grimdark Future 3.6").</summary>
+public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models, string Edition = ArmyEditions.V35, int Meshes = 0)
+{
+    public string DisplayName => RuleSets.DisplayName(GameSystem, Edition);
+}
 public sealed record ImportRequest(string Source);
 public sealed record UnitPatch(Guid UnitId, Guid? AssetId);
 public sealed record SlotPatch(Guid SlotId, Guid? AssetId, bool ClearAsset, Base? Base, double? Height);
