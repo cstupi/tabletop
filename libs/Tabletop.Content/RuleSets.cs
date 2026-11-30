@@ -18,20 +18,15 @@ public sealed record RuleSetFacts(string Id, string GameSystem, string Edition, 
 /// <summary>The one declaration of the game systems and rule sets that ship.</summary>
 public static class RuleSets
 {
-    /// <summary>The rule-set ids as constants, for attribute arguments and patterns.</summary>
-    public static class Ids
-    {
-        public const string Gf351 = "grimdark-future";
-        public const string Gf360 = "grimdark-future-3.6";
-        public const string Aof36 = "age-of-fantasy-3.6";
-    }
+    /// <summary>The id of the rule set a new game starts on (<see cref="Default"/>), as a constant for default arguments.</summary>
+    public const string DefaultId = "grimdark-future-3.6";
 
-    public static readonly GameSystem GrimdarkFuture = new("grimdark-future", "Grimdark Future", new("gf", 2), Ids.Gf360);
-    public static readonly GameSystem AgeOfFantasy = new("age-of-fantasy", "Age of Fantasy", new("aof", 4), Ids.Aof36);
+    public static readonly GameSystem GrimdarkFuture = new("grimdark-future", "Grimdark Future", new("gf", 2), DefaultId);
+    public static readonly GameSystem AgeOfFantasy = new("age-of-fantasy", "Age of Fantasy", new("aof", 4), "age-of-fantasy-3.6");
 
-    public static readonly RuleSet Gf351 = new(Ids.Gf351, GrimdarkFuture.Id, ArmyEditions.V35);
-    public static readonly RuleSet Gf360 = new(Ids.Gf360, GrimdarkFuture.Id, ArmyEditions.V36);
-    public static readonly RuleSet Aof36 = new(Ids.Aof36, AgeOfFantasy.Id, ArmyEditions.V36);
+    public static readonly RuleSet Gf351 = new("grimdark-future", GrimdarkFuture.Id, ArmyEditions.V35);
+    public static readonly RuleSet Gf360 = new(DefaultId, GrimdarkFuture.Id, ArmyEditions.V36);
+    public static readonly RuleSet Aof36 = new("age-of-fantasy-3.6", AgeOfFantasy.Id, ArmyEditions.V36);
 
     /// <summary>The rule set a new game starts on.</summary>
     public static RuleSet Default => Gf360;

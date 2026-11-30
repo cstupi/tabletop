@@ -19,8 +19,8 @@ public sealed partial class GrimdarkFutureRules
     {
         GfRolls.RollOffSequence(),
         GfAttack.DealWounds(),
-        GfAttack.AttackSequence(Edition),
-        GfAttack.ResolveHits(Edition),
+        GfAttack.AttackSequence(Core),
+        GfAttack.ResolveHits(Core),
         GfShooting.Shooting(),
         GfMoves.Hold(),
         GfMoves.Advance(),
@@ -29,10 +29,10 @@ public sealed partial class GrimdarkFutureRules
         GfMoves.DangerousTerrain36(),
         GfMoves.Idle(),
         GfMoves.Reposition(),
-        GfMorale.MoraleTest(Edition),
+        GfMorale.MoraleTest(Core),
         GfMelee.Charge(),
-        GfMelee.Melee(Edition),
-        GfCasting.Casting(Edition.TargetBeforeSpend),
+        GfMelee.Melee(Core),
+        GfCasting.Casting(Core.TargetBeforeSpend),
         GfCasting.SpellHits(),
         GfCasting.SpellTest(),
         GfPick.PickRule(),
@@ -45,7 +45,7 @@ public sealed partial class GrimdarkFutureRules
         GfRuleHits.RuleWounds(),
         GfStrikeRolls36.StrikeRolls(),
         GfMarkers.Rally(),
-        GfContainers.TransportDestroyed(Edition),
+        GfContainers.TransportDestroyed(Core),
         GfReserves.PlaceReserve(),
         GfSpellSupport.Pick(),
     }.ToDictionary(s => s.Name);
@@ -53,7 +53,7 @@ public sealed partial class GrimdarkFutureRules
     public Sequence Sequence(string name) => _sequences.Value.TryGetValue(name, out var s) ? s : throw new UnknownSequenceException(name);
     /// <summary>A casting frame whose pick-spell recorded no target-first order keeps the spend-first order (GfCasting.SpendFirst).</summary>
     public Sequence SequenceOf(GameState state, Frame frame) =>
-        Edition.TargetBeforeSpend && GfCasting.SpendFirst(frame) ? SpendFirstCasting : Sequence(frame.Sequence);
+        Core.TargetBeforeSpend && GfCasting.SpendFirst(frame) ? SpendFirstCasting : Sequence(frame.Sequence);
     static readonly Sequence SpendFirstCasting = GfCasting.Casting(targetsFirst: false);
     public string? ActionSequence(string actionName) => actionName switch
     {

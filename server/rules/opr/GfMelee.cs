@@ -13,9 +13,9 @@ public static class GfMelee
     /// <summary>Outline labels: p.9 ("must pick one valid target"; Charge moves; the target's models "must move by up to 3”"; The melee sequence).</summary>
     public static Sequence Charge() => new(GfNames.ChargeSeq, [new GfMoves.ActivationTerrainStep(), new GfMoves.PointWindowStep(GfNames.ActivationStart, "activation-start"), new ChargeTargetStep().Labelled("Pick target"), new GfMoves.MoveStep(GfNames.Charge, ignoreSeparation: true).Labelled("Charge move"), new GfRuleHits.CrossingStep(), new DefenderClosesStep().Labelled("Target moves"), new FightStep().Labelled("Melee")]);
     /// <summary>Outline labels: p.9 ("Once all charging models have attacked"; Return strikes) and p.10 (Melee resolution; Consolidation moves). The Counter, Impact and Unwieldy strikes and the after-melee window are internal.
-    /// 3.5.1 resolves Counter before Impact; 3.6.0 p.14 rolls Impact "before either unit attacks" (GfEdition.ImpactBeforeCounter). 3.5.1 Ravage rolls after each side's
-    /// strikes are chosen (GfRuleHits.RavageStep); 3.6 Ravage and Regenerative Strength roll before each side strikes (GfEdition.StrikeTurnRolls, GfStrikeRolls36).</summary>
-    public static Sequence Melee(GfEdition e) => new(GfNames.Melee, [new MeleeStartStep(), .. e.ImpactBeforeCounter ? (IStep[])[new ImpactStep(e), new CounterStep(e)] : [new CounterStep(e), new ImpactStep(e)], .. e.StrikeTurnRolls
+    /// 3.5.1 resolves Counter before Impact; 3.6.0 p.14 rolls Impact "before either unit attacks" (OprCore.ImpactBeforeCounter). 3.5.1 Ravage rolls after each side's
+    /// strikes are chosen (GfRuleHits.RavageStep); 3.6 Ravage and Regenerative Strength roll before each side strikes (OprCore.StrikeTurnRolls, GfStrikeRolls36).</summary>
+    public static Sequence Melee(OprCore e) => new(GfNames.Melee, [new MeleeStartStep(), .. e.ImpactBeforeCounter ? (IStep[])[new ImpactStep(e), new CounterStep(e)] : [new CounterStep(e), new ImpactStep(e)], .. e.StrikeTurnRolls
         ? (IStep[])[new GfStrikeRolls36.StrikeTurnStep("charger-strike-rolls", charger: true), new ChargerAttacksStep().Labelled("Charger attacks"), new StrikeChoiceStep(), new GfStrikeRolls36.StrikeTurnStep("defender-strike-rolls", charger: false), new StrikeBackStep(e).Labelled("Strike back")]
         : [new GfRuleHits.RavageStep("charger-ravage", charger: true), new ChargerAttacksStep().Labelled("Charger attacks"), new StrikeBackStep(e).Labelled("Strike back"), new GfRuleHits.RavageStep("defender-ravage", charger: false)], new UnwieldyStep(), new GfRuleHits.SelfDestructStep(), new CompareStep().Labelled("Melee resolution"), new ConsolidateStep().Labelled("Consolidation"), new GfMoves.PointWindowStep(GfNames.AfterMelee, "after-melee")]);
 
@@ -29,9 +29,9 @@ public static class GfMelee
     }
 
     /// <summary>A melee weapon has no Range (Army.cs); 3.6.0 p.13 Assault "Counts as both a ranged weapon and a melee weapon", so under 3.6 a
-    /// ranged weapon carrying Assault is one too (GfEdition.HasAssault). It still shoots: GfShooting.Groups reads Range alone.</summary>
+    /// ranged weapon carrying Assault is one too (OprCore.HasAssault). It still shoots: GfShooting.Groups reads Range alone.</summary>
     public static bool IsMelee(GameState state, Weapon w) =>
-        !w.Stats.ContainsKey(GfNames.Range) || (GfEdition.Of(state).HasAssault && w.Properties.Any(p => p.Name == GfNames.Assault));
+        !w.Stats.ContainsKey(GfNames.Range) || (OprCore.Of(state).HasAssault && w.Properties.Any(p => p.Name == GfNames.Assault));
 
     const double Touching = 1e-6;   // "not in base contact": farther apart than float noise
     const string CounterInMeleeKey = "counter_in_melee";
@@ -67,7 +67,7 @@ public static class GfMelee
     /// <summary>By step name, not by index: charge's first step is the activation's dangerous terrain test (p.11).</summary>
     static Guid? Target(StepContext ctx) => GfAnswers.Pieces(ctx.State, ctx.Frame, "charge-target", "charge_target") is [var target, ..] ? target : null;
     /// <summary>A model of a within striking reach of a model of b: 3.5.1 p.9 "within 2” horizontally and 4” vertically"; 3.6.0 p.9 "within 3” of an enemy
-    /// model from the target unit (horizontally or vertically)". The bound is the edition's (GfEdition.MeleeHorizontal, MeleeVertical).</summary>
+    /// model from the target unit (horizontally or vertically)". The bound is the edition's (OprCore.MeleeHorizontal, MeleeVertical).</summary>
     static bool InReach(GameState state, Guid a, Guid b) => Lookup.LivingModels(state, a).Any(m => Lookup.LivingModels(state, b).Any(t => GfAttack.WithinStrike(state, m, t)));
     static StepOutcome AfterChild(StepContext ctx, Func<StepOutcome> push, IReadOnlyList<StateChange>? onDone = null) =>
         ctx.History.Children.Count == 0 ? push() : ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned ? new Complete(onDone ?? []) : new OpenAsks([]);
@@ -215,7 +215,7 @@ public static class GfMelee
     /// The enemy units this unit could charge: p.7 "Units may only take a Charge action if at least one model is within charge distance of the
     /// target unit (including any additional movement from special rules)". Read by ActionsFor to offer Charge at all, and by charge-target.
     /// p.13: Aircraft "can't be charged", so an Aircraft unit is never a target. A charging model reaches a target model only at a landing in base
-    /// contact within p.9's vertical strike reach of it (Movement.ContactInReach, GfEdition.MeleeVertical; owner ruling: "The fight cant happen if no
+    /// contact within p.9's vertical strike reach of it (Movement.ContactInReach, OprCore.MeleeVertical; owner ruling: "The fight cant happen if no
     /// one can strike so the charge should be rejected if nothing would reach the 3" threshold."), the landing resting where a move sent at the
     /// target's level settles it. The path goes round the other models as the charge's move is judged (p.7 "may never move through other models or
     /// units ... even if they are using a Charge action"): every unit but the charger and the target as its perimeter, those two as their bases;
@@ -243,7 +243,7 @@ public static class GfMelee
         var inside = Lookup.ContainerOf(state, unit);
         var own = Lookup.LivingModels(state, unit);
         var terrain = Battlefield.Terrain(state);
-        var vertical = GfEdition.Of(state).MeleeVertical;
+        var vertical = OprCore.Of(state).MeleeVertical;
         bool? standsIn = null;
         var standing = live.Has(Side.Attacker, "Flying") ? GfMoves.Others.None
             : GfMoves.Others.Except(state, state.Projection.Models.Values.Where(m => m.UnitId == unit).Select(m => m.Id).ToHashSet());
@@ -331,10 +331,10 @@ public static class GfMelee
     const string StruckKey = "struck";
 
     /// <summary>3.5.1 p.13 Counter: "Strikes first with this weapon when charged". 3.6.0 p.13: "May strike first with this weapon when charged, unless this
-    /// unit is Fatigued" (GfEdition.CounterOptional, CounterLostWhenFatigued; a Shaken unit counts as Fatigued, p.10): the defender's team is asked
+    /// unit is Fatigued" (OprCore.CounterOptional, CounterLostWhenFatigued; a Shaken unit counts as Fatigued, p.10): the defender's team is asked
     /// (`counter`), and a pass or a fatigued defender records counter_held, so the Counter weapons strike with the rest in strike-back. Counter-Attack
     /// ("Strikes first when charged") puts every weapon first and is not asked.</summary>
-    sealed class CounterStep(GfEdition edition) : IStep
+    sealed class CounterStep(OprCore edition) : IStep
     {
         public string Name => "counter";
         public StepOutcome Run(StepContext ctx)
@@ -369,10 +369,10 @@ public static class GfMelee
         }
     }
 
-    /// <summary>p.14's `Impact(X)`: X dice per Impact(X) model, unless fatigued; hits at the effect's threshold. Under 3.5.1 (GfEdition.CounterReducesImpact) p.13's
+    /// <summary>p.14's `Impact(X)`: X dice per Impact(X) model, unless fatigued; hits at the effect's threshold. Under 3.5.1 (OprCore.CounterReducesImpact) p.13's
     /// `Counter` takes one die per defending model with Counter; 3.6.0 p.14 drops that. Two phases: roll (Repeat), then push resolve-hits when the dice as they then
     /// stand hold a hit (ImpactHits), so an edit between the two counts. Values["hits"] is the hits as rolled.</summary>
-    sealed class ImpactStep(GfEdition edition) : IStep
+    sealed class ImpactStep(OprCore edition) : IStep
     {
         public string Name => "impact";
         public StepOutcome Run(StepContext ctx)
@@ -460,7 +460,7 @@ public static class GfMelee
     /// back too, and it is fatigued for doing so: 3.5.1 p.10 reads "must stay idle, but may strike back counting as fatigued"
     /// (GfRolls.Fatigued reads the Shaken condition as fatigue). No Shaken guard belongs here.
     /// </summary>
-    /// <summary>3.6 (GfEdition.StrikeTurnRolls): the defender's "Strike back?" asked before its strike rolls, recorded as `strike_back_chosen`, which
+    /// <summary>3.6 (OprCore.StrikeTurnRolls): the defender's "Strike back?" asked before its strike rolls, recorded as `strike_back_chosen`, which
     /// `defender-strike-rolls` and `strike-back` read. Nothing to strike with, or a side gone, records 0.</summary>
     sealed class StrikeChoiceStep : IStep
     {
@@ -480,7 +480,7 @@ public static class GfMelee
     static Ask StrikeBackAsk(StepContext ctx, Guid defender) =>
         ctx.Ask("strike_back", "Strike back?", ctx.TeamOf(defender)!.Value, new Options([new AskOption("strike", "Strike back", [defender]), new AskOption("pass", "Don't", [])]));
 
-    sealed class StrikeBackStep(GfEdition edition) : IStep
+    sealed class StrikeBackStep(OprCore edition) : IStep
     {
         public string Name => "strike-back";
         public StepOutcome Run(StepContext ctx)
@@ -503,7 +503,7 @@ public static class GfMelee
     }
 
     /// <summary>p.10: sum wounds caused each way; a destroyed unit always loses; the loser tests morale; a tie tests nobody. Values: charger_wounds, defender_wounds, loser (0 none, 1 charger, 2 defender).
-    /// 3.6.1 p.10 (GfEdition.MeleeLossByWoundsTaken): "Sum the total number of wounds that each unit took, and compare the two. If one unit took more wounds
+    /// 3.6.1 p.10 (OprCore.MeleeLossByWoundsTaken): "Sum the total number of wounds that each unit took, and compare the two. If one unit took more wounds
     /// than the other, then it counts as the loser and must take a Morale Test"; "compare the number of wounds each unit took during this activation instead.
     /// The unit with the highest total loses": charger_wounds and defender_wounds hold the wounds each unit took (WoundsTaken), the charge move's dangerous-terrain wounds included.</summary>
     sealed class CompareStep : IStep
@@ -518,7 +518,7 @@ public static class GfMelee
                 return AfterChild(ctx, () => new Push(GfNames.MoraleTest, new SequenceContext(loserUnit, [], [], "melee")));
             }
             var struck = ctx.Frame.Frame.Steps.Any(s => s.Step == "strike-back" && s.Answer is Chosen { OptionId: "strike" }) || CounterStruck(ctx);
-            var byTaken = GfEdition.Of(ctx.State).MeleeLossByWoundsTaken;
+            var byTaken = OprCore.Of(ctx.State).MeleeLossByWoundsTaken;
             var counted = byTaken ? CountedInMelee(ctx) : new Dictionary<Guid, (int, IReadOnlyList<string>)>();
             var chargerWounds = byTaken ? WoundsTaken(ctx, charger, defender, counted) : WoundsCaused(ctx, charger, defender, "defender_before", attacked: true);
             var defenderWounds = byTaken ? WoundsTaken(ctx, defender, charger, counted) : WoundsCaused(ctx, defender, charger, "charger_before", attacked: struck);

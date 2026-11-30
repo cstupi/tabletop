@@ -5,18 +5,12 @@ using Tabletop.Engine.Rules;
 
 namespace Tabletop.Rules.Opr;
 
-/// <summary>One Page Rules: Grimdark Future 3.5.1 and 3.6.0 and Age of Fantasy 3.6.1, each a GrimdarkFutureRules over its GfEdition; content embedded in this assembly.</summary>
+/// <summary>One Page Rules: a GrimdarkFutureRules per OPR rule set (GrimdarkFutureRules.All); content embedded in this assembly.</summary>
 public sealed class OprModule : IGameModule
 {
-    public IReadOnlyList<string> RuleSetIds { get; } = [RuleSets.Gf351.Id, RuleSets.Gf360.Id, RuleSets.Aof36.Id];
+    public IReadOnlyList<RuleSet> RuleSets { get; } = GrimdarkFutureRules.All.Select(r => r.RuleSet.RuleSet).ToList();
 
-    public IGameRules Rules(string ruleSetId) => ruleSetId switch
-    {
-        RuleSets.Ids.Gf351 => GrimdarkFutureRules.V351,
-        RuleSets.Ids.Gf360 => GrimdarkFutureRules.V360,
-        RuleSets.Ids.Aof36 => GrimdarkFutureRules.Aof36,
-        _ => throw new UnknownGameRulesException(ruleSetId),
-    };
+    public IGameRules Rules(string ruleSetId) => GrimdarkFutureRules.Of(ruleSetId);
 
     public Assembly Content => typeof(OprModule).Assembly;
 }

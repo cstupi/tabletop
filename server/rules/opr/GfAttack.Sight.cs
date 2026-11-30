@@ -51,7 +51,7 @@ public static partial class GfAttack
     internal static bool IndirectApplies(LiveSet live) =>
         live.Has(Side.Attacker, GfNames.Indirect) && (!NeedsHold(live) || live.Interaction.ActionTaken == GfNames.Hold || live.Has(Side.Attacker, GfNames.QuickThrow));
 
-    static bool NeedsHold(LiveSet live) => GfEdition.Of(live.Interaction.State).IndirectNeedsHold;
+    static bool NeedsHold(LiveSet live) => OprCore.Of(live.Interaction.State).IndirectNeedsHold;
 
     /// <summary>Indirect acted; off a Hold under 3.6, Quick Throw is what let it.</summary>
     static void RecordIndirect(LiveSet live)
@@ -164,10 +164,10 @@ public static partial class GfAttack
               .Where(x => x.Attacks > 0).ToList();
 
     /// <summary>Regenerative Strength's "+X attacks" in melee, on the model's first melee weapon when this group holds it (3.5.1). A text-only entry plays
-    /// nothing, as the marker rules' Played gate (GfMarkers); 3.6's rolls dice instead (GfEdition.StrikeTurnRolls, GfStrikeRolls36).</summary>
+    /// nothing, as the marker rules' Played gate (GfMarkers); 3.6's rolls dice instead (OprCore.StrikeTurnRolls, GfStrikeRolls36).</summary>
     static int RegenerativeStrength(StepContext ctx, Guid model, AttackKind kind, IReadOnlyList<Guid> weapons)
     {
-        if (kind != AttackKind.Melee || GfEdition.Of(ctx.State).StrikeTurnRolls || ctx.Properties.Entry(GfNames.RegenerativeStrength) is not { Played: true } || ctx.Projection.Models[model].Slot.Weapons.FirstOrDefault(w => GfMelee.IsMelee(ctx.State, w)) is not { } first || !weapons.Contains(first.Id)) return 0;
+        if (kind != AttackKind.Melee || OprCore.Of(ctx.State).StrikeTurnRolls || ctx.Properties.Entry(GfNames.RegenerativeStrength) is not { Played: true } || ctx.Projection.Models[model].Slot.Weapons.FirstOrDefault(w => GfMelee.IsMelee(ctx.State, w)) is not { } first || !weapons.Contains(first.Id)) return 0;
         var x = GfMarkers.RegenerativeStrength(ctx.State, model);
         if (x > 0) ctx.Applied.Add(GfNames.RegenerativeStrength);
         return x;

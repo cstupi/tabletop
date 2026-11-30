@@ -44,8 +44,8 @@ public class GfOnceGrants36Tests
     static IReadOnlyList<Guid> Removed(Sim sim, string step) => sim.Steps(step).SelectMany(s => s.Changes.OfType<GrantRemoved>()).Select(g => g.GrantId).ToList();
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void A_two_row_once_grant_read_at_roll_to_hit_still_gives_its_ap_at_roll_to_block_and_goes_at_attack_end(string rules)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var target = Unit("T", "4+", "4+", [], 1, []);
@@ -64,8 +64,8 @@ public class GfOnceGrants36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void A_bane_grant_read_for_its_reroll_still_suppresses_regeneration_at_assign(string rules)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var troll = Unit("Troll", "4+", "6+", [], 1, [P("Regeneration"), P("Tough", 6)]);
@@ -80,8 +80,8 @@ public class GfOnceGrants36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void A_once_morale_modifier_is_spent_by_the_morale_test_itself(string rules)
     {
         var unit = Unit("U", "4+", "4+", [], 2, []);
@@ -94,8 +94,8 @@ public class GfOnceGrants36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Two_fired_groups_give_the_second_group_nothing_from_a_once_grant_the_first_used(string rules)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1), Gun("Pistol", "12\"", 1)); var target = Unit("T", "4+", "6+", [], 1, [P("Tough", 6)]);

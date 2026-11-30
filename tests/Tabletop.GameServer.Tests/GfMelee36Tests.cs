@@ -31,20 +31,20 @@ public class GfMelee36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, 1)]
-    [InlineData(RuleSets.Ids.Gf360, 2)]
+    [InlineData("grimdark-future", 1)]
+    [InlineData("grimdark-future-3.6", 2)]
     public void A_model_two_and_a_half_inches_back_strikes_under_3_6_not_3_5_1(string rules, int strikers) =>
         Assert.Equal(strikers, EligibleStrikers(rules, -1.26 - 2.5, 0, 0));                            // the second rank, 2.5" edge to edge on the table
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, 2)]
-    [InlineData(RuleSets.Ids.Gf360, 1)]
+    [InlineData("grimdark-future", 2)]
+    [InlineData("grimdark-future-3.6", 1)]
     public void A_model_three_and_a_half_inches_above_strikes_under_3_5_1_not_3_6(string rules, int strikers) =>
         Assert.Equal(strikers, EligibleStrikers(rules, -1.3, 1.3, 3.5));                               // beside the first, within 1" across, its base 3.5" up
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, false)]
-    [InlineData(RuleSets.Ids.Gf360, true)]
+    [InlineData("grimdark-future", false)]
+    [InlineData("grimdark-future-3.6", true)]
     public void A_charger_stopping_two_and_a_half_inches_short_fights_under_3_6_not_3_5_1(string rules, bool fights)
     {
         // Two chargers side by side stop together: drawing either into contact would leave the other out of coherency, so neither is (warn applies it).
@@ -64,8 +64,8 @@ public class GfMelee36Tests
     /// <summary>3.5.1 p.13 Counter "strikes first", and Impact loses one die per Counter model; 3.6.0 p.14 Impact(X): "When charging, before either unit
     /// attacks, roll X dice". Every die is a 6, so the order is the only difference: two Impact(2) riders against one Counter pike.</summary>
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, 3, false)]
-    [InlineData(RuleSets.Ids.Gf360, 4, true)]
+    [InlineData("grimdark-future", 3, false)]
+    [InlineData("grimdark-future-3.6", 4, true)]
     public void Impact_rolls_before_counter_and_loses_no_dice_to_counter_under_3_6(string rules, int impactDice, bool impactFirst)
     {
         var riders = Unit("Riders", "4+", "4+", [], 2, [P("Impact", 2), P("Tough", 2)], Melee("Thrust", 1));
@@ -84,8 +84,8 @@ public class GfMelee36Tests
     /// <summary>3.6.0 p.13 Counter: "May strike first with this weapon when charged, unless this unit is Fatigued." The defender's team chooses; 3.5.1 p.13
     /// "Strikes first" asks nothing. Every die misses, so the Asks and the strike order are the only difference.</summary>
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, false)]
-    [InlineData(RuleSets.Ids.Gf360, true)]
+    [InlineData("grimdark-future", false)]
+    [InlineData("grimdark-future-3.6", true)]
     public void Counter_asks_the_defender_under_3_6_not_3_5_1(string rules, bool asks)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [], Melee("Claw", 1));

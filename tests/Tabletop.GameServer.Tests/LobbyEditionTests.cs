@@ -148,13 +148,13 @@ public class LobbyEditionTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, "grimdark-future", "3.5", null)]
-    [InlineData(RuleSets.Ids.Gf351, "grimdark-future", "3.6", "Grimdark Future 3.6 list; this game plays Grimdark Future 3.5")]
-    [InlineData(RuleSets.Ids.Gf360, "grimdark-future", "3.6", null)]
-    [InlineData(RuleSets.Ids.Gf360, "grimdark-future", "3.5", "Grimdark Future 3.5 list; this game plays Grimdark Future 3.6; re-import it from Army Forge")]
-    [InlineData(RuleSets.Ids.Gf360, "age-of-fantasy", "3.6", "Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6")]
-    [InlineData(RuleSets.Ids.Aof36, "age-of-fantasy", "3.6", null)]
-    [InlineData(RuleSets.Ids.Aof36, "grimdark-future", "3.6", "Grimdark Future 3.6 list; this game plays Age of Fantasy 3.6")]
+    [InlineData("grimdark-future", "grimdark-future", "3.5", null)]
+    [InlineData("grimdark-future", "grimdark-future", "3.6", "Grimdark Future 3.6 list; this game plays Grimdark Future 3.5")]
+    [InlineData("grimdark-future-3.6", "grimdark-future", "3.6", null)]
+    [InlineData("grimdark-future-3.6", "grimdark-future", "3.5", "Grimdark Future 3.5 list; this game plays Grimdark Future 3.6; re-import it from Army Forge")]
+    [InlineData("grimdark-future-3.6", "age-of-fantasy", "3.6", "Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6")]
+    [InlineData("age-of-fantasy-3.6", "age-of-fantasy", "3.6", null)]
+    [InlineData("age-of-fantasy-3.6", "grimdark-future", "3.6", "Grimdark Future 3.6 list; this game plays Age of Fantasy 3.6")]
     public async Task PickArmy_takes_an_army_of_the_games_rule_set_and_refuses_another_with_the_reason(string ruleSetId, string system, string edition, string? refusal)
     {
         var hash = await db.SeedPropertiesAsync(ruleSetId, ruleSetId);

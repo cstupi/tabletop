@@ -5,7 +5,7 @@ using Tabletop.Protocol;
 namespace Tabletop.Rules.Opr;
 
 /// <summary>
-/// 3.6 Hazardous (GfEdition.HazardousOnModel): "Gets AP(4), but on unmodified results of 1 to hit this model takes one wound, or X wounds if this weapon has the
+/// 3.6 Hazardous (OprCore.HazardousOnModel): "Gets AP(4), but on unmodified results of 1 to hit this model takes one wound, or X wounds if this weapon has the
 /// Blast(X)/Deadly(X) rule." While Hazardous is in the attack, `roll-to-hit` rolls one pool per eligible model (its own attacks at its own Quality) and names the
 /// model behind each record (`hit_model_&lt;i&gt;_&lt;model&gt;`); `score-hits` adds each die's self wounds, times X, to `self_wounds_&lt;model&gt;`; the self-wounds
 /// deal-wounds puts them on those models without an allocation. 3.5.1 ("this model's unit takes one wound") keeps one pool per Quality and the unit's allocation.
@@ -17,7 +17,7 @@ public static partial class GfAttack
     /// <summary>The eligible models with their Quality and attacks, in model order, when the edition attributes Hazardous's 1s and the attack holds Hazardous; else null.</summary>
     static IReadOnlyList<(Guid Model, int Quality, int Attacks)>? HazardRollers(StepContext ctx, LiveSet live, Interaction ix, AttackKind kind)
     {
-        if (!GfEdition.Of(ctx.State).HazardousOnModel || !live.Has(Side.Attacker, GfNames.Hazardous)) return null;
+        if (!OprCore.Of(ctx.State).HazardousOnModel || !live.Has(Side.Attacker, GfNames.Hazardous)) return null;
         var weapons = ctx.Frame.Context.WeaponIds;
         return PerModelAttacks(ctx, live, EligibleModels(ctx.State, live, ix.Attacker.UnitId, ix.Defender!.UnitId, weapons, kind), weapons, kind);
     }
@@ -57,7 +57,7 @@ public static partial class GfAttack
 
     /// <summary>Whether this attack-sequence names the model behind each hit die (3.6 with Hazardous in the attack).</summary>
     static bool HazardAttributed(StepContext ctx, LiveSet live) =>
-        ctx.Frame.Frame.Sequence == GfNames.AttackSequence && GfEdition.Of(ctx.State).HazardousOnModel && live.Has(Side.Attacker, GfNames.Hazardous);
+        ctx.Frame.Frame.Sequence == GfNames.AttackSequence && OprCore.Of(ctx.State).HazardousOnModel && live.Has(Side.Attacker, GfNames.Hazardous);
 
     /// <summary>"or X wounds if this weapon has the Blast(X)/Deadly(X) rule": the X of the model's weapon in this attack, else 1.</summary>
     static int HazardX(StepContext ctx, Guid model) =>
@@ -89,7 +89,7 @@ public static partial class GfAttack
         if (ctx.Frame.Context.ActorUnitId is not null || ctx.Frame.Parent is not { } parent || parent.Frame.Context.ActorUnitId != target) return null;
         var alive = Lookup.AliveModels(ctx.State, target);
         if (parent.Frame.Sequence == GfNames.SpellHitsSeq)
-            return GfEdition.Of(ctx.State).HazardousOnModel && GfCasting.CasterModel(parent) is { } caster && alive.Contains(caster) && parent.Value("self_wounds") is > 0 and var n
+            return OprCore.Of(ctx.State).HazardousOnModel && GfCasting.CasterModel(parent) is { } caster && alive.Contains(caster) && parent.Value("self_wounds") is > 0 and var n
                 ? [(caster, n)] : null;
         if (parent.Frame.Sequence != GfNames.AttackSequence) return null;
         var own = parent.Values.Where(kv => kv.Key.StartsWith(SelfWoundsPrefix, StringComparison.Ordinal) && kv.Value > 0

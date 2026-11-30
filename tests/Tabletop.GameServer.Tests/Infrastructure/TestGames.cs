@@ -21,7 +21,7 @@ public static class TestGames
         var teams = Enumerable.Range(0, teamOf is null ? armyPerTeam.Count : teamOf.Max() + 1).Select(i => new Team(Guid.CreateVersion7(), i + 1)).ToList();
         var participants = armyPerTeam.Select((a, i) => new Participant(Guid.CreateVersion7(), Guid.CreateVersion7(), $"Player {i + 1}", teams[teamOf?[i] ?? i].Id, a?.Id)).ToList();
         participants.AddRange(Enumerable.Range(0, spectators).Select(i => new Participant(Guid.CreateVersion7(), Guid.CreateVersion7(), $"Watcher {i}", null, null)));
-        var info = new GameInfo(Guid.CreateVersion7(), "Test", GameStatus.Playing, participants[0].AccountId!.Value, GrimdarkFutureRules.RulesId, "sha256:test",
+        var info = new GameInfo(Guid.CreateVersion7(), "Test", GameStatus.Playing, participants[0].AccountId!.Value, RuleSets.Gf351.Id, "sha256:test",
             shape, enforcement, waits, rngSeed, teams, participants);                        // RngSeed is positional (contracts plan): a build that forgot it would not compile
         var armies = participants.Zip(armyPerTeam, (p, a) => (p, a)).Where(x => x.a is not null)
             .Select(x => new ArmyInPlay(x.p.Id, ArmySnapshot.Of(x.a!, Guid.CreateVersion7()))).ToList();
@@ -31,7 +31,7 @@ public static class TestGames
         return new Built(state, info, teams.Select(t => t.Id).ToList(), participants.Select(p => p.Id).ToList());
     }
 
-    /// <summary>The same game under another rule set: Info.GameRules (which GfEdition.Of reads) and Rules swapped; board and applier shared. Sim.Gf36 applies it.
+    /// <summary>The same game under another rule set: Info.GameRules (which OprCore.Of reads) and Rules swapped; board and applier shared. Sim.Gf36 applies it.
     /// The board's army snapshots keep their edition, so a setup-path test under 3.6 builds its armies with Edition = ArmyEditions.V36.</summary>
     public static GameState Under(this GameState state, string rulesId) =>
         state.Info.GameRules == rulesId ? state : new(state.Info with { GameRules = rulesId }, state.Board, state.Applier, GameModules.Shipped.Resolve(rulesId));

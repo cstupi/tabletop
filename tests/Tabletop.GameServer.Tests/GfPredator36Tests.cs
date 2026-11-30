@@ -81,8 +81,8 @@ public class GfPredator36Tests
 
     /// <summary>A row without `optional` (Primal's shape today) adds its dice with no Ask, under either edition.</summary>
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void A_mandatory_row_asks_nothing(string rules)
     {
         var (sim, _) = Shoot(rules, Primal, 6, 6, 1, 1, 1, 1, 1, 1);

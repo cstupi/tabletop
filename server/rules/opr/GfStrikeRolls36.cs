@@ -8,7 +8,7 @@ namespace Tabletop.Rules.Opr;
 /// <summary>
 /// 3.6 Ravage ("Once per round, when it's this model's turn to strike in melee, roll X dice before attacking, unless this unit is Fatigued. For each 6+
 /// the target takes one wound") and Regenerative Strength ("... roll as many dice as tokens on it before attacking, unless this unit is Fatigued. For each
-/// 4+ the target takes one wound"), under GfEdition.StrikeTurnRolls. The `strike-rolls` sequence (actor the striking unit, target the unit it strikes)
+/// 4+ the target takes one wound"), under OprCore.StrikeTurnRolls. The `strike-rolls` sequence (actor the striking unit, target the unit it strikes)
 /// is pushed at the unit's turn to strike, before its attacks: the charger's by `charger-strike-rolls` before charger-attacks; the defender's by `counter`
 /// once it strikes first with Counter, else by `defender-strike-rolls` once `strike-choice` recorded that it strikes back. A Shaken unit striking back
 /// counts as Fatigued (3.6.0 p.10). Each rule rolls once per round for the striking unit: its holders' dice in one `rule-wounds` push.

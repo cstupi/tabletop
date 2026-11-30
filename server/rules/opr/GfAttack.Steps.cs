@@ -33,7 +33,7 @@ public static partial class GfAttack
             else if (kind == AttackKind.Shooting) WriteCover(values, CoverOf(ctx.State, live, ix.Defender.UnitId, eligible));
             else values["in_cover"] = 0;
             foreach (var (quality, attacks) in byQuality) values[$"attacks_q{quality}"] = attacks;
-            if (GfEdition.Of(ctx.State).AttackRangeRecorded && ix.RangeInches is { } range) values[RangeKey] = (int)Math.Round(range * 100);
+            if (OprCore.Of(ctx.State).AttackRangeRecorded && ix.RangeInches is { } range) values[RangeKey] = (int)Math.Round(range * 100);
             if (kind == AttackKind.Shooting)
                 foreach (var (shooter, target, point) in Aims(ctx.State, live, ix.Attacker.UnitId, ix.Defender.UnitId, eligible, ctx.Frame.Context.WeaponIds))
                     values[$"aim_{shooter}_{target}"] = point;

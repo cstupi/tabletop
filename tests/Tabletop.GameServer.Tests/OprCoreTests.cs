@@ -1,43 +1,36 @@
-using Tabletop.Engine.Rules;
+using Tabletop.Content;
+using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 
-/// <summary>GfEdition: what differs between Grimdark Future 3.5.1 and 3.6.0, read from GameInfo.GameRules (rule-set versions spec → Where the rules live).</summary>
-public class GfEditionTests
+/// <summary>OprCore: what differs between the OPR core rules 3.5.1 and 3.6, read off the game's rule set (rule-set versions spec → Where the rules live).</summary>
+public class OprCoreTests
 {
-    static GameState StateWithRules(string id)
+    [Fact]
+    public void Of_reads_the_games_rule_set()
     {
         var state = Infrastructure.Armies.State([], []);
-        state.Info = state.Info with { GameRules = id };
-        return state;
-    }
-
-    [Fact]
-    public void Of_reads_the_games_rules_id()
-    {
-        Assert.Same(GfEdition.V360, GfEdition.Of(StateWithRules("grimdark-future-3.6")));
-        Assert.Same(GfEdition.V351, GfEdition.Of(StateWithRules("grimdark-future")));
-        Assert.Throws<UnknownGameRulesException>(() => GfEdition.Of("grimdark-future-3.7"));
+        Assert.Same(OprCore.V351, OprCore.Of(state));
+        Assert.Same(OprCore.V36, OprCore.Of(state.Under(RuleSets.Gf360.Id)));
+        Assert.Same(OprCore.V36, OprCore.Of(state.Under(RuleSets.Aof36.Id)));
     }
 
     [Fact]
     public void The_3_5_1_values_are_todays_constants()
     {
-        var e = GfEdition.V351;
+        var e = OprCore.V351;
         Assert.Equal((GfNames.MeleeHorizontal, GfNames.MeleeVertical, GfNames.ScoutReach), (e.MeleeHorizontal, e.MeleeVertical, e.ScoutReach));
         Assert.True(e.ArtilleryHoldOnly && e.FatiguedSixesTrigger && e.CounterReducesImpact);
-        Assert.Equal("Grimdark Future v3.5.1", e.Name);
     }
 
     [Fact]
     public void The_3_6_0_values_are_the_rules_diffs()
     {
-        var e = GfEdition.V360;
+        var e = OprCore.V36;
         Assert.Equal((3.0, 3.0, 9.0, 9.0), (e.MeleeHorizontal, e.MeleeVertical, e.ScoutReach, e.ScoutClearance));
         Assert.Equal(9, e.HeroAuraTough);
         Assert.Equal((2.0 / 3, 0.75), (e.SideBattleLong, e.SideBattleShort));
-        Assert.Equal("Grimdark Future v3.6.1", e.Name);
     }
 
     [Fact]

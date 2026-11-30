@@ -22,15 +22,15 @@ public partial class NoPageCitationsTests
     {
         string?[] texts =
         [
-            GrimdarkFutureRules.AircraftNote, GrimdarkFutureRules.ShakenNote, GfEdition.V351.ImmobileNote, GfEdition.V360.ImmobileNote, GrimdarkFutureRules.NoChargeNote, GrimdarkFutureRules.DifficultNoChargeNote,
-            GfEdition.V351.ArtilleryNote, GfEdition.V360.CumbersomeNote, GrimdarkFutureRules.MissionLengthDetail(4),
+            GrimdarkFutureRules.AircraftNote, GrimdarkFutureRules.ShakenNote, OprCore.V351.ImmobileNote, OprCore.V36.ImmobileNote, GrimdarkFutureRules.NoChargeNote, GrimdarkFutureRules.DifficultNoChargeNote,
+            OprCore.V351.ArtilleryNote, OprCore.V36.CumbersomeNote, GrimdarkFutureRules.MissionLengthDetail(4),
         ];
         Assert.All(texts, t => Assert.DoesNotMatch(Citation(), t ?? ""));
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void The_option_catalog_cites_no_page(string rulesId)
     {
         var catalog = GameModules.Shipped.Resolve(rulesId).OptionCatalog;

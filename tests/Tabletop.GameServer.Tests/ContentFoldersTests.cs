@@ -32,7 +32,6 @@ public class ContentFoldersTests
         Assert.Equal("Grimdark Future v3.5.1", docs.Single(d => d.GameRules == RuleSets.Gf351.Id).Name);
         Assert.Equal("Grimdark Future v3.6.1", docs.Single(d => d.GameRules == RuleSets.Gf360.Id).Name);
         Assert.Equal("Age of Fantasy v3.6.1", docs.Single(d => d.GameRules == RuleSets.Aof36.Id).Name);
-        Assert.Equal(["grimdark-future-3.5.1", "grimdark-future-3.6", "age-of-fantasy-3.6"], new[] { GfEdition.V351.ContentFolder, GfEdition.V360.ContentFolder, GfEdition.Aof36.ContentFolder });
         Assert.Equal(RuleSets.Aof36.Id, PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, "age-of-fantasy-3.6", PropertiesSeeder.GeneratedPartName)!.GameRules);
         Assert.Equal(RuleSets.Gf351.Id, PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, "grimdark-future-3.5.1", PropertiesSeeder.GeneratedPartName)!.GameRules);
         Assert.Equal(RuleSets.Gf360.Id, PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, "grimdark-future-3.6", PropertiesSeeder.GeneratedPartName)!.GameRules);

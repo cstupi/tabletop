@@ -106,8 +106,8 @@ public class Grammar36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Extra_wounds_are_laid_in_tough_order_before_the_half_test(string rulesId)
     {
         var ten = Unit("T", "4+", "4+", [], 10, []);

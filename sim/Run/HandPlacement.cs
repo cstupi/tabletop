@@ -17,7 +17,7 @@ namespace Tabletop.Sim.Run;
 /// Ambusher's anchor is drawn from the whole table and skipped where any base is within 9" of an enemy model (the distances the
 /// army-book deployment rules change, GfAmbush: Infiltrate's 3", Repel Ambushers' 12"); next to a friendly Ambush Beacon it is drawn
 /// within 6" of the beacon first, where no enemy distance holds. Under 3.6 a Scout (scout_distance: 3.6.0 p.15 "over 9” away from
-/// non-Scout enemy units", GfEdition.ScoutClearance) is drawn in its zone and skipped the same way where any base is within 9" of a model
+/// non-Scout enemy units", OprCore.ScoutClearance) is drawn in its zone and skipped the same way where any base is within 9" of a model
 /// of an enemy unit that is not itself a Scout.
 /// A unit the scenario anchors (ScenarioArmy.Anchors) goes there.
 /// </summary>
@@ -55,12 +55,12 @@ public static class HandPlacement
             .Select(m => new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement)).ToList();
         var army = scenario.Scenario.Armies[scenario.ParticipantIds.ToList().IndexOf(unit.ParticipantId)];   // the unit's own army: a team may seat several
         var anchor = army.Anchors.TryGetValue(unit.Definition.Ordinal, out var fixedAt) ? fixedAt
-            : unit.Definition.Reserve is { Property: GfReserves.Reinforcement } ? EdgeAnchor(shelved, offsets, table, occupied, chooser, Edition(scenario), ReinforcementEnemies(projection, scenario, teamId))
+            : unit.Definition.Reserve is { Property: GfReserves.Reinforcement } ? EdgeAnchor(shelved, offsets, table, occupied, chooser, Core(scenario), ReinforcementEnemies(projection, scenario, teamId))
                 ?? ChooseAnchor(shelved, offsets, null, table, occupied, chooser)
             : projection.Scheduler.Round >= 1 && unit.Conditions.Contains(scenario.SetAsideCondition)
                 ? BeaconAnchor(shelved, offsets, table, occupied, Beacons(projection, scenario, teamId), chooser)
                     ?? AmbushAnchor(shelved, offsets, table, occupied, Enemies(projection, scenario, teamId, GfAmbush.Reach(unit.Definition)), chooser) ?? ChooseAnchor(shelved, offsets, shape, table, occupied, chooser, scenario.Zones)
-                : projection.Scheduler.Round < 1 && unit.Conditions.Contains(scenario.SetAsideCondition) && ScoutClearance(scenario) is > 0 and var clearance
+                : projection.Scheduler.Round < 1 && unit.Conditions.Contains(scenario.SetAsideCondition) && Core(scenario).ScoutClearance is > 0 and var clearance
                     ? ChooseAnchor(shelved, offsets, shape, table, occupied, chooser, scenario.Zones, ScoutEnemies(projection, scenario, teamId, clearance))
                 : ChooseAnchor(shelved, offsets, shape, table, occupied, chooser, scenario.Zones);
 
@@ -133,10 +133,10 @@ public static class HandPlacement
         return null;
     }
 
-    /// <summary>Reinforcement: an anchor at which every base is fully within 12" of one table edge (3.6: 9", GfEdition.ReinforcementEdgeReach; GfReserves.NearEdge),
-    /// touches no model and, under 3.6, stands over 9" from every enemy model (GfEdition.ReinforcementClearance); null when none was drawn.</summary>
+    /// <summary>Reinforcement: an anchor at which every base is fully within 12" of one table edge (3.6: 9", OprCore.ReinforcementEdgeReach; GfReserves.NearEdge),
+    /// touches no model and, under 3.6, stands over 9" from every enemy model (OprCore.ReinforcementClearance); null when none was drawn.</summary>
     private static Point2? EdgeAnchor(IReadOnlyList<ModelSlot> models, IReadOnlyList<Point2> offsets, TableSize table,
-        IReadOnlyList<PlacedModel> occupied, Chooser chooser, GfEdition edition, IReadOnlyList<PlacedModel> enemies)
+        IReadOnlyList<PlacedModel> occupied, Chooser chooser, OprCore edition, IReadOnlyList<PlacedModel> enemies)
     {
         for (var attempt = 0; attempt < AmbushAttempts; attempt++)
         {
@@ -165,16 +165,11 @@ public static class HandPlacement
             .Where(m => m.Location is OnTable && scenario.TeamOfParticipant.GetValueOrDefault(projection.Units[m.UnitId].ParticipantId) != teamId)
             .Select(m => (new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement), GfAmbush.Kept(projection.Units[m.UnitId].Definition, reach))).ToList();
 
-    /// <summary>The game's edition's Scout clearance (3.6.0 p.15 9"; 0 under 3.5.1); 3.5.1's for a game on no shipped rule set.</summary>
-    private static GfEdition Edition(CompiledScenario scenario) =>
-        RuleSets.Find(scenario.Info.GameRules) is null ? GfEdition.V351 : GfEdition.Of(scenario.Info.GameRules);
+    private static OprCore Core(CompiledScenario scenario) => GrimdarkFutureRules.Of(scenario.Info.GameRules).Core;
 
     private static IReadOnlyList<PlacedModel> ReinforcementEnemies(Projection projection, CompiledScenario scenario, Guid teamId) =>
         projection.Models.Values.Where(m => m.Location is OnTable && scenario.TeamOfParticipant.GetValueOrDefault(projection.Units[m.UnitId].ParticipantId) != teamId)
             .Select(m => new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement)).ToList();
-
-    private static double ScoutClearance(CompiledScenario scenario) =>
-        RuleSets.Find(scenario.Info.GameRules) is null ? 0 : GfEdition.Of(scenario.Info.GameRules).ScoutClearance;
 
     /// <summary>Each model on the table of an enemy unit that is not itself a Scout, with the clearance a 3.6 Scout keeps from it.</summary>
     private static IReadOnlyList<(PlacedModel Body, double Kept)> ScoutEnemies(Projection projection, CompiledScenario scenario, Guid teamId, double clearance) =>

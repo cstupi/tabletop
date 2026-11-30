@@ -10,8 +10,8 @@ namespace Tabletop.GameServer.Tests;
 public class ArmyRuleAuditCastingTests
 {
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Casting_buff_may_pick_a_caster_groups_designated_caster_and_not_the_others(string rules)
     {
         // Casting Buff: "pick one friendly model within 12" with Caster"; Caster Group: "Pick one model with this rule in this unit to have Caster(X)".

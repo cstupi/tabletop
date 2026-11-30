@@ -26,13 +26,13 @@ public class RuleSetsTests
     }
 
     [Theory]
-    [InlineData("grimdark-future", "3.5", RuleSets.Ids.Gf351, null)]
-    [InlineData("age-of-fantasy", "3.6", RuleSets.Ids.Aof36, null)]
-    [InlineData("grimdark-future", "3.5", RuleSets.Ids.Gf360, "Grimdark Future 3.5 list; this game plays Grimdark Future 3.6; re-import it from Army Forge")]
-    [InlineData("grimdark-future", "3.6", RuleSets.Ids.Gf351, "Grimdark Future 3.6 list; this game plays Grimdark Future 3.5")]
-    [InlineData("age-of-fantasy", "3.6", RuleSets.Ids.Gf360, "Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6")]
-    [InlineData("grimdark-future", "3.5", RuleSets.Ids.Aof36, "Grimdark Future 3.5 list; this game plays Age of Fantasy 3.6")]
-    [InlineData("kill-team", "3.6", RuleSets.Ids.Aof36, "kill-team 3.6 list; this game plays Age of Fantasy 3.6")]
+    [InlineData("grimdark-future", "3.5", "grimdark-future", null)]
+    [InlineData("age-of-fantasy", "3.6", "age-of-fantasy-3.6", null)]
+    [InlineData("grimdark-future", "3.5", "grimdark-future-3.6", "Grimdark Future 3.5 list; this game plays Grimdark Future 3.6; re-import it from Army Forge")]
+    [InlineData("grimdark-future", "3.6", "grimdark-future", "Grimdark Future 3.6 list; this game plays Grimdark Future 3.5")]
+    [InlineData("age-of-fantasy", "3.6", "grimdark-future-3.6", "Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6")]
+    [InlineData("grimdark-future", "3.5", "age-of-fantasy-3.6", "Grimdark Future 3.5 list; this game plays Age of Fantasy 3.6")]
+    [InlineData("kill-team", "3.6", "age-of-fantasy-3.6", "kill-team 3.6 list; this game plays Age of Fantasy 3.6")]
     public void Breach_names_both_and_adds_the_reimport_for_an_older_edition_of_the_game_system(string system, string edition, string game, string? expected) =>
         Assert.Equal(expected, RuleSets.Breach(system, edition, RuleSets.Of(game)));
 

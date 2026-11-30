@@ -43,8 +43,8 @@ public class GfScout36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, null)]
-    [InlineData(RuleSets.Ids.Gf360, "beyond 9\" of its deployment zone: Scouts deploy fully within 9\" of it")]
+    [InlineData("grimdark-future", null)]
+    [InlineData("grimdark-future-3.6", "beyond 9\" of its deployment zone: Scouts deploy fully within 9\" of it")]
     public void A_scout_deploys_within_nine_inches_of_its_zone_under_3_6(string rulesId, string? refused)
     {
         var (h, scout) = ScoutPicked(enemyScout: false);
@@ -55,8 +55,8 @@ public class GfScout36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, null)]
-    [InlineData(RuleSets.Ids.Gf360, ScoutDistanceRule)]
+    [InlineData("grimdark-future", null)]
+    [InlineData("grimdark-future-3.6", ScoutDistanceRule)]
     public void A_scout_within_nine_of_a_non_scout_enemy_is_scout_distance(string rulesId, string? rule)
     {
         var (h, scout) = ScoutPicked(enemyScout: false);

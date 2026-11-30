@@ -69,8 +69,8 @@ public class GfDeploymentZoneTests
 
     /// <summary>Side Battle's legs by edition: 3.5.1 p.22 runs zone A 30" up the short edge, 3.6.0 p.21 36". A unit at (2, 31) and (4, 31) is inside only under 3.6.</summary>
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, false)]
-    [InlineData(RuleSets.Ids.Gf360, true)]
+    [InlineData("grimdark-future", false)]
+    [InlineData("grimdark-future-3.6", true)]
     public void Side_battle_zone_follows_the_editions_legs(string gameRules, bool inside)
     {
         var h = AtDeployment(Enforcement.Strict);

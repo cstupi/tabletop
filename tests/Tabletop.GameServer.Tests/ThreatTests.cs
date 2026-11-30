@@ -25,8 +25,8 @@ public class ThreatTests
     static Unit Plain(PropertyInstance[] modelProps, params Weapon[] weapons) => Unit("A", "4+", "4+", [], 2, modelProps, weapons);
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void A_plain_unit_charges_twelve_and_shoots_after_advancing_six(string rules)
     {
         var (t, u, _) = Of(rules, Plain([], Rifle, Pistol));
@@ -35,8 +35,8 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Fast_moves_two_more_on_advance_and_four_more_on_charge(string rules)
     {
         var (t, _, _) = Of(rules, Plain([P("Fast")], Rifle));
@@ -44,8 +44,8 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Slow_moves_two_less_on_advance_and_four_less_on_charge(string rules)
     {
         var (t, _, _) = Of(rules, Plain([P("Slow")], Rifle));
@@ -53,8 +53,8 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Aircraft_never_charges_and_shoots_after_its_advance_plus_thirty(string rules)
     {
         var (t, _, _) = Of(rules, Unit("A", "4+", "4+", [P("Aircraft")], 1, [], Rifle));
@@ -62,8 +62,8 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Flying_changes_no_distance(string rules)
     {
         var (t, _, _) = Of(rules, Plain([P("Flying")], Rifle));
@@ -71,8 +71,8 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Immobile_only_holds(string rules)
     {
         var (t, _, _) = Of(rules, Plain([P("Immobile")], Rifle));
@@ -80,8 +80,8 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, null, 0.0)]          // 3.5.1 p.13: "May only use Hold actions."
-    [InlineData(RuleSets.Ids.Gf360, 12.0, 6.0)]          // 3.6.0 p.13: no restriction on actions
+    [InlineData("grimdark-future", null, 0.0)]          // 3.5.1 p.13: "May only use Hold actions."
+    [InlineData("grimdark-future-3.6", 12.0, 6.0)]          // 3.6.0 p.13: no restriction on actions
     public void Artillery_holds_only_under_3_5_1(string rules, double? charge, double move)
     {
         var (t, _, _) = Of(rules, Plain([P("Artillery")], Rifle));
@@ -96,8 +96,8 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void A_shaken_unit_threatens_nothing(string rules)
     {
         var unit = Plain([], Rifle);

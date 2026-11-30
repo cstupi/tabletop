@@ -17,13 +17,13 @@ public static partial class GfCasting
     /// one reaches the units in there with it and the container itself with nothing to measure. Otherwise a unit is a target when one
     /// of its models is within range of the caster model and in its line of sight (p.13), or within range alone when the targeting
     /// says so (a Buff: "pick one friendly unit within 12""). A model-grain targeting offers those models. Spells and pick entries share it.
-    /// A spell's target under 3.6.0 p.13 ("Pick a target and roll one die", GfEdition.CasterTargetNeedsSight false) needs sight only when the
+    /// A spell's target under 3.6.0 p.13 ("Pick a target and roll one die", OprCore.CasterTargetNeedsSight false) needs sight only when the
     /// spell's own targeting says LineOfSight true; a pick entry's null is its "in line of sight" in both editions.
     /// OncePerRound (Mind Control: "Units may only be moved once per round in this way"): a unit a use of the entry moved this round is none (MovedByThisRound).
     /// </summary>
     public static IReadOnlyList<Guid> Targets(GameState state, Guid casterModel, SpellTargeting t, bool spell = false, string? entry = null)
     {
-        var needsSight = t.LineOfSight ?? (!spell || GfEdition.Of(state).CasterTargetNeedsSight);
+        var needsSight = t.LineOfSight ?? (!spell || OprCore.Of(state).CasterTargetNeedsSight);
         var casterUnit = state.Projection.Models[casterModel].UnitId; var team = Teams.Of(state, casterUnit);
         var moved = t.OncePerRound && entry is not null ? MovedByThisRound(state, entry) : [];
         var candidates = state.Projection.Units.Values.Where(u => (Teams.Of(state, u.Id) == team) == (t.Side == TargetSide.Friendly) && !moved.Contains(u.Id)).Select(u => u.Id).ToList();

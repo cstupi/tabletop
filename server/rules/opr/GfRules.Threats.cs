@@ -31,7 +31,7 @@ public sealed partial class GrimdarkFutureRules
 
     static UnitThreat ThreatOf(GameState state, PropertySet props, UnitInPlay unit, IReadOnlyList<Guid> onTable)
     {
-        var edition = GfEdition.Of(state);
+        var edition = OprCore.Of(state);
         var terrain = Battlefield.TerrainUnder(state, unit.Id);
         // A set without the action (a test's bare set) gives no distance for it.
         // The unit moves as its slowest model (owner ruling, GfMoves.SlowestDistance); a model's action restriction holds the unit (GfMoves.AnyModelHas).

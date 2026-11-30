@@ -30,7 +30,7 @@ public static class GfHooks
     public static IReadOnlyList<StateChange> OnTurnEnded(GameState state, PropertySet props, Tabletop.Engine.Scheduler.TurnContext turn)
     {
         var changes = state.Projection.Units.Values.Where(u => u.WoundsThisActivation > 0).Select(u => (StateChange)new WoundsThisActivationSet(u.Id, 0)).ToList();
-        // moved is "moved this activation", which is what p.14 Indirect's "shooting after moving" reads under 3.5.1; 3.6.0 p.14 Indirect reads the Hold action instead (GfEdition.IndirectNeedsHold).
+        // moved is "moved this activation", which is what p.14 Indirect's "shooting after moving" reads under 3.5.1; 3.6.0 p.14 Indirect reads the Hold action instead (OprCore.IndirectNeedsHold).
         changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.Moved)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.Moved, false)));
         // Instinctive's mark is the activation's: "that attack".
         changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.InstinctiveCondition)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.InstinctiveCondition, false)));
@@ -60,7 +60,7 @@ public static class GfHooks
             .Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u), GfNames.SetAside, false)).ToList();
     }
 
-    /// <summary>p.10: at the end of an activation, a unit that took wounds leaving it at half or less tests; units that fought this melee compared wounds instead (3.6.0 p.10 compares the wounds each took during the activation, GfEdition.MeleeLossByWoundsTaken). The actor bounds "this activation".</summary>
+    /// <summary>p.10: at the end of an activation, a unit that took wounds leaving it at half or less tests; units that fought this melee compared wounds instead (3.6.0 p.10 compares the wounds each took during the activation, OprCore.MeleeLossByWoundsTaken). The actor bounds "this activation".</summary>
     public static IReadOnlyList<SequenceStart> EndOfTurnSequences(GameState state, PropertySet props, Guid? actor) =>
         UnitsToTestAtEndOfActivation(state, props, actor).Select(u => new SequenceStart(GfNames.MoraleTest, new SequenceContext(u, [], [], "wounds"))).ToList();
 
@@ -109,7 +109,7 @@ public static class GfHooks
         if (frame.Context.ActorUnitId is not { } actor) return [];
         var reactions = new List<Reaction>();
         // 3.6.0 p.13 "Once per activation": no cast once the activation's one window is over (GfCasting.WindowClosed).
-        if (point == GfNames.BeforeAttacking && !Shaken(state, actor) && !(GfEdition.Of(state).OneCastWindow && GfCasting.WindowClosed(frame, actor))
+        if (point == GfNames.BeforeAttacking && !Shaken(state, actor) && !(OprCore.Of(state).OneCastWindow && GfCasting.WindowClosed(frame, actor))
             && GfCasting.SpellOptions(state, props, actor).Count > 0 && Teams.Of(state, actor) is { } own)
             reactions.Add(new Reaction(own, GfCasting.CastOption, "Cast a spell", GfNames.CastingSeq, new SequenceContext(actor, [], [], null)));
         IEnumerable<Guid> units = point == GfNames.AfterMelee ? [actor, .. frame.Context.TargetUnitIds.Take(1)] : [actor];

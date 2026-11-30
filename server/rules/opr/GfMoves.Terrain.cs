@@ -87,7 +87,7 @@ public static partial class GfMoves
         if (rules.IgnoresDangerous) return (null, null, null);
         var terrain = SweptTerrain(state, rules);
         static List<Guid>? Ids(IReadOnlyList<WorldVolume> volumes) => volumes.Count == 0 ? null : volumes.Select(v => v.Id).ToList();
-        if (!GfEdition.Of(state).UnstableByDistance) return (Ids(DangerousFor(terrain, RushOrCharge(action))), null, null);
+        if (!OprCore.Of(state).UnstableByDistance) return (Ids(DangerousFor(terrain, RushOrCharge(action))), null, null);
         var unstable = Ids(Declared(terrain, TerrainDeclarations.DangerousOnRushCharge));
         return (Ids(Declared(terrain, TerrainDeclarations.Dangerous)), unstable, unstable is null ? null : Math.Max(0, GfNames.UnstableDistance - usedBefore));
     }

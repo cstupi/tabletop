@@ -11,7 +11,7 @@ public static partial class GfCasting
 {
     /// <summary>
     /// 3.5.1 p.13: the caster spends, rolls, and on 4+ picks the spell's targets ("Casters ... on a target in line of sight"); 3.6.0 p.13
-    /// (GfEdition.TargetBeforeSpend): "Pick a target and roll one die, and on 4+ resolve the spell's effect. Models within 18" of the Caster may spend any
+    /// (OprCore.TargetBeforeSpend): "Pick a target and roll one die, and on 4+ resolve the spell's effect. Models within 18" of the Caster may spend any
     /// number of spell tokens at the same time before rolling": the target is picked before the spend and the roll.
     /// </summary>
     public static Sequence Casting(bool targetsFirst) => targetsFirst
@@ -89,7 +89,7 @@ public static partial class GfCasting
     public const string CastOption = "cast";
 
     /// <summary>
-    /// 3.6.0 p.13 "Once per activation, before attacking" (GfEdition.OneCastWindow): one cast window per activation, in which the caster may
+    /// 3.6.0 p.13 "Once per activation, before attacking" (OprCore.OneCastWindow): one cast window per activation, in which the caster may
     /// still try several spells, one try each (decision 2). The activation frame records Values["cast_used_&lt;unit&gt;"] once a casting frame
     /// has run there, and Values["cast_closed_&lt;unit&gt;"] once that window is over: after a cast, a pass at the checkpoint or a move segment
     /// ends it. Being offered a cast and passing uses nothing. GfHooks.ReactionsAt offers no cast once it is closed.
@@ -107,7 +107,7 @@ public static partial class GfCasting
     /// <summary>A casting checkpoint completing after its window ran: a casting child marks the window used; a pass (no child) after a cast closes it.</summary>
     public static Dictionary<string, int>? MarkWindow(StepContext ctx, Dictionary<string, int>? values = null)
     {
-        if (!GfEdition.Of(ctx.State).OneCastWindow) return values;
+        if (!OprCore.Of(ctx.State).OneCastWindow) return values;
         var unit = ctx.Frame.Context.ActorUnitId!.Value;
         if (ctx.History.Children.Any(c => c.Sequence == GfNames.CastingSeq)) (values ??= [])[UsedKey(unit)] = 1;
         else if (ctx.History.Children.Count == 0 && ctx.Frame.Value(UsedKey(unit)) > 0) (values ??= [])[ClosedKey(unit)] = 1;
@@ -118,7 +118,7 @@ public static partial class GfCasting
     public static void MarkMovedOn(StepContext ctx, IDictionary<string, int> values)
     {
         var unit = ctx.Frame.Context.ActorUnitId!.Value;
-        if (GfEdition.Of(ctx.State).OneCastWindow && ctx.Frame.Value(UsedKey(unit)) > 0) values[ClosedKey(unit)] = 1;
+        if (OprCore.Of(ctx.State).OneCastWindow && ctx.Frame.Value(UsedKey(unit)) > 0) values[ClosedKey(unit)] = 1;
     }
 
     /// <summary>

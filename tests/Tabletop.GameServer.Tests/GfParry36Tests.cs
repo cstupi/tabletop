@@ -102,8 +102,8 @@ public class GfParry36Tests
 
     /// <summary>3.5.1 has no Parry entry: a weapon carrying the name rolls nothing.</summary>
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, 0)]
-    [InlineData(RuleSets.Ids.Gf360, 1)]
+    [InlineData("grimdark-future", 0)]
+    [InlineData("grimdark-future-3.6", 1)]
     public void Only_an_entry_parries(string rules, int parryRolls)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Tough", 6)], Melee("Claws", 2));

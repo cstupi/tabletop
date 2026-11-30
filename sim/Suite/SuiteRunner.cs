@@ -32,7 +32,7 @@ public sealed class SuiteRunner(IReadOnlyList<TestGame>? games = null, SuiteSock
 {
     /// <summary>Per shipped set: the wrappers scripts/ArmyBooks generated (the generated part's entries with effects), which coverage counts by pattern.</summary>
     static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> Generated = RuleSets.All.Select(r => r.Id).ToDictionary(id => id, id => (IReadOnlySet<string>)(
-        PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.Of(id).ContentFolder, PropertiesSeeder.GeneratedPartName)?.Entries.Where(e => e.Effects.Count > 0).Select(e => e.Name).ToHashSet(StringComparer.Ordinal)
+        PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GrimdarkFutureRules.Of(id).RuleSet.ContentFolder, PropertiesSeeder.GeneratedPartName)?.Entries.Where(e => e.Effects.Count > 0).Select(e => e.Name).ToHashSet(StringComparer.Ordinal)
         ?? new HashSet<string>()));
 
     public IReadOnlyList<TestGame> Games { get; } = games ?? SuiteCatalog.All;

@@ -11,7 +11,7 @@ public static partial class GfMoves
     /// <summary>
     /// p.9 CHARGE MOVES: "Charging models must move by up to 12” to get into base contact with an enemy model from the target unit, or as close as
     /// possible, whilst still maintaining unit coherency". The region's ContactWith is the target's models. Contact is base contact in plan with a
-    /// target model whose base is within p.9's vertical strike reach (GfEdition.MeleeVertical) of the landing's settled rest (owner ruling: "The fight
+    /// target model whose base is within p.9's vertical strike reach (OprCore.MeleeVertical) of the landing's settled rest (owner ruling: "The fight
     /// cant happen if no one can strike so the charge should be rejected if nothing would reach the 3" threshold."), here, in ChargeLanding and in
     /// ChargeFormation. The answer is read as the charge ends it
     /// (ChargeLanding, through GfAnswers.Moves), so a charging model drawn into contact there is in contact here. When the charging unit could have
@@ -95,7 +95,7 @@ public static partial class GfMoves
     static List<PlacedModel> Targets(GameState state, IReadOnlyList<Guid> contact) =>
         contact.Where(state.Projection.Models.ContainsKey).Select(id => Battlefield.Placed(state, id)).OfType<PlacedModel>().ToList();
 
-    /// <summary>The plan gap from a landing to the nearest target model within p.9's vertical strike reach of it (GfEdition.MeleeVertical: 3.5.1
+    /// <summary>The plan gap from a landing to the nearest target model within p.9's vertical strike reach of it (OprCore.MeleeVertical: 3.5.1
     /// "4” vertically", 3.6.0 "3” of an enemy model ... (horizontally or vertically)"); infinite when none is.</summary>
     static double Gap(GameState state, PlacedModel model, IReadOnlyList<PlacedModel> targets) =>
         InReach(state, model, targets).Select(t => Distance.EdgeToEdge(model, t)).DefaultIfEmpty(double.PositiveInfinity).Min();
@@ -103,7 +103,7 @@ public static partial class GfMoves
     /// <summary>The target models whose base is within p.9's vertical strike reach of the model's.</summary>
     static IReadOnlyList<PlacedModel> InReach(GameState state, PlacedModel model, IReadOnlyList<PlacedModel> targets)
     {
-        var reach = GfEdition.Of(state).MeleeVertical;
+        var reach = OprCore.Of(state).MeleeVertical;
         return targets.Where(t => Distance.Vertical(model, t) <= reach + Touching).ToList();
     }
 
@@ -133,7 +133,7 @@ public static partial class GfMoves
             region.IgnoresTerrain ? [] : Declared(terrain, TerrainDeclarations.Impassable), terrain, state.Board.Table.Size, standing.Select(s => s.At).ToList(),
             region.PassesModels, GfNames.CoherencyChain, GfNames.CoherencyElevated, GfNames.CoherencySpread,
             region.SteepVolumeIds is { Count: > 0 } steep ? terrain.Where(v => steep.Contains(v.Id)).ToList() : null,
-            ContactVertical: GfEdition.Of(state).MeleeVertical, Units: others.For(units.First(), region.Separation, TargetUnits(state, region)));
+            ContactVertical: OprCore.Of(state).MeleeVertical, Units: others.For(units.First(), region.Separation, TargetUnits(state, region)));
         return UnitFormation.InContact(chargers, standing.Where(s => units.Contains(s.UnitId)).Select(s => s.At).ToList(), targets, terms);
     }
 }

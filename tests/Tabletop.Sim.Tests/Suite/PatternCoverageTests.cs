@@ -73,7 +73,7 @@ public class PatternCoverageTests
     [Fact]
     public void The_generated_part_is_read_from_the_server_assembly()
     {
-        Assert.Null(PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V351.ContentFolder, "no-such.part.json"));
-        Assert.NotNull(PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V351.ContentFolder, "army-rules.part.json"));
+        Assert.Null(PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GrimdarkFutureRules.V351.RuleSet.ContentFolder, "no-such.part.json"));
+        Assert.NotNull(PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GrimdarkFutureRules.V351.RuleSet.ContentFolder, "army-rules.part.json"));
     }
 }

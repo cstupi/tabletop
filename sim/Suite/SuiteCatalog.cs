@@ -63,12 +63,11 @@ public static partial class SuiteCatalog
     public static string BookOf(string group) =>
         group.Split(':') is [_, _, var uid] ? uid : throw new ArgumentException($"'{group}' is not an army:<edition>:<uid> or spells:<edition>:<uid> group", nameof(group));
 
-    /// <summary>A rule set's segment in suite ids and reports (army:3.6:&lt;uid&gt;, army:aof-3.6:&lt;uid&gt;), never shown to players; the id itself
-    /// when it is no shipped set.</summary>
-    public static string EditionLabel(string rulesId) => rulesId switch
-    {
-        RuleSets.Ids.Gf351 => "3.5", RuleSets.Ids.Gf360 => "3.6", RuleSets.Ids.Aof36 => "aof-3.6", _ => rulesId,
-    };
+    /// <summary>A rule set's segment in suite ids and reports, never shown to players: its edition, after its system's Army Forge list code
+    /// outside Grimdark Future (army:3.6:&lt;uid&gt;, army:aof-3.6:&lt;uid&gt;); the id itself when it is no shipped set.</summary>
+    public static string EditionLabel(string rulesId) =>
+        RuleSets.Find(rulesId) is not { } r ? rulesId
+        : r.GameSystem == RuleSets.GrimdarkFuture.Id ? r.Edition : $"{RuleSets.SystemOf(r).ArmyForge.ListCode}-{r.Edition}";
 
     private static string InEdition(string group, string rulesId) =>
         group.StartsWith(ArmyPrefix, StringComparison.Ordinal) ? ArmyGroup(rulesId, BookOf(group))

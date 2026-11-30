@@ -26,22 +26,20 @@ public static class LifecycleArmy
         RuleSets.Of(ruleSet).GameSystem == RuleSets.AgeOfFantasy.Id ? AofBooks : GfBooks;
 
     /// <summary>Book 0's unit an ambusher shape sets aside, by rule set; only the Grimdark Future books have one.</summary>
-    public static string AmbushUnit(string ruleSet) => ruleSet switch
-    {
-        RuleSets.Ids.Gf351 => "Beast Riders",
-        RuleSets.Ids.Gf360 => "Blood Beast Riders",
-        _ => throw new ArgumentException($"rule set {ruleSet} has no ambushing riders", nameof(ruleSet)),
-    };
+    public static string AmbushUnit(string ruleSet) =>
+        ruleSet == RuleSets.Gf351.Id ? "Beast Riders"
+        : ruleSet == RuleSets.Gf360.Id ? "Blood Beast Riders"
+        : throw new ArgumentException($"rule set {ruleSet} has no ambushing riders", nameof(ruleSet));
 
     /// <summary>
     /// The export body of the book's list in the rule set; with `ambush` (a Grimdark Future book 0 only), its riders (AmbushUnit) also carry
     /// Ambush, as an Army Forge list names a rule.
     /// </summary>
-    public static JsonObject List(int book = 0, bool ambush = false, string ruleSet = RuleSets.Ids.Gf360)
+    public static JsonObject List(int book = 0, bool ambush = false, string ruleSet = RuleSets.DefaultId)
     {
         if (ambush && book != 0) throw new ArgumentException("only book 0 has the ambushing riders", nameof(ambush));
         var uid = Books(ruleSet)[book];
-        var list = ruleSet != RuleSets.Ids.Gf351 ? Read($"lifecycle-army-{Suite.SuiteCatalog.EditionLabel(ruleSet)}-{uid}.json")
+        var list = ruleSet != RuleSets.Gf351.Id ? Read($"lifecycle-army-{Suite.SuiteCatalog.EditionLabel(ruleSet)}-{uid}.json")
             : book != 0 ? Read($"lifecycle-army-{uid}.json")
             : FirstOfEachName(Read(Resource));
         if (ambush)
@@ -67,7 +65,7 @@ public static class LifecycleArmy
     public static JsonObject For(Seat seat, bool ambush, string ruleSet)
     {
         if (seat.List is not { } name) return List(seat.Book, ambush, ruleSet);
-        if (ruleSet != RuleSets.Ids.Gf360) throw new ArgumentException($"the whole lists are Grimdark Future 3.6; the shape plays {ruleSet}", nameof(ruleSet));
+        if (ruleSet != RuleSets.Gf360.Id) throw new ArgumentException($"the whole lists are Grimdark Future 3.6; the shape plays {ruleSet}", nameof(ruleSet));
         if (ambush) throw new ArgumentException("a whole list keeps its own rules", nameof(ambush));
         return Whole(name);
     }

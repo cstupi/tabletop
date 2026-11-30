@@ -41,13 +41,13 @@ public class ArmyRuleAuditMovementTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, "Slow", "", 4, 8)]
-    [InlineData(RuleSets.Ids.Gf360, "Slow", "", 4, 8)]
-    [InlineData(RuleSets.Ids.Gf351, "Fast", "", 6, 12)]
-    [InlineData(RuleSets.Ids.Gf360, "Fast", "", 6, 12)]
-    [InlineData(RuleSets.Ids.Gf351, "", "Slow", 4, 8)]
-    [InlineData(RuleSets.Ids.Gf360, "", "Fast Aura", 8, 16)]
-    [InlineData(RuleSets.Ids.Gf351, "Slow", "Fast Aura", 6, 12)]
+    [InlineData("grimdark-future", "Slow", "", 4, 8)]
+    [InlineData("grimdark-future-3.6", "Slow", "", 4, 8)]
+    [InlineData("grimdark-future", "Fast", "", 6, 12)]
+    [InlineData("grimdark-future-3.6", "Fast", "", 6, 12)]
+    [InlineData("grimdark-future", "", "Slow", 4, 8)]
+    [InlineData("grimdark-future-3.6", "", "Fast Aura", 8, 16)]
+    [InlineData("grimdark-future", "Slow", "Fast Aura", 6, 12)]
     public void A_unit_moves_as_fast_as_its_slowest_model(string rules, string squadRule, string heroRule, double advance, double rush)
     {
         PropertyInstance[] Of(string r) => r == "" ? [] : [P(r)];
@@ -59,10 +59,10 @@ public class ArmyRuleAuditMovementTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, "Immobile", new[] { GfNames.Hold })]
-    [InlineData(RuleSets.Ids.Gf360, "Immobile", new[] { GfNames.Hold })]
-    [InlineData(RuleSets.Ids.Gf351, "Artillery", new[] { GfNames.Hold })]
-    [InlineData(RuleSets.Ids.Gf360, "Cumbersome", new[] { GfNames.Hold, GfNames.Advance })]
+    [InlineData("grimdark-future", "Immobile", new[] { GfNames.Hold })]
+    [InlineData("grimdark-future-3.6", "Immobile", new[] { GfNames.Hold })]
+    [InlineData("grimdark-future", "Artillery", new[] { GfNames.Hold })]
+    [InlineData("grimdark-future-3.6", "Cumbersome", new[] { GfNames.Hold, GfNames.Advance })]
     public void One_models_action_restriction_holds_its_whole_unit(string rules, string rule, string[] actions)
     {
         var a = Squad([], [P(rule)]);

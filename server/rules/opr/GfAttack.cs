@@ -65,12 +65,12 @@ public static partial class GfAttack
         return null;
     }
 
-    /// <summary>p.8's steps; under GfEdition.DefenderChoice the defender's `attacked` choice follows determine-attacks (GfChoice.DefenderChoiceStep); the
+    /// <summary>p.8's steps; under OprCore.DefenderChoice the defender's `attacked` choice follows determine-attacks (GfChoice.DefenderChoiceStep); the
     /// attacking team's removal of Spotter tokens (GfChoice.SpotterTokensStep) comes before the hit roll.</summary>
-    public static Sequence AttackSequence(GfEdition e) => new(GfNames.AttackSequence, [new DetermineAttacksStep(), .. e.DefenderChoice ? [new GfChoice.DefenderChoiceStep()] : (IStep[])[], new PickTargetModelStep(), new GfChoice.SpotterTokensStep(), new RollToHitStep(), new ScoreHitsStep(), new PushStep("resolve", GfNames.ResolveHits), new SelfWoundsStep(), new AttackEndStep()]);
+    public static Sequence AttackSequence(OprCore e) => new(GfNames.AttackSequence, [new DetermineAttacksStep(), .. e.DefenderChoice ? [new GfChoice.DefenderChoiceStep()] : (IStep[])[], new PickTargetModelStep(), new GfChoice.SpotterTokensStep(), new RollToHitStep(), new ScoreHitsStep(), new PushStep("resolve", GfNames.ResolveHits), new SelfWoundsStep(), new AttackEndStep()]);
 
-    /// <summary>The block and the wounds; under GfEdition.HasParry the Parry roll opens it (GfParry.ParryStep).</summary>
-    public static Sequence ResolveHits(GfEdition e) => new(GfNames.ResolveHits, [.. e.HasParry ? [new GfParry.ParryStep()] : (IStep[])[], new RollToBlockStep(), new PushStep("deal", GfNames.DealWounds)]);
+    /// <summary>The block and the wounds; under OprCore.HasParry the Parry roll opens it (GfParry.ParryStep).</summary>
+    public static Sequence ResolveHits(OprCore e) => new(GfNames.ResolveHits, [.. e.HasParry ? [new GfParry.ParryStep()] : (IStep[])[], new RollToBlockStep(), new PushStep("deal", GfNames.DealWounds)]);
 
     /// <summary>The Limited weapons an attack-sequence used before the given frame started (the whole log without one): p.14 "Weapons with this rule may
     /// only be used once per game". A weapon is used when it attacked: its determine-attacks recorded it (`limited_<weapon>`: its model eligible and the
@@ -141,7 +141,7 @@ public static partial class GfAttack
     /// enemy model from the target unit (horizontally or vertically), may attack it." Read from the game's edition.</summary>
     internal static bool WithinStrike(GameState state, Guid model, Guid enemy)
     {
-        var edition = GfEdition.Of(state);
+        var edition = OprCore.Of(state);
         return Battlefield.Distance(state, model, enemy) <= edition.MeleeHorizontal && Battlefield.Vertical(state, model, enemy) <= edition.MeleeVertical;
     }
 
@@ -218,7 +218,7 @@ public static partial class GfAttack
     /// p.14's joined hero is alone. `in_cover` is p.11's majority, settled at that same moment and carried here for
     /// `roll-to-block`. A melee push settles no `in_cover`, which melee does not read; a push that settled nothing falls back to the live reading.
     /// </summary>
-    /// <summary>The attack's range as its interaction measured it, in hundredths of an inch, on determine-attacks (GfEdition.AttackRangeRecorded).</summary>
+    /// <summary>The attack's range as its interaction measured it, in hundredths of an inch, on determine-attacks (OprCore.AttackRangeRecorded).</summary>
     public const string RangeKey = "range_hundredths";
 
     /// <summary>`granted_&lt;entry&gt;_&lt;amount&gt;`: the entry may hold underscores, the amount never does, so the split is at the last one.</summary>

@@ -190,8 +190,8 @@ public class MixedUnitAttackTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void A_takedown_judges_the_defenders_rules_for_the_picked_model_alone(string rules)
     {
         // 3.6.0 p.15 Takedown: "resolved as if it was a unit of [1]"; the book's example: a Hero with Stealth in a unit without it gives the attacker -1 to hit.

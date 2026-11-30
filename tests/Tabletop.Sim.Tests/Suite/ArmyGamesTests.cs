@@ -39,7 +39,7 @@ public class ArmyGamesTests
         var part = PropertiesJson.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "server/rules/opr/Content/grimdark-future-3.5.1/army-rules.part.json")));
         var army351 = Army.Where(g => g.Edition == RuleSets.Gf351.Id).ToList();   // the 3.5.1 hand part's games; the 3.6 games are its own set's
         var covered = army351.SelectMany(g => g.Covers).ToList();
-        var generated = PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V351.ContentFolder, PropertiesSeeder.GeneratedPartName)!.Entries.Where(e => e.Effects.Count > 0).Select(e => e.Name).ToHashSet();
+        var generated = PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GrimdarkFutureRules.V351.RuleSet.ContentFolder, PropertiesSeeder.GeneratedPartName)!.Entries.Where(e => e.Effects.Count > 0).Select(e => e.Name).ToHashSet();
         Assert.Equal(part.Entries.Select(e => e.Name).Order(), covered.Where(c => !generated.Contains(c)).Order());
         Assert.All(covered.Where(generated.Contains), c => Assert.Contains(army351, g => g.Pattern is not null && g.Covers.Contains(c)));   // a wrapper only by its pattern's game
         var books = Directory.GetFiles(Path.Combine(RepoRoot(), "server/rules/opr/Content/grimdark-future-3.5.1/army-books"), "*.book.json")
@@ -72,7 +72,7 @@ public class ArmyGamesTests
         Assert.All(army36, g => Assert.Contains(SuiteCatalog.BookOf(g.Group), books));
         Assert.All(army36, g => Assert.Equal(SuiteCatalog.BookOf(g.Group), g.Scenario.Armies[0].ArmyBook));
         Assert.All(army36, g => Assert.All(g.Covers, c => Assert.Contains(c, g.Scenario.Armies[0].Rules())));          // a game covers only what its first army carries
-        var wrappers = PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V360.ContentFolder, PropertiesSeeder.GeneratedPartName)!.Entries
+        var wrappers = PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GrimdarkFutureRules.V360.RuleSet.ContentFolder, PropertiesSeeder.GeneratedPartName)!.Entries
             .Where(e => e.Effects.Count > 0 && e.Played != false).Select(e => e.Name[(e.Name.LastIndexOf(' ') + 1)..]).Distinct();
         Assert.All(wrappers, pattern => Assert.Contains(army36, g => g.Pattern == pattern));
         Assert.Equal(Uncovered36.Order(StringComparer.Ordinal), part.Entries.Where(e => e.Played != false && !covered.Contains(e.Name)).Select(e => e.Name).Order(StringComparer.Ordinal));

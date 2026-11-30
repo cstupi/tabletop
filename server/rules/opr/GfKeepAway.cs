@@ -29,14 +29,14 @@ public static class GfKeepAway
         return beacons.Count == 0 ? new KeepAway(units) : new KeepAway(units, beacons, BeaconWithin);
     }
 
-    /// <summary>A Scout's under 3.6 (GfEdition.ScoutClearance); null under 3.5.1, whose Scout keeps no distance.</summary>
-    public static KeepAway? Scout(GameState state, Guid unit) => Of(state, Teams.Of(state, unit), GfEdition.Of(state).ScoutClearance, u => !GfAmbush.Carries(state, u, GfNames.Scout));
+    /// <summary>A Scout's under 3.6 (OprCore.ScoutClearance); null under 3.5.1, whose Scout keeps no distance.</summary>
+    public static KeepAway? Scout(GameState state, Guid unit) => Of(state, Teams.Of(state, unit), OprCore.Of(state).ScoutClearance, u => !GfAmbush.Carries(state, u, GfNames.Scout));
 
-    /// <summary>A Reinforcement copy's under 3.6 (GfEdition.ReinforcementClearance); null under 3.5.1.</summary>
-    public static KeepAway? Reinforcement(GameState state, Guid unit) => Of(state, Teams.Of(state, unit), GfEdition.Of(state).ReinforcementClearance, _ => true);
+    /// <summary>A Reinforcement copy's under 3.6 (OprCore.ReinforcementClearance); null under 3.5.1.</summary>
+    public static KeepAway? Reinforcement(GameState state, Guid unit) => Of(state, Teams.Of(state, unit), OprCore.Of(state).ReinforcementClearance, _ => true);
 
-    /// <summary>A Fanatic or Vanguard placement's under 3.6 (GfEdition.VanguardClearance); null under 3.5.1.</summary>
-    public static KeepAway? Vanguard(GameState state, Guid unit) => Of(state, Teams.Of(state, unit), GfEdition.Of(state).VanguardClearance, u => !GfAmbush.Carries(state, u, GfNames.Vanguard));
+    /// <summary>A Fanatic or Vanguard placement's under 3.6 (OprCore.VanguardClearance); null under 3.5.1.</summary>
+    public static KeepAway? Vanguard(GameState state, Guid unit) => Of(state, Teams.Of(state, unit), OprCore.Of(state).VanguardClearance, u => !GfAmbush.Carries(state, u, GfNames.Vanguard));
 
     static KeepAway? Of(GameState state, Guid? team, double over, Func<Guid, bool> counts) =>
         over <= 0 ? null : new KeepAway(Enemies(state, team).Where(counts).Select(u => new AwayFrom(u, over)).ToList());

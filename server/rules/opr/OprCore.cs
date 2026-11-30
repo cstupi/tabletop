@@ -5,13 +5,11 @@ using Tabletop.Geometry;
 namespace Tabletop.Rules.Opr;
 
 /// <summary>
-/// What differs between Grimdark Future 3.5.1 and 3.6 (3.6.1, the fix of 3.6.0 in the same edition; rule-set versions spec → Where the rules live), read from GameInfo.GameRules
-/// as GfOptions.Of reads OptionalRules. One record, an instance per edition (Age of Fantasy 3.6.1 is the 3.6 instance over its own content folder); the shared code reads a field where the rules differ.
+/// What differs between the OPR core rules 3.5.1 and 3.6 (3.6.1, the fix of 3.6.0 in the same edition; rule-set versions spec → Where the rules live):
+/// one instance per core version, which every OPR game of that version plays (OprRuleSet.Core); the shared code reads a field where the rules differ.
 /// The comments name the rules-diff item each field carries.
 /// </summary>
-public sealed record GfEdition(
-    string Id, string Name,
-    string ContentFolder,
+public sealed record OprCore(
     double MeleeHorizontal, double MeleeVertical,                 // C1
     bool FatiguedSixesTrigger,                                    // C2
     bool MeleeLossByWoundsTaken,                                  // C3
@@ -43,8 +41,7 @@ public sealed record GfEdition(
     string ImmobileNote,
     string? CumbersomeNote)
 {
-    public static GfEdition V351 { get; } = new(
-        RuleSets.Gf351.Id, "Grimdark Future v3.5.1", "grimdark-future-3.5.1",
+    public static OprCore V351 { get; } = new(
         MeleeHorizontal: GfNames.MeleeHorizontal, MeleeVertical: GfNames.MeleeVertical,
         FatiguedSixesTrigger: true,
         MeleeLossByWoundsTaken: false,
@@ -92,8 +89,7 @@ public sealed record GfEdition(
         ImmobileNote: "Immobile: may only use Hold actions",
         CumbersomeNote: null);
 
-    public static GfEdition V360 { get; } = new(
-        RuleSets.Gf360.Id, "Grimdark Future v3.6.1", "grimdark-future-3.6",
+    public static OprCore V36 { get; } = new(
         MeleeHorizontal: 3, MeleeVertical: 3,
         FatiguedSixesTrigger: false,
         MeleeLossByWoundsTaken: true,
@@ -141,14 +137,9 @@ public sealed record GfEdition(
         ImmobileNote: "Immobile: may not move or be moved, and may only use Hold actions",
         CumbersomeNote: "Cumbersome: may only use Hold or Advance actions, and can't shoot when moving");
 
-    /// <summary>Age of Fantasy 3.6.1: the Grimdark Future 3.6 engine over its own content folder.</summary>
-    public static GfEdition Aof36 { get; } = V360 with { Id = RuleSets.Aof36.Id, Name = "Age of Fantasy v3.6.1", ContentFolder = "age-of-fantasy-3.6" };
+    /// <summary>The core version of the game's rule set, by Info.GameRules: state.Rules may wrap GrimdarkFutureRules (a test's FakeRules).</summary>
+    public static OprCore Of(GameState state) => GrimdarkFutureRules.Of(state.Info.GameRules).Core;
 
-    static readonly IReadOnlyDictionary<string, GfEdition> ById = new[] { V351, V360, Aof36 }.ToDictionary(e => e.Id);
-
-    public static GfEdition Of(GameState state) => Of(state.Info.GameRules);
-
-    public static ZoneLegs ZoneLegsOf(GfEdition edition) => new(edition.SideBattleLong, edition.SideBattleShort);
-
-    public static GfEdition Of(string rulesId) => ById.GetValueOrDefault(rulesId) ?? throw new UnknownGameRulesException(rulesId);
+    /// <summary>Side Battle's legs (M1).</summary>
+    public ZoneLegs Zones => new(SideBattleLong, SideBattleShort);
 }

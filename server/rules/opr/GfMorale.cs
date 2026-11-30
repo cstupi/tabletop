@@ -8,8 +8,8 @@ namespace Tabletop.Rules.Opr;
 
 public static class GfMorale
 {
-    /// <summary>Under 3.6 (GfEdition.ReinforcementOnShaken) Reinforcement's removal offer follows the consequence.</summary>
-    public static Sequence MoraleTest(GfEdition edition) => new(GfNames.MoraleTest,
+    /// <summary>Under 3.6 (OprCore.ReinforcementOnShaken) Reinforcement's removal offer follows the consequence.</summary>
+    public static Sequence MoraleTest(OprCore edition) => new(GfNames.MoraleTest,
         edition.ReinforcementOnShaken ? [new TestStep(), new OverrideStep(), new ConsequenceStep(), new GfReserves.OfferRemovalStep()] : [new TestStep(), new OverrideStep(), new ConsequenceStep()]);
 
     /// <summary>What caused a general morale test: the kind of the last attack at the unit in the effective log, a spell's hits being Spell and a
@@ -27,7 +27,7 @@ public static class GfMorale
                 if (s.Sequence == GfNames.SpellHitsSeq) return (AttackKind.Spell, null, null);
                 if (s.Sequence == GfNames.AttackSequence && s.Context.WeaponIds.Count > 0)
                 {
-                    var kind = GfAttack.KindOf(state, s.Context.WeaponIds) is AttackKind.Shooting && GfEdition.Of(state).HasAssault && GfAttack.StartedInMelee(state, s.FrameId) ? AttackKind.Melee : GfAttack.KindOf(state, s.Context.WeaponIds);
+                    var kind = GfAttack.KindOf(state, s.Context.WeaponIds) is AttackKind.Shooting && OprCore.Of(state).HasAssault && GfAttack.StartedInMelee(state, s.FrameId) ? AttackKind.Melee : GfAttack.KindOf(state, s.Context.WeaponIds);
                     // The range the attack measured when it was made (determine-attacks' range_hundredths), not where the units stand now: the test comes at
                     // the end of the activation, after any move the shooter made since.
                     var range = log.Skip(i + 1).Select(e => e.Payload).OfType<StepCompleted>().FirstOrDefault(c => c.FrameId == s.FrameId && c.Step == "determine-attacks")
@@ -52,7 +52,7 @@ public static class GfMorale
     /// The test's interaction: the testing unit is the attacker side, the unit whose attack caused the test the defender side. "When shot/charged from
     /// over 9"/6" away" (3.6.0 Hive Bond, Hold the Line) reads the range and the opponent's action: after a melee, the distance the charge-target step
     /// recorded and, for the unit charged, the charger's Charge; after shooting, the range the attack measured (determine-attacks' `range_hundredths`,
-    /// GfEdition.AttackRangeRecorded; none under 3.5.1). A spell's test
+    /// OprCore.AttackRangeRecorded; none under 3.5.1). A spell's test
     /// and a test with no attack behind it carry neither.
     /// </summary>
     static Interaction Ix(StepContext ctx, Guid unit)

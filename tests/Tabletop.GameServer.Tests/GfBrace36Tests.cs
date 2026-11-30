@@ -38,8 +38,8 @@ public class GfBrace36Tests
 
     /// <summary>Five Spears (Counter, Brace(1)): "-X total" with one weapon type takes one die under 3.6; 3.5.1's Counter takes one die per model.</summary>
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, 1)]
-    [InlineData(RuleSets.Ids.Gf360, 5)]
+    [InlineData("grimdark-future", 1)]
+    [InlineData("grimdark-future-3.6", 5)]
     public void Five_spears_take_one_die(string rules, int dice) =>
         Assert.Equal(dice, ImpactDice(rules, Riders(), Unit("Spears", "4+", "4+", [], 5, [], Melee("Spear", 1, P("Counter"), P(GfNames.Brace, 1)))));
 

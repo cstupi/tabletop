@@ -20,7 +20,7 @@ namespace Tabletop.Rules.Opr;
 /// Reinforcement can't seize or contest objectives on the round they deploy." At each round boundary after the Ambushers, a team whose Reinforcement unit is
 /// Shaken or destroyed may pick its copy (`deploy_reinforcement`); a Shaken original is removed, and the copy is placed by hand, judged by
 /// `reinforcement_edge`.
-/// Reinforcement 3.6 (GfEdition.ReinforcementOnShaken, ReinforcementEdgeReach, ReinforcementClearance): "When a unit where all models have this rule is Shaken,
+/// Reinforcement 3.6 (OprCore.ReinforcementOnShaken, ReinforcementEdgeReach, ReinforcementClearance): "When a unit where all models have this rule is Shaken,
 /// you may remove it from the table as destroyed. At the beginning of the next round after a unit where all models have this rule is destroyed, after Ambushers
 /// have been deployed, you may place a new copy of it fully within 9" of any table edge, over 9" away from enemy units." The morale test's `reinforcement` step
 /// offers the removal when the test made the unit Shaken; the round boundary offers only a destroyed original's copy, and only at the start of the round after the one it was destroyed in; `reinforcement_distance` judges the 9".
@@ -135,7 +135,7 @@ public static class GfReserves
     public static IReadOnlyList<Guid> Reinforcements(GameState state, Guid team) =>
         TeamUnits.Of(state, team).Where(u => u.Definition.Reserve is { Property: Reinforcement } r && state.Projection.Units.TryGetValue(r.Of, out var original)
                 && Waiting(state, Reinforcement, r.Of) == u.Id
-                && (GfEdition.Of(state).ReinforcementOnShaken ? Destroyed(state, original) && DestroyedLastRound(state, original) : ShakenOrDestroyed(state, original)))
+                && (OprCore.Of(state).ReinforcementOnShaken ? Destroyed(state, original) && DestroyedLastRound(state, original) : ShakenOrDestroyed(state, original)))
             .Select(u => u.Id).ToList();
 
     /// <summary>3.6: "At the beginning of the next round after a unit where all models have this rule is destroyed": the original's last model left
@@ -178,7 +178,7 @@ public static class GfReserves
     public static AnswerBreachFound? EdgeBreach(GameState state, IReadOnlyList<ModelRelocation> moves)
     {
         var p = state.Projection;
-        var edition = GfEdition.Of(state);
+        var edition = OprCore.Of(state);
         var reach = edition.ReinforcementEdgeReach;
         var moving = moves.Select(m => m.ModelId).ToHashSet();
         foreach (var move in moves)
@@ -199,7 +199,7 @@ public static class GfReserves
 
     /// <summary>
     /// 3.6 Reinforcement's "When a unit where all models have this rule is Shaken, you may remove it from the table as destroyed", the morale test's last step
-    /// under GfEdition.ReinforcementOnShaken: when this test made the unit Shaken (it rolled, failed, and was neither routed nor held by No Retreat) and its
+    /// under OprCore.ReinforcementOnShaken: when this test made the unit Shaken (it rolled, failed, and was neither routed nor held by No Retreat) and its
     /// copy waits, one Ask; "remove" puts its models on the shelf. After a destroyed transport's `place` (p.15: its survivors are Shaken) the same offer
     /// follows the placement (`afterMorale` false).
     /// </summary>

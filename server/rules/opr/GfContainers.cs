@@ -13,8 +13,8 @@ namespace Tabletop.Rules.Opr;
 /// </summary>
 public static class GfContainers
 {
-    /// <summary>Under 3.6 (GfEdition.ReinforcementOnShaken) Reinforcement's removal offer follows the Shaken survivors' placement.</summary>
-    public static Sequence TransportDestroyed(GfEdition edition) => new(GfNames.TransportDestroyedSeq, edition.ReinforcementOnShaken
+    /// <summary>Under 3.6 (OprCore.ReinforcementOnShaken) Reinforcement's removal offer follows the Shaken survivors' placement.</summary>
+    public static Sequence TransportDestroyed(OprCore edition) => new(GfNames.TransportDestroyedSeq, edition.ReinforcementOnShaken
         ? [new WreckTestStep(), new PlaceSurvivorsStep(), new GfReserves.OfferRemovalStep(afterMorale: false)] : [new WreckTestStep(), new PlaceSurvivorsStep()]);
 
     /// <summary>

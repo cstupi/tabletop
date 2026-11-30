@@ -43,8 +43,8 @@ public class GfHazardous36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, 1)]
-    [InlineData(RuleSets.Ids.Gf360, 3)]
+    [InlineData("grimdark-future", 1)]
+    [InlineData("grimdark-future-3.6", 3)]
     public void A_blast_weapons_one_deals_X_wounds_to_its_model_under_3_6(string rules, int wounds)
     {
         var (sim, shooters) = Shoot(rules, Gun("Bomb", "36\"", 1, P("Hazardous"), P("Blast", 3)), 1, 6, 6, 6, 6);
@@ -77,8 +77,8 @@ public class GfHazardous36Tests
 
     /// <summary>A spell's hits with Hazardous (3.6 Ratmen Clans' Power Surge: "takes 2 hits with Hazardous"): "this model" is the caster.</summary>
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, false)]
-    [InlineData(RuleSets.Ids.Gf360, true)]
+    [InlineData("grimdark-future", false)]
+    [InlineData("grimdark-future-3.6", true)]
     public void A_spells_hazardous_one_wounds_the_caster_under_3_6(string rules, bool onCaster)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 2, [P("Tough", 3)]);
@@ -90,9 +90,9 @@ public class GfHazardous36Tests
         sim.Append([new SpellTokensSet(caster, 6)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Overload|{caster}"));
-        if (rules == RuleSets.Ids.Gf360) sim.Answer(Samples.Team1, new SelectedPieces([target.Id]));   // 3.6.0 p.13: the target before the spend
+        if (rules == RuleSets.Gf360.Id) sim.Answer(Samples.Team1, new SelectedPieces([target.Id]));   // 3.6.0 p.13: the target before the spend
         sim.Answer(Samples.Team1, new Passed());
-        if (rules != RuleSets.Ids.Gf360) sim.Answer(Samples.Team1, new SelectedPieces([target.Id]));
+        if (rules != RuleSets.Gf360.Id) sim.Answer(Samples.Team1, new SelectedPieces([target.Id]));
         Assert.Equal(1, sim.Steps("score-hits").Single().Values!["self_wounds"]);
         if (!onCaster) { Assert.Equal("remove_casualties", sim.AskFor(Samples.Team1).Question); return; }
         Assert.Null(sim.AskForOrNull(Samples.Team1));

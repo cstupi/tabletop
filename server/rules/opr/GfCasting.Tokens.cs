@@ -26,13 +26,13 @@ public static partial class GfCasting
     /// so for a caster inside a container `mine` is empty and no other model's tokens reach the roll, while its own still do. A model
     /// inside a container never spends on a cast outside.
     /// 3.5.1 p.13 measures to any model of the caster's unit with the spender in line of sight of it ("within 18” in line of sight of the
-    /// caster’s unit"); 3.6.0 p.13 to the caster model alone, with no sight ("Models within 18” of the Caster"): GfEdition.SpendersNeedSight,
+    /// caster’s unit"); 3.6.0 p.13 to the caster model alone, with no sight ("Models within 18” of the Caster"): OprCore.SpendersNeedSight,
     /// SpendersMeasuredToCasterModel. The anchor is still a living model on the table, so a caster inside a container is reached by nobody.
     /// </summary>
     public static IReadOnlyList<ModelInPlay> EligibleSpenders(GameState state, Guid casterModel)
     {
         var self = state.Projection.Models[casterModel];
-        var edition = GfEdition.Of(state);
+        var edition = OprCore.Of(state);
         var mine = Lookup.LivingModels(state, self.UnitId).Where(c => !edition.SpendersMeasuredToCasterModel || c == casterModel).ToList();
         var spenders = new List<ModelInPlay>();
         if (self.SpellTokens > 0) spenders.Add(self);

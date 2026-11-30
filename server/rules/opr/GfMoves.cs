@@ -40,10 +40,10 @@ public static partial class GfMoves
     public static bool AnyModelHas(GameState state, PropertySet props, Guid unit, string rule) =>
         Lookup.UnitHas(state, props, unit, rule) || Lookup.AliveModels(state, unit).Any(m => state.Projection.Models[m].Slot.Properties.Any(p => p.Name == rule));
 
-    /// <summary>3.6.1 p.14 Immobile (GfEdition.ImmobileNotMoved): "May not move or be moved, and may only use Hold actions." The unit makes no move of its own
+    /// <summary>3.6.1 p.14 Immobile (OprCore.ImmobileNotMoved): "May not move or be moved, and may only use Hold actions." The unit makes no move of its own
     /// rules, no close-in when charged and no consolidation, and no spell or rule moves it; under 3.5.1 Immobile limits only its actions.</summary>
     public static bool MayNotBeMoved(GameState state, PropertySet props, Guid unit) =>
-        GfEdition.Of(state).ImmobileNotMoved && AnyModelHas(state, props, unit, GfNames.Immobile);
+        OprCore.Of(state).ImmobileNotMoved && AnyModelHas(state, props, unit, GfNames.Immobile);
 
     /// <summary>A count_as_terrain row of this type live on the holder (spell library, kind 13), recorded as read so the step that acts spends it.</summary>
     static bool CountsAsIn(LiveSet live, TargetTerrain terrain)
@@ -69,7 +69,7 @@ public static partial class GfMoves
 
     /// <summary>Whether an activation's DangerousOnRushCharge volumes are dangerous to stand in: under 3.5.1 for a Rush or a Charge (p.12); never under
     /// 3.6.0, whose Unstable names only a move over 6" into or through it.</summary>
-    static bool ActivatedInUnstable(StepContext ctx) => !GfEdition.Of(ctx.State).UnstableByDistance && RushesOrCharges(ctx);
+    static bool ActivatedInUnstable(StepContext ctx) => !OprCore.Of(ctx.State).UnstableByDistance && RushesOrCharges(ctx);
 
     /// <summary>Whether an action's move is a Rush or a Charge (p.7, p.9).</summary>
     static bool RushOrCharge(string? action) => action is GfNames.Rush or GfNames.Charge;
@@ -153,7 +153,7 @@ public static partial class GfMoves
     /// remaining allowance of one of the unit's models, by a path to base contact round every impassable volume (Movement.ContactDistance, the same
     /// reading as charge-target's) and, unless the unit `passesModels`, round the other models: each other unit's perimeter grown by `separation`, the
     /// container's unit as its bases (p.7). Only one model has to reach it, so the answer is per container, not per model. Under 3.6.0 p.15
-    /// ("If the Transport is unreachable (for example because it’s flying), then units can’t embark in it", GfEdition.AircraftTransportUnreachable)
+    /// ("If the Transport is unreachable (for example because it’s flying), then units can’t embark in it", OprCore.AircraftTransportUnreachable)
     /// an Aircraft container is never in reach; deploying inside one (MayDeployInside) stays allowed.
     /// </summary>
     public static IReadOnlyList<Guid> ContainersInReach(StepContext ctx, Guid unit, double remaining, IReadOnlyList<WorldVolume> impassable, double? separation = null,
@@ -164,7 +164,7 @@ public static partial class GfMoves
         var p = ctx.Projection;
         var standing = passesModels ? Others.None : Others.Except(ctx.State, p.Models.Values.Where(m => m.UnitId == unit).Select(m => m.Id).ToHashSet());
         var terrain = Battlefield.Terrain(ctx.State);
-        var unreachableAircraft = GfEdition.Of(ctx.State).AircraftTransportUnreachable;
+        var unreachableAircraft = OprCore.Of(ctx.State).AircraftTransportUnreachable;
         return ctx.Projection.Models.Values.Where(c => IsFriendlyContainer(ctx.State, unit, c.Id))
             .Where(c => !(unreachableAircraft && IsAircraft(ctx, c.UnitId)))
             .Where(c => movers.Any(m => Battlefield.Distance(ctx.State, m, c.Id) <= remaining
@@ -282,7 +282,7 @@ public static partial class GfMoves
         var impassable = Declared(terrain, TerrainDeclarations.Impassable);
         var difficult = Declared(terrain, TerrainDeclarations.Difficult);
         var steep = Declared(terrain, TerrainDeclarations.Steep);
-        var byDistance = GfEdition.Of(ctx.State).UnstableByDistance;
+        var byDistance = OprCore.Of(ctx.State).UnstableByDistance;
         var dangerous = byDistance ? DangerousFor36(terrain, 0) : DangerousFor(terrain, RushOrCharge(action));
         // 3.6.0 p.12: Unstable ground is dangerous to a path over 6" of the movement, so such a path goes round it when that fits, as round Dangerous
         // ground (Movement.Measured, the path the client's ruler draws).
@@ -349,7 +349,7 @@ public static partial class GfMoves
             if (ctx.History.Children.Count > 0) return ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned ? new Complete([]) : new OpenAsks([]);
             if (ctx.History.LastClosed() is { } closed) return closed.Single is Chosen { OptionId: "shoot" } ? new Push(GfNames.Shooting, ctx.Frame.Context) : new Complete([]);
             // 3.6.0 p.14 Cumbersome: "can’t shoot when moving" — any model of this activation's move went some distance.
-            if (ctx.Frame.Value("distance_used_tenths") > 0 && GfEdition.Of(ctx.State).HasCumbersome && AnyModelHas(ctx.State, ctx.Properties, unit, GfNames.Cumbersome))
+            if (ctx.Frame.Value("distance_used_tenths") > 0 && OprCore.Of(ctx.State).HasCumbersome && AnyModelHas(ctx.State, ctx.Properties, unit, GfNames.Cumbersome))
                 return new Complete([], new Dictionary<string, int> { ["cumbersome_no_shot"] = 1 });
             var canShoot = GfShooting.Groups(ctx.State, ctx.Properties, unit, null).Any(g => GfShooting.ValidTargets(ctx, unit, g).Count > 0);
             if (!canShoot) return new Complete([]);

@@ -47,8 +47,8 @@ public class GfStrikeRolls36Tests
     static readonly int[] Ones = [.. Enumerable.Repeat(1, 30)];
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, false)]
-    [InlineData(RuleSets.Ids.Gf360, true)]
+    [InlineData("grimdark-future", false)]
+    [InlineData("grimdark-future-3.6", true)]
     public void The_defenders_ravage_rolls_before_its_strike_back_under_3_6(string rules, bool before)
     {
         var charger = Unit("C", "4+", "4+", [], 1, [P("Ravage", 2), P("Tough", 6)], Melee("Axe", 1));
@@ -73,8 +73,8 @@ public class GfStrikeRolls36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, 2)]
-    [InlineData(RuleSets.Ids.Gf360, 0)]
+    [InlineData("grimdark-future", 2)]
+    [InlineData("grimdark-future-3.6", 0)]
     public void A_fatigued_charger_rolls_no_ravage_under_3_6(string rules, int dice)
     {
         var charger = Unit("C", "4+", "4+", [], 1, [P("Ravage", 2)], Melee("Axe", 1));
@@ -109,8 +109,8 @@ public class GfStrikeRolls36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, 3, 0)]
-    [InlineData(RuleSets.Ids.Gf360, 1, 2)]
+    [InlineData("grimdark-future", 3, 0)]
+    [InlineData("grimdark-future-3.6", 1, 2)]
     public void Regenerative_strength_rolls_a_die_per_token_on_four_plus_under_3_6(string rules, int attackDice, int strengthDice)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Regenerative Strength"), P("Regeneration"), P("Tough", 6)], Melee("Claw", 1));

@@ -62,7 +62,7 @@ public static class GfRolls
     /// </summary>
     public static RollPlan HitPlan(StepContext ctx, LiveSet live, AttackKind kind, int quality) =>
         Fatigued(ctx, live, kind)
-            ? new RollPlan(GfNames.Hit, 6, [], D6, RequiredRaw: 6, RerollRaw: new HashSet<int>(), HitsTriggerNothing: !GfEdition.Of(ctx.State).FatiguedSixesTrigger)
+            ? new RollPlan(GfNames.Hit, 6, [], D6, RequiredRaw: 6, RerollRaw: new HashSet<int>(), HitsTriggerNothing: !OprCore.Of(ctx.State).FatiguedSixesTrigger)
             : ctx.Plan(live, Side.Attacker, GfNames.Hit, [], threshold: new TargetRead(quality, HitBasis(live, quality)));
 
     /// <summary>One pool's basis: the first attacking model, in party order, that brings the value. Peeked: determine-attacks accounted it.</summary>
@@ -150,7 +150,7 @@ public static class GfRolls
         var heroes = Lookup.LivingModels(ctx.State, unit)
             .Where(m => ctx.Projection.Models[m].Slot.Properties.Any(p => GfNames.IsHero(p.Name)))
             .Select(m => StatReader.TargetNumber(live, Side.Attacker, ModelQuality, m))
-            .Concat(GfEdition.Of(ctx.State).HeroAuraTough is { } tough ? LentQualities(ctx, live, unit, tough) : []).ToList();
+            .Concat(OprCore.Of(ctx.State).HeroAuraTough is { } tough ? LentQualities(ctx, live, unit, tough) : []).ToList();
         var best = heroes.Prepend(own).MinBy(r => r.Value)!;   // the first minimum: a tie stays the unit's own
         if (best.Value < own.Value) ctx.Applied.Add(GfNames.Hero);
         return ctx.Plan(live, Side.Attacker, GfNames.Morale, [], threshold: best);

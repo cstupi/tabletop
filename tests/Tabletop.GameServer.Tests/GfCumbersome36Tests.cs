@@ -20,8 +20,8 @@ public class GfCumbersome36Tests
         new OnTable(new Placement(((OnTable)m.Location).Placement.Position with { X = ((OnTable)m.Location).Placement.Position.X + dx }, new Yaw(0))))).ToList());
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Cumbersome_offers_hold_and_advance_only_with_its_note(string rulesId)
     {
         var tank = Tank();
@@ -41,8 +41,8 @@ public class GfCumbersome36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, true)]
-    [InlineData(RuleSets.Ids.Gf360, false)]
+    [InlineData("grimdark-future", true)]
+    [InlineData("grimdark-future-3.6", false)]
     public void A_cumbersome_unit_that_advanced_does_not_shoot_and_one_that_held_does(string rulesId, bool shootsAfterMoving)
     {
         var tank = Tank();

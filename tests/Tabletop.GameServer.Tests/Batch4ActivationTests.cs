@@ -136,8 +136,8 @@ public class Batch4ActivationTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Instinctive_in_charge_distance_may_charge_or_shoot_but_not_rush(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Instinctive")], Gun("Gun", "48\"", 1));
@@ -149,8 +149,8 @@ public class Batch4ActivationTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Instinctive_with_only_a_charge_open_must_charge(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Instinctive")], Melee("Blade", 1));
@@ -161,8 +161,8 @@ public class Batch4ActivationTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351)]
-    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData("grimdark-future")]
+    [InlineData("grimdark-future-3.6")]
     public void Instinctive_holds_for_a_unit_a_model_without_it_has_joined_and_adds_one_to_its_carriers_hits_only(string rules)
     {
         // A joined Hero carries its own rules on its own slot: the mob's models still hold Instinctive ("When this model is activated").

@@ -156,8 +156,8 @@ public class GfVersatileDefense36Tests
 
     /// <summary>3.5.1 has no `defender-choice` step: its attack-sequence and its logs are unchanged.</summary>
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, false)]
-    [InlineData(RuleSets.Ids.Gf360, true)]
+    [InlineData("grimdark-future", false)]
+    [InlineData("grimdark-future-3.6", true)]
     public void Only_3_6_asks(string rules, bool asks)
     {
         var (shooter, defender) = (Shooter(), Defender());

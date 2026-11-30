@@ -13,28 +13,23 @@ public class GameModulesTests
     public void Resolves_every_shipped_rule_set()
     {
         foreach (var id in RuleSets.All.Select(r => r.Id)) Assert.Equal(id, GameModules.Shipped.Resolve(id).Id);
-        Assert.Same(GrimdarkFutureRules.V351, GameModules.Shipped.Resolve(RuleSets.Gf351.Id));
-        Assert.Same(GrimdarkFutureRules.V360, GameModules.Shipped.Resolve(RuleSets.Gf360.Id));
-        Assert.Same(GrimdarkFutureRules.V351, GrimdarkFutureRules.Instance);
     }
 
     [Fact]
-    public void Aof_resolves_to_the_3_6_engine()
+    public void Aof_plays_the_3_6_core()
     {
         var rules = Assert.IsType<GrimdarkFutureRules>(GameModules.Shipped.Resolve(RuleSets.Aof36.Id));
-        Assert.Same(GrimdarkFutureRules.Aof36, rules);
-        Assert.Same(GfEdition.Aof36, GfEdition.Of(RuleSets.Aof36.Id));
-        Assert.Equal(GfEdition.V360 with { Id = "age-of-fantasy-3.6", Name = "Age of Fantasy v3.6.1", ContentFolder = "age-of-fantasy-3.6" }, GfEdition.Aof36);
+        Assert.Same(OprCore.V36, rules.Core);
     }
 
     [Fact]
     public void Registry_refuses_a_catalog_mismatch()
     {
-        var unplayed = Assert.Throws<InvalidOperationException>(() => new GameModules([new OprModule()], [.. RuleSets.All.Select(r => r.Id), "no-such-rules"]));
+        var unplayed = Assert.Throws<InvalidOperationException>(() => new GameModules([new OprModule()], [.. RuleSets.All, Unknown]));
         Assert.Contains("no-such-rules", unplayed.Message);
-        var uncatalogued = Assert.Throws<InvalidOperationException>(() => new GameModules([new OprModule(), new Playing("no-such-rules")], RuleSets.All.Select(r => r.Id)));
+        var uncatalogued = Assert.Throws<InvalidOperationException>(() => new GameModules([new OprModule(), new Playing(Unknown)], RuleSets.All));
         Assert.Contains("no-such-rules", uncatalogued.Message);
-        var twice = Assert.Throws<InvalidOperationException>(() => new GameModules([new OprModule(), new Playing(RuleSets.Gf360.Id)], RuleSets.All.Select(r => r.Id)));
+        var twice = Assert.Throws<InvalidOperationException>(() => new GameModules([new OprModule(), new Playing(RuleSets.Gf360)], RuleSets.All));
         Assert.Contains(RuleSets.Gf360.Id, twice.Message);
     }
 
@@ -57,10 +52,12 @@ public class GameModulesTests
             PropertiesJson.Hash(docs.Single(d => d.GameRules == RuleSets.Aof36.Id)));
     }
 
-    /// <summary>A module playing one id, for the registry's catalog checks.</summary>
-    sealed class Playing(string id) : IGameModule
+    static readonly RuleSet Unknown = new("no-such-rules", RuleSets.GrimdarkFuture.Id, ArmyEditions.V36);
+
+    /// <summary>A module playing one rule set, for the registry's catalog checks.</summary>
+    sealed class Playing(RuleSet ruleSet) : IGameModule
     {
-        public IReadOnlyList<string> RuleSetIds => [id];
+        public IReadOnlyList<RuleSet> RuleSets => [ruleSet];
         public IGameRules Rules(string ruleSetId) => throw new UnknownGameRulesException(ruleSetId);
         public System.Reflection.Assembly Content => typeof(Playing).Assembly;
     }

@@ -26,7 +26,7 @@ public sealed partial class GrimdarkFutureRules
             ? new TurnAsk(AskQuestions.Deploy, "Deploy one unit", new PieceSelection(ids, 1, 1), AllowPass: false)
             : new TurnAsk(AskQuestions.DeployScouts, again.Count == 0 ? "Deploy a Scout" : ids.Count == 0 ? "Re-deploy a unit or pass" : "Deploy a Scout or re-deploy a unit",
                 Selection([.. ids, .. again], u => ids.Contains(u) ? GfKeepAway.Scout(state, u) : null,
-                    HasZone(state, teamId) ? u => ids.Contains(u) ? GfEdition.Of(state).ScoutReach : 0 : null), AllowPass: ids.Count == 0);
+                    HasZone(state, teamId) ? u => ids.Contains(u) ? OprCore.Of(state).ScoutReach : 0 : null), AllowPass: ids.Count == 0);
     }
 
     /// <summary>A one-unit deploy pick carrying each eligible unit's distance from enemy units (PieceSelection.KeepAway), where it has one, and its reach
@@ -44,7 +44,7 @@ public sealed partial class GrimdarkFutureRules
     /// <summary>
     /// A hand placement from the shelf onto the table in the phases before round one, judged against the placing team's deployment zone when the
     /// game has one. Page 6: "places one unit fully within 12” of their table edge" (the zone, p.22's styles); page 14 Scout: "may be deployed
-    /// anywhere fully within 12” of their deployment zone", 3.6.0 p.15 "fully within 9”" (GfEdition.ScoutReach). Ambush (page 13) deploys from
+    /// anywhere fully within 12” of their deployment zone", 3.6.0 p.15 "fully within 9”" (OprCore.ScoutReach). Ambush (page 13) deploys from
     /// round two and is not read here.
     /// </summary>
     public static AnswerBreachFound? ZoneBreach(GameState state, IReadOnlyList<ModelRelocation> moves)
@@ -53,8 +53,8 @@ public sealed partial class GrimdarkFutureRules
         if (p.Scheduler.Round != 0 || p.Scheduler.Phase is not (Deployment or Scouts)) return null;
         var table = state.Board.Table;
         if (table.Zones.Count == 0) return null;
-        var edition = GfEdition.Of(state);
-        var legs = GfEdition.ZoneLegsOf(edition);
+        var edition = OprCore.Of(state);
+        var legs = edition.Zones;
         foreach (var move in moves)
         {
             if (move.To is not OnTable { Placement: var at } || !p.Models.TryGetValue(move.ModelId, out var model) || model.Location is not OnShelf) continue;
@@ -73,7 +73,7 @@ public sealed partial class GrimdarkFutureRules
 
     /// <summary>
     /// 3.6.0 p.15 Scout: "may be deployed anywhere fully within 9” of their deployment zone, over 9” away from non-Scout enemy units"
-    /// (GfEdition.ScoutClearance; 3.5.1 has none). In the Scouts phase, a Scout's base within the clearance of a model of an enemy unit that does not
+    /// (OprCore.ScoutClearance; 3.5.1 has none). In the Scouts phase, a Scout's base within the clearance of a model of an enemy unit that does not
     /// itself carry Scout (or a Scout Aura, GfAmbush.Carries) is refused, measured base to base (p.5). A Re-Deployed unit is not a Scout placement.
     /// Scouts are recognised by GfAmbush.Carries because PlacementBreach has no PropertySet (as AmbushBreach); on today's content it agrees with
     /// Lookup.UnitHas, Scout Aura being the only rule that grants Scout.
@@ -82,7 +82,7 @@ public sealed partial class GrimdarkFutureRules
     {
         var p = state.Projection;
         if (p.Scheduler.Round != 0 || p.Scheduler.Phase != Scouts) return null;
-        var edition = GfEdition.Of(state);
+        var edition = OprCore.Of(state);
         if (edition.ScoutClearance <= 0) return null;
         var moving = moves.Select(m => m.ModelId).ToHashSet();
         foreach (var move in moves)
@@ -97,13 +97,13 @@ public sealed partial class GrimdarkFutureRules
 
     /// <summary>
     /// 3.6 Fanatic and Vanguard: "After this model is deployed, it may be placed anywhere fully within 9" of its position, over 9" away from non-Vanguard
-    /// enemy units" (GfEdition.VanguardClearance; 3.5.1's text has no distance). The rule's placement is its `reposition` frame's move Ask: a landing
+    /// enemy units" (OprCore.VanguardClearance; 3.5.1's text has no distance). The rule's placement is its `reposition` frame's move Ask: a landing
     /// with any base within the clearance of a model of an enemy unit that does not carry Vanguard (GfAmbush.Carries: the rule or its Aura) is refused,
     /// measured base to base (p.5).
     /// </summary>
     public static AnswerBreachFound? VanguardBreach(GameState state, Ask ask, MoveRegion region, Destinations answer)
     {
-        var clearance = GfEdition.Of(state).VanguardClearance;
+        var clearance = OprCore.Of(state).VanguardClearance;
         if (clearance <= 0 || ask.FrameId is not { } id || state.Projection.Stack.FirstOrDefault(f => f.Id == id) is not { Sequence: GfNames.RepositionSeq } frame
             || frame.Context.Action is not (GfNames.Fanatic or GfNames.Vanguard)) return null;
         var p = state.Projection;

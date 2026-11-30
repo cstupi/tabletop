@@ -61,8 +61,8 @@ public class GfScourge36Tests
     /// strikes back one hit the charger fails to block: 1 wound. 3.6.0 p.10 counts wounds taken: the defender took 4, the charger 1, the defender loses.
     /// 3.5.1 compares wounds caused, and counts nothing: the charger caused 0, the defender 1, the charger loses.</summary>
     [Theory]
-    [InlineData(RuleSets.Ids.Gf351, 0, 1, 1)]
-    [InlineData(RuleSets.Ids.Gf360, 1, 4, 2)]
+    [InlineData("grimdark-future", 0, 1, 1)]
+    [InlineData("grimdark-future-3.6", 1, 4, 2)]
     public void Counted_wounds_decide_the_melee_under_3_6(string rules, int chargerValue, int defenderValue, int loser)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Tough", 3)], Melee("Lash", 3, P(Scourge)));

@@ -7,14 +7,14 @@ namespace Tabletop.Rules.Opr;
 /// <summary>
 /// 3.6.0 p.12: "If any model in a unit moves into or through Dangerous terrain, or activates in it, then the entire unit must take a Dangerous
 /// Terrain Test. To take a Dangerous Terrain Test, roll as many dice as the number of wounds it would take to fully destroy the unit, and for each
-/// result is 1 the unit takes one wound." Read when GfEdition.UnitDangerousTest; 3.5.1 keeps p.11's per-model test (DangerousTerrain).
+/// result is 1 the unit takes one wound." Read when OprCore.UnitDangerousTest; 3.5.1 keeps p.11's per-model test (DangerousTerrain).
 /// </summary>
 public static partial class GfMoves
 {
     public static Sequence DangerousTerrain36() => new(GfNames.DangerousTerrain36, [new UnitDangerousTestStep(), new DangerousDealStep()]);
 
     /// <summary>The edition's dangerous-terrain sequence: the unit's under 3.6.0 p.12, the per-model one under 3.5.1 p.11.</summary>
-    public static string DangerousSeq(GameState state) => GfEdition.Of(state).UnitDangerousTest ? GfNames.DangerousTerrain36 : GfNames.DangerousTerrain;
+    public static string DangerousSeq(GameState state) => OprCore.Of(state).UnitDangerousTest ? GfNames.DangerousTerrain36 : GfNames.DangerousTerrain;
 
     /// <summary>3.6.0 p.12 "the number of wounds it would take to fully destroy the unit": each model still in play, its Tough (or 1) less the wounds it has taken.</summary>
     public static int WoundsToDestroy(GameState state, Guid unit) =>
@@ -22,7 +22,7 @@ public static partial class GfMoves
 
     /// <summary>The dice a test owes for these affected models: 3.5.1 p.11's per-model Tough dice, or under 3.6.0 p.12 the whole unit's WoundsToDestroy when any model is affected.</summary>
     public static int OwedDice(GameState state, Guid unit, IReadOnlyCollection<Guid> models) =>
-        !GfEdition.Of(state).UnitDangerousTest ? DangerousDice(state, models) : models.Count > 0 ? WoundsToDestroy(state, unit) : 0;
+        !OprCore.Of(state).UnitDangerousTest ? DangerousDice(state, models) : models.Count > 0 ? WoundsToDestroy(state, unit) : 0;
 
     /// <summary>3.6.0 p.12 is one test for the unit: the activation frame records it as Values["dangerous_tested_unit_&lt;unit&gt;"] (the unit named, since a
     /// reaction's move may run inside another unit's activation), and a later step of the same activation owes nothing.</summary>
@@ -37,7 +37,7 @@ public static partial class GfMoves
 
     /// <summary>The affected models that owe a test: under 3.5.1 those not yet tested this activation, under 3.6.0 all of them unless the unit has been.</summary>
     static IReadOnlyList<Guid> Untested(StepContext ctx, Guid unit, IReadOnlyList<Guid> exposed) =>
-        GfEdition.Of(ctx.State).UnitDangerousTest
+        OprCore.Of(ctx.State).UnitDangerousTest
             ? (UnitTestedThisActivation(ctx.Frame, unit) ? [] : exposed)
             : exposed.Where(m => !TestedThisActivation(ctx.Frame, m)).ToList();
 
@@ -45,7 +45,7 @@ public static partial class GfMoves
     static void MarkTested(GameState state, Guid unit, IDictionary<string, int> values, IReadOnlyCollection<Guid> models)
     {
         MarkTested(values, models);
-        if (GfEdition.Of(state).UnitDangerousTest && models.Count > 0) values[UnitTestedKey(unit)] = 1;
+        if (OprCore.Of(state).UnitDangerousTest && models.Count > 0) values[UnitTestedKey(unit)] = 1;
     }
 
     /// <summary>3.6.0 p.12's test: the pushing step settled the dice in Values["dangerous_dice"] (WoundsToDestroy); the fallback is the whole unit when
