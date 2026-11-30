@@ -64,10 +64,11 @@ public static class DecisionView
         options.Choices.Where(c => c.Pieces.Any(id => id == unitId || p.Models.GetValueOrDefault(id)?.UnitId == unitId)).ToList();
 
     /// <summary>What an activation's card shows with a unit selected: the unit's choices when it has any (the card narrowed to it, as a click on it
-    /// narrows it), else null for every unit's. An Ask drawn again (an undo reopens it, a theme change, a refusal) keeps to the selection. Any
-    /// other Ask is never narrowed: null, every option shown (a strike back's "Don't" names no unit).</summary>
-    public static IReadOnlyList<AskOption>? Narrowed(Ask ask, Projection p, Guid? selected) =>
-        DecisionCard.Activations.Contains(ask.Question) && ask.Legal is Options options && selected is { } unit
+    /// narrows it), else null for every unit's. Only an Ask drawn again (an undo reopens it, a theme change, a refusal) keeps to the selection:
+    /// a new one opens on every unit's, though the unit that acted last is still selected. Any other Ask is never narrowed: null, every option
+    /// shown (a strike back's "Don't" names no unit).</summary>
+    public static IReadOnlyList<AskOption>? Narrowed(Ask ask, Projection p, Guid? selected, bool drawnBefore) =>
+        drawnBefore && DecisionCard.Activations.Contains(ask.Question) && ask.Legal is Options options && selected is { } unit
             && ChoicesOf(options, p, unit) is { Count: > 0 } hits ? hits : null;
 
     /// <summary>The one unit an option's pieces name, by its id or its models' ids: the unit whose hover label shows while the pointer is on

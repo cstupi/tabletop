@@ -15,7 +15,7 @@ import { confirmLabel, mine as myAsk, spendableBy, answeredBy, type AskView } fr
 import { actionsOf, numberActions, type CardAction } from './cardActions';
 import { CasualtyPick } from './casualtyPick';
 import { groupsOf, headOf, keyCap, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
-import { choicesOf, clickAnswers, narrowed, othersPiece, decisionOf, number as numberChoices, unitNamed, type Numbered } from './decisionView';
+import { clickAnswers, narrowed, othersPiece, decisionOf, number as numberChoices, unitNamed, type Numbered } from './decisionView';
 import { midDeploy, offTable, pickable, type MidDeploy } from './deployView';
 import { drawnKey, setAsideChipOf, setAsideCommand, type SetAsideChip } from './setAsideView';
 import { Names } from './names';
@@ -60,7 +60,7 @@ export interface DecisionHost {
   rules(): RuleTexts; send(command: Command): Promise<SendOutcome>;
   /** Every Refused, including one for a send that already settled (GameConnection.onRefused). */
   onRefused(listener: (refused: Refused) => void): () => void;
-  /** The selected unit or model (TableInput.Selected): an activation drawn with one selected starts narrowed to it. */
+  /** The selected unit or model (TableInput.Selected): an activation drawn again with one selected starts narrowed to it. */
   selected?(): string | null;
 }
 
@@ -118,6 +118,8 @@ export class DecisionBox {
   #segmentLength = 0;
   #numbered: readonly Numbered[] = [];
   #renderedAsk: string | null = null;
+  /** The Asks this box has drawn: an activation drawn again keeps to the selected unit (narrowed). */
+  readonly #drawn = new Set<string>();
   #answering: string | null = null;
   #refusalAsk: string | null = null;
   #revealed: RevealChip[][] | null = null;
@@ -348,7 +350,8 @@ export class DecisionBox {
       this.#segment(items);
     };
     const p0 = this.#host.state().projection;
-    const kept = p0 === null ? null : narrowed(options, p0, this.#host.selected?.() ?? null);
+    const kept = p0 === null ? null : narrowed(mine.ask, p0, this.#host.selected?.() ?? null, this.#drawn.has(mine.ask.id));
+    this.#drawn.add(mine.ask.id);
     if (kept !== null) { isNarrowed = true; show(kept, numberChoices(kept)); } else show(all, full);   // drawn again with a unit selected: its keys stay
     this.handlers.onNumber = (option) => this.#send(mine.ask, { kind: 'chosen', optionId: option });
     this.#eligible = p0 === null ? new Set() : clickAnswers(options, mine.ask, p0, game);
@@ -361,8 +364,8 @@ export class DecisionBox {
     this.handlers.onUnit = (unit) => {
       const p = this.#host.state().projection;
       if (p === null) return;
-      const hits = choicesOf(options, p, unit);
-      if (hits.length === 0) { if (isNarrowed) { isNarrowed = false; show(all, full); } return; }
+      const hits = narrowed(mine.ask, p, unit, true);
+      if (hits === null) { if (isNarrowed) { isNarrowed = false; show(all, full); } return; }
       isNarrowed = true; show(hits, numberChoices(hits));
     };
     this.handlers.onCancel = () => { if (!isNarrowed) return false; isNarrowed = false; show(all, full); return true; };

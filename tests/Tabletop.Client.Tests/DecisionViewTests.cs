@@ -122,14 +122,15 @@ public class DecisionViewTests
     /// <summary>The owner, 2026-11-22, after undoing a unit's Rush: the unit stays selected, so the activation drawn again keeps to its
     /// choices with the keys it had (Charge 4), not every unit's (where 4 was its Hold).</summary>
     [Fact]
-    public void An_activation_drawn_with_a_unit_selected_starts_narrowed_to_it()
+    public void An_activation_drawn_again_with_a_unit_selected_starts_narrowed_to_it()
     {
         var p = new EventApplier(Samples.Board, Game).Projection;
         var options = new Options([new AskOption("x", "Other: Hold", [Guid.CreateVersion7()]), new AskOption("a", "Advance", [Samples.Unit]), new AskOption("m", "Charge", [Samples.Model])]);
         var ask = AskOf(AskQuestions.Activate, options);
-        Assert.Equal(["a", "m"], DecisionView.Narrowed(ask, p, Samples.Unit)!.Select(c => c.Id));
-        Assert.Null(DecisionView.Narrowed(ask, p, null));
-        Assert.Null(DecisionView.Narrowed(ask, p, Guid.CreateVersion7()));   // a unit with no choice here: every unit's
+        Assert.Equal(["a", "m"], DecisionView.Narrowed(ask, p, Samples.Unit, drawnBefore: true)!.Select(c => c.Id));
+        Assert.Null(DecisionView.Narrowed(ask, p, null, drawnBefore: true));
+        Assert.Null(DecisionView.Narrowed(ask, p, Guid.CreateVersion7(), drawnBefore: true));   // a unit with no choice here: every unit's
+        Assert.Null(DecisionView.Narrowed(ask, p, Samples.Unit, drawnBefore: false));   // a new activation: every unit's, though the unit that acted last is selected
     }
 
     /// <summary>Only an activation narrows to a unit (spec 2026-10-08-in-game-ux-design.md: "`activate`: ... clicking one selects it and
@@ -139,7 +140,7 @@ public class DecisionViewTests
     {
         var p = new EventApplier(Samples.Board, Game).Projection;
         var ask = AskOf("strike_back", new Options([new AskOption("strike", "Strike back", [Samples.Unit]), new AskOption("pass", "Don't", [])]));
-        Assert.Null(DecisionView.Narrowed(ask, p, Samples.Unit));
+        Assert.Null(DecisionView.Narrowed(ask, p, Samples.Unit, drawnBefore: true));
     }
 
     [Fact]
