@@ -149,7 +149,8 @@ public static class GfHooks
     /// <summary>
     /// A rule's optional roll at a point (Reckless Piercing: "When … activated, you may roll one die. On a 2+ … but on a 1 …"): a `roll` row at the point
     /// whose children are all `set_condition`. The actor's team is asked `use_rule` (Yes or No, a pass is No) once per entry; Yes rolls the row's dice
-    /// against its threshold and sets the plain children's unit conditions on a success, the `onFail` ones on a failure. Each answer rides the frame as
+    /// against its threshold, and the step's repeat sets the plain children's unit conditions on a success of the dice as they then stand, the `onFail`
+    /// ones on a failure (opr-sequences.md → Dice edits). Each answer rides the frame as
     /// `use_&lt;unit&gt;_&lt;entry&gt;` (GfAttack.FeatKey) and the step repeats, so the point's window follows. Null when nothing is left to ask.
     /// A Shaken unit is asked nothing: AoF 3.6.1 p.10 "When activated, Shaken units must spend their activation being idle (can't use any actions, or use
     /// any active special rules …)", and "you may roll one die" when "activated" is such a rule.
@@ -160,23 +161,35 @@ public static class GfHooks
             || Lookup.LivingModels(ctx.State, unit).Count == 0 || ctx.TeamOf(unit) is null) return null;
         var terrain = Battlefield.TerrainUnder(ctx.State, unit);
         string Key(string entry) => GfAttack.FeatKey(unit, entry);
-        var pending = HolderParties(ctx.State, ctx.Properties, unit)
+        var rows = HolderParties(ctx.State, ctx.Properties, unit)
             .SelectMany(p => LiveProperties.Settle(new Interaction(ctx.State, ctx.Properties, p, null, null, ctx.Frame.Context.Action, null, terrain, point)).AtPoint(Side.Attacker, point))
             .Where(x => x.Effect is { Kind: EffectKind.Roll, Children.Count: > 0 } && x.Effect.Children.All(c => c.Kind == EffectKind.SetCondition))
-            .DistinctBy(x => x.Source.Entry.Name).FirstOrDefault(x => !ctx.Frame.Values.ContainsKey(Key(x.Source.Entry.Name)));
+            .DistinctBy(x => x.Source.Entry.Name).ToList();
+        // opr-sequences.md → Dice edits: the roll's run records the dice and the repeat sets the conditions from the die as it then stands.
+        if (rows.FirstOrDefault(x => ctx.Frame.Values.GetValueOrDefault(Key(x.Source.Entry.Name)) == Rolled) is { Source: not null } rolled)
+        {
+            var name = rolled.Source.Entry.Name;
+            var stands = ctx.Frame.Frame.Steps.SelectMany(s => s.Rolls).LastOrDefault(r => r.Roll == name);
+            if (stands is null) return new Complete([], new Dictionary<string, int> { [Key(name)] = 1 }, Repeat: true);
+            var success = Tabletop.Engine.Dice.RollOutcome.Successes(stands) > 0;
+            ctx.Applied.Add(name);
+            var changes = rolled.Effect.Children.Where(c => c.OnFail != success && c.TargetCondition is not null)
+                .Select(c => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, unit), c.TargetCondition!, true)).ToList();
+            return new Complete(changes, new Dictionary<string, int> { [Key(name)] = 1 }, Repeat: true);
+        }
+        var pending = rows.FirstOrDefault(x => !ctx.Frame.Values.ContainsKey(Key(x.Source.Entry.Name)));
         if (pending.Source is null) return null;
         var (source, row) = pending;
         var entry = source.Entry.Name;
         if (ctx.History.LastClosed(GfAttack.UseRule) is not { } use)
             return new OpenAsks([GfAttack.UseAsk(ctx, unit, entry)]);
         if (use.Single is not Chosen { OptionId: "yes" }) return new Complete([], new Dictionary<string, int> { [Key(entry)] = 0 }, Repeat: true);
-        var record = GfAttack.RawRoll(ctx, entry, row);
-        var success = Tabletop.Engine.Dice.RollOutcome.Successes(record) > 0;
-        ctx.Applied.Add(entry);
-        var changes = row.Children.Where(c => c.OnFail != success && c.TargetCondition is not null)
-            .Select(c => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, unit), c.TargetCondition!, true)).ToList();
-        return new Complete(changes, new Dictionary<string, int> { [Key(entry)] = 1 }, Repeat: true);
+        GfAttack.RawRoll(ctx, entry, row);
+        return new Complete([], new Dictionary<string, int> { [Key(entry)] = Rolled }, Repeat: true);
     }
+
+    /// <summary>OptionalRoll's `use_&lt;unit&gt;_&lt;entry&gt;` while the die is rolled and its conditions not yet set.</summary>
+    const int Rolled = 2;
 
     /// <summary>
     /// The parties a unit-level trigger is asked over: the whole unit, then, for each played model entry of aggregation all whose text acts on

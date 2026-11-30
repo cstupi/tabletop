@@ -44,12 +44,26 @@ public static class GfRuleHits
         public StepOutcome Run(StepContext ctx)
         {
             if (Parse(ctx.Frame.Context.Action) is not var (rule, n) || n <= 0) return new Finish([]);
+            // opr-sequences.md → Dice edits: a Retreating Strike frame's roll records its dice and repeats, and the repeat counts the wounds on the dice
+            // as they then stand. The other rules' frames decide in the rolling run.
+            var strike = rule == GfNames.RetreatingStrike;
+            if (strike && ctx.Frame.Values.ContainsKey(RolledKey))
+            {
+                var stands = ctx.Frame.Frame.Steps.SelectMany(s => s.Rolls).LastOrDefault(r => r.Roll == rule);
+                var counted = stands is null ? 0 : Tabletop.Engine.Dice.RollOutcome.Successes(stands);
+                var dealt = new Dictionary<string, int> { ["wounds"] = counted };
+                return counted == 0 ? new Finish([], dealt) : new Complete([], dealt);
+            }
             var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(rule, GfStrikeRolls36.WoundOn(rule), [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), n);
             ctx.Applied.Add(rule);
+            if (strike) return new Complete([], new Dictionary<string, int> { [RolledKey] = 1 }, Repeat: true);
             var wounds = Tabletop.Engine.Dice.RollOutcome.Successes(record);
             var values = new Dictionary<string, int> { ["wounds"] = wounds };
             return wounds == 0 ? new Finish([], values) : new Complete([], values);
         }
+
+        /// <summary>A Retreating Strike frame's `rolled`: its dice are rolled and the repeat counts its wounds.</summary>
+        const string RolledKey = "rolled";
     }
 
     /// <summary>The sum of the rule's X over the unit's living models that carry it (a unit property counts for every model).</summary>
