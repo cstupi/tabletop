@@ -92,10 +92,9 @@ public partial class GameScreen : Control
         _hud.AddChild(_gameMenu = new GameMenu
         {
             State = EscState,
-            CanLeave = () => GameMenuView.CanLeave(_session.ParticipantId is { } me && me != Guid.Empty, _session.IsWatching),
             Options = () => OptionsScreen.Open(this),
-            Leave = ConfirmLeave,
-            Home = () => Guarded.Run(_session.DisconnectAsync, Toast),
+            Leave = () => Guarded.Run(_session.DisconnectAsync, Toast),
+            Exit = () => ExitDialog.Open(this),
         });
         _gameMenu.Opened += Input.ClearHover;
         // A late army arrives as a board after the game info: the waiting panel follows the board, and goes when the board ends the wait.

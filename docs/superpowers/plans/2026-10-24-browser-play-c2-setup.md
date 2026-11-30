@@ -124,7 +124,7 @@ destroy; holds `view` for the board; sends `PickArmy(army)` once after the first
 tooltip from `teamChoices`), Watch (`PickTeam(null)`), Create team, Players (the creator gets a team picker per row sending
 `place`), my army pickers over `GET /v1/armies`, the configuration (name, activation, enforcement, optional rules: a preset
 select and one select per option labelled `Label (Page)`, a preset with `enforcement` setting it), Apply (name checked by
-`nameProblem`, C1 Task 4), read-only with `CREATOR_ONLY` for others, Leave game (asked first, `leaveGame` then `#/games`),
+`nameProblem`, C1 Task 4), read-only with `CREATOR_ONLY` for others, Leave game (to `#/games`, seat kept, unasked),
 Start setup (creator, lobby), End setup (creator, setup, `endSetupText`).
 
 - [ ] Tests first, Godot's `LobbyViewTests` and `RulesOptionsTests` cases in TS: `the seat line names my teams and asks for an

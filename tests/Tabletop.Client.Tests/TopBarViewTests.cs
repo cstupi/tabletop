@@ -77,19 +77,10 @@ public class TopBarViewTests
     }
 
     [Fact]
-    public void The_game_menu_holds_resume_options_leave_and_home()
+    public void The_game_menu_holds_resume_options_leave_and_exit()
     {
-        Assert.Equal([GameMenuItem.Resume, GameMenuItem.Options, GameMenuItem.Leave, GameMenuItem.Home], GameMenuView.Items(canLeave: true));
-        Assert.Equal([GameMenuItem.Resume, GameMenuItem.Options, GameMenuItem.Home], GameMenuView.Items(canLeave: false));
-        Assert.Equal(["Resume", "Options", "Leave game", "Home"], GameMenuView.Items(true).Select(GameMenuView.Text));
-    }
-
-    [Fact]
-    public void Leave_game_is_offered_only_to_a_seated_player_who_is_not_watching()
-    {
-        Assert.True(GameMenuView.CanLeave(participant: true, watching: false));
-        Assert.False(GameMenuView.CanLeave(participant: false, watching: false));
-        Assert.False(GameMenuView.CanLeave(participant: true, watching: true));   // a replay, or an account with no team
+        Assert.Equal([GameMenuItem.Resume, GameMenuItem.Options, GameMenuItem.Leave, GameMenuItem.Exit], GameMenuView.Items);
+        Assert.Equal(["Resume", "Options", "Leave game", "Exit game"], GameMenuView.Items.Select(GameMenuView.Text));
     }
 
     [Fact]
@@ -107,4 +98,26 @@ public class TopBarViewTests
 
     [Theory, MemberData(nameof(Busy))]
     public void Esc_passes_to_whatever_uses_it_first(EscState state) => Assert.Equal(EscPress.Pass, GameMenuView.OnEsc(state));
+
+    [Fact]
+    public void Esc_on_home_asks_to_exit_when_nothing_else_takes_it() => Assert.Equal(HomeEsc.Open, ExitPrompt.OnHomeEsc(new HomeEscState()));
+
+    [Fact]
+    public void Esc_closes_the_open_exit_prompt() =>
+        Assert.Equal(HomeEsc.Close, ExitPrompt.OnHomeEsc(new HomeEscState(PromptOpen: true, TextFocus: true, WindowOpen: true)));
+
+    [Fact]
+    public void Esc_in_a_home_field_leaves_the_field_so_the_next_esc_asks() =>
+        Assert.Equal(HomeEsc.Unfocus, ExitPrompt.OnHomeEsc(new HomeEscState(TextFocus: true)));
+
+    public static TheoryData<HomeEscState> HomeBusy => new()
+    {
+        new HomeEscState(WindowOpen: true), new HomeEscState(Overlay: true), new HomeEscState(TextFocus: true, WindowOpen: true), new HomeEscState(TextFocus: true, Overlay: true),
+    };
+
+    [Theory, MemberData(nameof(HomeBusy))]
+    public void Esc_on_home_passes_to_a_dialog_a_popup_or_an_overlay(HomeEscState state) => Assert.Equal(HomeEsc.Pass, ExitPrompt.OnHomeEsc(state));
+
+    [Fact]
+    public void The_exit_prompt_reads_exit_tabletop() => Assert.Equal(("Exit Tabletop?", "Exit", "Cancel"), (ExitPrompt.Title, ExitPrompt.Ok, ExitPrompt.Cancel));
 }

@@ -6,7 +6,7 @@ namespace Tabletop.Client.Panels;
 
 /// <summary>
 /// The game menu of lobby, setup, play, replay and watching (spec 2026-11-21-setup-screen-layout-design.md → Game menu, GameMenuView): Resume,
-/// Options, Leave game, Home on a card over a dimmed window. ☰ opens it, and Esc when nothing else takes Esc (GameMenuView.OnEsc over
+/// Options, Leave game, Exit game on a card over a dimmed window. ☰ opens it, and Esc when nothing else takes Esc (GameMenuView.OnEsc over
 /// <see cref="State"/>); Esc or Resume closes it. It hears keys in _Input, ahead of the table's viewport.
 /// </summary>
 public partial class GameMenu : Control
@@ -14,10 +14,11 @@ public partial class GameMenu : Control
     VBoxContainer _items = null!;
     /// <summary>What else would use an Esc now (the Hud's overlays, the open Ask, the table); the menu fills in its own and the text focus.</summary>
     public Func<EscState> State { get; init; } = () => new EscState();
-    public Func<bool> CanLeave { get; init; } = () => false;
     public Action Options { get; init; } = () => { };
+    /// <summary>Leave game: closes the game to Home, keeping the seat.</summary>
     public Action Leave { get; init; } = () => { };
-    public Action Home { get; init; } = () => { };
+    /// <summary>Exit game: the exit prompt (ExitDialog), which quits the application.</summary>
+    public Action Exit { get; init; } = () => { };
     /// <summary>Raised as the menu opens: the screen drops what the pointer was hovering on the table, which the dim covers now.</summary>
     public event Action? Opened;
 
@@ -37,7 +38,7 @@ public partial class GameMenu : Control
     public void Open()
     {
         foreach (var c in _items.GetChildren()) { _items.RemoveChild(c); c.QueueFree(); }
-        foreach (var item in GameMenuView.Items(CanLeave()))
+        foreach (var item in GameMenuView.Items)
         {
             var b = new Button { Text = GameMenuView.Text(item), FocusMode = FocusModeEnum.None, ThemeTypeVariation = item == GameMenuItem.Resume ? Variation.Primary : "" };
             var it = item;
@@ -57,7 +58,7 @@ public partial class GameMenu : Control
         {
             case GameMenuItem.Options: Options(); break;
             case GameMenuItem.Leave: Leave(); break;
-            case GameMenuItem.Home: Home(); break;
+            case GameMenuItem.Exit: Exit(); break;
         }
     }
 

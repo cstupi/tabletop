@@ -38,7 +38,7 @@ public sealed record TopBarView(IReadOnlyList<TeamChip> Teams, IReadOnlyList<ToD
 }
 
 /// <summary>The game menu's items, top to bottom.</summary>
-public enum GameMenuItem { Resume, Options, Leave, Home }
+public enum GameMenuItem { Resume, Options, Leave, Exit }
 
 /// <summary>What an Esc press does in lobby, setup and play: nothing here (Pass), open the game menu, or close it.</summary>
 public enum EscPress { Pass, Open, Close }
@@ -52,16 +52,13 @@ public sealed record EscState(bool MenuOpen = false, bool TextFocus = false, boo
 /// <summary>The game menu (spec → Game menu): ☰, and Esc when nothing else takes Esc.</summary>
 public static class GameMenuView
 {
-    /// <summary>Leave game only for a participant: it gives up the seat. Not while watching (a replay, an account with no team).</summary>
-    public static bool CanLeave(bool participant, bool watching) => participant && !watching;
-
-    /// <summary>Leave game only when <see cref="CanLeave"/>.</summary>
-    public static IReadOnlyList<GameMenuItem> Items(bool canLeave) =>
-        canLeave ? [GameMenuItem.Resume, GameMenuItem.Options, GameMenuItem.Leave, GameMenuItem.Home] : [GameMenuItem.Resume, GameMenuItem.Options, GameMenuItem.Home];
+    /// <summary>The same for everyone, watchers and replays too. Leave game closes the game to Home and keeps the seat (Home's ▸ Leave gives
+    /// a seat up); Exit game asks, then quits the application.</summary>
+    public static IReadOnlyList<GameMenuItem> Items { get; } = [GameMenuItem.Resume, GameMenuItem.Options, GameMenuItem.Leave, GameMenuItem.Exit];
 
     public static string Text(GameMenuItem item) => item switch
     {
-        GameMenuItem.Resume => "Resume", GameMenuItem.Options => "Options", GameMenuItem.Leave => "Leave game", _ => "Home",
+        GameMenuItem.Resume => "Resume", GameMenuItem.Options => "Options", GameMenuItem.Leave => "Leave game", _ => "Exit game",
     };
 
     /// <summary>The open menu closes on Esc; a closed one opens only when the Esc would do nothing else.</summary>
@@ -69,4 +66,22 @@ public static class GameMenuView
         s.MenuOpen ? EscPress.Close
         : s.TextFocus || s.Overlay || s.AskCancel || s.Selection || s.Holding || s.Picks || s.Measuring || s.Arming ? EscPress.Pass
         : EscPress.Open;
+}
+
+/// <summary>Everything on Home that may use an Esc before the exit prompt: the prompt itself, a text field with the key, an open dialog or
+/// popup (a ▸ menu, the account menu, Create game, Rename, a confirm), an overlay (Options).</summary>
+/// <summary>What an Esc press does on Home: nothing here (Pass), leave the focused field, open the exit prompt, or close it.</summary>
+public enum HomeEsc { Pass, Unfocus, Open, Close }
+
+public sealed record HomeEscState(bool PromptOpen = false, bool TextFocus = false, bool WindowOpen = false, bool Overlay = false);
+
+/// <summary>The exit prompt: Esc on Home asks it, and so does the game menu's Exit game; Exit quits the application.</summary>
+public static class ExitPrompt
+{
+    public const string Title = "Exit Tabletop?", Ok = "Exit", Cancel = "Cancel";
+
+    /// <summary>The open prompt closes on Esc; a dialog, popup or Options takes its own Esc; a focused field (the name filter) lets go of the
+    /// key, so the next Esc asks; otherwise the prompt opens.</summary>
+    public static HomeEsc OnHomeEsc(HomeEscState s) =>
+        s.PromptOpen ? HomeEsc.Close : s.WindowOpen || s.Overlay ? HomeEsc.Pass : s.TextFocus ? HomeEsc.Unfocus : HomeEsc.Open;
 }

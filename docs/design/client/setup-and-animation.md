@@ -19,8 +19,8 @@ hold several; the creator's + Add team is
 the current values, shown to everyone and editable by the creator alone (for anyone else its controls are disabled with
 `LobbyView.CreatorOnly` as tooltip); the game name is held to 64 characters (`TextLimits`). `SetupTopBar` holds the creator's
 `StartSetup` and `EndSetup` and the count of Still to do lines that lack a player or an army (`TopBarView`), its dropdown listing them. A forged edit is refused with
-`NotPermitted`, so the UI is a convenience over a server rule rather than the rule itself. The game menu's Leave game (☰ or Esc; the game screen's
-confirm, then `Session.LeaveAsync`) gives the seat up from lobby and setup. The "End setup" button notes how many placements are still off the slab, because the
+`NotPermitted`, so the UI is a convenience over a server rule rather than the rule itself. The game menu's Leave game (☰ or Esc) closes the game to Home
+and keeps the seat; Home's ▸ Leave (`ManagementClient.LeaveGame`) gives it up. The "End setup" button notes how many placements are still off the slab, because the
 end-setup command deletes those rows before flipping.
 
 The setup tools (`SetupTerrainTool`, `SetupObjectivesTool`, `SetupTableTool`, `SetupZonesTool`, `SetupLayoutsTool`; the terrain card and `SetupPieceKeys` for a selected piece) cover the fourteen setup edits: table size and texture; add built-in terrain, add

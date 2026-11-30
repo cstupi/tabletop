@@ -1,5 +1,5 @@
 <!-- viewer/src/lib/game/GamePage.svelte -->
-<!-- One game over one GameConnection: a header strip (back to the games, the name and status, Leave, setup's End setup), then the lobby,
+<!-- One game over one GameConnection: a header strip (back to the games, the name and status, Leave game to the games list, setup's End setup), then the lobby,
      setup, or (from playing) the board, by the game's status. A reconnect keeps that page mounted on the last state, inert, until the
      connection has caught up (heldConnection.ts). -->
 <script lang="ts">
@@ -11,7 +11,6 @@
   import SetupPage from '../setup/SetupPage.svelte';
   import type { View } from '../board/transform';
   import type { Auth } from '../shell/auth';
-  import Confirm, { type Question } from './Confirm.svelte';
   import { headerOf, waitText } from './header';
   import Loading from '../components/Loading.svelte';
   import { holdThroughReconnect } from './heldConnection';
@@ -27,7 +26,6 @@
   let holding = $state(false);
   let generation = $state(0);
   let view: View | null = $state.raw(null);
-  let asking: Question | null = $state(null);
   let problem: string | null = $state(null);
 
   $effect(() => {
@@ -42,13 +40,8 @@
   const creator = $derived(snap?.game ? isCreator(snap.game, snap.participantId) : false);
   const strip = $derived(headerOf(snap, creator));
 
-  function leave() {
-    const name = snap?.game?.name ?? 'this game';
-    asking = {
-      title: 'Leave this game?', text: `Leave ${name}? Your seat and the army you brought go.`, ok: 'Leave game', danger: true,
-      run: () => api.leaveGame(gameId).then(() => { window.location.hash = '#/games'; }).catch((e: Error) => { problem = e.message; }),
-    };
-  }
+  /** Closes the game and returns to the games list; the seat stays. Giving it up is the games list's Leave. */
+  function leave() { window.location.hash = '#/games'; }
 
   async function primary() {
     if (connection !== null && strip.primary !== null) problem = await sendEdit(connection, strip.primary.edit);
@@ -65,7 +58,7 @@
     {#if strip.connection !== null}<span class="conn" role="status">{strip.connection}</span>{/if}
     <span class="push"></span>
     {#if strip.waiting !== null}<span class="waiting">{strip.waiting}</span>{/if}
-    {#if strip.canLeave}<button class="small" onclick={leave}>Leave game</button>{/if}
+    <button class="small" onclick={leave}>Leave game</button>
     {#if strip.primary !== null}<button class="primary small" disabled={holding} onclick={primary}>{strip.primary.label}</button>{/if}
   </header>
   {#if snap?.closeReason && snap.phase !== 'connected' && snap.closeReason !== strip.connection}<p role="alert" class="strip-alert">{snap.closeReason}</p>{/if}
@@ -93,7 +86,6 @@
   {/if}
 </div>
 
-<Confirm bind:ask={asking} />
 
 <style>
   .game { display: flex; flex-direction: column; height: 100%; min-height: 0; }
