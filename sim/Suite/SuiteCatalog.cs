@@ -12,9 +12,9 @@ public static partial class SuiteCatalog
 
     // Declared before All: static initializers run in textual order and Expand reads it.
     /// <summary>The core and special 3.6 games with no Age of Fantasy twin: each casts a spell of the Grimdark Future 3.6 Human Defense
-    /// Force book (z65fgu0l29i4lnlu), which the AoF set does not hold, or gives a unit Aircraft, which the AoF core does not hold.</summary>
+    /// Force book (z65fgu0l29i4lnlu), which the AoF set does not hold, gives a unit Aircraft, which the AoF core does not hold, or gives a model Bad Shot, which no AoF book describes.</summary>
     public static readonly IReadOnlySet<string> GrimdarkOnly = new HashSet<string>(StringComparer.Ordinal)
-        { "special-command-squad", "special-cast-mid-move", "special-shred-and-amplifier", "special-aircraft-overhead" };
+        { "special-command-squad", "special-cast-mid-move", "special-shred-and-amplifier", "special-aircraft-overhead", "special-long-range-gunline" };
 
     public static IReadOnlyList<TestGame> All { get; } = Expand([.. Core(), .. Special(), .. Army(), .. Spells()]);
 
