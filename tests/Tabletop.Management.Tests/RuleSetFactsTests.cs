@@ -13,10 +13,10 @@ public class RuleSetFactsTests : IClassFixture<ManagementFactory>
     public RuleSetFactsTests(ManagementFactory f) => _f = f;
 
     [Theory]
-    [InlineData("age-of-fantasy-3.6", "{\"id\":\"age-of-fantasy-3.6\",\"gameSystem\":\"age-of-fantasy\",\"edition\":\"3.6\",\"displayName\":\"Age of Fantasy 3.6\"}", true)]
-    [InlineData("grimdark-future", "{\"id\":\"grimdark-future\",\"gameSystem\":\"grimdark-future\",\"edition\":\"3.5\",\"displayName\":\"Grimdark Future 3.5\"}", false)]
-    [InlineData("grimdark-future-3.4", null, false)]
-    public async Task Properties_games_and_summaries_carry_the_rule_sets_facts(string gameRules, string? facts, bool imports)
+    [InlineData("age-of-fantasy-3.6", "{\"id\":\"age-of-fantasy-3.6\",\"gameSystem\":\"age-of-fantasy\",\"edition\":\"3.6\",\"displayName\":\"Age of Fantasy 3.6\"}")]
+    [InlineData("grimdark-future", "{\"id\":\"grimdark-future\",\"gameSystem\":\"grimdark-future\",\"edition\":\"3.5\",\"displayName\":\"Grimdark Future 3.5\"}")]
+    [InlineData("grimdark-future-3.4", null)]
+    public async Task Properties_games_and_summaries_carry_the_rule_sets_facts(string gameRules, string? facts)
     {
         var hash = $"sha256:facts-{Guid.NewGuid():N}";
         _f.Rows.SeedProperties(hash, hash, gameRules);
@@ -26,7 +26,7 @@ public class RuleSetFactsTests : IClassFixture<ManagementFactory>
         var json = await c.GetStringAsync("/v1/properties");
         if (facts is not null) Assert.Contains($"\"ruleSetFacts\":{facts}", json);
         var listed = (await c.GetJson<List<PropertiesSummary>>("/v1/properties")).Single(p => p.ContentHash == hash);
-        Assert.Equal((expected, imports), (listed.RuleSetFacts, listed.Imports));
+        Assert.Equal(expected, listed.RuleSetFacts);
 
         var game = await c.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Saturday", hash, SchedulerShape.AlternatingActivation, Enforcement.Warn, false));
         Assert.Equal(expected, (await c.GetJson<GameInfo>($"/v1/games/{game.Id}")).RuleSetFacts);
@@ -48,11 +48,13 @@ public class RuleSetFactsTests : IClassFixture<ManagementFactory>
         Assert.Contains("\"displayName\":\"Age of Fantasy 3.6\"", await c.GetStringAsync("/v1/armies"));
     }
 
-    [Fact]
-    public async Task Army_list_refuses_an_unknown_rule_set()
+    [Theory]
+    [InlineData("grimdark-future-3.4")]
+    [InlineData("")]
+    public async Task Army_list_refuses_a_rule_set_outside_the_catalog(string gameRules)
     {
         var c = await _f.AuthenticatedClient(Guid.CreateVersion7());
-        Assert.Equal(System.Net.HttpStatusCode.UnprocessableEntity, (await c.GetAsync("/v1/armies?gameRules=grimdark-future-3.4")).StatusCode);
+        Assert.Equal(System.Net.HttpStatusCode.UnprocessableEntity, (await c.GetAsync($"/v1/armies?gameRules={gameRules}")).StatusCode);
     }
 
     [Theory]

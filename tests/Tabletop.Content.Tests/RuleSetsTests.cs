@@ -6,6 +6,7 @@ public class RuleSetsTests
     public void Of_finds_a_rule_set_by_id_and_throws_on_an_unknown_one()
     {
         Assert.Equal(RuleSets.Gf360, RuleSets.Of("grimdark-future-3.6"));
+        Assert.Equal(RuleSets.Gf351, RuleSets.Of("grimdark-future"));
         Assert.Throws<ArgumentException>(() => RuleSets.Of("x"));
         Assert.Null(RuleSets.Find("x"));
     }
@@ -13,6 +14,7 @@ public class RuleSetsTests
     [Fact]
     public void Game_systems_resolve_by_list_code()
     {
+        Assert.Equal(RuleSets.GrimdarkFuture, RuleSets.ByListCode("gf"));
         Assert.Equal(RuleSets.AgeOfFantasy, RuleSets.ByListCode("aof"));
         Assert.Null(RuleSets.ByListCode("x"));
     }
@@ -43,4 +45,7 @@ public class RuleSetsTests
         Assert.All(RuleSets.All, r => Assert.Contains(RuleSets.Systems, s => s.Id == r.GameSystem));
         Assert.All(RuleSets.Systems, s => Assert.Equal(s.Id, RuleSets.Of(s.ImportsAs).GameSystem));
     }
+
+    [Fact]
+    public void New_games_default_to_3_6() => Assert.Equal(RuleSets.Gf360, RuleSets.Default);
 }

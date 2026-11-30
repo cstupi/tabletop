@@ -5,12 +5,11 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Management.Games;
 
-/// <summary>A row of GET /v1/properties. Default marks the set of <see cref="RuleSets.Default"/>; Imports: its rule set is the one its game system's
-/// Army Forge imports take (<see cref="GameSystem.ImportsAs"/>); RuleSetFacts: its rule set's facts, null for a rule set outside <see cref="RuleSets.All"/>.</summary>
+/// <summary>A row of GET /v1/properties. Default marks the set of <see cref="RuleSets.Default"/>; RuleSetFacts: its rule set's facts, null for a rule
+/// set outside <see cref="RuleSets.All"/>.</summary>
 public sealed record PropertiesSummary(string ContentHash, string Name, string GameRules)
 {
     public bool Default => GameRules == RuleSets.Default.Id;
-    public bool Imports => RuleSets.Find(GameRules) is { } r && RuleSets.SystemOf(r).ImportsAs == r.Id;
     public RuleSetFacts? RuleSetFacts => RuleSets.Facts(GameRules);
 }
 public sealed record CreateGameRequest(string Name, string PropertiesHash, SchedulerShape SchedulerShape, Enforcement Enforcement, bool WaitsBetweenSteps);

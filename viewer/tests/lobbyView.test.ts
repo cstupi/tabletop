@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { armyLabel, armyOptions, armySeats, endSetupText, pickArmy } from '../src/lib/lobby/lobbyView';
+import { armiesFor, armyLabel, armyOptions, armySeats, endSetupText, pickArmy } from '../src/lib/lobby/lobbyView';
 import { isCreator } from '../src/lib/lobby/seats';
 import type { GameInfo, Participant, TableState } from '../src/lib/protocol/wire.generated';
 import type { ArmySummary } from '../src/lib/api/types';
@@ -18,6 +18,21 @@ describe('LobbyView', () => {
 
   it('the army label is the name and the display name', () => {
     expect(armyLabel(army('a', 'Orcs', 'Grimdark Future 3.6'))).toBe('Orcs (Grimdark Future 3.6)');
+  });
+
+  it("a reply for a rule set the game has left is dropped, so a stale list never wins", async () => {
+    let current = 'grimdark-future';
+    const asked: (string | undefined)[] = [];
+    let answer: (list: ArmySummary[]) => void = () => {};
+    const list = (gameRules?: string) => { asked.push(gameRules); return new Promise<ArmySummary[]>((r) => { answer = r; }); };
+    const stale = armiesFor(list, 'grimdark-future', () => current);
+    current = 'grimdark-future-3.6';
+    answer([army('e', 'Elves', 'Grimdark Future 3.5')]);
+    expect(await stale).toBeNull();
+    const fresh = armiesFor(list, 'grimdark-future-3.6', () => current);
+    answer([army('e', 'Elves', 'Grimdark Future 3.6')]);
+    expect((await fresh)!.map((a) => a.displayName)).toEqual(['Grimdark Future 3.6']);
+    expect(asked).toEqual(['grimdark-future', 'grimdark-future-3.6']);
   });
 
   it("options list the playable first and the rest disabled with management's reason", () => {

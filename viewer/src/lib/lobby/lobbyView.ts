@@ -22,6 +22,15 @@ export interface ArmyOption {
   readonly text: string;
 }
 
+/** My armies listed for the game's rule set (`api.listArmies(gameRules)`); null when the game's rule set (`current()`) has changed
+ *  while the list was asked for, so a stale reply never replaces a newer one. */
+export async function armiesFor(
+  list: (gameRules?: string) => Promise<ArmySummary[]>, gameRules: string | undefined, current: () => string | undefined,
+): Promise<ArmySummary[] | null> {
+  const armies = await list(gameRules);
+  return current() === gameRules ? armies : null;
+}
+
 /** A picker's armies, as `listArmies(game.gameRules)` gives them: the playable first, then the disabled. */
 export function armyOptions(armies: readonly ArmySummary[]): ArmyOption[] {
   const options = armies.map((army): ArmyOption => {

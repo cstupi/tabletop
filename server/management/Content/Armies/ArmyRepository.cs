@@ -9,7 +9,7 @@ namespace Tabletop.Management.Content.Armies;
 /// <summary><c>Meshes</c>: the model slots with a mesh set. A Reinforcement copy counts in none of the three: it stands on its original's miniatures.
 /// <c>DisplayName</c>: the player-visible name of its game system and edition ("Grimdark Future 3.6"). <c>DisabledReason</c>: why it cannot be
 /// played in a game on the rule set <c>GET /v1/armies?gameRules=</c> names (<see cref="RuleSets.Breach"/>); null when it can or none is named.</summary>
-public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models, string Edition = ArmyEditions.V35, int Meshes = 0)
+public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models, string Edition, int Meshes = 0)
 {
     public string DisplayName => RuleSets.DisplayName(GameSystem, Edition);
     public string? DisabledReason { get; init; }

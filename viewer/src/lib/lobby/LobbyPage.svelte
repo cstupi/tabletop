@@ -17,6 +17,7 @@
   import { ruleSetText } from '../play/headerText';
   import type { Edit, Enforcement, SchedulerShape } from '../protocol/wire.generated';
   import { startSetup } from './lobbyEdits';
+  import { armiesFor } from './lobbyView';
   import { ENFORCEMENT_HINT, ENFORCEMENT_LABEL, SHAPE_LABEL, configChanged, foldTitle, ruleSetEdit, rulesSummary, settingsSummary } from './lobbyPage';
   import { CUSTOM, configurationOf, presetOf, valueOf } from './rulesOptions';
   import { isCreator } from './seats';
@@ -53,8 +54,11 @@
     seen = now;
   });
 
+  // Asked again only when the rule set changes; a reply for a rule set the game has left is dropped.
+  const gameRules = $derived(game.gameRules);
   $effect(() => {
-    api.listArmies(game.gameRules).then((list) => { armies = list; }).catch((e: Error) => { problem = e.message; });
+    armiesFor((r) => api.listArmies(r), gameRules, () => gameRules)
+      .then((list) => { if (list !== null) armies = list; }).catch((e: Error) => { problem = e.message; });
   });
 
   $effect(() => {

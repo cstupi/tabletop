@@ -106,7 +106,7 @@ public class MigrationTests : IClassFixture<TestDatabase>
     }
 
     [Fact]
-    public async Task The_backfill_marks_3_6_lists_by_their_rule_names_and_040_drops_the_edition_check()
+    public async Task Migration_023_backfills_3_6_lists_by_their_rule_names_and_checks_the_edition_and_040_drops_that_check()
     {
         await using var c = new NpgsqlConnection(_db.ConnectionString);
         var owner = Guid.CreateVersion7();

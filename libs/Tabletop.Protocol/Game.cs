@@ -47,9 +47,15 @@ public sealed record GameInfo(
     /// <summary>The name of the rule set the game's properties row holds (management.properties.name), shown beside the game; null from a source that does not read it.</summary>
     public string? RuleSet { get; init; }
 
-    /// <summary>The facts of GameRules (<see cref="RuleSets.Facts"/>), read from the catalog, never from the wire; null for a rule set outside
-    /// <see cref="RuleSets.All"/>.</summary>
-    public RuleSetFacts? RuleSetFacts => RuleSets.Facts(GameRules);
+    /// <summary>The facts of GameRules: the server computes them from its catalog (<see cref="RuleSets.Facts"/>; null for a rule set outside
+    /// <see cref="RuleSets.All"/>); a client reads the wire's copy, so a rule set its own catalog lacks still has its name. A copy equal to the
+    /// computed one is not held, so equality and <c>with { GameRules = … }</c> follow the id.</summary>
+    public RuleSetFacts? RuleSetFacts
+    {
+        get => _ruleSetFacts ?? RuleSets.Facts(GameRules);
+        init => _ruleSetFacts = value == RuleSets.Facts(GameRules) ? null : value;
+    }
+    private readonly RuleSetFacts? _ruleSetFacts;
 }
 
 public sealed record ArmyInPlay(Guid ParticipantId, ArmySnapshot Snapshot);

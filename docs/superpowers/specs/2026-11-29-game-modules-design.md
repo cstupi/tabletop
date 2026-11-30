@@ -173,12 +173,12 @@ public interface IGameModule
 ### The API carries rule-set facts
 
 - One facts record, `RuleSetFacts(Id, GameSystem, Edition, DisplayName)` from `RuleSets.Facts(id)`, rides as a nested
-  `ruleSetFacts` object (null for an id outside the catalog). Each carrier computes it from the rule-set id it already holds,
-  in a get-only property, so no caller sets or forgets it: `GameInfo.RuleSetFacts` (Welcome, `GET /v1/games/{id}`),
-  `GameSummary.RuleSetFacts` (beside `gameRules`), `PropertiesSummary.RuleSetFacts`. A deserialized `GameInfo` recomputes it
-  from its own catalog; the wire's copy is never read.
-- `GET /v1/properties` (`PropertiesSummary`) also carries `default` and `imports` (its rule set is its game system's
-  `ImportsAs`), both computed.
+  `ruleSetFacts` object (null for an id outside the catalog). The server computes it from the rule-set id each carrier already
+  holds, so no caller sets or forgets it: `GameInfo.RuleSetFacts` (Welcome, `GET /v1/games/{id}`), `GameSummary.RuleSetFacts`
+  (beside `gameRules`), `PropertiesSummary.RuleSetFacts`. A client reads the wire's copy: `GameInfo.RuleSetFacts` takes a
+  deserialized value over its own catalog's (holding it only when it differs), and the Godot client's `GameSummary` and the
+  viewer's types read the field as sent, so a rule set the client's catalog lacks still shows its name.
+- `GET /v1/properties` (`PropertiesSummary`) also carries `default`, computed.
 - `ArmySummary` and `Army` carry `displayName` ("Grimdark Future 3.6", computed from system and edition). `GET /v1/armies`
   takes an optional `gameRules` (422 for an id outside the catalog) and then sets each army's `disabledReason`
   (`RuleSets.Breach`; null when it plays that rule set).
