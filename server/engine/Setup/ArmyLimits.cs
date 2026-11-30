@@ -15,15 +15,6 @@ public sealed record ArmyLimits(int Units = 150, int ModelsPerUnit = 50, int Mod
     public const double MinBase = 0.4, MaxBase = 12, MinHeight = 0.1, MaxHeight = 24;
     public const int MinScore = 2, MaxScore = 6, MinAttacks = 1, MaxAttacks = 100, MaxParameter = 100;
 
-    /// <summary>Why an army of the game system and edition cannot be played in a game on <paramref name="gameRules"/>, naming both; null when
-    /// the army plays that rule set (game-modules spec → Armies and editions). An unknown system is named by its id.</summary>
-    public static string? RuleSetBreach(string armySystem, string armyEdition, string gameRules)
-    {
-        if (RuleSets.For(armySystem, armyEdition)?.Id == gameRules) return null;
-        var system = RuleSets.Systems.FirstOrDefault(s => s.Id == armySystem)?.Name ?? armySystem;
-        return $"the game plays {RuleSets.DisplayName(RuleSets.Of(gameRules))}; this army is {system} {armyEdition}";
-    }
-
     /// <summary>The first thing over a bound, named for the player, or null.</summary>
     public string? Breach(IReadOnlyList<Unit> units)
     {

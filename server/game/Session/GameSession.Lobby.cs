@@ -127,7 +127,7 @@ public sealed partial class GameSession
 
     /// <summary>
     /// The creator's configuration. The hash's game rules decide the catalog the options are checked against; a hash of another rules id
-    /// (another rule set) swaps Rules, clears every picked army that does not play the new rule set (ArmyLimits.RuleSetBreach), and sends the new catalog before the GameInfo, since
+    /// (another rule set) swaps Rules, clears every picked army that does not play the new rule set (RuleSets.Breach), and sends the new catalog before the GameInfo, since
     /// both clients rebuild their option controls when the GameInfo lands (rule-set versions spec → How a game picks its edition).
     /// </summary>
     private async Task SetConfigurationAsync(ISessionClient from, Guid editId, SetConfiguration c)
@@ -143,7 +143,7 @@ public sealed partial class GameSession
         {
             Rules = newRules;   // the row is on the new set: the session follows it before anything else can fail
             foreach (var p in Info.Participants.Where(p => p.ArmyId is not null))
-                if (await rows.ReadArmyAsync(p.ArmyId!.Value, ct) is { } owned && ArmyLimits.RuleSetBreach(owned.Army.GameSystem, owned.Army.Edition, newId) is not null)
+                if (await rows.ReadArmyAsync(p.ArmyId!.Value, ct) is { } owned && RuleSets.Breach(owned.Army.GameSystem, owned.Army.Edition, RuleSets.Of(newId)) is not null)
                     await rows.SetParticipantArmyAsync(p.Id, null, ct);
             await BroadcastAsync(new RulesOptionsMessage(Rules.OptionCatalog) { Zones = Rules.Zones, TerrainWords = Rules.TerrainWords, TerrainRules = Rules.TerrainRules, MarkerRange = Rules.MarkerRange, Coherency = Rules.Coherency });
         }
@@ -161,7 +161,7 @@ public sealed partial class GameSession
         if (owned is null) { await RefuseEdit(from, editId, RefusalReason.Unknown, $"no army {armyId}"); return null; }
         owned = owned with { Army = owned.Army.WithCopiesBodied() };   // a copy stands on its original's miniatures
         if (owned.OwnerId != me.AccountId) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not your army"); return null; }
-        if (ArmyLimits.RuleSetBreach(owned.Army.GameSystem, owned.Army.Edition, Info.GameRules) is { } ruleSet) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, ruleSet); return null; }
+        if (RuleSets.Breach(owned.Army.GameSystem, owned.Army.Edition, RuleSets.Of(Info.GameRules)) is { } ruleSet) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, ruleSet); return null; }
         if (_services.Options.Army.Breach(owned.Army.Units) is { } unplayable) { await RefuseEdit(from, editId, RefusalReason.Illegal, $"this army cannot be played: {unplayable}"); return null; }
         return new OwnedArmyCheck(owned.Army);
     }

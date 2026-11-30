@@ -10,14 +10,14 @@ const base: Participant[] = [
   row('cid', 'a-cid', 'Cid', { teamId: T2, armyId: 'y', armyName: 'Orc Marauders' }), row('dee', 'a-dee', 'Dee'),
 ];
 const game = (participants: Participant[] = base, status: GameInfo['status'] = 'lobby', teams = [{ id: T2, ordinal: 2 }, { id: T1, ordinal: 1 }, { id: T3, ordinal: 3 }]): GameInfo => ({
-  id: 'g', name: 'G', status, createdBy: 'a-ann', gameRules: 'grimdark-future-3.6', gameSystem: 'grimdark-future', edition: '3.6',
-  displayName: 'Grimdark Future 3.6', propertiesHash: 'h', schedulerShape: 'alternating-activation',
+  id: 'g', name: 'G', status, createdBy: 'a-ann', gameRules: 'grimdark-future-3.6',
+  ruleSetFacts: { id: 'grimdark-future-3.6', gameSystem: 'grimdark-future', edition: '3.6', displayName: 'Grimdark Future 3.6' }, propertiesHash: 'h', schedulerShape: 'alternating-activation',
   enforcement: 'warn', waitsBetweenSteps: false, teams, participants, optionalRules: {},
 });
 
 describe('the team columns', () => {
   it("the army line is the name alone when the game's display name is unknown", () => {
-    const { displayName: _, ...unknown } = game();
+    const { ruleSetFacts: _, ...unknown } = game();
     expect(columnsOf(unknown, 'ann', true)[0]!.members[0]!.army).toBe('Iron Legion');
   });
 

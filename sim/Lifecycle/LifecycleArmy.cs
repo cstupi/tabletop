@@ -41,7 +41,7 @@ public static class LifecycleArmy
     {
         if (ambush && book != 0) throw new ArgumentException("only book 0 has the ambushing riders", nameof(ambush));
         var uid = Books(ruleSet)[book];
-        var list = ruleSet != RuleSets.Ids.Gf351 ? Read($"lifecycle-army-{RuleSets.Of(ruleSet).Label}-{uid}.json")
+        var list = ruleSet != RuleSets.Ids.Gf351 ? Read($"lifecycle-army-{Suite.SuiteCatalog.EditionLabel(ruleSet)}-{uid}.json")
             : book != 0 ? Read($"lifecycle-army-{uid}.json")
             : FirstOfEachName(Read(Resource));
         if (ambush)

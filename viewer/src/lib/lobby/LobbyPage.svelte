@@ -14,9 +14,10 @@
   import type { ArmySummary, PropertiesSummary } from '../api/types';
   import type { ConnectionState, GameConnection } from '../connection/gameConnection';
   import { sendEdit } from '../game/send';
+  import { ruleSetText } from '../play/headerText';
   import type { Edit, Enforcement, SchedulerShape } from '../protocol/wire.generated';
   import { startSetup } from './lobbyEdits';
-  import { ENFORCEMENT_HINT, ENFORCEMENT_LABEL, SHAPE_LABEL, configChanged, foldTitle, ruleSetEdit, ruleSetOf, rulesSummary, settingsSummary } from './lobbyPage';
+  import { ENFORCEMENT_HINT, ENFORCEMENT_LABEL, SHAPE_LABEL, configChanged, foldTitle, ruleSetEdit, rulesSummary, settingsSummary } from './lobbyPage';
   import { CUSTOM, configurationOf, presetOf, valueOf } from './rulesOptions';
   import { isCreator } from './seats';
   import { creatorName, stillToDo } from './teamColumns';
@@ -53,7 +54,7 @@
   });
 
   $effect(() => {
-    api.listArmies().then((list) => { armies = list; }).catch((e: Error) => { problem = e.message; });
+    api.listArmies(game.gameRules).then((list) => { armies = list; }).catch((e: Error) => { problem = e.message; });
   });
 
   $effect(() => {
@@ -103,7 +104,7 @@
         {/each}
       </ul>
       {#if problem !== null}<p role="alert">{problem} <button class="quiet" onclick={() => (problem = null)}>Dismiss</button></p>{/if}
-      <TeamColumns {snap} {armies} {sets} {send} />
+      <TeamColumns {snap} {armies} {send} />
     </section>
 
     <aside class="panel settings" aria-label="Game">
@@ -113,7 +114,7 @@
           <label>Name <input bind:value={name} maxlength="64" placeholder="Game name" /></label>
           {#if nameBad !== null}<small class="warn">{nameBad}</small>{/if}
           <details bind:open={foldOpen}>
-            <summary>{foldTitle(ruleSetOf(game), shape, enforcement)}</summary>
+            <summary>{foldTitle(ruleSetText(game), shape, enforcement)}</summary>
             <div class="fold">
               <label>Rule set
                 <select value={game.propertiesHash} onchange={(e) => pickRuleSet(e.currentTarget.value)}>
@@ -159,7 +160,7 @@
         <div class="body">
           <dl><div><dt>Name</dt><dd>{game.name}</dd></div></dl>
           <details bind:open={foldOpen}>
-            <summary>{foldTitle(ruleSetOf(game), game.schedulerShape, game.enforcement)}</summary>
+            <summary>{foldTitle(ruleSetText(game), game.schedulerShape, game.enforcement)}</summary>
             <dl class="fold">
               {#each rulesSummary(game) as item (item.label)}<div><dt>{item.label}</dt><dd>{item.value}</dd></div>{/each}
             </dl>

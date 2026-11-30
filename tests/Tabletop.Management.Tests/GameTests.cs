@@ -36,7 +36,7 @@ public class GameTests : IClassFixture<ManagementFactory>
         _f.Rows.SeedProperties("sha256:test-new", "GF listing", "grimdark-future", DateTimeOffset.UtcNow);
         var c = await _f.AuthenticatedClient(Guid.CreateVersion7(), "Clay");
         var listed = (await c.GetJson<List<PropertiesSummary>>("/v1/properties")).Where(p => p.Name == "GF listing").ToList();
-        Assert.Equal([PropertiesSummary.Of("sha256:test-new", "GF listing", "grimdark-future")], listed);
+        Assert.Equal([new PropertiesSummary("sha256:test-new", "GF listing", "grimdark-future")], listed);
         var game = await c.PostJson<GameInfo>("/v1/games", Friday() with { PropertiesHash = "sha256:test-old" });    // an unlisted set still backs a game
         Assert.Equal("sha256:test-old", game.PropertiesHash);
     }
@@ -47,7 +47,7 @@ public class GameTests : IClassFixture<ManagementFactory>
         await Seed();
         var creator = Guid.CreateVersion7();
         var c = await _f.AuthenticatedClient(creator, "Clay");
-        Assert.Contains(await c.GetJson<List<PropertiesSummary>>("/v1/properties"), p => p == PropertiesSummary.Of(Hash, "Grimdark Future core", "grimdark-future"));
+        Assert.Contains(await c.GetJson<List<PropertiesSummary>>("/v1/properties"), p => p == new PropertiesSummary(Hash, "Grimdark Future core", "grimdark-future"));
         var game = await c.PostJson<GameInfo>("/v1/games", Friday());
         Assert.Equal(("Friday", GameStatus.Lobby, creator, "grimdark-future", Hash, SchedulerShape.AlternatingActivation, Enforcement.Warn, false),
             (game.Name, game.Status, game.CreatedBy, game.GameRules, game.PropertiesHash, game.SchedulerShape, game.Enforcement, game.WaitsBetweenSteps));

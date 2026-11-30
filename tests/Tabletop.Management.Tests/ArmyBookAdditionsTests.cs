@@ -11,7 +11,7 @@ public class ArmyBookAdditionsTests
     static Army Import(string rules, string loadout, int size = 1) => ArmyForgeImport.ToArmy(ArmyForgeClient.Parse($$"""
         {"id":"t","name":"T","gameSystem":"gf","units":[{"selectionId":"a","name":"Agents","size":{{size}},"quality":4,"defense":4,"rules":[{{rules}}],"combined":false,"joinToUnit":null,
         "bases":{"round":"32","square":"25"},"loadout":[{{loadout}}]}]}
-        """), "x", Catalog);
+        """), "x", Catalog, RuleSets.Gf360);
 
     const string Rifle = """{"name":"Sniper Rifle","type":"ArmyBookWeapon","count":1,"range":30,"attacks":1,"specialRules":[]},{"name":"Pistol","type":"ArmyBookWeapon","count":1,"range":12,"attacks":1,"specialRules":[]}""";
     const string Ccw = """{"name":"CCW","type":"ArmyBookWeapon","count":1,"range":0,"attacks":2,"specialRules":[]}""";

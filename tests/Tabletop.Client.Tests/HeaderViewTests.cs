@@ -20,10 +20,11 @@ public class HeaderViewTests
     static HeaderModel Of(Projection p) => HeaderView.Of(p, Game, new Names(Game, p));
 
     [Fact]
-    public void The_header_names_the_rule_set_and_falls_back_to_the_rules_id()
+    public void The_header_names_the_rule_sets_display_name_then_falls_back_to_the_set_name_and_the_rules_id()
     {
-        Assert.Equal("Grimdark Future v3.6.0", HeaderView.RuleSetLine(Game with { RuleSet = "Grimdark Future v3.6.0" }));
-        Assert.Equal(Game.GameRules, HeaderView.RuleSetLine(Game with { RuleSet = null }));
+        Assert.Equal("Grimdark Future 3.6", HeaderView.RuleSetLine(Game with { GameRules = "grimdark-future-3.6", RuleSet = "Grimdark Future v3.6.0" }));
+        Assert.Equal("Grimdark Future v3.4", HeaderView.RuleSetLine(Game with { GameRules = "grimdark-future-3.4", RuleSet = "Grimdark Future v3.4" }));
+        Assert.Equal("grimdark-future-3.4", HeaderView.RuleSetLine(Game with { GameRules = "grimdark-future-3.4", RuleSet = null }));
     }
 
     [Fact]

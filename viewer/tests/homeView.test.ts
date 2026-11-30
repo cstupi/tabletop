@@ -9,8 +9,8 @@ const twoHoursAgo = '2026-11-07T10:00:00Z';
 
 const g = (over: Partial<GameSummary> = {}): GameSummary => ({
   id: crypto.randomUUID(), name: 'g', status: 'lobby', createdBy: me, createdAt: twoHoursAgo, participants: 1, participantNames: ['Clay'],
-  joined: true, ruleSet: 'Grimdark Future v3.6.0', gameRules: 'grimdark-future-3.6', gameSystem: 'grimdark-future', edition: '3.6',
-  displayName: 'Grimdark Future 3.6', teams: 0, teamsReady: 0, ...over,
+  joined: true, ruleSet: 'Grimdark Future v3.6.0', gameRules: 'grimdark-future-3.6',
+  ruleSetFacts: { id: 'grimdark-future-3.6', gameSystem: 'grimdark-future', edition: '3.6', displayName: 'Grimdark Future 3.6' }, teams: 0, teamsReady: 0, ...over,
 });
 const card = (over: Partial<GameSummary>) => cardOf(g(over), me, now);
 
@@ -71,8 +71,8 @@ describe('cardOf', () => {
     expect(c.ruleSet).toBe('Grimdark Future 3.6');
     expect(c.players).toEqual(['Clay', 'Ann', 'Ben']);
     expect(c.morePlayers).toBe(2);
-    expect(card({ displayName: undefined }).ruleSet).toBe('Grimdark Future v3.6.0');   // a rule set the server does not know: its name
-    expect(card({ displayName: undefined, ruleSet: undefined }).ruleSet).toBe('');
+    expect(card({ ruleSetFacts: null }).ruleSet).toBe('Grimdark Future v3.6.0');   // a rule set the server does not know: its name
+    expect(card({ ruleSetFacts: null, ruleSet: undefined }).ruleSet).toBe('');
   });
 
   it('counts ready teams in the lobby and lays the table in setup', () => {

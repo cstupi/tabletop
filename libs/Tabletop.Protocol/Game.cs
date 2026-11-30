@@ -47,16 +47,9 @@ public sealed record GameInfo(
     /// <summary>The name of the rule set the game's properties row holds (management.properties.name), shown beside the game; null from a source that does not read it.</summary>
     public string? RuleSet { get; init; }
 
-    /// <summary>The game's rule set's game system ("age-of-fantasy"), army edition ("3.6") and player-visible name ("Age of Fantasy 3.6"); null for a rule
-    /// set outside <see cref="RuleSets.All"/> and from a source that does not send them.</summary>
-    public string? GameSystem { get; init; }
-    public string? Edition { get; init; }
-    public string? DisplayName { get; init; }
-
-    /// <summary>This GameInfo with GameSystem, Edition and DisplayName read from GameRules; null for a rule set outside <see cref="RuleSets.All"/>.</summary>
-    public GameInfo WithRuleSetFacts() => RuleSets.Find(GameRules) is { } r
-        ? this with { GameSystem = r.GameSystem, Edition = r.Edition, DisplayName = RuleSets.DisplayName(r) }
-        : this with { GameSystem = null, Edition = null, DisplayName = null };
+    /// <summary>The facts of GameRules (<see cref="RuleSets.Facts"/>), read from the catalog, never from the wire; null for a rule set outside
+    /// <see cref="RuleSets.All"/>.</summary>
+    public RuleSetFacts? RuleSetFacts => RuleSets.Facts(GameRules);
 }
 
 public sealed record ArmyInPlay(Guid ParticipantId, ArmySnapshot Snapshot);

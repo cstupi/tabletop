@@ -64,7 +64,7 @@ public class WaitingForPlayersTests
 
         await second.SendAsync(Edit(new PickArmy(hers.Id)));
         var refused = await second.ExpectAsync<Refused>();
-        Assert.Equal((RefusalReason.NotPermitted, "the game plays Grimdark Future 3.5; this army is Grimdark Future 3.6"), (refused.Reason, refused.Detail));
+        Assert.Equal((RefusalReason.NotPermitted, "Grimdark Future 3.6 list; this game plays Grimdark Future 3.5"), (refused.Reason, refused.Detail));
         Assert.Equal(0, db.EventCount(seeded.GameId));
     }
 

@@ -306,9 +306,7 @@ export interface GameInfo {
   readonly participants: readonly Participant[];
   readonly optionalRules: { readonly [key: string]: string };
   readonly ruleSet?: string;
-  readonly gameSystem?: string;
-  readonly edition?: string;
-  readonly displayName?: string;
+  readonly ruleSetFacts?: RuleSetFacts;
 }
 
 export interface GameInfoMessage {
@@ -647,6 +645,13 @@ export interface RoundStarted {
   readonly round: number;
   readonly order: readonly string[];
   readonly changes: readonly StateChange[];
+}
+
+export interface RuleSetFacts {
+  readonly id: string;
+  readonly gameSystem: string;
+  readonly edition: string;
+  readonly displayName: string;
 }
 
 export interface RulesOption {

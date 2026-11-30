@@ -2,8 +2,6 @@
 import type { Army, ModelSlot, Unit } from '#lib/api/types';
 import { sameBase } from '#lib/units/bases';
 
-/** The army's rule set as management names it ("Grimdark Future 3.6"); without one, its system id and edition. */
-export const systemLabel = (a: { gameSystem: string; edition: string; displayName?: string }): string => a.displayName || `${a.gameSystem} ${a.edition}`.trim();
 /** The system icon: Age of Fantasy has its own, every other system draws the grimdark one. */
 export const systemIcon = (gameSystem: string): 'fantasy' | 'grimdark' => (gameSystem === 'age-of-fantasy' ? 'fantasy' : 'grimdark');
 

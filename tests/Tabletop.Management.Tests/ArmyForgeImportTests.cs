@@ -11,9 +11,6 @@ public class ArmyForgeImportTests
     static readonly Dictionary<string, PropertyLevel> Catalog = new() { ["Tough"] = PropertyLevel.Model, ["Fast"] = PropertyLevel.Unit, ["Impact"] = PropertyLevel.Unit };
 
     [Fact]
-    public void Import_stamps_the_edition_army_forge_serves() => Assert.Equal(RuleSets.Served(RuleSets.GrimdarkFuture.Id)!.Edition, ArmyForgeImport.ToArmy(Fixture(), "src", Catalog).Edition);
-
-    [Fact]
     public void Parses_the_real_export()
     {
         var list = Fixture();
@@ -24,7 +21,7 @@ public class ArmyForgeImportTests
     [Fact]
     public void Combined_pairs_merge_and_everything_else_is_its_own_unit()
     {
-        var army = ArmyForgeImport.ToArmy(Fixture(), "https://army-forge.onepagerules.com/share?id=c2-6YsWRH3py", Catalog);
+        var army = ArmyForgeImport.ToArmy(Fixture(), "https://army-forge.onepagerules.com/share?id=c2-6YsWRH3py", Catalog, RuleSets.Gf360);
         Assert.Equal(("grimdark-future", "Wormhole Daemons of War", 5), (army.GameSystem, army.Name, army.Units.Count));
         var warriors = army.Units.Where(u => u.Name == "Blood Warriors").ToList();
         Assert.Equal(2, warriors.Count);
@@ -35,7 +32,7 @@ public class ArmyForgeImportTests
     [Fact]
     public void Stats_properties_and_bases_land_where_the_catalog_says()
     {
-        var army = ArmyForgeImport.ToArmy(Fixture(), "x", Catalog);
+        var army = ArmyForgeImport.ToArmy(Fixture(), "x", Catalog, RuleSets.Gf360);
         var riders = army.Units.Single(u => u.Name == "Beast Riders");
         Assert.Equal(new Dictionary<string, string> { ["Quality"] = "4+", ["Defense"] = "3+" }, riders.Stats);
         Assert.Equal(["Fast", "Impact", "Warbound"], riders.Properties.Select(p => p.Name));
@@ -66,7 +63,7 @@ public class ArmyForgeImportTests
           {"name":"CCW","type":"ArmyBookWeapon","count":5,"range":0,"attacks":1,"specialRules":[]},
           {"name":"Shield","type":"ArmyBookItem","count":2,"content":[{"name":"Shielded","type":"ArmyBookRule"}]}]}]}
           """;
-        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", new Dictionary<string, PropertyLevel>());
+        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", new Dictionary<string, PropertyLevel>(), RuleSets.Gf360);
         var m = army.Units[0].Models;
         Assert.Equal(["Rifle", "CCW"], m[0].Weapons.Select(w => w.Name));
         Assert.Equal(["Flamer", "CCW"], m[4].Weapons.Select(w => w.Name));
@@ -86,7 +83,7 @@ public class ArmyForgeImportTests
             loadout: """[{"name":"Flying Beast","type":"ArmyBookItem","count":1,"content":[{"name":"Tough","rating":12},{"name":"Fear","rating":2},{"name":"Fast"}]},""" +
                      """{"name":"Banner","type":"ArmyBookItem","count":1,"content":[{"name":"Fear","rating":1}]},""" +
                      Weapon("Claws", count: 1, range: "0", rules: """[{"name":"AP","rating":1},{"name":"AP","rating":1}]""") + "]");
-        var army = ArmyForgeImport.ToArmy(ListOf(hero), "x", Catalog);
+        var army = ArmyForgeImport.ToArmy(ListOf(hero), "x", Catalog, RuleSets.Gf360);
         var unit = army.Units.Single();
         var slot = unit.Models.Single();
         Assert.Equal([new PropertyInstance("Tough", 15)], slot.Properties);
@@ -104,7 +101,7 @@ public class ArmyForgeImportTests
             """{"name":"Stomp","type":"ArmyBookWeapon","count":1,"range":0,"attacks":4,"specialRules":[{"name":"AP","rating":1}]},""" +
             """{"name":"Fear","type":"ArmyBookRule","rating":2},""" +
             """{"name":"Guns","type":"ArmyBookWeapon","count":1,"range":15,"attacks":3,"specialRules":[]}]}]""");
-        var unit = ArmyForgeImport.ToArmy(ListOf(squad), "x", new Dictionary<string, PropertyLevel> { ["Fear"] = PropertyLevel.Model }).Units.Single();
+        var unit = ArmyForgeImport.ToArmy(ListOf(squad), "x", new Dictionary<string, PropertyLevel> { ["Fear"] = PropertyLevel.Model }, RuleSets.Gf360).Units.Single();
         var m = unit.Models;
         Assert.DoesNotContain(unit.Properties, p => p.Name is "Stomp" or "Guns");
         foreach (var carrier in m.Take(2))
@@ -128,7 +125,7 @@ public class ArmyForgeImportTests
             loadout: """[{"name":"Beast","type":"ArmyBookItem","count":2,"bases":{"round":"120x92","square":"100x50"},"content":[{"name":"Fast"}]},""" +
                      """{"name":"Bike","type":"ArmyBookItem","count":1,"bases":{"round":"","square":"50"},"content":[]},""" +
                      """{"name":"Banner","type":"ArmyBookItem","count":1,"content":[]}]""");
-        var m = ArmyForgeImport.ToArmy(ListOf(squad), "x", Catalog).Units.Single().Models;
+        var m = ArmyForgeImport.ToArmy(ListOf(squad), "x", Catalog, RuleSets.Gf360).Units.Single().Models;
         var beast = Base.Oval(120 / 25.4, 92 / 25.4);
         Assert.Equal([beast, beast, Base.Rect(50 / 25.4, 50 / 25.4), Base.Circle(32 / 25.4), Base.Circle(32 / 25.4)], m.Select(x => x.Base));
         Assert.Equal(ArmyForgeImport.HeightFromBase(beast), m[0].Height, 6);
@@ -158,7 +155,7 @@ public class ArmyForgeImportTests
           {"selectionId":"old","name":"Old","size":1,"quality":4,"defense":4,"combined":false,"joinToUnit":null,"rules":[],
            "bases":{"round":"25","square":"25"},"loadout":[{"name":"Rifle","type":"ArmyBookWeapon","count":1,"range":24,"attacks":1,"specialRules":[]}]}]}
           """;
-        var units = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog).Units;
+        var units = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog, RuleSets.Gf360).Units;
         Assert.Equal([("Squad", (int?)170), ("Old", null)], units.Select(u => (u.Name, u.Points)));      // 100 + 15, and the joined champion's 50 + 5
     }
 
@@ -184,7 +181,7 @@ public class ArmyForgeImportTests
           {"selectionId":"old","name":"Old","size":1,"quality":4,"defense":4,"combined":false,"joinToUnit":null,"rules":[],"product":null,
            "bases":{"round":"25","square":"25"},"loadout":[{"name":"Rifle","type":"ArmyBookWeapon","count":1,"range":24,"attacks":1,"specialRules":[]}]}]}
           """;
-        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog);
+        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog, RuleSets.Gf360);
         Assert.Equal([["Avatar of Change", "Avatar of Change [Epic]"], ["Squad", "Champion"], null], army.Units.Select(u => u.ProductNames?.ToArray()));
         foreach (var unit in army.Units)
         {
@@ -206,7 +203,7 @@ public class ArmyForgeImportTests
            "rules":[{"name":"Hero"},{"name":"Tough","rating":3},{"name":"Fast"}],"bases":{"round":"40","square":"40"},
            "loadout":[{"name":"Great Weapon","type":"ArmyBookWeapon","count":1,"range":0,"attacks":3,"specialRules":[{"name":"AP","rating":2}]}]}]}
           """;
-        var unit = Assert.Single(ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog).Units);
+        var unit = Assert.Single(ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog, RuleSets.Gf360).Units);
         Assert.Equal(("Squad", 6), (unit.Name, unit.Models.Count));
         Assert.Equal(new Dictionary<string, string> { ["Quality"] = "4+", ["Defense"] = "5+" }, unit.Stats);         // the squad's, not the hero's
         Assert.Equal(["Fearless"], unit.Properties.Select(p => p.Name));
@@ -236,7 +233,7 @@ public class ArmyForgeImportTests
           {"selectionId":"h2","name":"H2","size":1,"quality":3,"defense":3,"rules":[],"combined":false,"joinToUnit":"gone","bases":{"round":"40","square":"40"},"loadout":[]},
           {"selectionId":"h3","name":"H3","size":1,"quality":3,"defense":3,"rules":[],"combined":false,"joinToUnit":"h2","bases":{"round":"40","square":"40"},"loadout":[]}]}
           """;
-        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog);
+        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog, RuleSets.Gf360);
         Assert.Equal(["A", "H2", "H3"], army.Units.Select(u => u.Name));                        // nothing answers "gone", and h3 names an entry that itself joins
         Assert.Equal(Enumerable.Range(1, 3), army.Units.Select(u => u.Ordinal));
         Assert.Equal(["A 1", "A 2", "A 3", "A 4", "H1 1"], army.Units[0].Models.Select(m => m.Name));   // h1 named the absorbed partner
@@ -252,13 +249,13 @@ public class ArmyForgeImportTests
     {
         var army = ArmyForgeImport.ToArmy(Aof(), "x", Catalog, RuleSets.Aof36);
         Assert.Equal(("age-of-fantasy", "3.6", 2), (army.GameSystem, army.Edition, army.Units.Count));
-        Assert.Equal(RuleSets.Aof36, ArmyForgeImport.ServedRuleSet(Aof()));
+        Assert.Equal(RuleSets.Aof36, ArmyForgeImport.ImportRuleSet(Aof()));
     }
 
     [Fact]
     public void Gf_list_imports_as_grimdark_future_3_6()
     {
-        Assert.Equal(RuleSets.Gf360, ArmyForgeImport.ServedRuleSet(Fixture()));
+        Assert.Equal(RuleSets.Gf360, ArmyForgeImport.ImportRuleSet(Fixture()));
         var army = ArmyForgeImport.ToArmy(Fixture(), "x", Catalog, RuleSets.Gf360);
         Assert.Equal(("grimdark-future", "3.6"), (army.GameSystem, army.Edition));
     }
@@ -266,7 +263,7 @@ public class ArmyForgeImportTests
     [Fact]
     public void Unknown_list_code_is_refused()
     {
-        var e = Assert.Throws<UnsupportedGameSystemException>(() => ArmyForgeImport.ServedRuleSet(Fixture() with { GameSystem = "aofs" }));
+        var e = Assert.Throws<UnsupportedGameSystemException>(() => ArmyForgeImport.ImportRuleSet(Fixture() with { GameSystem = "aofs" }));
         Assert.Equal("Only Grimdark Future and Age of Fantasy lists import; this list is 'aofs'.", e.Message);
         Assert.Throws<UnsupportedGameSystemException>(() => ArmyForgeImport.ToArmy(Fixture() with { GameSystem = "aofs" }, "x", Catalog, RuleSets.Gf360));
     }
@@ -286,7 +283,7 @@ public class ArmyForgeImportTests
     [Fact]
     public void Every_slot_carries_the_army_book_its_entry_came_from()
     {
-        var army = ArmyForgeImport.ToArmy(Fixture(), "c2-6YsWRH3py", Catalog);
+        var army = ArmyForgeImport.ToArmy(Fixture(), "c2-6YsWRH3py", Catalog, RuleSets.Gf360);
         Assert.All(army.Units.SelectMany(u => u.Models), m => Assert.Equal("prsajf5ot936qznk", m.ArmyBook));
     }
 
@@ -297,7 +294,7 @@ public class ArmyForgeImportTests
         var host = list.Units.First(u => !u.Combined && u.JoinToUnit is null);
         var hero = host with { SelectionId = "hero", Name = "Visiting Hero", Size = 1, JoinToUnit = host.SelectionId, ArmyId = "another-book",
             Loadout = host.Loadout?.Select(l => l with { Count = 1 }).ToList() };
-        var army = ArmyForgeImport.ToArmy(list with { Units = [.. list.Units, hero] }, "c2-6YsWRH3py", Catalog);
+        var army = ArmyForgeImport.ToArmy(list with { Units = [.. list.Units, hero] }, "c2-6YsWRH3py", Catalog, RuleSets.Gf360);
         var unit = army.Units.Single(u => u.Models.Any(m => m.Name == "Visiting Hero 1"));
         Assert.Equal("another-book", unit.Models.Single(m => m.Name == "Visiting Hero 1").ArmyBook);
         Assert.All(unit.Models.Where(m => m.Name != "Visiting Hero 1"), m => Assert.Equal("prsajf5ot936qznk", m.ArmyBook));
@@ -305,7 +302,7 @@ public class ArmyForgeImportTests
     [Fact]
     public void Import_takes_the_round_base_and_heights_from_it()
     {
-        var army = ArmyForgeImport.ToArmy(Fixture(), "x", Catalog);
+        var army = ArmyForgeImport.ToArmy(Fixture(), "x", Catalog, RuleSets.Gf360);
         Assert.All(army.Units.SelectMany(u => u.Models), m => Assert.Equal(ArmyForgeImport.HeightFromBase(m.Base), m.Height));
         Assert.All(army.Units.Single(u => u.Name == "Beast Riders").Models, m => Assert.Equal(Base.Oval(60 / 25.4, 35 / 25.4), m.Base));
     }
@@ -327,7 +324,7 @@ public class ArmyForgeImportTests
           {"selectionId":"b","name":"SquareOnly","size":1,"quality":4,"defense":4,"rules":[],"combined":false,"joinToUnit":null,"bases":{"square":"100x60"},"loadout":[]},
           {"selectionId":"c","name":"Neither","size":1,"quality":4,"defense":4,"rules":[],"combined":false,"joinToUnit":null,"loadout":[]}]}
           """;
-        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog);
+        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(json), "x", Catalog, RuleSets.Gf360);
         ModelSlot M(string n) => army.Units.Single(u => u.Name == n).Models[0];
         Assert.Equal((Base.Circle(32 / 25.4), ArmyForgeImport.HeightFromBase(Base.Circle(32 / 25.4))), (M("RoundOnly").Base, M("RoundOnly").Height));
         Assert.Equal((Base.Rect(100 / 25.4, 60 / 25.4), ArmyForgeImport.HeightFromBase(Base.Rect(100 / 25.4, 60 / 25.4))), (M("SquareOnly").Base, M("SquareOnly").Height));
@@ -343,7 +340,7 @@ public class ArmyForgeImportTests
         var army = ArmyForgeImport.ToArmy(ListOf(
             Entry("a", "Battle Tank", 1, bases: """{"round":"none","square":"none"}"""),
             Entry("b", "Great Beast", 1, bases: """{"round":"none","square":"175x125"}"""),
-            Entry("c", "Squad", 5)), "x", Catalog);
+            Entry("c", "Squad", 5)), "x", Catalog, RuleSets.Gf360);
         bool Vehicle(string n) => army.Units.Single(u => u.Name == n).Models.All(m => m.Vehicle);
         Assert.True(Vehicle("Battle Tank"));
         Assert.False(army.Units.Single(u => u.Name == "Great Beast").Models.Any(m => m.Vehicle));
@@ -371,12 +368,12 @@ public class ArmyForgeImportTests
     static AfList ListNamed(string name, params string[] entries) => ArmyForgeClient.Parse($$"""{"id":"t","name":{{JsonSerializer.Serialize(name)}},"gameSystem":"gf","units":[{{string.Join(",", entries)}}]}""");
     static string Weapon(string name = "Rifle", int count = 5, string range = "24", string attacks = "1", string rules = "[]") =>
         $$"""{"name":{{JsonSerializer.Serialize(name)}},"type":"ArmyBookWeapon","count":{{count}},"range":{{range}},"attacks":{{attacks}},"specialRules":{{rules}}}""";
-    static string Refused(AfList list, string source = "x") => Assert.Throws<InvalidArmyException>(() => ArmyForgeImport.ToArmy(list, source, Catalog)).Message;
+    static string Refused(AfList list, string source = "x") => Assert.Throws<InvalidArmyException>(() => ArmyForgeImport.ToArmy(list, source, Catalog, RuleSets.Gf360)).Message;
 
     [Fact]
     public void Quality_and_defense_are_2_to_6_as_numbers_or_plus_strings()
     {
-        var unit = ArmyForgeImport.ToArmy(ListOf(Entry(quality: "2", defense: "\"6+\"")), "x", Catalog).Units[0];
+        var unit = ArmyForgeImport.ToArmy(ListOf(Entry(quality: "2", defense: "\"6+\"")), "x", Catalog, RuleSets.Gf360).Units[0];
         Assert.Equal(("2+", "6+"), (unit.Stats["Quality"], unit.Stats["Defense"]));
         Assert.Equal("Unit 'Squad': quality 7 is outside 2–6.", Refused(ListOf(Entry(quality: "7"))));
         Assert.Equal("Unit 'Squad': defense 1 is outside 2–6.", Refused(ListOf(Entry(defense: "\"1+\""))));
@@ -390,8 +387,8 @@ public class ArmyForgeImportTests
     {
         Assert.Equal("Unit 'Squad': size 51 is outside 1–50.", Refused(ListOf(Entry(size: 51))));
         Assert.Equal("Unit 'Squad': size 0 is outside 1–50.", Refused(ListOf(Entry(size: 0))));
-        Assert.Equal(50, ArmyForgeImport.ToArmy(ListOf(Entry(size: 50)), "x", Catalog).Units[0].Models.Count);
-        Assert.Equal(100, ArmyForgeImport.ToArmy(ListOf(Enumerable.Range(0, 100).Select(i => Entry(id: $"u{i}", size: 1)).ToArray()), "x", Catalog).Units.Count);
+        Assert.Equal(50, ArmyForgeImport.ToArmy(ListOf(Entry(size: 50)), "x", Catalog, RuleSets.Gf360).Units[0].Models.Count);
+        Assert.Equal(100, ArmyForgeImport.ToArmy(ListOf(Enumerable.Range(0, 100).Select(i => Entry(id: $"u{i}", size: 1)).ToArray()), "x", Catalog, RuleSets.Gf360).Units.Count);
         Assert.Equal("The list has 101 units; at most 100 import.", Refused(ListOf(Enumerable.Range(0, 101).Select(i => Entry(id: $"u{i}", size: 1)).ToArray())));
         Assert.Equal("The list has 510 models; at most 500 import.", Refused(ListOf(Enumerable.Range(0, 51).Select(i => Entry(id: $"u{i}", size: 10)).ToArray())));
     }
@@ -399,7 +396,7 @@ public class ArmyForgeImportTests
     [Fact]
     public void Weapon_attacks_counts_and_ranges_are_bounded()
     {
-        var w = ArmyForgeImport.ToArmy(ListOf(Entry(loadout: $"[{Weapon(range: "120", attacks: "100", count: 20)}]")), "x", Catalog).Units[0].Models[0].Weapons;
+        var w = ArmyForgeImport.ToArmy(ListOf(Entry(loadout: $"[{Weapon(range: "120", attacks: "100", count: 20)}]")), "x", Catalog, RuleSets.Gf360).Units[0].Models[0].Weapons;
         // A count of four per model is four copies on each model ("4x Rifle").
         Assert.Equal(4, w.Count);
         Assert.All(w, x => Assert.Equal(("120\"", "100"), (x.Stats["Range"], x.Stats["Attacks"])));
@@ -410,14 +407,14 @@ public class ArmyForgeImportTests
         Assert.Equal("Unit 'Squad': weapon 'Rifle' range 121 is outside 0–120.", Refused(ListOf(Entry(loadout: $"[{Weapon(range: "121")}]"))));
         Assert.Equal("Unit 'Squad': weapon 'Rifle' range must be a whole number of inches.", Refused(ListOf(Entry(loadout: $"[{Weapon(range: "12.5")}]"))));
         Assert.Equal("Unit 'Squad': weapon 'Rifle' range must be a whole number of inches.", Refused(ListOf(Entry(loadout: $"[{Weapon(range: "\"12\"")}]"))));
-        var melee = ArmyForgeImport.ToArmy(ListOf(Entry(loadout: $"[{Weapon(name: "A", range: "null")},{Weapon(name: "B", range: "0")}]")), "x", Catalog).Units[0].Models[0].Weapons;
+        var melee = ArmyForgeImport.ToArmy(ListOf(Entry(loadout: $"[{Weapon(name: "A", range: "null")},{Weapon(name: "B", range: "0")}]")), "x", Catalog, RuleSets.Gf360).Units[0].Models[0].Weapons;
         Assert.All(melee, x => Assert.False(x.Stats.ContainsKey("Range")));
     }
 
     [Fact]
     public void Rule_ratings_are_0_to_50_wherever_a_rule_appears()
     {
-        Assert.Equal(50, ArmyForgeImport.ToArmy(ListOf(Entry(rules: """[{"name":"Tough","rating":50}]""")), "x", Catalog).Units[0].Models[0].Properties[0].Parameter);
+        Assert.Equal(50, ArmyForgeImport.ToArmy(ListOf(Entry(rules: """[{"name":"Tough","rating":50}]""")), "x", Catalog, RuleSets.Gf360).Units[0].Models[0].Properties[0].Parameter);
         Assert.Equal("Unit 'Squad': rule 'Tough' rating 51 is outside 0–50.", Refused(ListOf(Entry(rules: """[{"name":"Tough","rating":51}]"""))));
         Assert.Equal("Unit 'Squad': rule 'Tough' rating -1 is outside 0–50.", Refused(ListOf(Entry(rules: """[{"name":"Tough","rating":"-1"}]"""))));
         Assert.Equal("Unit 'Squad': rule 'AP' rating 99 is outside 0–50.", Refused(ListOf(Entry(loadout: $$"""[{{Weapon(rules: """[{"name":"AP","rating":99}]""")}}]"""))));
@@ -431,7 +428,7 @@ public class ArmyForgeImportTests
         Assert.Equal("Unit 'Squad': base 10x10 mm is outside 0.4–12 inches.", Refused(ListOf(Entry(bases: """{"round":"10x10"}"""))));
         Assert.Equal("Unit 'Squad': base 400 mm is outside 0.4–12 inches.", Refused(ListOf(Entry(bases: """{"round":"400"}"""))));
         Assert.Equal("Unit 'Squad': base NaN mm is outside 0.4–12 inches.", Refused(ListOf(Entry(bases: """{"round":"NaN"}"""))));
-        var big = ArmyForgeImport.ToArmy(ListOf(Entry(bases: """{"round":"300"}""")), "x", Catalog).Units[0].Models[0];
+        var big = ArmyForgeImport.ToArmy(ListOf(Entry(bases: """{"round":"300"}""")), "x", Catalog, RuleSets.Gf360).Units[0].Models[0];
         Assert.Equal(Base.Circle(300 / 25.4), big.Base);
     }
 

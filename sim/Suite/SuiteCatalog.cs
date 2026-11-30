@@ -54,17 +54,21 @@ public static partial class SuiteCatalog
     public static TestGame BothEditions(this TestGame game) => game with { Editions = [RuleSets.Gf351.Id, RuleSets.Gf360.Id] };
 
     /// <summary>A book's army group under an edition: army:3.5:&lt;uid&gt;.</summary>
-    public static string ArmyGroup(string rulesId, string uid) => $"{ArmyPrefix}{RuleSets.Of(rulesId).Label}:{uid}";
+    public static string ArmyGroup(string rulesId, string uid) => $"{ArmyPrefix}{EditionLabel(rulesId)}:{uid}";
 
     /// <summary>A book's spells group under an edition: spells:3.5:&lt;uid&gt;.</summary>
-    public static string SpellsGroup(string rulesId, string uid) => $"{SpellsPrefix}{RuleSets.Of(rulesId).Label}:{uid}";
+    public static string SpellsGroup(string rulesId, string uid) => $"{SpellsPrefix}{EditionLabel(rulesId)}:{uid}";
 
     /// <summary>The book uid an army or spells group names.</summary>
     public static string BookOf(string group) =>
         group.Split(':') is [_, _, var uid] ? uid : throw new ArgumentException($"'{group}' is not an army:<edition>:<uid> or spells:<edition>:<uid> group", nameof(group));
 
-    /// <summary>A rules id as the report shows it: its army edition (3.5, 3.6), or the id itself when it is no shipped set.</summary>
-    public static string EditionLabel(string rulesId) => RuleSets.Find(rulesId)?.Label ?? rulesId;
+    /// <summary>A rule set's segment in suite ids and reports (army:3.6:&lt;uid&gt;, army:aof-3.6:&lt;uid&gt;), never shown to players; the id itself
+    /// when it is no shipped set.</summary>
+    public static string EditionLabel(string rulesId) => rulesId switch
+    {
+        RuleSets.Ids.Gf351 => "3.5", RuleSets.Ids.Gf360 => "3.6", RuleSets.Ids.Aof36 => "aof-3.6", _ => rulesId,
+    };
 
     private static string InEdition(string group, string rulesId) =>
         group.StartsWith(ArmyPrefix, StringComparison.Ordinal) ? ArmyGroup(rulesId, BookOf(group))

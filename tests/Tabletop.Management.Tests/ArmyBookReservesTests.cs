@@ -9,7 +9,7 @@ public class ArmyBookReservesTests
     const string Robots = "4k5amkxoybdiqotm", ChangeDaemons = "04z57ua0bwth37zh";
 
     static Army Import(string units) => ArmyForgeImport.ToArmy(ArmyForgeClient.Parse($$"""{"id":"t","name":"T","gameSystem":"gf","units":[{{units}}]}"""), "x",
-        new Dictionary<string, PropertyLevel> { ["Tough"] = PropertyLevel.Model, ["Spawn"] = PropertyLevel.Model });
+        new Dictionary<string, PropertyLevel> { ["Tough"] = PropertyLevel.Model, ["Spawn"] = PropertyLevel.Model }, RuleSets.Gf360);
 
     static string Entry(string id, string name, int size, string rules, string book, string loadout = "") =>
         $$"""{"selectionId":"{{id}}","name":"{{name}}","size":{{size}},"quality":4,"defense":4,"rules":[{{rules}}],"combined":false,"joinToUnit":null,"armyId":"{{book}}","bases":{"round":"32","square":"25"},"loadout":[{{loadout}}]}""";
@@ -39,7 +39,7 @@ public class ArmyBookReservesTests
     {
         ArmyBookReserves.RequireFiles(RuleSets.All);
         Assert.Equal(RuleSets.All.Select(r => r.Id).Order(), ArmyBookReserves.RuleSetIds);
-        Assert.Throws<InvalidOperationException>(() => ArmyBookReserves.RequireFiles([.. RuleSets.All, new RuleSet("no-such-rule-set", RuleSets.GrimdarkFuture.Id, "9.9", "9.9")]));
+        Assert.Throws<InvalidOperationException>(() => ArmyBookReserves.RequireFiles([.. RuleSets.All, new RuleSet("no-such-rule-set", RuleSets.GrimdarkFuture.Id, "9.9")]));
         var v35 = ArmyBookReserves.Entry(RuleSets.Gf351.Id, Robots, ("Bot Swarms", 3));
         var v36 = ArmyBookReserves.Entry(RuleSets.Gf360.Id, Robots, ("Bot Swarms", 3));
         Assert.Equal(["Swarm Attacks"], v35!.Loadout!.Select(l => l.Name));

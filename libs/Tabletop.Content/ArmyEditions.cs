@@ -1,6 +1,6 @@
 namespace Tabletop.Content;
 
-/// <summary>The edition an army was imported under; <see cref="RuleSets.Served"/> names the one an Army Forge import stamps.</summary>
+/// <summary>The edition an army was imported under; <see cref="GameSystem.ImportsAs"/> names the rule set, and so the edition, an Army Forge import stamps.</summary>
 public static class ArmyEditions
 {
     public const string V35 = "3.5";

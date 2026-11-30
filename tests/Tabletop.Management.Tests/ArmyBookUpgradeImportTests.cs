@@ -70,7 +70,7 @@ public class ArmyBookUpgradeImportTests
             ["combined"] = false, ["joinToUnit"] = null,
         };
         var list = new JsonObject { ["id"] = "t", ["name"] = "T", ["gameSystem"] = "gf", ["units"] = new JsonArray(entry) };
-        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(list.ToJsonString()), "x", Catalog);
+        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(list.ToJsonString()), "x", Catalog, RuleSets.Gf360);
         var built = army.Units.Single();
 
         foreach (var (what, names) in new[] { ("unit property", built.Properties.Select(p => p.Name)) }

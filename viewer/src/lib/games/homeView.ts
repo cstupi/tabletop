@@ -46,7 +46,7 @@ export function cardOf(g: GameSummary, me: string | null, now: Date = new Date()
   const names = g.participantNames ?? [];
   const [state, stateWarns] = stateOf(g, me, now);
   return {
-    game: g, ruleSet: g.displayName ?? g.ruleSet ?? '', players: names.slice(0, PLAYERS_SHOWN), morePlayers: Math.max(0, names.length - PLAYERS_SHOWN),
+    game: g, ruleSet: g.ruleSetFacts?.displayName ?? g.ruleSet ?? '', players: names.slice(0, PLAYERS_SHOWN), morePlayers: Math.max(0, names.length - PLAYERS_SHOWN),
     state, stateWarns, primary: primaryOf(g), menu: menuOf(g, me),
   };
 }

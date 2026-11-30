@@ -10,7 +10,7 @@ public class TopBarViewTests
 {
     static readonly Guid Account = Guid.NewGuid(), Other = Guid.NewGuid();
 
-    static GameInfo Game(GameStatus status, params Participant[] rows) => Samples.Game.WithRuleSetFacts() with { Status = status, CreatedBy = Account, Participants = rows };
+    static GameInfo Game(GameStatus status, params Participant[] rows) => Samples.Game with { Status = status, CreatedBy = Account, Participants = rows };
 
     [Fact]
     public void A_chip_a_team_with_its_state_icon()

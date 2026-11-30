@@ -51,22 +51,4 @@ public class ArmyLimitsTests
         Assert.Equal(RefusalReason.Illegal, refused.Reason);
         Assert.Contains("height", refused.Detail);
     }
-
-    [Fact]
-    public void An_army_of_the_games_rule_set_has_no_breach()
-    {
-        Assert.Null(ArmyLimits.RuleSetBreach(RuleSets.GrimdarkFuture.Id, ArmyEditions.V35, RuleSets.Gf351.Id));
-        Assert.Null(ArmyLimits.RuleSetBreach(RuleSets.GrimdarkFuture.Id, ArmyEditions.V36, RuleSets.Gf360.Id));
-        Assert.Null(ArmyLimits.RuleSetBreach(RuleSets.AgeOfFantasy.Id, ArmyEditions.V36, RuleSets.Aof36.Id));
-    }
-
-    [Fact]
-    public void A_rule_set_breach_names_the_games_rule_set_and_the_armys()
-    {
-        Assert.Equal("the game plays Grimdark Future 3.6; this army is Grimdark Future 3.5", ArmyLimits.RuleSetBreach(RuleSets.GrimdarkFuture.Id, ArmyEditions.V35, RuleSets.Gf360.Id));
-        Assert.Equal("the game plays Grimdark Future 3.5; this army is Grimdark Future 3.6", ArmyLimits.RuleSetBreach(RuleSets.GrimdarkFuture.Id, ArmyEditions.V36, RuleSets.Gf351.Id));
-        Assert.Equal("the game plays Grimdark Future 3.6; this army is Age of Fantasy 3.6", ArmyLimits.RuleSetBreach(RuleSets.AgeOfFantasy.Id, ArmyEditions.V36, RuleSets.Gf360.Id));
-        Assert.Equal("the game plays Age of Fantasy 3.6; this army is Grimdark Future 3.6", ArmyLimits.RuleSetBreach(RuleSets.GrimdarkFuture.Id, ArmyEditions.V36, RuleSets.Aof36.Id));
-        Assert.Equal("the game plays Age of Fantasy 3.6; this army is kill-team 3.6", ArmyLimits.RuleSetBreach("kill-team", ArmyEditions.V36, RuleSets.Aof36.Id));
-    }
 }

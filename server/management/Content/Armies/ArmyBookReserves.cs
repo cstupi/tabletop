@@ -36,11 +36,11 @@ public static class ArmyBookReserves
         return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, BookUnit>>>(stream, Json)!;
     });
 
-    /// <summary>Throws unless a units file is embedded for every rule set whose game system has an Army Forge source.</summary>
+    /// <summary>Throws unless a units file is embedded for every rule set.</summary>
     public static void RequireFiles(IEnumerable<RuleSet> ruleSets)
     {
         var held = RuleSetIds;
-        var missing = ruleSets.Where(r => RuleSets.SystemOf(r).ArmyForge is not null).Select(r => r.Id).Where(id => !held.Contains(id)).ToList();
+        var missing = ruleSets.Select(r => r.Id).Where(id => !held.Contains(id)).ToList();
         if (missing.Count > 0) throw new InvalidOperationException($"No army-book-units file for rule set {string.Join(", ", missing)}");
     }
 

@@ -6,66 +6,53 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Management.Tests;
 
-/// <summary>The API carries each rule set's facts (game system, edition, display name, served), so the clients hold no rule-set list.</summary>
+/// <summary>The API carries each rule set's facts and decides army compatibility, so the clients hold no rule-set list.</summary>
 public class RuleSetFactsTests : IClassFixture<ManagementFactory>
 {
     private readonly ManagementFactory _f;
     public RuleSetFactsTests(ManagementFactory f) => _f = f;
 
-    [Fact]
-    public async Task Properties_list_carries_rule_set_facts()
+    [Theory]
+    [InlineData("age-of-fantasy-3.6", "{\"id\":\"age-of-fantasy-3.6\",\"gameSystem\":\"age-of-fantasy\",\"edition\":\"3.6\",\"displayName\":\"Age of Fantasy 3.6\"}", true)]
+    [InlineData("grimdark-future", "{\"id\":\"grimdark-future\",\"gameSystem\":\"grimdark-future\",\"edition\":\"3.5\",\"displayName\":\"Grimdark Future 3.5\"}", false)]
+    [InlineData("grimdark-future-3.4", null, false)]
+    public async Task Properties_games_and_summaries_carry_the_rule_sets_facts(string gameRules, string? facts, bool imports)
     {
-        _f.Rows.SeedProperties("sha256:facts-aof", "Facts AoF", "age-of-fantasy-3.6");
-        _f.Rows.SeedProperties("sha256:facts-351", "Facts GF 3.5", "grimdark-future");
-        _f.Rows.SeedProperties("sha256:facts-old", "Facts old", "grimdark-future-3.4");
+        var hash = $"sha256:facts-{Guid.NewGuid():N}";
+        _f.Rows.SeedProperties(hash, hash, gameRules);
         var c = await _f.AuthenticatedClient(Guid.CreateVersion7(), "Clay");
-        var listed = (await c.GetJson<List<PropertiesSummary>>("/v1/properties")).Where(p => p.Name.StartsWith("Facts ")).ToDictionary(p => p.Name);
-        Assert.Equal(new PropertiesSummary("sha256:facts-aof", "Facts AoF", "age-of-fantasy-3.6", false, "age-of-fantasy", "3.6", "Age of Fantasy 3.6", true), listed["Facts AoF"]);
-        Assert.Equal(new PropertiesSummary("sha256:facts-351", "Facts GF 3.5", "grimdark-future", false, "grimdark-future", "3.5", "Grimdark Future 3.5", false), listed["Facts GF 3.5"]);
-        Assert.Equal(new PropertiesSummary("sha256:facts-old", "Facts old", "grimdark-future-3.4", false, null, null, null, false), listed["Facts old"]);
-    }
+        var expected = facts is null ? null : System.Text.Json.JsonSerializer.Deserialize<RuleSetFacts>(facts, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
 
-    [Fact]
-    public async Task Properties_json_names_the_facts_in_camel_case()
-    {
-        _f.Rows.SeedProperties("sha256:facts-json", "Facts json", "grimdark-future-3.6");
-        var c = await _f.AuthenticatedClient(Guid.CreateVersion7(), "Clay");
         var json = await c.GetStringAsync("/v1/properties");
-        Assert.Contains("\"gameSystem\":\"grimdark-future\",\"edition\":\"3.6\",\"displayName\":\"Grimdark Future 3.6\",\"served\":true", json);
+        if (facts is not null) Assert.Contains($"\"ruleSetFacts\":{facts}", json);
+        var listed = (await c.GetJson<List<PropertiesSummary>>("/v1/properties")).Single(p => p.ContentHash == hash);
+        Assert.Equal((expected, imports), (listed.RuleSetFacts, listed.Imports));
+
+        var game = await c.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Saturday", hash, SchedulerShape.AlternatingActivation, Enforcement.Warn, false));
+        Assert.Equal(expected, (await c.GetJson<GameInfo>($"/v1/games/{game.Id}")).RuleSetFacts);
+        var summaries = await c.GetStringAsync("/v1/games?limit=200");
+        if (facts is not null) Assert.Contains($"\"ruleSetFacts\":{facts}", summaries);
+        Assert.Equal(expected, (await c.GetJson<Page<GameSummary>>("/v1/games?limit=200")).Items.Single(g => g.Id == game.Id).RuleSetFacts);
     }
 
-    [Fact]
-    public async Task Game_summary_carries_rule_set_facts()
-    {
-        _f.Rows.SeedProperties("sha256:facts-game-aof", "Facts game AoF", "age-of-fantasy-3.6");
-        var c = await _f.AuthenticatedClient(Guid.CreateVersion7(), "Clay");
-        var game = await c.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Saturday", "sha256:facts-game-aof", SchedulerShape.AlternatingActivation, Enforcement.Warn, false));
-        Assert.Equal(("age-of-fantasy", "3.6", "Age of Fantasy 3.6"), (game.GameSystem, game.Edition, game.DisplayName));
-        var got = await c.GetJson<GameInfo>($"/v1/games/{game.Id}");
-        Assert.Equal(("age-of-fantasy", "3.6", "Age of Fantasy 3.6"), (got.GameSystem, got.Edition, got.DisplayName));
-        var summary = (await c.GetJson<Page<GameSummary>>("/v1/games?limit=200")).Items.Single(g => g.Id == game.Id);
-        Assert.Equal(("age-of-fantasy-3.6", "age-of-fantasy", "3.6", "Age of Fantasy 3.6"), (summary.GameRules, summary.GameSystem, summary.Edition, summary.DisplayName));
-    }
-
-    [Fact]
-    public async Task Game_summary_of_an_unknown_rule_set_has_no_facts()
-    {
-        _f.Rows.SeedProperties("sha256:facts-game-old", "Facts game old", "grimdark-future-3.4");
-        var c = await _f.AuthenticatedClient(Guid.CreateVersion7(), "Clay");
-        var game = await c.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Sunday", "sha256:facts-game-old", SchedulerShape.AlternatingActivation, Enforcement.Warn, false));
-        Assert.Equal((null, null, null), (game.GameSystem, game.Edition, game.DisplayName));
-        var summary = (await c.GetJson<Page<GameSummary>>("/v1/games?limit=200")).Items.Single(g => g.Id == game.Id);
-        Assert.Equal(("grimdark-future-3.4", null, null, null), (summary.GameRules, summary.GameSystem, summary.Edition, summary.DisplayName));
-    }
-
-    [Fact]
-    public async Task Army_summary_carries_display_name()
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("age-of-fantasy-3.6", null)]
+    [InlineData("grimdark-future-3.6", "Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6")]
+    public async Task Army_list_carries_display_name_and_the_named_rule_sets_disabled_reason(string? gameRules, string? reason)
     {
         var c = await _f.AuthenticatedClient(Guid.CreateVersion7());
         var army = await c.PostJson<Army>("/v1/armies/import", new ImportRequest("https://army-forge.onepagerules.com/share?id=aof-minimal"));
-        var json = await c.GetStringAsync("/v1/armies");
-        Assert.Contains("\"displayName\":\"Age of Fantasy 3.6\"", json);
-        Assert.Equal(army.Id, (await c.GetJson<Page<ArmySummary>>("/v1/armies")).Items.Single().Id);
+        var listed = Assert.Single((await c.GetJson<Page<ArmySummary>>(gameRules is null ? "/v1/armies" : $"/v1/armies?gameRules={gameRules}")).Items);
+        Assert.Equal((army.Id, "Age of Fantasy 3.6", reason), (listed.Id, listed.DisplayName, listed.DisabledReason));
+        Assert.Contains("\"displayName\":\"Age of Fantasy 3.6\"", await c.GetStringAsync("/v1/armies"));
+    }
+
+    [Fact]
+    public async Task Army_list_refuses_an_unknown_rule_set()
+    {
+        var c = await _f.AuthenticatedClient(Guid.CreateVersion7());
+        Assert.Equal(System.Net.HttpStatusCode.UnprocessableEntity, (await c.GetAsync("/v1/armies?gameRules=grimdark-future-3.4")).StatusCode);
     }
 
     [Theory]
@@ -78,13 +65,4 @@ public class RuleSetFactsTests : IClassFixture<ManagementFactory>
         var json = await c.GetStringAsync($"/v1/armies/{army.Id}");
         Assert.Contains($"\"displayName\":\"{expected}\"", json);
     }
-
-    [Theory]
-    [InlineData("grimdark-future", "3.5", "Grimdark Future 3.5")]
-    [InlineData("grimdark-future", "3.6", "Grimdark Future 3.6")]
-    [InlineData("age-of-fantasy", "3.6", "Age of Fantasy 3.6")]
-    [InlineData("age-of-fantasy", "3.5", "Age of Fantasy 3.5")]
-    [InlineData("warhammer", "10", "warhammer 10")]
-    public void Army_display_name_falls_back_to_system_and_edition(string system, string edition, string expected) =>
-        Assert.Equal(expected, new ArmySummary(Guid.Empty, "Orcs", system, "x", 1, 1, edition).DisplayName);
 }

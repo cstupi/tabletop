@@ -22,7 +22,6 @@ var dump = Path.GetFullPath(dumpDir);
 var ruleSetId = Arg("--rule-set", RuleSets.Default.Id);
 if (RuleSets.Find(ruleSetId) is not { } ruleSet) { Console.Error.WriteLine($"unknown rule set '{ruleSetId}'; one of {string.Join(", ", RuleSets.All.Select(r => r.Id))}"); return 2; }
 var system = RuleSets.SystemOf(ruleSet);
-if (system.ArmyForge is not { } armyForge) { Console.Error.WriteLine($"{system.Name} has no Army Forge source"); return 2; }
 // Dumps live per game system and edition: <armyforge>/<game system>/<edition>/.
 var dir = Path.Combine(dump, system.Id, ruleSet.Edition);
 
@@ -32,7 +31,7 @@ switch (args.FirstOrDefault())
     {
         // The only code path that calls Army Forge. Never run by a test.
         using var http = new HttpClient { BaseAddress = new Uri("https://army-forge.onepagerules.com") };
-        var indexJson = await http.GetStringAsync($"/api/army-books?filters=official&gameSystemSlug={armyForge.Slug}");
+        var indexJson = await http.GetStringAsync($"/api/army-books?filters=official&gameSystemSlug={system.Id}");
         var index = ArmyForgeJson.ReadIndex(indexJson);
         var edition = ArmyForgeJson.EditionOf(index);
         if (edition != ruleSet.Edition) { Console.Error.WriteLine($"refusing: Army Forge serves {system.Name} {edition}; rule set {ruleSet.Id} is {ruleSet.Edition}"); return 1; }
@@ -45,9 +44,9 @@ switch (args.FirstOrDefault())
         Directory.CreateDirectory(Path.Combine(dir, "books"));
         if (!rulesOnly) await File.WriteAllTextAsync(Path.Combine(dir, "index.json"), indexJson);
         foreach (var e in rulesOnly ? [] : index)
-            await File.WriteAllTextAsync(Path.Combine(dir, "books", e.Uid + ".json"), await http.GetStringAsync($"/api/army-books/{e.Uid}?gameSystem={armyForge.Id}"));
+            await File.WriteAllTextAsync(Path.Combine(dir, "books", e.Uid + ".json"), await http.GetStringAsync($"/api/army-books/{e.Uid}?gameSystem={system.ArmyForge.Id}"));
         // The common rules describe names no book does (Grimdark Future 3.6: Brace and Parry).
-        await File.WriteAllTextAsync(Path.Combine(dir, "common-rules.json"), await http.GetStringAsync($"/api/rules/common/{armyForge.Id}"));
+        await File.WriteAllTextAsync(Path.Combine(dir, "common-rules.json"), await http.GetStringAsync($"/api/rules/common/{system.ArmyForge.Id}"));
         Console.WriteLine(rulesOnly ? $"fetched the common rules into {dir}" : $"fetched {index.Count} books and the common rules into {dir}");
         return 0;
     }

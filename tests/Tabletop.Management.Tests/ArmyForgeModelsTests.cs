@@ -27,7 +27,7 @@ public class ArmyForgeModelsTests
     }
 
     static Unit Import(params JsonObject[] entries) =>
-        ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(ArmyForgeExportBuilder.List(entries).ToJsonString()), "x", Catalog).Units[0];
+        ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(ArmyForgeExportBuilder.List(entries).ToJsonString()), "x", Catalog, RuleSets.Gf360).Units[0];
 
     static List<string> Loadouts(Unit u) => u.Models.Select(m => string.Join(", ", m.Weapons.Select(w => w.Name).Order(StringComparer.Ordinal))).Order(StringComparer.Ordinal).ToList();
 

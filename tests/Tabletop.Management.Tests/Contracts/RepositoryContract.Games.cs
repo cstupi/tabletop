@@ -185,7 +185,7 @@ public abstract partial class RepositoryContract
         await SeedProperties(newer, name, "grimdark-future", DateTimeOffset.UtcNow);
         await SeedProperties(aof, name, "age-of-fantasy", DateTimeOffset.UtcNow.AddDays(-2));
         var listed = (await Games.ListProperties()).Where(p => p.Name == name).ToList();
-        Assert.Equal([PropertiesSummary.Of(newer, name, "grimdark-future"), PropertiesSummary.Of(aof, name, "age-of-fantasy")], listed);   // the create dialog's default is the first
+        Assert.Equal([new PropertiesSummary(newer, name, "grimdark-future"), new PropertiesSummary(aof, name, "age-of-fantasy")], listed);   // the create dialog's default is the first
         Assert.NotNull(await Games.Create(await NewAccount(), GameRequest(older)));
     }
 
@@ -196,9 +196,9 @@ public abstract partial class RepositoryContract
         var aof = (await Games.Create(a, GameRequest(await NewProperties(RuleSets.Aof36.Id))))!.Id;
         var old = (await Games.Create(a, GameRequest(await NewProperties("grimdark-future-3.4"))))!.Id;
         var listed = (await Games.List(new Keyset(50, null), a)).ToDictionary(g => g.Id);
-        Assert.Equal(("age-of-fantasy-3.6", "age-of-fantasy", "3.6", "Age of Fantasy 3.6"), (listed[aof].GameRules, listed[aof].GameSystem, listed[aof].Edition, listed[aof].DisplayName));
-        Assert.Equal(("grimdark-future-3.4", null, null, null), (listed[old].GameRules, listed[old].GameSystem, listed[old].Edition, listed[old].DisplayName));
-        Assert.Equal(("age-of-fantasy", "3.6", "Age of Fantasy 3.6"), ((await Games.Get(aof))!.GameSystem, (await Games.Get(aof))!.Edition, (await Games.Get(aof))!.DisplayName));
+        Assert.Equal((RuleSets.Aof36.Id, RuleSets.Facts(RuleSets.Aof36.Id)), (listed[aof].GameRules, listed[aof].RuleSetFacts));
+        Assert.Equal(("grimdark-future-3.4", (RuleSetFacts?)null), (listed[old].GameRules, listed[old].RuleSetFacts));
+        Assert.Equal(RuleSets.Facts(RuleSets.Aof36.Id), (await Games.Get(aof))!.RuleSetFacts);
     }
 
     [Fact]

@@ -46,6 +46,12 @@ describe('the management api', () => {
     expect(calls.map((c) => c.url)).toEqual(['/v1/armies?limit=200', '/v1/armies?limit=200&after=a1']);
   });
 
+  it('listArmies names the game rules it asks compatibility for', async () => {
+    const calls: Call[] = [];
+    await apiOf(jwt, '', fake(() => json({ items: [] }), calls)).listArmies('grimdark-future-3.6');
+    expect(calls.map((c) => c.url)).toEqual(['/v1/armies?limit=200&gameRules=grimdark-future-3.6']);
+  });
+
   it('a 422 problem throws its detail with the status', async () => {
     const api = apiOf(jwt, '', fake(() => json({ title: 'Unprocessable', detail: 'A game name is required.' }, 422)));
     const error = await api.createGame({} as never).catch((e: unknown) => e);

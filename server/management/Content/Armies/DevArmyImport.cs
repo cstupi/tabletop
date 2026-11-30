@@ -6,7 +6,7 @@ using Tabletop.Management.Http;
 namespace Tabletop.Management.Content.Armies;
 
 /// <summary>Source: what the army records as its source (the import stores the share link there). List: an Army Forge export body. RuleSet: the
-/// id (one of RuleSets.All, of the list's game system) whose system and edition the army is stamped with; none is the list's served rule set.</summary>
+/// id (one of RuleSets.All, of the list's game system) whose system and edition the army is stamped with; none is the rule set the list's system imports as.</summary>
 public sealed record DevArmyImportRequest(string Source, JsonElement List, string? RuleSet = null);
 
 public static class DevArmyImportEndpoint

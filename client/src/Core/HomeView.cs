@@ -34,7 +34,7 @@ public static class HomeView
     {
         var names = g.ParticipantNames ?? [];
         var (state, warns) = StateOf(g, me, now);
-        return new(g, g.DisplayName ?? g.RuleSet ?? "", names.Take(PlayersShown).ToList(), Math.Max(0, names.Count - PlayersShown), state, warns, PrimaryOf(g), MenuOf(g, me));
+        return new(g, g.RuleSetFacts?.DisplayName ?? g.RuleSet ?? "", names.Take(PlayersShown).ToList(), Math.Max(0, names.Count - PlayersShown), state, warns, PrimaryOf(g), MenuOf(g, me));
     }
 
     static HomeAction PrimaryOf(GameSummary g) => !g.Joined ? HomeAction.Join : g.Status switch

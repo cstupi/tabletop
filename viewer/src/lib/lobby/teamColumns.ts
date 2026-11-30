@@ -55,7 +55,8 @@ export function creatorName(game: GameInfo): string {
 export function armyText(game: GameInfo, p: Participant): string | null {
   const name = p.armyName ?? (p.armyId === undefined ? null : 'army');
   if (name === null) return null;
-  return game.displayName === undefined ? name : `${name} · ${game.displayName}`;
+  const rules = game.ruleSetFacts?.displayName;
+  return rules === undefined ? name : `${name} · ${rules}`;
 }
 
 /** The teams by ordinal, then Watching; `compact` (setup's sidebar) leaves Watching out while no one watches. */

@@ -9,7 +9,7 @@
   import Icon from '#lib/components/Icon.svelte';
   import MeshPicker from '#lib/components/MeshPicker.svelte';
   import Thumb from '#lib/components/Thumb.svelte';
-  import { meshLine, shownUnits, slotGroups, statBadges, systemIcon, systemLabel } from '#lib/armies/cards';
+  import { meshLine, shownUnits, slotGroups, statBadges, systemIcon } from '#lib/armies/cards';
   import { importErrorMessage, reimport } from '#lib/armies/import';
   import { rename, slotBase, slotHeight, slotSummary } from '#lib/armies/patches';
   import { buildIndex } from '#lib/meshpicker/search';
@@ -112,7 +112,7 @@
         <h1>{army.name}</h1>
         <button class="icon-btn" title="Rename" aria-label="Rename {army.name}" onclick={startRename}><Icon name="edit" size="1.1em" /></button>
       {/if}
-      <span class="chip" title="Game system">{systemLabel(army)}</span>
+      <span class="chip" title="Game system">{army.displayName}</span>
       <a class="forge" href={forgeUrl} target="_blank" rel="noopener">Army Forge<Icon name="external" size="1em" /></a>
       <span class="push"></span>
       <button onclick={doReimport} disabled={busy}><Icon name="replay" />Re-import</button>

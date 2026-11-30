@@ -2,7 +2,7 @@
 // LobbyView (client/src/Core/LobbyView.cs), word for word: the army pickers and words the lobby, setup and the create dialog share.
 
 import type { GameInfo, LeaveTeam, PickArmy, PickTeam, TableState } from '../protocol/wire.generated';
-import type { ArmySummary, PropertiesSummary } from '../api/types';
+import type { ArmySummary } from '../api/types';
 import { mine } from './seats';
 
 /** The waiting panel's Join: what it says, whether it can be pressed, and why not. */
@@ -12,32 +12,21 @@ export interface TeamChoice {
 
 /** One army picker: the team it brings an army to (null for a participant with no team), its label, the army picked. */
 export interface ArmySeat { readonly teamId: string | null; readonly label: string; readonly armyId: string | null }
-/** An army's game system and edition ("Grimdark Future 3.6"). */
-const armyRules = (a: ArmySummary): string => a.displayName ?? `${a.gameSystem} ${a.edition}`;
 /** An army in a picker: its name and its game system and edition ("Orcs (Grimdark Future 3.6)"). */
-export const armyLabel = (a: ArmySummary): string => `${a.name} (${armyRules(a)})`;
+export const armyLabel = (a: ArmySummary): string => `${a.name} (${a.displayName})`;
 
-/** One army in a picker. An army of another game system or edition than the game's is listed disabled, with the reason; the game server
- *  refuses it either way. */
+/** One army in a picker. An army the game cannot play is listed disabled, with management's reason; the game server refuses it either way. */
 export interface ArmyOption {
   readonly army: ArmySummary; readonly label: string; readonly disabledReason: string | null;
   /** The picker's text: the label, and the reason when disabled. */
   readonly text: string;
 }
 
-/** A picker's armies for a game: those of the game's game system and edition first, the rest disabled with the reason; an army of the game's
- *  system whose edition is not that system's served rule set (`sets`, GET /v1/properties) adds the re-import. A game without rule-set facts
- *  disables nothing. */
-export function armyOptions(game: GameInfo, armies: readonly ArmySummary[], sets: readonly PropertiesSummary[]): ArmyOption[] {
-  const reason = (a: ArmySummary): string | null => {
-    if (game.gameSystem === undefined || game.edition === undefined || (a.gameSystem === game.gameSystem && a.edition === game.edition)) return null;
-    const why = `${armyRules(a)} list; this game plays ${game.displayName ?? `${game.gameSystem} ${game.edition}`}`;
-    const served = sets.find((p) => p.served === true && p.gameSystem === a.gameSystem);
-    return a.gameSystem === game.gameSystem && served !== undefined && served.edition !== a.edition ? `${why}; re-import it from Army Forge` : why;
-  };
+/** A picker's armies, as `listArmies(game.gameRules)` gives them: the playable first, then the disabled. */
+export function armyOptions(armies: readonly ArmySummary[]): ArmyOption[] {
   const options = armies.map((army): ArmyOption => {
     const label = armyLabel(army);
-    const disabledReason = reason(army);
+    const disabledReason = army.disabledReason ?? null;
     return { army, label, disabledReason, text: disabledReason === null ? label : `${label} · ${disabledReason}` };
   });
   return [...options.filter((o) => o.disabledReason === null), ...options.filter((o) => o.disabledReason !== null)];

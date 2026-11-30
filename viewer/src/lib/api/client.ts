@@ -17,7 +17,8 @@ export interface Api {
   deleteGame(id: string): Promise<void>;
   listProperties(): Promise<PropertiesSummary[]>;
   /** Every page of /v1/armies?limit=200. */
-  listArmies(): Promise<ArmySummary[]>;
+  /** The account's armies; `gameRules` names the game whose compatibility each army's `disabledReason` gives. */
+  listArmies(gameRules?: string): Promise<ArmySummary[]>;
   /** GET /v1/builtin; null on 404 (nothing published: the packed catalog applies). */
   builtinCatalog(): Promise<unknown | null>;
   /** Every page of /v1/assets?kind=terrain&limit=200, uploaded assets only. */
@@ -87,11 +88,11 @@ export function apiOf(jwt: () => Promise<string>, base: string = defaultBase(), 
     deleteLayout: (id) => none('DELETE', `/v1/layouts/${id}`),
     builtinLayouts: () => read('GET', '/v1/layouts/builtin'),
     randomTable: (request) => read('POST', '/v1/layouts/random', request),
-    async listArmies() {
+    async listArmies(gameRules) {
       const armies: ArmySummary[] = [];
       let after: string | null = null;
       do {
-        const page: Page<ArmySummary> = await read('GET', `/v1/armies?limit=200${after === null ? '' : `&after=${after}`}`);
+        const page: Page<ArmySummary> = await read('GET', `/v1/armies?limit=200${after === null ? '' : `&after=${after}`}${gameRules === undefined ? '' : `&gameRules=${encodeURIComponent(gameRules)}`}`);
         armies.push(...page.items);
         after = page.next ?? null;
       } while (after !== null);

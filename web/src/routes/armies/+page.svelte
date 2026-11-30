@@ -2,7 +2,7 @@
   import { goto } from '$app/navigation';
   import { api } from '#lib/api/client';
   import type { ArmySummary } from '#lib/api/types';
-  import { meshLine, meshPips, systemIcon, systemLabel } from '#lib/armies/cards';
+  import { meshLine, meshPips, systemIcon } from '#lib/armies/cards';
   import { importErrorMessage, normaliseSource, reimport } from '#lib/armies/import';
   import Icon from '#lib/components/Icon.svelte';
   import Menu from '#lib/components/Menu.svelte';
@@ -78,7 +78,7 @@
         <div class="title">
           <span class="system"><Icon name={systemIcon(a.gameSystem)} size="1.5rem" /></span>
           <h2><a href="/armies/{a.id}">{a.name}</a></h2>
-          <span class="chip" title="Game system">{systemLabel(a)}</span>
+          <span class="chip" title="Game system">{a.displayName}</span>
         </div>
         <p class="facts"><span>{plural(a.units, 'unit')} · {plural(a.models, 'model')}</span></p>
         <p class="facts meshes" title="Slots with a mesh">

@@ -14,7 +14,7 @@ public sealed class UnsupportedGameSystemException(string gameSystem) : Exceptio
 
     /// <summary>"Only Grimdark Future and Age of Fantasy lists import; this list is 'ftl'.": the systems an import serves, then the list's code.</summary>
     public static string Refusal(string gameSystem) =>
-        $"Only {string.Join(" and ", RuleSets.Systems.Where(s => s.ArmyForge is not null && RuleSets.Served(s.Id) is not null).Select(s => s.Name))} lists import; this list is '{gameSystem}'.";
+        $"Only {string.Join(" and ", RuleSets.Systems.Select(s => s.Name))} lists import; this list is '{gameSystem}'.";
 }
 
 /// <summary>Army Forge's list → a self-contained Army. Expansion to one slot per model happens here and nowhere else.</summary>
@@ -36,16 +36,13 @@ public static class ArmyForgeImport
     public static GameSystem SystemOf(AfList list) =>
         RuleSets.ByListCode(list.GameSystem ?? "") ?? throw new UnsupportedGameSystemException(list.GameSystem ?? "");
 
-    /// <summary>The rule set an import of the list takes today: its system's served one (<see cref="RuleSets.Served"/>).</summary>
-    public static RuleSet ServedRuleSet(AfList list) =>
-        RuleSets.Served(SystemOf(list).Id) ?? throw new UnsupportedGameSystemException(list.GameSystem ?? "");
+    /// <summary>The rule set an import of the list takes: its system's (<see cref="GameSystem.ImportsAs"/>).</summary>
+    public static RuleSet ImportRuleSet(AfList list) => RuleSets.Of(SystemOf(list).ImportsAs);
 
-    /// <summary>The army of the list under ruleSet (its system and edition), null taking the list's served rule set. A rule set of another
-    /// system than the list's is refused.</summary>
-    public static Army ToArmy(AfList list, string source, IReadOnlyDictionary<string, PropertyLevel> catalog, RuleSet? ruleSet = null)
+    /// <summary>The army of the list under ruleSet (its system and edition). A rule set of another system than the list's is refused.</summary>
+    public static Army ToArmy(AfList list, string source, IReadOnlyDictionary<string, PropertyLevel> catalog, RuleSet ruleSet)
     {
         var system = SystemOf(list);
-        ruleSet ??= ServedRuleSet(list);
         if (ruleSet.GameSystem != system.Id) throw new InvalidArmyException($"This list is {system.Name}; {RuleSets.DisplayName(ruleSet)} takes {RuleSets.SystemOf(ruleSet).Name} lists.");
         Validate(list, source);
         var merged = Merge(list.Units);

@@ -66,7 +66,7 @@ public static class TeamColumns
     {
         var name = p.ArmyName ?? (p.ArmyId is null ? null : "army");
         if (name is null) return null;
-        return game.DisplayName is { } rules ? $"{name} · {rules}" : name;
+        return game.RuleSetFacts?.DisplayName is { } rules ? $"{name} · {rules}" : name;
     }
 
     /// <summary>The teams by ordinal, then Watching. <paramref name="compact"/> (setup's side column) leaves Watching out while no one watches.</summary>

@@ -25,10 +25,14 @@ public static class ArmyEndpoints
             return await ImportAsync(CurrentAccount.Id(u), r.Source, listId, () => forge.Fetch(listId), kinds, armies, log);
         });
 
-        g.MapGet("", async (ClaimsPrincipal u, IArmyRepository armies, int? limit, Guid? after) =>
+        g.MapGet("", async (ClaimsPrincipal u, IArmyRepository armies, int? limit, Guid? after, string? gameRules) =>
         {
+            RuleSet? game = null;
+            if (gameRules is not null && (game = RuleSets.Find(gameRules)) is null) return Problems.Unprocessable($"gameRules must be one of {string.Join(", ", RuleSets.All.Select(r => r.Id))}.");
             var page = Keyset.Parse(limit, after);
-            return Results.Ok(Page<ArmySummary>.Of(await armies.List(CurrentAccount.Id(u), page), page.Limit, a => a.Id));
+            var listed = (await armies.List(CurrentAccount.Id(u), page))
+                .Select(a => game is null ? a : a with { DisabledReason = RuleSets.Breach(a.GameSystem, a.Edition, game) }).ToList();
+            return Results.Ok(Page<ArmySummary>.Of(listed, page.Limit, a => a.Id));
         });
         g.MapGet("/meshes", async (ClaimsPrincipal u, IArmyRepository armies) => Results.Ok(await armies.MeshUses(CurrentAccount.Id(u))));
         g.MapGet("/{id:guid}", async (ClaimsPrincipal u, Guid id, IArmyRepository armies) => await armies.Get(CurrentAccount.Id(u), id) is { } a ? Results.Ok(a) : Problems.NotFound());
@@ -48,7 +52,7 @@ public static class ArmyEndpoints
     /// <summary>
     /// An import once the source is known good: the account's cap, the list (Army Forge's fetch, or the dev route's body), its game
     /// system, the mapping, the insert. Every problem is the fixed text above or the mapping's own. ruleSet is the dev route's; null takes the
-    /// list's served rule set (<see cref="ArmyForgeImport.ServedRuleSet"/>).
+    /// list's import rule set (<see cref="ArmyForgeImport.ImportRuleSet"/>).
     /// </summary>
     internal static async Task<IResult> ImportAsync(Guid owner, string source, string listId, Func<Task<AfList>> read,
         ICatalogKinds kinds, IArmyRepository armies, ILogger log, RuleSet? ruleSet = null)
@@ -58,7 +62,7 @@ public static class ArmyEndpoints
         try
         {
             var list = await read();
-            ruleSet ??= ArmyForgeImport.ServedRuleSet(list);
+            ruleSet ??= ArmyForgeImport.ImportRuleSet(list);
             army = ArmyForgeImport.ToArmy(list, source, await kinds.For(ruleSet.Id), ruleSet);
         }
         catch (UnsupportedGameSystemException e) { return Problems.Unprocessable(UnsupportedGameSystemException.Refusal(Printable(e.GameSystem))); }

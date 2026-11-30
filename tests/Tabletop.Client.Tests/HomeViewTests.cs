@@ -12,7 +12,7 @@ public class HomeViewTests
     static GameSummary Game(GameStatus status, bool joined = true, Guid? by = null, string name = "g", GameProgress? progress = null, int teams = 0, int ready = 0,
         string[]? players = null, DateTimeOffset? at = null, DateTimeOffset? ended = null) =>
         new(Guid.CreateVersion7(), name, status, by ?? Me, at ?? Now.AddHours(-2), players?.Length ?? 1, joined, "Grimdark Future v3.6.0", players ?? ["Clay"], teams, ready, progress, ended,
-            "grimdark-future-3.6", "grimdark-future", "3.6", "Grimdark Future 3.6");
+            Tabletop.Content.RuleSets.Facts("grimdark-future-3.6"));
 
     static HomeCard Card(GameSummary g) => HomeView.CardOf(g, Me, Now);
 
@@ -83,8 +83,8 @@ public class HomeViewTests
         Assert.Equal("Grimdark Future 3.6", card.RuleSet);
         Assert.Equal(["Clay", "Ann", "Ben"], card.Players);
         Assert.Equal(2, card.MorePlayers);
-        Assert.Equal("Grimdark Future v3.6.0", Card(Game(GameStatus.Lobby) with { DisplayName = null }).RuleSet);   // a rule set the server does not know: its name
-        Assert.Equal("", Card(Game(GameStatus.Lobby) with { DisplayName = null, RuleSet = null }).RuleSet);
+        Assert.Equal("Grimdark Future v3.6.0", Card(Game(GameStatus.Lobby) with { RuleSetFacts = null }).RuleSet);   // a rule set the server does not know: its name
+        Assert.Equal("", Card(Game(GameStatus.Lobby) with { RuleSetFacts = null, RuleSet = null }).RuleSet);
     }
 
     [Fact]

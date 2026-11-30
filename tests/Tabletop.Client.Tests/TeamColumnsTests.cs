@@ -16,7 +16,7 @@ public class TeamColumnsTests
     static GameInfo Game => new GameInfo(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360.Id, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn, false, 0,
         [new Team(T2, 2), new Team(T1, 1), new Team(T3, 3)],
         [new Participant(Ann, AnnAcct, "Ann", T1, Army, "Iron Legion"), new Participant(Ben, BenAcct, "Ben", T1, null),
-         new Participant(Cid, CidAcct, "Cid", T2, Guid.CreateVersion7(), "Orc Marauders"), new Participant(Dee, DeeAcct, "Dee", null, null)]).WithRuleSetFacts();
+         new Participant(Cid, CidAcct, "Cid", T2, Guid.CreateVersion7(), "Orc Marauders"), new Participant(Dee, DeeAcct, "Dee", null, null)]);
 
     [Fact]
     public void Columns_are_the_teams_by_ordinal_then_watching_each_with_its_state_and_members()
@@ -37,7 +37,7 @@ public class TeamColumnsTests
     [Fact]
     public void The_army_line_is_the_name_alone_when_the_games_display_name_is_unknown()
     {
-        var game = Game with { DisplayName = null };
+        var game = Game with { GameRules = "grimdark-future-3.4" };
         Assert.Equal("Iron Legion", TeamColumns.Of(game, Ann, isCreator: true)[0].Members[0].Army);
     }
 
