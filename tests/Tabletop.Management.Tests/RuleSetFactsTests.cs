@@ -69,6 +69,17 @@ public class RuleSetFactsTests : IClassFixture<ManagementFactory>
     }
 
     [Theory]
+    [InlineData("aof-minimal", "Age of Fantasy 3.6")]
+    [InlineData("c2-6YsWRH3py", "Grimdark Future 3.6")]
+    public async Task Army_detail_carries_display_name(string id, string expected)
+    {
+        var c = await _f.AuthenticatedClient(Guid.CreateVersion7());
+        var army = await c.PostJson<Army>("/v1/armies/import", new ImportRequest($"https://army-forge.onepagerules.com/share?id={id}"));
+        var json = await c.GetStringAsync($"/v1/armies/{army.Id}");
+        Assert.Contains($"\"displayName\":\"{expected}\"", json);
+    }
+
+    [Theory]
     [InlineData("grimdark-future", "3.5", "Grimdark Future 3.5")]
     [InlineData("grimdark-future", "3.6", "Grimdark Future 3.6")]
     [InlineData("age-of-fantasy", "3.6", "Age of Fantasy 3.6")]

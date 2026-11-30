@@ -78,7 +78,6 @@
         <div class="title">
           <span class="system" title={systemLabel(a)}><Icon name={systemIcon(a.gameSystem)} size="1.5rem" label={systemLabel(a)} /></span>
           <h2><a href="/armies/{a.id}">{a.name}</a></h2>
-          <span class="chip" title="Edition">{a.edition}</span>
         </div>
         <p class="facts"><span>{plural(a.units, 'unit')} · {plural(a.models, 'model')}</span></p>
         <p class="facts meshes" title="Slots with a mesh">

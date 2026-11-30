@@ -44,6 +44,9 @@ public sealed record Army(Guid Id, string Name, string GameSystem, string Source
     /// <summary>One of <see cref="ArmyEditions.All"/>. An init property, so positional construction stays 3.5.</summary>
     public string Edition { get; init; } = ArmyEditions.V35;
 
+    /// <summary>The player-visible name of its game system and edition ("Grimdark Future 3.6").</summary>
+    public string DisplayName => RuleSets.DisplayName(GameSystem, Edition);
+
     /// <summary>The unit a reserve unit is a copy of: the unit it is reserved of, when that holds the same name and as many models (a rule
     /// that places "a new copy" of a unit); null for any other unit.</summary>
     public Unit? CopiedBy(Unit unit) =>
