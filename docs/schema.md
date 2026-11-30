@@ -150,7 +150,7 @@ must be a stat that set declares. As a string, neither could be checked.
 and differ only in direction. So `amount` holds `-1` or `+1` when
 `amount_from_parameter` is set, and the effective value is that sign applied to `X`.
 
-Five columns exist for one kind each, beside `target_terrain` and `target_condition` above, which is the honest price of collapsing twenty kinds into one table:
+Columns exist for one kind each, beside `target_terrain` and `target_condition` above, which is the honest price of collapsing twenty kinds into one table:
 
 - **`threshold`** — `Roll` only. `Impact(X)` is *X dice at 2+*, so it needs a count and a
   score, and the count is `amount`.
@@ -162,6 +162,7 @@ Five columns exist for one kind each, beside `target_terrain` and `target_condit
 - **`replacement`** — `Replace a stat` only. `Reliable` is *attacks at Quality 2+*. A `Replace a stat` with no replacement takes the parameter (Armor: *"Counts as having Defense X+"*).
 - **`floor`** — `Modify a stat` and `Modify a parameter`: *"to a min. of N"*, the stat or parameter no lower than N, or than itself when already lower (Ranged Shrouding, Melee Shrouding, Darkborn; at AP(0): 3.5.1 Fortified, Fortified Growth, Guardian, Guardian Boost and Primeborn, 3.6.0 Fortified, Fortified Growth, Guardian, Primeborn and Enhanced Guardian). Checked by `effect_floor_check (floor is null or kind in ('modify_stat', 'modify_parameter'))`, the only check that names `floor`.
 - **`optional`** — `Add a hit` only, `boolean not null default false`, checked `effect_optional_check (optional = false or kind = 'add_hit')`: extra attacks the roller's team may decline (*"may"*).
+- **`on_fail`** — `Set a condition` only, `boolean not null default false`, checked `effect_on_fail_check (on_fail = false or kind = 'set_condition')`: a `Roll`'s child set on a failure instead of a success (Reckless Piercing's *"but on a 1"*). `PropertiesJson.Validate` holds it to a child of a `Roll`; the document writes `onFail` only when true. Management's `041_closest_target.sql`.
 - **`amount_dice`** — `Place`, `Move` and `Remove wounds` only, checked to `d3` or `d3+1`: a placement or a move whose distance is a die roll (*"within D3+1""*, *"by up to D3""*: a D3 plus one), a heal of *"D3 wounds"*.
 
 Per-kind `CHECK` constraints keep `threshold`, `cap_kind` and `replacement` honest: a `Multiply` row with a
@@ -224,6 +225,10 @@ its hits (*"over half of this weapon's range away"* is `gt 50`). `remaining_size
 `condition_value`: the rule whose parameter is a single model's size (`Tough`). Management's `027_text_only_rules_grammar.sql`
 adds both to `effect_condition_kind_check`, with the kinds, `positive_defense`, `one_marker`, `effect.optional` and the two
 `catalog_entry` targeting flags above.
+
+`closest_target` takes no subject, `number` or values: it holds when the interaction's defender is the attacker's closest valid target
+(*"the closest valid target"*), and never on a lone roll. Management's `041_closest_target.sql` adds it to `effect_condition_kind_check`,
+with `effect.on_fail`.
 
 Conditions hang off the effect, never off the property. `Indirect` is why: its three effects
 have different conditions, one of them conditional and two unconditional.

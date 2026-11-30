@@ -5,7 +5,7 @@ namespace Tabletop.Engine.Effects;
 
 public sealed record DieContext(string Roll, int Raw, int Modified, bool Success);
 
-/// <summary>The thirteen predicates. A subject-bearing predicate tests the side it names relative to the holder; relational ones test the interaction.
+/// <summary>The fourteen predicates. A subject-bearing predicate tests the side it names relative to the holder; relational ones test the interaction.
 /// The live set, when the caller has one, is what weapon_range reads the source weapon's range from.</summary>
 public static class Conditions
 {
@@ -63,6 +63,8 @@ public static class Conditions
                 var (remaining, starting) = Lookup.RemainingSize(ix.State, ix.Of(side).UnitId, c.Values[0]);
                 return Compare(c.Comparison, remaining * 100.0, (double)share * starting);
             }
+            // "The closest valid target": the caller flags the interaction; a lone roll has no target.
+            case ConditionKind.ClosestTarget: return ix.ClosestTarget && ix.Defender is not null;
             default: return false;
         }
     }

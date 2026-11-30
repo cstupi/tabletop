@@ -171,6 +171,18 @@ public class MigrationTests : IClassFixture<TestDatabase>
     }
 
     [Fact]
+    public async Task Migration_041_admits_closest_target_and_on_fail_on_set_condition_only()
+    {
+        await using var c = new NpgsqlConnection(_db.ConnectionString);
+        async Task<string> Def(string name) => await c.ExecuteScalarAsync<string>("select pg_get_constraintdef(oid) from pg_constraint where conname = @name", new { name }) ?? "";
+        Assert.Contains("closest_target", await Def("effect_condition_kind_check"));
+        Assert.Contains("remaining_size", await Def("effect_condition_kind_check"));
+        Assert.Contains("set_condition", await Def("effect_on_fail_check"));
+        Assert.Equal(("boolean", "NO", "false"), await c.QuerySingleAsync<(string, string, string)>(
+            "select data_type, is_nullable, column_default from information_schema.columns where table_schema='management' and table_name='effect' and column_name='on_fail'"));
+    }
+
+    [Fact]
     public async Task Built_in_ruins_at_their_old_default_become_dense_in_layouts_and_unfinished_games_only()
     {
         await using var c = new NpgsqlConnection(_db.ConnectionString);
