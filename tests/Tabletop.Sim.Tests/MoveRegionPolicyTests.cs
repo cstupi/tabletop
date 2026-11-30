@@ -68,6 +68,34 @@ public class MoveRegionPolicyTests
     }
 
     [Fact]
+    public void A_unit_out_of_coherency_regroups_or_embarks_when_the_move_offers_a_transport()
+    {
+        // p.7 holds a move that can bring the unit back into coherency to it (GfMoves.CoherencyBreach) whatever else the move offers; embarking
+        // takes every model off the table, which is coherent too.
+        var ids = new[] { Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7() };
+        var slots = ids.Select((id, i) => new ModelSlot(id, i + 1, $"m{i + 1}", new Dictionary<string, string>(), [], Base.Circle(1.26), 1.5, null, [])).ToList();
+        var unit = new Unit(Unit, 1, "u", new Dictionary<string, string>(), [], slots);
+        var table = new TableState(Guid.CreateVersion7(), null, new TableSize(72, 48), VisualRef.OfBuiltin("grass"), [], [], []);
+        var info = new GameInfo(Guid.CreateVersion7(), "g", GameStatus.Playing, Part, "grimdark-future", "sha256:x",
+            SchedulerShape.AlternatingActivation, Enforcement.Strict, false, RngSeed: 2, [new Team(Team, 1)],
+            [new Participant(Part, Guid.CreateVersion7(), "p", Team, null)]);
+        var board = new Board(table, [new ArmyInPlay(Part, new ArmySnapshot(Guid.CreateVersion7(), "a", "grimdark-future", [unit]))]);
+        var applier = new EventApplier(board, info);
+        Point3[] at = [new(30, 24, 0), new(31.5, 24, 0), new(36, 24, 0)];
+        applier.Apply(new GameEvent(1, null, new ModelsMoved([.. ids.Select((id, i) => new ModelRelocation(id, new OnShelf(), new OnTable(new Placement(at[i], new Yaw(0)))))]), null));
+        var view = new PolicyView(applier.Projection, board);
+        var region = new MoveRegion(ids, 6, [], [], null, new MoveContainment([Guid.CreateVersion7()], null, null), Separation: 1);
+        var ask = new Ask(Guid.CreateVersion7(), "move", "Move", [Team], region, false, false, null, Guid.CreateVersion7());
+        for (var seed = 0ul; seed < 20; seed++)
+        {
+            var answer = Assert.IsType<Destinations>(new AnswerPolicy(new Chooser(seed)).Answer(ask, view));
+            if (answer.Moves.All(x => x.To is Inside)) continue;
+            var after = answer.Moves.Select(x => new PlacedModel(view.BodyOf(x.ModelId), Assert.IsType<OnTable>(x.To).Placement)).ToList();
+            Assert.True(Coherency.Check(after, 1, 3, 9).Coherent, $"seed {seed} left the unit out of coherency");
+        }
+    }
+
+    [Fact]
     public void A_charge_move_ends_in_base_contact_with_the_target()
     {
         // p.9: "Charging models must move by up to 12” to get into base contact with an enemy model from the target unit".

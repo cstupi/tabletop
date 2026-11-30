@@ -44,13 +44,7 @@ public static class HandPlacement
         var shelved = unit.Definition.Models.Where(m => projection.Models[m.Id].Location is OnShelf).ToList();
         if (shelved.Count == 0) return [];
 
-        // One grid for the whole unit: the column count and spacing come from the unit, not from a model's index,
-        // so no two cells coincide. The spacing is the widest base plus half an inch.
-        var cols = Math.Min(shelved.Count, MaxColumns);
-        var widest = shelved.Max(m => Math.Max(m.Base.A, m.Base.B));
-        var spacing = widest + 0.5;
-
-        var offsets = shelved.Select((_, i) => new Point2(i % cols * spacing, i / cols * spacing)).ToList();
+        var offsets = Grid(shelved);
         var occupied = projection.Models.Values.Where(m => m.Location is OnTable)
             .Select(m => new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement)).ToList();
         var army = scenario.Scenario.Armies[scenario.ParticipantIds.ToList().IndexOf(unit.ParticipantId)];   // the unit's own army: a team may seat several
@@ -66,6 +60,36 @@ public static class HandPlacement
 
         return shelved.Select((slot, i) => new ModelRelocation(slot.Id, new OnShelf(),
             new OnTable(new Placement(new Point3(anchor.X + offsets[i].X, anchor.Y + offsets[i].Y, 0), new Yaw(0))))).ToList();
+    }
+
+    /// <summary>p.7's 9" spread, less a margin: a grid wider than this, edge to edge, deploys its unit out of coherency.</summary>
+    private const double GridSpread = 9 - 0.25;
+
+    /// <summary>
+    /// One grid for the whole unit, by model: the column count and spacing come from the unit, not from a model's index, so no two cells
+    /// coincide. Along each axis the step is the widest base's extent there at yaw 0 plus half an inch (an oval's length runs along its facing,
+    /// so its two axes differ); the columns are the most up to MaxColumns whose grid stays within p.7's 9" spread edge to edge (five 60x35 mm
+    /// ovals in a row do not), else the count whose grid spreads least.
+    /// </summary>
+    public static IReadOnlyList<Point2> Grid(IReadOnlyList<ModelSlot> models)
+    {
+        // A base's extent along an axis: two copies that far apart minus the gap between them.
+        static double Extent(ModelSlot m, Point2 along)
+        {
+            const double apart = 100;
+            PlacedModel At(Point2 p) => new(new ModelBody(m.Base, m.Height), new Placement(new Point3(p.X, p.Y, 0), new Yaw(0)));
+            return apart - Distance.EdgeToEdge(At(new Point2(0, 0)), At(new Point2(along.X * apart, along.Y * apart)));
+        }
+        var (stepX, stepY) = (models.Max(m => Extent(m, new Point2(1, 0))) + 0.5, models.Max(m => Extent(m, new Point2(0, 1))) + 0.5);
+        var widest = models.Max(m => Math.Max(m.Base.A, m.Base.B));
+        List<Point2> Laid(int cols) => models.Select((_, i) => new Point2(i % cols * stepX, i / cols * stepY)).ToList();
+        double Spread(int cols)
+        {
+            var rows = (models.Count + cols - 1) / cols;
+            return Math.Sqrt(Math.Pow((Math.Min(cols, models.Count) - 1) * stepX, 2) + Math.Pow((rows - 1) * stepY, 2)) + widest;
+        }
+        var counts = Enumerable.Range(1, Math.Min(models.Count, MaxColumns)).Reverse().ToList();
+        return Laid(counts.FirstOrDefault(c => Spread(c) <= GridSpread) is var fits and > 0 ? fits : counts.MinBy(Spread));
     }
 
     /// <summary>Scan step of the anchor search once the random draws miss.</summary>

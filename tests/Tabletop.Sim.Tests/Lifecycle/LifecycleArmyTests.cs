@@ -87,19 +87,33 @@ public class LifecycleArmyTests
     }
 
     [Theory]
-    [InlineData("goblin-reclaimers", "Goblin Reclaimers", 8, 5)]
-    [InlineData("war-disciples", "War Disciples", 6, 5)]
-    [InlineData("hdf-artillery-blob", "HDF Artillery Blob", 7, 5)]
-    [InlineData("ratmen-clans", "Ratmen Clans", 6, 4)]
-    public void A_whole_list_is_the_army_forge_export_with_joined_entries_counted_once(string list, string name, int entries, int units)
+    [InlineData(RuleSets.Gf360Id, "goblin-reclaimers", "Goblin Reclaimers", 8, 5)]
+    [InlineData(RuleSets.Gf360Id, "war-disciples", "War Disciples", 6, 5)]
+    [InlineData(RuleSets.Gf360Id, "hdf-artillery-blob", "HDF Artillery Blob", 7, 5)]
+    [InlineData(RuleSets.Gf360Id, "ratmen-clans", "Ratmen Clans", 6, 4)]
+    [InlineData(RuleSets.Aof36Id, "vinci-wagons", "Vinci Wagons", 10, 9)]
+    [InlineData(RuleSets.Aof36Id, "wood-elf-host", "Wood Elf Host", 9, 7)]
+    public void A_whole_list_is_the_army_forge_export_with_joined_entries_counted_once(string ruleSet, string list, string name, int entries, int units)
     {
-        var body = LifecycleArmy.Whole(list);
+        var body = LifecycleArmy.List(ruleSet, list);
         Assert.Equal(name, (string)body["name"]!);
-        Assert.Equal("gf", (string)body["gameSystem"]!);
+        Assert.Equal(RuleSets.Of(ruleSet).GameSystem == RuleSets.AgeOfFantasy.Id ? "aof" : "gf", (string)body["gameSystem"]!);
         Assert.Equal(1000, (int)body["pointsLimit"]!);
+        Assert.InRange((int)body["listPoints"]!, 950, 1000);
         Assert.Equal(entries, body["units"]!.AsArray().Count);
         Assert.Equal(units, LifecycleArmy.UnitsOf(body));
-        Assert.Equal(body.ToJsonString(), LifecycleArmy.For(new Seat(0, 1, List: list), false, RuleSets.Gf360.Id).ToJsonString());
+        Assert.Equal(body.ToJsonString(), LifecycleArmy.For(new Seat(0, 1, List: list), false, ruleSet).ToJsonString());
+    }
+
+    [Fact]
+    public void Each_rule_set_holds_its_own_whole_lists()
+    {
+        Assert.Equal(["vinci-wagons", "wood-elf-host"], LifecycleArmy.Lists(RuleSets.Aof36.Id));
+        Assert.Equal(["goblin-reclaimers", "war-disciples", "hdf-artillery-blob", "ratmen-clans"], LifecycleArmy.Lists(RuleSets.Gf360.Id));
+        Assert.Empty(LifecycleArmy.Lists(RuleSets.Gf351.Id));
+        var unknown = Assert.Throws<ArgumentException>(() => LifecycleArmy.List(RuleSets.Aof36.Id, "ratmen-clans"));
+        Assert.Contains("vinci-wagons, wood-elf-host", unknown.Message);
+        Assert.Throws<ArgumentException>(() => LifecycleArmy.For(new Seat(0, 1, List: "vinci-wagons"), false, RuleSets.Gf360.Id));
     }
 
     [Fact]
@@ -109,16 +123,21 @@ public class LifecycleArmyTests
         Assert.Equal(3, LifecycleArmy.UnitsOf(LifecycleArmy.List(2)));
         Assert.Throws<ArgumentException>(() => LifecycleArmy.For(new Seat(0, 1, List: "ratmen-clans"), true, RuleSets.Gf360.Id));
         Assert.Throws<ArgumentException>(() => LifecycleArmy.For(new Seat(0, 1, List: "ratmen-clans"), false, RuleSets.Gf351.Id));
-        Assert.Throws<ArgumentException>(() => LifecycleArmy.Whole("nope"));
+        Assert.Throws<ArgumentException>(() => LifecycleArmy.List(RuleSets.Gf360.Id, "nope"));
     }
 
     [Fact]
-    public void Every_list_plays_once_in_a_two_player_whole_game_and_the_self_play_one_seats_ratmen_and_hdf_on_one_account()
+    public void Every_list_plays_once_in_a_two_player_whole_game_of_its_rule_set_and_the_self_play_one_seats_ratmen_and_hdf_on_one_account()
     {
         var whole = LifecycleShapes.All.Where(s => s.Whole).ToList();
-        Assert.Equal(["goblins-vs-disciples", "hdf-vs-ratmen", "self-play-ratmen-hdf"], whole.Select(s => s.Name));
-        Assert.All(whole, s => Assert.Equal(Tabletop.Content.RuleSets.Gf360.Id, s.Rules));
-        Assert.Equal(LifecycleArmy.Lists.Order(), whole.Where(s => s.Accounts.Count == 2).SelectMany(s => s.Seats).Select(s => s.List!).Order());
+        Assert.Equal(["goblins-vs-disciples", "hdf-vs-ratmen", "self-play-ratmen-hdf", "whole-lists-aof"], whole.Select(s => s.Name));
+        foreach (var ruleSet in new[] { RuleSets.Gf360.Id, RuleSets.Aof36.Id })
+            Assert.Equal(LifecycleArmy.Lists(ruleSet).Order(),
+                whole.Where(s => s.Rules == ruleSet && s.Accounts.Count == 2).SelectMany(s => s.Seats).Select(s => s.List!).Order());
+        Assert.Equal([RuleSets.Gf360.Id, RuleSets.Gf360.Id, RuleSets.Gf360.Id, RuleSets.Aof36.Id], whole.Select(s => s.Rules));
+        var aof = whole.Single(s => s.Name == "whole-lists-aof");
+        Assert.Equal([new Seat(0, 1, List: "vinci-wagons"), new Seat(1, 2, List: "wood-elf-host")], aof.Seats);
+        Assert.InRange(aof.Name.Length, 1, 21);
         var self = whole.Single(s => s.Accounts.Count == 1);
         Assert.Equal(["ratmen-clans", "hdf-artillery-blob"], self.Seats.Select(s => s.List));
         Assert.DoesNotContain(LifecycleShapes.All.Where(s => !s.Whole), s => s.Seats.Any(x => x.List is not null));

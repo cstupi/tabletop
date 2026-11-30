@@ -52,22 +52,27 @@ public static class LifecycleArmy
     }
 
     /// <summary>
-    /// Whole Army Forge lists (export bodies, sim/Lifecycle/Armies/3.6/lists/), 1000 points each, imported as they stand: joined Heroes,
-    /// combined units, upgrades and all. By the name a Seat gives.
+    /// Whole Army Forge lists of the rule set (export bodies, sim/Lifecycle/Armies/&lt;label&gt;/lists/, the label the rule set's
+    /// SuiteCatalog.EditionLabel), 1000 points each, imported as they stand: joined Heroes, combined units, upgrades and all. By the name a
+    /// Seat gives. Grimdark Future 3.6 and Age of Fantasy 3.6 hold lists; any other rule set none.
     /// </summary>
-    public static IReadOnlyList<string> Lists { get; } = ["goblin-reclaimers", "war-disciples", "hdf-artillery-blob", "ratmen-clans"];
+    public static IReadOnlyList<string> Lists(string ruleSetId) =>
+        ruleSetId == RuleSets.Gf360.Id ? GfLists : ruleSetId == RuleSets.Aof36.Id ? AofLists : [];
 
-    /// <summary>A whole list by name. Every list is a Grimdark Future 3.6 one.</summary>
-    public static JsonObject Whole(string name) =>
-        Lists.Contains(name) ? Read($"lifecycle-list-3.6-{name}.json") : throw new ArgumentException($"no lifecycle list {name}; known: {string.Join(", ", Lists)}", nameof(name));
+    static readonly IReadOnlyList<string> GfLists = ["goblin-reclaimers", "war-disciples", "hdf-artillery-blob", "ratmen-clans"];
+    static readonly IReadOnlyList<string> AofLists = ["vinci-wagons", "wood-elf-host"];
 
-    /// <summary>The export body a seat imports: its whole list when it names one, else its book's cut (List).</summary>
+    /// <summary>The rule set's whole list by name; a name the rule set does not hold throws, naming the ones it does.</summary>
+    public static JsonObject List(string ruleSetId, string name) =>
+        Lists(ruleSetId).Contains(name) ? Read($"lifecycle-list-{Suite.SuiteCatalog.EditionLabel(ruleSetId)}-{name}.json")
+        : throw new ArgumentException($"no lifecycle list {name} for {ruleSetId}; known: {string.Join(", ", Lists(ruleSetId))}", nameof(name));
+
+    /// <summary>The export body a seat imports: its whole list of the rule set when it names one, else its book's cut (List).</summary>
     public static JsonObject For(Seat seat, bool ambush, string ruleSet)
     {
         if (seat.List is not { } name) return List(seat.Book, ambush, ruleSet);
-        if (ruleSet != RuleSets.Gf360.Id) throw new ArgumentException($"the whole lists are Grimdark Future 3.6; the shape plays {ruleSet}", nameof(ruleSet));
         if (ambush) throw new ArgumentException("a whole list keeps its own rules", nameof(ambush));
-        return Whole(name);
+        return List(ruleSet, name);
     }
 
     /// <summary>The units an import of the body holds besides reserve copies: one per entry that joins no other (a joined Hero and a

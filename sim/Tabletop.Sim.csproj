@@ -22,6 +22,7 @@
     <EmbeddedResource Include="Lifecycle/Armies/aof-3.6/*.json" LogicalName="lifecycle-army-aof-3.6-%(Filename).json" />
     <!-- Whole Army Forge lists (export bodies), for the real-list shapes. -->
     <EmbeddedResource Include="Lifecycle/Armies/3.6/lists/*.json" LogicalName="lifecycle-list-3.6-%(Filename).json" />
+    <EmbeddedResource Include="Lifecycle/Armies/aof-3.6/lists/*.json" LogicalName="lifecycle-list-aof-3.6-%(Filename).json" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../server/game/Tabletop.GameServer.csproj" />
