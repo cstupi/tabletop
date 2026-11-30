@@ -609,14 +609,14 @@ catalog lacks. `GameModules.Resolve` throws `UnknownGameRulesException` on anoth
 **Rule sets are ids.** `grimdark-future` is Grimdark Future 3.5.1, `grimdark-future-3.6` is 3.6.1 and `age-of-fantasy-3.6` is Age
 of Fantasy 3.6.1 ([rule-set versions](../../superpowers/specs/2026-10-29-rule-set-versions-design.md),
 [game modules](../../superpowers/specs/2026-11-29-game-modules-design.md)). `GrimdarkFutureRules` is one class with
-three instances, `V351` (also `Instance` and `RulesId`), `V360` and `Aof36`, each built from a `GfEdition` (`server/rules/opr/GfEdition.cs`;
-`Aof36` is `V360` over the `age-of-fantasy-3.6` content folder),
-a record of what differs between the editions: numbers and yes/no values (melee reach, Scout reach, Side Battle legs, the
-Counter and Impact order, Artillery and Cumbersome, the terrain words, the content folder name) read as
-`GfEdition.Of(state)`, which reads `state.Info.GameRules` as `GfOptions.Of` reads `OptionalRules`. A step whose logic differs
+three instances, `V351` (also `Instance`), `V360` and `Aof36`, the OPR module's one table (`GrimdarkFutureRules.All`), each over an
+`OprRuleSet(RuleSet, Core, Game, ContentFolder)`. `OprCore` (`server/rules/opr/OprCore.cs`; `V351`, and `V36`, which GF 3.6 and AoF 3.6
+both play) is a record of what differs between the core versions: numbers and yes/no values (melee reach, Scout reach, Side Battle legs,
+the Counter and Impact order, Artillery and Cumbersome, the terrain words) read as `OprCore.Of(state)`, which looks up
+`state.Info.GameRules` as `GfOptions.Of` reads `OptionalRules`; `OprGame` is the game, its `GameSystem` alone. A step whose logic differs
 has a copy per edition: `dangerous-terrain` and `dangerous-terrain-36` are both in the catalog and the pushers choose by
-`GfEdition.UnitDangerousTest` (`GfMoves.DangerousSeq`), and the `melee` sequence is built per instance (`GfMelee.Melee(Edition)`);
-the 3.5.1 code paths are not edited for a 3.6.0 behaviour. `Id`, `OptionCatalog`, `Zones` and `TerrainWords` come from the edition. The id is
+`OprCore.UnitDangerousTest` (`GfMoves.DangerousSeq`), and the `melee` sequence is built per instance (`GfMelee.Melee(Core)`);
+the 3.5.1 code paths are not edited for a 3.6.0 behaviour. `Id` comes from the rule set, `Zones` and `TerrainWords` from its core. The id is
 `game.game_rules`, copied from the chosen property set's row at create and at `SetConfiguration`; existing games hold
 `grimdark-future` and stay on 3.5.1.
 
@@ -924,10 +924,11 @@ Decisions this module settles itself:
 | Type | Members |
 | --- | --- |
 | `interface IGameRules` | `string Id { get; }`, `GameEndingBreach? JudgeAdvance(GameState, PropertySet, IReadOnlyList<EventPayload>)`, `IReadOnlyList<StateChange> OnRoundEnded(GameState, PropertySet, int round)` (the last two default to none; extend with hooks, do not replace) |
-| `sealed partial class GrimdarkFutureRules : IGameRules` | `const string RulesId = RuleSets.Gf351`, `static GrimdarkFutureRules V351, V360, Aof36`, `Instance` (= `V351`), `GfEdition Edition`, `Id` (= `Edition.Id`); namespace `Tabletop.Rules.Opr`, file `server/rules/opr/GfRules.cs` |
-| `sealed record GfEdition` | `V351`, `V360`, `Aof36`, `Of(GameState)`, `Of(string rulesId)` (throws `UnknownGameRulesException`), `ZoneLegsOf`; file `server/rules/opr/GfEdition.cs` |
-| `interface IGameModule` | `IReadOnlyList<string> RuleSetIds`, `IGameRules Rules(string ruleSetId)`, `Assembly Content`; `OprModule` |
-| `sealed class GameModules` | `GameModules(IEnumerable<IGameModule>, IEnumerable<string> catalog)`, `static Shipped`, `IGameRules Resolve(string ruleSetId)` (throws `UnknownGameRulesException(string id)`), `ContentAssemblies` |
+| `sealed partial class GrimdarkFutureRules : IGameRules` | `static GrimdarkFutureRules V351, V360, Aof36`, `All` (the table), `Instance` (= `V351`), `Of(string ruleSetId)` (throws `UnknownGameRulesException`), `OprRuleSet RuleSet`, `OprCore Core`, `Id` (= `RuleSet.RuleSet.Id`); namespace `Tabletop.Rules.Opr`, file `server/rules/opr/GfRules.cs` |
+| `sealed record OprRuleSet(RuleSet RuleSet, OprCore Core, OprGame Game, string ContentFolder)`, `sealed record OprGame(GameSystem System)` | file `server/rules/opr/OprRuleSet.cs` |
+| `sealed record OprCore` | `V351`, `V36`, `Of(GameState)`, `Zones`; file `server/rules/opr/OprCore.cs` |
+| `interface IGameModule` | `IReadOnlyList<RuleSet> RuleSets`, `IGameRules Rules(string ruleSetId)`, `IReadOnlyList<PropertySetDocument> Documents()`; `OprModule` (also `static Part(ruleSetId, fileName)`) |
+| `sealed class GameModules` | `GameModules(IEnumerable<IGameModule>, IEnumerable<RuleSet> catalog)`, `static Shipped`, `IGameRules Resolve(string ruleSetId)` (throws `UnknownGameRulesException(string id)`), `Documents` |
 | `sealed record Actor(Guid ParticipantId, Guid? TeamId)` | |
 | `sealed class GameState(GameInfo, Board, EventApplier, IGameRules)` | `GameInfo Info { get; set; }`, `Board Board`, `EventApplier Applier`, `Projection Projection`, `IGameRules Rules`; the interpreter plan adds the RNG seed here |
 | `abstract record EngineResult` | `Emit(IReadOnlyList<EventPayload> Events)`, `RefuseCommand(RefusalReason Reason, string Detail)` |

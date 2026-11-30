@@ -290,8 +290,8 @@ Grimdark Future 3.5.1, `grimdark-future-3.6` Grimdark Future 3.6.1, `age-of-fant
 engine behaviour over AoF content). Each id owns its own `Properties` content folder, its own current hash and its own
 effect aliases, so a rule fix moves every game of its rule set and no other. `GET /v1/properties` returns the newest set per
 id with its `ruleSetFacts` (`id`, `gameSystem`, `edition`, `displayName` "Grimdark Future 3.6") and `imports`; the core document's `name`
-(`Grimdark Future v3.6.1`) names the set, and no UI shows the id. The C# is shared: `GfEdition.Of(state)` reads
-`state.Info.GameRules` and returns what differs, and a step whose logic changes has a per-edition copy chosen in the
+(`Grimdark Future v3.6.1`) names the set, and no UI shows the id. The C# is shared: `OprCore.Of(state)` reads
+`state.Info.GameRules` and returns what differs between the core versions, and a step whose logic changes has a per-edition copy chosen in the
 sequence catalog. A game takes its rule set from the set it picks; new games default to `RuleSets.Default` (GF 3.6),
 existing games keep theirs, and an army carries the game system and edition it was imported in and plays the rule set
 matching both

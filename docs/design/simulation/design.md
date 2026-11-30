@@ -48,7 +48,7 @@ already brings the three `libs/`, Npgsql and the ASP.NET Core framework. It refe
 project, in either direction. That lets `tests/Tabletop.GameServer.Tests` and
 `tests/Tabletop.Viewer.Tests` reference `sim/` later without a cycle. It is also why the full-game
 tests written against this harness live in `tests/Tabletop.Sim.Tests`, and why `sim/` reaches
-the core `PropertySet` through `PropertiesSeeder.EmbeddedDocuments()` rather than through
+the core `PropertySet` through `GameModules.Shipped.Documents` rather than through
 `TestProperties.Core`.
 
 **Position in the build order.** After the interpreter and the scheduler, which are
@@ -161,7 +161,7 @@ flowchart LR
     Compiled["CompiledScenario"]
     Info["GameInfo at Playing, RngSeed set"]
     Board["Board: TableState snapshot + one ArmyInPlay per participant"]
-    Props["PropertySet: PropertiesSeeder.EmbeddedDocuments"]
+    Props["PropertySet: GameModules.Shipped.Documents"]
     Ids["TeamIds, ParticipantIds, TeamOfParticipant, RecorderParticipantId"]
 
     Builder --> Scenario --> Compiler --> Compiled
@@ -175,8 +175,8 @@ flowchart LR
 `GameStatus.Playing`, a `Board` over a frozen `TableState`, and one `ArmySnapshot` per
 participant. `ScenarioCompiler.CorePropertiesOf(rulesId)` reaches an edition's shipped Grimdark Future `PropertySet`
 through the production path, `PropertiesJson.ToSet(CoreDocuments[rulesId], Guid.CreateVersion7)`, where `CoreDocuments` is
-`PropertiesSeeder.EmbeddedDocuments()` keyed by game-rules id: the composed document of that edition's embedded
-`core.properties.json`, parts and books. `CoreProperties` is `CorePropertiesOf(RuleSets.Gf351)`; the game server's
+`GameModules.Shipped.Documents` keyed by game-rules id: the composed document of that edition's embedded
+`core.properties.json`, parts and books. `CoreProperties` is `CorePropertiesOf(RuleSets.Gf351.Id)`; the game server's
 `TestProperties.Core` (3.5.1) and `Core36` read the same documents, reached without referencing a test project. The scenario's
 `GameInfo.GameRules` names the edition, so the engine under test is the game's own `GrimdarkFutureRules` instance. A scenario plays
 3.6.0 (`Scenario.Rules` defaults to `RuleSets.Gf360`) unless it names `RuleSets.Gf351`.

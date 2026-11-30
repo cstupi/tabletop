@@ -96,7 +96,7 @@ Copy (each edition owns its file; nothing is shared across ids by the seeder any
 
 Share (one C# implementation, edition read from state):
 
-- `GfEdition.Of(state)` reads `state.Info.GameRules`, exactly as `GfOptions.Of(state)` reads `OptionalRules`, and
+- `OprCore.Of(state)` reads `state.Info.GameRules`, exactly as `GfOptions.Of(state)` reads `OptionalRules`, and
   returns a record of what differs: melee reach (C1), Scout reach and clearance (S13), dangerous test mode (C4), fatigued
   6s trigger rules or not (C2), Impact before Counter and Counter's reduction (S5, S11), Counter optional, caster target
   sight and helper sight (S4), Indirect needs Hold (S12), Artillery Hold-only (S2), Cumbersome (S6), Aircraft transport
@@ -104,13 +104,13 @@ Share (one C# implementation, edition read from state):
   (below), option catalog page strings (p.56 vs p.58).
 - Most of `Rules/GrimdarkFuture/` (44 files) is unchanged between the editions: sequences, scheduler hooks, army-rule
   hooks, objectives, sight, containers, moves. Copying the folder would double every future fix to shared behaviour, which
-  the owner's fix ruling makes frequent; a value in `GfEdition` is cleaner wherever 3.6.0 changes a number or a yes/no.
+  the owner's fix ruling makes frequent; a value in `OprCore` is cleaner wherever 3.6.0 changes a number or a yes/no.
 - Where a step's logic changes, the step is copied, not branched: `GfMoves.DangerousTerrain()` gets a 3.6 sequence
   (unit-level test, C4) beside the 3.5.1 one, chosen in `GrimdarkFutureRules.Sequences` by edition; the melee sequence list
   is built per edition (Impact before Counter, an optional Counter Ask); the casting eligibility in `GfCasting` gets a
   3.6 predicate. The 3.5.1 code paths are not edited.
 - `GrimdarkFutureRules` keeps one class with two instances (`V351`, `V360`), each with its `Id`, `OptionCatalog` and
-  sequence catalog; statics that read a number read it from `GfEdition.Of(state)`.
+  sequence catalog; statics that read a number read it from `OprCore.Of(state)`.
 - Rule text the engine names (`GfRules.ActivationChoices` notes such as `ArtilleryNote`) comes from the edition.
 
 ### Terrain flags across editions
@@ -221,10 +221,10 @@ new citations name the edition (`3.6.0 p.9`).
 | --- | --- | --- |
 | 1 | Back up the 3.5 dump outside the tree; move it to `.superpowers/armyforge/3.5/`; fetch 3.6.0 into `3.6/` | S |
 | 2 | Armies: `army.edition` migration with the rule-name backfill, import stamping, `ArmySnapshot.Edition`, edition shown on army pages and in the lobby | S |
-| 3 | Edition plumbing: id `grimdark-future-3.6`, registry, `GfEdition.Of(state)`, two `GrimdarkFutureRules` instances, per-edition content folders (3.5.1 hash unchanged), seeder/ArmyBooks/ScenarioCompiler by folder; 3.6 content a copy of 3.5.1 under the new id | M |
+| 3 | Edition plumbing: id `grimdark-future-3.6`, registry, `OprCore.Of(state)`, two `GrimdarkFutureRules` instances, per-edition content folders (3.5.1 hash unchanged), seeder/ArmyBooks/ScenarioCompiler by folder; 3.6 content a copy of 3.5.1 under the new id | M |
 | 4 | Game choice: `PropertiesSummary.Default`, create-dialog default in client and viewer, lobby rule-set picker, session re-resolves rules and resends options, `GameSummary.RuleSet`, headers | M |
 | 5 | Skill: `v3.5.1/` move, `v3.6.1/pages` transcribed (74 pages, deployment diagrams and mission cards), SKILL.md edition step and index | M |
-| 6 | 3.6.0 core and special rules in the 3.6 set and `GfEdition`: C1, C2, C3, S1, S2, S3, S5, S6, S8, S11, S12, S13, S14, S15, S16 (S each); C4 dangerous test, C5 and the terrain flags with `Steep` in geometry, S4 casting, S9 Flying, S10 Hero aura (M each); M1 Side Battle (S). Armies of the other edition refused from here | L |
+| 6 | 3.6.0 core and special rules in the 3.6 set and `OprCore`: C1, C2, C3, S1, S2, S3, S5, S6, S8, S11, S12, S13, S14, S15, S16 (S each); C4 dangerous test, C5 and the terrain flags with `Steep` in geometry, S4 casting, S9 Flying, S10 Hero aura (M each); M1 Side Battle (S). Armies of the other edition refused from here | L |
 | 7 | Suite per edition: `TestGame.Edition`, coverage per set, run-twice for unchanged core/special games, 3.6 copies of the changed ones | M |
 | 8 | 3.6 army books: generator `--edition`, generated part and books, the 3.6 hand part (renames, 154 changed, 132 new), units file per edition, `army:3.6:<uid>` and `spells:3.6:<uid>` suite games batch by batch | L |
 | 9 | Docs: AGENTS.md and module AGENTS, design docs naming the edition, handoff; the 35 files listed in the modules diff | S |

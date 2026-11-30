@@ -7,7 +7,7 @@ command dispatch, setup limits, property sets and the `IGameModule` contract. It
 
 ## Layout
 
-- `Modules/IGameModule.cs`: a game's rule sets (`RuleSetIds`), the `IGameRules` of each (`Rules`), and the assembly embedding its `Content/` (`Content`).
+- `Modules/IGameModule.cs`: a game's rule sets (`RuleSets`, the catalog's records), the `IGameRules` of each (`Rules`), and one composed property document per rule set (`Documents`).
 - `Dispatch/`: `CommandDispatcher`, `EnforcementPolicy` (silent/warn/strict), `HandMoves` (the `hand_move` breach), `LegalSetMembership`, `MenuLimits`, `MenuTranslation`, `EventFilter`.
 - `Log/`: `IEventLog`, `InMemoryEventLog`, `Replay`.
 - `Setup/`: `DraftEditor` (edits to the setup draft), `DraftLimits` (what a draft may hold), `ArmyLimits` (what a picked army may hold).

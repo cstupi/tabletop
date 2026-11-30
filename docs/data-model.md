@@ -329,7 +329,7 @@ range. Volumes belong to the terrain asset and are computed from its bounding bo
 so they are never absent; a placement may override them. `kind` is `solid` or `area`, and
 `declarations` is a closed set of eight: impassable, blocks LoS, see in and out, cover,
 difficult, dangerous, dangerous on rush or charge, steep. Both editions read the same flags; the words and the
-Steep, Unstable and Dense readings differ by edition (`GfEdition.TerrainWords`).
+Steep, Unstable and Dense readings differ by edition (`OprCore.TerrainWords`).
 
 **Models are yaw only and always upright**, so a placement is position and yaw. What a model
 rests on is derived by `Collision.RestHeight`, never stored.

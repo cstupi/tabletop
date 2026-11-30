@@ -84,7 +84,7 @@ what hydration already reads.
 | `server/game/Content/grimdark-future-army-rules.part.json` | the army-book rules spells name, and the rules those name (*Army-book rules spells name*) | hand |
 | `server/game/Content/army-books/<uid>.book.json`, 48 files | one book: `uid`, `name`, `version`, `gameRules`, and its spells as entries | the generator |
 
-`PropertiesSeeder.EmbeddedDocuments` returns, per `*.properties.json`, that document with every `*.part.json`
+`IGameModule.Documents` (OPR: `OprModule.Documents`, through `PropertiesSeeder.Compose`) returns, per rule set, its `core.properties.json` with every `*.part.json`
 and `*.book.json` of the same `gameRules` folded in: entries are unioned, and a spell that two books reprint is
 written once. Two entries with one name are one entry when their canonical forms are equal, and a refusal
 otherwise. The composed document then validates, hashes and seeds exactly as one authored document does

@@ -25,8 +25,8 @@ engine behaviour with AoF army books.
    client, viewer and web app read the same facts from the API and hold no rule-set list.
 3. An army plays a rule set when its game system and edition both match the rule set's.
 4. Age of Fantasy 3.6 registered, its 41 official books generated, AoF lists importing as AoF, and AoF games playable.
-5. No game moves property set: every content hash is byte-identical before and after the split. `ContentFoldersTests`
-   pins the 3.5.1 hash today; the 3.6 hash is pinned beside it before anything moves.
+5. No game moves property set: every content hash is byte-identical before and after the split.
+   `GameModulesTests.Seeded_hashes_match_the_pins` pins the 3.5.1, 3.6 and AoF 3.6 hashes.
 
 ## Non-goals
 
@@ -93,10 +93,11 @@ public sealed record RuleSetFacts(string Id, string GameSystem, string Edition, 
 
 public static class RuleSets
 {
-    public static readonly GameSystem GrimdarkFuture = new("grimdark-future", "Grimdark Future", new("gf", 2), Ids.Gf360);
-    public static readonly GameSystem AgeOfFantasy  = new("age-of-fantasy", "Age of Fantasy", new("aof", 4), Ids.Aof36);
+    public const string DefaultId = "grimdark-future-3.6";   // the one id constant, for default arguments
+    public static readonly GameSystem GrimdarkFuture = new("grimdark-future", "Grimdark Future", new("gf", 2), DefaultId);
+    public static readonly GameSystem AgeOfFantasy  = new("age-of-fantasy", "Age of Fantasy", new("aof", 4), "age-of-fantasy-3.6");
     public static readonly RuleSet Gf351 = new("grimdark-future", "grimdark-future", "3.5");
-    public static readonly RuleSet Gf360 = new("grimdark-future-3.6", "grimdark-future", "3.6");
+    public static readonly RuleSet Gf360 = new(DefaultId, "grimdark-future", "3.6");
     public static readonly RuleSet Aof36 = new("age-of-fantasy-3.6", "age-of-fantasy", "3.6");
     public static RuleSet Default => Gf360;
     public static IReadOnlyList<GameSystem> Systems { get; }
@@ -109,10 +110,12 @@ public static class RuleSets
 }
 ```
 
+- Code names a rule set by its record (`RuleSets.Gf360`, `.Id`); test attributes name the id literal.
 - Ids already stored keep their values: `grimdark-future` and `grimdark-future-3.6` in `game.game_rules`,
   `properties.game_rules`; `grimdark-future` in `army.game_system`.
 - Players see `RuleSets.DisplayName`: "Grimdark Future 3.5", "Grimdark Future 3.6", "Age of Fantasy 3.6". The sim's suite ids
-  keep their segments (`army:3.5:<uid>`, `army:3.6:<uid>`, `army:aof-3.6:<uid>`) from a map in `sim/Suite` (`SuiteCatalog.EditionLabel`).
+  keep their segments (`army:3.5:<uid>`, `army:3.6:<uid>`, `army:aof-3.6:<uid>`): `SuiteCatalog.EditionLabel` gives the edition,
+  after the system's Army Forge list code outside Grimdark Future.
 - A rule set's display name stays its core document's `name` ("Age of Fantasy v3.6.1").
 - `ArmyEditions` keeps "3.5" and "3.6" as values; an edition is read only together with a game system.
 
@@ -121,23 +124,29 @@ public static class RuleSets
 ```csharp
 public interface IGameModule
 {
-    IReadOnlyList<string> RuleSetIds { get; }     // ids from RuleSets.All this module plays
-    IGameRules Rules(string ruleSetId);
-    Assembly Content { get; }                    // the assembly whose embedded Content/ holds its property documents
+    IReadOnlyList<RuleSet> RuleSets { get; }           // the records of RuleSets.All this module plays
+    IGameRules Rules(string ruleSetId);                 // UnknownGameRulesException for another id
+    IReadOnlyList<PropertySetDocument> Documents();     // one composed document per rule set; the module owns its resource layout
 }
 ```
 
-- `OprModule` (`Tabletop.Rules.Opr`) plays `grimdark-future`, `grimdark-future-3.6`, `age-of-fantasy-3.6`, mapping each
-  to a `GrimdarkFutureRules` over a `GfEdition` (`V351`, `V360`, and a new `Aof36`).
+- `OprModule` (`Tabletop.Rules.Opr`) derives everything from one table, `GrimdarkFutureRules.All`: a `GrimdarkFutureRules`
+  per `OprRuleSet(RuleSet RuleSet, OprCore Core, OprGame Game, string ContentFolder)`. Adding an OPR rule set is one row
+  there plus its content folder.
+  - `OprCore` is the OPR core version: `V351` and `V36` (3.6.1, which Grimdark Future 3.6 and Age of Fantasy 3.6 both
+    play), each the record of what differs between them. Rules code reads it as `OprCore.Of(state)` (the game's
+    `GrimdarkFutureRules` by `Info.GameRules`: `state.Rules` may wrap it) or, inside the rules, as `Core`.
+  - `OprGame` is the OPR game (Grimdark Future, Age of Fantasy): its `GameSystem` alone; per-game switches belong to the
+    AoF rules spec.
+  - `Documents()` composes each rule set's `Content/<ContentFolder>/`: `core.properties.json` with the folder's
+    `*.part.json` and `army-books/*.book.json` (`PropertiesSeeder.Compose`). `OprModule.Part(ruleSetId, fileName)` reads one
+    file of a folder, for tests, the sim and the generator's checks.
 - `GameModules` (host): built from the module list in `Program.cs`; `Resolve(ruleSetId)` replaces
-  `GameRulesRegistry.Resolve`. Startup fails unless every `RuleSets.All` id has exactly one module and every module id is
-  in `RuleSets.All`. `SessionServices.Modules` is a required parameter: the host passes its registered `GameModules`, tests and
-  the sim pass `GameModules.Shipped`.
-- `PropertiesSeeder` reads embedded documents from each module's `Content` assembly instead of its own. Logical names
-  become `<assembly>.Content.<folder>.<file>`; the seeder keeps matching on the `.Content.<folder>.<file>` suffix. Seeding,
-  `CurrentProperties`, `EffectAliases` and repinning are unchanged.
-- `GfEdition.Of(rulesId)` reads its instances by id rather than a ternary. `GfEdition.Aof36` equals `V360` except `Id`,
-  `Name` ("Age of Fantasy v3.6.1") and `ContentFolder` (`age-of-fantasy-3.6`); its differences belong to the AoF rules spec.
+  `GameRulesRegistry.Resolve`. Construction fails unless every `RuleSets.All` record has exactly one module, every module's
+  record is the catalog's, and every module document's `gameRules` is one of that module's rule sets. `GameModules.Documents`
+  is every module's documents. `SessionServices.Modules` is a required parameter: the host passes its registered
+  `GameModules`, tests and the sim pass `GameModules.Shipped`.
+- `PropertiesSeeder` takes `GameModules.Documents`. Seeding, `CurrentProperties`, `EffectAliases` and repinning are unchanged.
 
 ### Armies and editions
 
@@ -186,12 +195,14 @@ public interface IGameModule
 ### Army books generator (`scripts/ArmyBooks`)
 
 - `--rule-set <id>` replaces `--edition`; the Army Forge slug, game-system id, edition and list code come from the
-  catalog; the content folder from the OPR module's `GfEdition`.
+  catalog; the content folder from the OPR module's table (`GrimdarkFutureRules.Of(id).RuleSet.ContentFolder`).
 - Dumps live at `.superpowers/armyforge/<game-system>/<edition>/`; the two GF dumps move from
   `.superpowers/armyforge/3.5` and `3.6` (the 3.5 backup at `/home/cstupi/backups/armyforge-gf-3.5-2026-10-29/` is
   unchanged).
 - Fetch reads `/api/army-books?filters=official&gameSystemSlug=<slug>`, `/api/army-books/<uid>?gameSystem=<id>`,
   `/api/rules/common/<id>`.
+- `SpellTranslator`'s one translation table (Army Forge effect id → rows) decides both the translation and whether an
+  effect id is known.
 - `BookWriter` stamps the rule-set id; `Generation`/`RuleWriter`'s `rulesId != RulesIdOf("3.5")` tests become
   `edition != "3.5"`.
 - For AoF the current run refuses four spells (Curse of the Huntress and Ancestral Guidance: empty attack type;
@@ -215,16 +226,16 @@ public interface IGameModule
 
 - Sim defaults read `RuleSets.Default`; suite ids use `SuiteCatalog.EditionLabel`; `ScenarioCompiler`'s static `CoreProperties`
   (`:57`, fixed to `Gf351`) and the snapshot's `GameSystem` (`:132`) read the scenario's rule set; `SuiteRunner` and
-  `HandPlacement` resolve through `GameModules` / `GfEdition.Of`.
+  `HandPlacement` resolve through `GameModules`, `OprModule.Part` and `GrimdarkFutureRules.Of`.
 - The lifecycle (`dotnet run --project sim -- lifecycle`) gains an AoF shape: import an `aof` fixture list, create a game
   on `age-of-fantasy-3.6`, play to the end.
 - The suite runs every 3.6 core game under `age-of-fantasy-3.6` as well (the core rules are identical), and
   `spells:aof-3.6:<uid>` for the AoF books (generated by `SpellGames`). Hand-written army games for AoF books belong to the
   AoF rules spec; until it lands, the coverage gate (`sim/Suite/Coverage.cs`) reports the AoF set's uncovered entries
   without failing on them.
-- Tests keep one `Tabletop.GameServer.Tests` project referencing all three assemblies; folder-path constants
-  (`ContentFoldersTests`, `RollEffects36Tests`, `SpellsPlayedTests`) follow the move. `ContentFoldersTests` pins the
-  3.5.1 and 3.6 hashes; they must not move.
+- Tests keep one `Tabletop.GameServer.Tests` project referencing all three assemblies; they read content through
+  `GameModules.Shipped.Documents` and `OprModule.Part`. `GameModulesTests` pins the 3.5.1, 3.6 and AoF 3.6 hashes; they must
+  not move. `ContentFoldersTests` checks each folder's files, books and `gameRules`.
 - AoF ships in the same batch as this refactor, visible to every player; the AoF rules spec follows before the batch is
   tagged.
 

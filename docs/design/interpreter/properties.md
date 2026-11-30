@@ -127,13 +127,13 @@ the magnitude comes from the entry's `X`, so `AP(3)` is `Math.Sign(-1) * 3`.
 `architecture.md` → Rules as data, *How authored content reaches those tables*, names the mechanism.
 This section is its design.
 
-A set is authored as files under `server/rules/opr/Content/<GfEdition.ContentFolder>/`, embedded in the OPR module's assembly
-(`IGameModule.Content`), one folder per rule set (`grimdark-future-3.5.1/` for the game-rules id `grimdark-future`,
+A set is authored as files under `server/rules/opr/Content/<OprRuleSet.ContentFolder>/`, embedded in the OPR module's assembly
+(`IGameModule.Documents` composes them), one folder per rule set (`grimdark-future-3.5.1/` for the game-rules id `grimdark-future`,
 `grimdark-future-3.6/` for `grimdark-future-3.6`, `age-of-fantasy-3.6/` for `age-of-fantasy-3.6`),
 the same files in each: `core.properties.json` (the rulebook's rules), `army-rules.part.json` and `relic-wargear.part.json`
 (written by hand), `army-book-rules.part.json` and `army-books/<uid>.book.json` (48 books under GF 3.5.1, 49 under GF 3.6, 41 under AoF 3.6, written by
-`scripts/ArmyBooks`, never by hand). Each file's `gameRules` field names its rule set's id. `PropertiesSeeder.EmbeddedDocuments`
-returns one composed document per `*.properties.json`, so three, one per rule set: `Compose` unions its entries with every part's and every
+`scripts/ArmyBooks`, never by hand). Each file's `gameRules` field names its rule set's id. `OprModule.Documents`
+returns one composed document per rule set, so three: `Compose` unions its entries with every part's and every
 book's spells of the same `gameRules`, writes an entry two sources carry once when their canonical forms are equal
 and refuses two different entries of one name, and lists each book as a `BookRecord(Uid, Name, Version, Spells)`
 in uid order with its spell names in the book's order. The composed document has the ten tables' shape without

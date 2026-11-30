@@ -673,7 +673,7 @@ read here:
 | `Steep` | `Movement.Check` (`steep`), `Movement.SteepEntering` | 3.6.0 p.12 *"Units moving onto steep terrain count it as being in Difficult terrain, but units moving off it count it as open terrain"* (3.5.1 p.12 Hills *"Difficult when moving up"*): difficult for a move whose base starts off the footprint (no shared interior in plan), open for one whose base starts on it |
 
 The declarations are shared by both editions; the same Ruins, deep Rivers and Hills carry them under 3.5.1 and 3.6.0. What a
-flag is called follows the game's edition (`GfEdition.TerrainWords`): `BlocksLineOfSight` is Blocking (3.5.1) or Sight Blocking
+flag is called follows the game's edition (`OprCore.TerrainWords`): `BlocksLineOfSight` is Blocking (3.5.1) or Sight Blocking
 (3.6.0 p.12), `SeeInAndOut` is the forest's *see into and out of* or Dense, `DangerousOnRushCharge` is Dangerous for a Rush or
 Charge or Unstable, and `Steep` is Hills' *Difficult when moving up* or Steep. `Steep` is the one direction-dependent flag, so
 the Ask lists its volumes apart from plain difficult ones and `Movement.Check` reads them on server and both clients alike.
@@ -750,7 +750,7 @@ flowchart TD
 Side Battle **scales with the table**, and its legs differ by edition. `ZoneLegs(SideBattleLong,
 SideBattleShort)` holds them as fractions of the long and short edge: 3.5.1 p.22 is `0.75` and
 `0.625` (`ZoneLegs.Default`), the diagram's 54" and 30" on 72×48 and 45" and 27.5" on a 60×44
-table; 3.6.0 p.21 is `2/3` and `0.75`, 48" and 36" on 72×48 (`GfEdition.SideBattleLong`/`Short`).
+table; 3.6.0 p.21 is `2/3` and `0.75`, 48" and 36" on 72×48 (`OprCore.SideBattleLong`/`Short`).
 `IGameRules.Zones` gives the game's legs; the game server judges deployment with them and sends
 them in `Welcome.Zones`, and the clients and the sim resolve every zone shape with what they
 received (`RecordingMeta.Zones` in a recording). Every `ZoneStyles` entry point takes an optional

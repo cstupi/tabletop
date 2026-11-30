@@ -6,7 +6,7 @@ modules (`server/rules/`). It may reference `Tabletop.Engine`, every rules modul
 
 ## Layout
 
-- `Program.cs`: DI, `StartupGuard.Enforce`, `PropertiesSeeder` over `GameModules.Shipped.ContentAssemblies` at startup (not in the `Test` environment), `/ws` (permessage-deflate with context takeover when the client offers it; `docs/architecture.md` → Transport), `/healthz`, listens on `127.0.0.1:5200` (`appsettings.json`; `Kestrel__Endpoints__Http__Url` overrides).
+- `Program.cs`: DI, `StartupGuard.Enforce`, `PropertiesSeeder` over `GameModules.Shipped.Documents` at startup (not in the `Test` environment), `/ws` (permessage-deflate with context takeover when the client offers it; `docs/architecture.md` → Transport), `/healthz`, listens on `127.0.0.1:5200` (`appsettings.json`; `Kestrel__Endpoints__Http__Url` overrides).
 - `Dockerfile`: the production image (see `deploy/README.md`).
 - `Auth/SessionVerification.cs`: `ISessionVerifier`, `StytchJwtVerifier`, `HttpJwksSource` (cached 10 minutes; an unknown `kid` refetches at most once per 30 s, one shared fetch, 5 s timeout; on failure the held keys serve at most 1 h past their fetch, then fail closed).
 - `Configuration/`: `GameServerOptions` (from `TABLETOP_*`), `DotEnv` (the working directory's `.env`, Development only), `StartupGuard`: dev mode is
@@ -16,7 +16,7 @@ modules (`server/rules/`). It may reference `Tabletop.Engine`, every rules modul
 - `Log/PostgresEventLog.cs` (`Tabletop.GameServer.Log`): the Postgres `IEventLog`.
 - `Persistence/`: `IGameRows`, `PostgresGameRows` (+ `.Writes.cs`), `RowMapping`.
 - `Properties/PostgresPropertiesStore.cs` (`Tabletop.GameServer.Properties`): the Postgres `IPropertiesStore`.
-- `Modules/GameModules.cs`: the game-module registry. `GameModules.Shipped` is `OprModule` over `RuleSets.All`; construction throws when a catalogued rule-set id has no module, two modules play one id, or a module plays an id the catalog lacks. `Resolve(ruleSetId)` gives the `IGameRules` (`UnknownGameRulesException` otherwise); `ContentAssemblies` feeds `PropertiesSeeder`.
+- `Modules/GameModules.cs`: the game-module registry. `GameModules.Shipped` is `OprModule` over `RuleSets.All`; construction throws when a catalogued rule set has no module, two modules play one, a module's record is not the catalog's, or a module's document names a rule set that is not its own. `Resolve(ruleSetId)` gives the `IGameRules` (`UnknownGameRulesException` otherwise); `Documents` (every module's) feeds `PropertiesSeeder`.
 
 ## How it works
 

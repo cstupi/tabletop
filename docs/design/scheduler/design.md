@@ -365,13 +365,13 @@ both halves because under `warn` or `silent` an out-of-set `Chosen` still reache
 and must still say what the player meant (scheduler spec → Enforcement). The client renders
 `Label` and `Pieces` and never parses the id. When the ruleset limits a unit's actions,
 `Note` carries the reason in the book's words and page (`GfRules.ActivationChoices`: Aircraft p.13, Shaken p.10,
-Immobile p.14 (`GfEdition.ImmobileNote`; 3.6.1 p.14 "may not move or be moved, and may only use Hold actions"), Artillery p.13 under 3.5.1, Cumbersome 3.6.0 p.14, no enemy in charge range p.7); every option of that unit carries the same note.
+Immobile p.14 (`OprCore.ImmobileNote`; 3.6.1 p.14 "may not move or be moved, and may only use Hold actions"), Artillery p.13 under 3.5.1, Cumbersome 3.6.0 p.14, no enemy in charge range p.7); every option of that unit carries the same note.
 
 For Grimdark Future the legal set is *units of this team with an empty action record and at least
 one model on the table*, crossed with `ActionsFor`:
 
 ```csharp
-var edition = GfEdition.Of(state);
+var edition = OprCore.Of(state);
 if (Lookup.UnitHas(state, props, unit.Id, Aircraft)) return actionRows.Where(a => a == Advance).ToList();
 if (unit.Conditions.Contains(Shaken)) return [ActivationOption.Idle];
 if (Lookup.UnitHas(state, props, unit.Id, Immobile)) return actionRows.Where(a => a == Hold).ToList();
@@ -388,9 +388,9 @@ break the staying idle requirement to stop being Shaken"*. `Aircraft` is therefo
 unit *"must spend their activation being idle and doing nothing, which stops them from being
 Shaken at the end of their activation"*, which is `ActivationOption.Idle`, a `const string` that
 is not an action row and runs no sequence. Page 14 gives `Immobile`, and page 13 gives `Artillery` (*"May only use Hold actions"*): `Hold` only. 3.6.0 p.13 lets
-Artillery move (its shooting modifier depends on whether it moved this round), so `GfEdition.ArtilleryHoldOnly` is true only for
+Artillery move (its shooting modifier depends on whether it moved this round), so `OprCore.ArtilleryHoldOnly` is true only for
 3.5.1 and the Artillery limit is not applied under 3.6.0; 3.6.0 p.14 gives `Cumbersome` (*"May only use Hold or Advance actions"*),
-`GfEdition.HasCumbersome`, with `GfEdition.CumbersomeNote`. Both are read through `GfEdition.Of(state)`; the notes come from the
+`OprCore.HasCumbersome`, with `OprCore.CumbersomeNote`. Both are read through `OprCore.Of(state)`; the notes come from the
 edition. The action rows
 come from `PropertySet.Actions` in catalog order (`Hold`, `Advance`, `Rush`, `Charge`), because
 actions are named per ruleset rather than enumerated.
@@ -847,7 +847,7 @@ behaviour in exactly one case: a legal set that offers an id its own ruleset can
 ### Produced: `Tabletop.Engine.Rules`
 
 Seven members added to `IGameRules`, implemented on `GrimdarkFutureRules` in
-`GfRules.Scheduling.cs` and `GfRules.Deployment.cs`. `RulesId`, `Instance` and `Id` stay the
+`GfRules.Scheduling.cs` and `GfRules.Deployment.cs`. `Instance` and `Id` stay the
 skeleton's. `GfNames` gains `Artillery`; `GfNames.Rounds` is `SchedulerBase.RoundsPhase`.
 
 | Member | Grimdark Future's answer |
