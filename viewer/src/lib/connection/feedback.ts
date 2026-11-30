@@ -2,7 +2,7 @@
 // Feedback.Refusal, Closed and Rejected (client/src/Core/Feedback.cs), word for word: what the player reads when the server says no
 // or the connection changes. Every message keeps the server's own detail.
 
-import type { RejectReason, Refused } from '../protocol/wire.generated';
+import type { GameEvent, RejectReason, Refused } from '../protocol/wire.generated';
 
 const EMPTY_ID = '00000000-0000-0000-0000-000000000000';
 
@@ -11,6 +11,11 @@ function withDetail(kind: string, detail: string | null | undefined): string {
   const text = detail?.trim() ?? '';
   if (text === '') return `${kind}.`;
   return /[.!?]$/.test(text) ? `${kind}: ${text}` : `${kind}: ${text}.`;
+}
+
+/** Feedback.Warnings: the toasts for a live batch's warnings (a breach the server let through under warn), each once; none while catching up. */
+export function warningTexts(events: readonly GameEvent[], catchingUp: boolean): string[] {
+  return catchingUp ? [] : [...new Set(events.flatMap((e) => (e.warning === undefined ? [] : [e.warning])))].map((w) => withDetail('Breaks a rule', w));
 }
 
 /** The toast for a refusal. Null for a watcher's refused presence or ping (message id empty). */

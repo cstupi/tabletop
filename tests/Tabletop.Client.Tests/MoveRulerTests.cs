@@ -189,7 +189,7 @@ public class MoveRulerTests
     [Fact]
     public void A_path_reads_its_length_and_lifts_to_the_heights_it_climbs()
     {
-        Assert.Equal(new RulerReadout(7, 5, false), MoveRuler.Read(7, 12));
+        Assert.Equal(new RulerReadout(7, 5, false, Allowance: 12), MoveRuler.Read(7, 12));
         Assert.True(MoveRuler.Read(13, 12).OverAllowance);
         var lifted = RulerPath.Lift([new(0, 0), new(3, 4), new(6, 0)], new Point3(0, 0, 0), new Point3(6, 0, 2));
         Assert.Equal([new Point3(0, 0, 0), new Point3(3, 4, 1), new Point3(6, 0, 2)], lifted);
@@ -215,8 +215,29 @@ public class MoveRulerTests
     public void Gate_under_warn_or_silent_shows_the_reason_and_allows_the_commit()
     {
         var over = MoveRuler.Read(new Point2(0, 0), new Point2(8, 0), 6);
-        Assert.Equal(new MoveGate(true, "1 model past its allowance."), MoveRuler.Gate([over], Enforcement.Warn));
+        Assert.Equal(new MoveGate(true, "1 model past its allowance.", "1 model past its allowance"), MoveRuler.Gate([over], Enforcement.Warn));
         Assert.Equal(new MoveGate(true, "1 model past its allowance."), MoveRuler.Gate([over], Enforcement.Silent));
+    }
+
+    [Fact]
+    public void Under_warn_the_gate_asks_naming_each_broken_rule_and_the_unit_how_far_it_moves()
+    {
+        var over = MoveRuler.Read(new Point2(0, 0), new Point2(13.3, 0), 12);
+        var fine = MoveRuler.Read(new Point2(0, 0), new Point2(2, 0), 12);
+        var marked = new Dictionary<Guid, string> { [Guid.NewGuid()] = "Red unit 1 would be within 1\" of Orcs", [Guid.NewGuid()] = "Red unit 1 would be within 1\" of Orcs" };
+        var gate = MoveRuler.Gate([fine, over], Enforcement.Warn, marked, ["Red unit 1 takes a dangerous terrain test"], "Red unit 1");
+        Assert.Equal("Red unit 1 moves 13.3\", past its 12\" allowance\nRed unit 1 would be within 1\" of Orcs (2 models)", gate.Confirm);
+        Assert.Equal("Red unit 1 moves 20.0\", short of its 30\" minimum",
+            MoveRuler.Gate([MoveRuler.Read(new Point2(0, 0), new Point2(20, 0), 36, 30)], Enforcement.Warn, unit: "Red unit 1").Confirm);
+    }
+
+    [Fact]
+    public void The_gate_asks_only_under_warn_and_only_for_a_breach()
+    {
+        var over = MoveRuler.Read(new Point2(0, 0), new Point2(8, 0), 6);
+        Assert.Null(MoveRuler.Gate([over], Enforcement.Strict, unit: "Red unit 1").Confirm);
+        Assert.Null(MoveRuler.Gate([over], Enforcement.Silent, unit: "Red unit 1").Confirm);
+        Assert.Null(MoveRuler.Gate([MoveRuler.Read(new Point2(0, 0), new Point2(2, 0), 6)], Enforcement.Warn, null, ["Red unit 1 takes a dangerous terrain test"], "Red unit 1").Confirm);
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closedText, refusalText, rejectedText } from '../src/lib/connection/feedback';
+import { closedText, refusalText, rejectedText, warningTexts } from '../src/lib/connection/feedback';
 import type { Refused, RefusalReason } from '../src/lib/protocol/wire.generated';
 
 const refused = (reason: RefusalReason, detail: string, messageId = 'm1'): Refused => ({ kind: 'refused', messageId, reason, detail });
@@ -53,5 +53,16 @@ describe('rejectedText', () => {
     expect(rejectedText('upgrade_required')).toBe('This client is older than the game server accepts.');
     expect(rejectedText('invalid_session')).toBe('The game server did not accept your sign-in. Sign out and in again if it happens again.');
     expect(rejectedText('not_a_participant')).toBe('You are not in that game: join it from the list.');
+  });
+});
+
+describe('warningTexts', () => {
+  const e = (seq: number, warning?: string) => ({ seq, payload: { kind: 'undone', toSeq: 0 }, ...(warning === undefined ? {} : { warning }) }) as never;
+  it('says a live batch\'s warning once as the rule it breaks', () => {
+    expect(warningTexts([e(1, 'Red unit 1 moved by hand outside a move step'), e(2, 'Red unit 1 moved by hand outside a move step'), e(3)], false))
+      .toEqual(['Breaks a rule: Red unit 1 moved by hand outside a move step.']);
+  });
+  it('says no warning while catching up', () => {
+    expect(warningTexts([e(1, 'Red unit 1 moved by hand outside a move step')], true)).toEqual([]);
   });
 });

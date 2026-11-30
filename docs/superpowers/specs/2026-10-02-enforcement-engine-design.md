@@ -145,9 +145,20 @@ public sealed record Emit(IReadOnlyList<EventPayload> Events, string? Warning = 
 keeps returning `Emit` with no warning, and `CommandDispatcher.Engine` keeps its verdict's.
 `SequenceInterpreter.Advance` still returns a list.
 
-**What players see.** The client's log line already appends the warning (`LogText`: `"{who} {text} —
-{warning}"`). The viewer's `LogPanel` already marks a warned frame, and `sim/`'s recording already
-carries `RecordedFrame.Warning`. Nothing new is drawn for a warning.
+**What players see.** Under `warn` the player knows a move breaks a rule before it goes and after the
+server judges it (owner ruling 2026-11-30: "it shouldnt just be a log, the user should clearly know they
+are breaking the rule"):
+
+- **Before sending.** A commit the client already measures as a breach (the marks the ghosts carry: past
+  the allowance, short of a minimum, a contact, separation, coherency the server refuses, a deployment
+  zone) asks first, in both clients: a dialog titled *Breaks a rule* names each breach on its own line
+  (`MoveGate.Confirm`: `Red unit 1 moves 13.3", past its 12" allowance`), and **Move anyway** (a
+  placement's **Place anyway**) sends while **Cancel** or Esc goes back to the ghosts as they stand.
+  `silent` sends without asking; under `strict` the mark holds the commit.
+- **After the server judges.** A live batch whose event carries a warning shows it as a toast,
+  `Breaks a rule: {warning}.`, to every player (`Feedback.Warnings`, the viewer's `warningTexts`), besides
+  the log line (`LogText`: `"{who} {text} — {warning}"`) and the viewer's `LogPanel` mark. `sim/`'s
+  recording carries `RecordedFrame.Warning`.
 
 **Undo.** A warning belongs to its event. Undoing past the event removes both. When the engine reaches
 the same point again it proposes the same act, the judge raises the same breach, and the new event

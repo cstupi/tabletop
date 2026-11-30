@@ -29,7 +29,7 @@
   import Roster from './Roster.svelte';
   import { Names } from './names';
   import { mine as askMine } from './askView';
-  import { refusalText } from '../connection/feedback';
+  import { refusalText, warningTexts } from '../connection/feedback';
   import { choose, pieceMenu, rosterMenu, teamMenu, type MenuContext, type MenuStep } from './menus';
   import type { MenuItem } from './menuModel';
   import PieceMenu from './PieceMenu.svelte';
@@ -139,6 +139,7 @@
       violations.subscribe(bump), locks.subscribe(bump),
       conn.onEvents((events) => {                                         // a move's event (a hand move's, or a step's for an answer) ends the hold
         for (const e of events) for (const m of relocations(e)) drops.consume(m);
+        for (const w of warningTexts(events, conn.state.catchingUp)) report(w);   // a breach the server let through under warn
         bump();
       }),
       conn.onRefused((refused) => { drags.refused(refused); }),

@@ -23,8 +23,23 @@ describe('MoveRuler', () => {
 
   it('gate under warn or silent shows the reason and allows the commit', () => {
     const over = read(O, { x: 8, y: 0 }, 6);
-    expect(gate([over], 'warn')).toEqual({ allowed: true, reason: '1 model past its allowance.' });
+    expect(gate([over], 'warn')).toEqual({ allowed: true, reason: '1 model past its allowance.', confirm: '1 model past its allowance' });
     expect(gate([over], 'silent')).toEqual({ allowed: true, reason: '1 model past its allowance.' });
+  });
+
+  it('under warn the gate asks naming each broken rule and the unit how far it moves', () => {
+    const over = read(O, { x: 13.3, y: 0 }, 12), fine = read(O, { x: 2, y: 0 }, 12);
+    const marked = new Map([['a', 'Red unit 1 would be within 1" of Orcs'], ['b', 'Red unit 1 would be within 1" of Orcs']]);
+    expect(gate([fine, over], 'warn', marked, ['Red unit 1 takes a dangerous terrain test'], 'Red unit 1').confirm)
+      .toBe('Red unit 1 moves 13.3", past its 12" allowance\nRed unit 1 would be within 1" of Orcs (2 models)');
+    expect(gate([read(O, { x: 20, y: 0 }, 36, 30)], 'warn', undefined, [], 'Red unit 1').confirm).toBe('Red unit 1 moves 20.0", short of its 30" minimum');
+  });
+
+  it('the gate asks only under warn and only for a breach', () => {
+    const over = read(O, { x: 8, y: 0 }, 6);
+    expect(gate([over], 'strict', undefined, [], 'Red unit 1').confirm).toBeUndefined();
+    expect(gate([over], 'silent', undefined, [], 'Red unit 1').confirm).toBeUndefined();
+    expect(gate([read(O, { x: 2, y: 0 }, 6)], 'warn', undefined, ['Red unit 1 takes a dangerous terrain test'], 'Red unit 1').confirm).toBeUndefined();
   });
 
   it('gate counts a model short of its minimum', () => {
@@ -35,7 +50,7 @@ describe('MoveRuler', () => {
   it('gate names each contact reason once with its count', () => {
     const marked = new Map([['a', 'within 1" of Orcs'], ['b', 'within 1" of Orcs'], ['c', 'path crosses a model']]);
     expect(gate([], 'strict', marked)).toEqual({ allowed: false, reason: 'within 1" of Orcs (2 models) · path crosses a model.' });
-    expect(gate([], 'warn', marked).allowed).toBe(true);
+    expect(gate([], 'warn', marked)).toEqual({ allowed: true, reason: 'within 1" of Orcs (2 models) · path crosses a model.', confirm: 'within 1" of Orcs (2 models)\npath crosses a model' });
     const over = read(O, { x: 8, y: 0 }, 6);
     expect(gate([over], 'strict', new Map([['c', 'path crosses a model']]))).toEqual({ allowed: false, reason: '1 model past its allowance · path crosses a model.' });
   });

@@ -127,6 +127,7 @@ describe('the move Ask', () => {
     r.setExit(null);
     r.box.dragged(r.ids[0]!, at(40, 40, 135));                                // out of reach: no facing fits
     r.box.enter();
+    r.box.confirmed(true);                                                    // warn asks first: beyond 6" of the truck
     expect(answerOf(r.sent[0]).moves[0]!.to.placement.yaw).toEqual({ degrees: 90 });
   });
 
@@ -176,7 +177,7 @@ describe('the move Ask', () => {
     expect(r.violations.warned.size).toBe(0);
   });
 
-  it('under warn the reason shows and Commit sends', () => {
+  it('under warn Commit asks first, naming each broken rule: Cancel goes back to the ghosts, Move anyway sends', () => {
     const r = moveRig({ enforcement: 'warn' });
     const [a] = r.ids as [string, string];
     r.openMove(region({ modelIds: r.ids }));
@@ -185,6 +186,35 @@ describe('the move Ask', () => {
     expect(r.reason()).toBe('overlaps a base.');
     expect(r.disabled('commit')).toBe(false);
     r.box.enter();
+    expect(r.sent).toHaveLength(0);
+    expect(r.panel.confirm).toEqual({ text: 'overlaps a base', ok: 'Move anyway' });
+    r.box.confirmed(false);
+    expect(r.panel.confirm).toBeNull();
+    expect(r.sent).toHaveLength(0);
+    expect(r.box.ghosts.get(a)).toEqual(at(11, 10));
+    r.box.enter();
+    r.box.confirmed(true);
+    expect(r.panel.confirm).toBeNull();
+    expect(r.sent).toHaveLength(1);
+  });
+
+  it('under warn a model past its allowance is said of its unit with the distances', () => {
+    const r = moveRig({ enforcement: 'warn' });
+    const [a] = r.ids as [string, string];
+    r.openMove(region({ modelIds: r.ids, allowance: 6 }));
+    r.box.dragged(a, at(10, 20));
+    r.box.enter();
+    expect(r.panel.confirm?.text).toMatch(/^Squad moves \d+\.\d", past its 6" allowance$/);
+  });
+
+  it('under silent Commit sends without asking', () => {
+    const r = moveRig({ enforcement: 'silent' });
+    const [a] = r.ids as [string, string];
+    r.openMove(region({ modelIds: r.ids }));
+    r.setFound(new Map([[a, contact(a)]]));
+    r.box.dragged(a, at(11, 10));
+    r.box.enter();
+    expect(r.panel.confirm).toBeNull();
     expect(r.sent).toHaveLength(1);
   });
 

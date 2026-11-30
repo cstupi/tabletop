@@ -97,8 +97,8 @@ public partial class DecisionBox
             if (_proposed is not { } proposed || !_gate.Allowed) return;
             var ghostYaws = legal.ModelIds.Select(id => (id, yaw: NodeYaw(id))).Where(x => x.yaw is not null).ToDictionary(x => x.id, x => x.yaw!.Value);
             var answer = AskAnswers.Move(p, legal, proposed, ghostYaws, continues, MoveRuler.IsDisembark(legal) ? new ExitSite(_exitWithin, _volumes, _size) : null);
-            _sent.Remember(ask.Id, answer.Moves);
-            Send(ask, answer);
+            void Go() { if (!Answering(ask.Id)) return; _sent.Remember(ask.Id, answer.Moves); Send(ask, answer); }
+            if (_gate.Confirm is { } breaches) BreachDialog.Open(this, breaches, BreachPrompt.Move, Go); else Go();
         }
         void Commit() => Relocate(false);
         _onEnter = Commit;
@@ -113,6 +113,7 @@ public partial class DecisionBox
             Foot(stop = Act(CardActions.Stop, Stop));
         }
         var starts = MovePaths.Starts(p, legal);
+        var moverName = legal.ModelIds.Count > 0 && p.Models.GetValueOrDefault(legal.ModelIds[0]) is { } mover ? names.Unit(mover.UnitId) : null;
         var pathCache = _regions is null ? null : new MovePathCache(_regions, starts, legal, _view.Volumes);   // a ghost's path swept again only when it moves
         _regate = () =>
         {
@@ -137,7 +138,7 @@ public partial class DecisionBox
             _view.Paths.Show(paths, _regionColour, id => MovePaths.Vehicle(p, id));
             var warnings = MovePaths.Lines(paths, id => _input.Violations.Subject?.Invoke(id) ?? names.Model(id), v => MovePaths.VolumeName(p.Board.Table, v))
                 .Concat(coherency.Blocks ? [] : coherency.Words.Values).ToList();
-            _gate = MoveRuler.Gate(readouts, _s.Game?.Enforcement ?? Enforcement.Strict, MarkedOf(legal.ModelIds), warnings);
+            _gate = MoveRuler.Gate(readouts, _s.Game?.Enforcement ?? Enforcement.Strict, MarkedOf(legal.ModelIds), warnings, moverName);
             if (unit is { } cap) setBar?.Invoke(DecisionCard.Bar(readouts, cap, minimum));
             commit.Disabled = !_gate.Allowed; if (stop is not null) stop.Disabled = !_gate.Allowed;
             var why = _gate.Allowed ? "" : _gate.Reason ?? ""; commit.TooltipText = why; if (stop is not null) stop.TooltipText = why;
@@ -353,6 +354,13 @@ public partial class DecisionBox
     }
 
     void PlaceDeploy()
+    {
+        if (_deployAt is null || _deployUnit is null || !_gate.Allowed) return;
+        if (_gate.Confirm is { } breaches) { var unit = _deployUnit; BreachDialog.Open(this, breaches, BreachPrompt.Place, () => { if (_deployUnit == unit) SendDeploy(); }); }
+        else SendDeploy();
+    }
+
+    void SendDeploy()
     {
         if (_deployAt is null || _s.Projection is not { } p || _deployUnit is not { } unit || !_gate.Allowed) return;
         var moves = DeployView.Place(p, _deployAt.Select(kv => (kv.Key, new Placement(kv.Value, NodeYaw(kv.Key) ?? new Yaw(0)))).ToList());

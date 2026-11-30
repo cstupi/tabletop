@@ -56,6 +56,11 @@ describe('deploy placement', () => {
     warn.box.dragged(warn.reserveIds[0]!, at(40.5, 30));
     expect(warn.reason()).toBe('overlaps a base.');
     expect(warn.disabled('place')).toBe(false);
+    warn.box.enter();
+    expect(warn.sent).toHaveLength(0);
+    expect(warn.panel.confirm).toEqual({ text: 'overlaps a base', ok: 'Place anyway' });
+    warn.box.confirmed(true);
+    expect(warn.sent).toHaveLength(1);
   });
 
   it('Place sends MoveModels from the shelf with each ghost\'s facing', () => {

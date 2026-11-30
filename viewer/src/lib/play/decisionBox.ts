@@ -50,6 +50,8 @@ export interface QuietLine { readonly ordinal: number; readonly team: string; re
 export interface DecisionPanel {
   readonly seat: string; readonly head: CardHead | null; readonly ordinal: number; readonly revealed: readonly (readonly RevealChip[])[] | null; readonly note: string;
   readonly controls: readonly Control[]; readonly refusal: string | null; readonly quiet: readonly QuietLine[]; readonly visible: boolean;
+  /** Under warn, a commit that breaks a rule asks first: each broken rule on its own line and the commit's word (BreachDialog). */
+  readonly confirm?: { readonly text: string; readonly ok: string } | null;
 }
 
 /** Palette.Selected, Hovered, Ghost. */
@@ -132,6 +134,7 @@ export class DecisionBox {
   #lastId: string | null = null;
   #lit: readonly string[] | null = null;
   #deployUnit: string | null = null;
+  #confirm: { text: string; ok: string; go: () => void } | null = null;
   #panel: DecisionPanel = { seat: '', head: null, ordinal: 1, revealed: null, note: '', controls: [], refusal: null, quiet: [], visible: false };
 
   constructor(host: DecisionHost, moves: MoveHooks | null = null) {
@@ -218,6 +221,16 @@ export class DecisionBox {
     return String(token);
   }
 
+  /** BreachDialog.Open: the commit asks before `go` sends; the Ask or the placement ending drops the ask. */
+  ask(text: string, ok: string, go: () => void): void { this.#confirm = { text, ok, go }; this.#publish(); }
+  /** The ask's answer: the commit's word sends, Cancel goes back to the ghosts as they stand. */
+  confirmed(go: boolean): void {
+    const asked = this.#confirm;
+    this.#confirm = null;
+    if (go) asked?.go();
+    this.#publish();
+  }
+
   /** Glow(ids): the open Ask's glow, a unit id lighting each of the unit's models. */
   glow(ids: Iterable<string>): void { this.#glow.clear(); for (const id of ids) this.#glow.add(id); }
   /** Reports a failed send, or a refusal, the way Godot's Report does. */
@@ -257,6 +270,7 @@ export class DecisionBox {
       : capped.map((c) => (c.kind === 'reason' && c.text.includes(said) ? { ...c, text: '' } : c));
     this.#panel = {
       seat: this.#seat, head: this.#head, ordinal: this.#ordinal(), revealed: this.#revealed, note: this.#note, controls, refusal: this.#refusal,
+      confirm: this.#confirm === null ? null : { text: this.#confirm.text, ok: this.#confirm.ok },
       quiet: this.#head === null ? this.#quiet : [],
       visible: this.#head !== null || this.#note !== '' || this.#refusal !== null || this.#revealed !== null || this.#quiet.length > 0,
     };
@@ -560,7 +574,7 @@ export class DecisionBox {
 
   /** The open Ask's handlers and table state, dropped whenever it ends by any route: our answer, a teammate's, a server close, a replacing Ask. */
   #unhook(): void {
-    Object.assign(this.handlers, noHandlers());
+    Object.assign(this.handlers, noHandlers()); this.#confirm = null;
     this.#glow.clear(); this.#lit = null; this.#ghost.clear(); this.#deployUnit = null;
     this.#targets = null; this.#marks = new Map(); this.#spins = null;
     this.#eligible = new Set(); this.proposing = new Set(); this.pinned = new Set(); this.ghosts.clear(); this.placementPoint = null;

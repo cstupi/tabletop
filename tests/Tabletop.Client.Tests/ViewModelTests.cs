@@ -194,7 +194,7 @@ public class ViewModelTests
     [Fact]
     public void The_ruler_reads_displacement_and_remaining_allowance()
     {
-        Assert.Equal(new RulerReadout(5, 1, false), MoveRuler.Read(new Point2(0, 0), new Point2(3, 4), 6));
+        Assert.Equal(new RulerReadout(5, 1, false, Allowance: 6), MoveRuler.Read(new Point2(0, 0), new Point2(3, 4), 6));
         Assert.Equal(new RulerReadout(5, null, false), MoveRuler.Read(new Point2(0, 0), new Point2(3, 4), null));
         Assert.True(MoveRuler.Read(new Point2(0, 0), new Point2(7, 0), 6).OverAllowance);
         var a = Applier(new SequenceStarted(Samples.Frame, "advance", new SequenceContext(Samples.Unit, [], [], "Advance")),

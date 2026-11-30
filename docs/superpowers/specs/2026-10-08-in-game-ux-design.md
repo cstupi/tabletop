@@ -156,8 +156,9 @@ piece, and its details show in the terrain card in the unit card's slot (the uni
   held to its allowance from its own start position; **Alt** places freely, past it too. **Q/E** turn each held model
   15° about its own centre (p.7: "Models may move and turn in any direction regardless of their facing"), and each
   keeps its own facing in the answer. While any ghost is beyond its allowance or short of the Ask's minimum, the box
-  names how many; under `strict` **Enter** and **C** wait until none is, under `warn` and `silent` they send and the
-  server judges.
+  names how many; under `strict` **Enter** and **C** wait until none is, under `warn` they first ask *Breaks a rule*,
+  naming each breach, with **Move anyway** and **Cancel** (enforcement spec → What players see), and under `silent` they
+  send and the server judges.
 - Outside a move step, a drag is a hand move (`MoveModels`) and follows the game's enforcement setting. Under
   `strict` the drag does not start and the server refuses the command. Under `warn` and `silent` the move is sent on
   release; the **Undo** button takes it back (client UX spec → Undo).

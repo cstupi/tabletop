@@ -75,7 +75,7 @@ export class Violations {
     if (!this.#update() && warned) for (const l of [...this.#listeners]) l();
   }
 
-  /** Under strict a marked model holds the commit; under warn and silent it goes and the server judges. */
+  /** Under strict a marked model holds the commit; under warn it goes once the player says so (the gate's confirm), under silent at once. */
   blocks(enforcement: Enforcement): boolean { return enforcement === 'strict' && this.#marked.size > 0; }
 
   /** One label per reason, over the first model in this order that has it, in its short words (markLabels' shortWords: the full sentence is

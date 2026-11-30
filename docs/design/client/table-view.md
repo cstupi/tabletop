@@ -224,7 +224,11 @@ measures a hand move while it is in hand and forgets it on the drop. Each marked
 (`PieceNode.SetWarning`) and each reason shows once, in a label over its first model, the held ones first, so it rides the
 cursor (`ViolationMarks` over `TableInput.Violations`). The decision box's reason line names every reason with its count
 (`MoveRuler.Gate`). Under `strict` a mark disables Commit, the stop and Place, and the ghosts stay where they were dropped for
-the player to adjust; Esc puts them back as before. Under `warn` and `silent` the same marks show and the commit goes. A
+the player to adjust; Esc puts them back as before. Under `warn` the same marks show and Commit, the stop or Place
+asks first (`BreachDialog` over `MoveGate.Confirm`): each breach on its own line, past the allowance said of the unit with its
+distances (`Red unit 1 moves 13.3", past its 12" allowance`), **Move anyway** (**Place anyway**) sends and **Cancel** or Esc
+leaves the ghosts where they were dropped; the server's warning on the applied event toasts `Breaks a rule: {warning}.`
+(`Feedback.Warnings`). Under `silent` the same marks show and the commit goes. A
 commit the server still refuses comes back where it was dropped (`CommitHold`, `GhostStash`): its moved models (every model
 when none moved) are marked with the server's reason until one of them is dragged again, and under `strict` the commit waits
 until then. A refused hand move snaps back.

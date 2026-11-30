@@ -130,7 +130,7 @@ public class ViolationsTests
     {
         var marked = new Dictionary<Guid, string> { [A] = "within 1\" of Orcs", [B] = "within 1\" of Orcs", [C] = "path crosses a model" };
         Assert.Equal(new MoveGate(false, "within 1\" of Orcs (2 models) · path crosses a model."), MoveRuler.Gate([], Enforcement.Strict, marked));
-        Assert.Equal(new MoveGate(true, "within 1\" of Orcs (2 models) · path crosses a model."), MoveRuler.Gate([], Enforcement.Warn, marked));
+        Assert.Equal(new MoveGate(true, "within 1\" of Orcs (2 models) · path crosses a model.", "within 1\" of Orcs (2 models)\npath crosses a model"), MoveRuler.Gate([], Enforcement.Warn, marked));
         var over = MoveRuler.Read(new Tabletop.Geometry.Point2(0, 0), new Tabletop.Geometry.Point2(8, 0), 6);
         Assert.Equal(new MoveGate(false, "1 model past its allowance · path crosses a model."), MoveRuler.Gate([over], Enforcement.Strict, new Dictionary<Guid, string> { [C] = "path crosses a model" }));
     }

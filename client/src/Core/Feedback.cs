@@ -26,6 +26,10 @@ public static class Feedback
         return With(kind, r.Detail);
     }
 
+    /// <summary>The toasts for a live batch's warnings (a breach the server let through under warn), each once; none while catching up.</summary>
+    public static IReadOnlyList<string> Warnings(IReadOnlyList<GameEvent> batch, bool catchingUp) =>
+        catchingUp ? [] : [.. batch.Select(e => e.Warning).OfType<string>().Distinct().Select(w => With("Breaks a rule", w))];
+
     /// <summary>The toast for a closed socket or a resync, by close code (the game server's codes: 1000 a replaced socket, 1001 shutting
     /// down, 1008 the JWT's expiry, 1009 a frame too large, 1011 a server failure, 1013 a client too far behind). A socket that closed
     /// with no code (unreachable, dropped) reads "Reconnecting…": its exception text goes to the log, not the player.</summary>

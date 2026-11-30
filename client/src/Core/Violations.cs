@@ -70,7 +70,7 @@ public sealed class Violations
         if (!Update() && warned) Changed?.Invoke();
     }
 
-    /// <summary>Under strict a marked model holds the commit; under warn and silent it goes and the server judges.</summary>
+    /// <summary>Under strict a marked model holds the commit; under warn it goes once the player says so (MoveGate.Confirm), under silent at once.</summary>
     public bool Blocks(Enforcement enforcement) => enforcement == Enforcement.Strict && _marked.Count > 0;
 
     /// <summary>One label per reason, over the first model in this order that has it, in its short words (MarkWords.Short: the full sentence is the

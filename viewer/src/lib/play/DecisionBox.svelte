@@ -7,6 +7,7 @@
   import { teamColour } from '../board/palette';
   import type { Control, DecisionBox, DecisionPanel } from './decisionBox';
   import { keyCap } from './decisionCard';
+  import { BREACH_PROMPT } from './moveRuler';
   import DecisionIcon from './DecisionIcon.svelte';
   import HudIcon from './HudIcon.svelte';
 
@@ -18,6 +19,9 @@
   /** The tile lit from the button over the unit (its hover), read again with each panel. */
   const lit = (_: DecisionPanel, id: string): boolean => box.hoveredControl === id;
   const foot = $derived(panel.controls.filter((c): c is Extract<Control, { kind: 'button' }> => c.kind === 'button'));
+  // Under warn, a commit that breaks a rule asks first (BreachDialog): its word sends, Cancel or Esc goes back to the ghosts.
+  let confirmDialog: HTMLDialogElement | undefined = $state();
+  $effect(() => { if (panel.confirm) { if (!confirmDialog?.open) confirmDialog?.showModal(); } else confirmDialog?.close(); });
 </script>
 
 {#if panel.visible}
@@ -130,7 +134,22 @@
   {/if}
 {/if}
 
+<dialog class="breach" bind:this={confirmDialog} aria-labelledby="breach-title" onclose={() => { if (panel.confirm) box.confirmed(false); }}
+  onkeydown={(e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); box.confirmed(false); } }}>
+  {#if panel.confirm}
+    <h2 id="breach-title">{BREACH_PROMPT.title}</h2>
+    <p class="breaches">{panel.confirm.text}</p>
+    <div class="actions">
+      <button type="button" class="flat" onclick={() => box.confirmed(false)}>{BREACH_PROMPT.cancel}</button>
+      <button type="button" class="primary" onclick={() => box.confirmed(true)}>{panel.confirm.ok}</button>
+    </div>
+  {/if}
+</dialog>
+
 <style>
+  dialog.breach { max-width: 30rem; margin: auto; }   /* centred: PlayPage zeroes the margins of a part's children */
+  dialog.breach h2 { margin-top: 0; }
+  .breaches { white-space: pre-line; overflow-wrap: anywhere; color: var(--warning); }
   /* The card takes its full height, up to most of the column (the unit card and the log below give way); past that the whole card scrolls,
      so no part of it, the main action least, is squeezed away. */
   .decision { display: flex; flex-direction: column; margin: 0; padding: 0; flex: none; min-height: 0; max-height: 70%; overflow-y: auto; }

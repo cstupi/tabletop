@@ -94,4 +94,17 @@ public class FeedbackTests
         Assert.Equal("This client is older than the server accepts.", Feedback.Error(new UpdateRequiredException("Update required", null), Url));
         Assert.Equal("boom", Feedback.Error(new InvalidOperationException("boom"), Url));
     }
+
+    static GameEvent Warned(long seq, string? warning) => new(seq, null, new Undone(0), warning);
+
+    [Fact]
+    public void A_live_batch_s_warning_is_said_once_as_the_rule_it_breaks()
+    {
+        Assert.Equal(["Breaks a rule: Red unit 1 moved by hand outside a move step."],
+            Feedback.Warnings([Warned(1, "Red unit 1 moved by hand outside a move step"), Warned(2, "Red unit 1 moved by hand outside a move step"), Warned(3, null)], catchingUp: false));
+    }
+
+    [Fact]
+    public void Catching_up_says_no_warning() =>
+        Assert.Empty(Feedback.Warnings([Warned(1, "Red unit 1 moved by hand outside a move step")], catchingUp: true));
 }

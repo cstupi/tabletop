@@ -4,15 +4,22 @@ using Tabletop.Protocol;
 namespace Tabletop.Client.Core;
 
 /// <summary>Distance is the base's displacement from where it started (GF p.7); Remaining is what the allowance leaves; UnderMinimum is short of a
-/// minimum move the Ask set (MoveRegion.MinDistance).</summary>
-public sealed record RulerReadout(double Distance, double? Remaining, bool OverAllowance, bool UnderMinimum = false)
+/// minimum move the Ask set (MoveRegion.MinDistance); Allowance and Minimum are the distances it was read against.</summary>
+public sealed record RulerReadout(double Distance, double? Remaining, bool OverAllowance, bool UnderMinimum = false, double? Allowance = null, double? Minimum = null)
 {
     /// <summary>Outside the distances the move allows: the model shows red.</summary>
     public bool OutOfRange => OverAllowance || UnderMinimum;
 }
 
-/// <summary>Whether a move's commit may go, and the line that says how many models are out of range.</summary>
-public sealed record MoveGate(bool Allowed, string? Reason);
+/// <summary>Whether a move's commit may go, and the line that says how many models are out of range. Confirm, under warn only, is each rule
+/// the commit breaks, one per line: the commit asks before it sends.</summary>
+public sealed record MoveGate(bool Allowed, string? Reason, string? Confirm = null);
+
+/// <summary>The words of warn's ask before a commit that breaks a rule (MoveGate.Confirm); the viewer shares them.</summary>
+public static class BreachPrompt
+{
+    public const string Title = "Breaks a rule", Move = "Move anyway", Place = "Place anyway", Cancel = "Cancel";
+}
 
 public static class MoveRuler
 {
@@ -20,13 +27,15 @@ public static class MoveRuler
 
     /// <summary>A readout for a move measured along its path (MoveRegions.Route): `distance` is the path's length.</summary>
     public static RulerReadout Read(double distance, double? allowance, double? minimum = null) =>
-        new(distance, allowance is { } a ? Math.Max(0, a - distance) : null, allowance is { } b && distance > b + 1e-6, minimum is { } m && distance < m - 1e-6);
+        new(distance, allowance is { } a ? Math.Max(0, a - distance) : null, allowance is { } b && distance > b + 1e-6, minimum is { } m && distance < m - 1e-6,
+            allowance, minimum);
 
     /// <summary>The commit against every held model's readout and its contact marks (Violations.Marked): the models out of range are counted,
-    /// each contact reason named once with its count, and under strict any of them disables it; under warn and silent it goes and the server judges.
-    /// `warnings` (MovePaths.Lines: a dangerous terrain test a model's path owes) are named after them and never hold it: the move is legal.</summary>
+    /// each contact reason named once with its count, and under strict any of them disables it; under warn it goes once the player says so (Confirm), under silent at once, and the server judges.
+    /// `warnings` (MovePaths.Lines: a dangerous terrain test a model's path owes) are named after them and never hold it: the move is legal.
+    /// Under warn the breaches are the confirm's lines, the distances said of `unit` when it is named.</summary>
     public static MoveGate Gate(IEnumerable<RulerReadout> readouts, Enforcement enforcement, IReadOnlyDictionary<Guid, string>? marked = null,
-        IReadOnlyList<string>? warnings = null)
+        IReadOnlyList<string>? warnings = null, string? unit = null)
     {
         var all = readouts.ToList();
         int over = all.Count(r => r.OverAllowance), under = all.Count(r => r.UnderMinimum);
@@ -38,8 +47,13 @@ public static class MoveRuler
         if (over > 0) parts.Add($"{Models(over, "past")} allowance");
         if (under > 0) parts.Add($"{Models(under, "short of")} minimum");
         parts.AddRange(contacts.Select(g => g.Count() == 1 ? g.Key : $"{g.Key} ({g.Count()} models)"));
+        var breaches = parts.ToList();
+        if (unit is not null && all.Where(r => r.OverAllowance).MaxBy(r => r.Distance) is { Allowance: { } a } far)
+            breaches[0] = $"{unit} moves {far.Distance:0.0}\", past its {a:0.#}\" allowance";
+        if (unit is not null && all.Where(r => r.UnderMinimum).MinBy(r => r.Distance) is { Minimum: { } m } near)
+            breaches[over > 0 ? 1 : 0] = $"{unit} moves {near.Distance:0.0}\", short of its {m:0.#}\" minimum";
         parts.AddRange(warned);
-        return new MoveGate(enforcement != Enforcement.Strict, string.Join(" · ", parts) + ".");
+        return new MoveGate(enforcement != Enforcement.Strict, string.Join(" · ", parts) + ".", enforcement == Enforcement.Warn ? string.Join("\n", breaches) : null);
     }
 
     /// <summary>The least this model must move, as the server's GfMoves.Minimum reads it: the Ask's MinDistance where the table has room for it in

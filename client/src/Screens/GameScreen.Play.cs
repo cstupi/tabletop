@@ -90,6 +90,7 @@ public partial class GameScreen
         // or holds a unit; never for the history replayed on join.
         _onFollow = batch =>
         {
+            foreach (var warning in Feedback.Warnings(batch, _session.CatchingUp || _session.Replaying)) Toast(warning);   // a breach the server let through under warn
             if (_session.CatchingUp || _session.Projection is not { } p) return;
             if (CameraFocus.FollowTarget(batch, p) is { } at) Table.Camera.Follow(WorldFrame.ToGodot(at), _session.Settings.CameraFollow);
             // Playing both sides: when the acting team changes between activations, the camera goes to that team's side of the table, by

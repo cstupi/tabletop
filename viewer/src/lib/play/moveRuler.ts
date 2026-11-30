@@ -8,14 +8,18 @@ import type { Enforcement, ModelRelocation, MoveRegion, Placement, TableSize } f
 import { around } from './deployView';
 
 /** Distance is the base's displacement from where it started (GF p.7); remaining is what the allowance leaves; underMinimum is short of a
- *  minimum move the Ask set (MoveRegion.minDistance). */
+ *  minimum move the Ask set (MoveRegion.minDistance); allowance and minimum are the distances it was read against. */
 export interface RulerReadout {
   readonly distance: number; readonly remaining: number | null; readonly overAllowance: boolean;
-  readonly underMinimum: boolean; readonly outOfRange: boolean;
+  readonly underMinimum: boolean; readonly outOfRange: boolean; readonly allowance?: number | null; readonly minimum?: number | null;
 }
 
-/** Whether a move's commit may go, and the line that says how many models are out of range. */
-export interface MoveGate { readonly allowed: boolean; readonly reason: string | null }
+/** Whether a move's commit may go, and the line that says how many models are out of range. `confirm`, under warn only, is each rule the
+ *  commit breaks, one per line: the commit asks before it sends. */
+export interface MoveGate { readonly allowed: boolean; readonly reason: string | null; readonly confirm?: string }
+
+/** BreachPrompt: the words of warn's ask before a commit that breaks a rule. */
+export const BREACH_PROMPT = { title: 'Breaks a rule', move: 'Move anyway', place: 'Place anyway', cancel: 'Cancel' } as const;
 
 const EPS = 1e-6;
 
@@ -27,13 +31,16 @@ export function read(start: XY, current: XY, allowance: number | null, minimum: 
 export function readDistance(distance: number, allowance: number | null, minimum: number | null = null): RulerReadout {
   const overAllowance = allowance !== null && distance > allowance + EPS;
   const underMinimum = minimum !== null && distance < minimum - EPS;
-  return { distance, remaining: allowance === null ? null : Math.max(0, allowance - distance), overAllowance, underMinimum, outOfRange: overAllowance || underMinimum };
+  return { distance, remaining: allowance === null ? null : Math.max(0, allowance - distance), overAllowance, underMinimum, outOfRange: overAllowance || underMinimum,
+    allowance, minimum };
 }
 
 /** The commit against every held model's readout and its contact marks: the models out of range are counted, each contact reason named
- *  once with its count, and under strict any of them disables it; under warn and silent it goes and the server judges. `warnings` (movePaths'
- *  lines: a dangerous terrain test a model's path owes) are named after them and never hold it: the move is legal. */
-export function gate(readouts: readonly RulerReadout[], enforcement: Enforcement, marked?: ReadonlyMap<string, string>, warnings: readonly string[] = []): MoveGate {
+ *  once with its count, and under strict any of them disables it; under warn it goes once the player says so (confirm), under silent at once, and the server judges. `warnings` (movePaths'
+ *  lines: a dangerous terrain test a model's path owes) are named after them and never hold it: the move is legal. Under warn the breaches are
+ *  the confirm's lines, the distances said of `unit` when it is named. */
+export function gate(readouts: readonly RulerReadout[], enforcement: Enforcement, marked?: ReadonlyMap<string, string>, warnings: readonly string[] = [],
+  unit: string | null = null): MoveGate {
   const over = readouts.filter((r) => r.overAllowance).length, under = readouts.filter((r) => r.underMinimum).length;
   const contacts = new Map<string, number>();
   for (const reason of marked?.values() ?? []) contacts.set(reason, (contacts.get(reason) ?? 0) + 1);
@@ -43,8 +50,13 @@ export function gate(readouts: readonly RulerReadout[], enforcement: Enforcement
   if (over > 0) parts.push(`${models(over, 'past')} allowance`);
   if (under > 0) parts.push(`${models(under, 'short of')} minimum`);
   for (const [reason, n] of contacts) parts.push(n === 1 ? reason : `${reason} (${n} models)`);
+  const breaches = [...parts];
+  const far = readouts.filter((r) => r.overAllowance).reduce<RulerReadout | null>((m, r) => (m === null || r.distance > m.distance ? r : m), null);
+  if (unit !== null && far?.allowance != null) breaches[0] = `${unit} moves ${far.distance.toFixed(1)}", past its ${inchesOf(far.allowance)}" allowance`;
+  const near = readouts.filter((r) => r.underMinimum).reduce<RulerReadout | null>((m, r) => (m === null || r.distance < m.distance ? r : m), null);
+  if (unit !== null && near?.minimum != null) breaches[over > 0 ? 1 : 0] = `${unit} moves ${near.distance.toFixed(1)}", short of its ${inchesOf(near.minimum)}" minimum`;
   parts.push(...warnings);
-  return { allowed: enforcement !== 'strict', reason: `${parts.join(' · ')}.` };
+  return { allowed: enforcement !== 'strict', reason: `${parts.join(' · ')}.`, ...(enforcement === 'warn' ? { confirm: breaches.join('\n') } : {}) };
 }
 
 /** Distance a model has already moved inside a frame: the sum of its logged table-to-table relocations in the frame's completed steps. */

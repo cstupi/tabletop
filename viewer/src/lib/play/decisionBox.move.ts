@@ -24,7 +24,7 @@ import { stopLabel } from './decisionView';
 import { layout, type MidDeploy } from './deployView';
 import { GhostStash } from './ghostStash';
 import type { Held } from './modelDrag';
-import { exitStart, exitWords, gate as gateOf, isDisembark, isShelfPlacement, read, readDistance, type MoveGate, type RulerReadout } from './moveRuler';
+import { BREACH_PROMPT, exitStart, exitWords, gate as gateOf, isDisembark, isShelfPlacement, read, readDistance, type MoveGate, type RulerReadout } from './moveRuler';
 import { lines as warningLines, marks as warningMarks, pathOf, type ModelPath } from './movePaths';
 import { inlineMoveWork, routeAt, type MoveFrameAnswer, type MoveWork } from './moveWork';
 import type { Names } from './names';
@@ -195,10 +195,13 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
         const ghost = box.ghosts.get(id) ?? (from.kind === 'table' ? from.placement : ZERO);
         return { modelId: id, from, to: { kind: 'table', placement: { position: ghost.position, yaw: facingOf(p, legal, id, ghost) } } };
       });
-      hold.remember(ask.id, moves);
-      const token = box.answer(ask, { kind: 'destinations', moves, continues });
-      hold.sent(token);
-      deps.drops?.add(token, moves);
+      const go = (): void => {
+        hold.remember(ask.id, moves);
+        const token = box.answer(ask, { kind: 'destinations', moves, continues });
+        hold.sent(token);
+        deps.drops?.add(token, moves);
+      };
+      if (current.confirm !== undefined) box.ask(current.confirm, BREACH_PROMPT.move, go); else go();
     };
     box.handlers.onEnter = () => relocate(false);
     box.add(reasonOf(null));
@@ -211,6 +214,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       ids.push('stop');
     }
     // Any ghost out of range is counted and each contact named; under strict the commit and the stop wait until none is.
+    const mover = p.models.get(legal.modelIds[0] ?? '');
     let current: MoveGate = { allowed: true, reason: null };
     regate = () => {
       const g = deps.geometry();
@@ -247,7 +251,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       deps.violations.warn(legal.modelIds, coherencyWarnings(warningMarks(paths), coherency));
       const warnings = [...warningLines(paths, (id) => p.models.get(id)?.slot.name ?? n.model(id), (v) => deps.terrainName?.(v) ?? 'terrain'),
         ...(coherency.blocks ? [] : coherency.words.values())];
-      current = gateOf(readouts, deps.enforcement(), marked(legal.modelIds), warnings);
+      current = gateOf(readouts, deps.enforcement(), marked(legal.modelIds), warnings, mover === undefined ? null : n.unit(mover.unitId));
       if (unit !== null) box.replace('bar', { kind: 'bar', id: 'bar', bar: barOf(readouts, unit, minimum) });
       show(box, current, ids);
     };
@@ -334,8 +338,11 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       if (st.projection === null || unit === null || !current.allowed) return;
       const p = st.projection;
       const moves: ModelRelocation[] = [...box.ghosts].map(([id, placement]) => ({ modelId: id, from: p.models.get(id)!.location, to: { kind: 'table', placement } }));
-      hold.remember(unit, moves);
-      hold.sent(box.sendCommand({ kind: 'move_models', moves }, (message) => `Could not place the models: ${message}`));
+      const go = (): void => {
+        hold.remember(unit, moves);
+        hold.sent(box.sendCommand({ kind: 'move_models', moves }, (message) => `Could not place the models: ${message}`));
+      };
+      if (current.confirm !== undefined) box.ask(current.confirm, BREACH_PROMPT.place, go); else go();
     };
     box.handlers.onEnter = place;
     box.handlers.onCancel = () => { box.rebuild(); return true; };          // the rebuild drops the deploy unit, so the render arms a fresh click
