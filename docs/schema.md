@@ -393,9 +393,10 @@ the same army that holds it. The import writes them (army-book rules spec → Re
 
 `army.game_system text not null`, unconstrained, is the game-system id of the Army Forge list (`GameSystem.Id` in
 `RuleSets`: `grimdark-future`, `age-of-fantasy`), not a rule-set id; with `army.edition` it names the rule set the army plays
-(`RuleSets.For`).
+(`RuleSets.Breach`).
 
-`army.edition text not null`, checked `army_edition_check (edition in ('3.5', '3.6'))` and with no default, is the
+`army.edition text not null`, unchecked (`040_army_edition_unchecked.sql` drops 023's `army_edition_check`; the import's catalog
+lookup validates the pair) and with no default, is the
 edition of the Army Forge list the army was imported from (rule-set versions spec). Management's
 `023_army_edition.sql` adds it: rows before it are 3.5, except a list carrying a rule name only 3.6.0 books use on a
 unit, model slot or weapon, which is 3.6.

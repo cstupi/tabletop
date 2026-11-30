@@ -106,7 +106,7 @@ public class MigrationTests : IClassFixture<TestDatabase>
     }
 
     [Fact]
-    public async Task Army_edition_is_checked_and_the_backfill_marks_3_6_lists_by_their_rule_names()
+    public async Task The_backfill_marks_3_6_lists_by_their_rule_names_and_040_drops_the_edition_check()
     {
         await using var c = new NpgsqlConnection(_db.ConnectionString);
         var owner = Guid.CreateVersion7();
@@ -145,6 +145,10 @@ public class MigrationTests : IClassFixture<TestDatabase>
             Assert.Equal("3.6", await c.ExecuteScalarAsync<string>("select edition from management.army where id=@army", new { army }));
         var e = await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteAsync("insert into management.army (id, owner_id, name, game_system, source, edition) values (@id, @owner, 'x', 'grimdark-future', 's', '3.7')", new { id = Guid.CreateVersion7(), owner }));
         Assert.Equal("23514", e.SqlState);
+
+        var unchecked_ = typeof(Persistence.Migrator).Assembly.GetManifestResourceStream("Tabletop.Management.Persistence.Migrations.040_army_edition_unchecked.sql")!;
+        await c.ExecuteAsync(await new StreamReader(unchecked_).ReadToEndAsync());
+        await c.ExecuteAsync("insert into management.army (id, owner_id, name, game_system, source, edition) values (@id, @owner, 'x', 'grimdark-future', 's', '3.7')", new { id = Guid.CreateVersion7(), owner });
         await c.ExecuteAsync("delete from management.account where id = @owner", new { owner });
     }
 

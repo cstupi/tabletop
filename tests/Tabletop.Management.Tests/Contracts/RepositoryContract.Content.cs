@@ -19,14 +19,17 @@ public abstract partial class RepositoryContract
         Assert.Equal([new ArmySummary(army.Id, "Army", "grimdark-future", "test", 3, 4)], await Armies.List(owner, new Keyset(10, null)));
     }
 
-    [Fact]
-    public async Task An_army_keeps_its_edition_and_the_summary_shows_it()
+    /// <summary>Any edition stores (040_army_edition_unchecked.sql): the import's catalog lookup validates it, not the database.</summary>
+    [Theory]
+    [InlineData(ArmyEditions.V36)]
+    [InlineData("4.0")]
+    public async Task An_army_keeps_its_edition_and_the_summary_shows_it(string edition)
     {
         var owner = await NewAccount();
-        var army = SmallArmy() with { Edition = ArmyEditions.V36 };
+        var army = SmallArmy() with { Edition = edition };
         await Armies.Insert(owner, army);
-        Assert.Equal("3.6", (await Armies.Get(owner, army.Id))!.Edition);
-        Assert.Equal("3.6", (await Armies.List(owner, new Keyset(10, null))).Single().Edition);
+        Assert.Equal(edition, (await Armies.Get(owner, army.Id))!.Edition);
+        Assert.Equal(edition, (await Armies.List(owner, new Keyset(10, null))).Single().Edition);
     }
 
     [Fact]
