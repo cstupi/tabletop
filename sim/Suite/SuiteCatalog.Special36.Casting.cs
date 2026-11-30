@@ -47,7 +47,7 @@ static partial class SpecialGames
                 .Build(),
             ["Caster", "Fast", "Slow"],
             [
-                Exact($"{cite} p.13 Caster(X): \"Once per activation, before attacking, spend as many tokens as the spell's value to try casting one or more spells\" (a stop, a cast, a move: no second window)", ["Caster"], run =>
+                Exact($"{cite} p.13 Caster(X): \"Once per activation, before attacking, spend as many tokens as the spell’s value to try casting one or more spells\" (a stop, a cast, a move: no second window)", ["Caster"], run =>
                 {
                     var log = LogQueries.Of(run);
                     var caster = log.UnitNamed("Red unit 1");
@@ -61,14 +61,14 @@ static partial class SpecialGames
                         return reopened is null ? null : $"a cast was offered again at seq {reopened.Seq}, after the move";
                     });
                 }),
-                Exact($"{cite} p.13 Caster(X): \"Pick a target and roll one die, and on 4+ resolve the spell's effect\" (no line of sight: {spell} on a unit behind a wall)", ["Caster"], run =>
+                Exact($"{cite} p.13 Caster(X): \"Pick a target and roll one die, and on 4+ resolve the spell’s effect\" (no line of sight: {spell} on a unit behind a wall)", ["Caster"], run =>
                 {
                     var log = LogQueries.Of(run);
                     var hidden = log.UnitNamed("Red unit 2");
                     return LogQueries.Each(log.AsksOf("spell_targets").Where(a => a.Frame?.Context.ActorUnitId == log.UnitNamed("Red unit 1")).ToList(), "a spell target pick by Red unit 1", a =>
                         a.Ask.Legal is PieceSelection s && s.Eligible.Contains(hidden) && a.Answer is SelectedPieces { PieceIds: [var picked] } && picked == hidden ? null : "the unit out of sight was not offered and picked");
                 }),
-                Exact($"{cite} p.13 Caster(X): \"Pick a target and roll one die, and on 4+ resolve the spell's effect. Models within 18\" of the Caster may spend any number of spell tokens at the same time before rolling\" (the target, then the spend, then the roll)", ["Caster"], run =>
+                Exact($"{cite} p.13 Caster(X): \"Pick a target and roll one die, and on 4+ resolve the spell’s effect. Models within 18” of the Caster may spend any number of spell tokens at the same time before rolling\" (the target, then the spend, then the roll)", ["Caster"], run =>
                     LogQueries.Each(LogQueries.Of(run).FramesOf("casting").Where(f => f.Steps.Any(s => s.Name == "roll")).ToList(), "a cast that rolled", f =>
                     {
                         var order = f.Steps.Select(s => s.Name).Where(n => n is "targets" or "spend-tokens" or "roll").ToList();

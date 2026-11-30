@@ -121,7 +121,7 @@ static partial class SpecialGames
                         : $"{Gap(run, a.Actor, a.Target, a.At):0.0}\" away: {Show(HitRoll(a)!)}";
                 }) ?? Judged(shots.Select(HitRoll).OfType<RollRecord>(), "a hit roll against Stealth", 0, -1);
             }),
-            Exact($"{cite} p.15 Surge: \"For each unmodified result of 6 to hit, this weapon deals 1 extra hit\"; {cite} p.{relentless} Relentless: \"When this model shoots at enemies over 9\" away, unmodified result of 6 to hit deal 1 extra hit\"", ["Surge", "Relentless"], run =>
+            Exact($"{cite} p.15 Surge: \"For each unmodified result of 6 to hit, this weapon deals 1 extra hit\"; {cite} p.{relentless} Relentless: \"When this model shoots at enemies over 9” away, unmodified result of 6 to hit deal 1 extra hit\"", ["Surge", "Relentless"], run =>
                 Each(Attacks(run).Where(a => a.Actor == "Red unit 1" && Sixes(a.Hit) > 0), "a 6 to hit from the gunline", a =>
                 {
                     if (a.Hit!.Applied?.Contains("Relentless") != true) return $"{Gap(run, a.Actor, a.Target, a.At):0.0}\" away, Relentless not applied";

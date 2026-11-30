@@ -31,8 +31,13 @@ public class SpellGamesTests
     /// <summary>Every shipped rule set: SpellGames writes a game per book with a played spell for each.</summary>
     public static TheoryData<string> Editions() => [.. RuleSets.All.Select(r => r.Id)];
 
-    /// <summary>The rule sets with spell tables (exact checks per effect kind): Grimdark Future's. Age of Fantasy's belong to the AoF rules spec.</summary>
-    public static TheoryData<string> TabledEditions() => [.. RuleSets.All.Where(r => r.GameSystem == RuleSets.GrimdarkFuture.Id).Select(r => r.Id)];
+    /// <summary>The rule sets with spell tables (exact checks per effect kind): Grimdark Future's, and Age of Fantasy's once every AoF book's game has
+    /// its table (SpellTablesAof1–4), so no AoF spell task edits this row.</summary>
+    public static TheoryData<string> TabledEditions() =>
+    [
+        .. RuleSets.All.Where(r => r.GameSystem == RuleSets.GrimdarkFuture.Id).Select(r => r.Id),
+        .. BookGamesOf(RuleSets.Aof36.Id).All(g => g.Checks.Any(c => c.Entries is not null)) ? [RuleSets.Aof36.Id] : Array.Empty<string>(),
+    ];
 
     static PropertySet SetOf(string rules) => ScenarioCompiler.CorePropertiesOf(rules);
     static IReadOnlyList<TestGame> BookGamesOf(string rules) => BookGames.Where(g => g.Edition == rules).ToList();

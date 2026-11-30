@@ -137,7 +137,7 @@ public static partial class SuiteCatalog
         /// <summary>A 3.6 army game under AoF 3.6.1 on an AoF book: its group and its first army's book are the AoF book's; scenario, dice and checks stay.</summary>
         static TestGame KeptOnAof((string Name, string Uid) kept)
         {
-            var game = Army360.Single(g => g.Name == kept.Name);
+            var game = Army360.Value[kept.Name];
             if (!BooksAof.ByUid.ContainsKey(kept.Uid)) throw new InvalidOperationException($"'{kept.Name}': no AoF book {kept.Uid}");
             var requote = RequoteAof.GetValueOrDefault(kept.Name) ?? [];
             var name = KeptAofName(kept.Name);
@@ -153,9 +153,10 @@ public static partial class SuiteCatalog
         static GameCheck Requoted(GameCheck check, IReadOnlyList<(string Old, string New)> requote) =>
             check with { Name = requote.Aggregate(check.Name, (n, r) => n.Replace(r.Old, r.New, StringComparison.Ordinal)) };
 
-        /// <summary>The 3.6 army games, the source of the kept ones.</summary>
-        static IEnumerable<TestGame> Army360 => [.. Army36, .. Army36A, .. Army36B, .. Army36C, .. Army36F, .. Army36G, .. Army36H, .. Army36H2, .. Army36I,
-            .. Army36J, .. Army36K, .. Army36L, .. Army36M, .. Army36N, .. Army36P];
+        /// <summary>The 3.6 army games, the source of the kept ones, by name: built once, on first use (the lists are rebuilding properties, and a
+        /// static field's initializer would run in no fixed order against the other partial files' fields).</summary>
+        static readonly Lazy<IReadOnlyDictionary<string, TestGame>> Army360 = new(() => new[] { Army36, Army36A, Army36B, Army36C, Army36F, Army36G, Army36H,
+            Army36H2, Army36I, Army36J, Army36K, Army36L, Army36M, Army36N, Army36P }.SelectMany(l => l).ToDictionary(g => g.Name, StringComparer.Ordinal));
 
         public static IReadOnlyList<TestGame> ArmyAof => [.. KeptAof.Select(KeptOnAof), .. SplitAof, .. PatternsAof];
 

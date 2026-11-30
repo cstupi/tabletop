@@ -48,7 +48,7 @@ public class SpecialGamesTests
     }
 
     /// <summary>
-    /// Every AoF core entry and relic is covered by an AoF core or special game with an exact check on it: the 3.6 games' AoF twins, and SpecialAof's own
+    /// Every AoF core entry and relic is covered by an AoF core or special game that checks it exactly: the 3.6 games' AoF twins, and SpecialAof's own
     /// for the entries AoF adds (Command Groups, Brace, Parry) and those whose 3.6 games have no twin (the gunline's and the casting games' rules).
     /// </summary>
     [Fact]
@@ -57,8 +57,7 @@ public class SpecialGamesTests
         var rules = OprModule.Part(RuleSets.Aof36.Id, "core.properties.json")!.Entries.Select(e => e.Name);
         var relics = OprModule.Part(RuleSets.Aof36.Id, "relic-wargear.part.json")!.Entries.Select(e => e.Name);
         var aof = SuiteCatalog.All.Where(g => g.Edition == RuleSets.Aof36.Id && g.Group is SuiteCatalog.CoreGroup or SuiteCatalog.SpecialGroup).ToList();
-        var exact = aof.SelectMany(g => g.Checks).SelectMany(c => c.Entries ?? []).ToHashSet();
-        Assert.DoesNotContain(rules.Concat(relics), e => !aof.Any(g => g.Covers.Contains(e)) || !exact.Contains(e));
+        Assert.DoesNotContain(rules.Concat(relics), e => !aof.Any(g => g.Covers.Contains(e) && g.Checks.Any(c => c.Entries?.Contains(e) == true)));
     }
 
     [Fact]
