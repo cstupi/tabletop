@@ -18,18 +18,19 @@ suspension. Undo-by-replay, hydration and crash recovery are the same mechanism 
 
 | Directory | Contents |
 | --- | --- |
-| `server/game/Properties/` | `PropertySet`, `PropertySetDocument`, `PropertiesJson`, `IPropertiesStore`, `PostgresPropertiesStore`, `PropertiesSeeder` |
-| `server/game/Content/<edition>/` | `grimdark-future-3.5.1/` and `grimdark-future-3.6/`, each `core.properties.json` (the rulebook's rules), `army-rules.part.json` and `relic-wargear.part.json` (hand-written), `army-book-rules.part.json` and `army-books/<uid>.book.json` (48 books under 3.5.1, 49 under 3.6.0, written by `scripts/ArmyBooks`), embedded resources composed into one set per edition |
-| `server/game/Dice/` | `IDiceSource`, `DiceSource`, `ScriptedDice`, `DiceCursor`, `RollPlan`, `Roller`, `RollOutcome` |
-| `server/game/Effects/` | `Interaction`, `Conditions`, `LiveProperties`, `RollEffects`, `StatReader`, `Lookup` |
-| `server/game/Interpreter/` | `Steps`, `FrameReader`, `StepContext`, `SequenceInterpreter`, `Windows`, `Battlefield` |
-| `server/game/Engine/` | `RulesEngine`, `RulesEngineFactory`, `IScheduler`, `ISchedulerFactory`, `NoScheduler` |
-| `server/game/Rules/GrimdarkFuture/` | `GfRules.Sequences.cs`, `GfNames`, `GfRolls`, `GfHooks`, `GfMoves`, `GfAttack`, `GfShooting`, `GfMelee`, `GfMorale`, `GfCasting`, `GfContainers` |
+| `server/engine/Properties/` | `PropertySet`, `PropertySetDocument`, `PropertiesJson`, `IPropertiesStore`, `PropertiesSeeder` (over each game module's `Content` assembly) |
+| `server/game/Properties/` | `PostgresPropertiesStore` |
+| `server/rules/opr/Content/<rule set>/` | `grimdark-future-3.5.1/`, `grimdark-future-3.6/` and `age-of-fantasy-3.6/`, each `core.properties.json` (the rulebook's rules), `army-rules.part.json` and `relic-wargear.part.json` (hand-written), `army-book-rules.part.json` and `army-books/<uid>.book.json` (48 books under GF 3.5.1, 49 under GF 3.6, 41 under AoF 3.6, written by `scripts/ArmyBooks`), embedded resources of `Tabletop.Rules.Opr` composed into one set per rule set |
+| `server/engine/Dice/` | `IDiceSource`, `DiceSource`, `ScriptedDice`, `DiceCursor`, `RollPlan`, `Roller`, `RollOutcome` |
+| `server/engine/Effects/` | `Interaction`, `Conditions`, `LiveProperties`, `RollEffects`, `StatReader`, `Lookup` |
+| `server/engine/Interpreter/` | `Steps`, `FrameReader`, `StepContext`, `SequenceInterpreter`, `Windows`, `Battlefield` |
+| `server/engine/Engine/` | `RulesEngine`, `RulesEngineFactory`, `IScheduler`, `ISchedulerFactory`, `NoScheduler` |
+| `server/rules/opr/` | `GfRules.Sequences.cs`, `GfNames`, `GfRolls`, `GfHooks`, `GfMoves`, `GfAttack`, `GfShooting`, `GfMelee`, `GfMorale`, `GfCasting`, `GfContainers` |
 
-Modified, not created: `Rules/IGameRules.cs` (the interpreter's nine members), `Rules/IRulesEngine.cs`
-(`GameState.RngSeed`), `Program.cs` (three registrations plus startup seeding),
+Beside them: `server/engine/Rules/IGameRules.cs` (the interpreter's nine members), `server/engine/Rules/IRulesEngine.cs`
+(`GameState.RngSeed`), `server/game/Program.cs` (three registrations plus startup seeding),
 `Session/ConnectionHandshake.cs` (one more exception in the hydrate catch),
-`Tabletop.GameServer.csproj` (the embedded content), and the skeleton's `PostgresFixture`.
+`Tabletop.Rules.Opr.csproj` (the embedded content), and the test project's `PostgresFixture`.
 
 ### Not in
 

@@ -2,7 +2,7 @@
 
 Thirty sequences, what each step does, which rulebook page it comes from, and where the
 composition is subtle. [design.md](design.md) designs the generic interpreter they run on.
-Everything here lives in `server/game/Rules/GrimdarkFuture/`, the only directory in the module
+Everything here lives in `server/rules/opr/` (`Tabletop.Rules.Opr`), the only project
 allowed to name an OPR rule.
 
 Read against Grimdark Future v3.5.1, pages 7–15 and 21, with 30–35 and 50 for the token economy's

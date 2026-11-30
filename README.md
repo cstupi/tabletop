@@ -86,7 +86,9 @@ checklists are `docs/handoff.md` → *Next* and *Checkpoint 2: what a player sho
 
 ```
 client/                  Godot game client, the only Godot dependency
-server/game/             live game sessions, rules engine, event log (WebSocket)
+server/game/             live game sessions, game-module registry, Postgres event log (WebSocket)
+server/engine/           Tabletop.Engine: game-agnostic interpreter, effects, dice, scheduler
+server/rules/opr/        Tabletop.Rules.Opr: Grimdark Future and Age of Fantasy rule sets and content
 server/management/       accounts, armies, assets, layouts, games (HTTP)
 web/                     Svelte SPA: armies, assets, the account
 sim/                     headless full-game simulator, for developers

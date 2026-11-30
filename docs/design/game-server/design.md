@@ -20,7 +20,7 @@ management's rows plus the event log.
 | Management's rows: the six reads and seven writes this server is allowed | `IGameRows`, `PostgresGameRows`, `RowMapping`, `OwnedArmy` |
 | The append-only event log, and replay to a sequence | `IEventLog`, `PostgresEventLog`, `InMemoryEventLog`, `Replay`, `DuplicateSequenceException` |
 | Dispatch: classes, the override path, Ask mechanics, enforcement, per-viewer filtering | `CommandDispatcher`, `MenuTranslation`, `LegalSetMembership`, `EnforcementPolicy`, `EventFilter` |
-| The rules seam and its inert implementation | `IGameRules`, `GrimdarkFutureRules`, `GameRulesRegistry`, `IRulesEngine`, `IRulesEngineFactory`, `InertEngine`, `GameState`, `Actor`, `EngineResult` |
+| The rules seam and its inert implementation | `IGameRules`, `IGameModule`, `GameModules`, `GrimdarkFutureRules`, `IRulesEngine`, `IRulesEngineFactory`, `InertEngine`, `GameState`, `Actor`, `EngineResult` |
 | The session actor, hydration, the registry, the socket, the drain | `GameSession` (+ five partials), `Hydrator`, `SessionRegistry`, `SocketConnection`, `ConnectionHandshake`, `SessionHost`, `PresenceTable`, `ISessionClient`, `SessionServices` |
 | The lobby and setup statuses, and the two creator transitions | `GameSession.Lobby`, `GameSession.Setup`, `GameSession.EndSetup`, `DraftEditor` |
 
@@ -46,12 +46,18 @@ management's rows plus the event log.
 
 ```
 server/game/Tabletop.GameServer.csproj      Microsoft.NET.Sdk.Web, net10.0, root namespace Tabletop.GameServer
-  Program.cs  appsettings.json  Configuration/  Auth/  Persistence/  Log/  Rules/  Dispatch/  Setup/  Session/
-tests/Tabletop.GameServer.Tests/            xUnit; Infrastructure/ plus one *Tests.cs per task
+  Program.cs  appsettings.json  Configuration/  Auth/  Persistence/  Log/  Properties/  Modules/  Session/
+server/engine/Tabletop.Engine.csproj        class library, root namespace Tabletop.Engine
+  Engine/  Interpreter/  Effects/  Properties/  Dice/  Log/  Scheduler/  Dispatch/  Setup/  Rules/  Modules/
+server/rules/opr/Tabletop.Rules.Opr.csproj  class library, namespace Tabletop.Rules.Opr: OprModule, Gf*.cs, Content/
+tests/Tabletop.GameServer.Tests/            xUnit over all three; Infrastructure/ plus one *Tests.cs per task
 ```
 
-It references `Tabletop.Geometry`, `Tabletop.Content` and `Tabletop.Protocol`, and adds nothing
-to `libs/`. The rules engine lives here and goes nowhere else.
+The direction is engine ← rules modules ← host, enforced by project references: `Tabletop.Engine` references
+`Tabletop.Geometry`, `Tabletop.Content` and `Tabletop.Protocol` and names no game; `Tabletop.Rules.Opr` references the engine
+and `libs/`; `Tabletop.GameServer` references both and holds the Postgres adapters (`PostgresEventLog`,
+`PostgresPropertiesStore`). None adds to `libs/`, and the engine and modules go nowhere but the game server, the sim and
+`scripts/ArmyBooks`.
 
 ### Position in the build order
 
@@ -186,7 +192,7 @@ log path), `.Frames.cs`, `.Connect.cs`, `.Lobby.cs`, `.Setup.cs`, `.EndSetup.cs`
 | Field | Meaning |
 | --- | --- |
 | `GameInfo Info` | configuration, teams, participants, as last read from the rows |
-| `IGameRules Rules` | resolved once from `game.game_rules` by `GameRulesRegistry` |
+| `IGameRules Rules` | resolved once from `game.game_rules` by `GameModules.Resolve` |
 | `TableState? Draft` | non-null exactly while the status is `setup` |
 | `GameState? Play` | non-null from `playing` on: `Board`, `EventApplier`, `Projection`, `Info` |
 | `IRulesEngine? Engine`, `CommandDispatcher? Dispatcher` | created with `Play`, never before |
@@ -234,7 +240,7 @@ calls `Hydrator.HydrateAsync` and `StartAsync`.
 ```mermaid
 graph TD
     a["ReadGameAsync"] -->|"null"| b["GameNotFoundException, close 1011"]
-    a -->|"row"| c["GameRulesRegistry.Resolve(game_rules)"]
+    a -->|"row"| c["GameModules.Resolve(game_rules)"]
     c -->|"lobby"| d["session with no Draft, no Play"]
     c -->|"setup, playing or ended"| e["ReadDraftAsync"]
     e -->|"null and ended"| f["boardless session: ended before setup ever ran"]
@@ -592,16 +598,19 @@ public interface IRulesEngineFactory { IRulesEngine Create(IGameRules rules, Gam
 
 `IGameRules` is the ruleset-specific C# named by [identity and
 enumerations](../../superpowers/specs/2026-08-29-identity-and-enumerations-design.md). This
-module declares it with one member and ships one implementation, `GrimdarkFutureRules`
-(`Rules/GrimdarkFuture/GfRules.cs`), **`partial` from day one** so that
-the scheduler plan can add `GfRules.Scheduling.cs` and `GfRules.Deployment.cs` and the
-interpreter plan `GfRules.Sequences.cs` without either editing a file the other owns.
-`GameRulesRegistry.Resolve` is a switch over the ids in `RuleSets` (`Tabletop.Content`) throwing
-`UnknownGameRulesException`, because a registry table would answer "what rulesets exist", which the build already knows.
+module declares it (`server/engine/Rules/IGameRules.cs`) with one member; its one implementation is `GrimdarkFutureRules`
+(`server/rules/opr/GfRules.cs`), **`partial`** so that the scheduler's `GfRules.Scheduling.cs` and `GfRules.Deployment.cs` and the
+interpreter's `GfRules.Sequences.cs` own their files. A game module (`IGameModule`, `server/engine/Modules/`) names the rule-set
+ids it plays, the `IGameRules` of each and the assembly embedding its content; `OprModule` plays the three OPR rule sets. The
+host's `GameModules` (`server/game/Modules/GameModules.cs`) is built from `GameModules.Shipped`, checked against `RuleSets.All`
+(`Tabletop.Content`): construction throws when a catalogued id has no module, two modules play one id, or a module plays an id the
+catalog lacks. `GameModules.Resolve` throws `UnknownGameRulesException` on another id.
 
-**Editions are ids.** `grimdark-future` is Grimdark Future 3.5.1 and `grimdark-future-3.6` is 3.6.0
-([rule-set versions](../../superpowers/specs/2026-10-29-rule-set-versions-design.md)). `GrimdarkFutureRules` is one class with
-two instances, `V351` (also `Instance` and `RulesId`) and `V360`, each built from a `GfEdition` (`Rules/GrimdarkFuture/GfEdition.cs`),
+**Rule sets are ids.** `grimdark-future` is Grimdark Future 3.5.1, `grimdark-future-3.6` is 3.6.1 and `age-of-fantasy-3.6` is Age
+of Fantasy 3.6.1 ([rule-set versions](../../superpowers/specs/2026-10-29-rule-set-versions-design.md),
+[game modules](../../superpowers/specs/2026-11-29-game-modules-design.md)). `GrimdarkFutureRules` is one class with
+three instances, `V351` (also `Instance` and `RulesId`), `V360` and `Aof36`, each built from a `GfEdition` (`server/rules/opr/GfEdition.cs`;
+`Aof36` is `V360` over the `age-of-fantasy-3.6` content folder),
 a record of what differs between the editions: numbers and yes/no values (melee reach, Scout reach, Side Battle legs, the
 Counter and Impact order, Artillery and Cumbersome, the terrain words, the content folder name) read as
 `GfEdition.Of(state)`, which reads `state.Info.GameRules` as `GfOptions.Of` reads `OptionalRules`. A step whose logic differs
@@ -910,14 +919,15 @@ Decisions this module settles itself:
 
 ### Produced for the scheduler and the interpreter
 
-`Tabletop.GameServer.Rules`:
+`Tabletop.Engine.Rules`, `Tabletop.Engine.Modules`, `Tabletop.Rules.Opr`, `Tabletop.GameServer.Modules`:
 
 | Type | Members |
 | --- | --- |
 | `interface IGameRules` | `string Id { get; }`, `GameEndingBreach? JudgeAdvance(GameState, PropertySet, IReadOnlyList<EventPayload>)`, `IReadOnlyList<StateChange> OnRoundEnded(GameState, PropertySet, int round)` (the last two default to none; extend with hooks, do not replace) |
-| `sealed partial class GrimdarkFutureRules : IGameRules` | `const string RulesId = RuleSets.Gf351`, `static GrimdarkFutureRules V351, V360`, `Instance` (= `V351`), `GfEdition Edition`, `Id` (= `Edition.Id`); namespace `Tabletop.GameServer.Rules.GrimdarkFuture`, file `Rules/GrimdarkFuture/GfRules.cs` |
-| `sealed record GfEdition` | `V351`, `V360`, `Of(GameState)`, `Of(string rulesId)` (throws `UnknownGameRulesException`), `ZoneLegsOf`; file `Rules/GrimdarkFuture/GfEdition.cs` |
-| `static class GameRulesRegistry` | `IGameRules Resolve(string id)` over `RuleSets.Gf351` and `RuleSets.Gf360`, throws `UnknownGameRulesException(string id)` |
+| `sealed partial class GrimdarkFutureRules : IGameRules` | `const string RulesId = RuleSets.Gf351`, `static GrimdarkFutureRules V351, V360, Aof36`, `Instance` (= `V351`), `GfEdition Edition`, `Id` (= `Edition.Id`); namespace `Tabletop.Rules.Opr`, file `server/rules/opr/GfRules.cs` |
+| `sealed record GfEdition` | `V351`, `V360`, `Aof36`, `Of(GameState)`, `Of(string rulesId)` (throws `UnknownGameRulesException`), `ZoneLegsOf`; file `server/rules/opr/GfEdition.cs` |
+| `interface IGameModule` | `IReadOnlyList<string> RuleSetIds`, `IGameRules Rules(string ruleSetId)`, `Assembly Content`; `OprModule` |
+| `sealed class GameModules` | `GameModules(IEnumerable<IGameModule>, IEnumerable<string> catalog)`, `static Shipped`, `IGameRules Resolve(string ruleSetId)` (throws `UnknownGameRulesException(string id)`), `ContentAssemblies` |
 | `sealed record Actor(Guid ParticipantId, Guid? TeamId)` | |
 | `sealed class GameState(GameInfo, Board, EventApplier, IGameRules)` | `GameInfo Info { get; set; }`, `Board Board`, `EventApplier Applier`, `Projection Projection`, `IGameRules Rules`; the interpreter plan adds the RNG seed here |
 | `abstract record EngineResult` | `Emit(IReadOnlyList<EventPayload> Events)`, `RefuseCommand(RefusalReason Reason, string Detail)` |
@@ -925,7 +935,7 @@ Decisions this module settles itself:
 | `interface IRulesEngineFactory` | `IRulesEngine Create(IGameRules rules, GameInfo game)` |
 | `sealed class InertEngine`, `sealed class InertEngineFactory` | replaced by the interpreter plan's `RulesEngineFactory` |
 
-`Tabletop.GameServer.Dispatch`:
+`Tabletop.Engine.Dispatch`:
 
 | Type | Members |
 | --- | --- |
@@ -939,7 +949,7 @@ Decisions this module settles itself:
 | `abstract record DispatchOutcome` | `Applied(IReadOnlyList<EventPayload> Events, string? Warning)`, `Refused(RefusalReason Reason, string Detail)` |
 | `sealed class CommandDispatcher(IRulesEngine)` | `static CommandClass Classify(Command)`, `DispatchOutcome Dispatch(GameState, Command, Actor)`, `IReadOnlyList<Command> EnumerateLegalCommands(GameState, Guid? teamId)` |
 
-`Tabletop.GameServer.Session`, `.Log`, `.Persistence`, `.Auth`, `.Setup`, `.Configuration`:
+`Tabletop.GameServer.Session`, `.Log`, `.Persistence`, `.Auth`, `.Configuration`, and `Tabletop.Engine.Setup`:
 
 | Type | Members |
 | --- | --- |

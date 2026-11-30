@@ -1,7 +1,7 @@
 # The grants store
 
 How a once row, a marker or a pick entry writes a grant, what reads it and when it is released.
-Part of [the effect grammar](effect-grammar.md); everything here lives in `server/game/Effects/`
+Part of [the effect grammar](effect-grammar.md); everything here lives in `server/engine/Effects/`
 and the ruleset steps that read it.
 
 ```mermaid

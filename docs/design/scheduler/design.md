@@ -1,7 +1,7 @@
 # Scheduler
 
 The scheduler answers whose input is needed next and what is legal in that window. It is generic
-engine code in `server/game/Scheduler/`, one half of the single `IRulesEngine` the game server
+engine code in `server/engine/Scheduler/`, one half of the single `IRulesEngine` the game server
 runs. The interpreter owns the other half and composes both. Two shapes, alternating activation
 and player-turn, sit behind one interface, selected per *game* from `game.scheduler_shape` rather
 than per ruleset. Everything ruleset-specific is a hook on `IGameRules` implemented by
@@ -36,9 +36,9 @@ the factory and its registration in `Program.cs`.
 | Alternation *inside* one team's turn (40k's Fight phase) | not built; scheduler spec, constraint 2 |
 | `Overwatch` (p.33) and action boosting's *Random* playstyle (p.31) | deferred; `handoff.md` |
 
-**Code lands in** `server/game/Scheduler/` (ten new files), two partials of the one ruleset in
-`server/game/Rules/GrimdarkFuture/` (`GfRules.Scheduling.cs`, `GfRules.Deployment.cs`), seven
-new members on `server/game/Rules/IGameRules.cs`, one registration line in
+**Code lands in** `server/engine/Scheduler/` (ten files), two partials of the one ruleset in
+`server/rules/opr/` (`GfRules.Scheduling.cs`, `GfRules.Deployment.cs`), seven
+members on `server/engine/Rules/IGameRules.cs`, one registration line in
 `server/game/Program.cs`, two changes in `server/game/Session/GameSession.cs` (`StartAsync` advances only a `Playing` game; `RunToRestAsync` catches a throw from `Engine.Advance` and faults the session), one Layout bullet in `CLAUDE.md`, and fourteen test classes plus five
 infrastructure files in `tests/Tabletop.GameServer.Tests/`.
 `libs/Tabletop.Protocol/EventApplier.cs` copies `RoundStarted.Order` before it clears the
@@ -824,7 +824,7 @@ behaviour in exactly one case: a legal set that offers an id its own ruleset can
 
 `IRL<T>` abbreviates `IReadOnlyList<T>`.
 
-### Produced: `Tabletop.GameServer.Scheduler`
+### Produced: `Tabletop.Engine.Scheduler`
 
 | Type | Members |
 | --- | --- |
@@ -844,7 +844,7 @@ behaviour in exactly one case: a legal set that offers an id its own ruleset can
 | `sealed class AlternatingActivationScheduler(PropertySet)`, `sealed class PlayerTurnScheduler(PropertySet)` | the two shapes |
 | `sealed class SchedulerFactory : Engine.ISchedulerFactory` | `IScheduler Create(IGameRules, GameInfo, PropertySet)` |
 
-### Produced: `Tabletop.GameServer.Rules`
+### Produced: `Tabletop.Engine.Rules`
 
 Seven members added to `IGameRules`, implemented on `GrimdarkFutureRules` in
 `GfRules.Scheduling.cs` and `GfRules.Deployment.cs`. `RulesId`, `Instance` and `Id` stay the

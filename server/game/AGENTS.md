@@ -37,7 +37,7 @@ modules (`server/rules/`). It may reference `Tabletop.Engine`, every rules modul
   every enforcement setting (`Judge` says `Illegal`, `Execute` refuses `NotPermitted`).
 - `GameSession.RunToRestAsync` is the write path for a command, the catch-up at start and the end of setup: the command's events, then `IRulesEngine.Advance` repeatedly until it returns nothing (cap 10000 iterations), each batch applied to the projection as it comes; then one `IEventLog.AppendAsync` of every batch (one transaction, one `NpgsqlBatch`), then each batch broadcast as its own `EventsMessage`, in order. Nothing is sent before the append returns.
 - A failed append faults the session before anything is sent; the projection, ahead of the log, is discarded with it. An `Advance` exception or a batch the projection cannot apply rolls the run back: nothing stored or sent, `Play` rebuilt from the stored log, the command `Refused(Unknown)` with a fixed detail. A log at `MaxEventsPerGame` refuses every command.
-- A fault closes every socket 1011. Close reasons are fixed phrases cut to 123 bytes; exception text goes to the log only. Close reasons are fixed phrases cut to 123 bytes; exception text goes to the log only.
+- A fault closes every socket 1011. Close reasons are fixed phrases cut to 123 bytes; exception text goes to the log only.
 - Hydration decides from the log, not the row: an ended log over a `playing` row writes the row and advances nothing; any other log catches up through `RunToRestAsync`.
 - Management's join and leave write participant rows without telling the session. In lobby, setup and play the session reads the rows again
   (`RefreshInfoAsync`, a `GameInfo` broadcast only when they differ) whenever a socket closes (the client's Leave: `POST /leave`, then the

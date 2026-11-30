@@ -91,7 +91,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 
 ## The rules suite
 
-- A `TestGame` is a `Scenario` plus its group (`core`, `special`, `army:<edition>:<book uid>`, `spells:<edition>:<book uid>`), `Covers` (catalog entry
+- A `TestGame` is a `Scenario` plus its group (`core`, `special`, `army:<label>:<book uid>`, `spells:<label>:<book uid>`, the label the rule set's `Label`), `Covers` (catalog entry
   names), `Dice` (`DiceFix`) and `Checks`. `SuiteCatalog.All` holds every game, one partial file per group.
 - The runner judges every game by `Checks.Ended()`, `Checks.Invariants()` and `Checks.FiredAll()`, then its own checks. A check returns
   null or the reason; its name quotes the rule and page. A check with `Entries` is an exact check, reported against those entries'

@@ -1,6 +1,6 @@
 # Tabletop
 
-A virtual tabletop for One Page Rules (Grimdark Future v3.5.1 and v3.6.0, chosen per game) and later Warhammer 40,000: a Godot 4.7 / C# client and
+A virtual tabletop for One Page Rules (Grimdark Future v3.5.1 and v3.6.1, Age of Fantasy v3.6.1, chosen per game) and later Warhammer 40,000: a Godot 4.7 / C# client and
 two .NET 10 servers. The rules run only on the game server. The client renders and measures, and there is no offline
 mode.
 
@@ -14,7 +14,7 @@ specifics.
 | `client/` | The Godot game client, the only project with a Godot dependency. `src/Core/` is Godot-free and unit-tested. |
 | `server/game/` | The WebSocket game server host: sessions, auth, Postgres adapters, the game-module registry. |
 | `server/engine/` | `Tabletop.Engine`, the game-agnostic engine: event log contract, interpreter, effects, dice, scheduler, dispatch, property sets, `IGameModule`. |
-| `server/rules/` | One game module per folder: `opr/` (`Tabletop.Rules.Opr`), the Grimdark Future rules and their content. |
+| `server/rules/` | One game module per folder: `opr/` (`Tabletop.Rules.Opr`), the Grimdark Future and Age of Fantasy rule sets and their content. The rule-set catalog is `libs/Tabletop.Content/RuleSets.cs`. |
 | `server/management/` | The HTTP API (`/v1`): login through Stytch, accounts, armies, assets in MinIO, layouts, games, migrations. |
 | `web/` | The SvelteKit web app: accounts, army import, mesh upload (STL to GLB). |
 | `sim/` | A headless simulator that plays whole games against the server and writes recordings. Developer-only. |

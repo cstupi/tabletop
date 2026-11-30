@@ -74,7 +74,7 @@ Three libraries in `libs/`, and nothing else:
 | --- | --- | --- |
 | `Tabletop.Geometry` | client, game server | Collision volumes, distance, LoS, collision (rest, slide, separate) |
 | `Tabletop.Protocol` | client, both servers | Commands, events, Asks, presence, setup edits, the rules-free event applier, wire format. Management reads only `ProtocolVersion` and the game-row enums `GameStatus`, `SchedulerShape` and `Enforcement` |
-| `Tabletop.Content` | client, both servers | Army, unit, model slot and weapon types; the table state (board, terrain placements, markers, deployment zones) |
+| `Tabletop.Content` | client, both servers, sim, `scripts/ArmyBooks` | Army, unit, model slot and weapon types; the table state (board, terrain placements, markers, deployment zones); the rule-set catalog (`RuleSets.cs`: every game system and rule set, declared once) |
 
 Geometry is shared because the client draws with it and the server adjudicates with it, and
 the two must agree exactly. Protocol is shared by definition. Content is shared because the
@@ -86,8 +86,22 @@ The table state is one record with two owners, and the same three consume it: ma
 it as a user's saved layout, the game server writes it as a game's setup draft and snapshot, and
 the client draws and edits it.
 
-The rules engine — pipelines, scheduler, the property sets, modifier system — is
-**not** in `libs/`. It lives in `server/game/` and goes nowhere else.
+The rule-set catalog is the one list of what can be played: `RuleSets` holds each `GameSystem` (id, name, Army Forge list
+code, slug and id) and each `RuleSet` (id, game system, edition, sim label). The servers, the sim and the generator read
+it; the Godot client, the viewer and the web app hold no rule-set list and read the same facts from the API
+(`gameSystem`, `edition`, `displayName`, `served` on properties, games, Welcome and armies), so a new rule set needs no
+client release. An army plays a rule set when its game system and edition both match the rule set's.
+
+The rules engine — pipelines, scheduler, the property sets, modifier system — is **not** in `libs/`. The game server is
+three assemblies with a compile-enforced direction, engine ← rules modules ← host:
+
+| Project | Path | Holds |
+| --- | --- | --- |
+| `Tabletop.Engine` | `server/engine/` | interpreter, effects, dice, schedulers, dispatch, setup limits, property sets, `IGameRules`, `IGameModule`; names no game |
+| `Tabletop.Rules.Opr` | `server/rules/opr/` | the One Page Rules module: `GrimdarkFutureRules` per rule set and each rule set's embedded content |
+| `Tabletop.GameServer` | `server/game/` | sessions, auth, Postgres adapters, the module registry `GameModules` |
+
+None of them goes anywhere but the game server, the sim and `scripts/ArmyBooks`.
 
 ## Command / Event spine
 
@@ -216,7 +230,7 @@ The goal is **extensibility and multi-ruleset support**. The data half is rows i
 tables with check constraints, per [`docs/schema.md`](schema.md). Adding a custom rule is a data
 edit, and supporting a game beyond OPR is new data rather than new engine code.
 
-**How authored content reaches those tables.** A set is one JSON document under `server/game/Content/*.properties.json`, carrying the eight
+**How authored content reaches those tables.** A set is one JSON document per rule set, composed from a game module's embedded `Content/<folder>/` (`server/rules/opr/Content/`), carrying the eight
 tables' shape without ids. It is content-addressed by SHA-256 over a canonical serialisation
 (`sha256:…`), and the game server seeds it as rows at startup, once per hash and idempotently.
 Editing a document yields a new hash and so a new set. Every game that has not ended moves to the set the running server seeded for its game rules at its next hydration; an ended game keeps its set ([games follow the current rules](superpowers/specs/2026-10-19-games-follow-the-current-rules-design.md)).
@@ -280,8 +294,11 @@ not yet understood. Turn structure, pipeline order, scheduler policy and dice co
 where the pressure will show when one lands, and that is the moment to move them to data — with
 a real second example to design against. This follows the OPR-first-then-generalise decision.
 
-Age of Fantasy is **not** that second example: its terrain rules are word for word identical to
-Grimdark Future's, and it is the same engine. Warhammer is the test.
+Age of Fantasy is **not** that second example: it is a rule set of the OPR module (`age-of-fantasy-3.6`), the GF 3.6
+engine behaviour over its own content, and its terrain rules are word for word Grimdark Future's. StarCraft: Tabletop
+Miniature Game is the second game, a module of its own; `IGameRules` and the engine's OPR vocabulary
+([game modules](superpowers/specs/2026-11-29-game-modules-design.md) → Non-goals lists the sites) are generalised when it
+is designed, against its rulebook.
 
 ### Pinning
 
@@ -626,7 +643,7 @@ iteration loop. Different deployment artifacts from one source tree is normal.
 client/                  Godot game client (the only Godot dependency)
 server/game/             game server host: live sessions, event log storage, game-module registry
 server/engine/           Tabletop.Engine: game-agnostic engine (interpreter, scheduler, effects, dice)
-server/rules/opr/        Tabletop.Rules.Opr: Grimdark Future rules and content
+server/rules/opr/        Tabletop.Rules.Opr: Grimdark Future and Age of Fantasy rule sets and content
 server/management/       ASP.NET Core CRUD API
 web/                     Svelte SPA
 sim/                     headless full-game simulator (developers)

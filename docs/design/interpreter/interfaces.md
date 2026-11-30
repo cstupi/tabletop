@@ -6,7 +6,7 @@ Part of [the interpreter design](design.md).
 
 ### Produced for other modules
 
-`Tabletop.GameServer.Engine`:
+`Tabletop.Engine.Engine`:
 
 | Type | Members |
 | --- | --- |
@@ -16,7 +16,7 @@ Part of [the interpreter design](design.md).
 | `interface ISchedulerFactory` | `IScheduler Create(IGameRules rules, GameInfo game, PropertySet properties)` |
 | `sealed class NoScheduler`, `sealed class NoSchedulerFactory` | the registration until the scheduler module replaces it |
 
-`Tabletop.GameServer.Interpreter`:
+`Tabletop.Engine.Interpreter`:
 
 | Type | Members |
 | --- | --- |
@@ -35,7 +35,7 @@ Part of [the interpreter design](design.md).
 | `static class Battlefield` | `Placed`, `At`, `InsideReach`, `Terrain`, `CanSee`, `Distance`, `Vertical`, `UnitDistance`, `ModelsInCoverTerrain(state, unit, wholeBase)`, `ModelsBehindSightBlockers(state, unit, fromModels)`, `TerrainUnder`, `Settle(state, modelId, placement)` (rests on the open surface nearest the client's Z, `Collision.RestNear`) |
 | `static class Teams` | `Of(GameState, Guid unitId)`, `Others(GameState, Guid? team)` |
 
-`Tabletop.GameServer.Rules`, the nine members added to `IGameRules` beside the scheduler's
+`Tabletop.Engine.Rules`, the nine members added to `IGameRules` beside the scheduler's
 seven:
 
 | Member | Meaning |
@@ -57,7 +57,7 @@ scheduler module's names too: `Deployment`, `Scouts`, `Rounds` (a reference to
 `SchedulerBase.RoundsPhase`), `Deploy`, `Scout`, `Ambush`, `Immobile`, `Aircraft`, `Artillery`
 (added by the scheduler), `Caster`, `Tough`, `SetAside`. `Transport` is this module's own.
 
-`Tabletop.GameServer.Properties`, `.Dice`, `.Effects` are consumed by the scheduler module only
+`Tabletop.Engine.Properties`, `.Dice`, `.Effects` are consumed by the scheduler module only
 through four names: `PropertySet.Actions` for the turn Ask's action rows, `Lookup.UnitHas` for
 `Immobile`/`Artillery`/`Aircraft`/`Scout`/`Ambush` legality (so the grants store counts), `GfRolls.RollOffSequence`
 by the name `FirstTeamDecision.RollOffNeeded` carries, and `ScriptedDice`/`InMemoryPropertiesStore`
