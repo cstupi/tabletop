@@ -9,6 +9,9 @@ public static class GfNames
     public const string Shaken = "shaken", Fatigued = "fatigued", Moved = "moved";
     /// <summary>A unit that moved since the round began (Entrenched, Mobile Artillery: "hasn't moved during the round"); cleared as a round starts.</summary>
     public const string MovedThisRound = "moved this round";
+    /// <summary>Age of Fantasy's "haven't activated and moved during their activation this round" (Guarded, Hold the Line): a model of the unit was relocated by a move
+    /// applied inside the unit's own activation (OprGame.MarksActivationMoves, GfMoves.MarkActivationMove); cleared as a round starts.</summary>
+    public const string ActivatedAndMoved = "activated and moved this round";
     public const string BeforeAttacking = "before-attacking";
     /// <summary>Army-book rules spec → the pick: the sequence a Buff, Mark, Debuff or before-attacking active pushes, its Ask's question and its steps.</summary>
     public const string PickRuleSeq = "pick-rule", RuleTarget = "rule_target", RuleRollStep = "rule-roll", RuleTargetStep = "rule-target", RuleEffectsStep = "rule-effects";
