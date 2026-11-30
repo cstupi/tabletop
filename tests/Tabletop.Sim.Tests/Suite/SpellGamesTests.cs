@@ -28,7 +28,8 @@ public class SpellGamesTests
     /// <summary>The games with exact checks: the ones whose dice fixes and log readings the socket run must reproduce.</summary>
     public static TheoryData<string> ExactGameNames() => [.. Spells.Where(g => g.Checks.Any(c => c.Entries is not null)).Select(g => g.Name)];
 
-    public static TheoryData<string> Editions() => [.. RuleSets.All.Select(r => r.Id)];
+    /// <summary>The rule sets SpellGames writes games for: Grimdark Future's. Age of Fantasy's books have none yet.</summary>
+    public static TheoryData<string> Editions() => [.. RuleSets.All.Where(r => r.GameSystem == RuleSets.GrimdarkFuture.Id).Select(r => r.Id)];
 
     static PropertySet SetOf(string rules) => ScenarioCompiler.CorePropertiesOf(rules);
     static IReadOnlyList<TestGame> BookGamesOf(string rules) => BookGames.Where(g => g.Edition == rules).ToList();

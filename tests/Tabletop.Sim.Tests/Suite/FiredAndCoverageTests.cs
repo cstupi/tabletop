@@ -79,7 +79,8 @@ public class FiredAndCoverageTests
         Assert.Equal(v351.Entries.Count, coverage.Count(c => c.Edition == RuleSets.Gf351.Id));
         Assert.Equal(v360.Entries.Count, coverage.Count(c => c.Edition == RuleSets.Gf360.Id));
         Assert.Equal([(RuleSets.Gf351.Id, "a"), (RuleSets.Gf360.Id, "b")],
-            coverage.Where(c => c.Name == "Furious").Select(c => (c.Edition, Assert.Single(c.Games))));
+            coverage.Where(c => c.Name == "Furious" && c.Edition != RuleSets.Aof36.Id).Select(c => (c.Edition, Assert.Single(c.Games))));
+        Assert.True(coverage.Single(c => c.Name == "Furious" && c.Edition == RuleSets.Aof36.Id).Uncovered);   // no game ran under Age of Fantasy
         Assert.True(coverage.Single(c => c.Name == "AP" && c.Edition == RuleSets.Gf351.Id).Uncovered);   // a 3.6 game never covers a 3.5.1 entry
         Assert.False(coverage.Single(c => c.Name == "AP" && c.Edition == RuleSets.Gf360.Id).Uncovered);
         Assert.False(Coverage.Complete(coverage));

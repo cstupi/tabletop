@@ -1,0 +1,331 @@
+{
+  "BubhE1kUpgYbqZvW": {
+    "Snake Swarms": {
+      "size": 3,
+      "quality": 5,
+      "defense": 6,
+      "bases": {
+        "round": "40",
+        "square": "40"
+      },
+      "rules": [
+        {
+          "name": "Strider"
+        },
+        {
+          "name": "Tough",
+          "rating": 3
+        },
+        {
+          "name": "Primal"
+        }
+      ],
+      "loadout": [
+        {
+          "name": "Toxin Fangs",
+          "type": "ArmyBookWeapon",
+          "count": 3,
+          "range": 0,
+          "attacks": 3,
+          "specialRules": [
+            {
+              "name": "Bane"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "CuyCCyZTIHo5rc0Z": {
+    "Lust Warriors": {
+      "size": 5,
+      "quality": 4,
+      "defense": 4,
+      "bases": {
+        "round": "25",
+        "square": "25"
+      },
+      "rules": [
+        {
+          "name": "Lustbound"
+        }
+      ],
+      "loadout": [
+        {
+          "name": "Perfect Sword",
+          "type": "ArmyBookWeapon",
+          "count": 5,
+          "range": 0,
+          "attacks": 1,
+          "specialRules": [
+            {
+              "name": "Obliterate"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "RJDq2ZD7wjlAcUVB": {
+    "Attack Helicopter": {
+      "size": 1,
+      "quality": 4,
+      "defense": 2,
+      "bases": {
+        "round": "50",
+        "square": "40"
+      },
+      "rules": [
+        {
+          "name": "Fast"
+        },
+        {
+          "name": "Flying"
+        },
+        {
+          "name": "Sturdy"
+        },
+        {
+          "name": "Tough",
+          "rating": 6
+        }
+      ],
+      "loadout": [
+        {
+          "name": "Mini-Cannon",
+          "type": "ArmyBookWeapon",
+          "count": 1,
+          "range": 18,
+          "attacks": 2,
+          "specialRules": [
+            {
+              "name": "AP",
+              "rating": 1
+            },
+            {
+              "name": "Blast",
+              "rating": 3
+            }
+          ]
+        },
+        {
+          "name": "Overrun",
+          "type": "ArmyBookWeapon",
+          "count": 1,
+          "range": 0,
+          "attacks": 2,
+          "specialRules": [
+            {
+              "name": "Thrust"
+            }
+          ]
+        }
+      ]
+    },
+    "Bomber Helicopter": {
+      "size": 1,
+      "quality": 4,
+      "defense": 2,
+      "bases": {
+        "round": "50",
+        "square": "40"
+      },
+      "rules": [
+        {
+          "name": "Fast"
+        },
+        {
+          "name": "Flying"
+        },
+        {
+          "name": "Sturdy"
+        },
+        {
+          "name": "Tough",
+          "rating": 6
+        }
+      ],
+      "loadout": [
+        {
+          "name": "Heavy Flamethrower",
+          "type": "ArmyBookWeapon",
+          "count": 1,
+          "range": 12,
+          "attacks": 1,
+          "specialRules": [
+            {
+              "name": "AP",
+              "rating": 1
+            },
+            {
+              "name": "Blast",
+              "rating": 3
+            },
+            {
+              "name": "Reliable"
+            }
+          ]
+        },
+        {
+          "name": "Bombing Run",
+          "type": "ArmyBookWeapon",
+          "count": 1,
+          "range": 0,
+          "attacks": 1,
+          "specialRules": [
+            {
+              "name": "AP",
+              "rating": 1
+            },
+            {
+              "name": "Blast",
+              "rating": 3
+            },
+            {
+              "name": "Crossing Strike"
+            }
+          ]
+        },
+        {
+          "name": "Overrun",
+          "type": "ArmyBookWeapon",
+          "count": 1,
+          "range": 0,
+          "attacks": 2,
+          "specialRules": [
+            {
+              "name": "Thrust"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "qABIfXYbYxmA75yL": {
+    "Stitched Zombies": {
+      "size": 10,
+      "quality": 5,
+      "defense": 6,
+      "bases": {
+        "round": "25",
+        "square": "25"
+      },
+      "rules": [
+        {
+          "name": "Slow"
+        },
+        {
+          "name": "Cursed Undead"
+        },
+        {
+          "name": "Fearless"
+        }
+      ],
+      "loadout": [
+        {
+          "name": "Infected Bites",
+          "type": "ArmyBookWeapon",
+          "count": 10,
+          "range": 0,
+          "attacks": 1,
+          "specialRules": [
+            {
+              "name": "Bane"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "qtuyeoRfXKlNflK0": {
+    "Beetle Swarms": {
+      "size": 3,
+      "quality": 5,
+      "defense": 6,
+      "bases": {
+        "round": "40",
+        "square": "40"
+      },
+      "rules": [
+        {
+          "name": "Strider"
+        },
+        {
+          "name": "Tough",
+          "rating": 3
+        },
+        {
+          "name": "Wild Veil"
+        }
+      ],
+      "loadout": [
+        {
+          "name": "Toxin Jaws",
+          "type": "ArmyBookWeapon",
+          "count": 3,
+          "range": 0,
+          "attacks": 3,
+          "specialRules": [
+            {
+              "name": "Bane"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "yxVDySKYQYRhdEgA": {
+    "Changelings": {
+      "size": 10,
+      "quality": 6,
+      "defense": 6,
+      "bases": {
+        "round": "25",
+        "square": "25"
+      },
+      "rules": [
+        {
+          "name": "Changebound"
+        }
+      ],
+      "loadout": [
+        {
+          "name": "Claws",
+          "type": "ArmyBookWeapon",
+          "count": 10,
+          "range": 0,
+          "attacks": 1,
+          "specialRules": []
+        }
+      ]
+    },
+    "Lesser Change Horrors": {
+      "size": 5,
+      "quality": 5,
+      "defense": 5,
+      "bases": {
+        "round": "32",
+        "square": "30"
+      },
+      "rules": [
+        {
+          "name": "Changebound"
+        },
+        {
+          "name": "Split",
+          "rating": "Changelings [10]"
+        }
+      ],
+      "loadout": [
+        {
+          "name": "Claws",
+          "type": "ArmyBookWeapon",
+          "count": 5,
+          "range": 0,
+          "attacks": 1,
+          "specialRules": []
+        }
+      ]
+    }
+  }
+}

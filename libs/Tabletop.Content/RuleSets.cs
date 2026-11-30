@@ -18,6 +18,7 @@ public static class RuleSets
     {
         public const string Gf351 = "grimdark-future";
         public const string Gf360 = "grimdark-future-3.6";
+        public const string Aof36 = "age-of-fantasy-3.6";
     }
 
     public static readonly GameSystem GrimdarkFuture = new("grimdark-future", "Grimdark Future", new("gf", "grimdark-future", 2));
@@ -25,15 +26,16 @@ public static class RuleSets
 
     public static readonly RuleSet Gf351 = new(Ids.Gf351, GrimdarkFuture.Id, ArmyEditions.V35, "3.5");
     public static readonly RuleSet Gf360 = new(Ids.Gf360, GrimdarkFuture.Id, ArmyEditions.V36, "3.6");
+    public static readonly RuleSet Aof36 = new(Ids.Aof36, AgeOfFantasy.Id, ArmyEditions.V36, "aof-3.6");
 
     /// <summary>The rule set a new game starts on.</summary>
     public static RuleSet Default => Gf360;
 
     public static IReadOnlyList<GameSystem> Systems { get; } = [GrimdarkFuture, AgeOfFantasy];
-    public static IReadOnlyList<RuleSet> All { get; } = [Gf351, Gf360];
+    public static IReadOnlyList<RuleSet> All { get; } = [Gf351, Gf360, Aof36];
 
     /// <summary>The rule set an import of each game system takes today; a system without one is not imported.</summary>
-    static readonly IReadOnlyDictionary<string, RuleSet> ServedBySystem = new Dictionary<string, RuleSet> { [GrimdarkFuture.Id] = Gf360 };
+    static readonly IReadOnlyDictionary<string, RuleSet> ServedBySystem = new Dictionary<string, RuleSet> { [GrimdarkFuture.Id] = Gf360, [AgeOfFantasy.Id] = Aof36 };
 
     /// <summary>The rule set named ruleSetId; throws on an unknown id.</summary>
     public static RuleSet Of(string ruleSetId) =>

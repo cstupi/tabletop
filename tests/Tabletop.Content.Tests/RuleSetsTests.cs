@@ -18,7 +18,14 @@ public class RuleSetsTests
         Assert.Equal(RuleSets.AgeOfFantasy, RuleSets.ByListCode("aof"));
         Assert.Null(RuleSets.ByListCode("x"));
         Assert.Equal(RuleSets.Gf360, RuleSets.Served("grimdark-future"));
-        Assert.Null(RuleSets.Served("age-of-fantasy"));
+    }
+
+    [Fact]
+    public void Served_aof_is_aof36()
+    {
+        Assert.Equal(RuleSets.Aof36, RuleSets.Served("age-of-fantasy"));
+        Assert.Equal(("age-of-fantasy-3.6", "age-of-fantasy", "3.6", "aof-3.6"), (RuleSets.Aof36.Id, RuleSets.Aof36.GameSystem, RuleSets.Aof36.Edition, RuleSets.Aof36.Label));
+        Assert.Contains(RuleSets.Aof36, RuleSets.All);
     }
 
     [Fact]
@@ -26,6 +33,7 @@ public class RuleSetsTests
     {
         Assert.Equal(RuleSets.Gf351, RuleSets.For("grimdark-future", "3.5"));
         Assert.Equal(RuleSets.Gf360, RuleSets.For("grimdark-future", "3.6"));
+        Assert.Equal(RuleSets.Aof36, RuleSets.For("age-of-fantasy", "3.6"));
         Assert.Null(RuleSets.For("grimdark-future", "3.7"));
     }
 
@@ -34,6 +42,7 @@ public class RuleSetsTests
     {
         Assert.Equal("Grimdark Future 3.5", RuleSets.DisplayName(RuleSets.Gf351));
         Assert.Equal("Grimdark Future 3.6", RuleSets.DisplayName(RuleSets.Gf360));
+        Assert.Equal("Age of Fantasy 3.6", RuleSets.DisplayName(RuleSets.Aof36));
     }
 
     [Fact]
@@ -43,6 +52,7 @@ public class RuleSetsTests
         Assert.All(RuleSets.All, r => Assert.Contains(RuleSets.Systems, s => s.Id == r.GameSystem));
         Assert.Equal(RuleSets.Ids.Gf351, RuleSets.Gf351.Id);
         Assert.Equal(RuleSets.Ids.Gf360, RuleSets.Gf360.Id);
+        Assert.Equal(RuleSets.Ids.Aof36, RuleSets.Aof36.Id);
     }
 
     [Fact]

@@ -6,7 +6,7 @@ namespace Tabletop.Rules.Opr;
 
 /// <summary>
 /// What differs between Grimdark Future 3.5.1 and 3.6.0 (rule-set versions spec → Where the rules live), read from GameInfo.GameRules
-/// as GfOptions.Of reads OptionalRules. One record, two instances; the code shared by both editions reads a field where the rules differ.
+/// as GfOptions.Of reads OptionalRules. One record, an instance per edition (Age of Fantasy 3.6.1 is the 3.6.0 instance over its own content folder); the shared code reads a field where the rules differ.
 /// The comments name the rules-diff item each field carries.
 /// </summary>
 public sealed record GfEdition(
@@ -132,10 +132,14 @@ public sealed record GfEdition(
         ArtilleryNote: null,
         CumbersomeNote: "Cumbersome: may only use Hold or Advance actions, and can't shoot when moving");
 
+    /// <summary>Age of Fantasy 3.6.1: the Grimdark Future 3.6.0 engine over its own content folder.</summary>
+    public static GfEdition Aof36 { get; } = V360 with { Id = RuleSets.Aof36.Id, Name = "Age of Fantasy v3.6.1", ContentFolder = "age-of-fantasy-3.6" };
+
+    static readonly IReadOnlyDictionary<string, GfEdition> ById = new[] { V351, V360, Aof36 }.ToDictionary(e => e.Id);
+
     public static GfEdition Of(GameState state) => Of(state.Info.GameRules);
 
     public static ZoneLegs ZoneLegsOf(GfEdition edition) => new(edition.SideBattleLong, edition.SideBattleShort);
 
-    public static GfEdition Of(string rulesId) =>
-        rulesId == RuleSets.Gf360.Id ? V360 : rulesId == RuleSets.Gf351.Id ? V351 : throw new UnknownGameRulesException(rulesId);
+    public static GfEdition Of(string rulesId) => ById.GetValueOrDefault(rulesId) ?? throw new UnknownGameRulesException(rulesId);
 }

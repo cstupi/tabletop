@@ -19,6 +19,15 @@ public class GameModulesTests
     }
 
     [Fact]
+    public void Aof_resolves_to_the_3_6_engine()
+    {
+        var rules = Assert.IsType<GrimdarkFutureRules>(GameModules.Shipped.Resolve(RuleSets.Aof36.Id));
+        Assert.Same(GrimdarkFutureRules.Aof36, rules);
+        Assert.Same(GfEdition.Aof36, GfEdition.Of(RuleSets.Aof36.Id));
+        Assert.Equal(GfEdition.V360 with { Id = "age-of-fantasy-3.6", Name = "Age of Fantasy v3.6.1", ContentFolder = "age-of-fantasy-3.6" }, GfEdition.Aof36);
+    }
+
+    [Fact]
     public void Registry_refuses_a_catalog_mismatch()
     {
         var unplayed = Assert.Throws<InvalidOperationException>(() => new GameModules([new OprModule()], [.. RuleSets.All.Select(r => r.Id), "no-such-rules"]));
@@ -44,6 +53,8 @@ public class GameModulesTests
             PropertiesJson.Hash(docs.Single(d => d.GameRules == RuleSets.Gf351.Id)));
         Assert.Equal("sha256:5482cf1008c974a046e359e8f9c8ca3c3ef8bcd1ef7b50e769f6da969158c5fd",
             PropertiesJson.Hash(docs.Single(d => d.GameRules == RuleSets.Gf360.Id)));
+        Assert.Equal("sha256:87c1eb72976b4f197ef3bcba69cadb43b6933c13d0b4c7b99583df9d39c00cea",
+            PropertiesJson.Hash(docs.Single(d => d.GameRules == RuleSets.Aof36.Id)));
     }
 
     /// <summary>A module playing one id, for the registry's catalog checks.</summary>

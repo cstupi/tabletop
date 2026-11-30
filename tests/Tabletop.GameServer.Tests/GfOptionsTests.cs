@@ -60,11 +60,11 @@ public class GfOptionsTests
         Assert.NotEmpty(GrimdarkFutureRules.Instance.OptionProblems(Map(("melee_separation", "maybe"))));
     }
 
-    /// <summary>The lobby shows each option's and each value's description as its tooltip: every one is written, in both editions, and none cites a page.</summary>
+    /// <summary>The lobby shows each option's and each value's description as its tooltip: every one is written, in every edition, and none cites a page.</summary>
     [Fact]
-    public void Every_option_and_value_carries_a_description_in_both_editions()
+    public void Every_option_and_value_carries_a_description_in_every_edition()
     {
-        foreach (var rules in new[] { GrimdarkFutureRules.V351, GrimdarkFutureRules.V360 })
+        foreach (var rules in new[] { GrimdarkFutureRules.V351, GrimdarkFutureRules.V360, GrimdarkFutureRules.Aof36 })
         {
             Assert.NotEmpty(rules.OptionCatalog.Options);
             var texts = rules.OptionCatalog.Options.SelectMany(o => o.Values.Select(v => v.Description).Prepend(o.Description)).ToList();
