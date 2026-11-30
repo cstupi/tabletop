@@ -186,8 +186,11 @@ public class SpellTranslatorTests
         var indirect = With(terror, "Pick one enemy unit within 6\" in line of sight, which friendly units gets Indirect on their weapons against once (next time the effect would apply).", "54xO9EKTj-ix",
             new AfParam("weaponRule", JsonDocument.Parse("{\"id\":\"8Ck9GAwUK824\",\"name\":\"Indirect\"}").RootElement.Clone()),
             new AfParam("attackType", JsonDocument.Parse("\"\"").RootElement.Clone()));
+        // Psychic Terror's Bane is not in this text: a rule the text lacks would make the spell text-only (Untranslated).
+        indirect = indirect with { Generation = indirect.Generation with { Effect = indirect.Generation.Effect with { Parameters = [.. indirect.Generation.Effect.Parameters.Where(p => p.Name != "weaponRule1")] } } };
         var entry = SpellTranslator.Translate(b, indirect);
         Assert.False(SpellTranslator.IsTextOnly(indirect));
+        Assert.Null(SpellTranslator.Untranslated(indirect));
         var row = entry.Effects.Single();
         Assert.Equal((true, EffectKind.GrantProperty, "Indirect", EffectDuration.Once), (entry.Played != false, row.Kind, row.TargetEntry, row.Duration));
         Assert.Empty(row.Conditions);

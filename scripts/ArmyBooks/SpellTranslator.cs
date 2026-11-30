@@ -37,6 +37,18 @@ public static partial class SpellTranslator
             && !(e.Id == WeaponRuleGrantEffect && e.Text("attackType") is "");
     }
 
+    /// <summary>The effects whose translation reads an attack type.</summary>
+    static readonly HashSet<string> AttackTypeEffects = [WeaponRuleGrantEffect, "i1BVqztsr1V6", "gqflE2vy38aQ", "YbOvC9oIIli9"];
+
+    /// <summary>Why the spell is written text-only though its effect is in the translation table, or null: the generation gives no attack type
+    /// where the effect reads one, or names a rule the printed text does not (the printed text is the authority).</summary>
+    public static string? Untranslated(AfSpell spell)
+    {
+        var e = spell.Generation.Effect;
+        if (AttackTypeEffects.Contains(e.Id) && e.Text("attackType") is null) return "no attack type";
+        return TextCheck.UnprintedRules(spell) is { Count: > 0 } named ? $"generation names {string.Join(", ", named)}; the text does not" : null;
+    }
+
     public static EntryDocument Translate(AfBook book, AfSpell spell)
     {
         if (Overrides.TryGetValue(spell.Id, out var given)) return given;
@@ -48,7 +60,7 @@ public static partial class SpellTranslator
             a.Text("numberText") switch { "one" => 1, "up to two" => 2, "up to three" => 3, var x => throw Bad(where, $"count '{x}'") },
             PrintedRange(spell) ?? Int(a.Text("inRange"), where),
             a.Text("inLoS") is { Length: > 0 } ? true : null);   // 3.6: the spell's own "in line of sight"; 3.5 dumps carry none, so 3.5.1 stays null
-        if (IsTextOnly(spell)) return new EntryDocument(spell.Name.Trim(), CatalogKind.Spell, false, null, spell.Threshold, null, spell.Effect, targeting, [], false);
+        if (IsTextOnly(spell) || Untranslated(spell) is not null) return new EntryDocument(spell.Name.Trim(), CatalogKind.Spell, false, null, spell.Threshold, null, spell.Effect, targeting, [], false);
         IReadOnlyList<EffectDocument> rows = e.Id switch
         {
             "QFjxWsOHTCSi" => [Damage(spell, e, where)],

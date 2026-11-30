@@ -35,16 +35,16 @@ public class ArmyBookReservesTests
     }
 
     [Fact]
-    public void Each_edition_reads_its_own_units_file_and_the_served_edition_has_one()
+    public void Each_rule_set_reads_its_own_units_file_and_every_rule_set_has_one()
     {
-        ArmyBookReserves.RequireFiles(ArmyEditions.Served, ArmyEditions.All);
-        Assert.Equal(ArmyEditions.All.Order(), ArmyBookReserves.Editions);
-        Assert.Throws<InvalidOperationException>(() => ArmyBookReserves.RequireFiles("9.9", ArmyEditions.All));
-        var v35 = ArmyBookReserves.Entry(ArmyEditions.V35, Robots, ("Bot Swarms", 3));
-        var v36 = ArmyBookReserves.Entry(ArmyEditions.V36, Robots, ("Bot Swarms", 3));
+        ArmyBookReserves.RequireFiles(RuleSets.All);
+        Assert.Equal(RuleSets.All.Select(r => r.Id).Order(), ArmyBookReserves.RuleSetIds);
+        Assert.Throws<InvalidOperationException>(() => ArmyBookReserves.RequireFiles([.. RuleSets.All, new RuleSet("no-such-rule-set", RuleSets.GrimdarkFuture.Id, "9.9", "9.9")]));
+        var v35 = ArmyBookReserves.Entry(RuleSets.Gf351.Id, Robots, ("Bot Swarms", 3));
+        var v36 = ArmyBookReserves.Entry(RuleSets.Gf360.Id, Robots, ("Bot Swarms", 3));
         Assert.Equal(["Swarm Attacks"], v35!.Loadout!.Select(l => l.Name));
         Assert.Equal(["Bot Claws"], v36!.Loadout!.Select(l => l.Name));
-        Assert.Null(ArmyBookReserves.Entry(ArmyEditions.V35, "dnthspt7c0klhmt8", ("Infected Zombies", 5)));   // Voidspace Stalkers is a 3.6 book
+        Assert.Null(ArmyBookReserves.Entry(RuleSets.Gf351.Id, "dnthspt7c0klhmt8", ("Infected Zombies", 5)));   // Voidspace Stalkers is a 3.6 book
         Assert.Equal(ArmyEditions.V36, Import(Entry("a", "Lord", 1, "", Robots)).Edition);
     }
 

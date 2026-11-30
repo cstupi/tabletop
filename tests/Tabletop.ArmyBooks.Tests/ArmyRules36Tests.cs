@@ -21,8 +21,8 @@ public class ArmyRules36Tests
 
     static (List<AfBook> Books, PropertySetDocument Hand, ILookup<string, string> Common) Load()
     {
-        var index = Up(Path.Combine(".superpowers", "armyforge", "3.6", "index.json"));
-        Skip.If(index is null, ".superpowers/armyforge/3.6/index.json not found above the working directory (the dump is git-ignored)");
+        var index = Up(Path.Combine(".superpowers", "armyforge", "grimdark-future", "3.6", "index.json"));
+        Skip.If(index is null, ".superpowers/armyforge/grimdark-future/3.6/index.json not found above the working directory (the dump is git-ignored)");
         var books = Directory.GetFiles(Path.Combine(Path.GetDirectoryName(index)!, "books"), "*.json").Select(f => ArmyForgeJson.ReadBook(File.ReadAllText(f))).ToList();
         var repo = Path.GetDirectoryName(Up("Tabletop.sln"))!;
         var commonFile = Path.Combine(Path.GetDirectoryName(index)!, "common-rules.json");

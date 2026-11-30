@@ -1,0 +1,60 @@
+{
+ "uid": "FF4UemWHh60T1VRq",
+ "name": "Chivalrous Kingdoms",
+ "spells": [
+  {
+   "id": "eUmCZ",
+   "name": "Curse of the Huntress",
+   "type": 2,
+   "effect": "Pick up to two enemy units within 18\" in line of sight, which friendly units gets Surge on their weapons against once (next time the effect would apply).",
+   "threshold": 2,
+   "generation": {
+    "effect": {
+     "id": "54xO9EKTj-ix",
+     "parameters": [
+      {
+       "name": "effectDuration",
+       "value": "once (next time the effect would apply)"
+      },
+      {
+       "name": "gets/loses/ignores",
+       "value": "gets"
+      },
+      {
+       "name": "weaponRule",
+       "value": {
+        "id": "5v6oaGfrdf29",
+        "name": "Surge"
+       }
+      }
+     ]
+    },
+    "assignment": {
+     "id": "9o9ZgMk8pLf5",
+     "parameters": [
+      {
+       "name": "friendly-enemy",
+       "value": "enemy"
+      },
+      {
+       "name": "target",
+       "value": "unit"
+      },
+      {
+       "name": "inRange",
+       "value": "within 18\""
+      },
+      {
+       "name": "numberText",
+       "value": "up to two"
+      },
+      {
+       "name": "inLoS",
+       "value": "in line of sight"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

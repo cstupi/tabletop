@@ -37,7 +37,7 @@ public static class Generation
         if (problems.Count == 0)
         {
             built = BookWriter.Build(books, rulesId);
-            if (rulesId != RuleSets.Gf351.Id)
+            if (RuleSets.Of(rulesId).Edition != ArmyEditions.V35)
             {
                 var (live, demoted) = BookWriter.DemoteUndefinedGrants(built, core, hand);
                 built = live;
@@ -47,6 +47,8 @@ public static class Generation
         }
         var textOnly = books.SelectMany(b => b.Spells.Where(SpellTranslator.IsTextOnly).Select(sp => $"{b.Name}: {sp.Name.Trim()}")).ToList();
         if (textOnly.Count > 0) notes.Add($"text-only spells: {string.Join("; ", textOnly)}");
+        var untranslated = books.SelectMany(b => b.Spells.Where(sp => !SpellTranslator.IsTextOnly(sp) && SpellTranslator.Untranslated(sp) is not null).Select(sp => $"{b.Name}: {sp.Name.Trim()}")).ToList();
+        if (untranslated.Count > 0) notes.Add($"text-only spells (untranslated): {string.Join("; ", untranslated)}");
         return new Generated(built, rules, report, reserveUnits, problems, notes);
     }
 }
