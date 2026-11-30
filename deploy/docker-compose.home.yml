@@ -16,7 +16,7 @@ x-hardened: &hardened
     driver: journald
     options: { tag: "{{.Name}}" }
 
-x-pg-image: &pg-image postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+x-pg-image: &pg-image postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
 x-minio-image: &minio-image pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
 
 services:
@@ -35,7 +35,7 @@ services:
       TABLETOP_DB_MANAGEMENT_PASSWORD: ${TABLETOP_DB_MANAGEMENT_PASSWORD:?set TABLETOP_DB_MANAGEMENT_PASSWORD}
       TABLETOP_DB_GAME_PASSWORD: ${TABLETOP_DB_GAME_PASSWORD:?set TABLETOP_DB_GAME_PASSWORD}
     volumes:
-      - postgres-data:/var/lib/postgresql/data      # local disk, not the NAS
+      - postgres18-data:/var/lib/postgresql      # local disk, not the NAS
       - ../scripts/postgres/roles.sh:/docker-entrypoint-initdb.d/000_roles.sh:ro
     networks:
       backend:
@@ -194,4 +194,4 @@ networks:
     name: ${TABLETOP_GATEWAY_NETWORK:-gateway_default}
 
 volumes:
-  postgres-data:
+  postgres18-data:     # Postgres 18 (PGDATA /var/lib/postgresql/18/docker); the 17 volume postgres-data stays until removed by hand (scripts/postgres/upgrade-18)

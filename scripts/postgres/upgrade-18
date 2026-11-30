@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Postgres 17 -> 18 for a compose stack: dump the running 17, restore into the stack's new 18 volume, compare row counts.
+# Run from the repo root with the Postgres 18 compose files checked out and the 17 stack still running. The arguments are
+# compose's own options, the ones that stack is run with:
+#   scripts/postgres/upgrade-18                                                                  # dev (docker-compose.yml)
+#   scripts/postgres/upgrade-18 --env-file home.env -f deploy/docker-compose.home.yml            # home server
+#   scripts/postgres/upgrade-18 --env-file /etc/tabletop/prod.env -f deploy/docker-compose.prod.yml
+# Then start the stack with the same options (`docker compose ... up -d`, or scripts/release for home).
+#
+# Steps: stop the stack's other containers (nothing writes during the dump); record row counts per table and the migration
+# journal; pg_dumpall (18's) over the 17 server's own network; stop the 17 container; create <project>_postgres18-data and
+# initdb it in a throwaway 18 container with no network and no init scripts; restore; analyze; compare. Output in
+# build/pg-upgrade-18/<UTC stamp>/ (mode 0700; the dump holds password hashes).
+# The 17 volume is only ever read: it stays, with its stopped container, until the owner removes it. A failure before the
+# restore prints the command that starts the 17 stack again.
+set -euo pipefail
+compose=(docker compose "$@")
+die() { echo "upgrade-18: $*" >&2; exit 1; }
+say() { echo "upgrade-18: $*"; }
+
+old=$("${compose[@]}" ps -q postgres)
+[ -n "$old" ] || die "no running postgres container in this stack (compose options: ${*:-none})"
+docker exec "$old" postgres --version | grep -q ' 17\.' || die "the running postgres is not 17: $(docker exec "$old" postgres --version)"
+project=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$old")
+oldvol=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$old")
+[ -n "$oldvol" ] || die "the 17 container has no volume at /var/lib/postgresql/data"
+newvol="${project}_postgres18-data"
+docker volume inspect "$newvol" >/dev/null 2>&1 && die "$newvol exists already; it is not touched. Remove it by hand first if it holds nothing wanted."
+image=$("${compose[@]}" config --images | grep -m1 '^postgres:18') || die "the compose files name no postgres:18 image: check out the Postgres 18 change first"
+env_of() { docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$old" | sed -n "s/^$1=//p"; }
+su=$(env_of POSTGRES_USER); su=${su:-postgres}
+pw=$(env_of POSTGRES_PASSWORD); [ -n "$pw" ] || die "the 17 container has no POSTGRES_PASSWORD"
+
+out="build/pg-upgrade-18/$(date -u +%Y%m%dT%H%M%SZ)"
+umask 077; mkdir -p "$out"; chmod 700 "$out"
+say "stack $project: $oldvol (17, kept) -> $newvol ($image); output in $out"
+
+# Row counts per table in every database, then the migration journal.
+counts() {
+  local c=$1 db
+  for db in $(docker exec "$c" psql -U "$su" -d postgres -AtX -c "select datname from pg_database where not datistemplate order by 1"); do
+    docker exec "$c" psql -U "$su" -d "$db" -AtX -F ' ' -c "
+      select '$db', table_schema || '.' || table_name,
+             (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I.%I', table_schema, table_name), false, true, '')))[1]::text
+      from information_schema.tables
+      where table_type = 'BASE TABLE' and table_schema not in ('pg_catalog', 'information_schema') order by 2"
+  done
+}
+journal() {
+  docker exec "$1" psql -U "$su" -d tabletop -AtX -c "select scriptname from public.schema_version order by schemaversionsid" 2>/dev/null || true
+}
+
+mapfile -t others < <(docker ps -q --no-trunc --filter "label=com.docker.compose.project=$project" | grep -v "^$old")
+restart17() { echo "upgrade-18: to start the 17 stack again: docker start $old ${others[*]}" >&2; }
+trap restart17 ERR
+if [ ${#others[@]} -gt 0 ]; then
+  say "stopping $(docker inspect -f '{{.Name}}' "${others[@]}" | tr -d / | tr '\n' ' ')"
+  docker stop "${others[@]}" >/dev/null
+fi
+
+counts "$old" > "$out/counts-17.txt"
+journal "$old" > "$out/journal-17.txt"
+say "17: $(wc -l < "$out/counts-17.txt") tables, $(wc -l < "$out/journal-17.txt") migrations; dumping"
+docker run --rm --network "container:$old" -e PGPASSWORD="$pw" "$image" pg_dumpall -h 127.0.0.1 -U "$su" > "$out/dumpall.sql"
+say "dump: $(wc -c < "$out/dumpall.sql") bytes"
+docker stop "$old" >/dev/null
+say "17 stopped; $oldvol kept"
+
+trap - ERR
+docker volume create --label "com.docker.compose.project=$project" --label com.docker.compose.volume=postgres18-data \
+  --label "com.docker.compose.version=$(docker compose version --short)" "$newvol" >/dev/null
+tmp="$project-pg18-restore"
+docker run -d --name "$tmp" --network none -v "$newvol:/var/lib/postgresql" \
+  -e POSTGRES_USER="$su" -e POSTGRES_PASSWORD="$pw" -e POSTGRES_DB=postgres "$image" >/dev/null
+fail() { echo "upgrade-18: $*" >&2; echo "upgrade-18: $tmp is left running for a look; $oldvol is untouched. Back to 17: docker rm -f $tmp && docker volume rm $newvol && docker start $old ${others[*]}" >&2; exit 1; }
+# Over TCP: the entrypoint's initdb server listens on the socket only, so this answers once the real server is up.
+for _ in $(seq 120); do docker exec "$tmp" pg_isready -q -h 127.0.0.1 -U "$su" -d postgres && break; sleep 1; done
+docker exec "$tmp" pg_isready -q -h 127.0.0.1 -U "$su" -d postgres || fail "postgres 18 did not start"
+
+docker exec -i "$tmp" psql -X -q -U "$su" -d postgres < "$out/dumpall.sql" > /dev/null 2> "$out/restore.log" || fail "psql failed: $out/restore.log"
+# The one expected error: the superuser the new cluster was initialised with already exists.
+if grep 'ERROR' "$out/restore.log" | grep -v "ERROR:  role \"$su\" already exists" | grep -q .; then fail "restore errors: $out/restore.log"; fi
+docker exec "$tmp" vacuumdb -q -U "$su" --all --analyze-only
+
+counts "$tmp" > "$out/counts-18.txt"
+journal "$tmp" > "$out/journal-18.txt"
+diff "$out/counts-17.txt" "$out/counts-18.txt" > "$out/counts.diff" || fail "row counts differ: $out/counts.diff"
+diff "$out/journal-17.txt" "$out/journal-18.txt" > /dev/null || fail "migration journals differ: $out/journal-17.txt $out/journal-18.txt"
+docker exec "$tmp" postgres --version | grep -q ' 18\.' || fail "the restore container is not 18"
+docker stop "$tmp" >/dev/null && docker rm "$tmp" >/dev/null
+
+say "verified: $(wc -l < "$out/counts-18.txt") tables, row counts equal ($out/counts-18.txt); $(wc -l < "$out/journal-18.txt") migrations equal"
+say "next: docker compose $* up -d   (home: scripts/release --deploy home ...)"
+say "kept: volume $oldvol and container $(docker inspect -f '{{.Name}}' "$old" | tr -d /) (stopped; the next up replaces the container, not the volume)"
+say "once 18 is good: docker volume rm $oldvol; rm -r $out"
