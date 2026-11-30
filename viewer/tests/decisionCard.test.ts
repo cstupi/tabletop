@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOSEST_TAG, barOf, closestOf, doing, groupsOf, headOf, keyCap, quietOf, targetText, unitPips, word } from '../src/lib/play/decisionCard';
+import { barOf, closestOf, doing, groupsOf, headOf, keyCap, quietOf, targetText, unitPips, word } from '../src/lib/play/decisionCard';
 import { decisionOf } from '../src/lib/play/decisionView';
 import { read } from '../src/lib/play/moveRuler';
 import { Names } from '../src/lib/play/names';
@@ -120,7 +120,6 @@ describe('DecisionCard', () => {
   it('a target the ask lists as closest is tagged', () => {
     const legal: Assignment = { kind: 'assignment', items: [], targets: [near, far], maxDistinctTargets: 2, closest: [near] };
     const closest = closestOf(askOf(legal));
-    expect(targetText('Near', near, closest)).toBe(`Near · ${CLOSEST_TAG}`);
     expect(targetText('Near', near, closest)).toBe('Near · closest');
     expect(targetText('Far', far, closest)).toBe('Far');
   });
