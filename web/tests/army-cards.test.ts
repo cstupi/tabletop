@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelSlot, Unit } from '#lib/api/types';
-import { meshLine, meshPips, shownUnits, slotGroups, slotMarks, slotRows, statBadges, systemName } from '#lib/armies/cards';
+import { meshLine, meshPips, shownUnits, slotGroups, slotMarks, slotRows, statBadges, systemIcon, systemLabel } from '#lib/armies/cards';
 
 const slot = (over: Partial<ModelSlot> = {}): ModelSlot => ({
   id: crypto.randomUUID(), ordinal: 0, name: 'Trooper', stats: {}, properties: [], base: { shape: 'circle', a: 1.26, b: 1.26 }, height: 1.9, weapons: [], ...over,
@@ -9,10 +9,16 @@ const unit = (models: ModelSlot[], stats: Record<string, string> = { Quality: '3
   ({ id: crypto.randomUUID(), ordinal: 0, name: 'Flayer Cavalry', stats, properties: [], models });
 
 describe('army cards', () => {
-  it('names the systems the import takes, and passes any other through', () => {
-    expect(systemName('grimdark-future')).toBe('Grimdark Future');
-    expect(systemName('age-of-fantasy')).toBe('Age of Fantasy');
-    expect(systemName('something-else')).toBe('something-else');
+  it('labels an army with the displayName management sends, and the icon by system', () => {
+    expect(systemLabel({ gameSystem: 'age-of-fantasy', edition: '3.6', displayName: 'Age of Fantasy 3.6' })).toBe('Age of Fantasy 3.6');
+    expect(systemIcon('age-of-fantasy')).toBe('fantasy');
+    expect(systemLabel({ gameSystem: 'grimdark-future', edition: '3.6', displayName: 'Grimdark Future 3.6' })).toBe('Grimdark Future 3.6');
+    expect(systemIcon('grimdark-future')).toBe('grimdark');
+    expect(systemIcon('something-else')).toBe('grimdark');
+  });
+
+  it('without a displayName labels the army by its system and edition, never undefined', () => {
+    expect(systemLabel({ gameSystem: 'grimdark-future', edition: '3.5.1' })).toBe('grimdark-future 3.5.1');
   });
 
   it('draws four pips: all, none, and a part rounded but never to all or none', () => {

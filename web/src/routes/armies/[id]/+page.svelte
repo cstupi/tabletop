@@ -9,7 +9,7 @@
   import Icon from '#lib/components/Icon.svelte';
   import MeshPicker from '#lib/components/MeshPicker.svelte';
   import Thumb from '#lib/components/Thumb.svelte';
-  import { meshLine, shownUnits, slotGroups, statBadges, systemName } from '#lib/armies/cards';
+  import { meshLine, shownUnits, slotGroups, statBadges, systemIcon, systemLabel } from '#lib/armies/cards';
   import { importErrorMessage, reimport } from '#lib/armies/import';
   import { rename, slotBase, slotHeight, slotSummary } from '#lib/armies/patches';
   import { buildIndex } from '#lib/meshpicker/search';
@@ -102,7 +102,7 @@
 {#if army}
   <header class="head" title="Stats, weapons and rules are the list's; meshes, bases and heights are yours.">
     <div class="name-row">
-      <span title={systemName(army.gameSystem)}><Icon name={army.gameSystem === 'age-of-fantasy' ? 'fantasy' : 'grimdark'} size="1.75rem" label={systemName(army.gameSystem)} /></span>
+      <span title={systemLabel(army)}><Icon name={systemIcon(army.gameSystem)} size="1.75rem" label={systemLabel(army)} /></span>
       {#if editing}
         <form class="rename" onsubmit={saveName}>
           <input bind:this={nameInput} bind:value={name} maxlength={MAX_NAME} aria-label="Army name" aria-invalid={!!nameError} onblur={() => saveName()}

@@ -2,7 +2,7 @@
   import { goto } from '$app/navigation';
   import { api } from '#lib/api/client';
   import type { ArmySummary } from '#lib/api/types';
-  import { meshLine, meshPips, systemName } from '#lib/armies/cards';
+  import { meshLine, meshPips, systemIcon, systemLabel } from '#lib/armies/cards';
   import { importErrorMessage, normaliseSource, reimport } from '#lib/armies/import';
   import Icon from '#lib/components/Icon.svelte';
   import Menu from '#lib/components/Menu.svelte';
@@ -76,7 +76,7 @@
     {#each armies as a (a.id)}
       <li class="panel card">
         <div class="title">
-          <span class="system" title={systemName(a.gameSystem)}><Icon name={a.gameSystem === 'age-of-fantasy' ? 'fantasy' : 'grimdark'} size="1.5rem" label={systemName(a.gameSystem)} /></span>
+          <span class="system" title={systemLabel(a)}><Icon name={systemIcon(a.gameSystem)} size="1.5rem" label={systemLabel(a)} /></span>
           <h2><a href="/armies/{a.id}">{a.name}</a></h2>
           <span class="chip" title="Edition">{a.edition}</span>
         </div>
