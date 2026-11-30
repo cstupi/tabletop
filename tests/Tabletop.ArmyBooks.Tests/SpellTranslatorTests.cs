@@ -207,6 +207,15 @@ public class SpellTranslatorTests
         Assert.False(SpellTranslator.IsTextOnly(terror));
     }
 
+    [Fact]
+    public void An_effect_id_outside_the_translation_table_is_refused_even_when_its_text_lacks_a_named_rule()
+    {
+        var b = Book("78qp9l5alslt6yj8"); var terror = b.Spells.Single(s => s.Name.Trim() == "Psychic Terror");
+        var unknown = With(terror, terror.Effect.Replace(" with Bane", ""), "notAnEffect0");   // generation still names Bane; the text does not
+        Assert.Null(SpellTranslator.Untranslated(unknown));
+        Assert.Contains("effect id 'notAnEffect0' is not in the translation table", Assert.ThrowsAny<Exception>(() => SpellTranslator.Translate(b, unknown)).Message);
+    }
+
     public static IEnumerable<EntryDocument> AllTranslated() =>
         Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures", "books")).Order(StringComparer.Ordinal)
             .Select(f => ArmyForgeJson.ReadBook(File.ReadAllText(f))).SelectMany(b => b.Spells.Select(s => SpellTranslator.Translate(b, s)));

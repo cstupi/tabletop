@@ -40,11 +40,20 @@ public static partial class SpellTranslator
     /// <summary>The effects whose translation reads an attack type.</summary>
     static readonly HashSet<string> AttackTypeEffects = [WeaponRuleGrantEffect, "i1BVqztsr1V6", "gqflE2vy38aQ", "YbOvC9oIIli9"];
 
+    /// <summary>The effect ids Translate's table has a row for; any other id fails the run.</summary>
+    static readonly HashSet<string> TableEffects =
+    [
+        "QFjxWsOHTCSi", "RWnJrrMKAUbg", "1yTPcanTyckX", WeaponRuleGrantEffect, TokenLossEffect, "i1BVqztsr1V6", "4xqVFHJrq78d", "txtrnRX2fPJJ",
+        "nxIQS1UnUBL_", "gqflE2vy38aQ", "YbOvC9oIIli9", "rz0b1dShgnvg", "7w-FrWUjKqqG", "LixCCuyRq4-_", "_m0wja4blbg8", "ZcZbsyKjR5yN", "q9OJ_WVwJw5w",
+    ];
+
     /// <summary>Why the spell is written text-only though its effect is in the translation table, or null: the generation gives no attack type
-    /// where the effect reads one, or names a rule the printed text does not (the printed text is the authority).</summary>
+    /// where the effect reads one, or names a rule the printed text does not (the printed text is the authority). Null for an effect id
+    /// outside the table, which Translate refuses.</summary>
     public static string? Untranslated(AfSpell spell)
     {
         var e = spell.Generation.Effect;
+        if (!TableEffects.Contains(e.Id)) return null;
         if (AttackTypeEffects.Contains(e.Id) && e.Text("attackType") is null) return "no attack type";
         return TextCheck.UnprintedRules(spell) is { Count: > 0 } named ? $"generation names {string.Join(", ", named)}; the text does not" : null;
     }
