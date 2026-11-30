@@ -127,7 +127,7 @@ the magnitude comes from the entry's `X`, so `AP(3)` is `Math.Sign(-1) * 3`.
 `architecture.md` → Rules as data, *How authored content reaches those tables*, names the mechanism.
 This section is its design.
 
-A set is authored as files under `server/rules/opr/Content/<OprRuleSet.ContentFolder>/`, embedded in the OPR module's assembly
+A set is authored as files under `server/rules/opr/Content/<GrimdarkFutureRules.ContentFolder>/`, embedded in the OPR module's assembly
 (`IGameModule.Documents` composes them), one folder per rule set (`grimdark-future-3.5.1/` for the game-rules id `grimdark-future`,
 `grimdark-future-3.6/` for `grimdark-future-3.6`, `age-of-fantasy-3.6/` for `age-of-fantasy-3.6`),
 the same files in each: `core.properties.json` (the rulebook's rules), `army-rules.part.json` and `relic-wargear.part.json`

@@ -93,12 +93,13 @@ public sealed record RuleSetFacts(string Id, string GameSystem, string Edition, 
 
 public static class RuleSets
 {
-    public const string DefaultId = "grimdark-future-3.6";   // the one id constant, for default arguments
-    public static readonly GameSystem GrimdarkFuture = new("grimdark-future", "Grimdark Future", new("gf", 2), DefaultId);
-    public static readonly GameSystem AgeOfFantasy  = new("age-of-fantasy", "Age of Fantasy", new("aof", 4), "age-of-fantasy-3.6");
-    public static readonly RuleSet Gf351 = new("grimdark-future", "grimdark-future", "3.5");
-    public static readonly RuleSet Gf360 = new(DefaultId, "grimdark-future", "3.6");
-    public static readonly RuleSet Aof36 = new("age-of-fantasy-3.6", "age-of-fantasy", "3.6");
+    public const string Gf351Id = "grimdark-future", Gf360Id = "grimdark-future-3.6", Aof36Id = "age-of-fantasy-3.6";
+    public const string DefaultId = Gf360Id;
+    public static readonly GameSystem GrimdarkFuture = new("grimdark-future", "Grimdark Future", new("gf", 2), Gf360Id);
+    public static readonly GameSystem AgeOfFantasy  = new("age-of-fantasy", "Age of Fantasy", new("aof", 4), Aof36Id);
+    public static readonly RuleSet Gf351 = new(Gf351Id, "grimdark-future", "3.5");
+    public static readonly RuleSet Gf360 = new(Gf360Id, "grimdark-future", "3.6");
+    public static readonly RuleSet Aof36 = new(Aof36Id, "age-of-fantasy", "3.6");
     public static RuleSet Default => Gf360;
     public static IReadOnlyList<GameSystem> Systems { get; }
     public static IReadOnlyList<RuleSet> All { get; }
@@ -110,7 +111,7 @@ public static class RuleSets
 }
 ```
 
-- Code names a rule set by its record (`RuleSets.Gf360`, `.Id`); test attributes name the id literal.
+- Code names a rule set by its record (`RuleSets.Gf360`, `.Id`); constants (`RuleSets.Gf360Id`) serve attributes and default arguments.
 - Ids already stored keep their values: `grimdark-future` and `grimdark-future-3.6` in `game.game_rules`,
   `properties.game_rules`; `grimdark-future` in `army.game_system`.
 - Players see `RuleSets.DisplayName`: "Grimdark Future 3.5", "Grimdark Future 3.6", "Age of Fantasy 3.6". The sim's suite ids
@@ -131,19 +132,19 @@ public interface IGameModule
 ```
 
 - `OprModule` (`Tabletop.Rules.Opr`) derives everything from one table, `GrimdarkFutureRules.All`: a `GrimdarkFutureRules`
-  per `OprRuleSet(RuleSet RuleSet, OprCore Core, OprGame Game, string ContentFolder)`. Adding an OPR rule set is one row
-  there plus its content folder.
+  per row of `RuleSet`, `OprCore Core`, `OprGame Game` and `ContentFolder`; construction refuses a game whose system is not the
+  rule set's. Adding an OPR rule set is one row there plus its content folder.
   - `OprCore` is the OPR core version: `V351` and `V36` (3.6.1, which Grimdark Future 3.6 and Age of Fantasy 3.6 both
-    play), each the record of what differs between them. Rules code reads it as `OprCore.Of(state)` (the game's
-    `GrimdarkFutureRules` by `Info.GameRules`: `state.Rules` may wrap it) or, inside the rules, as `Core`.
-  - `OprGame` is the OPR game (Grimdark Future, Age of Fantasy): its `GameSystem` alone; per-game switches belong to the
-    AoF rules spec.
+    play), each the record of what differs between them. Rules code reads it as `OprCore.Of(state)` (`state.Rules` as
+    `IOprRules`, which `GrimdarkFutureRules` implements and a wrapping rules forwards) or, inside the rules, as `Core`.
+  - `OprGame` is the OPR game (`OprGame.GrimdarkFuture`, `OprGame.AgeOfFantasy`; `OprGame.Of(state)`): its `GameSystem`
+    alone; per-game switches belong to the AoF rules spec.
   - `Documents()` composes each rule set's `Content/<ContentFolder>/`: `core.properties.json` with the folder's
     `*.part.json` and `army-books/*.book.json` (`PropertiesSeeder.Compose`). `OprModule.Part(ruleSetId, fileName)` reads one
     file of a folder, for tests, the sim and the generator's checks.
 - `GameModules` (host): built from the module list in `Program.cs`; `Resolve(ruleSetId)` replaces
   `GameRulesRegistry.Resolve`. Construction fails unless every `RuleSets.All` record has exactly one module, every module's
-  record is the catalog's, and every module document's `gameRules` is one of that module's rule sets. `GameModules.Documents`
+  record is the catalog's, and every module gives exactly one document per rule set it plays and none for another. `GameModules.Documents`
   is every module's documents. `SessionServices.Modules` is a required parameter: the host passes its registered
   `GameModules`, tests and the sim pass `GameModules.Shipped`.
 - `PropertiesSeeder` takes `GameModules.Documents`. Seeding, `CurrentProperties`, `EffectAliases` and repinning are unchanged.

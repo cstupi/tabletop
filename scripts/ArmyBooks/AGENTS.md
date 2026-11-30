@@ -1,7 +1,7 @@
 # scripts/ArmyBooks
 
 `Tabletop.ArmyBooks`: the console generator for the official army books of a rule set (`--rule-set <id>`, a `RuleSets` id; default `RuleSets.Default`). Repo-level support, in `Tabletop.sln`, neither shipped nor referenced by a deliverable.
-Writes `server/rules/opr/Content/<folder>/army-books/<uid>.book.json` and `server/rules/opr/Content/<folder>/army-book-rules.part.json` (`<folder>` is the rule set's `OprRuleSet.ContentFolder`: `grimdark-future-3.5.1`, `grimdark-future-3.6`, `age-of-fantasy-3.6`), which the game server composes into its properties set.
+Writes `server/rules/opr/Content/<folder>/army-books/<uid>.book.json` and `server/rules/opr/Content/<folder>/army-book-rules.part.json` (`<folder>` is the rule set's `GrimdarkFutureRules.ContentFolder`: `grimdark-future-3.5.1`, `grimdark-future-3.6`, `age-of-fantasy-3.6`), which the game server composes into its properties set.
 
 ## Layout
 
@@ -28,7 +28,7 @@ Writes `server/rules/opr/Content/<folder>/army-books/<uid>.book.json` and `serve
 - `generate` also writes the army-book rules part: every rule name on a unit, a weapon, an item or an upgrade that core and `army-rules.part.json` do not define becomes a template wrapper (an Aura, Buff or Mark whose text is its template, X read ignoring case, and whose base the catalog holds) or a `played: false` text-only entry (`kind: weapon` when only weapons carry it); under 3.6 only, a template wrapper whose base core or the hand part defines text-only (`played: false`) is text-only too (group `<pattern>, template text, base text-only`). Two books describing one name differently fail the run. A name no book describes takes the text of `common-rules.json` when the dump folder holds one (3.6: Brace and Parry; the run prints `described by the common rules: <names>`); the names with no description are the rest. It prints the count per group and the names with no description.
 - `generate` also writes `server/management/Content/Armies/army-book-units.<rule set id>.json` (`army-book-units.grimdark-future.json`, `army-book-units.grimdark-future-3.6.json`, `army-book-units.age-of-fantasy-3.6.json`; one units file per rule set) (`ReserveUnits`, `--units FILE`): every unit a book's Spawn or Split rating (*"Bot Swarms [3]"*) names, in the TTS export's shape, keyed by book uid and unit name, for the import's reserve units. A rating naming no unit of its book fails the run.
 - Output is deterministic: an unchanged dump writes identical bytes.
-- References `server/engine` (`Tabletop.Engine`) for `PropertiesJson` and `PropertySetDocument`, and `server/rules/opr` (`Tabletop.Rules.Opr`) for `GrimdarkFutureRules.Of(id).RuleSet.ContentFolder`.
+- References `server/engine` (`Tabletop.Engine`) for `PropertiesJson` and `PropertySetDocument`, and `server/rules/opr` (`Tabletop.Rules.Opr`) for `GrimdarkFutureRules.Of(id).ContentFolder`.
 
 ## Per-rule-set workflow
 

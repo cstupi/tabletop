@@ -847,7 +847,7 @@ behaviour in exactly one case: a legal set that offers an id its own ruleset can
 ### Produced: `Tabletop.Engine.Rules`
 
 Seven members added to `IGameRules`, implemented on `GrimdarkFutureRules` in
-`GfRules.Scheduling.cs` and `GfRules.Deployment.cs`. `Instance` and `Id` stay the
+`GfRules.Scheduling.cs` and `GfRules.Deployment.cs`. `Id` stays the
 skeleton's. `GfNames` gains `Artillery`; `GfNames.Rounds` is `SchedulerBase.RoundsPhase`.
 
 | Member | Grimdark Future's answer |

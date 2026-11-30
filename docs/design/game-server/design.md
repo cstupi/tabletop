@@ -609,11 +609,11 @@ catalog lacks. `GameModules.Resolve` throws `UnknownGameRulesException` on anoth
 **Rule sets are ids.** `grimdark-future` is Grimdark Future 3.5.1, `grimdark-future-3.6` is 3.6.1 and `age-of-fantasy-3.6` is Age
 of Fantasy 3.6.1 ([rule-set versions](../../superpowers/specs/2026-10-29-rule-set-versions-design.md),
 [game modules](../../superpowers/specs/2026-11-29-game-modules-design.md)). `GrimdarkFutureRules` is one class with
-three instances, `V351` (also `Instance`), `V360` and `Aof36`, the OPR module's one table (`GrimdarkFutureRules.All`), each over an
-`OprRuleSet(RuleSet, Core, Game, ContentFolder)`. `OprCore` (`server/rules/opr/OprCore.cs`; `V351`, and `V36`, which GF 3.6 and AoF 3.6
+three instances, `V351`, `V360` and `Aof36`, the OPR module's one table (`GrimdarkFutureRules.All`), each a row of its `RuleSet`,
+`Core`, `Game` and `ContentFolder`. `OprCore` (`server/rules/opr/OprCore.cs`; `V351`, and `V36`, which GF 3.6 and AoF 3.6
 both play) is a record of what differs between the core versions: numbers and yes/no values (melee reach, Scout reach, Side Battle legs,
-the Counter and Impact order, Artillery and Cumbersome, the terrain words) read as `OprCore.Of(state)`, which looks up
-`state.Info.GameRules` as `GfOptions.Of` reads `OptionalRules`; `OprGame` is the game, its `GameSystem` alone. A step whose logic differs
+the Counter and Impact order, Artillery and Cumbersome, the terrain words) read as `OprCore.Of(state)`, the core of `state.Rules`
+(`IOprRules`, which a wrapping rules forwards); `OprGame` is the game, its `GameSystem` alone. A step whose logic differs
 has a copy per edition: `dangerous-terrain` and `dangerous-terrain-36` are both in the catalog and the pushers choose by
 `OprCore.UnitDangerousTest` (`GfMoves.DangerousSeq`), and the `melee` sequence is built per instance (`GfMelee.Melee(Core)`);
 the 3.5.1 code paths are not edited for a 3.6.0 behaviour. `Id` comes from the rule set, `Zones` and `TerrainWords` from its core. The id is
@@ -924,8 +924,9 @@ Decisions this module settles itself:
 | Type | Members |
 | --- | --- |
 | `interface IGameRules` | `string Id { get; }`, `GameEndingBreach? JudgeAdvance(GameState, PropertySet, IReadOnlyList<EventPayload>)`, `IReadOnlyList<StateChange> OnRoundEnded(GameState, PropertySet, int round)` (the last two default to none; extend with hooks, do not replace) |
-| `sealed partial class GrimdarkFutureRules : IGameRules` | `static GrimdarkFutureRules V351, V360, Aof36`, `All` (the table), `Instance` (= `V351`), `Of(string ruleSetId)` (throws `UnknownGameRulesException`), `OprRuleSet RuleSet`, `OprCore Core`, `Id` (= `RuleSet.RuleSet.Id`); namespace `Tabletop.Rules.Opr`, file `server/rules/opr/GfRules.cs` |
-| `sealed record OprRuleSet(RuleSet RuleSet, OprCore Core, OprGame Game, string ContentFolder)`, `sealed record OprGame(GameSystem System)` | file `server/rules/opr/OprRuleSet.cs` |
+| `sealed partial class GrimdarkFutureRules : IGameRules, IOprRules` | `static GrimdarkFutureRules V351, V360, Aof36`, `All` (the table), `Of(string ruleSetId)` (throws `UnknownGameRulesException`), `RuleSet RuleSet`, `OprCore Core`, `OprGame Game` (its system must be the rule set's), `string ContentFolder`, `Id` (= `RuleSet.Id`); namespace `Tabletop.Rules.Opr`, file `server/rules/opr/GfRules.cs` |
+| `interface IOprRules` | `OprCore Core`, `OprGame Game`; a wrapping `IGameRules` forwards both; file `server/rules/opr/OprGame.cs` |
+| `sealed record OprGame(GameSystem System)` | `GrimdarkFuture`, `AgeOfFantasy`, `Of(GameState)`; file `server/rules/opr/OprGame.cs` |
 | `sealed record OprCore` | `V351`, `V36`, `Of(GameState)`, `Zones`; file `server/rules/opr/OprCore.cs` |
 | `interface IGameModule` | `IReadOnlyList<RuleSet> RuleSets`, `IGameRules Rules(string ruleSetId)`, `IReadOnlyList<PropertySetDocument> Documents()`; `OprModule` (also `static Part(ruleSetId, fileName)`) |
 | `sealed class GameModules` | `GameModules(IEnumerable<IGameModule>, IEnumerable<RuleSet> catalog)`, `static Shipped`, `IGameRules Resolve(string ruleSetId)` (throws `UnknownGameRulesException(string id)`), `Documents` |
