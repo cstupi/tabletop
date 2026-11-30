@@ -126,9 +126,20 @@ public class DecisionViewTests
     {
         var p = new EventApplier(Samples.Board, Game).Projection;
         var options = new Options([new AskOption("x", "Other: Hold", [Guid.CreateVersion7()]), new AskOption("a", "Advance", [Samples.Unit]), new AskOption("m", "Charge", [Samples.Model])]);
-        Assert.Equal(["a", "m"], DecisionView.Narrowed(options, p, Samples.Unit)!.Select(c => c.Id));
-        Assert.Null(DecisionView.Narrowed(options, p, null));
-        Assert.Null(DecisionView.Narrowed(options, p, Guid.CreateVersion7()));   // a unit with no choice here: every unit's
+        var ask = AskOf(AskQuestions.Activate, options);
+        Assert.Equal(["a", "m"], DecisionView.Narrowed(ask, p, Samples.Unit)!.Select(c => c.Id));
+        Assert.Null(DecisionView.Narrowed(ask, p, null));
+        Assert.Null(DecisionView.Narrowed(ask, p, Guid.CreateVersion7()));   // a unit with no choice here: every unit's
+    }
+
+    /// <summary>Only an activation narrows to a unit (spec 2026-10-08-in-game-ux-design.md: "`activate`: ... clicking one selects it and
+    /// narrows the box to its options"). The defender selected at a strike back keeps both options: "Don't" names no piece.</summary>
+    [Fact]
+    public void Any_other_ask_shows_every_option_with_a_unit_selected()
+    {
+        var p = new EventApplier(Samples.Board, Game).Projection;
+        var ask = AskOf("strike_back", new Options([new AskOption("strike", "Strike back", [Samples.Unit]), new AskOption("pass", "Don't", [])]));
+        Assert.Null(DecisionView.Narrowed(ask, p, Samples.Unit));
     }
 
     [Fact]

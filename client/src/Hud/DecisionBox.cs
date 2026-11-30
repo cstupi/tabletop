@@ -326,7 +326,7 @@ public partial class DecisionBox : PanelContainer
             groups.End();
             Rekey();                                                        // Pass follows the tiles shown, narrowed or not
         }
-        if (DecisionView.Narrowed(options, p0, _input.Selected?.PieceId) is { } kept) { narrowed = true; Show(kept, DecisionView.Number(kept)); }   // drawn again with a unit selected: its keys stay
+        if (DecisionView.Narrowed(mine.Ask, p0, _input.Selected?.PieceId) is { } kept) { narrowed = true; Show(kept, DecisionView.Number(kept)); }   // drawn again with a unit selected: its keys stay
         else Show(all, full);
         _onNumber = option => Send(mine.Ask, new Chosen(option));
         _input.Eligible = DecisionView.ClickAnswers(options, mine.Ask, p0, game);
@@ -337,8 +337,7 @@ public partial class DecisionBox : PanelContainer
         _onUnit = unit =>
         {
             if (_s.Projection is not { } p) return;
-            var hits = DecisionView.ChoicesOf(options, p, unit);
-            if (hits.Count == 0) { if (narrowed) { narrowed = false; Show(all, full); } return; }
+            if (DecisionView.Narrowed(mine.Ask, p, unit) is not { } hits) { if (narrowed) { narrowed = false; Show(all, full); } return; }
             narrowed = true; Show(hits, DecisionView.Number(hits));
         };
         _onCancel = () => { if (!narrowed) return false; narrowed = false; Show(all, full); return true; };
