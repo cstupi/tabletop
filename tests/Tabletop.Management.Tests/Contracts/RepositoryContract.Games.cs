@@ -192,6 +192,18 @@ public abstract partial class RepositoryContract
     }
 
     [Fact]
+    public async Task A_listed_game_carries_its_rule_set_facts()
+    {
+        var a = await NewAccount();
+        var aof = (await Games.Create(a, GameRequest(await NewProperties(RuleSets.Aof36.Id))))!.Id;
+        var old = (await Games.Create(a, GameRequest(await NewProperties("grimdark-future-3.4"))))!.Id;
+        var listed = (await Games.List(new Keyset(50, null), a)).ToDictionary(g => g.Id);
+        Assert.Equal(("age-of-fantasy-3.6", "age-of-fantasy", "3.6", "Age of Fantasy 3.6"), (listed[aof].GameRules, listed[aof].GameSystem, listed[aof].Edition, listed[aof].DisplayName));
+        Assert.Equal(("grimdark-future-3.4", null, null, null), (listed[old].GameRules, listed[old].GameSystem, listed[old].Edition, listed[old].DisplayName));
+        Assert.Equal(("age-of-fantasy", "3.6", "Age of Fantasy 3.6"), ((await Games.Get(aof))!.GameSystem, (await Games.Get(aof))!.Edition, (await Games.Get(aof))!.DisplayName));
+    }
+
+    [Fact]
     public async Task Properties_flag_the_default_rule_set()
     {
         var old = await NewProperties(RuleSets.Gf351.Id);
