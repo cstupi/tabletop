@@ -414,7 +414,7 @@ public partial class DecisionBox : PanelContainer
         {
             >= Intent.Option1 and <= Intent.Option10 when !dragging => Number(intent - Intent.Option1 + 1),
             Intent.Confirm when !dragging && _onEnter is { } enter => Run(enter),   // a commit mid-drag would race the drop's own send
-            Intent.Cancel when !dragging && !_input.HasPicks => _onCancel?.Invoke() == true,   // Esc clears picked models first (TableInput.Cancel)
+            Intent.Cancel when !dragging && !_input.HasPicks && !_input.Arming => _onCancel?.Invoke() == true,   // Esc clears picked models first (TableInput.Cancel)
             Intent.StopHere when !dragging && _onStop is { } stop => Run(stop),
             _ => false,
         };
