@@ -10,6 +10,8 @@ public sealed partial class GameSession
     private async Task HandleSetupEditAsync(ISessionClient from, Guid editId, SetupEdit edit)
     {
         if (Info.Status != GameStatus.Setup || Draft is null) { await RefuseEdit(from, editId, RefusalReason.WrongStatus, $"the game is {Info.Status}"); return; }
+        // The participant row can go (management's leave) while the socket is open, as in HandleLobbyEditAsync.
+        if (Me(from) is null) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not a participant of this game"); return; }
         if (await ForeignAssetAsync(edit) is { } foreign) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, foreign); return; }
         var next = DraftEditor.Apply(Draft, edit, out var missing, _services.Options.Draft);
         if (next is null) { await RefuseEdit(from, editId, RefusalReason.Unknown, missing!); return; }

@@ -64,8 +64,23 @@ public abstract class GameRowsContract
         var game = (await Rows.ReadGameAsync(seeded.GameId, Ct))!;
         Assert.Equal(2, game.Participants.Count);
         var seat = game.Participants.Single(p => p.Id == gone.ParticipantId);
-        Assert.Equal((null, "Player 2.0", gone.TeamId, army.Name), (seat.AccountId, seat.Name, seat.TeamId, seat.ArmyName));
+        Assert.Equal((null, "Player 2.0", gone.TeamId, army.Name, true), (seat.AccountId, seat.Name, seat.TeamId, seat.ArmyName, seat.Left));
         Assert.Contains(await Rows.ReadSnapshotsAsync(seeded.GameId, Ct), a => a.ParticipantId == gone.ParticipantId);
+        Assert.Null(await Rows.FindParticipantAsync(seeded.GameId, gone.AccountId, Ct));
+    }
+
+    /// <summary>Management's leave from play marks a seat left instead of deleting it: it is read with its name, team and army, flagged left,
+    /// and no socket is admitted for it.</summary>
+    [Fact]
+    public async Task A_left_seat_is_read_as_left_and_not_found()
+    {
+        var seeded = await Seeder.SeedGameAsync(GameStatus.Lobby);
+        var gone = seeded.Participants[1];
+        await Seeder.MarkLeftAsync(seeded.GameId, gone.AccountId);
+        var game = (await Rows.ReadGameAsync(seeded.GameId, Ct))!;
+        var seat = game.Participants.Single(p => p.Id == gone.ParticipantId);
+        Assert.Equal((gone.AccountId, "Player 2.0", gone.TeamId, true), (seat.AccountId, seat.Name, seat.TeamId, seat.Left));
+        Assert.False(game.Participants.Single(p => p.Id == seeded.Participants[0].ParticipantId).Left);
         Assert.Null(await Rows.FindParticipantAsync(seeded.GameId, gone.AccountId, Ct));
     }
 
@@ -359,17 +374,4 @@ public class InMemoryGameRowsTests : GameRowsContract
 public class PostgresGameRowsTests(PostgresFixture pg) : GameRowsContract
 {
     protected override IRowSeeder Seeder => pg;
-
-    /// <summary>Management's Leave marks a seat whose army is in play as left instead of deleting it: the game server admits no socket for it.</summary>
-    [Fact]
-    public async Task A_left_seat_is_not_found()
-    {
-        var seeded = await pg.SeedGameAsync(GameStatus.Lobby);
-        await using (var cmd = pg.Db.CreateCommand("update management.participant set left_at = now() where game_id = $1"))
-        {
-            cmd.Parameters.AddWithValue(seeded.GameId);
-            await cmd.ExecuteNonQueryAsync();
-        }
-        Assert.Null(await pg.Rows.FindParticipantAsync(seeded.GameId, seeded.CreatorAccountId, CancellationToken.None));
-    }
 }

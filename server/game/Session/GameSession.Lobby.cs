@@ -16,6 +16,8 @@ public sealed partial class GameSession
     };
 
     private Task RefuseEdit(ISessionClient to, Guid editId, RefusalReason reason, string detail) => to.SendAsync(new Protocol.Refused(editId, reason, detail)).AsTask();
+    /// <summary>The connection's own row while it has not left; null once management's leave removed it or marked it left.</summary>
+    private Participant? Me(ISessionClient client) => Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId && !p.Left);
     private bool IsCreator(ISessionClient client) => Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId)?.AccountId is { } account && account == Info.CreatedBy;
 
     /// <summary>The default draft the creator's StartSetup creates. Size and texture come from configuration (ruling 2); the zones are the
@@ -76,7 +78,7 @@ public sealed partial class GameSession
         if (Info.Status is not (GameStatus.Lobby or GameStatus.Setup)) { await RefuseEdit(from, editId, RefusalReason.WrongStatus, $"the game is {Info.Status}"); return; }
         var rows = _services.Rows; var ct = CancellationToken.None;
         // The participant row can go (management's leave) while the socket is open: the edit is refused, not thrown.
-        if (Info.Participants.FirstOrDefault(p => p.Id == from.ParticipantId) is not { } me) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not a participant of this game"); return; }
+        if (Me(from) is not { } me) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not a participant of this game"); return; }
         var creator = IsCreator(from);
         var seats = SeatsOf(from);
         switch (edit)
@@ -217,7 +219,7 @@ public sealed partial class GameSession
     private async Task HandleWaitingEditAsync(ISessionClient from, Guid editId, LobbyEdit edit)
     {
         var rows = _services.Rows; var ct = CancellationToken.None;
-        if (Info.Participants.FirstOrDefault(p => p.Id == from.ParticipantId) is not { } me) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not a participant of this game"); return; }
+        if (Me(from) is not { } me) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not a participant of this game"); return; }
         var waiting = WaitingForPlayers.Teams(Info, Play!.Board);
         var seats = SeatsOf(from);
         const string Frozen = "the game is playing: only an empty team and its army may be taken while deployment waits for players";
