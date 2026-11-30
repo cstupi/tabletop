@@ -38,5 +38,5 @@ public partial class ArmyRuleHookTests
         if (flies) Assert.Empty(listed); else Assert.Equal([wall.Volumes[0].Id], listed);
     }
 
-    static double? GfDifficultCap => Tabletop.GameServer.Rules.GrimdarkFuture.GfNames.DifficultCap;
+    static double? GfDifficultCap => Tabletop.Rules.Opr.GfNames.DifficultCap;
 }

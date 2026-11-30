@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Dispatch;
+using Tabletop.Engine.Dispatch;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;
@@ -55,7 +55,7 @@ public sealed partial class GameSession
         else if (ActorFor(from, message.Command) is var actor)
             switch (Dispatcher.Dispatch(Play, message.Command, actor))
             {
-                case Dispatch.Refused r: await from.SendAsync(new Protocol.Refused(message.CommandId, r.Reason, r.Detail)); break;
+                case Tabletop.Engine.Dispatch.Refused r: await from.SendAsync(new Protocol.Refused(message.CommandId, r.Reason, r.Detail)); break;
                 case Applied a:
                     if (!await RunToRestAsync(a.Events, actor.ParticipantId, a.Warning))
                         await from.SendAsync(new Protocol.Refused(message.CommandId, RefusalReason.Unknown, "the rules engine failed on this command; nothing was applied"));

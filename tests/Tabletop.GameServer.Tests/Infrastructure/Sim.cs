@@ -1,11 +1,11 @@
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Engine;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Engine;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Rules.Opr;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;
@@ -25,16 +25,14 @@ public sealed class Sim
         Dispatcher = new CommandDispatcher(Engine);
     }
 
-    public static Sim Gf(GameState state, params int[] dice) => new(state, GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(dice.Length == 0 ? [4] : dice));
-    /// <summary>The same game under Grimdark Future 3.6.0: the state is put Under the 3.6 id (GfEdition.Of reads it), with the 3.6 rules and property set.</summary>
-    public static Sim Gf36(GameState state, params int[] dice) => new(state.Under(RuleSets.Gf360), GrimdarkFutureRules.V360, TestProperties.Core36, new ScriptedDice(dice.Length == 0 ? [4] : dice));
-    /// <summary>Gf or Gf36 by rule-set id, for a paired [Theory] whose InlineData names RuleSets.Gf351 or RuleSets.Gf360.</summary>
-    public static Sim Gf(string rulesId, GameState state, params int[] dice) => rulesId switch
-    {
-        RuleSets.Gf351 => Gf(state, dice),
-        RuleSets.Gf360 => Gf36(state, dice),
-        _ => throw new ArgumentException($"no Grimdark Future rule set '{rulesId}'", nameof(rulesId)),
-    };
+    public static Sim Gf(GameState state, params int[] dice) => new(state, GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(dice.Length == 0 ? [4] : dice));
+    /// <summary>The same game under Grimdark Future 3.6.0: the state is put Under the 3.6 id, with the 3.6 rules and property set.</summary>
+    public static Sim Gf36(GameState state, params int[] dice) => new(state.Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, TestProperties.Core36, new ScriptedDice(dice.Length == 0 ? [4] : dice));
+    /// <summary>Gf or Gf36 by rule-set id, for a paired [Theory] whose InlineData names the 3.5.1 or 3.6 id.</summary>
+    public static Sim Gf(string rulesId, GameState state, params int[] dice) =>
+        rulesId == RuleSets.Gf351.Id ? Gf(state, dice)
+        : rulesId == RuleSets.Gf360.Id ? Gf36(state, dice)
+        : throw new ArgumentException($"no Grimdark Future rule set '{rulesId}'", nameof(rulesId));
 
     public void Append(IEnumerable<EventPayload> events, Guid? actor = null, string? warning = null)
     {

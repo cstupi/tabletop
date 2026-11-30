@@ -11,6 +11,7 @@
   import type { ConnectionState } from '../connection/gameConnection';
   import Confirm, { type Question } from '../game/Confirm.svelte';
   import type { Geometry } from '../geometry';
+  import { armiesFor } from '../lobby/lobbyView';
   import TeamColumns from '../lobby/TeamColumns.svelte';
   import TeamIcon from '../lobby/TeamIcon.svelte';
   import { columnLine, columnsOf, stillToDo } from '../lobby/teamColumns';
@@ -65,7 +66,11 @@
   const diagram = $derived(geometry === null ? null
     : zoneDiagram(draft.size, draft.zones, (shape) => geometry!.zonePolygons(shape, draft.size, snap.zones ?? undefined), diagramWidth, 180));
 
-  $effect(() => { api.listArmies().then((list) => { armies = list; }).catch(() => {}); });
+  // Asked again only when the rule set changes; a reply for a rule set the game has left is dropped.
+  const gameRules = $derived(snap.game?.gameRules);
+  $effect(() => {
+    armiesFor((r) => api.listArmies(r), gameRules, () => gameRules).then((list) => { if (list !== null) armies = list; }).catch(() => {});
+  });
 
   const addBuiltin = (entry: BuiltinTerrain) => send(addBuiltinEdit(entry, draft.size));
   const dragTile = (e: DragEvent, entry: BuiltinTerrain) => {

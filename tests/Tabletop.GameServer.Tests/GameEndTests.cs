@@ -1,9 +1,10 @@
+using Tabletop.GameServer.Modules;
 using Microsoft.Extensions.Logging.Abstractions;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Log;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Configuration;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Log;
 using Tabletop.GameServer.Persistence;
-using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Session;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
@@ -40,7 +41,7 @@ public class GameEndTests
         var log = new InMemoryEventLog();
         if (history.Length > 0)
             await log.AppendAsync(seeded.GameId, history.Select((p, i) => new GameEvent(i + 1, null, p, null)).ToList(), CancellationToken.None);
-        var services = new SessionServices(_rows, log, engines, Options, NullLoggerFactory.Instance);
+        var services = new SessionServices(_rows, log, engines, Options, NullLoggerFactory.Instance, GameModules.Shipped);
         var session = await Hydrator.HydrateAsync(seeded.GameId, services, CancellationToken.None);
         await session.StartAsync();
         var clay = new RecordingClient(seeded.Participants[0].ParticipantId);

@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -24,7 +24,7 @@ public class GfQuickThrow36Tests
     static readonly PropertySet Props = PropertiesJson.ToSet(TestProperties.CoreDocument36 with
         { Entries = [.. TestProperties.CoreDocument36.Entries.Where(e => e.Name != GfNames.QuickThrow), QuickThrow] }, Guid.CreateVersion7);
 
-    static Sim Game(GameState state, params int[] dice) => new(state.Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Props, new ScriptedDice(dice));
+    static Sim Game(GameState state, params int[] dice) => new(state.Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props, new ScriptedDice(dice));
 
     static Unit Mortar(bool quickThrow) => Unit("Mortar", "4+", "4+", [], 1, quickThrow ? [P(GfNames.QuickThrow)] : [], Gun("Mortar", "36\"", 1, P("Indirect")));
 

@@ -5,8 +5,9 @@ using Tabletop.Management.Http;
 
 namespace Tabletop.Management.Content.Armies;
 
-/// <summary>Source: what the army records as its source (the import stores the share link there). List: an Army Forge export body. Edition: one of ArmyEditions.All the army is stamped with; none is the served edition.</summary>
-public sealed record DevArmyImportRequest(string Source, JsonElement List, string? Edition = null);
+/// <summary>Source: what the army records as its source (the import stores the share link there). List: an Army Forge export body. RuleSet: the
+/// id (one of RuleSets.All, of the list's game system) whose system and edition the army is stamped with; none is the rule set the list's system imports as.</summary>
+public sealed record DevArmyImportRequest(string Source, JsonElement List, string? RuleSet = null);
 
 public static class DevArmyImportEndpoint
 {
@@ -20,8 +21,9 @@ public static class DevArmyImportEndpoint
         {
             if (Limits.Text(r.Source, "source", Limits.Source) is { } badSource) return Problems.Unprocessable(badSource);
             if (r.List.ValueKind != JsonValueKind.Object) return Problems.Unprocessable(ArmyEndpoints.MalformedExport);
-            if (r.Edition is not null && !ArmyEditions.All.Contains(r.Edition)) return Problems.Unprocessable($"Edition must be one of {string.Join(", ", ArmyEditions.All)}.");
+            RuleSet? ruleSet = null;
+            if (r.RuleSet is not null && (ruleSet = RuleSets.Find(r.RuleSet)) is null) return Problems.Unprocessable($"ruleSet must be one of {string.Join(", ", RuleSets.All.Select(s => s.Id))}.");
             var body = r.List.GetRawText();
-            return await ArmyEndpoints.ImportAsync(CurrentAccount.Id(u), r.Source, "(body)", () => Task.FromResult(ArmyForgeClient.Parse(body)), kinds, armies, log, r.Edition ?? ArmyEditions.Served);
+            return await ArmyEndpoints.ImportAsync(CurrentAccount.Id(u), r.Source, "(body)", () => Task.FromResult(ArmyForgeClient.Parse(body)), kinds, armies, log, ruleSet);
         }).RequireAuthorization();
 }

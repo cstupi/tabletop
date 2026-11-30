@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -25,8 +25,8 @@ public class GfMeleeCompare36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 1, 1, 0)]
-    [InlineData(RuleSets.Gf360, 2, 1, 1)]
+    [InlineData(RuleSets.Gf351Id, 1, 1, 0)]
+    [InlineData(RuleSets.Gf360Id, 2, 1, 1)]
     public void Wounds_from_the_charge_moves_dangerous_test_count_against_the_charger_under_3_6(string rules, int chargerValue, int defenderValue, int loser)
     {
         // One Tough(3) model each: the dangerous test rolls 3 dice under both editions (3.5.1 the model's Tough, 3.6 the unit's wounds left).
@@ -45,8 +45,8 @@ public class GfMeleeCompare36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 1, 0)]
-    [InlineData(RuleSets.Gf360, 0, 1)]
+    [InlineData(RuleSets.Gf351Id, 1, 0)]
+    [InlineData(RuleSets.Gf360Id, 0, 1)]
     public void Fear_adds_to_the_enemys_taken_total_under_3_6(string rules, int chargerValue, int defenderValue)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Fear", 1)], Melee("Claw", 1));
@@ -62,8 +62,8 @@ public class GfMeleeCompare36Tests
     /// <summary>3.6.0 p.14 Fear(X): "When in melee with this model, enemies count as having taken +X wounds when checking who won": no condition that the
     /// Fear model attacked. A defender with Fear(1) and no Counter strikes back; every attack misses. 3.5.1 p.13 adds Fear to the wounds the defender caused.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 0, 1)]
-    [InlineData(RuleSets.Gf360, 1, 0)]
+    [InlineData(RuleSets.Gf351Id, 0, 1)]
+    [InlineData(RuleSets.Gf360Id, 1, 0)]
     public void A_striking_back_defenders_fear_adds_to_the_chargers_taken_total_3_6_0_p14(string rules, int chargerValue, int defenderValue)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [], Melee("Claw", 1));

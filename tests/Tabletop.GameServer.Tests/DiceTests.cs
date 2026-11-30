@@ -1,8 +1,8 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -14,9 +14,9 @@ public class DiceTests
     {
         var applier = new EventApplier(Samples.Board, Samples.Game);
         applier.ApplyAll(history.Select((p, i) => new GameEvent(i + 1, null, p, null)));
-        return new GameState(Samples.Game, Samples.Board, applier, GrimdarkFutureRules.Instance);
+        return new GameState(Samples.Game, Samples.Board, applier, GrimdarkFutureRules.V351);
     }
-    static GameState Seeded(GameState state, long seed) => new(Samples.Game with { RngSeed = seed }, Samples.Board, state.Applier, GrimdarkFutureRules.Instance);
+    static GameState Seeded(GameState state, long seed) => new(Samples.Game with { RngSeed = seed }, Samples.Board, state.Applier, GrimdarkFutureRules.V351);
 
     [Fact]
     public void The_source_is_deterministic_uniform_and_seed_dependent()

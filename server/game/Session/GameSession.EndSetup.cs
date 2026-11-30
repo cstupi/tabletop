@@ -1,7 +1,7 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Setup;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Setup;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;
@@ -25,8 +25,8 @@ public sealed partial class GameSession
             var owned = await rows.ReadArmyAsync(armyId, ct);
             if (owned is not null) owned = owned with { Army = owned.Army.WithCopiesBodied() };   // a copy stands on its original's miniatures
             // The army is snapshotted as it stands, so it is checked as it stands: it may have been edited since it was picked.
-            if (owned is not null && ArmyLimits.EditionBreach(owned.Army.Edition, Info.GameRules) is { } edition)
-            { await RefuseEdit(from, editId, RefusalReason.NotPermitted, $"{p.Name}'s army cannot be played: {edition}"); return; }
+            if (owned is not null && RuleSets.Breach(owned.Army.GameSystem, owned.Army.Edition, RuleSets.Of(Info.GameRules)) is { } ruleSet)
+            { await RefuseEdit(from, editId, RefusalReason.NotPermitted, $"{p.Name}'s army cannot be played: {ruleSet}"); return; }
             if (owned is not null && _services.Options.Army.Breach(owned.Army.Units) is { } unplayable)
             { await RefuseEdit(from, editId, RefusalReason.Illegal, $"{p.Name}'s army cannot be played: {unplayable}"); return; }
             armies[p.Id] = owned is null ? null : ArmySnapshot.Of(owned.Army, Guid.CreateVersion7());

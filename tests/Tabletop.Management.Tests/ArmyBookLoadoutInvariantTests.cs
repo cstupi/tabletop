@@ -7,7 +7,7 @@ using Line = Tabletop.Management.Tests.ArmyForgeExportBuilder.Line;
 
 namespace Tabletop.Management.Tests;
 
-/// <summary>Every unit of every army book in the Army Forge dump (`.superpowers/armyforge/&lt;edition&gt;/books`, git-ignored; skipped without
+/// <summary>Every unit of every army book in the Army Forge dump (`.superpowers/armyforge/grimdark-future/&lt;edition&gt;/books`, git-ignored; skipped without
 /// it), at its book loadout and after each upgrade option as Army Forge would export it (`ArmyForgeExportBuilder`): once, as often as a
 /// "replace any" / "up to N" section allows, and before and after the first option of another section. Each import is held to the
 /// invariants below, and the counts of each are printed. The export gives flat lines with counts and the selections in order; which
@@ -39,8 +39,8 @@ public class ArmyBookLoadoutInvariantTests(ITestOutputHelper output)
     [InlineData("3.5")]
     public void Every_unit_of_every_army_book_ends_with_its_loadout_on_the_right_models(string edition)
     {
-        var books = Up(Path.Combine(".superpowers", "armyforge", edition, "books"));
-        Skip.If(books is null, $".superpowers/armyforge/{edition}/books not found above the working directory (the dump is git-ignored)");
+        var books = Up(Path.Combine(".superpowers", "armyforge", "grimdark-future", edition, "books"));
+        Skip.If(books is null, $".superpowers/armyforge/grimdark-future/{edition}/books not found above the working directory (the dump is git-ignored)");
         var tally = new Tally();
         int bookCount = 0, units = 0, options = 0, cases = 0, inapplicable = 0;
         foreach (var file in Directory.GetFiles(books!, "*.json").Order())
@@ -125,7 +125,7 @@ public class ArmyBookLoadoutInvariantTests(ITestOutputHelper output)
 
     static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = true };
     /// <summary>The list read as ArmyForgeClient.Parse reads it (the same options), straight from the nodes.</summary>
-    static Army Import(string edition, params JsonObject[] entries) => ArmyForgeImport.ToArmy(System.Text.Json.JsonSerializer.Deserialize<AfList>(ArmyForgeExportBuilder.List(entries), Json)!, "x", Catalog, edition);
+    static Army Import(string edition, params JsonObject[] entries) => ArmyForgeImport.ToArmy(System.Text.Json.JsonSerializer.Deserialize<AfList>(ArmyForgeExportBuilder.List(entries), Json)!, "x", Catalog, edition == ArmyEditions.V35 ? RuleSets.Gf351 : RuleSets.Gf360);
 
     static readonly HashSet<string> Added = [ArmyBookAdditions.TakedownShot, ArmyBookAdditions.TakedownStrike];
     static bool Ranged(Weapon w) => w.Stats.ContainsKey("Range");

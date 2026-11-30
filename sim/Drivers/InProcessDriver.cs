@@ -1,11 +1,12 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Engine;
+using Tabletop.Engine.Log;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Configuration;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Engine;
-using Tabletop.GameServer.Log;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Scheduler;
 using Tabletop.GameServer.Session;
+using Tabletop.GameServer.Modules;
 using Tabletop.Protocol;
 using Tabletop.Sim.Scenarios;
 
@@ -55,7 +56,7 @@ public sealed class InProcessDriver : IGameDriver
             new InMemoryEventLog(),
             new RulesEngineFactory(new InMemoryPropertiesStore().Add(_scenario.Properties), new DiceSource(), new SchedulerFactory(), acceptsSetDice: true),
             new GameServerOptions { DbConnection = "", StytchProjectId = "sim", StytchJwksUrl = "unused" },
-            NullLoggerFactory.Instance);
+            NullLoggerFactory.Instance, GameModules.Shipped);
 
         var session = _session = await Hydrator.HydrateAsync(GameId, services, ct);
         await session.StartAsync();                                   // the engine catches up: roll-off, round 0, deployment

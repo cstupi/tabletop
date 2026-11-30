@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
-using static Tabletop.GameServer.Rules.GrimdarkFuture.GfNames;
+using Tabletop.Rules.Opr;
+using static Tabletop.Rules.Opr.GfNames;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -65,12 +65,12 @@ public class PassengersTests
     [Fact]
     public void A_deploy_answer_naming_a_unit_already_inside_is_the_deploy_inside_breach()
     {
-        var (h, a, transport) = AtDeployment(rules: GrimdarkFutureRules.Instance);
+        var (h, a, transport) = AtDeployment(rules: GrimdarkFutureRules.V351);
         h.Dispatch(PutIn(h, a[0], transport), team: 0);                                        // the open Ask was offered before it went in
-        var found = GrimdarkFutureRules.Instance.AnswerBreach(h.State, h.Open, new SelectedPieces([a[0]]));
+        var found = GrimdarkFutureRules.V351.AnswerBreach(h.State, h.Open, new SelectedPieces([a[0]]));
         Assert.Equal(DeployInsideRule, found!.Rule);
         Assert.Throws<InvalidOperationException>(() => h.Answer(0, new SelectedPieces([a[0]])));   // strict refuses
-        Assert.Null(GrimdarkFutureRules.Instance.AnswerBreach(h.State, h.Open, new SelectedPieces([a[1]])));
+        Assert.Null(GrimdarkFutureRules.V351.AnswerBreach(h.State, h.Open, new SelectedPieces([a[1]])));
     }
 
     [Fact]
@@ -179,14 +179,14 @@ public class PassengersTests
         Assert.Equal(1, h.P.Scheduler.Round);
         var options = Assert.IsType<Options>(h.OpenAsk(0)!.Legal).Choices.Select(o => o.Id).ToList();
         Assert.DoesNotContain(options, o => ActivationOption.TryParse(o, out var unit, out _) && unit == a[0]);
-        Assert.Empty(Tabletop.GameServer.Effects.Lookup.AliveModels(h.State, a[0]));
+        Assert.Empty(Tabletop.Engine.Effects.Lookup.AliveModels(h.State, a[0]));
     }
 
     [Fact]
     public void DeployInside_lists_each_shelved_unit_and_the_Transports_it_may_go_in()
     {
         var (h, a, transport) = AtDeployment(spaces: 1, modelsPerUnit: 1);
-        var rules = GrimdarkFutureRules.Instance;
+        var rules = GrimdarkFutureRules.V351;
         var facts = rules.DeployInside(h.State);
         Assert.Equal([transport], facts[a[0]]);
         Assert.Equal([transport], facts[a[2]]);
@@ -204,6 +204,6 @@ public class PassengersTests
     public void A_wrapping_ruleset_forwards_DeployInside()
     {
         var (h, a, transport) = AtDeployment(modelsPerUnit: 1);
-        Assert.Equal([transport], new WithSequences(GrimdarkFutureRules.Instance).DeployInside(h.State)[a[0]]);
+        Assert.Equal([transport], new WithSequences(GrimdarkFutureRules.V351).DeployInside(h.State)[a[0]]);
     }
 }

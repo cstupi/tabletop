@@ -8,7 +8,7 @@ list the catalog's spells. `schema.md` makes it ten tables. This module gives th
 
 | Form | Type | Lives | Has ids | Has a hash |
 | --- | --- | --- | --- | --- |
-| Authored | `PropertySetDocument`, composed from a `*.properties.json`, every `*.part.json` and every `BookDocument` (`*.book.json`) of its game rules | `server/game/Content/`, embedded in the build | no | derived |
+| Authored | `PropertySetDocument`, composed from a `*.properties.json`, every `*.part.json` and every `BookDocument` (`*.book.json`) of its game rules | `server/rules/opr/Content/`, embedded in `Tabletop.Rules.Opr` | no | derived |
 | Stored | ten tables in the `management` schema | Postgres | yes, minted at seeding | `properties.content_hash` PK |
 | Runtime | `PropertySet` | memory, one per hash per process | yes, read back | yes |
 
@@ -127,12 +127,13 @@ the magnitude comes from the entry's `X`, so `AP(3)` is `Math.Sign(-1) * 3`.
 `architecture.md` → Rules as data, *How authored content reaches those tables*, names the mechanism.
 This section is its design.
 
-A set is authored as files under `server/game/Content/<GfEdition.ContentFolder>/`, embedded in the game server's assembly, one
-folder per edition (`grimdark-future-3.5.1/` for the game-rules id `grimdark-future`, `grimdark-future-3.6/` for `grimdark-future-3.6`),
+A set is authored as files under `server/rules/opr/Content/<GrimdarkFutureRules.ContentFolder>/`, embedded in the OPR module's assembly
+(`IGameModule.Documents` composes them), one folder per rule set (`grimdark-future-3.5.1/` for the game-rules id `grimdark-future`,
+`grimdark-future-3.6/` for `grimdark-future-3.6`, `age-of-fantasy-3.6/` for `age-of-fantasy-3.6`),
 the same files in each: `core.properties.json` (the rulebook's rules), `army-rules.part.json` and `relic-wargear.part.json`
-(written by hand), `army-book-rules.part.json` and `army-books/<uid>.book.json` (48 books under 3.5.1, 49 under 3.6.0, written by
-`scripts/ArmyBooks`, never by hand). Each file's `gameRules` field names its edition's id. `PropertiesSeeder.EmbeddedDocuments`
-returns one composed document per `*.properties.json`, so two, one per edition: `Compose` unions its entries with every part's and every
+(written by hand), `army-book-rules.part.json` and `army-books/<uid>.book.json` (48 books under GF 3.5.1, 49 under GF 3.6, 41 under AoF 3.6, written by
+`scripts/ArmyBooks`, never by hand). Each file's `gameRules` field names its rule set's id. `OprModule.Documents`
+returns one composed document per rule set, so three: `Compose` unions its entries with every part's and every
 book's spells of the same `gameRules`, writes an entry two sources carry once when their canonical forms are equal
 and refuses two different entries of one name, and lists each book as a `BookRecord(Uid, Name, Version, Spells)`
 in uid order with its spell names in the book's order. The composed document has the ten tables' shape without
@@ -207,5 +208,5 @@ not write to the shared database.
 
 **The game server seeds** (the plan's ruling 1). It is the only process
 that interprets the catalog, and the write is idempotent by content hash. Management is a second
-process over the same database, and its `GET /v1/properties` lists the latest seeded set per ruleset and name. The two
+process over the same database, and its `GET /v1/properties` lists the latest seeded set per catalog rule set. The two
 processes are one system, so the seeding write needs no endpoint to pass through.

@@ -1,8 +1,8 @@
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -17,7 +17,7 @@ public class SchedulerLogTests
     {
         var applier = new EventApplier(Samples.Board, Samples.Game);
         applier.ApplyAll(history.Select((p, i) => new GameEvent(i + 1, null, p, null)));
-        return new GameState(Samples.Game, Samples.Board, applier, GrimdarkFutureRules.Instance);
+        return new GameState(Samples.Game, Samples.Board, applier, GrimdarkFutureRules.V351);
     }
 
     [Fact]

@@ -1,15 +1,16 @@
+using Tabletop.GameServer.Modules;
 using Microsoft.Extensions.Logging.Abstractions;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Engine;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Log;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Configuration;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Engine;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Log;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Session;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -27,12 +28,12 @@ public class SightAndFactsSessionTests
     /// <summary>SightLineTests.Table's two units, playing, observers armed with a 12" rifle; the log holds the deployment event.</summary>
     static async Task<(GameSession Session, InMemoryEventLog Log, GameState State, Tabletop.Content.Unit Observers, Tabletop.Content.Unit Targets)> PlayingAsync(double wallX = 0, IGameRules? rules = null)
     {
-        rules ??= GrimdarkFutureRules.Instance;
+        rules ??= GrimdarkFutureRules.V351;
         var (table, observers, targets, _) = SightLineTests.Table(wallX, Gun("Rifle", "12\"", 1));
         var state = new GameState(table.Info, table.Board, table.Applier, rules);
         var log = new InMemoryEventLog();
         await log.AppendAsync(state.Info.Id, state.Applier.Log, CancellationToken.None);
-        var services = new SessionServices(null!, log, new Engines(rules), Options, NullLoggerFactory.Instance);
+        var services = new SessionServices(null!, log, new Engines(rules), Options, NullLoggerFactory.Instance, GameModules.Shipped);
         var session = new GameSession(state.Info.Id, state.Info, rules, null, state, services.Engines.Create(rules, state.Info), services);
         await session.StartAsync();
         return (session, log, state, observers, targets);
@@ -90,8 +91,8 @@ public class SightAndFactsSessionTests
     {
         var log = new InMemoryEventLog();
         var info = Samples.Game with { Status = GameStatus.Lobby };
-        var services = new SessionServices(null!, log, new InertEngineFactory(), Options, NullLoggerFactory.Instance);
-        var session = new GameSession(info.Id, info, GrimdarkFutureRules.Instance, null, null, null, services);
+        var services = new SessionServices(null!, log, new InertEngineFactory(), Options, NullLoggerFactory.Instance, GameModules.Shipped);
+        var session = new GameSession(info.Id, info, GrimdarkFutureRules.V351, null, null, null, services);
         await session.StartAsync();
         var clay = new RecordingClient(Samples.P1);
         await session.AttachAsync(clay);

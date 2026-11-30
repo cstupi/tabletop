@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -19,7 +19,7 @@ public class Batch4ActivationTests
     static Sim Acting(Tabletop.Content.Unit actor, IReadOnlyList<Tabletop.Content.Unit> enemies, string sequence = GfNames.HoldSeq, string action = GfNames.Hold,
         int[]? dice = null, double apart = 24, IReadOnlyList<Tabletop.Content.Unit>? friends = null)
     {
-        var sim = new Sim(State([actor, .. friends ?? []], enemies, x1: -apart / 2, x2: apart / 2), GrimdarkFutureRules.Instance, Core, new ScriptedDice(dice ?? [4, 4, 4, 4, 4, 4]));
+        var sim = new Sim(State([actor, .. friends ?? []], enemies, x1: -apart / 2, x2: apart / 2), GrimdarkFutureRules.V351, Core, new ScriptedDice(dice ?? [4, 4, 4, 4, 4, 4]));
         sim.Append([new ActionRecorded(actor.Id, action)]);
         sim.Start(sequence, new SequenceContext(actor.Id, [], [], action));
         return sim;
@@ -46,7 +46,7 @@ public class Batch4ActivationTests
         var state = State([a], [Unit("E", "4+", "4+", [], 1, [])]);
         var act = new Activation(a.Id, GfNames.Hold, true, []);
         Assert.Contains(GfActivationEnd.Sequences(state, Core, act), s => s.Sequence == GfNames.ActivationEndSeq);
-        var sim = new Sim(state, GrimdarkFutureRules.Instance, Core, new ScriptedDice([2, 2]));
+        var sim = new Sim(state, GrimdarkFutureRules.V351, Core, new ScriptedDice([2, 2]));
         sim.Start(GfNames.ActivationEndSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Assert.Equal("Dash: place within D3+1\"", Assert.Single(Offered(sim)).Label);
         Assert.Empty(GfActivationEnd.Sequences(state, Core, new Activation(a.Id, GfNames.Delay, false, [])));
@@ -70,7 +70,7 @@ public class Batch4ActivationTests
         Assert.Null(LiveProperties.Settle(new Interaction(sim.State, Core, Party.Whole(sim.State, a.Id), Party.Whole(sim.State, e.Id), AttackKind.Shooting, GfNames.Hold, 6, [])).Parameter(Side.Attacker, "AP"));
         Assert.Empty(Offered(sim));                                                        // once per activation
         while (sim.State.Projection.Stack.Count > 0 && sim.AskForOrNull(Samples.Team1) is { } open) sim.Answer(Samples.Team1, open.AllowPass ? new Passed() : new Chosen("pass"));
-        var again = new Sim(sim.State, GrimdarkFutureRules.Instance, Core, new ScriptedDice([4]));
+        var again = new Sim(sim.State, GrimdarkFutureRules.V351, Core, new ScriptedDice([4]));
         again.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Assert.DoesNotContain("Versatile Attack: AP(+1)", again.Unit(a.Id).Conditions);
     }
@@ -92,13 +92,13 @@ public class Batch4ActivationTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Delayed Action")]);
         var state = State([a], [Unit("E1", "4+", "4+", [], 1, []), Unit("E2", "4+", "4+", [], 1, [])]);
-        var options = ((Options)GrimdarkFutureRules.Instance.LegalTurn(state, Core, Samples.Team1)!.Legal).Choices;
+        var options = ((Options)GrimdarkFutureRules.V351.LegalTurn(state, Core, Samples.Team1)!.Legal).Choices;
         var delay = Assert.Single(options, o => o.Id == ActivationOption.Id(a.Id, GfNames.Delay));
-        var act = GrimdarkFutureRules.Instance.ReadAnswer(state, Samples.Team1, new Chosen(delay.Id))!;
+        var act = GrimdarkFutureRules.V351.ReadAnswer(state, Samples.Team1, new Chosen(delay.Id))!;
         Assert.False(act.RunsSequence);
         Assert.Empty(act.Changes);
         var level = State([a], [Unit("E1", "4+", "4+", [], 1, [])]);
-        Assert.DoesNotContain(((Options)GrimdarkFutureRules.Instance.LegalTurn(level, Core, Samples.Team1)!.Legal).Choices, o => o.Id.EndsWith("/" + GfNames.Delay));
+        Assert.DoesNotContain(((Options)GrimdarkFutureRules.V351.LegalTurn(level, Core, Samples.Team1)!.Legal).Choices, o => o.Id.EndsWith("/" + GfNames.Delay));
     }
 
     [Fact]
@@ -109,12 +109,12 @@ public class Batch4ActivationTests
         state.Applier.Apply(new GameEvent(state.Projection.LastSeq + 1, null, new RoundStarted(1, [Samples.Team1, Samples.Team2], []), null));
         state.Applier.Apply(new GameEvent(state.Projection.LastSeq + 1, null, new ActionRecorded(a.Id, GfNames.Hold), null));
         state.Applier.Apply(new GameEvent(state.Projection.LastSeq + 1, null, new ConditionSet(new Subject(SubjectKind.Unit, a.Id), GfNames.Fatigued, true), null));
-        var options = ((Options)GrimdarkFutureRules.Instance.LegalTurn(state, Core, Samples.Team1)!.Legal).Choices;
+        var options = ((Options)GrimdarkFutureRules.V351.LegalTurn(state, Core, Samples.Team1)!.Legal).Choices;
         var again = Assert.Single(options, o => o.Id == ActivationOption.Id(a.Id, GfNames.Hold));
-        var act = GrimdarkFutureRules.Instance.ReadAnswer(state, Samples.Team1, new Chosen(again.Id))!;
+        var act = GrimdarkFutureRules.V351.ReadAnswer(state, Samples.Team1, new Chosen(again.Id))!;
         Assert.Contains(new ConditionSet(new Subject(SubjectKind.Unit, a.Id), GfNames.Fatigued, false), act.Changes);
         state.Applier.Apply(new GameEvent(state.Projection.LastSeq + 1, null, new ActionRecorded(a.Id, GfNames.Hold), null));
-        Assert.Null(GrimdarkFutureRules.Instance.LegalTurn(state, Core, Samples.Team1));
+        Assert.Null(GrimdarkFutureRules.V351.LegalTurn(state, Core, Samples.Team1));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class Batch4ActivationTests
         var (actions, note) = GrimdarkFutureRules.ActivationChoices(state, Core, state.Projection.Units[a.Id], ["Hold", "Advance", "Rush", "Charge"]);
         Assert.Equal(["Hold", "Advance"], actions);
         Assert.Equal(GrimdarkFutureRules.InstinctiveNote, note);
-        var sim = new Sim(state, GrimdarkFutureRules.Instance, Core, new ScriptedDice(Enumerable.Repeat(4, 20).ToArray()));
+        var sim = new Sim(state, GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(4, 20).ToArray()));
         sim.Append([new ActionRecorded(a.Id, GfNames.Hold)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Assert.Contains(GfNames.InstinctiveCondition, sim.Unit(a.Id).Conditions);
@@ -136,33 +136,30 @@ public class Batch4ActivationTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Instinctive_in_charge_distance_may_charge_or_shoot_but_not_rush(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Instinctive")], Gun("Gun", "48\"", 1));
         var state = State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(rules);
-        var props = rules == RuleSets.Gf360 ? TestProperties.Core36 : Core;
+        var props = rules == RuleSets.Gf360.Id ? TestProperties.Core36 : Core;
         var (actions, note) = GrimdarkFutureRules.ActivationChoices(state, props, state.Projection.Units[a.Id], ["Hold", "Advance", "Rush", "Charge"]);
         Assert.Equal(["Hold", "Advance", "Charge"], actions);
         Assert.Equal(GrimdarkFutureRules.InstinctiveNote, note);
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Instinctive_with_only_a_charge_open_must_charge(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Instinctive")], Melee("Blade", 1));
         var state = State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(rules);
-        var props = rules == RuleSets.Gf360 ? TestProperties.Core36 : Core;
+        var props = rules == RuleSets.Gf360.Id ? TestProperties.Core36 : Core;
         var (actions, _) = GrimdarkFutureRules.ActivationChoices(state, props, state.Projection.Units[a.Id], ["Hold", "Advance", "Rush", "Charge"]);
         Assert.Equal(["Charge"], actions);
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Instinctive_holds_for_a_unit_a_model_without_it_has_joined_and_adds_one_to_its_carriers_hits_only(string rules)
     {
         // A joined Hero carries its own rules on its own slot: the mob's models still hold Instinctive ("When this model is activated").
@@ -171,7 +168,7 @@ public class Batch4ActivationTests
         var a = mob with { Models = [.. mob.Models.Take(2), hero] };
         var e = Unit("E", "4+", "4+", [], 1, []);
         var state = State([a], [e]).Under(rules);
-        var props = rules == RuleSets.Gf360 ? TestProperties.Core36 : Core;
+        var props = rules == RuleSets.Gf360.Id ? TestProperties.Core36 : Core;
         var (actions, note) = GrimdarkFutureRules.ActivationChoices(state, props, state.Projection.Units[a.Id], ["Hold", "Advance", "Rush", "Charge"]);
         Assert.Equal(["Hold", "Advance"], actions);
         Assert.Equal(GrimdarkFutureRules.InstinctiveNote, note);
@@ -192,7 +189,7 @@ public class Batch4ActivationTests
         state.Applier.Apply(new GameEvent(state.Projection.LastSeq + 1, null, new ActionRecorded(a.Id, GfNames.Hold), null));
         var seqs = GfActivationEnd.Sequences(state, Core, new Activation(a.Id, GfNames.Hold, true, []));
         Assert.Equal(GfNames.CoordinateSeq, seqs[0].Sequence);
-        var sim = new Sim(state, GrimdarkFutureRules.Instance, Core, new ScriptedDice([4, 4, 4]));
+        var sim = new Sim(state, GrimdarkFutureRules.V351, Core, new ScriptedDice([4, 4, 4]));
         sim.Start(GfNames.CoordinateSeq, seqs[0].Context);
         var ask = sim.AskFor(Samples.Team1);
         Assert.All(((Options)ask.Legal).Choices, c => Assert.StartsWith($"{b.Id:N}/", c.Id));

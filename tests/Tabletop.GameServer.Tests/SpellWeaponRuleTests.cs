@@ -1,8 +1,8 @@
-using Applied = Tabletop.GameServer.Dispatch.Applied;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Applied = Tabletop.Engine.Dispatch.Applied;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Rules.Opr;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
@@ -32,7 +32,7 @@ public class SpellWeaponRuleTests
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6), P("Tough", 3), .. holds]);
         if (book is not null) wizard = InBook(wizard, book);
-        var sim = new Sim(State([wizard], [target], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), props, new ScriptedDice(dice));
+        var sim = new Sim(State([wizard], [target], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), props, new ScriptedDice(dice));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"{spell}|{wizard.Models[0].Id}"));
@@ -123,7 +123,7 @@ public class SpellWeaponRuleTests
     {
         var t = Unit("T", "4+", "6+", [], 5, []);
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]);
-        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4, waits: true), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(6, 4, 4, 5, 5));
+        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4, waits: true), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(6, 4, 4, 5, 5));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Confirm(); sim.Answer(Samples.Team1, new Chosen($"Rolled Bolt|{wizard.Models[0].Id}"));
@@ -144,7 +144,7 @@ public class SpellWeaponRuleTests
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1, P("Rending"), P("Crack")));
         var target = Unit("T", "4+", "2+", [], 1, [P("Tough", 3)]);
-        var sim = new Sim(State([shooter], [target], x1: -4, x2: 4), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(6, 5, 5, 5));
+        var sim = new Sim(State([shooter], [target], x1: -4, x2: 4), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(6, 5, 5, 5));
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [target.Id], shooter.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold));
         var rolls = sim.Steps("roll-to-block").Single().Rolls;
         var one = Assert.Single(rolls);
@@ -167,7 +167,7 @@ public class SpellWeaponRuleTests
     public void Warbound_still_adds_a_wound_per_defense_one_to_a_weapon_attack()
     {
         var shooter = Unit("S", "2+", "4+", [P("Warbound")], 1, [], Gun("Rifle", "24\"", 1)); var t = Unit("T", "4+", "4+", [], 1, [P("Tough", 6)]);
-        var sim = new Sim(State([shooter], [t], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Props, new ScriptedDice(5, 1, 6));
+        var sim = new Sim(State([shooter], [t], x1: -6, x2: 6), GrimdarkFutureRules.V351, Props, new ScriptedDice(5, 1, 6));
         sim.Start(GfNames.Shooting, new SequenceContext(shooter.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = t.Id }));
         Assert.Equal(2, sim.Model(t.Models[0].Id).Wounds);

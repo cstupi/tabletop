@@ -1,4 +1,6 @@
 using Tabletop.Content;
+using Tabletop.Engine.Properties;
+using Tabletop.GameServer.Modules;
 using Tabletop.GameServer.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 
@@ -52,6 +54,25 @@ public class PropertiesStoreTests(PostgresFixture pg)
             var set = (await _store.LoadAsync(hash, CancellationToken.None))!;
             Assert.False(set.Entry("Text Only")!.Played);
             Assert.True(set.Entry("Played")!.Played);
+        }
+        finally { await pg.DeletePropertiesAsync(hash); }
+    }
+
+    /// <summary>A generated book's text-only spell (played false; PropertySet.SpellsOf leaves it out) seeds: migration 039 dropped the check that refused it.</summary>
+    [Fact]
+    public async Task A_set_holding_a_text_only_spell_seeds_and_reads_it_back_unplayed()
+    {
+        var name = "Spell " + Guid.CreateVersion7().ToString("N")[24..32];
+        var doc = new PropertySetDocument(name, "spell-" + name, [], [], ["hit"],
+            [new EntryDocument("Text Only Spell", CatalogKind.Spell, false, null, 1, "Test Book", "Text.", new SpellTargeting(TargetSide.Friendly, TargetGrain.Unit, 1, 12), [], Played: false)],
+            [new BookRecord("text-only-" + name, "Test Book", null, ["Text Only Spell"])]);
+        var hash = PropertiesJson.Hash(doc);
+        try
+        {
+            Assert.True(await _store.SeedAsync(doc, CancellationToken.None));
+            var set = (await _store.LoadAsync(hash, CancellationToken.None))!;
+            Assert.False(set.Entry("Text Only Spell")!.Played);
+            Assert.Equal(CatalogKind.Spell, set.Entry("Text Only Spell")!.Kind);
         }
         finally { await pg.DeletePropertiesAsync(hash); }
     }
@@ -155,9 +176,9 @@ public class PropertiesStoreTests(PostgresFixture pg)
     [Fact]
     public async Task The_embedded_documents_seed_at_startup()
     {
-        var docs = PropertiesSeeder.EmbeddedDocuments();
-        Assert.Equal(2, docs.Count);
-        var hashes = await new PropertiesSeeder(_store, Microsoft.Extensions.Logging.Abstractions.NullLogger<PropertiesSeeder>.Instance).SeedEmbeddedAsync(CancellationToken.None);
+        var docs = GameModules.Shipped.Documents;
+        Assert.Equal(RuleSets.All.Count, docs.Count);   // one set per rule set: GF 3.5.1, GF 3.6.0, AoF 3.6
+        var hashes = await new PropertiesSeeder(_store, Microsoft.Extensions.Logging.Abstractions.NullLogger<PropertiesSeeder>.Instance, GameModules.Shipped.Documents).SeedEmbeddedAsync(CancellationToken.None);
         Assert.Equal(docs.Select(PropertiesJson.Hash), hashes);
         foreach (var hash in hashes) Assert.NotNull(await _store.LoadAsync(hash, CancellationToken.None));
     }

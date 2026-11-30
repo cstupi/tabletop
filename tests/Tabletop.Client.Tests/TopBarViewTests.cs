@@ -20,7 +20,7 @@ public class TopBarViewTests
         Assert.Equal([("Team 1", ColumnState.Ready, "ready"), ("Team 2", ColumnState.NeedsPlayer, "warning")], bar.Teams.Select(c => (c.Title, c.State, c.Icon)));
         Assert.Equal([1, 2], bar.Teams.Select(c => c.Ordinal));
         Assert.Equal([Samples.Team1, Samples.Team2], bar.Teams.Select(c => c.TeamId));
-        Assert.Equal("Team 1: Ready · Ann · Orcs · 3.5", bar.Teams[0].Tooltip);
+        Assert.Equal("Team 1: Ready · Ann · Orcs · Grimdark Future 3.5", bar.Teams[0].Tooltip);
         Assert.Equal("Team 2: Needs a player", bar.Teams[1].Tooltip);
     }
 

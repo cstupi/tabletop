@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -48,7 +48,7 @@ public class GfForgedMoveTests
         if (enforcement == Enforcement.Strict)
         {
             // Not a silent zero move: strict refuses the relocation the step would not read (move_not_offered).
-            var refused = Assert.IsType<Tabletop.GameServer.Dispatch.Refused>(sim.Dispatch(new AnswerAsk(sim.AskFor(Samples.Team1).Id, forged), Samples.P1, Samples.Team1));
+            var refused = Assert.IsType<Tabletop.Engine.Dispatch.Refused>(sim.Dispatch(new AnswerAsk(sim.AskFor(Samples.Team1).Id, forged), Samples.P1, Samples.Team1));
             Assert.Equal(RefusalReason.Illegal, refused.Reason);
             return;
         }

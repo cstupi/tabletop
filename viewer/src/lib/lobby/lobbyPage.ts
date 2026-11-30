@@ -6,6 +6,7 @@
 import type { Enforcement, GameInfo, RulesOptionCatalog, SchedulerShape } from '../protocol/wire.generated';
 import { configurationOf, valueOf } from './rulesOptions';
 import type { SetConfiguration } from '../protocol/wire.generated';
+import { ruleSetText } from '../play/headerText';
 
 export const SHAPE_LABEL: Record<SchedulerShape, string> = { 'alternating-activation': 'Alternating activation', 'player-turn': 'Player turn' };
 export const ENFORCEMENT_LABEL: Record<Enforcement, string> = { silent: 'Silent', warn: 'Warn', strict: 'Strict' };
@@ -21,9 +22,6 @@ export function foldTitle(ruleSet: string, shape: SchedulerShape, enforcement: E
   return `${ruleSet} · ${shape === 'player-turn' ? 'Player turn' : 'Alternating'} · ${ENFORCEMENT_LABEL[enforcement]}`;
 }
 
-/** The game's rule set as the header names it. */
-export const ruleSetOf = (game: GameInfo): string => game.ruleSet ?? game.gameRules;
-
 /** A picked rule set, sent at once with the game's other values (the edition decides which armies every picker offers); the form's other
  *  edits stay local (LobbySettings.RuleSet). */
 export function ruleSetEdit(game: GameInfo, catalog: RulesOptionCatalog, propertiesHash: string): SetConfiguration {
@@ -34,7 +32,7 @@ export function ruleSetEdit(game: GameInfo, catalog: RulesOptionCatalog, propert
 /** The settings fold's three as label and value, for a player who may not change them. */
 export function rulesSummary(game: GameInfo): { label: string; value: string }[] {
   return [
-    { label: 'Rule set', value: ruleSetOf(game) },
+    { label: 'Rule set', value: ruleSetText(game) },
     { label: 'Activation', value: SHAPE_LABEL[game.schedulerShape] },
     { label: 'Enforcement', value: ENFORCEMENT_LABEL[game.enforcement] },
   ];

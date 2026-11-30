@@ -1,10 +1,11 @@
 using System.Collections.Concurrent;
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.GameServer.Modules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.Sim.Scenarios;
 
@@ -14,10 +15,10 @@ public sealed record CompiledScenario(
     IReadOnlyDictionary<Guid, Guid> TeamOfParticipant, TableState Snapshot, Guid RecorderParticipantId)
 {
     /// <summary>Side Battle's legs under the game's rule set: what the server sends in Welcome.</summary>
-    public ZoneLegs Zones => GameRulesRegistry.Resolve(Info.GameRules).Zones;
+    public ZoneLegs Zones => GameModules.Shipped.Resolve(Info.GameRules).Zones;
 
     /// <summary>The terrain words under the game's rule set: what the server sends in Welcome.</summary>
-    public IReadOnlyDictionary<string, string> TerrainWords => GameRulesRegistry.Resolve(Info.GameRules).TerrainWords;
+    public IReadOnlyDictionary<string, string> TerrainWords => GameModules.Shipped.Resolve(Info.GameRules).TerrainWords;
 
     public Guid ParticipantFor(Guid teamId) => TeamOfParticipant.First(kv => kv.Value == teamId).Key;
 
@@ -45,7 +46,7 @@ public static class ScenarioCompiler
     // Declared first: static initializers run in textual order and CoreProperties reads it.
     /// <summary>The embedded core documents, by rules id.</summary>
     public static IReadOnlyDictionary<string, PropertySetDocument> CoreDocuments { get; } =
-        PropertiesSeeder.EmbeddedDocuments().ToDictionary(d => d.GameRules);
+        GameModules.Shipped.Documents.ToDictionary(d => d.GameRules);
 
     static readonly ConcurrentDictionary<string, PropertySet> Cache = new();
 
@@ -54,7 +55,7 @@ public static class ScenarioCompiler
         Cache.GetOrAdd(rulesId, id => PropertiesJson.ToSet(CoreDocuments[id], Guid.CreateVersion7));
 
     /// <summary>The Grimdark Future 3.5.1 set; every existing game stays on it.</summary>
-    public static PropertySet CoreProperties { get; } = CorePropertiesOf(RuleSets.Gf351);
+    public static PropertySet CoreProperties { get; } = CorePropertiesOf(RuleSets.Gf351.Id);
 
     public static CompiledScenario Compile(Scenario s)
     {
@@ -83,7 +84,7 @@ public static class ScenarioCompiler
                 Guid.CreateVersion7(), m.Kind, m.Position, new Yaw(0), m.Diameter, m.Label, VisualRef.OfBuiltin("objective"))).ToList(),
             s.ZoneShapes.Select((shape, i) => new DeploymentZone(Guid.CreateVersion7(), shape, i + 1)).ToList());
 
-        var armies = s.Armies.Select((a, i) => new ArmyInPlay(participants[i].Id, BuildArmy(a, RuleSets.EditionOf(s.Rules)))).ToList();
+        var armies = s.Armies.Select((a, i) => new ArmyInPlay(participants[i].Id, BuildArmy(a, RuleSets.Of(s.Rules)))).ToList();
 
         // The properties the engine is handed and the hash the game row names must be one set (hydration loads by hash).
         var props = CorePropertiesOf(s.Rules);
@@ -101,7 +102,7 @@ public static class ScenarioCompiler
             snapshot, recorder.Id);
     }
 
-    private static ArmySnapshot BuildArmy(ScenarioArmy a, string edition)
+    private static ArmySnapshot BuildArmy(ScenarioArmy a, RuleSet ruleSet)
     {
         var units = new List<Unit>();
         for (var u = 1; u <= a.Units; u++)
@@ -129,6 +130,6 @@ public static class ScenarioCompiler
             {
                 Reserve = new UnitReserve(r.Property, r.OfModel is { } m ? units[r.OfUnit - 1].Models[m - 1].Id : units[r.OfUnit - 1].Id),
             };
-        return new ArmySnapshot(Guid.CreateVersion7(), a.Name, RuleSets.Gf351, units) { Edition = edition };
+        return new ArmySnapshot(Guid.CreateVersion7(), a.Name, ruleSet.GameSystem, units) { Edition = ruleSet.Edition };
     }
 }

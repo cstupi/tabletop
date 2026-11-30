@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -72,7 +72,7 @@ public class ClausesWoundsCastingTests
     }, Guid.CreateVersion7);
 
     static Sim Game(IReadOnlyList<Unit> mine, IReadOnlyList<Unit> theirs, params int[] dice) =>
-        new(State(mine, theirs, x1: -10, x2: 10).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Book, new ScriptedDice(dice.Length == 0 ? [4] : dice));
+        new(State(mine, theirs, x1: -10, x2: 10).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Book, new ScriptedDice(dice.Length == 0 ? [4] : dice));
 
     static void Put(Sim sim, Guid model, double x, double y) =>
         sim.Append([new ModelsMoved([new ModelRelocation(model, sim.Model(model).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))))])]);
@@ -179,7 +179,7 @@ public class ClausesWoundsCastingTests
         var g = InBook(Unit("G", "4+", "4+", [], 3, [P("Caster Group")]), TestProperties.TestBook);
         var sim = Game([g], [Unit("E", "4+", "4+", [], 1, [])]);
         NewRound(sim, 1);
-        var start = Assert.Single(Assert.IsType<Tabletop.GameServer.Scheduler.HookStartSequences>(
+        var start = Assert.Single(Assert.IsType<Tabletop.Engine.Scheduler.HookStartSequences>(
             GrimdarkFutureRules.V360.RoundBoundaryStep(sim.State, Book, 1, [Samples.Team1, Samples.Team2])).Sequences);
         sim.Start(start.Sequence, start.Context);
         var ask = sim.AskFor(Samples.Team1);
@@ -192,7 +192,7 @@ public class ClausesWoundsCastingTests
         Assert.DoesNotContain(offered, o => o.EndsWith($"|{g.Models[0].Id}", StringComparison.Ordinal));
         NewRound(sim, 2);
         Assert.Equal([0, 0, 3], g.Models.Select(m => sim.Model(m.Id).SpellTokens));                   // the pick stands
-        Assert.IsType<Tabletop.GameServer.Scheduler.HookDone>(GrimdarkFutureRules.V360.RoundBoundaryStep(sim.State, Book, 2, [Samples.Team1, Samples.Team2]));
+        Assert.IsType<Tabletop.Engine.Scheduler.HookDone>(GrimdarkFutureRules.V360.RoundBoundaryStep(sim.State, Book, 2, [Samples.Team1, Samples.Team2]));
     }
 
     [Fact]

@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -15,11 +15,11 @@ namespace Tabletop.GameServer.Tests;
 public class GfDiceMoves36Tests
 {
     [Theory]
-    [InlineData(RuleSets.Gf351, "Rapid Blink", true, 3.0)]
-    [InlineData(RuleSets.Gf360, "Rapid Blink", false, 3.0)]
-    [InlineData(RuleSets.Gf360, "Wolfborn", false, 3.0)]
-    [InlineData(RuleSets.Gf351, "Bounding", true, 4.0)]
-    [InlineData(RuleSets.Gf360, "Bounding", false, 4.0)]
+    [InlineData(RuleSets.Gf351Id, "Rapid Blink", true, 3.0)]
+    [InlineData(RuleSets.Gf360Id, "Rapid Blink", false, 3.0)]
+    [InlineData(RuleSets.Gf360Id, "Wolfborn", false, 3.0)]
+    [InlineData(RuleSets.Gf351Id, "Bounding", true, 4.0)]
+    [InlineData(RuleSets.Gf360Id, "Bounding", false, 4.0)]
     public void An_activation_start_rule_rolls_its_distance_then_moves_or_places_the_holders(string rules, string rule, bool placement, double allowance)
     {
         var a = Unit("A", "4+", "4+", [], 3, []);
@@ -50,8 +50,8 @@ public class GfDiceMoves36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Dash: place within D3+1\"", true)]
-    [InlineData(RuleSets.Gf360, "Dash: move up to D3+1\"", false)]
+    [InlineData(RuleSets.Gf351Id, "Dash: place within D3+1\"", true)]
+    [InlineData(RuleSets.Gf360Id, "Dash: move up to D3+1\"", false)]
     public void Dash_rolls_d3_plus_one_at_the_end_of_the_activation(string rules, string label, bool placement)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Dash")]);

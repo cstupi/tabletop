@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -26,8 +26,7 @@ public class ArmyRuleAuditHoldersTests
     // ---- 1. Unpredictable Shooter: "roll one die and apply one effect to all models with this rule" ----------------------------------------
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Unpredictable_shooter_rolls_when_a_joined_hero_lacks_it_and_its_face_reaches_the_holders_weapons_only(string rules)
     {
         var a = Joined(Unit("A", "4+", "4+", [], 3, [P("Unpredictable Shooter")], Gun("Rifle", "24\"", 1)), [], Gun("Pistol", "24\"", 3));
@@ -41,8 +40,7 @@ public class ArmyRuleAuditHoldersTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Unpredictable_shooter_rolls_for_a_joined_hero_holding_it_in_a_unit_without_it(string rules)
     {
         var a = Joined(Unit("A", "4+", "4+", [], 3, [], Gun("Rifle", "24\"", 1)), [P("Unpredictable Shooter")], Gun("Pistol", "24\"", 3));
@@ -60,7 +58,7 @@ public class ArmyRuleAuditHoldersTests
     {
         var c = Joined(Unit("C", "4+", "4+", [], 2, [P("Unpredictable Fighter")], Melee("Claws", 1)), [], Melee("Sword", 1));
         var d = Unit("D", "4+", "4+", [], 1, [], Melee("Spear", 1));
-        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, TestProperties.Core, new Dice.ScriptedDice([2, .. Enumerable.Repeat(1, 20)]));
+        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, TestProperties.Core, new Tabletop.Engine.Dice.ScriptedDice([2, .. Enumerable.Repeat(1, 20)]));
         sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], GfMelee.MeleeWeapons(sim.State, c.Id), GfNames.Charge));
         Assert.Equal(2, sim.Steps("melee-start").Single().Values![$"face_{c.Id:N}_Unpredictable Fighter"]);
     }
@@ -79,14 +77,14 @@ public class ArmyRuleAuditHoldersTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Versatile Attack")]
-    [InlineData(RuleSets.Gf351, "Versatile Reach")]
-    [InlineData(RuleSets.Gf351, "Watchborn")]
-    [InlineData(RuleSets.Gf360, "Versatile Expert")]
-    [InlineData(RuleSets.Gf360, "Versatile Reach")]
-    [InlineData(RuleSets.Gf360, "Versatile Warrior")]
-    [InlineData(RuleSets.Gf360, "Watchborn")]
-    [InlineData(RuleSets.Gf360, "Speed Feat")]
+    [InlineData(RuleSets.Gf351Id, "Versatile Attack")]
+    [InlineData(RuleSets.Gf351Id, "Versatile Reach")]
+    [InlineData(RuleSets.Gf351Id, "Watchborn")]
+    [InlineData(RuleSets.Gf360Id, "Versatile Expert")]
+    [InlineData(RuleSets.Gf360Id, "Versatile Reach")]
+    [InlineData(RuleSets.Gf360Id, "Versatile Warrior")]
+    [InlineData(RuleSets.Gf360Id, "Watchborn")]
+    [InlineData(RuleSets.Gf360Id, "Speed Feat")]
     public void A_pick_one_effect_rule_is_offered_when_a_joined_hero_lacks_it(string rules, string rule)
     {
         var a = Joined(Unit("A", "4+", "4+", [], 3, [P(rule)], Gun("Rifle", "24\"", 1)), [], Gun("Pistol", "24\"", 1));
@@ -94,8 +92,8 @@ public class ArmyRuleAuditHoldersTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Versatile Attack")]
-    [InlineData(RuleSets.Gf360, "Versatile Expert")]
+    [InlineData(RuleSets.Gf351Id, "Versatile Attack")]
+    [InlineData(RuleSets.Gf360Id, "Versatile Expert")]
     public void A_pick_one_effect_rule_is_offered_for_a_joined_hero_holding_it(string rules, string rule)
     {
         var a = Joined(Unit("A", "4+", "4+", [], 3, [], Gun("Rifle", "24\"", 1)), [P(rule)], Gun("Pistol", "24\"", 1));
@@ -107,7 +105,7 @@ public class ArmyRuleAuditHoldersTests
     {
         // 3.5.1 Speed Feat: "when this unit moves and all its models have this rule".
         var a = Joined(Unit("A", "4+", "4+", [], 3, [P("Speed Feat")], Gun("Rifle", "24\"", 1)), [], Gun("Pistol", "24\"", 1));
-        Assert.DoesNotContain(Offered(Activating(RuleSets.Gf351, a)), o => o.Id.StartsWith("Speed Feat"));
+        Assert.DoesNotContain(Offered(Activating(RuleSets.Gf351.Id, a)), o => o.Id.StartsWith("Speed Feat"));
     }
 
     // ---- 5. Crossing Attack: "when this model moves through enemy units, pick one of them and roll X dice" ----------------------------------
@@ -116,7 +114,7 @@ public class ArmyRuleAuditHoldersTests
     /// every crossing Ask the move sets off is answered with the first enemy unit offered.</summary>
     static (Sim Sim, List<Ask> Picks) Cross(Unit a, Unit e)
     {
-        var sim = new Sim(State([a], [e], x1: -3, x2: 3), GrimdarkFutureRules.Instance, TestProperties.Core, new Dice.ScriptedDice(Enumerable.Repeat(6, 40).ToArray()));
+        var sim = new Sim(State([a], [e], x1: -3, x2: 3), GrimdarkFutureRules.V351, TestProperties.Core, new Tabletop.Engine.Dice.ScriptedDice(Enumerable.Repeat(6, 40).ToArray()));
         sim.Append([new ActionRecorded(a.Id, GfNames.Advance)]);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance));
         sim.Answer(Samples.Team1, new Destinations(a.Models.Select(m => sim.Model(m.Id).Location is OnTable { Placement: var p } t

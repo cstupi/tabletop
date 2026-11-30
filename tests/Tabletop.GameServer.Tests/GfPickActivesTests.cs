@@ -1,8 +1,8 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -12,7 +12,7 @@ public class GfPickActivesTests
 {
     static Sim Holding(Tabletop.Content.Unit actor, IReadOnlyList<Tabletop.Content.Unit> enemies, int[] dice, double apart = 12, IReadOnlyList<Tabletop.Content.Unit>? friends = null)
     {
-        var sim = new Sim(State([actor, .. friends ?? []], enemies, x1: -apart / 2, x2: apart / 2), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(dice));
+        var sim = new Sim(State([actor, .. friends ?? []], enemies, x1: -apart / 2, x2: apart / 2), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(dice));
         sim.Start(GfNames.HoldSeq, new SequenceContext(actor.Id, [], [], GfNames.Hold));
         return sim;
     }

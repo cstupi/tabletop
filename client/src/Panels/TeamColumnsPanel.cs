@@ -41,9 +41,10 @@ public partial class TeamColumnsPanel : MarginContainer
         Build();
         Guarded.Run(async () =>
         {
-            var list = (await _s.Management.ListArmies(null)).Items;
-            if (!IsInstanceValid(this) || _s.Game is not { } game) return;
-            _options = LobbyView.ArmyOptions(game, list);
+            if (_s.Game is not { } game) return;
+            var list = (await _s.Management.ListArmies(null, game.GameRules)).Items;
+            if (!IsInstanceValid(this) || _s.Game is null) return;
+            _options = LobbyView.ArmyOptions(list);
             FillPickers();
         }, text => Report?.Invoke(text));
     }

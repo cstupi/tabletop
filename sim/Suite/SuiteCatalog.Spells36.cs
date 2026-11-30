@@ -13,7 +13,7 @@ public static partial class SuiteCatalog
 {
     private static IEnumerable<TestGame> Spells36()
     {
-        var set = ScenarioCompiler.CorePropertiesOf(RuleSets.Gf360);
+        var set = ScenarioCompiler.CorePropertiesOf(RuleSets.Gf360.Id);
         return SpellGames.Books(set).Select(book => SpellGames.Game(book, seed: 1, set, SpellTables36.Setups.GetValueOrDefault(book.Uid),
             SpellTables36.Dice.GetValueOrDefault(book.Uid), SpellTables36.Checks.GetValueOrDefault(book.Uid)))
             .Concat(Repeated36Games(set));
@@ -39,7 +39,7 @@ public static partial class SuiteCatalog
     /// The games of one spell cast by six units, every unit deployed on its lane (Anchored): the book's units at x 3, 9 … 33 on y = 13, the targets at
     /// x 6, 18, 30 on y = 10.
     /// </summary>
-    static IEnumerable<TestGame> Repeated36Games(Tabletop.GameServer.Properties.PropertySet set)
+    static IEnumerable<TestGame> Repeated36Games(Tabletop.Engine.Properties.PropertySet set)
     {
         // Decimate: single-model Tough(8) targets at Defense 2+, casters 1-3 at target 1, 4-5 at 2, 6 at 3. Units 1 and 2's first blocks at target 1 are
         // two failures each (4 wounds: at half), and unit 3 passes its cast there, so blocks are rolled both over half and at or under it.
@@ -74,7 +74,7 @@ public static partial class SuiteCatalog
     }
 
     /// <summary>A book's spell game whose six units all cast one spell, the dice and setup given. Covers nothing: its checks report against the spell.</summary>
-    static TestGame Repeated36(Tabletop.GameServer.Properties.PropertySet set, string uid, string spell, string name, IReadOnlyList<GameCheck> checks,
+    static TestGame Repeated36(Tabletop.Engine.Properties.PropertySet set, string uid, string spell, string name, IReadOnlyList<GameCheck> checks,
         IReadOnlyList<DiceFix> dice, SpellSetup setup)
     {
         var book = set.Books[uid] with { Spells = [.. Enumerable.Repeat(spell, 6)] };

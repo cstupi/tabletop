@@ -1,10 +1,10 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -20,15 +20,14 @@ public class GfCumbersome36Tests
         new OnTable(new Placement(((OnTable)m.Location).Placement.Position with { X = ((OnTable)m.Location).Placement.Position.X + dx }, new Yaw(0))))).ToList());
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Cumbersome_offers_hold_and_advance_only_with_its_note(string rulesId)
     {
         var tank = Tank();
         var state = State([tank], [Unit("Enemy", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(rulesId);   // within charge distance
-        PropertySet core = rulesId == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        PropertySet core = rulesId == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         var (actions, note) = GrimdarkFutureRules.ActivationChoices(state, core, state.Projection.Units[tank.Id], Rows);
-        if (rulesId == RuleSets.Gf360)
+        if (rulesId == RuleSets.Gf360.Id)
         {
             Assert.Equal(["Hold", "Advance"], actions);
             Assert.Equal("Cumbersome: may only use Hold or Advance actions, and can't shoot when moving", note);
@@ -41,8 +40,8 @@ public class GfCumbersome36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, true)]
-    [InlineData(RuleSets.Gf360, false)]
+    [InlineData(RuleSets.Gf351Id, true)]
+    [InlineData(RuleSets.Gf360Id, false)]
     public void A_cumbersome_unit_that_advanced_does_not_shoot_and_one_that_held_does(string rulesId, bool shootsAfterMoving)
     {
         var tank = Tank();

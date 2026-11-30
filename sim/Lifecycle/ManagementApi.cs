@@ -14,7 +14,7 @@ public sealed record RuleTextDto(string Name, string Kind, bool TakesParameter, 
 public sealed record CreateGameRequest(string Name, string PropertiesHash, SchedulerShape SchedulerShape, Enforcement Enforcement, bool WaitsBetweenSteps);
 public sealed record GameSummary(Guid Id, string Name, GameStatus Status, Guid CreatedBy, DateTimeOffset CreatedAt, int Participants,
     IReadOnlyList<string> ParticipantNames, bool Joined);
-public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models);
+public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models, string Edition = ArmyEditions.V35);
 public sealed record ApiPage<T>(IReadOnlyList<T> Items, Guid? Next);
 
 /// <summary>An unexpected status from management: the method, path, status and body.</summary>
@@ -53,11 +53,11 @@ public sealed class ManagementApi : IDisposable
     public Task<IReadOnlyList<RuleTextDto>> RulesAsync(string hash, CancellationToken ct) => GetAsync<IReadOnlyList<RuleTextDto>>($"/v1/properties/{hash}/rules", ct);
     public Task<GameInfo> CreateGameAsync(CreateGameRequest request, CancellationToken ct) => SendAsync<GameInfo>(HttpMethod.Post, "/v1/games", request, HttpStatusCode.Created, ct);
     public Task<GameInfo> JoinAsync(Guid game, CancellationToken ct) => SendAsync<GameInfo>(HttpMethod.Post, $"/v1/games/{game}/join", new { }, HttpStatusCode.OK, ct);
-    public Task<Army> ImportArmyAsync(JsonObject list, string edition, CancellationToken ct) =>
-        SendAsync<Army>(HttpMethod.Post, "/v1/dev/armies/import", ImportBody(list, edition), HttpStatusCode.Created, ct);
+    public Task<Army> ImportArmyAsync(JsonObject list, string ruleSet, CancellationToken ct) =>
+        SendAsync<Army>(HttpMethod.Post, "/v1/dev/armies/import", ImportBody(list, ruleSet), HttpStatusCode.Created, ct);
 
-    /// <summary>The dev import's body: the list, stamped with the army edition.</summary>
-    public static JsonObject ImportBody(JsonObject list, string edition) => new() { ["source"] = LifecycleArmy.Source, ["list"] = list.DeepClone(), ["edition"] = edition };
+    /// <summary>The dev import's body: the list, stamped with the rule set's game system and edition.</summary>
+    public static JsonObject ImportBody(JsonObject list, string ruleSet) => new() { ["source"] = LifecycleArmy.Source, ["list"] = list.DeepClone(), ["ruleSet"] = ruleSet };
 
     /// <summary>The game, or null on 404.</summary>
     public async Task<GameInfo?> GameAsync(Guid game, CancellationToken ct)

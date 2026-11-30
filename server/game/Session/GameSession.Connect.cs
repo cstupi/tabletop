@@ -1,5 +1,5 @@
 using System.Net.WebSockets;
-using Tabletop.GameServer.Dispatch;
+using Tabletop.Engine.Dispatch;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;

@@ -70,7 +70,7 @@ public static partial class SuiteCatalog
             var requote = Requote36.GetValueOrDefault(kept.Name) ?? [];
             return game with
             {
-                Name = name, Group = ArmyGroup(RuleSets.Gf360, uid), Edition = RuleSets.Gf360,
+                Name = name, Group = ArmyGroup(RuleSets.Gf360.Id, uid), Edition = RuleSets.Gf360.Id,
                 Checks = [.. game.Checks.Select(c => c with { Name = requote.Aggregate(c.Name, (n, r) => n.Replace(r.Old, r.New, StringComparison.Ordinal)) })],
                 Scenario = game.Scenario with { Name = name, Armies = [game.Scenario.Armies[0] with { ArmyBook = uid }, .. game.Scenario.Armies.Skip(1)] },
             };

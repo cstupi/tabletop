@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Scheduler;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
 

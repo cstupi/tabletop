@@ -1,11 +1,11 @@
-using Applied = Tabletop.GameServer.Dispatch.Applied;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Applied = Tabletop.Engine.Dispatch.Applied;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
+using Tabletop.Rules.Opr;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
@@ -16,7 +16,7 @@ namespace Tabletop.GameServer.Tests;
 public class GfRollsTests
 {
     static readonly PropertySet Core = TestProperties.Core;
-    static readonly IGameRules Gf = GrimdarkFutureRules.Instance;
+    static readonly IGameRules Gf = GrimdarkFutureRules.V351;
 
     [Fact]
     public void Roll_specs_are_per_roll_and_thresholds_are_functions()

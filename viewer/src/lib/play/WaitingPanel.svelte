@@ -29,7 +29,8 @@
       shown = next;
       if (next.some((l) => l.army !== null)) {
         armies = null;
-        api.listArmies().then((list) => { armies = list; }).catch((e: Error) => { problem = e.message; });
+        api.listArmies(snap.game?.gameRules).then((list) => { armies = list; })
+          .catch((e: Error) => { problem = e.message; });
       }
     }
   });
@@ -52,7 +53,7 @@
         <label>{seat.label}
           <select disabled={armies === null || armies.length === 0} onchange={(e) => { if (e.currentTarget.value !== '') void send(pickArmy(seat, e.currentTarget.value)); }}>
             <option value="">{armies !== null && armies.length === 0 ? 'No armies: import one in the web app' : 'Pick an army'}</option>
-            {#each armyOptions(snap.game?.gameRules ?? '', armies ?? []) as o (o.army.id)}<option value={o.army.id} disabled={o.disabledReason !== null} title={o.disabledReason}>{o.text}</option>{/each}
+            {#each snap.game === null ? [] : armyOptions(armies ?? []) as o (o.army.id)}<option value={o.army.id} disabled={o.disabledReason !== null} title={o.disabledReason}>{o.text}</option>{/each}
           </select>
         </label>
       {/if}

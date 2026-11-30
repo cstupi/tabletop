@@ -84,7 +84,7 @@ public static partial class SuiteCatalog
                     reasons.Add("after an Advance, it was offered or shot the unit behind the wall");
                 return reasons;
             }, [entry]);
-            return (new TestGame(name, ArmyGroup(RuleSets.Gf351, "04z57ua0bwth37zh"), scenario, [entry], [RollOff], [check])).In36();
+            return (new TestGame(name, ArmyGroup(RuleSets.Gf351.Id, "04z57ua0bwth37zh"), scenario, [entry], [RollOff], [check])).In36();
         }
     }
 }

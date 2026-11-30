@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
-using static Tabletop.GameServer.Rules.GrimdarkFuture.GfNames;
+using Tabletop.Rules.Opr;
+using static Tabletop.Rules.Opr.GfNames;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -21,7 +21,7 @@ public class GfBatch3DeploymentTests
         Enforcement enforcement = Enforcement.Strict, bool withAmbush = true)
     {
         var a = TestArmies.Build("A", 2, 1, unitRules: [.. withAmbush ? [(2, Ambush, (int?)null)] : Array.Empty<(int, string, int?)>(), .. ambusher], modelRules: own);
-        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1, modelRules: enemy)], enforcement: enforcement, rules: GrimdarkFutureRules.Instance);
+        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1, modelRules: enemy)], enforcement: enforcement, rules: GrimdarkFutureRules.V351);
         h.Dice.Enqueue(6); h.Dice.Enqueue(1);
         h.Run();
         var au = h.Units(0); var bu = h.Units(1);
@@ -38,8 +38,8 @@ public class GfBatch3DeploymentTests
     public void Infiltrate_deploys_an_Ambusher_over_3_inches_from_enemy_units()
     {
         var (h, ambusher) = Picked([(2, GfAmbush.Infiltrate, null)]);
-        Assert.NotNull(GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 10, 6).Moves));          // centres 2" apart: touching
-        Assert.Null(GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 10, 9).Moves));             // a gap of 3.74"
+        Assert.NotNull(GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 10, 6).Moves));          // centres 2" apart: touching
+        Assert.Null(GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 10, 9).Moves));             // a gap of 3.74"
         h.Dispatch(At(h, ambusher, 10, 9), team: 0);
         Assert.Contains(GfAmbush.AmbushedThisRound, h.P.Units[ambusher].Conditions);
     }
@@ -48,15 +48,15 @@ public class GfBatch3DeploymentTests
     public void Infiltrating_Precision_Strike_counts_as_having_Infiltrate_and_deploys_over_3_inches()
     {
         var (h, ambusher) = Picked([(2, GfAmbush.InfiltratingPrecisionStrike, null)]);                                  // 3.6: "Counts as having Infiltrate"
-        Assert.NotNull(GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 10, 6).Moves));
-        Assert.Null(GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 10, 9).Moves));             // a gap of 3.74"
+        Assert.NotNull(GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 10, 6).Moves));
+        Assert.Null(GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 10, 9).Moves));             // a gap of 3.74"
     }
 
     [Fact]
     public void An_Infiltrate_unit_without_Ambush_is_set_aside_and_arrives_as_an_Ambusher_over_3_inches()
     {
         var (h, ambusher) = Picked([], own: [(2, GfAmbush.Infiltrate, null)], withAmbush: false);       // counts as having Ambush: set aside, then offered in round two
-        Assert.NotNull(GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 10, 6).Moves));
+        Assert.NotNull(GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 10, 6).Moves));
         h.Dispatch(At(h, ambusher, 10, 9), team: 0);
         Assert.Contains(GfAmbush.AmbushedThisRound, h.P.Units[ambusher].Conditions);
     }
@@ -66,31 +66,31 @@ public class GfBatch3DeploymentTests
     {
         var a = TestArmies.Build("A", 6, 1, unitRules: [(1, Ambush, null), (2, Scout, null)],
             modelRules: [(3, GfAmbush.Infiltrate, null), (4, GfAmbush.Infiltrate + " Aura", null), (5, GfAmbush.SurpriseAttack, 2)]);
-        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], enforcement: Enforcement.Strict, rules: GrimdarkFutureRules.Instance);
+        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], enforcement: Enforcement.Strict, rules: GrimdarkFutureRules.V351);
         var au = h.Units(0);
-        Assert.Equal(au.Take(5).Order(), GrimdarkFutureRules.Instance.MaySetAside(h.State, TestProperties.Core).Order());
+        Assert.Equal(au.Take(5).Order(), GrimdarkFutureRules.V351.MaySetAside(h.State, TestProperties.Core).Order());
         h.Dice.Enqueue(6); h.Dice.Enqueue(1);
         h.Run();
         h.Dispatch(new SetCondition(TestGames.UnitSubject(au[0]), SetAside, true));
-        Assert.Contains(au[0], GrimdarkFutureRules.Instance.MaySetAside(h.State, TestProperties.Core));             // set aside: still named, to return it
+        Assert.Contains(au[0], GrimdarkFutureRules.V351.MaySetAside(h.State, TestProperties.Core));             // set aside: still named, to return it
         h.Answer(0, new SelectedPieces([au[1]])); h.Dispatch(At(h, au[1], 10, 44), team: 0);
-        Assert.DoesNotContain(au[1], GrimdarkFutureRules.Instance.MaySetAside(h.State, TestProperties.Core));        // deployed
+        Assert.DoesNotContain(au[1], GrimdarkFutureRules.V351.MaySetAside(h.State, TestProperties.Core));        // deployed
         h.Dispatch(new SetRound(1), team: 0);
-        Assert.Empty(GrimdarkFutureRules.Instance.MaySetAside(h.State, TestProperties.Core));                        // "before deployment" only
+        Assert.Empty(GrimdarkFutureRules.V351.MaySetAside(h.State, TestProperties.Core));                        // "before deployment" only
     }
 
-    public static TheoryData<string> BothEditions => new() { RuleSets.Gf351, RuleSets.Gf360 };
+    public static TheoryData<string> BothEditions => new() { RuleSets.Gf351.Id, RuleSets.Gf360.Id };
 
     [Theory]
     [MemberData(nameof(BothEditions))]
     public void SetAsideRules_name_the_rule_each_unit_carries_as_the_book_prints_it_with_its_text(string edition)
     {
-        var props = edition == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        var props = edition == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         var a = TestArmies.Build("A", 6, 1, unitRules: [(1, Ambush, null), (2, Scout, null)],
             modelRules: [(3, GfAmbush.Infiltrate, null), (4, GfAmbush.Infiltrate + " Aura", null), (5, GfAmbush.SurpriseAttack, 2)]);
-        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], enforcement: Enforcement.Strict, rules: GrimdarkFutureRules.Instance);
+        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], enforcement: Enforcement.Strict, rules: GrimdarkFutureRules.V351);
         var au = h.Units(0);
-        var named = GrimdarkFutureRules.Instance.SetAsideRules(h.State, props);
+        var named = GrimdarkFutureRules.V351.SetAsideRules(h.State, props);
         Assert.Equal(au.Take(5).Order(), named.Keys.Order());                                                   // the units MaySetAside names, no others
         Assert.Equal([Ambush, Scout, GfAmbush.Infiltrate, GfAmbush.Infiltrate + " Aura", GfAmbush.SurpriseAttack], au.Take(5).Select(u => named[u].Name));
         Assert.Equal(props.Entry(Ambush)!.RuleText, named[au[0]].Text);
@@ -100,47 +100,47 @@ public class GfBatch3DeploymentTests
         h.Dice.Enqueue(6); h.Dice.Enqueue(1);
         h.Run();
         h.Dispatch(new SetRound(1), team: 0);
-        Assert.Empty(GrimdarkFutureRules.Instance.SetAsideRules(h.State, props));                                   // before deployment only
+        Assert.Empty(GrimdarkFutureRules.V351.SetAsideRules(h.State, props));                                   // before deployment only
     }
 
     [Fact]
     public void A_wrapping_ruleset_forwards_SetAsideRules()
     {
         var a = TestArmies.Build("A", 2, 1, modelRules: [(1, GfAmbush.Infiltrate, null)]);
-        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], rules: GrimdarkFutureRules.Instance);
-        Assert.Equal(GfAmbush.Infiltrate, new WithSequences(GrimdarkFutureRules.Instance).SetAsideRules(h.State, TestProperties.Core)[h.Units(0)[0]].Name);
+        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], rules: GrimdarkFutureRules.V351);
+        Assert.Equal(GfAmbush.Infiltrate, new WithSequences(GrimdarkFutureRules.V351).SetAsideRules(h.State, TestProperties.Core)[h.Units(0)[0]].Name);
     }
 
     [Fact]
     public void A_wrapping_ruleset_forwards_MaySetAside()
     {
         var a = TestArmies.Build("A", 2, 1, modelRules: [(1, GfAmbush.Infiltrate, null)]);
-        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], rules: GrimdarkFutureRules.Instance);
-        Assert.Equal([h.Units(0)[0]], new WithSequences(GrimdarkFutureRules.Instance).MaySetAside(h.State, TestProperties.Core));
+        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], rules: GrimdarkFutureRules.V351);
+        Assert.Equal([h.Units(0)[0]], new WithSequences(GrimdarkFutureRules.V351).MaySetAside(h.State, TestProperties.Core));
     }
 
     [Fact]
     public void Repel_Ambushers_holds_an_Ambusher_over_12_inches_from_its_unit()
     {
         var (h, ambusher) = Picked([], enemy: [(1, GfAmbush.RepelAmbushers, null)]);
-        var breach = GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 10, 16).Moves);            // a gap of 10.74"
+        var breach = GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 10, 16).Moves);            // a gap of 10.74"
         Assert.Contains("Repel Ambushers", breach!.Detail);
-        Assert.Null(GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 10, 19).Moves));            // 13.74"
+        Assert.Null(GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 10, 19).Moves));            // 13.74"
     }
 
     [Fact]
     public void Ambush_Beacon_lifts_the_enemy_distance_within_6_inches_of_a_friendly_beacon()
     {
         var (h, ambusher) = Picked([], own: [(1, GfAmbush.AmbushBeacon, null)], ownY: 12, enforcement: Enforcement.Warn);     // the beacon at (10, 12), out of A's zone under warn
-        Assert.Null(GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 14, 10).Moves));            // 4.7" from B, 1.95" from the beacon
-        Assert.NotNull(GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 2, 4).Moves));           // 5.48" from B, 8.8" from the beacon
+        Assert.Null(GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 14, 10).Moves));            // 4.7" from B, 1.95" from the beacon
+        Assert.NotNull(GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 2, 4).Moves));           // 5.48" from B, 8.8" from the beacon
     }
 
     [Fact]
     public void Rapid_Ambush_deploys_in_round_one_and_plain_Ambush_does_not()
     {
         var a = TestArmies.Build("A", 3, 1, unitRules: [(2, Ambush, null), (3, Ambush, null), (3, GfAmbush.RapidAmbush, null)]);
-        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], enforcement: Enforcement.Strict, rules: GrimdarkFutureRules.Instance);
+        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], enforcement: Enforcement.Strict, rules: GrimdarkFutureRules.V351);
         var units = h.Units(0);
         h.Dispatch(new SetCondition(TestGames.UnitSubject(units[1]), SetAside, true));
         h.Dispatch(new SetCondition(TestGames.UnitSubject(units[2]), SetAside, true));
@@ -154,7 +154,7 @@ public class GfBatch3DeploymentTests
     public void Re_Deployment_offers_up_to_two_units_on_the_table_once_the_rest_are_deployed_and_they_deploy_again_in_the_zone()
     {
         var a = TestArmies.Build("A", 3, 1, unitRules: [(1, GfAmbush.ReDeployment, null)]);
-        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], enforcement: Enforcement.Strict, rules: GrimdarkFutureRules.Instance);
+        var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], enforcement: Enforcement.Strict, rules: GrimdarkFutureRules.V351);
         h.Dice.Enqueue(6); h.Dice.Enqueue(1);
         h.Run();
         var au = h.Units(0); var bu = h.Units(1);

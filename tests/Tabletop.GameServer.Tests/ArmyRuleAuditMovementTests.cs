@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -36,18 +36,18 @@ public class ArmyRuleAuditMovementTests
     static UnitThreat Threat(string rules, Unit a)
     {
         var state = State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -20, x2: 20);
-        var (r, s, props) = rules == RuleSets.Gf360 ? (GrimdarkFutureRules.V360, state.Under(RuleSets.Gf360), TestProperties.Core36) : (GrimdarkFutureRules.V351, state, TestProperties.Core);
+        var (r, s, props) = rules == RuleSets.Gf360.Id ? (GrimdarkFutureRules.V360, state.Under(RuleSets.Gf360.Id), TestProperties.Core36) : (GrimdarkFutureRules.V351, state, TestProperties.Core);
         return r.Threats(s, props)[a.Id];
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Slow", "", 4, 8)]
-    [InlineData(RuleSets.Gf360, "Slow", "", 4, 8)]
-    [InlineData(RuleSets.Gf351, "Fast", "", 6, 12)]
-    [InlineData(RuleSets.Gf360, "Fast", "", 6, 12)]
-    [InlineData(RuleSets.Gf351, "", "Slow", 4, 8)]
-    [InlineData(RuleSets.Gf360, "", "Fast Aura", 8, 16)]
-    [InlineData(RuleSets.Gf351, "Slow", "Fast Aura", 6, 12)]
+    [InlineData(RuleSets.Gf351Id, "Slow", "", 4, 8)]
+    [InlineData(RuleSets.Gf360Id, "Slow", "", 4, 8)]
+    [InlineData(RuleSets.Gf351Id, "Fast", "", 6, 12)]
+    [InlineData(RuleSets.Gf360Id, "Fast", "", 6, 12)]
+    [InlineData(RuleSets.Gf351Id, "", "Slow", 4, 8)]
+    [InlineData(RuleSets.Gf360Id, "", "Fast Aura", 8, 16)]
+    [InlineData(RuleSets.Gf351Id, "Slow", "Fast Aura", 6, 12)]
     public void A_unit_moves_as_fast_as_its_slowest_model(string rules, string squadRule, string heroRule, double advance, double rush)
     {
         PropertyInstance[] Of(string r) => r == "" ? [] : [P(r)];
@@ -59,16 +59,16 @@ public class ArmyRuleAuditMovementTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Immobile", new[] { GfNames.Hold })]
-    [InlineData(RuleSets.Gf360, "Immobile", new[] { GfNames.Hold })]
-    [InlineData(RuleSets.Gf351, "Artillery", new[] { GfNames.Hold })]
-    [InlineData(RuleSets.Gf360, "Cumbersome", new[] { GfNames.Hold, GfNames.Advance })]
+    [InlineData(RuleSets.Gf351Id, "Immobile", new[] { GfNames.Hold })]
+    [InlineData(RuleSets.Gf360Id, "Immobile", new[] { GfNames.Hold })]
+    [InlineData(RuleSets.Gf351Id, "Artillery", new[] { GfNames.Hold })]
+    [InlineData(RuleSets.Gf360Id, "Cumbersome", new[] { GfNames.Hold, GfNames.Advance })]
     public void One_models_action_restriction_holds_its_whole_unit(string rules, string rule, string[] actions)
     {
         var a = Squad([], [P(rule)]);
         var state = State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -20, x2: 20);
-        var props = rules == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
-        if (rules == RuleSets.Gf360) state = state.Under(RuleSets.Gf360);
+        var props = rules == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
+        if (rules == RuleSets.Gf360.Id) state = state.Under(RuleSets.Gf360.Id);
         Assert.Equal(actions, GrimdarkFutureRules.ActionsFor(state, props, state.Projection.Units[a.Id], props.Actions.Select(x => x.Name).ToList()));
         Assert.Equal(0, Threat(rules, a).ShootMove);
     }

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fetch the official Grimdark Future army books from Army Forge, or generate server/game/Content/<edition folder>/army-books/ from a fetched copy.
+# Fetch a rule set's official army books from Army Forge, or generate server/rules/opr/Content/<content folder>/army-books/ from a fetched copy.
+# Usage: army-books fetch [--rule-set ID] [--to DIR] [--rules-only] | generate [--rule-set ID] [--from DIR] [--out DIR] [--rules FILE] [--units FILE]
 # Spell library spec → The generator. `fetch` is the only command that calls Army Forge.
 set -euo pipefail
 cd "$(dirname "$0")/.."

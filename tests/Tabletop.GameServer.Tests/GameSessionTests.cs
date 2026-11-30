@@ -1,13 +1,14 @@
-using System.Net.WebSockets;
+using Tabletop.GameServer.Modules;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Net.WebSockets;
+using Tabletop.Engine.Log;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Configuration;
-using Tabletop.GameServer.Log;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Session;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -24,7 +25,7 @@ public class GameSessionTests
     static GameServerOptions CappedOptions(long events) => new() { DbConnection = "", StytchProjectId = "p", StytchJwksUrl = "u", MaxEventsPerGame = events };
 
     // The playing path reads the rows only when a socket closes; these sessions' game has no row, so the read changes nothing.
-    static SessionServices Services(IEventLog log, IRulesEngineFactory engines) => new(new InMemorySeeder().GameRows, log, engines, Options, NullLoggerFactory.Instance);
+    static SessionServices Services(IEventLog log, IRulesEngineFactory engines) => new(new InMemorySeeder().GameRows, log, engines, Options, NullLoggerFactory.Instance, GameModules.Shipped);
 
     static async Task<(GameSession Session, InMemoryEventLog Log, RecordingClient Clay, RecordingClient Opponent, RecordingClient Watcher)> PlayingAsync(IRulesEngineFactory? engines = null, GameStatus status = GameStatus.Playing)
     {
@@ -40,13 +41,13 @@ public class GameSessionTests
     static async Task<GameSession> Hydrate(GameInfo info, IEventLog log, SessionServices services)
     {
         GameSession session;
-        if (info.Status == GameStatus.Lobby) session = new GameSession(info.Id, info, GrimdarkFutureRules.Instance, null, null, null, services);
+        if (info.Status == GameStatus.Lobby) session = new GameSession(info.Id, info, GrimdarkFutureRules.V351, null, null, null, services);
         else
         {
             var board = Samples.Board with { Armies = [.. Samples.Board.Armies, new ArmyInPlay(P2, Tabletop.Content.ArmySnapshot.Of(Tabletop.Content.Tests.ArmyTests.Sample(), Guid.CreateVersion7()))] };   // one instance, shared by the applier and the state; an army a side, so deployment waits for no one
             var applier = new EventApplier(board, info);
             applier.ApplyAll(await log.ReadAsync(info.Id, 0, CancellationToken.None));
-            session = new GameSession(info.Id, info, GrimdarkFutureRules.Instance, null, new GameState(info, board, applier, GrimdarkFutureRules.Instance), services.Engines.Create(GrimdarkFutureRules.Instance, info), services);
+            session = new GameSession(info.Id, info, GrimdarkFutureRules.V351, null, new GameState(info, board, applier, GrimdarkFutureRules.V351), services.Engines.Create(GrimdarkFutureRules.V351, info), services);
         }
         await session.StartAsync();
         return session;
@@ -193,7 +194,7 @@ public class GameSessionTests
     public async Task A_full_log_refuses_further_commands()
     {
         var log = new InMemoryEventLog();
-        var session = await Hydrate(Info with { Status = GameStatus.Playing }, log, new SessionServices(null!, log, new InertEngineFactory(), CappedOptions(2), NullLoggerFactory.Instance));
+        var session = await Hydrate(Info with { Status = GameStatus.Playing }, log, new SessionServices(null!, log, new InertEngineFactory(), CappedOptions(2), NullLoggerFactory.Instance, GameModules.Shipped));
         var clay = new RecordingClient(Samples.P1);
         await session.AttachAsync(clay);
         for (var i = 0; i < 3; i++) await session.ReceiveAsync(clay, new CommandMessage(Guid.CreateVersion7(), new SetScore(Samples.Team1, i)));
@@ -351,7 +352,7 @@ public class GameSessionTests
 /// <summary>Emits one event naming a model nothing created, as soon as the log holds anything: the applier's desync, provoked from the server's own side.</summary>
 public sealed class DesyncingEngine : IRulesEngine
 {
-    public Tabletop.GameServer.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.GameServer.Dispatch.Legality.Legal;
+    public Tabletop.Engine.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.Engine.Dispatch.Legality.Legal;
     public EngineResult Execute(GameState state, Command command, Actor actor) => new RefuseCommand(RefusalReason.Unknown, "test engine");
     public Emit Advance(GameState state) => state.Applier.Log.Count == 1 ? new Emit([new WoundsSet(Guid.CreateVersion7(), 1)]) : Emit.None;
 }
@@ -364,7 +365,7 @@ public sealed class DesyncingEngineFactory : IRulesEngineFactory
 /// <summary>Throws from Advance: on the first call when always, otherwise once the log holds an event.</summary>
 public sealed class ThrowingEngine(bool always) : IRulesEngine
 {
-    public Tabletop.GameServer.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.GameServer.Dispatch.Legality.Legal;
+    public Tabletop.Engine.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.Engine.Dispatch.Legality.Legal;
     public EngineResult Execute(GameState state, Command command, Actor actor) => new RefuseCommand(RefusalReason.Unknown, "test engine");
     public Emit Advance(GameState state) => always || state.Applier.Log.Count > 0 ? throw new InvalidOperationException("the engine broke") : Emit.None;
 }
@@ -377,7 +378,7 @@ public sealed class ThrowingEngineFactory(bool always = false) : IRulesEngineFac
 /// <summary>After the first event, emits one event per Advance until the log holds batches + 1: one command, several batches.</summary>
 public sealed class ChainEngine(int batches) : IRulesEngine
 {
-    public Tabletop.GameServer.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.GameServer.Dispatch.Legality.Legal;
+    public Tabletop.Engine.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.Engine.Dispatch.Legality.Legal;
     public EngineResult Execute(GameState state, Command command, Actor actor) => new RefuseCommand(RefusalReason.Unknown, "test engine");
     public Emit Advance(GameState state) => state.Applier.Log.Count is var n && n >= 1 && n <= batches ? new Emit([new PhaseStarted($"link {n}")]) : Emit.None;
 }

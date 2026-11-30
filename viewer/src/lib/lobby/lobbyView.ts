@@ -12,27 +12,30 @@ export interface TeamChoice {
 
 /** One army picker: the team it brings an army to (null for a participant with no team), its label, the army picked. */
 export interface ArmySeat { readonly teamId: string | null; readonly label: string; readonly armyId: string | null }
-/** An army in a picker: its name and the edition it was imported under. */
-export const armyLabel = (a: ArmySummary): string => `${a.name} (${a.edition})`;
+/** An army in a picker: its name and its game system and edition ("Orcs (Grimdark Future 3.6)"). */
+export const armyLabel = (a: ArmySummary): string => `${a.name} (${a.displayName})`;
 
-/** One army in a picker. An army of another edition than the game's is listed disabled, with the reason; the game server refuses it either way. */
+/** One army in a picker. An army the game cannot play is listed disabled, with management's reason; the game server refuses it either way. */
 export interface ArmyOption {
   readonly army: ArmySummary; readonly label: string; readonly disabledReason: string | null;
   /** The picker's text: the label, and the reason when disabled. */
   readonly text: string;
 }
-export const REIMPORT_REASON = '3.5 list: re-import it from Army Forge on the website';
-export const NO_LONGER_SERVED_REASON = '3.6 list: Army Forge no longer serves 3.5 lists';
-/** RuleSets.EditionOf (libs/Tabletop.Content/RuleSets.cs): the army edition a game on each shipped rule set takes. */
-export const EDITION_OF: Readonly<Record<string, string>> = { 'grimdark-future': '3.5', 'grimdark-future-3.6': '3.6' };
 
-/** A picker's armies for a game on `gameRules`: the game's edition first, the rest disabled with the reason. A rule set this build does not
- *  ship disables nothing. */
-export function armyOptions(gameRules: string, armies: readonly ArmySummary[]): ArmyOption[] {
-  const edition = EDITION_OF[gameRules] ?? null;
+/** My armies listed for the game's rule set (`api.listArmies(gameRules)`); null when the game's rule set (`current()`) has changed
+ *  while the list was asked for, so a stale reply never replaces a newer one. */
+export async function armiesFor(
+  list: (gameRules?: string) => Promise<ArmySummary[]>, gameRules: string | undefined, current: () => string | undefined,
+): Promise<ArmySummary[] | null> {
+  const armies = await list(gameRules);
+  return current() === gameRules ? armies : null;
+}
+
+/** A picker's armies, as `listArmies(game.gameRules)` gives them: the playable first, then the disabled. */
+export function armyOptions(armies: readonly ArmySummary[]): ArmyOption[] {
   const options = armies.map((army): ArmyOption => {
     const label = armyLabel(army);
-    const disabledReason = edition === null || army.edition === edition ? null : army.edition === '3.5' ? REIMPORT_REASON : NO_LONGER_SERVED_REASON;
+    const disabledReason = army.disabledReason ?? null;
     return { army, label, disabledReason, text: disabledReason === null ? label : `${label} · ${disabledReason}` };
   });
   return [...options.filter((o) => o.disabledReason === null), ...options.filter((o) => o.disabledReason !== null)];

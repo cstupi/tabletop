@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -29,7 +29,7 @@ public class GfCasting36Tests
     static readonly PropertySet Book = TestProperties.WithSpells(Fireball, Bolt, Ward, Shroud);
 
     static (GameState State, IGameRules Rules) Under(string rules, GameState state) =>
-        rules == RuleSets.Gf360 ? (state.Under(RuleSets.Gf360), GrimdarkFutureRules.V360) : (state, GrimdarkFutureRules.V351);
+        rules == RuleSets.Gf360.Id ? (state.Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360) : (state, GrimdarkFutureRules.V351);
 
     static Sim Casting(string rules, Unit wizard, Unit[] friends, Unit[] enemies, params int[] dice)
     {
@@ -43,8 +43,8 @@ public class GfCasting36Tests
         sim.Append([new ModelsMoved([new ModelRelocation(model, sim.Model(model).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))))])]);
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "UnitOnly")]
-    [InlineData(RuleSets.Gf360, "Hidden")]
+    [InlineData(RuleSets.Gf351Id, "UnitOnly")]
+    [InlineData(RuleSets.Gf360Id, "Hidden")]
     public void A_token_holder_out_of_sight_within_18_of_the_caster_model_may_spend_under_3_6(string rules, string reaches)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 2, [P("Caster", 3)]);
@@ -67,10 +67,10 @@ public class GfCasting36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Fireball", false)]
-    [InlineData(RuleSets.Gf360, "Fireball", true)]
-    [InlineData(RuleSets.Gf351, "Bolt", false)]
-    [InlineData(RuleSets.Gf360, "Bolt", false)]
+    [InlineData(RuleSets.Gf351Id, "Fireball", false)]
+    [InlineData(RuleSets.Gf360Id, "Fireball", true)]
+    [InlineData(RuleSets.Gf351Id, "Bolt", false)]
+    [InlineData(RuleSets.Gf360Id, "Bolt", false)]
     public void A_spell_target_needs_no_line_of_sight_under_3_6_unless_the_spell_says_so(string rules, string spell, bool hiddenOffered)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
@@ -80,7 +80,7 @@ public class GfCasting36Tests
         Put(sim, wall.Models[0].Id, -4, -15); Put(sim, hidden.Models[0].Id, -4, -9);    // 11" north, behind the wall
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"{spell}|{wizard.Models[0].Id}"));
-        if (rules == RuleSets.Gf351) sim.Answer(Samples.Team1, new Passed());              // 3.6.0 p.13 picks the target before the spend
+        if (rules == RuleSets.Gf351.Id) sim.Answer(Samples.Team1, new Passed());              // 3.6.0 p.13 picks the target before the spend
         var targets = Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal(hiddenOffered, targets.Eligible.Contains(hidden.Id));
         Assert.Contains(near.Id, targets.Eligible);
@@ -125,10 +125,10 @@ public class GfCasting36Tests
     /// window again after the move (Shroud is untried); 3.6.0's "once per activation" does not after a cast. Between spells the one window stays open, so
     /// a stop is still offered; a pass casts nothing, so the window is still the unit's to use.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, true, true)]
-    [InlineData(RuleSets.Gf360, true, false)]
-    [InlineData(RuleSets.Gf351, false, true)]
-    [InlineData(RuleSets.Gf360, false, true)]
+    [InlineData(RuleSets.Gf351Id, true, true)]
+    [InlineData(RuleSets.Gf360Id, true, false)]
+    [InlineData(RuleSets.Gf351Id, false, true)]
+    [InlineData(RuleSets.Gf360Id, false, true)]
     public void The_cast_window_opens_once_per_activation_under_3_6(string rules, bool cast, bool offeredAfterMove)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
@@ -149,9 +149,9 @@ public class GfCasting36Tests
     /// <summary>A caster whose only spell targets a friendly unit, with no enemy in reach, is offered the cast window on every action and may pick the spell
     /// (its own unit is a friendly unit within range).</summary>
     [Theory]
-    [InlineData(RuleSets.Gf360, GfNames.HoldSeq, GfNames.Hold)]
-    [InlineData(RuleSets.Gf360, GfNames.AdvanceSeq, GfNames.Advance)]
-    [InlineData(RuleSets.Gf351, GfNames.HoldSeq, GfNames.Hold)]
+    [InlineData(RuleSets.Gf360Id, GfNames.HoldSeq, GfNames.Hold)]
+    [InlineData(RuleSets.Gf360Id, GfNames.AdvanceSeq, GfNames.Advance)]
+    [InlineData(RuleSets.Gf351Id, GfNames.HoldSeq, GfNames.Hold)]
     public void A_caster_with_only_a_friendly_spell_is_offered_the_cast_window(string rules, string sequence, string action)
     {
         var shaman = Unit("Shaman", "4+", "4+", [], 1, [P("Caster", 1)]);
@@ -176,7 +176,7 @@ public class GfCasting36Tests
     public void An_aircraft_that_passes_before_its_move_may_cast_after_it_under_3_6(bool castBefore, bool offeredAfter)
     {
         var jet = Unit("Jet", "4+", "4+", [P(GfNames.Aircraft)], 1, [P("Caster", 3)]);
-        var (state, inner) = Under(RuleSets.Gf360, State([jet], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 30));
+        var (state, inner) = Under(RuleSets.Gf360.Id, State([jet], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 30));
         var sim = new Sim(state, inner, Book, new ScriptedDice(1));
         sim.Append([new SpellTokensSet(jet.Models[0].Id, 3)]);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(jet.Id, [], [], GfNames.Advance));

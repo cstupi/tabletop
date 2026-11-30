@@ -1,4 +1,5 @@
 using Tabletop.Content;
+using Tabletop.GameServer.Modules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Sim.Answers;
@@ -328,7 +329,7 @@ internal static partial class CoreGames
             .Army("Blue", 5, 3, weapons: [Rifle(), HandWeapon()])
             .Build();
         // (short leg, long leg) as each edition's diagram draws them.
-        static (double Short, double Long) Legs(string rules) => rules == RuleSets.Gf360 ? (36, 48) : (30, 54);
+        static (double Short, double Long) Legs(string rules) => RuleSets.Of(rules).Edition == ArmyEditions.V36 ? (36, 48) : (30, 54);
         static Point2[] Triangle(string rules, bool red)
         {
             var (s, l) = Legs(rules);
@@ -350,7 +351,7 @@ internal static partial class CoreGames
             Check("p.22 / 3.6.0 p.21 Side Battle: zone A's legs are 30\" by 54\" (3.5.1) and 36\" by 48\" (3.6.0), zone B its mirror", log =>
             {
                 var rules = log.Run.Game.Edition;
-                var legs = Tabletop.GameServer.Rules.GameRulesRegistry.Resolve(rules).Zones;
+                var legs = GameModules.Shipped.Resolve(rules).Zones;
                 foreach (var zone in log.Run.Final.Board.Table.Zones)
                 {
                     var drawn = ZoneStyles.Resolve(zone.Shape, log.Run.Final.Board.Table.Size, legs).Single().Vertices;
@@ -394,7 +395,7 @@ static class Scripts36
     public const double Touch = 1.26 + 0.001;
 
     /// <summary>The game runs under Grimdark Future 3.6.0 alone: named &lt;name&gt;@3.6 (SuiteCatalog.Expand).</summary>
-    public static TestGame In36(this TestGame game) => game with { Edition = RuleSets.Gf360 };
+    public static TestGame In36(this TestGame game) => game with { Edition = RuleSets.Gf360.Id };
 
     /// <summary>The model moved on the table to that point, its height and facing kept.</summary>
     public static ModelRelocation MoveTo(Projection p, Guid model, Point2 at)

@@ -1,9 +1,9 @@
 // viewer/src/lib/api/types.ts
 // Management's DTOs, typed by hand from client/src/Core/ManagementDtos.cs and the server records (they are not generated).
 
-import type { DeploymentZone, Enforcement, GameInfo, GameStatus, SchedulerShape, TableSize, TerrainPlacement, ZoneLegs } from '../protocol/wire.generated';
+import type { DeploymentZone, Enforcement, GameInfo, GameStatus, RuleSetFacts, SchedulerShape, TableSize, TerrainPlacement, ZoneLegs } from '../protocol/wire.generated';
 
-export type { Enforcement, GameInfo, GameStatus, SchedulerShape };
+export type { Enforcement, GameInfo, GameStatus, RuleSetFacts, SchedulerShape };
 
 export interface CreateGameRequest {
   readonly name: string;
@@ -12,10 +12,16 @@ export interface CreateGameRequest {
   readonly enforcement: Enforcement;
   readonly waitsBetweenSteps: false;
 }
-export interface PropertiesSummary { readonly contentHash: string; readonly name: string; readonly gameRules: string; readonly default: boolean }
+/** A row of GET /v1/properties: the current set of one catalog rule set. */
+export interface PropertiesSummary {
+  readonly contentHash: string; readonly name: string; readonly gameRules: string; readonly default: boolean;
+  readonly ruleSetFacts?: RuleSetFacts | null;
+}
 export interface ArmySummary {
   readonly id: string; readonly name: string; readonly gameSystem: string; readonly source: string;
-  readonly units: number; readonly models: number; readonly edition: string;
+  readonly units: number; readonly models: number; readonly edition: string; readonly displayName: string;
+  /** Why it cannot be played in the game whose rule set `listArmies(gameRules)` named; null or absent when it can. */
+  readonly disabledReason?: string | null;
 }
 export interface Page<T> { readonly items: readonly T[]; readonly next?: string | null }
 

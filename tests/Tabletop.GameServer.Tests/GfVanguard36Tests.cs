@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -25,14 +25,14 @@ public class GfVanguard36Tests
         Assert.IsType<MoveRegion>(ask.Legal);
         var m = f.Models[0].Id; var at = ((OnTable)sim.Model(m).Location).Placement;
         var answer = new Destinations([new ModelRelocation(m, sim.Model(m).Location, new OnTable(at with { Position = at.Position with { X = at.Position.X + dx } }))]);
-        return GrimdarkFutureRules.Instance.AnswerBreach(sim.State, ask, answer)?.Rule;
+        return GrimdarkFutureRules.V351.AnswerBreach(sim.State, ask, answer)?.Rule;
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Fanatic", null)]
-    [InlineData(RuleSets.Gf360, "Fanatic", GfNames.VanguardDistanceRule)]
-    [InlineData(RuleSets.Gf351, "Vanguard", null)]
-    [InlineData(RuleSets.Gf360, "Vanguard", GfNames.VanguardDistanceRule)]
+    [InlineData(RuleSets.Gf351Id, "Fanatic", null)]
+    [InlineData(RuleSets.Gf360Id, "Fanatic", GfNames.VanguardDistanceRule)]
+    [InlineData(RuleSets.Gf351Id, "Vanguard", null)]
+    [InlineData(RuleSets.Gf360Id, "Vanguard", GfNames.VanguardDistanceRule)]
     public void A_placement_within_nine_inches_of_an_enemy_breaks_the_3_6_rule(string rules, string rule, string? breach)
     {
         Assert.Equal(breach, Breach(rules, rule, 8));      // 10" between centres: 8.74" edge to edge
@@ -42,7 +42,7 @@ public class GfVanguard36Tests
     [Fact]
     public void An_enemy_vanguard_unit_is_no_bar()
     {
-        Assert.Null(Breach(RuleSets.Gf360, "Fanatic", 8, [P("Vanguard")]));
-        Assert.Equal(GfNames.VanguardDistanceRule, Breach(RuleSets.Gf360, "Vanguard", 8, [P("Fanatic")]));
+        Assert.Null(Breach(RuleSets.Gf360.Id, "Fanatic", 8, [P("Vanguard")]));
+        Assert.Equal(GfNames.VanguardDistanceRule, Breach(RuleSets.Gf360.Id, "Vanguard", 8, [P("Fanatic")]));
     }
 }

@@ -1,11 +1,12 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.GameServer.Modules;
+using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
-using Tabletop.GameServer.Tests.Infrastructure;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -16,10 +17,10 @@ public class SpellLibraryTests
     static PropertySetDocument Part(params EntryDocument[] entries) => new("part", "grimdark-future", [], [], [], entries);
 
     [Fact]
-    public void The_embedded_sets_are_two_composed_documents_one_per_edition()
+    public void The_embedded_sets_are_three_composed_documents_one_per_rule_set()
     {
-        var docs = PropertiesSeeder.EmbeddedDocuments();
-        Assert.Equal(["Grimdark Future v3.5.1", "Grimdark Future v3.6.1"], docs.Select(d => d.Name).Order(StringComparer.Ordinal));
+        var docs = GameModules.Shipped.Documents;
+        Assert.Equal(["Age of Fantasy v3.6.1", "Grimdark Future v3.5.1", "Grimdark Future v3.6.1"], docs.Select(d => d.Name).Order(StringComparer.Ordinal));
         Assert.All(docs, doc => Assert.Empty(PropertiesJson.Validate(doc)));
         var v351 = Assert.Single(docs, d => d.GameRules == "grimdark-future");
         Assert.All(TestProperties.RulebookDocument.Entries, e => Assert.Contains(v351.Entries, x => x.Name == e.Name));
@@ -99,7 +100,7 @@ public class SpellLibraryTests
         var friend = Unit("Friend", "4+", "4+", [], 3, []);
         var enemy = Unit("Enemy", "4+", "4+", [], 5, [P("Tough", 3)]);
         var state = State([wizard, friend], [enemy], x1: -2, x2: 2);
-        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), props, new ScriptedDice([6, .. Enumerable.Repeat(4, 300)]));
+        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), props, new ScriptedDice([6, .. Enumerable.Repeat(4, 300)]));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"{name}|{wizard.Models[0].Id}"));
@@ -129,7 +130,7 @@ public class SpellLibraryTests
                     if (row.TargetRoll is null) { Assert.Empty(hit.Rolls); Assert.Equal(row.Amount, hit.Values!["hits"]); }
                     else Assert.Equal(row.Amount, hit.Rolls.Single().Dice.Count);
                     // The spell's weapon rules belong to every hit: one block die per hit (times the multiplier), and each rule is a live attacker rule on the hits.
-                    var hits = (hit.Values!["hits"] + hit.Rolls.Sum(Dice.RollOutcome.Successes) + sim.Steps("score-hits").Single().Values!["extra_hits"]) * hit.Values["hit_multiplier"];
+                    var hits = (hit.Values!["hits"] + hit.Rolls.Sum(Tabletop.Engine.Dice.RollOutcome.Successes) + sim.Steps("score-hits").Single().Values!["extra_hits"]) * hit.Values["hit_multiplier"];
                     var blocks = sim.Steps("roll-to-block").Single().Rolls;
                     Assert.Equal(hits, blocks.Sum(r => r.Dice.Count));
                     var rules = row.Children.Where(c => c.Kind == EffectKind.GrantProperty).ToList();

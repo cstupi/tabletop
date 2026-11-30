@@ -1,7 +1,7 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -15,24 +15,24 @@ public class ModelFactsTests
     public void Max_wounds_is_Tough_else_one()
     {
         var (state, observers, targets, _) = SightLineTests.Table(0);
-        Assert.Equal(3, GrimdarkFutureRules.Instance.MaxWounds(state, targets.Models[0].Id));
-        Assert.Equal(1, GrimdarkFutureRules.Instance.MaxWounds(state, observers.Models[0].Id));
+        Assert.Equal(3, GrimdarkFutureRules.V351.MaxWounds(state, targets.Models[0].Id));
+        Assert.Equal(1, GrimdarkFutureRules.V351.MaxWounds(state, observers.Models[0].Id));
     }
 
     [Fact]
     public void Who_can_shoot_is_line_of_sight_and_a_weapon_in_range()
     {
         var (state, observers, targets, _) = SightLineTests.Table(-3.5, Rifle);                         // the wall hides every target from observer 1
-        Assert.Equal([observers.Models[1].Id], GrimdarkFutureRules.Instance.Shooters(state, TestProperties.Core, observers.Id, targets.Id));
+        Assert.Equal([observers.Models[1].Id], GrimdarkFutureRules.V351.Shooters(state, TestProperties.Core, observers.Id, targets.Id));
     }
 
     [Fact]
     public void Nobody_shoots_out_of_range_or_without_a_ranged_weapon()
     {
         var (near, nearObservers, nearTargets, _) = SightLineTests.Table(0, Pistol);                    // 8.74" edge to edge: past 6"
-        Assert.Empty(GrimdarkFutureRules.Instance.Shooters(near, TestProperties.Core, nearObservers.Id, nearTargets.Id));
+        Assert.Empty(GrimdarkFutureRules.V351.Shooters(near, TestProperties.Core, nearObservers.Id, nearTargets.Id));
         var (bare, bareObservers, bareTargets, _) = SightLineTests.Table(0, Melee("Blade", 2));
-        Assert.Empty(GrimdarkFutureRules.Instance.Shooters(bare, TestProperties.Core, bareObservers.Id, bareTargets.Id));
+        Assert.Empty(GrimdarkFutureRules.V351.Shooters(bare, TestProperties.Core, bareObservers.Id, bareTargets.Id));
     }
 
     /// <summary>Shadowborn (3.6 army rule): "When a unit where most models have this rule is targeted by an enemy unit for shooting/charging, that
@@ -41,7 +41,7 @@ public class ModelFactsTests
     {
         var observers = Unit("Observers", "4+", "4+", [], 2, [], Rifle, Melee("Blade", 1));
         var targets = Unit("Targets", "4+", "4+", [], 2, [P("Shadowborn")]);
-        return (State([observers], [targets], x1: -5, x2: 5).Under(RuleSets.Gf360), observers, targets);
+        return (State([observers], [targets], x1: -5, x2: 5).Under(RuleSets.Gf360.Id), observers, targets);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class ModelFactsTests
     public void A_printed_range_nothing_changes_names_no_rule()
     {
         var (state, observers, targets, _) = SightLineTests.Table(0, Rifle);
-        var range = Assert.Single(GrimdarkFutureRules.Instance.ShotRanges(state, TestProperties.Core, observers.Id, targets.Id));
+        var range = Assert.Single(GrimdarkFutureRules.V351.ShotRanges(state, TestProperties.Core, observers.Id, targets.Id));
         Assert.Equal(("Rifle", 12.0, 12.0), (range.Weapon, range.Printed, range.Inches));
         Assert.Empty(range.By);
         Assert.Empty(((IGameRules)new StubRules()).ShotRanges(state, TestProperties.Core, observers.Id, targets.Id));
@@ -68,7 +68,7 @@ public class ModelFactsTests
     public void An_unknown_unit_has_no_shooters()
     {
         var (state, observers, _, _) = SightLineTests.Table(0, Rifle);
-        Assert.Empty(GrimdarkFutureRules.Instance.Shooters(state, TestProperties.Core, observers.Id, Guid.CreateVersion7()));
+        Assert.Empty(GrimdarkFutureRules.V351.Shooters(state, TestProperties.Core, observers.Id, Guid.CreateVersion7()));
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class ModelFactsTests
     public void A_wrapped_Grimdark_Future_still_answers_max_wounds_and_shooters()
     {
         var (state, observers, targets, _) = SightLineTests.Table(-3.5, Rifle);
-        foreach (IGameRules wrapped in new IGameRules[] { new WithSequences(GrimdarkFutureRules.Instance), FakeRules.Gf() })
+        foreach (IGameRules wrapped in new IGameRules[] { new WithSequences(GrimdarkFutureRules.V351), FakeRules.Gf() })
         {
             Assert.Equal(3, wrapped.MaxWounds(state, targets.Models[0].Id));
             Assert.Equal([observers.Models[1].Id], wrapped.Shooters(state, TestProperties.Core, observers.Id, targets.Id));

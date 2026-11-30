@@ -1,7 +1,7 @@
-using Tabletop.GameServer.Interpreter;
-using Interpreter = Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Interpreter;
+using Interpreter = Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Scheduler;
+using Tabletop.Rules.Opr;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 
@@ -125,10 +125,10 @@ public class SchedulerConstraintTests
     {
         var g = TestGames.Build([TestArmies.Build("A", 1, 1), TestArmies.Build("B", 1, 1), TestArmies.Build("C", 1, 1)]);
         TestGames.Apply(g, new RoundStarted(1, g.Teams, []));
-        Assert.Equal([g.Teams[1], g.Teams[2]], Interpreter.Windows.ReactionOrder(g.State, g.Teams[0], [g.Teams[2], g.Teams[1]]));   // the default
+        Assert.Equal([g.Teams[1], g.Teams[2]], Tabletop.Engine.Interpreter.Windows.ReactionOrder(g.State, g.Teams[0], [g.Teams[2], g.Teams[1]]));   // the default
         var chooser = TestGames.Build([TestArmies.Build("A", 1, 1), TestArmies.Build("B", 1, 1), TestArmies.Build("C", 1, 1)],
             rules: new FakeRules { OrderReactionsHook = (_, _, reacting) => reacting });                                                    // "the active player chooses": as sent
         TestGames.Apply(chooser, new RoundStarted(1, chooser.Teams, []));
-        Assert.Equal([chooser.Teams[2], chooser.Teams[1]], Interpreter.Windows.ReactionOrder(chooser.State, chooser.Teams[0], [chooser.Teams[2], chooser.Teams[1]]));
+        Assert.Equal([chooser.Teams[2], chooser.Teams[1]], Tabletop.Engine.Interpreter.Windows.ReactionOrder(chooser.State, chooser.Teams[0], [chooser.Teams[2], chooser.Teams[1]]));
     }
 }

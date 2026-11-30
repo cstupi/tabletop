@@ -1,13 +1,13 @@
 using Tabletop.Content;
-using Tabletop.Geometry;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -82,7 +82,7 @@ public class GrantRowTests
     {
         // Two casters, because one caster tries a spell once per activation (GfCasting.TriedPicks).
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]); var adept = Unit("Adept", "4+", "4+", [], 1, [P("Caster", 6)]);
-        var sim = new Sim(State([wizard, adept], [Unit("B", "4+", "4+", [], 1, [])], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(6, 6));
+        var sim = new Sim(State([wizard, adept], [Unit("B", "4+", "4+", [], 1, [])], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(6, 6));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6), new SpellTokensSet(adept.Models[0].Id, 6)]);
         foreach (var caster in new[] { wizard, adept })
         {
@@ -103,7 +103,7 @@ public class GrantRowTests
     public void A_speed_grant_is_consumed_by_the_next_move_and_its_three_rows_go_together()
     {
         var a = Unit("A", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Props, new ScriptedDice(4));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Props, new ScriptedDice(4));
         Grant(sim.State, a.Id, "Shock Speed", a.Id);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance));
         Assert.Equal(8, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
@@ -117,7 +117,7 @@ public class GrantRowTests
     {
         // "Once (next time the effect would apply)": a unit that stands still has not moved the extra inches.
         var a = Unit("A", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Props, new ScriptedDice(4));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Props, new ScriptedDice(4));
         Grant(sim.State, a.Id, "Shock Speed", a.Id);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance));
         var m = a.Models[0].Id;
@@ -141,7 +141,7 @@ public class GrantRowTests
     public void A_per_die_grant_is_consumed_by_the_next_attack_whatever_the_dice()
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "6+", [], 3, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Props, new ScriptedDice(2, 2, 2));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Props, new ScriptedDice(2, 2, 2));
         Grant(sim.State, a.Id, "Rending Shots", a.Id);
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
@@ -152,7 +152,7 @@ public class GrantRowTests
     public void A_grant_whose_conditions_never_hold_is_never_consumed()
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Melee("Sword", 1)); var b = Unit("B", "4+", "6+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Props, new ScriptedDice(5, 5, 5, 5));
+        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Props, new ScriptedDice(5, 5, 5, 5));
         Grant(sim.State, a.Id, "Rending Shots", a.Id);                     // shooting only
         sim.Start(GfNames.Melee, new SequenceContext(a.Id, [b.Id], GfMelee.MeleeWeapons(sim.State, a.Id), GfNames.Charge));
         Assert.Single(sim.Unit(a.Id).Grants);
@@ -162,7 +162,7 @@ public class GrantRowTests
     public void A_granted_wound_multiplier_is_spent_when_the_wounds_are_applied()
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "6+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, DeadlyProps, new ScriptedDice(5, 2));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, DeadlyProps, new ScriptedDice(5, 2));
         sim.Append([new GrantAdded(a.Id, new Tabletop.Protocol.Grant(Guid.CreateVersion7(), DeadlyProps.Entry("Deadly Touch")!.Effects[0].Id, "Deadly Touch", a.Id, 1))]);
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
@@ -195,7 +195,7 @@ public class GrantRowTests
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var t = Unit("T", "4+", "6+", [], 1, []);
         var wood = new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfBuiltin("wood"), new Point3(5, -17.75, 0), new Yaw(0), 1,
             [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Area, Footprint.Rect(3, 3), new Point2(0, 0), new Yaw(0), 0, 3, TerrainDeclarations.Cover, null))]);
-        var sim = new Sim(State([shooter], [t], x1: -5, x2: 5, terrain: [wood]), GrimdarkFutureRules.Instance, PassOneProps, new ScriptedDice(5, 2));
+        var sim = new Sim(State([shooter], [t], x1: -5, x2: 5, terrain: [wood]), GrimdarkFutureRules.V351, PassOneProps, new ScriptedDice(5, 2));
         GrantIn(PassOneProps, sim, shooter.Id, "Clear Sight", shooter.Id);
         sim.Start(GfNames.Shooting, new SequenceContext(shooter.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = t.Id }));
@@ -208,7 +208,7 @@ public class GrantRowTests
     public void A_granted_regeneration_suppression_still_applies_at_assign_and_is_spent_by_that_attack()
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var troll = Unit("Troll", "4+", "6+", [], 1, [P("Regeneration"), P("Tough", 6)]);
-        var sim = new Sim(State([a], [troll], x1: -6, x2: 6), GrimdarkFutureRules.Instance, PassOneProps, new ScriptedDice(5, 2));
+        var sim = new Sim(State([a], [troll], x1: -6, x2: 6), GrimdarkFutureRules.V351, PassOneProps, new ScriptedDice(5, 2));
         GrantIn(PassOneProps, sim, troll.Id, "Wither", a.Id);
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = troll.Id }));
@@ -221,7 +221,7 @@ public class GrantRowTests
     public void An_opponent_subject_grant_on_the_target_is_spent_by_the_attack_that_uses_it()
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "6+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, PassOneProps, new ScriptedDice(2, 2));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, PassOneProps, new ScriptedDice(2, 2));
         GrantIn(PassOneProps, sim, b.Id, "Marked", a.Id);
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));

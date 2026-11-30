@@ -4,6 +4,8 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props ./
 COPY libs/ libs/
+COPY server/engine/ server/engine/
+COPY server/rules/ server/rules/
 COPY server/game/ server/game/
 RUN --mount=type=cache,target=/root/.nuget/packages,sharing=locked dotnet publish server/game/Tabletop.GameServer.csproj -c Release -o /app --nologo
 

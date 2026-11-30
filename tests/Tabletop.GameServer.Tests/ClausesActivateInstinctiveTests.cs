@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -55,7 +55,7 @@ public class ClausesActivateInstinctiveTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Instinctive")], Gun("Gun", "48\"", 1), Melee("Claws", 1));
         var (near, far) = (E("Near"), E("Far"));
-        var state = State([a], [near, far], x1: -2, x2: 2).Under(RuleSets.Gf360);
+        var state = State([a], [near, far], x1: -2, x2: 2).Under(RuleSets.Gf360.Id);
         Assert.Equal(2, GfMelee.ChargeTargets(state, Core, a.Id).Count);                                         // both within 12"
         var (actions, note) = Choices(state, a.Id);
         Assert.Equal([GfNames.Hold, GfNames.Advance, GfNames.Charge], actions);                                   // N2 owner ruling: shoot OR charge
@@ -75,7 +75,7 @@ public class ClausesActivateInstinctiveTests
     public void An_instinctive_unit_only_able_to_charge_must_charge()
     {
         var a = Brawler(P("Instinctive"));
-        var state = State([a], [E("E")], x1: -4, x2: 4).Under(RuleSets.Gf360);
+        var state = State([a], [E("E")], x1: -4, x2: 4).Under(RuleSets.Gf360.Id);
         Assert.Equal([GfNames.Charge], Choices(state, a.Id).Actions);                                             // N2
     }
 
@@ -83,16 +83,16 @@ public class ClausesActivateInstinctiveTests
     public void An_instinctive_unit_able_to_neither_has_every_action_and_a_shaken_one_stays_idle()
     {
         var a = Brawler(P("Instinctive"));
-        var state = State([a], [E("E")], x1: -20, x2: 20).Under(RuleSets.Gf360);
+        var state = State([a], [E("E")], x1: -20, x2: 20).Under(RuleSets.Gf360.Id);
         var (actions, note) = Choices(state, a.Id);
         Assert.Equal([GfNames.Hold, GfNames.Advance, GfNames.Rush], actions);                                     // N5 (no Charge: none in reach)
         Assert.NotEqual(GrimdarkFutureRules.InstinctiveNote, note);
         Assert.Null(GrimdarkFutureRules.InstinctiveAttack(state, Core, state.Projection.Units[a.Id]));
 
         var shooter = Shooter(P("Instinctive"));
-        var shaken = State([shooter], [E("E")]).Under(RuleSets.Gf360);
+        var shaken = State([shooter], [E("E")]).Under(RuleSets.Gf360.Id);
         shaken.Applier.Apply(new GameEvent(shaken.Projection.LastSeq + 1, null, new ConditionSet(new Subject(SubjectKind.Unit, shooter.Id), GfNames.Shaken, true), null));
-        Assert.Equal([Scheduler.ActivationOption.Idle], Choices(shaken, shooter.Id).Actions);                    // N6
+        Assert.Equal([Tabletop.Engine.Scheduler.ActivationOption.Idle], Choices(shaken, shooter.Id).Actions);                    // N6
     }
 
     static int HitBonus(GameState s, Guid attacker, Guid target, Weapon w, AttackKind kind, string action) =>
@@ -104,7 +104,7 @@ public class ClausesActivateInstinctiveTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Instinctive")], Gun("Gun", "48\"", 1), Melee("Claws", 1));
         var e = E("E");
-        var s = State([a], [e], x1: -2, x2: 2).Under(RuleSets.Gf360);
+        var s = State([a], [e], x1: -2, x2: 2).Under(RuleSets.Gf360.Id);
         var (gun, claws) = (a.Models[0].Weapons[0], a.Models[0].Weapons[1]);
         Assert.Equal(0, HitBonus(s, a.Id, e.Id, gun, AttackKind.Shooting, GfNames.Hold));                          // no activation mark: no bonus
         s.Applier.Apply(new GameEvent(s.Projection.LastSeq + 1, null, new ConditionSet(new Subject(SubjectKind.Unit, a.Id), GfNames.InstinctiveCondition, true), null));
@@ -122,7 +122,7 @@ public class ClausesActivateInstinctiveTests
         sim.Append([new ActionRecorded(a.Id, GfNames.Hold)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Assert.Contains(GfNames.InstinctiveCondition, sim.Unit(a.Id).Conditions);
-        var cleared = GfHooks.OnTurnEnded(sim.State, Core, new Scheduler.TurnContext(Samples.Team1, new Scheduler.Activation(a.Id, GfNames.Hold, true, []), 0, 0));
+        var cleared = GfHooks.OnTurnEnded(sim.State, Core, new Tabletop.Engine.Scheduler.TurnContext(Samples.Team1, new Tabletop.Engine.Scheduler.Activation(a.Id, GfNames.Hold, true, []), 0, 0));
         Assert.Contains(new ConditionSet(new Subject(SubjectKind.Unit, a.Id), GfNames.InstinctiveCondition, false), cleared);   // "for that attack"
     }
 

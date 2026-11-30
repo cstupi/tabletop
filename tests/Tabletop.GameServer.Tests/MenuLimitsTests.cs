@@ -1,13 +1,13 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Tabletop.Rules.Opr;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -28,7 +28,7 @@ public class MenuLimitsTests
     {
         var info = Samples.Game with { Enforcement = Enforcement.Silent };
         var board = Samples.Board;
-        return new GameState(info, board, new EventApplier(board, info), GrimdarkFutureRules.Instance);
+        return new GameState(info, board, new EventApplier(board, info), GrimdarkFutureRules.V351);
     }
 
     static DispatchOutcome Dispatch(Command c) => new CommandDispatcher(new PropertiesEngine(TestProperties.Core)).Dispatch(State(), c, Clay);

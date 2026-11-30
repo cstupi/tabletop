@@ -10,6 +10,12 @@ public static partial class SuiteCatalog
 {
     public const string CoreGroup = "core", SpecialGroup = "special", ArmyPrefix = "army:", SpellsPrefix = "spells:";
 
+    // Declared before All: static initializers run in textual order and Expand reads it.
+    /// <summary>The core and special 3.6 games with no Age of Fantasy twin: each casts a spell of the Grimdark Future 3.6 Human Defense
+    /// Force book (z65fgu0l29i4lnlu), which the AoF set does not hold.</summary>
+    public static readonly IReadOnlySet<string> GrimdarkOnly = new HashSet<string>(StringComparer.Ordinal)
+        { "special-command-squad", "special-cast-mid-move", "special-shred-and-amplifier" };
+
     public static IReadOnlyList<TestGame> All { get; } = Expand([.. Core(), .. Special(), .. Army(), .. Spells()]);
 
     private static partial IEnumerable<TestGame> Core();
@@ -18,13 +24,14 @@ public static partial class SuiteCatalog
     private static partial IEnumerable<TestGame> Spells();
 
     /// <summary>
-    /// One game per edition a game runs under (TestGame.Editions, else its Edition), in order: the scenario plays under that edition, a
-    /// game under 3.6 is named &lt;name&gt;@3.6 while the 3.5.1 one keeps the bare name, and a book group names the edition.
+    /// One game per edition a game runs under (TestGame.Editions, else its Edition, a core or special game under 3.6 followed by its Age of
+    /// Fantasy 3.6 twin), in order: the scenario plays under that edition, a game under another rule set than 3.5.1 is named
+    /// &lt;name&gt;@&lt;label&gt; (@3.6, @aof-3.6) while the 3.5.1 one keeps the bare name, and a book group names the edition.
     /// </summary>
     public static IReadOnlyList<TestGame> Expand(IEnumerable<TestGame> games) =>
         [.. games.SelectMany(g => EditionsOf(g).Select(edition => g with
         {
-            Name = edition == RuleSets.Gf351 ? g.Name : $"{g.Name}@{EditionLabel(edition)}",
+            Name = edition == RuleSets.Gf351.Id ? g.Name : $"{g.Name}@{EditionLabel(edition)}",
             Group = InEdition(g.Group, edition),
             Scenario = g.Scenario with { Rules = edition },
             Edition = edition,
@@ -34,26 +41,33 @@ public static partial class SuiteCatalog
     private static IReadOnlyList<string> EditionsOf(TestGame g)
     {
         var editions = g.Editions ?? [g.Edition];
-        if (editions.Count > 1 && (g.Group.StartsWith(ArmyPrefix, StringComparison.Ordinal) || g.Group.StartsWith(SpellsPrefix, StringComparison.Ordinal)))
+        var book = g.Group.StartsWith(ArmyPrefix, StringComparison.Ordinal) || g.Group.StartsWith(SpellsPrefix, StringComparison.Ordinal);
+        if (editions.Count > 1 && book)
             throw new InvalidOperationException($"'{g.Name}' is an army or spell game and runs under one edition: the books' uids differ between editions");
-        return editions;
+        // Age of Fantasy 3.6 plays the Grimdark Future 3.6 core rules, so a core or special 3.6 game runs under it too.
+        return book || GrimdarkOnly.Contains(g.Name) ? editions
+            : [.. editions.SelectMany(e => e == RuleSets.Gf360.Id ? new[] { e, RuleSets.Aof36.Id } : [e])];
     }
 
-    /// <summary>The game runs under 3.5.1 and 3.6: its checks quote no rule the 3.6 set changes. Not for an army or spell game.</summary>
-    public static TestGame BothEditions(this TestGame game) => game with { Editions = [RuleSets.Gf351, RuleSets.Gf360] };
+    /// <summary>The game runs under 3.5.1 and 3.6 (and, a core or special game, Age of Fantasy 3.6): its checks quote no rule the 3.6 set
+    /// changes. Not for an army or spell game.</summary>
+    public static TestGame BothEditions(this TestGame game) => game with { Editions = [RuleSets.Gf351.Id, RuleSets.Gf360.Id] };
 
     /// <summary>A book's army group under an edition: army:3.5:&lt;uid&gt;.</summary>
-    public static string ArmyGroup(string rulesId, string uid) => $"{ArmyPrefix}{RuleSets.EditionOf(rulesId)}:{uid}";
+    public static string ArmyGroup(string rulesId, string uid) => $"{ArmyPrefix}{EditionLabel(rulesId)}:{uid}";
 
     /// <summary>A book's spells group under an edition: spells:3.5:&lt;uid&gt;.</summary>
-    public static string SpellsGroup(string rulesId, string uid) => $"{SpellsPrefix}{RuleSets.EditionOf(rulesId)}:{uid}";
+    public static string SpellsGroup(string rulesId, string uid) => $"{SpellsPrefix}{EditionLabel(rulesId)}:{uid}";
 
     /// <summary>The book uid an army or spells group names.</summary>
     public static string BookOf(string group) =>
         group.Split(':') is [_, _, var uid] ? uid : throw new ArgumentException($"'{group}' is not an army:<edition>:<uid> or spells:<edition>:<uid> group", nameof(group));
 
-    /// <summary>A rules id as the report shows it: its army edition (3.5, 3.6), or the id itself when it is no shipped set.</summary>
-    public static string EditionLabel(string rulesId) => RuleSets.All.Contains(rulesId) ? RuleSets.EditionOf(rulesId) : rulesId;
+    /// <summary>A rule set's segment in suite ids and reports, never shown to players: its edition, after its system's Army Forge list code
+    /// outside Grimdark Future (army:3.6:&lt;uid&gt;, army:aof-3.6:&lt;uid&gt;); the id itself when it is no shipped set.</summary>
+    public static string EditionLabel(string rulesId) =>
+        RuleSets.Find(rulesId) is not { } r ? rulesId
+        : r.GameSystem == RuleSets.GrimdarkFuture.Id ? r.Edition : $"{RuleSets.SystemOf(r).ArmyForge.ListCode}-{r.Edition}";
 
     private static string InEdition(string group, string rulesId) =>
         group.StartsWith(ArmyPrefix, StringComparison.Ordinal) ? ArmyGroup(rulesId, BookOf(group))

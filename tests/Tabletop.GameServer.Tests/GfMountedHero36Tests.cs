@@ -1,8 +1,8 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -21,7 +21,7 @@ public class GfMountedHero36Tests
     {
         var shooter = Unit("Shooter", "2+", "4+", [], 1, [], Gun("Volley", "24\"", hits));
         champion = Champion();
-        var sim = Sim.Gf(RuleSets.Gf360, State([shooter], [champion], x1: -6, x2: 6), [.. Enumerable.Repeat(6, hits), .. defense, .. Enumerable.Repeat(6, 8)]);
+        var sim = Sim.Gf(RuleSets.Gf360.Id, State([shooter], [champion], x1: -6, x2: 6), [.. Enumerable.Repeat(6, hits), .. defense, .. Enumerable.Repeat(6, 8)]);
         sim.Start(GfNames.Shooting, new SequenceContext(shooter.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Volley"] = champion.Id }));
         return sim;

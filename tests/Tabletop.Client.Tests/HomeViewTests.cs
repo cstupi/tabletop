@@ -11,7 +11,8 @@ public class HomeViewTests
 
     static GameSummary Game(GameStatus status, bool joined = true, Guid? by = null, string name = "g", GameProgress? progress = null, int teams = 0, int ready = 0,
         string[]? players = null, DateTimeOffset? at = null, DateTimeOffset? ended = null) =>
-        new(Guid.CreateVersion7(), name, status, by ?? Me, at ?? Now.AddHours(-2), players?.Length ?? 1, joined, "Grimdark Future v3.6.0", players ?? ["Clay"], teams, ready, progress, ended);
+        new(Guid.CreateVersion7(), name, status, by ?? Me, at ?? Now.AddHours(-2), players?.Length ?? 1, joined, "Grimdark Future v3.6.0", players ?? ["Clay"], teams, ready, progress, ended,
+            Tabletop.Content.RuleSets.Facts("grimdark-future-3.6"));
 
     static HomeCard Card(GameSummary g) => HomeView.CardOf(g, Me, Now);
 
@@ -76,14 +77,14 @@ public class HomeViewTests
     }
 
     [Fact]
-    public void The_edition_is_the_rule_sets_version_and_players_show_three_then_a_count()
+    public void Game_line_shows_display_name_and_players_show_three_then_a_count()
     {
         var card = Card(Game(GameStatus.Lobby, players: ["Clay", "Ann", "Ben", "Cid", "Dee"]));
-        Assert.Equal("3.6.0", card.Edition);
+        Assert.Equal("Grimdark Future 3.6", card.RuleSet);
         Assert.Equal(["Clay", "Ann", "Ben"], card.Players);
         Assert.Equal(2, card.MorePlayers);
-        Assert.Equal("Grimdark Future core", HomeView.EditionOf("Grimdark Future core"));
-        Assert.Equal("", HomeView.EditionOf(null));
+        Assert.Equal("Grimdark Future v3.6.0", Card(Game(GameStatus.Lobby) with { RuleSetFacts = null }).RuleSet);   // a rule set the server does not know: its name
+        Assert.Equal("", Card(Game(GameStatus.Lobby) with { RuleSetFacts = null, RuleSet = null }).RuleSet);
     }
 
     [Fact]

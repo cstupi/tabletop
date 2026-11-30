@@ -36,7 +36,9 @@ public sealed class ManagementClient(HttpClient http, Uri baseUrl)
     public Task<IReadOnlyList<PropertiesSummary>> ListProperties() => Get<IReadOnlyList<PropertiesSummary>>("/v1/properties");
     public Task<IReadOnlyList<RuleTextDto>> GetRuleTexts(string propertiesHash) => Get<IReadOnlyList<RuleTextDto>>($"/v1/properties/{propertiesHash}/rules");
     public Task<IReadOnlyList<GrantableEffectDto>> GetGrantableEffects(string propertiesHash) => Get<IReadOnlyList<GrantableEffectDto>>($"/v1/properties/{propertiesHash}/grants");
-    public Task<Page<ArmySummary>> ListArmies(Guid? after) => Get<Page<ArmySummary>>("/v1/armies?limit=200" + (after is null ? "" : $"&after={after}"));
+    /// <summary>The account's armies; gameRules names the game whose compatibility each army's DisabledReason gives.</summary>
+    public Task<Page<ArmySummary>> ListArmies(Guid? after, string? gameRules = null) =>
+        Get<Page<ArmySummary>>("/v1/armies?limit=200" + (after is null ? "" : $"&after={after}") + (gameRules is null ? "" : $"&gameRules={Uri.EscapeDataString(gameRules)}"));
     public Task<Army> GetArmy(Guid id) => Get<Army>($"/v1/armies/{id}");
     public Task<IReadOnlyList<LayoutSummary>> ListLayouts() => Get<IReadOnlyList<LayoutSummary>>("/v1/layouts");
     public Task<TableState> GetLayout(Guid id) => Get<TableState>($"/v1/layouts/{id}");

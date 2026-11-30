@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -53,7 +53,7 @@ public class GfParry36Tests
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Tough", 6)], Melee("Claws", attacks));
         var defender = Duelists();
-        var sim = Fight(new Sim(State([charger], [defender], x1: -3, x2: 0).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Props,
+        var sim = Fight(new Sim(State([charger], [defender], x1: -3, x2: 0).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props,
             new ScriptedDice([.. Enumerable.Repeat(4, attacks), .. Enumerable.Repeat(1, 40)])), charger, defender);
         var parry = Assert.Single(Rolls(sim, GfNames.Parry));
         Assert.Equal(dice, parry.Dice.Count);
@@ -67,7 +67,7 @@ public class GfParry36Tests
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Tough", 6)], Melee("Claws", 4, P("Rending")));
         var defender = Duelists();
-        var sim = Fight(new Sim(State([charger], [defender], x1: -3, x2: 0).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Props,
+        var sim = Fight(new Sim(State([charger], [defender], x1: -3, x2: 0).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props,
             new ScriptedDice([6, 6, 4, 4, 6, 6, 1, 1, .. Enumerable.Repeat(6, 20)])), charger, defender);
         Assert.Equal(4, Assert.Single(Rolls(sim, GfNames.Parry)).Dice.Count);
         var block = Assert.Single(Rolls(sim, GfNames.DefenseRoll));
@@ -82,7 +82,7 @@ public class GfParry36Tests
     {
         var charger = Unit("Riders", "4+", "4+", [], 1, [P("Impact", 2), P("Tough", 6)], Melee("Claws", 1));
         var defender = Duelists();
-        var sim = Fight(new Sim(State([charger], [defender], x1: -3, x2: 0).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Props,
+        var sim = Fight(new Sim(State([charger], [defender], x1: -3, x2: 0).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props,
             new ScriptedDice([6, 6, 6, 6, .. Enumerable.Repeat(1, 40)])), charger, defender);
         var parries = Rolls(sim, GfNames.Parry);
         Assert.Equal(2, parries[0].Dice.Count);
@@ -94,7 +94,7 @@ public class GfParry36Tests
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 3));
         var defender = Duelists();
-        var sim = new Sim(State([shooter], [defender], x1: -12, x2: 0).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Props, new ScriptedDice([.. Enumerable.Repeat(4, 3), .. Enumerable.Repeat(1, 20)]));
+        var sim = new Sim(State([shooter], [defender], x1: -12, x2: 0).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props, new ScriptedDice([.. Enumerable.Repeat(4, 3), .. Enumerable.Repeat(1, 20)]));
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [defender.Id], Weapons(shooter), GfNames.Hold));
         Assert.Empty(Rolls(sim, GfNames.Parry));
         Assert.Equal(3, Rolls(sim, GfNames.DefenseRoll).Sum(r => r.Dice.Count));
@@ -102,15 +102,15 @@ public class GfParry36Tests
 
     /// <summary>3.5.1 has no Parry entry: a weapon carrying the name rolls nothing.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 0)]
-    [InlineData(RuleSets.Gf360, 1)]
+    [InlineData(RuleSets.Gf351Id, 0)]
+    [InlineData(RuleSets.Gf360Id, 1)]
     public void Only_an_entry_parries(string rules, int parryRolls)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Tough", 6)], Melee("Claws", 2));
         var defender = Duelists();
         var state = State([charger], [defender], x1: -3, x2: 0).Under(rules);
         var dice = new ScriptedDice([4, 4, .. Enumerable.Repeat(1, 40)]);
-        var sim = Fight(rules == RuleSets.Gf360 ? new Sim(state, GrimdarkFutureRules.V360, Props, dice) : new Sim(state, GrimdarkFutureRules.Instance, TestProperties.Core, dice), charger, defender);
+        var sim = Fight(rules == RuleSets.Gf360.Id ? new Sim(state, GrimdarkFutureRules.V360, Props, dice) : new Sim(state, GrimdarkFutureRules.V351, TestProperties.Core, dice), charger, defender);
         Assert.Equal(parryRolls, Rolls(sim, GfNames.Parry).Count);
         Assert.Equal(2, Rolls(sim, GfNames.DefenseRoll).Sum(r => r.Dice.Count));
     }

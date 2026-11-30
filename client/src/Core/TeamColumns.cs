@@ -60,12 +60,13 @@ public static class TeamColumns
     /// <summary>The creator's name from the participant rows; "the creator" once they have left.</summary>
     public static string CreatorName(GameInfo game) => game.Participants.FirstOrDefault(p => p.AccountId == game.CreatedBy)?.Name ?? "the creator";
 
-    /// <summary>The army line: its name and the game's edition (the server clears an army of another edition), null with no army.</summary>
+    /// <summary>The army line: its name and the game's display name ("Iron Legion · Grimdark Future 3.6"; the server clears an army of another
+    /// system or edition), the name alone when the game's display name is unknown, null with no army.</summary>
     public static string? ArmyText(GameInfo game, Participant p)
     {
         var name = p.ArmyName ?? (p.ArmyId is null ? null : "army");
         if (name is null) return null;
-        return RuleSets.All.Contains(game.GameRules) ? $"{name} · {RuleSets.EditionOf(game.GameRules)}" : name;
+        return game.RuleSetFacts?.DisplayName is { } rules ? $"{name} · {rules}" : name;
     }
 
     /// <summary>The teams by ordinal, then Watching. <paramref name="compact"/> (setup's side column) leaves Watching out while no one watches.</summary>

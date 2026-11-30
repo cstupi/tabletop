@@ -29,7 +29,7 @@ export interface ModelSlot {
 /** `productNames`: the names of the official products the army list names for the unit (plain names, never links); absent when none. */
 export interface Unit { id: Guid; ordinal: number; name: string; stats: Record<string, string>; properties: PropertyInstance[]; models: ModelSlot[]; reserve?: UnitReserve; productNames?: string[] }
 export interface UnitReserve { property: string; of: Guid }
-export interface Army { id: Guid; name: string; gameSystem: string; edition: string; source: string; units: Unit[] }
+export interface Army { id: Guid; name: string; gameSystem: string; edition: string; displayName: string; source: string; units: Unit[] }
 export interface TerrainVolume { id: Guid; volume: Volume }
 
 // Identity
@@ -100,7 +100,7 @@ export interface BulkAssetsResponse { done: Guid[]; notFound: Guid[] }
 
 // Armies
 /** `meshes`: the model slots with a mesh set. */
-export interface ArmySummary { id: Guid; name: string; gameSystem: string; edition: string; source: string; units: number; models: number; meshes: number }
+export interface ArmySummary { id: Guid; name: string; gameSystem: string; edition: string; displayName: string; source: string; units: number; models: number; meshes: number }
 /** Which of Army Forge's two published bases the import writes for the whole army: `round` (circle or oval) or `square` (square or rectangle). */
 export interface ImportRequest { source: string }
 export interface UnitPatch { unitId: Guid; assetId: Guid | null }

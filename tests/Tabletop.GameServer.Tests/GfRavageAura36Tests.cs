@@ -1,10 +1,10 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -34,7 +34,7 @@ public class GfRavageAura36Tests
 
     static Sim Fight(Tabletop.Content.Unit charger, Tabletop.Content.Unit defender, Sim? sim = null)
     {
-        sim ??= new Sim(State([charger], [defender], x1: -3, x2: 0).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Props, new ScriptedDice(Ones));
+        sim ??= new Sim(State([charger], [defender], x1: -3, x2: 0).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props, new ScriptedDice(Ones));
         sim.Start(GfNames.Melee, new SequenceContext(charger.Id, [defender.Id], charger.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Charge));
         for (var i = 0; i < 8; i++)
         {

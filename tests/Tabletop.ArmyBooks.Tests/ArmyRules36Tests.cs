@@ -1,8 +1,8 @@
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 
 namespace Tabletop.ArmyBooks.Tests;
 
-/// <summary>The 3.6 hand part (server/game/Content/grimdark-future-3.6/army-rules.part.json) against the 3.6 dump's books: every name it defines is one a
+/// <summary>The 3.6 hand part (server/rules/opr/Content/grimdark-future-3.6/army-rules.part.json) against the 3.6 dump's books: every name it defines is one a
 /// 3.6 book describes or carries, and its text is that book's. Skips without the dump (git-ignored).</summary>
 public class ArmyRules36Tests
 {
@@ -21,13 +21,13 @@ public class ArmyRules36Tests
 
     static (List<AfBook> Books, PropertySetDocument Hand, ILookup<string, string> Common) Load()
     {
-        var index = Up(Path.Combine(".superpowers", "armyforge", "3.6", "index.json"));
-        Skip.If(index is null, ".superpowers/armyforge/3.6/index.json not found above the working directory (the dump is git-ignored)");
+        var index = Up(Path.Combine(".superpowers", "armyforge", "grimdark-future", "3.6", "index.json"));
+        Skip.If(index is null, ".superpowers/armyforge/grimdark-future/3.6/index.json not found above the working directory (the dump is git-ignored)");
         var books = Directory.GetFiles(Path.Combine(Path.GetDirectoryName(index)!, "books"), "*.json").Select(f => ArmyForgeJson.ReadBook(File.ReadAllText(f))).ToList();
         var repo = Path.GetDirectoryName(Up("Tabletop.sln"))!;
         var commonFile = Path.Combine(Path.GetDirectoryName(index)!, "common-rules.json");
         var common = File.Exists(commonFile) ? ArmyForgeJson.ReadCommonRules(File.ReadAllText(commonFile)) : [];
-        return (books, PropertiesJson.Parse(File.ReadAllText(Path.Combine(repo, "server", "game", "Content", "grimdark-future-3.6", "army-rules.part.json"))), common.ToLookup(c => c.Key, c => c.Value, StringComparer.Ordinal));
+        return (books, PropertiesJson.Parse(File.ReadAllText(Path.Combine(repo, "server", "rules", "opr", "Content", "grimdark-future-3.6", "army-rules.part.json"))), common.ToLookup(c => c.Key, c => c.Value, StringComparer.Ordinal));
     }
 
     [SkippableFact]

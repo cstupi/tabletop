@@ -1,8 +1,8 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;
 
@@ -40,6 +40,6 @@ public static class Armies
                 foreach (var m in u.Reserve is null ? u.Models : [])   // a reserve unit stays on the shelf until its rule places it
                     moves.Add(new ModelRelocation(m.Id, new OnShelf(), new OnTable(new Placement(new Point3(x, ui * 12 + m.Ordinal * 1.5 - 20, 0), new Yaw(0)))));
         applier.Apply(new GameEvent(1, null, new ModelsMoved(moves), null));
-        return new GameState(info, board, applier, GrimdarkFutureRules.Instance);
+        return new GameState(info, board, applier, GrimdarkFutureRules.V351);
     }
 }

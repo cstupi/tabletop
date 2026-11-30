@@ -1,13 +1,13 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Interpreter;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -45,7 +45,7 @@ public class GfCoherencyTests
     {
         var sim = Advancing(Enforcement.Strict, out var unit);
         var away = At(sim, unit.Models[1].Id, 21, 27.7);   // 1.74" from its partner
-        Assert.Equal(GfNames.MoveCoherencyRule, GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([away]))?.Rule);
+        Assert.Equal(GfNames.MoveCoherencyRule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([away]))?.Rule);
         var refused = Assert.IsType<Refused>(Answer(sim, away));
         Assert.Equal("Veterans would end out of coherency: all models in a unit must stay within 1\" of at least one other model and within 9\" of all other models", refused.Detail);
     }

@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
-using static Tabletop.GameServer.Rules.GrimdarkFuture.GfNames;
+using Tabletop.Rules.Opr;
+using static Tabletop.Rules.Opr.GfNames;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -23,9 +23,9 @@ internal sealed class ClausesDeploy36
 
     public ClausesDeploy36(IReadOnlyList<Army> armies, Enforcement enforcement = Enforcement.Strict, bool real = false, IReadOnlyList<Marker>? markers = null)
     {
-        IGameRules rules = real ? GrimdarkFutureRules.V360 : FakeRules.Gf();
+        IGameRules rules = real ? GrimdarkFutureRules.V360 : FakeRules.Gf(GrimdarkFutureRules.V360);
         var game = TestGames.Build(armies, enforcement: enforcement, rules: rules, markers: markers);
-        var state = new GameState(game.State.Info with { GameRules = RuleSets.Gf360 }, game.State.Board, game.State.Applier, rules);
+        var state = new GameState(game.State.Info with { GameRules = RuleSets.Gf360.Id }, game.State.Board, game.State.Applier, rules);
         Sim = new Sim(state, rules, TestProperties.Core36, Source, new AlternatingActivationScheduler(TestProperties.Core36));
         Teams = game.Teams;
     }
@@ -37,12 +37,12 @@ internal sealed class ClausesDeploy36
     public int TeamOf(Ask ask) => Teams.ToList().IndexOf(ask.Teams.Single());
     public void Run() => Sim.Run();
 
-    public Tabletop.GameServer.Dispatch.DispatchOutcome Try(Command command, int team) =>
+    public Tabletop.Engine.Dispatch.DispatchOutcome Try(Command command, int team) =>
         Sim.Dispatch(command, State.Info.Participants.First(p => p.TeamId == Teams[team]).Id, Teams[team]);
 
     public void Dispatch(Command command, int team)
     {
-        if (Try(command, team) is Tabletop.GameServer.Dispatch.Refused r) throw new Xunit.Sdk.XunitException($"refused: {r.Reason} {r.Detail}");
+        if (Try(command, team) is Tabletop.Engine.Dispatch.Refused r) throw new Xunit.Sdk.XunitException($"refused: {r.Reason} {r.Detail}");
         Sim.Run();
     }
 
@@ -252,7 +252,7 @@ public class ClausesDeployAmbushTests
         var bus = Armies.Unit("Bus", "4+", "4+", [Armies.P(Ambush)], 1, [Armies.P("Transport", 6), Armies.P("Tough", 6)]);
         var troops = Armies.Unit("Troops", "4+", "4+", [Armies.P(Ambush)], 1, []);
         var blue = Armies.Unit("Blue", "4+", "4+", [], 1, []);
-        var s = Armies.State([bus, troops], [blue]).Under(RuleSets.Gf360);
+        var s = Armies.State([bus, troops], [blue]).Under(RuleSets.Gf360.Id);
         void Apply(params EventPayload[] events) { foreach (var e in events) s.Applier.Apply(new GameEvent(s.Projection.LastSeq + 1, null, e, null)); }
         var objective = s.Board.Table.Markers[0];
         var ask = new Ask(Guid.CreateVersion7(), AskQuestions.DeployAmbusher, "Deploy an Ambusher or pass", [Protocol.Tests.Samples.Team1], new PieceSelection([bus.Id], 1, 1), true, false, null, null);

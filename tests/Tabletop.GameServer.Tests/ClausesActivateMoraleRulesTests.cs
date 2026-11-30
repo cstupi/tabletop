@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -57,7 +57,7 @@ public class ClausesActivateMoraleRulesTests
     public void A_shaken_unit_rolls_one_die_at_the_round_start_and_a_4_plus_ends_its_shaken(string rule, int die, bool stillShaken)
     {
         var a = Unit("A", "4+", "4+", [], 2, [P(rule)]);
-        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         Apply(s, new RoundStarted(1, [Samples.Team1, Samples.Team2], []), Shake(a.Id));
         var start = Assert.Single(RoundStart(s));                                                                // R3
         Assert.Equal((GfNames.RallySeq, a.Id, rule), (start.Sequence, start.Context.ActorUnitId!.Value, start.Context.Action));
@@ -77,7 +77,7 @@ public class ClausesActivateMoraleRulesTests
     public void Only_a_unit_where_most_models_have_it_rolls(string rule, int holders, int models, bool rolls)
     {
         var a = Some(rule, holders, models);                                                                      // R1: the others stand for a joined Hero without it
-        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         Apply(s, new RoundStarted(1, [Samples.Team1, Samples.Team2], []), Shake(a.Id));
         Assert.Equal(rolls, RoundStart(s).Count == 1);
     }
@@ -86,7 +86,7 @@ public class ClausesActivateMoraleRulesTests
     public void A_unit_that_is_not_shaken_rolls_nothing()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Steadfast")]);
-        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         Apply(s, new RoundStarted(1, [Samples.Team1, Samples.Team2], []));
         Assert.Empty(RoundStart(s));                                                                              // R2
     }
@@ -109,7 +109,7 @@ public class ClausesActivateMoraleRulesTests
     public void A_failure_that_would_shake_counts_as_passed_and_each_1_to_3_is_a_wound()
     {
         var a = Unit("A", "4+", "4+", [], 3, [P("No Retreat")]);
-        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         var sim = Test(s, a.Id, "wounds", 1, 3, 4, 6);                                                            // fails; No Retreat 3, 4, 6
         Assert.DoesNotContain(GfNames.Shaken, sim.Unit(a.Id).Conditions);                                       // NR2
         Assert.Equal(1, sim.Steps("consequence").Last().Values!["passed"]);
@@ -121,10 +121,10 @@ public class ClausesActivateMoraleRulesTests
     public void A_failure_that_would_rout_after_melee_counts_as_passed()
     {
         var a = Unit("A", "4+", "4+", [], 4, [P("No Retreat")]);
-        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         Apply(s, new ModelsMoved([.. a.Models.Take(2).Select(m => new ModelRelocation(m.Id, s.Projection.Models[m.Id].Location, new OnShelf()))]));   // half left
         var b = Unit("B", "4+", "4+", [], 4, []);
-        var plain = State([b], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var plain = State([b], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         Apply(plain, new ModelsMoved([.. b.Models.Take(2).Select(m => new ModelRelocation(m.Id, plain.Projection.Models[m.Id].Location, new OnShelf()))]));
         Assert.Equal(0, Test(plain, b.Id, "melee", 1).Alive(b.Id));                                              // without it: routed
         var sim = Test(s, a.Id, "melee", 1, 6, 6);
@@ -139,7 +139,7 @@ public class ClausesActivateMoraleRulesTests
     {
         var a = Unit("A", "4+", "4+", [], 3, [P("No Retreat")]);
         a = a with { Models = [a.Models[0], a.Models[1], a.Models[2] with { Properties = [P("No Retreat"), P("Tough", 3)] }] };
-        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         Apply(s, new WoundsSet(a.Models[2].Id, 1));
         var sim = Test(s, a.Id, "wounds", 1, 6, 6, 6, 6);
         Assert.Equal(4, Assert.Single(Rolls(sim, GfNames.NoRetreat)).Dice.Count);                                // NR4: 1 + 1 + (3 - 1)
@@ -150,7 +150,7 @@ public class ClausesActivateMoraleRulesTests
     public void No_retreat_wounds_roll_no_regeneration()
     {
         var a = Unit("A", "4+", "4+", [], 2, [P("No Retreat"), P("Regeneration")]);
-        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         var sim = Test(s, a.Id, "wounds", 1, 1, 6, 6, 6);
         Assert.Equal(1, sim.Alive(a.Id));                                                                         // NR6
         Assert.Empty(Rolls(sim, "Regeneration"));
@@ -160,7 +160,7 @@ public class ClausesActivateMoraleRulesTests
     public void A_passed_test_rolls_no_no_retreat_dice()
     {
         var a = Unit("A", "4+", "4+", [], 2, [P("No Retreat")]);
-        var sim = Test(State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360), a.Id, "wounds", 5, 1, 1);
+        var sim = Test(State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id), a.Id, "wounds", 5, 1, 1);
         Assert.Empty(Rolls(sim, GfNames.NoRetreat));
         Assert.Equal(2, sim.Alive(a.Id));
     }
@@ -171,7 +171,7 @@ public class ClausesActivateMoraleRulesTests
     public void Only_a_unit_where_most_models_have_it_holds(int holders, int models, bool holds)
     {
         var a = Some("No Retreat", holders, models);                                                              // NR1
-        var sim = Test(State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360), a.Id, "wounds", 1, 6, 6, 6);
+        var sim = Test(State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id), a.Id, "wounds", 1, 6, 6, 6);
         Assert.Equal(!holds, sim.Unit(a.Id).Conditions.Contains(GfNames.Shaken));
         Assert.Equal(holds, Rolls(sim, GfNames.NoRetreat).Count == 1);
     }
@@ -180,7 +180,7 @@ public class ClausesActivateMoraleRulesTests
     public void An_already_shaken_unit_failing_a_wounds_test_takes_no_no_retreat_wounds()
     {
         var a = Unit("A", "4+", "4+", [], 3, [P("No Retreat")]);
-        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         Apply(s, Shake(a.Id));
         var sim = Test(s, a.Id, "wounds", 1, 1, 1);
         Assert.Empty(Rolls(sim, GfNames.NoRetreat));
@@ -191,7 +191,7 @@ public class ClausesActivateMoraleRulesTests
     public void An_already_shaken_unit_whose_failed_melee_test_would_rout_it_still_holds()
     {
         var a = Unit("A", "4+", "4+", [], 4, [P("No Retreat")]);
-        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360);
+        var s = State([a], [Unit("E", "4+", "4+", [], 1, [])]).Under(RuleSets.Gf360.Id);
         Apply(s, Shake(a.Id), new ModelsMoved([.. a.Models.Take(2).Select(m => new ModelRelocation(m.Id, s.Projection.Models[m.Id].Location, new OnShelf()))]));
         var sim = Test(s, a.Id, "melee", 6, 6);                                                                   // a Shaken unit rolls no test die (p.10: it always fails)
         Assert.Equal(2, sim.Alive(a.Id));                                                                         // the rout is caused, so it counts as passed

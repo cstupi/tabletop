@@ -98,8 +98,8 @@
   }
 </script>
 
-{#snippet status(g: GameSummary, edition: string)}
-  <span class="status {g.status}"><span class="mark" aria-hidden="true"></span>{STATUS_LABEL[g.status].toUpperCase()}{#if edition !== ''}<span class="sep">·</span>{edition}{/if}</span>
+{#snippet status(g: GameSummary, ruleSet: string)}
+  <span class="status {g.status}"><span class="mark" aria-hidden="true"></span>{STATUS_LABEL[g.status].toUpperCase()}{#if ruleSet !== ''}<span class="sep">·</span>{ruleSet}{/if}</span>
 {/snippet}
 
 {#snippet players(c: HomeCard)}
@@ -126,7 +126,7 @@
 
 {#snippet row(c: HomeCard)}
   <li class="row band-{c.game.status}">
-    {@render status(c.game, c.edition)}
+    {@render status(c.game, c.ruleSet)}
     <span class="name" title={c.game.name}>{c.game.name}</span>
     {@render players(c)}
     <span class="when dim">{c.game.status === 'ended' ? c.state : ago(c.game.createdAt)}</span>
@@ -156,7 +156,7 @@
       <ul class="cards">
         {#each lists.yours as c (c.game.id)}
           <li class="card band-{c.game.status}">
-            {@render status(c.game, c.edition)}
+            {@render status(c.game, c.ruleSet)}
             <span class="title" title={c.game.name}>{c.game.name}</span>
             {@render players(c)}
             <span class="state" class:warn={c.stateWarns}>{c.state}</span>

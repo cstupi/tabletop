@@ -1,4 +1,5 @@
 using Tabletop.Content;
+using Tabletop.Engine.Log;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Sim.Answers;
@@ -6,7 +7,6 @@ using Tabletop.Sim.Drivers;
 using Tabletop.Sim.Invariants;
 using Tabletop.Sim.Run;
 using Tabletop.Sim.Scenarios;
-using Tabletop.GameServer.Log;
 
 namespace Tabletop.Sim.Tests;
 

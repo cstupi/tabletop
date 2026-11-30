@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Interpreter;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -38,16 +38,16 @@ public class GfChargeReachTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 2.5, true)]
-    [InlineData(RuleSets.Gf360, 2.5, true)]
-    [InlineData(RuleSets.Gf351, 3.5, true)]                                                             // 4" vertically
-    [InlineData(RuleSets.Gf360, 3.5, false)]                                                            // 3" vertically
-    [InlineData(RuleSets.Gf351, 5, false)]
-    [InlineData(RuleSets.Gf360, 5, false)]
+    [InlineData(RuleSets.Gf351Id, 2.5, true)]
+    [InlineData(RuleSets.Gf360Id, 2.5, true)]
+    [InlineData(RuleSets.Gf351Id, 3.5, true)]                                                             // 4" vertically
+    [InlineData(RuleSets.Gf360Id, 3.5, false)]                                                            // 3" vertically
+    [InlineData(RuleSets.Gf351Id, 5, false)]
+    [InlineData(RuleSets.Gf360Id, 5, false)]
     public void A_target_is_offered_only_when_a_landing_in_base_contact_is_within_the_vertical_strike_reach(string rules, double height, bool offered)
     {
         var sim = Scene(rules, height, out var charger, out var target);
-        var props = rules == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        var props = rules == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         Assert.Equal(offered, GfMelee.ChargeTargets(sim.State, props, charger.Id).Contains(target.Id));
     }
 
@@ -81,11 +81,11 @@ public class GfChargeReachTests
         var sim = Split(out var charger, out var target);
         var ask = sim.AskFor(Samples.Team1);
         var region = Assert.IsType<MoveRegion>(ask.Legal);
-        Assert.Equal(GfEdition.Of(sim.State).MeleeVertical, region.ContactVertical);
+        Assert.Equal(OprCore.Of(sim.State).MeleeVertical, region.ContactVertical);
         Assert.False(ask.AllowPass);                                                                         // the model on the table can be reached
         // 0.3" short of the pillar's model, on the table: no contact there, so the charge's movement draws it in to the model on the table.
         var beside = new Destinations([At(sim, charger.Models[0].Id, 26.44, 24)]);
-        Assert.Null(GrimdarkFutureRules.Instance.AnswerBreach(sim.State, ask, beside));
+        Assert.Null(GrimdarkFutureRules.V351.AnswerBreach(sim.State, ask, beside));
         sim.Answer(Samples.Team1, beside);
         var landed = Battlefield.Placed(sim.State, charger.Models[0].Id)!.Value;
         Assert.InRange(Distance.EdgeToEdge(landed, Battlefield.Placed(sim.State, target.Models[1].Id)!.Value), 0, 1e-6);
@@ -107,7 +107,7 @@ public class GfChargeReachTests
     public void A_charge_whose_only_target_model_is_beyond_the_vertical_reach_is_not_judged_for_contact()
     {
         // The region built by hand: the target is not offered (ChargeTargets), so no Ask names it.
-        var sim = Scene(RuleSets.Gf360, 3.5, out var charger, out var target);
+        var sim = Scene(RuleSets.Gf360.Id, 3.5, out var charger, out var target);
         var region = new MoveRegion([charger.Models[0].Id], 12, [], [], 6, ContactWith: [target.Models[0].Id], ContactGrace: GfNames.ChargeContactGrace, ContactVertical: 3);
         var beside = new Destinations([At(sim, charger.Models[0].Id, 26.44, 24)]);
         Assert.Null(GfMoves.ChargeContactBreach(sim.State, region, beside));
@@ -116,8 +116,8 @@ public class GfChargeReachTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 3.5)]
-    [InlineData(RuleSets.Gf360, 2.5)]
+    [InlineData(RuleSets.Gf351Id, 3.5)]
+    [InlineData(RuleSets.Gf360Id, 2.5)]
     public void A_target_on_a_pillar_within_the_vertical_reach_is_charged_into_contact_and_fought(string rules, double height)
     {
         var sim = Scene(rules, height, out var charger, out var target);

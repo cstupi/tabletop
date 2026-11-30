@@ -1,11 +1,11 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
-using Win = Tabletop.GameServer.Interpreter.Windows;   // a bare Windows binds to a global namespace of that name in this project
+using Win = Tabletop.Engine.Interpreter.Windows;   // a bare Windows binds to a global namespace of that name in this project
 
 namespace Tabletop.GameServer.Tests;
 

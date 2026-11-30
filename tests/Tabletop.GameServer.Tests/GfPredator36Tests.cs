@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -25,12 +25,12 @@ public class GfPredator36Tests
 
     static PropertySet Props(string rules)
     {
-        var core = rules == RuleSets.Gf360 ? TestProperties.CoreDocument36 : TestProperties.CoreDocument;
+        var core = rules == RuleSets.Gf360.Id ? TestProperties.CoreDocument36 : TestProperties.CoreDocument;
         return PropertiesJson.ToSet(core with { Entries = [.. core.Entries, ExtraAttack(Predator, true), ExtraAttack(Primal, false)] }, Guid.CreateVersion7);
     }
 
     static Sim Game(string rules, GameState state, params int[] dice) =>
-        new(state.Under(rules), rules == RuleSets.Gf360 ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351, Props(rules), new ScriptedDice(dice));
+        new(state.Under(rules), rules == RuleSets.Gf360.Id ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351, Props(rules), new ScriptedDice(dice));
 
     static (Sim Sim, Tabletop.Content.Unit Shooter) Shoot(string rules, string rule, params int[] dice)
     {
@@ -45,7 +45,7 @@ public class GfPredator36Tests
     [Fact]
     public void Two_sixes_ask_the_rollers_team_to_roll_two_extra_attacks()
     {
-        var (sim, _) = Shoot(RuleSets.Gf360, Predator, 6, 6, 6, 6, 1, 1, 1, 1);
+        var (sim, _) = Shoot(RuleSets.Gf360.Id, Predator, 6, 6, 6, 6, 1, 1, 1, 1);
         var ask = sim.AskFor(Samples.Team1);
         Assert.Equal((GfNames.ExtraAttacks, $"{Predator}: roll 2 extra attacks?", true), (ask.Question, ask.Prompt, ask.AllowPass));
         Assert.Equal(["Yes", "No"], ((Options)ask.Legal).Choices.Select(c => c.Label));
@@ -55,7 +55,7 @@ public class GfPredator36Tests
     [Fact]
     public void Yes_rolls_the_extra_dice_once_and_they_add_no_attacks_of_their_own()
     {
-        var (sim, _) = Shoot(RuleSets.Gf360, Predator, 6, 6, 6, 6, 1, 1, 1, 1);
+        var (sim, _) = Shoot(RuleSets.Gf360.Id, Predator, 6, 6, 6, 6, 1, 1, 1, 1);
         sim.Answer(Samples.Team1, new Chosen("yes"));
         var rolls = HitRolls(sim);
         Assert.Equal([2, 2], rolls.Select(r => r.Dice.Count));                                               // the pool once, the two added dice once
@@ -71,7 +71,7 @@ public class GfPredator36Tests
     [InlineData(true)]
     public void No_or_a_pass_rolls_none(bool pass)
     {
-        var (sim, _) = Shoot(RuleSets.Gf360, Predator, 6, 6, 1, 1, 1, 1);
+        var (sim, _) = Shoot(RuleSets.Gf360.Id, Predator, 6, 6, 1, 1, 1, 1);
         sim.Answer(Samples.Team1, pass ? new Passed() : new Chosen("no"));
         Assert.Equal([2], HitRolls(sim).Select(r => r.Dice.Count));
         Assert.DoesNotContain(Predator, sim.Steps("roll-to-hit").SelectMany(s => s.Applied ?? []));
@@ -81,8 +81,7 @@ public class GfPredator36Tests
 
     /// <summary>A row without `optional` (Primal's shape today) adds its dice with no Ask, under either edition.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_mandatory_row_asks_nothing(string rules)
     {
         var (sim, _) = Shoot(rules, Primal, 6, 6, 1, 1, 1, 1, 1, 1);
@@ -100,7 +99,7 @@ public class GfPredator36Tests
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [P("Primal"), P("Enhanced Primal")], Gun("Rifle", "24\"", 2));
         var target = Unit("T", "4+", "6+", [], 1, [P(GfNames.Tough, 20)]);
-        var sim = new Sim(State([shooter], [target], x1: -4, x2: 4).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, TestProperties.Core36, new ScriptedDice(dice));
+        var sim = new Sim(State([shooter], [target], x1: -4, x2: 4).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, TestProperties.Core36, new ScriptedDice(dice));
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [target.Id], shooter.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold));
         return sim;
     }
@@ -149,7 +148,7 @@ public class GfPredator36Tests
     {
         var charger = Unit("Charger", "4+", "6+", [], 1, [], Melee("Sword", 1));
         var tired = Unit("Tired", "4+", "4+", [], 1, [], Melee("Claw", 1, P(Predator)));
-        var sim = Game(RuleSets.Gf360, State([charger], [tired], x1: -3, x2: 0), 1, 6, 1, 1, 1);
+        var sim = Game(RuleSets.Gf360.Id, State([charger], [tired], x1: -3, x2: 0), 1, 6, 1, 1, 1);
         sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, tired.Id), GfNames.Fatigued, true)]);
         sim.Start(GfNames.Melee, new SequenceContext(charger.Id, [tired.Id], charger.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Charge));
         sim.Answer(Samples.Team2, new Chosen("strike"));

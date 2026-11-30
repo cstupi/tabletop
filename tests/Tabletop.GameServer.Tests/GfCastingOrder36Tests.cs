@@ -1,8 +1,8 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Rules.Opr;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
@@ -24,7 +24,7 @@ public class GfCastingOrder36Tests
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
         var grunts = Unit("Grunts", "4+", "4+", [], 1, []);
         var state = State([wizard], [grunts], x1: -4, x2: 4);
-        var (s, inner) = rules == RuleSets.Gf360 ? (state.Under(RuleSets.Gf360), (IGameRules)GrimdarkFutureRules.V360) : (state, GrimdarkFutureRules.V351);
+        var (s, inner) = rules == RuleSets.Gf360.Id ? (state.Under(RuleSets.Gf360.Id), (IGameRules)GrimdarkFutureRules.V360) : (state, GrimdarkFutureRules.V351);
         var sim = new Sim(s, new WithSequences(over ?? inner, WithSequences.Parent("test-parent", "w")), Book, new ScriptedDice(dice));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
@@ -46,8 +46,8 @@ public class GfCastingOrder36Tests
     static string Kind(Ask ask) => ask.Legal switch { TokenSpend => "spend", PieceSelection => "target", _ => ask.Question };
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "spend")]
-    [InlineData(RuleSets.Gf360, "target")]
+    [InlineData(RuleSets.Gf351Id, "spend")]
+    [InlineData(RuleSets.Gf360Id, "target")]
     public void The_target_is_picked_before_the_spend_under_3_6_and_after_the_roll_under_3_5_1(string rules, string first)
     {
         var (sim, _, _) = Casting(rules, null, 1);
@@ -57,7 +57,7 @@ public class GfCastingOrder36Tests
     [Fact]
     public void Under_3_6_the_target_spend_roll_and_result_come_in_the_books_order()
     {
-        var (sim, _, grunts) = Casting(RuleSets.Gf360, null, 1);                                      // the casting roll fails
+        var (sim, _, grunts) = Casting(RuleSets.Gf360.Id, null, 1);                                      // the casting roll fails
         sim.Answer(Samples.Team1, new SelectedPieces([grunts.Id]));
         Assert.Equal("spend", Kind(sim.AskFor(Samples.Team1)));
         Assert.Empty(sim.Steps("roll"));
@@ -73,7 +73,7 @@ public class GfCastingOrder36Tests
     public void A_3_6_cast_paused_at_its_spend_before_a_target_keeps_that_order()
     {
         // A 3.6 log written with the spend-first order (pick-spell, origin, spend-tokens, roll, result, targets, effects; no targets_first): paused at the spend.
-        var (sim, wizard, grunts) = Casting(RuleSets.Gf360, new WithSequences(GrimdarkFutureRules.V360, GfCasting.Casting(targetsFirst: false)));
+        var (sim, wizard, grunts) = Casting(RuleSets.Gf360.Id, new WithSequences(GrimdarkFutureRules.V360, GfCasting.Casting(targetsFirst: false)));
         Assert.Equal("spend", Kind(sim.AskFor(Samples.Team1)));
         Assert.DoesNotContain(GfCasting.TargetsFirstKey, sim.Steps("pick-spell").Single().Values?.Keys ?? []);
         var resumed = Hydrated(sim, 6, 4, 4, 4, 1, 1, 1);
@@ -89,7 +89,7 @@ public class GfCastingOrder36Tests
     [Fact]
     public void A_3_6_cast_paused_at_its_target_after_the_roll_keeps_that_order()
     {
-        var (sim, _, grunts) = Casting(RuleSets.Gf360, new WithSequences(GrimdarkFutureRules.V360, GfCasting.Casting(targetsFirst: false)), 6);
+        var (sim, _, grunts) = Casting(RuleSets.Gf360.Id, new WithSequences(GrimdarkFutureRules.V360, GfCasting.Casting(targetsFirst: false)), 6);
         sim.Answer(Samples.Team1, new Passed());
         Assert.Equal("target", Kind(sim.AskFor(Samples.Team1)));
         var resumed = Hydrated(sim, 4, 4, 4, 1, 1, 1);

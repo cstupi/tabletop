@@ -1,6 +1,6 @@
 using Tabletop.Content;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Persistence;
-using Tabletop.GameServer.Properties;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;

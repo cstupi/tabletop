@@ -1,8 +1,8 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -47,8 +47,8 @@ public class GfStrikeRolls36Tests
     static readonly int[] Ones = [.. Enumerable.Repeat(1, 30)];
 
     [Theory]
-    [InlineData(RuleSets.Gf351, false)]
-    [InlineData(RuleSets.Gf360, true)]
+    [InlineData(RuleSets.Gf351Id, false)]
+    [InlineData(RuleSets.Gf360Id, true)]
     public void The_defenders_ravage_rolls_before_its_strike_back_under_3_6(string rules, bool before)
     {
         var charger = Unit("C", "4+", "4+", [], 1, [P("Ravage", 2), P("Tough", 6)], Melee("Axe", 1));
@@ -67,14 +67,14 @@ public class GfStrikeRolls36Tests
     {
         var charger = Unit("C", "4+", "4+", [], 1, [P("Ravage", 3)], Melee("Axe", 1));
         var defender = Unit("D", "4+", "4+", [], 1, [P("Tough", 6)]);
-        var sim = Fight(RuleSets.Gf360, charger, defender, [6, 5, 4, .. Ones]);
+        var sim = Fight(RuleSets.Gf360.Id, charger, defender, [6, 5, 4, .. Ones]);
         Assert.Equal(1, sim.Model(defender.Models[0].Id).Wounds);
         Assert.Contains(sim.Steps("roll"), s => s.Applied?.Contains("Ravage") ?? false);
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 2)]
-    [InlineData(RuleSets.Gf360, 0)]
+    [InlineData(RuleSets.Gf351Id, 2)]
+    [InlineData(RuleSets.Gf360Id, 0)]
     public void A_fatigued_charger_rolls_no_ravage_under_3_6(string rules, int dice)
     {
         var charger = Unit("C", "4+", "4+", [], 1, [P("Ravage", 2)], Melee("Axe", 1));
@@ -89,7 +89,7 @@ public class GfStrikeRolls36Tests
     {
         var charger = Unit("C", "4+", "4+", [], 1, [P("Tough", 6)], Melee("Axe", 1));
         var defender = Unit("D", "4+", "4+", [], 1, [P("Ravage", 2), P("Tough", 6)], Melee("Club", 1));
-        var sim = Fight(RuleSets.Gf360, charger, defender, Ones, s => [new ConditionSet(new Subject(SubjectKind.Unit, defender.Id), GfNames.Shaken, true)]);
+        var sim = Fight(RuleSets.Gf360.Id, charger, defender, Ones, s => [new ConditionSet(new Subject(SubjectKind.Unit, defender.Id), GfNames.Shaken, true)]);
         Assert.Empty(Rolls(sim, "Ravage"));
     }
 
@@ -98,7 +98,7 @@ public class GfStrikeRolls36Tests
     {
         var charger = Unit("C", "4+", "4+", [], 1, [P("Ravage", 2), P("Tough", 6)], Melee("Axe", 1));
         var defender = Unit("D", "4+", "4+", [], 1, [P("Tough", 6)]);
-        var sim = Fight(RuleSets.Gf360, charger, defender, Ones);
+        var sim = Fight(RuleSets.Gf360.Id, charger, defender, Ones);
         Assert.Single(Rolls(sim, "Ravage"));
         sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, charger.Id), GfNames.Fatigued, false)]);
         Settle(sim, charger, defender);                                                   // a second melee, same round
@@ -109,8 +109,8 @@ public class GfStrikeRolls36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 3, 0)]
-    [InlineData(RuleSets.Gf360, 1, 2)]
+    [InlineData(RuleSets.Gf351Id, 3, 0)]
+    [InlineData(RuleSets.Gf360Id, 1, 2)]
     public void Regenerative_strength_rolls_a_die_per_token_on_four_plus_under_3_6(string rules, int attackDice, int strengthDice)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Regenerative Strength"), P("Regeneration"), P("Tough", 6)], Melee("Claw", 1));
@@ -151,7 +151,7 @@ public class GfStrikeRolls36Tests
     {
         var charger = Unit("C", "4+", "4+", [], 1, [P("Tough", 6)], Melee("Axe", 1));
         var defender = Unit("D", "4+", "4+", [], 1, [P("Ravage", 2), P("Tough", 6)], Melee("Spear", 1, P("Counter")));
-        var sim = Fight(RuleSets.Gf360, charger, defender, Ones);
+        var sim = Fight(RuleSets.Gf360.Id, charger, defender, Ones);
         var order = Order(sim);
         Assert.Equal((defender.Id, GfNames.RuleWoundsSeq), order[0]);
         Assert.Equal((defender.Id, GfNames.AttackSequence), order[1]);

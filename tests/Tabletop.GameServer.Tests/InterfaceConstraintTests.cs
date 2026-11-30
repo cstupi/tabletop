@@ -1,11 +1,11 @@
 using System.Reflection;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -14,7 +14,7 @@ public class InterfaceConstraintTests
 {
     static readonly string RepoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
     static IEnumerable<string> GenericSources() => new[] { "Interpreter", "Effects", "Dice", "Engine", "Properties" }
-        .SelectMany(d => Directory.EnumerateFiles(Path.Combine(RepoRoot, "server/game", d), "*.cs", SearchOption.AllDirectories));
+        .SelectMany(d => Directory.EnumerateFiles(Path.Combine(RepoRoot, "server/engine", d), "*.cs", SearchOption.AllDirectories));
 
     [Fact]
     public void Constraint_1_roll_names_are_rows_and_the_generic_half_names_none()
@@ -27,14 +27,14 @@ public class InterfaceConstraintTests
                 Assert.False(text.Contains(forbidden), $"{Path.GetFileName(file)} names {forbidden}");
         }
         // The two weapon stat names StatReader needs are the one exception, whitelisted (Task 7).
-        Assert.Contains("\"Range\"", File.ReadAllText(Path.Combine(RepoRoot, "server/game/Effects/StatReader.cs")));
+        Assert.Contains("\"Range\"", File.ReadAllText(Path.Combine(RepoRoot, "server/engine/Effects/StatReader.cs")));
     }
 
     [Fact]
     public void Constraints_2_3_4_threshold_is_a_function_and_convention_and_cap_are_per_roll()
     {
-        Assert.IsAssignableFrom<Delegate>(typeof(RollSpec).GetProperty(nameof(RollSpec.Threshold))!.GetValue(GrimdarkFutureRules.Instance.RollSpec(GfNames.Hit)));
-        var specs = TestProperties.Core.Rolls.Select(r => GrimdarkFutureRules.Instance.RollSpec(r.Name)).ToList();
+        Assert.IsAssignableFrom<Delegate>(typeof(RollSpec).GetProperty(nameof(RollSpec.Threshold))!.GetValue(GrimdarkFutureRules.V351.RollSpec(GfNames.Hit)));
+        var specs = TestProperties.Core.Rolls.Select(r => GrimdarkFutureRules.V351.RollSpec(r.Name)).ToList();
         Assert.All(specs, s => Assert.Equal(new RollConvention(6, null, AlwaysFails: 1, AlwaysSucceeds: 6), s.Convention));
         var capped = new RollPlan("x", 4, [new RollModifier("a", 2), new RollModifier("b", 1)], new RollConvention(6, 1), null, new HashSet<int>());
         Assert.Equal(1, capped.NetModifier);                                                     // the cap is the convention's, applied after summing
@@ -47,15 +47,15 @@ public class InterfaceConstraintTests
     {
         var generic = string.Join("\n", GenericSources().Select(File.ReadAllText));
         Assert.DoesNotContain("Tough", generic);
-        Assert.Contains("ModelParameter(ctx.State, modelId, \"Tough\") ?? 1", File.ReadAllText(Path.Combine(RepoRoot, "server/game/Rules/GrimdarkFuture/GfAttack.Wounds.cs")));
+        Assert.Contains("ModelParameter(ctx.State, modelId, \"Tough\") ?? 1", File.ReadAllText(Path.Combine(RepoRoot, "server/rules/opr/GfAttack.Wounds.cs")));
     }
 
     [Fact]
     public void Constraint_7_morale_is_a_sequence_with_ruleset_owned_triggers()
     {
-        Assert.Equal(GfNames.MoraleTest, GrimdarkFutureRules.Instance.Sequence(GfNames.MoraleTest).Name);
-        Assert.DoesNotContain(GrimdarkFutureRules.Instance.Sequence(GfNames.AttackSequence).Steps, s => s.Name.Contains("morale"));
-        Assert.DoesNotContain(GrimdarkFutureRules.Instance.Sequence(GfNames.ResolveHits).Steps, s => s.Name.Contains("morale"));
+        Assert.Equal(GfNames.MoraleTest, GrimdarkFutureRules.V351.Sequence(GfNames.MoraleTest).Name);
+        Assert.DoesNotContain(GrimdarkFutureRules.V351.Sequence(GfNames.AttackSequence).Steps, s => s.Name.Contains("morale"));
+        Assert.DoesNotContain(GrimdarkFutureRules.V351.Sequence(GfNames.ResolveHits).Steps, s => s.Name.Contains("morale"));
         Assert.Contains(typeof(IGameRules).GetMethods(), m => m.Name == nameof(IGameRules.EndOfTurnSequences));
     }
 
@@ -63,8 +63,8 @@ public class InterfaceConstraintTests
     public void Constraint_9_an_ask_names_its_team_and_the_interpreter_never_assumes_the_actor()
     {
         Assert.Equal(typeof(IReadOnlyList<Guid>), typeof(Ask).GetProperty(nameof(Ask.Teams))!.PropertyType);
-        var interpreter = File.ReadAllText(Path.Combine(RepoRoot, "server/game/Interpreter/SequenceInterpreter.cs"));
+        var interpreter = File.ReadAllText(Path.Combine(RepoRoot, "server/engine/Interpreter/SequenceInterpreter.cs"));
         Assert.DoesNotContain("Defender", interpreter); Assert.DoesNotContain("Attacker", interpreter);
-        Assert.Contains("Guid team", File.ReadAllText(Path.Combine(RepoRoot, "server/game/Interpreter/StepContext.cs")));   // Ask(..., Guid team, ...)
+        Assert.Contains("Guid team", File.ReadAllText(Path.Combine(RepoRoot, "server/engine/Interpreter/StepContext.cs")));   // Ask(..., Guid team, ...)
     }
 }

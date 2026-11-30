@@ -20,7 +20,9 @@ describe('headerText', () => {
     expect(waitingLine(open, n, [], false, [])).toBe('Team 1: activate');
   });
 
-  it('the rule set shows by name, an old recording by its rules id', () => {
+  it('the rule set shows by display name, else by set name, an old recording by its rules id', () => {
+    const facts = { id: 'grimdark-future-3.6', gameSystem: 'grimdark-future', edition: '3.6', displayName: 'Grimdark Future 3.6' };
+    expect(ruleSetText({ ruleSetFacts: facts, ruleSet: 'Grimdark Future v3.6.0', gameRules: 'grimdark-future-3.6' })).toBe('Grimdark Future 3.6');
     expect(ruleSetText({ ruleSet: 'Grimdark Future v3.6.0', gameRules: 'grimdark-future' })).toBe('Grimdark Future v3.6.0');
     expect(ruleSetText({ gameRules: 'grimdark-future' })).toBe('grimdark-future');
   });

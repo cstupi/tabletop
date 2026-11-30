@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { armyLabel, armyOptions, armySeats, endSetupText, pickArmy } from '../src/lib/lobby/lobbyView';
+import { armiesFor, armyLabel, armyOptions, armySeats, endSetupText, pickArmy } from '../src/lib/lobby/lobbyView';
 import { isCreator } from '../src/lib/lobby/seats';
 import type { GameInfo, Participant, TableState } from '../src/lib/protocol/wire.generated';
+import type { ArmySummary } from '../src/lib/api/types';
 
 const T1 = 't1', T2 = 't2';
 const row = (id: string, account: string, name: string, extra: Partial<Participant> = {}): Participant => ({ id, accountId: account, name, ...extra });
@@ -11,20 +12,34 @@ const game = (participants: Participant[], status: GameInfo['status'] = 'lobby')
 });
 
 describe('LobbyView', () => {
-  it('the army label is the name and the edition', () => {
-    expect(armyLabel({ id: 'a', name: 'Orcs', gameSystem: 'gf', source: 'x', units: 1, models: 1, edition: '3.6' })).toBe('Orcs (3.6)');
+  // LobbyViewTests.cs: GET /v1/armies?gameRules= rows, each with management's reason or none.
+  const army = (id: string, name: string, displayName: string, disabledReason?: string | null): ArmySummary =>
+    ({ id, name, gameSystem: 'grimdark-future', source: 'x', units: 1, models: 1, edition: '3.6', displayName, disabledReason });
+
+  it('the army label is the name and the display name', () => {
+    expect(armyLabel(army('a', 'Orcs', 'Grimdark Future 3.6'))).toBe('Orcs (Grimdark Future 3.6)');
   });
 
-  it("army options list the game's edition first and the other disabled with the reason", () => {
-    const old = { id: 'o', name: 'Orcs', gameSystem: 'gf', source: 'x', units: 1, models: 1, edition: '3.5' };
-    const current = { id: 'e', name: 'Elves', gameSystem: 'gf', source: 'y', units: 2, models: 3, edition: '3.6' };
-    const in36 = armyOptions('grimdark-future-3.6', [old, current]);
-    expect(in36.map((o) => [o.army.id, o.label, o.disabledReason])).toEqual([
-      ['e', 'Elves (3.6)', null], ['o', 'Orcs (3.5)', '3.5 list: re-import it from Army Forge on the website'],
-    ]);
-    expect(in36.map((o) => o.text)).toEqual(['Elves (3.6)', 'Orcs (3.5) · 3.5 list: re-import it from Army Forge on the website']);
-    expect(armyOptions('grimdark-future', [old, current]).map((o) => [o.army.id, o.disabledReason])).toEqual([
-      ['o', null], ['e', '3.6 list: Army Forge no longer serves 3.5 lists'],
+  it("a reply for a rule set the game has left is dropped, so a stale list never wins", async () => {
+    let current = 'grimdark-future';
+    const asked: (string | undefined)[] = [];
+    let answer: (list: ArmySummary[]) => void = () => {};
+    const list = (gameRules?: string) => { asked.push(gameRules); return new Promise<ArmySummary[]>((r) => { answer = r; }); };
+    const stale = armiesFor(list, 'grimdark-future', () => current);
+    current = 'grimdark-future-3.6';
+    answer([army('e', 'Elves', 'Grimdark Future 3.5')]);
+    expect(await stale).toBeNull();
+    const fresh = armiesFor(list, 'grimdark-future-3.6', () => current);
+    answer([army('e', 'Elves', 'Grimdark Future 3.6')]);
+    expect((await fresh)!.map((a) => a.displayName)).toEqual(['Grimdark Future 3.6']);
+    expect(asked).toEqual(['grimdark-future', 'grimdark-future-3.6']);
+  });
+
+  it("options list the playable first and the rest disabled with management's reason", () => {
+    const options = armyOptions([army('d', 'Dwarves', 'Age of Fantasy 3.6', 'Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6'), army('e', 'Elves', 'Grimdark Future 3.6')]);
+    expect(options.map((o) => [o.army.id, o.disabledReason, o.text])).toEqual([
+      ['e', null, 'Elves (Grimdark Future 3.6)'],
+      ['d', 'Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6', 'Dwarves (Age of Fantasy 3.6) · Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6'],
     ]);
   });
 

@@ -1,5 +1,5 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Setup;
+using Tabletop.Engine.Setup;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;

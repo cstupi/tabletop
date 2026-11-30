@@ -1,5 +1,5 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 
 namespace Tabletop.Sim.Suite;
 
@@ -14,7 +14,7 @@ public sealed record CoverageEntry(string Name, string Kind, IReadOnlyList<strin
     CoverageState State = CoverageState.Own)
 {
     /// <summary>The game-rules id of the set the entry is from (PropertySet.GameRules): each shipped set is covered on its own.</summary>
-    public string Edition { get; init; } = RuleSets.Gf351;
+    public string Edition { get; init; } = RuleSets.Gf351.Id;
 
     /// <summary>The set's name (PropertySet.Name): the viewer shows it, never the id.</summary>
     public string RuleSet { get; init; } = "";
@@ -62,6 +62,10 @@ public static class Coverage
             .ToList();
     }
 
-    /// <summary>A full run is complete when no counted entry is uncovered; a limited run always is.</summary>
-    public static bool Complete(IReadOnlyList<CoverageEntry> coverage) => coverage.All(c => !c.Uncovered);
+    /// <summary>A full run is complete when no counted entry of a gated set is uncovered; a limited run always is.</summary>
+    public static bool Complete(IReadOnlyList<CoverageEntry> coverage) => coverage.All(c => !c.Uncovered || !Gates(c.Edition));
+
+    /// <summary>Whether a full run fails on the set's uncovered entries: every set but Age of Fantasy 3.6, whose uncovered entries are
+    /// reported until the AoF rules spec writes its games.</summary>
+    public static bool Gates(string ruleSetId) => ruleSetId != RuleSets.Aof36.Id;
 }

@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.AppliedKindsTests;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
@@ -28,7 +28,7 @@ public class GfEternalFlameTests
     static Sim Activated(string sequence, string action, bool banner, TerrainPlacement terrain, double x1 = -20, bool granted = false, Tabletop.Content.Unit? withUnit = null)
     {
         var a = Unit("A", "4+", "4+", [], 2, banner ? [P(GfNames.EternalFlame)] : []);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: x1, x2: 20, terrain: [terrain]), GrimdarkFutureRules.Instance, Set, new ScriptedDice(1, 1, 1, 1));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: x1, x2: 20, terrain: [terrain]), GrimdarkFutureRules.V351, Set, new ScriptedDice(1, 1, 1, 1));
         if (granted) sim.Append([new GrantAdded(a.Id, new Grant(Guid.CreateVersion7(), Set.Entry(GfNames.EternalFlame)!.Effects[0].Id, GfNames.EternalFlame, a.Id, 1))]);
         sim.Start(sequence, new SequenceContext(a.Id, [], [], action));
         return sim;

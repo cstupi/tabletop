@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
-using Tabletop.Protocol;
 using Tabletop.Geometry;
+using Tabletop.Protocol;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -34,8 +34,7 @@ public class DenseRuinSightTests
     static bool Sees(Sim sim, Unit shooter, Unit target) => Sight.From(sim.State, shooter.Id).CanSee(shooter.Models[0].Id, target.Models[0].Id);
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_line_through_the_ruined_corner_is_blocked_and_one_into_or_out_of_it_is_not(string rulesId)
     {
         var (through, s, t) = Table(rulesId, -8, 8);

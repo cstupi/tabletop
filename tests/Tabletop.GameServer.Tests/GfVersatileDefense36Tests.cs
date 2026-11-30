@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -40,12 +40,12 @@ public class GfVersatileDefense36Tests
         Row(EffectSubject.Opponent, 10, EffectKind.ModifyRoll, GfNames.Hit, -1, null, Holding(ToHit)),
     ]);
 
-    static PropertySet Props(string rules) => PropertiesJson.ToSet(rules == RuleSets.Gf360
+    static PropertySet Props(string rules) => PropertiesJson.ToSet(rules == RuleSets.Gf360.Id
         ? TestProperties.CoreDocument36 with { Entries = [.. TestProperties.CoreDocument36.Entries, Entry] }
         : TestProperties.CoreDocument with { Entries = [.. TestProperties.CoreDocument.Entries, Entry] }, Guid.CreateVersion7);
 
     static Sim Game(string rules, GameState state, params int[] dice) =>
-        new(state.Under(rules), rules == RuleSets.Gf360 ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351, Props(rules), new ScriptedDice(dice));
+        new(state.Under(rules), rules == RuleSets.Gf360.Id ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351, Props(rules), new ScriptedDice(dice));
 
     static Tabletop.Content.Unit Shooter(params Weapon[] guns) => Unit("Shooter", "4+", "4+", [], 1, [], guns.Length == 0 ? [Gun("Rifle", "24\"", 1)] : guns);
     static Tabletop.Content.Unit Defender() => Unit("Defender", "4+", "4+", [], 1, [P(Name), P("Tough", 6)]);
@@ -61,7 +61,7 @@ public class GfVersatileDefense36Tests
     public void A_shot_from_over_nine_inches_asks_the_defenders_team_and_plus_one_defense_reaches_the_block()
     {
         var (shooter, defender) = (Shooter(), Defender());
-        var sim = Game(RuleSets.Gf360, At(shooter, defender, 10), 6, 3);                         // hit; a 3 blocks at +1
+        var sim = Game(RuleSets.Gf360.Id, At(shooter, defender, 10), 6, 3);                         // hit; a 3 blocks at +1
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [defender.Id], Weapons(shooter), GfNames.Hold));
         var ask = sim.AskFor(Samples.Team2);
         Assert.Equal("choose_effect", ask.Question);
@@ -79,7 +79,7 @@ public class GfVersatileDefense36Tests
     public void The_minus_one_to_hit_choice_reaches_the_hit_roll()
     {
         var (shooter, defender) = (Shooter(), Defender());
-        var sim = Game(RuleSets.Gf360, At(shooter, defender, 10), 4, 3);                         // a 4 misses at -1
+        var sim = Game(RuleSets.Gf360.Id, At(shooter, defender, 10), 4, 3);                         // a 4 misses at -1
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [defender.Id], Weapons(shooter), GfNames.Hold));
         sim.Answer(Samples.Team2, new Chosen(ToHit));
         Assert.Equal([-1], Mods(sim, "roll-to-hit", GfNames.Hit).Select(m => m.Amount));
@@ -91,7 +91,7 @@ public class GfVersatileDefense36Tests
     public void A_shot_from_eight_inches_asks_nothing()
     {
         var (shooter, defender) = (Shooter(), Defender());
-        var sim = Game(RuleSets.Gf360, At(shooter, defender, 8), 6, 3);
+        var sim = Game(RuleSets.Gf360.Id, At(shooter, defender, 8), 6, 3);
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [defender.Id], Weapons(shooter), GfNames.Hold));
         Assert.Null(sim.AskForOrNull(Samples.Team2));
         Assert.Single(sim.Steps("defender-choice"));
@@ -104,7 +104,7 @@ public class GfVersatileDefense36Tests
     public void A_pass_sets_nothing()
     {
         var (shooter, defender) = (Shooter(), Defender());
-        var sim = Game(RuleSets.Gf360, At(shooter, defender, 10), 4, 3);
+        var sim = Game(RuleSets.Gf360.Id, At(shooter, defender, 10), 4, 3);
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [defender.Id], Weapons(shooter), GfNames.Hold));
         sim.Answer(Samples.Team2, new Passed());
         Assert.Empty(Set(sim, "defender-choice"));
@@ -118,7 +118,7 @@ public class GfVersatileDefense36Tests
     public void The_condition_goes_at_attack_end_and_the_next_attack_sequence_of_the_activation_asks_again()
     {
         var shooter = Shooter(Gun("Rifle", "24\"", 1), Gun("Pistol", "18\"", 1)); var defender = Defender();
-        var sim = Game(RuleSets.Gf360, At(shooter, defender, 10), 6, 3, 4, 3);                   // rifle: hit, +1 blocks; pistol: a 4 misses at -1
+        var sim = Game(RuleSets.Gf360.Id, At(shooter, defender, 10), 6, 3, 4, 3);                   // rifle: hit, +1 blocks; pistol: a 4 misses at -1
         sim.Start(GfNames.Shooting, new SequenceContext(shooter.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = defender.Id, ["Pistol"] = defender.Id }));
         sim.Answer(Samples.Team2, new Chosen(Defense));
@@ -138,7 +138,7 @@ public class GfVersatileDefense36Tests
     public void Charged_from_over_six_inches_the_defender_picks_for_the_chargers_attacks()
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [], Melee("Claw", 1)); var defender = Defender();
-        var sim = Game(RuleSets.Gf360, State([charger], [defender], x1: -12, x2: 0), 4, 3, 1, 1, 1, 1);  // a 4 misses at -1
+        var sim = Game(RuleSets.Gf360.Id, State([charger], [defender], x1: -12, x2: 0), 4, 3, 1, 1, 1, 1);  // a 4 misses at -1
         sim.Start(GfNames.ChargeSeq, new SequenceContext(charger.Id, [], [], GfNames.Charge));
         sim.Answer(Samples.Team1, new SelectedPieces([defender.Id]));
         var (from, to) = (sim.Model(charger.Models[0].Id).Location, (OnTable)sim.Model(defender.Models[0].Id).Location);
@@ -156,8 +156,8 @@ public class GfVersatileDefense36Tests
 
     /// <summary>3.5.1 has no `defender-choice` step: its attack-sequence and its logs are unchanged.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, false)]
-    [InlineData(RuleSets.Gf360, true)]
+    [InlineData(RuleSets.Gf351Id, false)]
+    [InlineData(RuleSets.Gf360Id, true)]
     public void Only_3_6_asks(string rules, bool asks)
     {
         var (shooter, defender) = (Shooter(), Defender());

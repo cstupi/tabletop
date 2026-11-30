@@ -8,16 +8,18 @@ namespace Tabletop.Management.Content.Armies;
 
 public enum PropertyLevel { Unit, Model }
 
-public sealed class UnsupportedGameSystemException(string gameSystem) : Exception($"Only Grimdark Future and Age of Fantasy lists import; this list is '{gameSystem}'.")
+public sealed class UnsupportedGameSystemException(string gameSystem) : Exception(Refusal(gameSystem))
 {
     public string GameSystem { get; } = gameSystem;
+
+    /// <summary>"Only Grimdark Future and Age of Fantasy lists import; this list is 'ftl'.": the systems an import serves, then the list's code.</summary>
+    public static string Refusal(string gameSystem) =>
+        $"Only {string.Join(" and ", RuleSets.Systems.Select(s => s.Name))} lists import; this list is '{gameSystem}'.";
 }
 
 /// <summary>Army Forge's list → a self-contained Army. Expansion to one slot per model happens here and nowhere else.</summary>
 public static class ArmyForgeImport
 {
-    // Grimdark Future and Age of Fantasy are the same mechanics on different content, so both map to the one rules implementation.
-    public static readonly IReadOnlyDictionary<string, string> GameRules = new Dictionary<string, string> { ["gf"] = "grimdark-future", ["aof"] = "grimdark-future" };
     /// <summary>What an entry with no published base gets: a vehicle hull, 120 x 80 x 60 mm (a troop carrier's). Army Forge publishes
     /// bases.round reliably for infantry, so a missing base means a vehicle or monster in practice, and a 32 mm circle would be wrong
     /// for exactly those models — a tank measured from a 1.26" circle at its hull centre. The player corrects it per slot, and
@@ -29,15 +31,25 @@ public static class ArmyForgeImport
     /// 1.5" for a 25.4 mm circle, 3.54" for a 60x35 mm oval. The player corrects it per slot.</summary>
     public static double HeightFromBase(Base b) => HeightScale * Math.Max(b.A, b.B);
 
-    public static Army ToArmy(AfList list, string source, IReadOnlyDictionary<string, PropertyLevel> catalog, string edition = ArmyEditions.Served)
+    /// <summary>The game system the list's Army Forge code names (<see cref="RuleSets.ByListCode"/>); throws UnsupportedGameSystemException
+    /// for a code no system carries.</summary>
+    public static GameSystem SystemOf(AfList list) =>
+        RuleSets.ByListCode(list.GameSystem ?? "") ?? throw new UnsupportedGameSystemException(list.GameSystem ?? "");
+
+    /// <summary>The rule set an import of the list takes: its system's (<see cref="GameSystem.ImportsAs"/>).</summary>
+    public static RuleSet ImportRuleSet(AfList list) => RuleSets.Of(SystemOf(list).ImportsAs);
+
+    /// <summary>The army of the list under ruleSet (its system and edition). A rule set of another system than the list's is refused.</summary>
+    public static Army ToArmy(AfList list, string source, IReadOnlyDictionary<string, PropertyLevel> catalog, RuleSet ruleSet)
     {
-        if (!GameRules.TryGetValue(list.GameSystem ?? "", out var gameRules)) throw new UnsupportedGameSystemException(list.GameSystem ?? "");
+        var system = SystemOf(list);
+        if (ruleSet.GameSystem != system.Id) throw new InvalidArmyException($"This list is {system.Name}; {RuleSets.DisplayName(ruleSet)} takes {RuleSets.SystemOf(ruleSet).Name} lists.");
         Validate(list, source);
         var merged = Merge(list.Units);
         if (merged.Count > ArmyLimits.MaxUnits) throw new InvalidArmyException($"The list has {merged.Count} units; at most {ArmyLimits.MaxUnits} import.");
         var units = merged.Select((m, i) => Unit(m, i + 1, catalog)).ToList();
-        units = ArmyBookReserves.Add(units, merged.Select(m => (IReadOnlyList<AfUnit>)[m.Host, .. m.Combined, .. m.Joined]).ToList(), (entry, ordinal) => Unit(new Merged(entry, [], []), ordinal, catalog), edition);
-        return new Army(Guid.CreateVersion7(), list.Name, gameRules, source, units) { Edition = edition };
+        units = ArmyBookReserves.Add(units, merged.Select(m => (IReadOnlyList<AfUnit>)[m.Host, .. m.Combined, .. m.Joined]).ToList(), (entry, ordinal) => Unit(new Merged(entry, [], []), ordinal, catalog), ruleSet.Id);
+        return new Army(Guid.CreateVersion7(), list.Name, ruleSet.GameSystem, source, units) { Edition = ruleSet.Edition };
     }
 
     /// <summary>Every entry against ArmyLimits, before anything is built. A name is checked before a message quotes it.</summary>

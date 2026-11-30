@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelSlot, Unit } from '#lib/api/types';
-import { meshLine, meshPips, shownUnits, slotGroups, slotMarks, slotRows, statBadges, systemName } from '#lib/armies/cards';
+import { meshLine, meshPips, shownUnits, slotGroups, slotMarks, slotRows, statBadges, systemIcon } from '#lib/armies/cards';
 
 const slot = (over: Partial<ModelSlot> = {}): ModelSlot => ({
   id: crypto.randomUUID(), ordinal: 0, name: 'Trooper', stats: {}, properties: [], base: { shape: 'circle', a: 1.26, b: 1.26 }, height: 1.9, weapons: [], ...over,
@@ -9,10 +9,10 @@ const unit = (models: ModelSlot[], stats: Record<string, string> = { Quality: '3
   ({ id: crypto.randomUUID(), ordinal: 0, name: 'Flayer Cavalry', stats, properties: [], models });
 
 describe('army cards', () => {
-  it('names the systems the import takes, and passes any other through', () => {
-    expect(systemName('grimdark-future')).toBe('Grimdark Future');
-    expect(systemName('age-of-fantasy')).toBe('Age of Fantasy');
-    expect(systemName('something-else')).toBe('something-else');
+  it('picks the icon by system', () => {
+    expect(systemIcon('age-of-fantasy')).toBe('fantasy');
+    expect(systemIcon('grimdark-future')).toBe('grimdark');
+    expect(systemIcon('something-else')).toBe('grimdark');
   });
 
   it('draws four pips: all, none, and a part rounded but never to all or none', () => {

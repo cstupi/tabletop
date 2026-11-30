@@ -25,10 +25,11 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
     {
         lock (rows.Gate)
             return Task.FromResult<IReadOnlyList<PropertiesSummary>>(rows.Properties
-                .GroupBy(p => (p.Value.GameRules, p.Value.Name))
+                .Where(p => RuleSets.Find(p.Value.GameRules) is not null)
+                .GroupBy(p => p.Value.GameRules)
                 .Select(g => g.MaxBy(p => p.Value.SeededAt))
                 .OrderByDescending(p => p.Value.SeededAt)
-                .Select(p => new PropertiesSummary(p.Key, p.Value.Name, p.Value.GameRules, p.Value.GameRules == RuleSets.Default)).ToList());
+                .Select(p => new PropertiesSummary(p.Key, p.Value.Name, p.Value.GameRules)).ToList());
     }
 
     public Task<IReadOnlyList<CatalogRuleText>?> RuleTexts(string hash)
@@ -82,7 +83,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
                     var teams = rows.Teams.Where(t => t.GameId == g.Key).ToList();
                     var ready = teams.Count(t => seated.Any(p => p.TeamId == t.Id && p.ArmyId is not null));
                     return new GameSummary(g.Key, g.Value.Name, g.Value.Status, g.Value.CreatedBy, g.Value.CreatedAt, accounts.Count, accounts.Select(a => rows.Accounts[a].Name).ToList(), accounts.Contains(viewer),
-                        RuleSetName(g.Value.PropertiesHash), teams.Count, ready, g.Value.Progress, g.Value.EndedAt);
+                        g.Value.GameRules, RuleSetName(g.Value.PropertiesHash), teams.Count, ready, g.Value.Progress, g.Value.EndedAt);
                 }).ToList());
     }
 

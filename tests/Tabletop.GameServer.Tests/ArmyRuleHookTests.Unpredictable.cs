@@ -1,10 +1,10 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -20,7 +20,7 @@ public partial class ArmyRuleHookTests
     public void Unpredictable_shooter_rolls_once_and_its_face_picks_ap_or_plus_one_to_hit_for_every_group(int face, bool ap, bool toHit)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Unpredictable Shooter")], Gun("Rifle", "24\"", 1), Gun("Pistol", "12\"", 1)); var b = Unit("B", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: -4, x2: 4), GrimdarkFutureRules.Instance, Core, new ScriptedDice([face, .. Enumerable.Repeat(5, 10)]));
+        var sim = new Sim(State([a], [b], x1: -4, x2: 4), GrimdarkFutureRules.V351, Core, new ScriptedDice([face, .. Enumerable.Repeat(5, 10)]));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id, ["Pistol"] = b.Id }));
         var start = sim.Steps("attack-start").Single();
@@ -35,7 +35,7 @@ public partial class ArmyRuleHookTests
     public void Unpredictable_fighter_rolls_once_for_each_side_of_a_melee_that_holds_it()
     {
         var c = Unit("C", "4+", "4+", [], 1, [P("Unpredictable Fighter")], Melee("Claws", 1)); var d = Unit("D", "4+", "4+", [], 1, [P("Unpredictable Fighter")], Melee("Spear", 1));
-        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice([2, 5, .. Enumerable.Repeat(1, 20)]));
+        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice([2, 5, .. Enumerable.Repeat(1, 20)]));
         sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], GfMelee.MeleeWeapons(sim.State, c.Id), GfNames.Charge));
         var start = sim.Steps("melee-start").Single();
         Assert.Equal((2, 5), (start.Values![Face("Unpredictable Fighter", c.Id)], start.Values[Face("Unpredictable Fighter", d.Id)]));
@@ -54,7 +54,7 @@ public partial class ArmyRuleHookTests
         foreach (var (shootsMarked, rolls) in new[] { (true, 1), (false, 0) })
         {
             var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var marked = Unit("M", "4+", "4+", [], 1, []); var other = Unit("O", "4+", "4+", [], 1, []);
-            var sim = new Sim(State([a], [marked, other], x1: -6, x2: 6), GrimdarkFutureRules.Instance, props, new ScriptedDice([3, .. Enumerable.Repeat(5, 10)]));
+            var sim = new Sim(State([a], [marked, other], x1: -6, x2: 6), GrimdarkFutureRules.V351, props, new ScriptedDice([3, .. Enumerable.Repeat(5, 10)]));
             Mark(sim, props, "Unpredictable Shooter", marked.Id, a.Id);
             sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
             sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = shootsMarked ? marked.Id : other.Id }));
@@ -70,7 +70,7 @@ public partial class ArmyRuleHookTests
         foreach (var (marksOpponent, rolls) in new[] { (true, 1), (false, 0) })
         {
             var c = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1)); var d = Unit("D", "4+", "4+", [], 1, [], Melee("Spear", 1)); var third = Unit("T", "4+", "4+", [], 1, []);
-            var sim = new Sim(State([c], [d, third], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, props, new ScriptedDice([2, .. Enumerable.Repeat(1, 20)]));
+            var sim = new Sim(State([c], [d, third], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, props, new ScriptedDice([2, .. Enumerable.Repeat(1, 20)]));
             Mark(sim, props, "Unpredictable Fighter", marksOpponent ? d.Id : third.Id, c.Id);
             sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], GfMelee.MeleeWeapons(sim.State, c.Id), GfNames.Charge));
             var start = sim.Steps("melee-start").Single();
@@ -84,7 +84,7 @@ public partial class ArmyRuleHookTests
     {
         var props = TestProperties.WithSpells(MarkSpell("Unpredictable Shooter", EffectSubject.Self));
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 2)); var b = Unit("B", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, props, new ScriptedDice([2, .. Enumerable.Repeat(5, 10)]));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, props, new ScriptedDice([2, .. Enumerable.Repeat(5, 10)]));
         Mark(sim, props, "Unpredictable Shooter", a.Id, a.Id);
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
@@ -98,7 +98,7 @@ public partial class ArmyRuleHookTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Unpredictable Shooter")], Gun("Rifle", "24\"", 2)); var b = Unit("B", "4+", "4+", [], 1, []);
         int[] script = [2, .. Enumerable.Repeat(5, 10)];
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Core, new ScriptedDice(script));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Core, new ScriptedDice(script));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         var log = sim.State.Applier.Log;
@@ -106,7 +106,7 @@ public partial class ArmyRuleHookTests
         var applier = new EventApplier(sim.State.Board, sim.State.Info);
         applier.ApplyAll(log.Where(e => e.Seq <= upToStart));
         // A game resumed from the log at the face, with dice that would roll a 6 if the face were drawn again: the face is read, not rerolled.
-        var resumed = new Sim(new GameState(sim.State.Info, sim.State.Board, applier, GrimdarkFutureRules.Instance), GrimdarkFutureRules.Instance, Core, new ScriptedDice(script));
+        var resumed = new Sim(new GameState(sim.State.Info, sim.State.Board, applier, GrimdarkFutureRules.V351), GrimdarkFutureRules.V351, Core, new ScriptedDice(script));
         resumed.Run();
         Assert.Empty(resumed.Steps("attack-start"));
         Assert.True(resumed.Steps("roll-to-block").SelectMany(s => s.Rolls).SelectMany(r => r.Modifiers).Any(m => m.Source == "AP"));
@@ -118,7 +118,7 @@ public partial class ArmyRuleHookTests
     public void With_no_declared_target_nothing_is_rolled_at_attack_start()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Unpredictable Shooter")], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: -4, x2: 4), GrimdarkFutureRules.Instance, Core, new ScriptedDice(3, 5, 5));
+        var sim = new Sim(State([a], [b], x1: -4, x2: 4), GrimdarkFutureRules.V351, Core, new ScriptedDice(3, 5, 5));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid>()));
         Assert.Empty(sim.Emitted.OfType<StepCompleted>().SelectMany(s => s.Rolls));
@@ -129,7 +129,7 @@ public partial class ArmyRuleHookTests
     public void In_melee_each_sides_face_applies_to_its_own_strikes_only()
     {
         var c = Unit("C", "4+", "4+", [], 1, [P("Unpredictable Fighter")], Melee("Claws", 1)); var d = Unit("D", "4+", "4+", [], 1, [P("Unpredictable Fighter")], Melee("Spear", 1));
-        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice([2, 5, .. Enumerable.Repeat(6, 20)]));
+        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice([2, 5, .. Enumerable.Repeat(6, 20)]));
         sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], GfMelee.MeleeWeapons(sim.State, c.Id), GfNames.Charge));
         sim.Answer(Samples.Team2, new Chosen("strike"));
         bool Has(StepCompleted s, string source) => s.Rolls.SelectMany(r => r.Modifiers).Any(m => m.Source == source);
@@ -143,7 +143,7 @@ public partial class ArmyRuleHookTests
     {
         var props = TestProperties.WithSpells(MarkSpell("Unpredictable Shooter", EffectSubject.Opponent));
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var marked = Unit("M", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [marked], x1: -6, x2: 6), GrimdarkFutureRules.Instance, props, new ScriptedDice([3, .. Enumerable.Repeat(5, 10)]));
+        var sim = new Sim(State([a], [marked], x1: -6, x2: 6), GrimdarkFutureRules.V351, props, new ScriptedDice([3, .. Enumerable.Repeat(5, 10)]));
         Mark(sim, props, "Unpredictable Shooter", marked.Id, a.Id);
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Assert.Single(sim.Unit(marked.Id).Grants);
@@ -156,7 +156,7 @@ public partial class ArmyRuleHookTests
     {
         var props = TestProperties.WithSpells(MarkSpell("Unpredictable Fighter", EffectSubject.Self));
         var c = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1)); var d = Unit("D", "4+", "4+", [], 1, [], Melee("Spear", 1));
-        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, props, new ScriptedDice([2, .. Enumerable.Repeat(1, 20)]));
+        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, props, new ScriptedDice([2, .. Enumerable.Repeat(1, 20)]));
         Mark(sim, props, "Unpredictable Fighter", c.Id, c.Id);
         sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], GfMelee.MeleeWeapons(sim.State, c.Id), GfNames.Charge));
         Assert.Single(sim.Unit(c.Id).Grants);

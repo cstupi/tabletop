@@ -1,5 +1,5 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 using Tabletop.Protocol;
 using Tabletop.Sim.Run;
 using Tabletop.Sim.Scenarios;
@@ -72,23 +72,46 @@ public class FiredAndCoverageTests
     {
         var a = Run("a", ["Furious"], Step(1, applied: ["Furious"]));
         var b = Run("b", ["Furious", "AP"], Step(1, applied: ["Furious"]));
-        b = b with { Game = b.Game with { Edition = RuleSets.Gf360 } };
+        b = b with { Game = b.Game with { Edition = RuleSets.Gf360.Id } };
         var coverage = SuiteRunner.CoverageOf([a, b], fullRun: true, passed: new HashSet<string> { "a", "b" });
 
-        var (v351, v360) = (ScenarioCompiler.CorePropertiesOf(RuleSets.Gf351), ScenarioCompiler.CorePropertiesOf(RuleSets.Gf360));
-        Assert.Equal(v351.Entries.Count, coverage.Count(c => c.Edition == RuleSets.Gf351));
-        Assert.Equal(v360.Entries.Count, coverage.Count(c => c.Edition == RuleSets.Gf360));
-        Assert.Equal([(RuleSets.Gf351, "a"), (RuleSets.Gf360, "b")],
-            coverage.Where(c => c.Name == "Furious").Select(c => (c.Edition, Assert.Single(c.Games))));
-        Assert.True(coverage.Single(c => c.Name == "AP" && c.Edition == RuleSets.Gf351).Uncovered);   // a 3.6 game never covers a 3.5.1 entry
-        Assert.False(coverage.Single(c => c.Name == "AP" && c.Edition == RuleSets.Gf360).Uncovered);
+        var (v351, v360) = (ScenarioCompiler.CorePropertiesOf(RuleSets.Gf351.Id), ScenarioCompiler.CorePropertiesOf(RuleSets.Gf360.Id));
+        Assert.Equal(v351.Entries.Count, coverage.Count(c => c.Edition == RuleSets.Gf351.Id));
+        Assert.Equal(v360.Entries.Count, coverage.Count(c => c.Edition == RuleSets.Gf360.Id));
+        Assert.Equal([(RuleSets.Gf351.Id, "a"), (RuleSets.Gf360.Id, "b")],
+            coverage.Where(c => c.Name == "Furious" && c.Edition != RuleSets.Aof36.Id).Select(c => (c.Edition, Assert.Single(c.Games))));
+        Assert.True(coverage.Single(c => c.Name == "Furious" && c.Edition == RuleSets.Aof36.Id).Uncovered);   // no game ran under Age of Fantasy: reported, not gated
+        Assert.True(coverage.Single(c => c.Name == "AP" && c.Edition == RuleSets.Gf351.Id).Uncovered);   // a 3.6 game never covers a 3.5.1 entry
+        Assert.False(coverage.Single(c => c.Name == "AP" && c.Edition == RuleSets.Gf360.Id).Uncovered);
         Assert.False(Coverage.Complete(coverage));
 
         // A limited run lists only what its games cover, under each game's edition.
         var limited = SuiteRunner.CoverageOf([b], fullRun: false, passed: new HashSet<string> { "b" });
         Assert.Equal(["AP", "Furious"], limited.Select(c => c.Name).Order());
-        Assert.All(limited, c => Assert.Equal(RuleSets.Gf360, c.Edition));
+        Assert.All(limited, c => Assert.Equal(RuleSets.Gf360.Id, c.Edition));
         Assert.All(coverage, c => Assert.Equal(ScenarioCompiler.CorePropertiesOf(c.Edition).Name, c.RuleSet));
+    }
+
+    [Fact]
+    public void Aof_coverage_is_reported_not_gated()
+    {
+        Assert.True(Coverage.Gates(RuleSets.Gf351.Id));
+        Assert.True(Coverage.Gates(RuleSets.Gf360.Id));
+        Assert.False(Coverage.Gates(RuleSets.Aof36.Id));
+
+        // Every Grimdark Future entry covered and fired; Age of Fantasy's left uncovered.
+        var gf = new[] { RuleSets.Gf351.Id, RuleSets.Gf360.Id }.SelectMany(id => ScenarioCompiler.CorePropertiesOf(id).Entries.Where(e => e.Played)
+            .Select(e => new CoverageEntry(e.Name, "rule", ["g"], true, []) { Edition = id })).ToList();
+        var aof = ScenarioCompiler.CorePropertiesOf(RuleSets.Aof36.Id).Entries.Where(e => e.Played)
+            .Select(e => new CoverageEntry(e.Name, "rule", [], false, []) { Edition = RuleSets.Aof36.Id }).ToList();
+        Assert.True(Coverage.Complete([.. gf, .. aof]));
+        Assert.False(Coverage.Complete([.. gf, gf[0] with { Games = [], Fired = false }]));
+
+        var report = new SuiteReport(Guid.CreateVersion7(), [], [.. gf, .. aof], true);
+        var problems = report.CoverageLines(problemsOnly: true).ToList();
+        var line = Assert.Single(problems, l => l.StartsWith("uncovered (reported, not gated): age-of-fantasy-3.6", StringComparison.Ordinal));
+        Assert.Contains(aof[0].Name, line);
+        Assert.DoesNotContain(problems, l => l.Contains("UNCOVERED", StringComparison.Ordinal));
     }
 
     /// <summary>

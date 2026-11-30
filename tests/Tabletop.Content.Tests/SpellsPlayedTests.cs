@@ -5,15 +5,18 @@ namespace Tabletop.Content.Tests;
 public class SpellsPlayedTests
 {
     /// <summary>
-    /// No catalog entry of kind spell in either edition's content (core, army rules, army-book rules, every book) is `played: false`.
-    /// Postgres refuses such a row (`catalog_entry_played_check`, migration 008: `played or kind &lt;&gt; 'spell'`) and the game server then
-    /// fails at startup; the in-memory fakes never enforced it.
+    /// No catalog entry of kind spell in the Grimdark Future 3.5.1 and 3.6 content (core, army rules, army-book rules, every book) is
+    /// `played: false`. A text-only spell cannot be cast (PropertySet.SpellsOf leaves it out), and scripts/ArmyBooks writes a spell it cannot
+    /// translate text-only instead of failing, so this test is what catches a Grimdark Future spell lost that way. Age of Fantasy is left out:
+    /// its books carry text-only spells by design.
     /// </summary>
     [Fact]
-    public void No_spell_entry_in_any_edition_is_not_played()
+    public void Every_grimdark_future_spell_is_played()
     {
-        var content = Path.Combine(RepoCatalog.Root, "server", "game", "Content");
-        var files = Directory.GetDirectories(content, "grimdark-future-*").SelectMany(d => Directory.GetFiles(d, "*.json", SearchOption.AllDirectories)).ToList();
+        var content = Path.Combine(RepoCatalog.Root, "server", "rules", "opr", "Content");
+        var folders = new[] { "grimdark-future-3.5.1", "grimdark-future-3.6" }.Select(f => Path.Combine(content, f)).ToList();
+        Assert.All(folders, f => Assert.True(Directory.Exists(f), $"{f} is missing"));
+        var files = folders.SelectMany(d => Directory.GetFiles(d, "*.json", SearchOption.AllDirectories)).ToList();
         Assert.NotEmpty(files);
         var unplayed = new List<string>();
         foreach (var file in files)

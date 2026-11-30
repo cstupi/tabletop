@@ -1,12 +1,13 @@
-using Tabletop.Content;
-using Tabletop.Sim.Scenarios;
 using System.Net.WebSockets;
+using Tabletop.Content;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Persistence;
 using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using Tabletop.Sim.Drivers;
+using Tabletop.Sim.Scenarios;
 using Tabletop.Sim.Suite;
 using static Tabletop.Sim.Tests.Suite.SuiteFixtures;
 
@@ -28,7 +29,7 @@ public class CoreGamesTests
     [Fact]
     public void The_core_group_is_a_small_set_of_themed_games_and_one_per_optional_rule()
     {
-        var core = SuiteCatalog.All.Where(g => g.Group == SuiteCatalog.CoreGroup && g.Edition == RuleSets.Gf351).ToList();    // a game that runs both editions counts once
+        var core = SuiteCatalog.All.Where(g => g.Group == SuiteCatalog.CoreGroup && g.Edition == RuleSets.Gf351.Id).ToList();    // a game that runs both editions counts once
         Assert.InRange(core.Count(g => g.Scenario.OptionalRules.Count == 0), 8, 24);
         Assert.Equal(3, core.Count(g => g.Scenario.OptionalRules.Count > 0));                   // one per optional-rule value that is not the default
         Assert.All(core, g => Assert.StartsWith("core-", g.Name));
@@ -82,7 +83,7 @@ public class CoreGamesSocketTests(PostgresFixture pg) : IDisposable
     async Task<SuiteSocket> SocketAsync()
     {
         await new PostgresPropertiesStore(pg.Db).SeedAsync(
-            ScenarioCompiler.CoreDocuments[RuleSets.Gf351], Ct);
+            ScenarioCompiler.CoreDocuments[RuleSets.Gf351.Id], Ct);
         return new TestPool(pg).Socket(() => new FactoryConnector(_factory));
     }
 }

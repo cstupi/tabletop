@@ -21,7 +21,7 @@
   const game = $derived(snap.game!);
   const creator = $derived(isCreator(game, snap.participantId));
   const columns = $derived(columnsOf(game, snap.participantId, creator, compact));
-  const options = $derived(armyOptions(game.gameRules, armies));
+  const options = $derived(armyOptions(armies));
 
   let dragging: string | null = $state(null);
   let over: string | null = $state(null);           // the column key a drop would land on

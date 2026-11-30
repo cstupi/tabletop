@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -41,7 +41,7 @@ public class GfSpellTokens36Tests
     static Sim Cast(string spell, Unit enemy, int[] tokens, params int[] dice)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
-        var sim = new Sim(State([wizard], [enemy], x1: -4, x2: 4).Under(RuleSets.Gf360), new WithSequences(GrimdarkFutureRules.V360, WithSequences.Parent("test-parent", "w")),
+        var sim = new Sim(State([wizard], [enemy], x1: -4, x2: 4).Under(RuleSets.Gf360.Id), new WithSequences(GrimdarkFutureRules.V360, WithSequences.Parent("test-parent", "w")),
             Props, new ScriptedDice([6, .. dice]));
         Put(sim, wizard.Models[0].Id, 0, 20);
         for (var i = 0; i < enemy.Models.Count; i++) { Put(sim, enemy.Models[i].Id, 8 + 2 * i, 20); sim.Append([new SpellTokensSet(enemy.Models[i].Id, tokens[i])]); }
@@ -79,7 +79,7 @@ public class GfSpellTokens36Tests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P(Drain.Name)]);
         var enemy = Unit("E", "4+", "4+", [], 2, []);
-        var sim = new Sim(State([a], [enemy], x1: -6, x2: 6).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Props, new ScriptedDice(moraleDie, moraleDie));
+        var sim = new Sim(State([a], [enemy], x1: -6, x2: 6).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props, new ScriptedDice(moraleDie, moraleDie));
         sim.Append([new SpellTokensSet(enemy.Models[0].Id, 3), new SpellTokensSet(enemy.Models[1].Id, 2)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen(GfPick.Key(Drain.Name, a.Models[0].Id)));

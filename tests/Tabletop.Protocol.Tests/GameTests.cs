@@ -47,6 +47,20 @@ public class GameTests
     }
 
     [Fact]
+    public void Rule_set_facts_are_computed_on_the_server_and_read_from_the_wire_by_a_client()
+    {
+        var game = new GameInfo(Guid.CreateVersion7(), "Friday", GameStatus.Lobby, Guid.CreateVersion7(),
+            "age-of-fantasy-3.6", "sha256:abc", SchedulerShape.PlayerTurn, Enforcement.Warn, false, 7, [], []);
+        var json = ContentJson.Serialize(game);
+        Assert.Contains("\"ruleSetFacts\":{\"id\":\"age-of-fantasy-3.6\",\"gameSystem\":\"age-of-fantasy\",\"edition\":\"3.6\",\"displayName\":\"Age of Fantasy 3.6\"}", json);
+        Assert.Equal("Age of Fantasy 3.6 (server)", ContentJson.Deserialize<GameInfo>(json.Replace("Age of Fantasy 3.6", "Age of Fantasy 3.6 (server)")).RuleSetFacts!.DisplayName);
+        var unknownHere = json.Replace("\"gameRules\":\"age-of-fantasy-3.6\"", "\"gameRules\":\"age-of-fantasy-3.7\"").Replace("\"id\":\"age-of-fantasy-3.6\"", "\"id\":\"age-of-fantasy-3.7\"");
+        Assert.Equal("age-of-fantasy-3.7", ContentJson.Deserialize<GameInfo>(unknownHere).RuleSetFacts!.Id);   // a rule set the client's catalog lacks
+        Assert.Equal(game, ContentJson.Deserialize<GameInfo>(json) with { RngSeed = game.RngSeed, Teams = game.Teams, Participants = game.Participants, OptionalRules = game.OptionalRules });
+        Assert.Null((game with { GameRules = "grimdark-future-3.4" }).RuleSetFacts);
+    }
+
+    [Fact]
     public void Welcome_carries_the_rulesets_option_catalog()
     {
         var catalog = new RulesOptionCatalog(

@@ -1,10 +1,10 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -65,10 +65,10 @@ public class Grammar36Tests
     /// <summary>Each case: the target as built, and whether it is still over half of its starting size.</summary>
     public static TheoryData<string, string, bool> Sizes() => new()
     {
-        { RuleSets.Gf351, "ten with six alive", true }, { RuleSets.Gf351, "ten with five alive", false },
-        { RuleSets.Gf351, "tough six with two wounds", true }, { RuleSets.Gf351, "tough six with three wounds", false }, { RuleSets.Gf351, "a single model on the shelf", false },
-        { RuleSets.Gf360, "ten with six alive", true }, { RuleSets.Gf360, "ten with five alive", false },
-        { RuleSets.Gf360, "tough six with two wounds", true }, { RuleSets.Gf360, "tough six with three wounds", false }, { RuleSets.Gf360, "a single model on the shelf", false },
+        { RuleSets.Gf351.Id, "ten with six alive", true }, { RuleSets.Gf351.Id, "ten with five alive", false },
+        { RuleSets.Gf351.Id, "tough six with two wounds", true }, { RuleSets.Gf351.Id, "tough six with three wounds", false }, { RuleSets.Gf351.Id, "a single model on the shelf", false },
+        { RuleSets.Gf360.Id, "ten with six alive", true }, { RuleSets.Gf360.Id, "ten with five alive", false },
+        { RuleSets.Gf360.Id, "tough six with two wounds", true }, { RuleSets.Gf360.Id, "tough six with three wounds", false }, { RuleSets.Gf360.Id, "a single model on the shelf", false },
     };
 
     static (GameState State, Unit Attacker, Unit Target) Target(string rulesId, string shape)
@@ -106,8 +106,7 @@ public class Grammar36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Extra_wounds_are_laid_in_tough_order_before_the_half_test(string rulesId)
     {
         var ten = Unit("T", "4+", "4+", [], 10, []);

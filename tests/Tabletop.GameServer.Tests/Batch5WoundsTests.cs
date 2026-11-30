@@ -1,9 +1,9 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -14,7 +14,7 @@ public class Batch5WoundsTests
     /// <summary>A melee between two single-file units 2" apart (bases 0.74" apart), the charger striking first; strike back answered yes.</summary>
     static Sim Fight(Tabletop.Content.Unit charger, Tabletop.Content.Unit defender, params int[] dice)
     {
-        var sim = new Sim(State([charger], [defender], x1: -1, x2: 1), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(dice));
+        var sim = new Sim(State([charger], [defender], x1: -1, x2: 1), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(dice));
         sim.Start(GfNames.Melee, new SequenceContext(charger.Id, [defender.Id], charger.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Charge));
         for (var i = 0; i < 20 && sim.State.Projection.Stack.Count > 0; i++)
         {
@@ -76,7 +76,7 @@ public class Batch5WoundsTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Gun", "24\"", 2));
         var b = Unit("B", "4+", "4+", [], 1, [P("Protection Feat"), P("Tough", 9)]);
-        var sim = new Sim(State([a], [b]), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(Enumerable.Repeat(1, 40).ToArray()));
+        var sim = new Sim(State([a], [b]), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(Enumerable.Repeat(1, 40).ToArray()));
         // Three attacks of two hits each, every block failing: each deal-wounds frame assigns two wounds to B.
         var hits = new SequenceContext(a.Id, [b.Id], [], "Test|2");
         bool Rolled(int from) => sim.Emitted.Skip(from).OfType<StepCompleted>().Any(s => s.Step == "assign" && s.Rolls.Any(r => r.Roll == "Protection Feat"));
@@ -101,7 +101,7 @@ public class Batch5WoundsTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Crossing Attack", 3), P("Flying")]);
         var e = Unit("E", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [e], x1: -3, x2: 3), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(Enumerable.Repeat(6, 20).ToArray()));
+        var sim = new Sim(State([a], [e], x1: -3, x2: 3), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(Enumerable.Repeat(6, 20).ToArray()));
         sim.Append([new ActionRecorded(a.Id, GfNames.Advance)]);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance));
         var start = ((OnTable)sim.Model(a.Models[0].Id).Location).Placement;

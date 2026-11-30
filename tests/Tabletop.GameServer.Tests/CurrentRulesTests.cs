@@ -1,7 +1,8 @@
+using Tabletop.GameServer.Modules;
 using Microsoft.Extensions.Logging.Abstractions;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Configuration;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Session;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
@@ -105,7 +106,7 @@ public class CurrentRulesTests
         if (status != GameStatus.Lobby) await db.SeedTableStateAsync(seeded.GameId);
         if (status == GameStatus.Playing) db.SeedArmiesInPlay(seeded);
         var engines = new Capture();
-        var session = await Hydrator.HydrateAsync(seeded.GameId, new SessionServices(db.Rows, db.Log, engines, Options, NullLoggerFactory.Instance, pins), Ct);
+        var session = await Hydrator.HydrateAsync(seeded.GameId, new SessionServices(db.Rows, db.Log, engines, Options, NullLoggerFactory.Instance, GameModules.Shipped, pins), Ct);
         Assert.NotEqual(current, seeded.PropertiesHash);
         Assert.Equal(current, session.Info.PropertiesHash);
         Assert.Equal(current, db.GameRows.Game(seeded.GameId)!.PropertiesHash);
@@ -117,7 +118,7 @@ public class CurrentRulesTests
     {
         var (db, _, pins) = await WithCurrentSet();
         var seeded = await db.SeedGameAsync(GameStatus.Ended);
-        var session = await Hydrator.HydrateAsync(seeded.GameId, new SessionServices(db.Rows, db.Log, new InertEngineFactory(), Options, NullLoggerFactory.Instance, pins), Ct);
+        var session = await Hydrator.HydrateAsync(seeded.GameId, new SessionServices(db.Rows, db.Log, new InertEngineFactory(), Options, NullLoggerFactory.Instance, GameModules.Shipped, pins), Ct);
         Assert.Equal(seeded.PropertiesHash, session.Info.PropertiesHash);
         Assert.Equal(seeded.PropertiesHash, db.GameRows.Game(seeded.GameId)!.PropertiesHash);
     }
@@ -127,7 +128,7 @@ public class CurrentRulesTests
     {
         var db = new InMemorySeeder();
         var seeded = await db.SeedGameAsync(GameStatus.Lobby);
-        var session = await Hydrator.HydrateAsync(seeded.GameId, new SessionServices(db.Rows, db.Log, new InertEngineFactory(), Options, NullLoggerFactory.Instance), Ct);
+        var session = await Hydrator.HydrateAsync(seeded.GameId, new SessionServices(db.Rows, db.Log, new InertEngineFactory(), Options, NullLoggerFactory.Instance, GameModules.Shipped), Ct);
         Assert.Equal(seeded.PropertiesHash, session.Info.PropertiesHash);
     }
 
@@ -145,7 +146,7 @@ public class CurrentRulesTests
         var grant = new Grant(Guid.CreateVersion7(), minted.Id, "Bolster", Guid.CreateVersion7(), 1);
 
         var engines = new Capture();
-        await Hydrator.HydrateAsync(seeded.GameId, new SessionServices(db.Rows, db.Log, engines, Options, NullLoggerFactory.Instance, pins), Ct);
+        await Hydrator.HydrateAsync(seeded.GameId, new SessionServices(db.Rows, db.Log, engines, Options, NullLoggerFactory.Instance, GameModules.Shipped, pins), Ct);
         var set = (await db.Properties.LoadAsync(engines.Info!.PropertiesHash, Ct))!;
         Assert.Equal(current, set.ContentHash);
         Assert.Equal(set.Entry("Bolster")!.Effects[1].Id, set.EffectById(grant.EffectId)!.Id);

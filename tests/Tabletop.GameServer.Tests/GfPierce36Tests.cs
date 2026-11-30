@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.Geometry;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -29,7 +29,7 @@ public class GfPierce36Tests
         new EntryDocument(Shield, CatalogKind.Unit, false, null, null, null, "Test Shield.", null,
             [Row(EffectSubject.Self, EffectKind.ModifyRoll, GfNames.DefenseRoll, 1)]));
 
-    static IGameRules RulesOf(string id) => id == RuleSets.Gf360 ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351;
+    static IGameRules RulesOf(string id) => id == RuleSets.Gf360.Id ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351;
 
     /// <summary>One AP(1) shot at a shielded unit in cover; the defense roll as recorded.</summary>
     static RollRecord Block(string rulesId, bool pierce)
@@ -51,14 +51,13 @@ public class GfPierce36Tests
     [Fact]
     public void Positive_defense_drops_cover_and_a_rule_rows_plus_one_but_not_ap_and_names_the_suppressor_for_each()
     {
-        var block = Block(RuleSets.Gf360, pierce: true);
+        var block = Block(RuleSets.Gf360.Id, pierce: true);
         Assert.Equal([("AP", -1)], Modifiers(block));
         Assert.Equal([new IgnoredEffect("Test Shield", Piercing, 1), new IgnoredEffect("cover", Piercing, 1)], block.Ignored!.OrderByDescending(i => i.Source));
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Without_the_suppressor_cover_and_the_rule_row_apply_beside_ap(string rulesId)
     {
         var block = Block(rulesId, pierce: false);

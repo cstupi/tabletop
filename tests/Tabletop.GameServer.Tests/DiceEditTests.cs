@@ -1,9 +1,9 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -30,7 +30,7 @@ public class DiceEditTests
     static readonly PropertySet Props = TestProperties.WithSpells(Fireball, LoudBolt, Zeal, SteelWill);
 
     static Sim Game(IReadOnlyList<Tabletop.Content.Unit> mine, IReadOnlyList<Tabletop.Content.Unit> theirs, params int[] dice) =>
-        new(State(mine, theirs, x1: -4, x2: 4, waits: true), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(dice));
+        new(State(mine, theirs, x1: -4, x2: 4, waits: true), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(dice));
 
     /// <summary>Release the one open step-boundary gate, whoever holds it.</summary>
     static void Pass(Sim sim)
@@ -43,7 +43,7 @@ public class DiceEditTests
     {
         var record = sim.Steps(step).Last().Rolls[0];
         var frame = sim.State.Projection.Stack.Single(f => f.Steps.Any(s => s.Rolls.Any(r => r.Id == record.Id))).Id;
-        Assert.IsType<Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, faces.Select((f, i) => new DieValue(i, f)).ToList()), Samples.P1, Samples.Team1));
+        Assert.IsType<Tabletop.Engine.Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, faces.Select((f, i) => new DieValue(i, f)).ToList()), Samples.P1, Samples.Team1));
     }
 
     /// <summary>Pick the spell, pass the gate, spend nothing, pass the gate: the casting roll is next, then the gate before `result`.</summary>

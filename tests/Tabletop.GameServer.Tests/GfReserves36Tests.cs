@@ -1,10 +1,10 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.AppliedKindsTests;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
@@ -32,8 +32,8 @@ public class GfReserves36Tests
     static void Stand(Sim sim, params (Guid Model, double X, double Y)[] at) => sim.Append([new ModelsMoved(at.Select(a => From(sim.State, a.Model, a.X, a.Y)).ToList())]);
 
     [Theory]
-    [InlineData(RuleSets.Gf351, null)]
-    [InlineData(RuleSets.Gf360, "Rats 1 would be placed beyond 9\" of every table edge: Reinforcement places the new copy fully within 9\" of any table edge")]
+    [InlineData(RuleSets.Gf351Id, null)]
+    [InlineData(RuleSets.Gf360Id, "Rats 1 would be placed beyond 9\" of every table edge: Reinforcement places the new copy fully within 9\" of any table edge")]
     public void A_copy_stands_fully_within_12_inches_of_an_edge_under_3_5_1_and_9_under_3_6(string rules, string? detail)
     {
         var (_, copy, enemy, state) = Game(rules);
@@ -45,8 +45,8 @@ public class GfReserves36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, null)]
-    [InlineData(RuleSets.Gf360, "Rats 1 would be placed within 9\" of an enemy unit: Reinforcement places the new copy over 9\" away from enemy units")]
+    [InlineData(RuleSets.Gf351Id, null)]
+    [InlineData(RuleSets.Gf360Id, "Rats 1 would be placed within 9\" of an enemy unit: Reinforcement places the new copy over 9\" away from enemy units")]
     public void A_copy_stands_over_9_inches_from_enemy_units_under_3_6_only(string rules, string? detail)
     {
         var (_, copy, enemy, state) = Game(rules);
@@ -59,8 +59,8 @@ public class GfReserves36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, true)]
-    [InlineData(RuleSets.Gf360, false)]
+    [InlineData(RuleSets.Gf351Id, true)]
+    [InlineData(RuleSets.Gf360Id, false)]
     public void The_round_start_offers_a_shaken_originals_copy_under_3_5_1_and_only_a_destroyed_ones_under_3_6(string rules, bool shakenOffered)
     {
         var (rats, copy, _, state) = Game(rules);
@@ -75,8 +75,8 @@ public class GfReserves36Tests
     [Fact]
     public void A_copy_is_offered_at_the_start_of_the_round_after_its_original_was_destroyed_and_not_at_a_later_one()
     {
-        var (rats, copy, _, state) = Game(RuleSets.Gf360);
-        var sim = Sim.Gf(RuleSets.Gf360, state);
+        var (rats, copy, _, state) = Game(RuleSets.Gf360.Id);
+        var sim = Sim.Gf(RuleSets.Gf360.Id, state);
         sim.Append([new RoundStarted(1, [Samples.Team1, Samples.Team2], [])]);
         sim.Append([new ModelsMoved(rats.Models.Select(m => new ModelRelocation(m.Id, sim.Model(m.Id).Location, new OnShelf())).ToList())]);   // destroyed in round one
         sim.Append([new RoundStarted(2, [Samples.Team1, Samples.Team2], [])]);
@@ -86,8 +86,8 @@ public class GfReserves36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, false)]
-    [InlineData(RuleSets.Gf360, true)]
+    [InlineData(RuleSets.Gf351Id, false)]
+    [InlineData(RuleSets.Gf360Id, true)]
     public void A_unit_failing_morale_into_shaken_is_offered_removal_as_destroyed_under_3_6(string rules, bool offered)
     {
         var (rats, copy, _, state) = Game(rules);
@@ -106,7 +106,7 @@ public class GfReserves36Tests
     [Fact]
     public void A_shaken_unit_kept_on_the_table_under_3_6_stays_and_its_copy_waits()
     {
-        var (rats, _, _, state) = Game(RuleSets.Gf360);
+        var (rats, _, _, state) = Game(RuleSets.Gf360.Id);
         var sim = Sim.Gf36(state, 1);
         sim.Start(GfNames.MoraleTest, new SequenceContext(rats.Id, [], [], "wounds"));
         sim.Answer(Samples.Team1, new Chosen("pass"));
@@ -126,8 +126,8 @@ public class GfReserves36Tests
 
     /// <summary>"When a unit where all models have this rule is Shaken": a unit its destroyed transport's survivors leave Shaken (p.15) is offered removal too.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, false)]
-    [InlineData(RuleSets.Gf360, true)]
+    [InlineData(RuleSets.Gf351Id, false)]
+    [InlineData(RuleSets.Gf360Id, true)]
     public void A_unit_shaken_by_its_destroyed_transport_is_offered_removal_under_3_6(string rules, bool offered)
     {
         var rats = Unit("Rats", "4+", "4+", [P("Reinforcement")], 2, []);

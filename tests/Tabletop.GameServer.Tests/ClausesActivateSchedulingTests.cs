@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -36,7 +36,7 @@ public class ClausesActivateSchedulingTests
     static readonly PropertySet Core = TestProperties.Core36;
     static readonly GrimdarkFutureRules Rules = GrimdarkFutureRules.V360;
 
-    static GameState Game(IReadOnlyList<Unit> mine, IReadOnlyList<Unit> theirs) => State(mine, theirs).Under(RuleSets.Gf360);
+    static GameState Game(IReadOnlyList<Unit> mine, IReadOnlyList<Unit> theirs) => State(mine, theirs).Under(RuleSets.Gf360.Id);
 
     static void Apply(GameState s, params EventPayload[] events)
     {

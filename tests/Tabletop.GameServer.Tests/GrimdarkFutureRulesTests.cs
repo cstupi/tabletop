@@ -1,15 +1,15 @@
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
-using static Tabletop.GameServer.Rules.GrimdarkFuture.GfNames;
+using Tabletop.Rules.Opr;
+using static Tabletop.Rules.Opr.GfNames;
 
 namespace Tabletop.GameServer.Tests;
 
 public class GrimdarkFutureRulesTests
 {
-    static readonly GrimdarkFutureRules Rules = GrimdarkFutureRules.Instance;
+    static readonly GrimdarkFutureRules Rules = GrimdarkFutureRules.V351;
     static readonly PropertySet Core = TestProperties.Core;                                    // its action rows: Hold, Advance, Rush, Charge
     static readonly string[] Rows = ["Hold", "Advance", "Rush", "Charge"];
     static Subject UnitSubject(Guid id) => TestGames.UnitSubject(id);

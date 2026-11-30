@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -31,13 +31,13 @@ public class GfScourge36Tests
 
     static PropertySet PropsFor(string rules)
     {
-        var doc = rules == RuleSets.Gf360 ? TestProperties.CoreDocument36 : TestProperties.CoreDocument;
+        var doc = rules == RuleSets.Gf360.Id ? TestProperties.CoreDocument36 : TestProperties.CoreDocument;
         return PropertiesJson.ToSet(doc with { Entries = [.. doc.Entries, Entry, Threes] }, Guid.CreateVersion7);
     }
 
-    static Sim SimFor(string rules, GameState state, params int[] dice) => rules == RuleSets.Gf360
+    static Sim SimFor(string rules, GameState state, params int[] dice) => rules == RuleSets.Gf360.Id
         ? new Sim(state.Under(rules), GrimdarkFutureRules.V360, PropsFor(rules), new ScriptedDice(dice))
-        : new Sim(state.Under(rules), GrimdarkFutureRules.Instance, PropsFor(rules), new ScriptedDice(dice));
+        : new Sim(state.Under(rules), GrimdarkFutureRules.V351, PropsFor(rules), new ScriptedDice(dice));
 
     static List<Guid> Weapons(Tabletop.Content.Unit u) => [.. u.Models.SelectMany(m => m.Weapons.Select(w => w.Id))];
 
@@ -47,7 +47,7 @@ public class GfScourge36Tests
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Lash", "24\"", 3, P(Scourge)));
         var target = Unit("Target", "4+", "4+", [], 5, [P("Regeneration")]);
         // Hits 4,4,4; blocks 1,1,6; Regeneration 5,5 ignores both wounds.
-        var sim = SimFor(RuleSets.Gf360, State([shooter], [target], x1: -12, x2: 0), 4, 4, 4, 1, 1, 6, 5, 5);
+        var sim = SimFor(RuleSets.Gf360.Id, State([shooter], [target], x1: -12, x2: 0), 4, 4, 4, 1, 1, 6, 5, 5);
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [target.Id], Weapons(shooter), GfNames.Hold));
         var block = sim.Steps("roll-to-block").Single();
         Assert.Equal((2, 4), (block.Values!["wounds"], block.Values["counted_wounds"]));
@@ -61,8 +61,8 @@ public class GfScourge36Tests
     /// strikes back one hit the charger fails to block: 1 wound. 3.6.0 p.10 counts wounds taken: the defender took 4, the charger 1, the defender loses.
     /// 3.5.1 compares wounds caused, and counts nothing: the charger caused 0, the defender 1, the charger loses.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 0, 1, 1)]
-    [InlineData(RuleSets.Gf360, 1, 4, 2)]
+    [InlineData(RuleSets.Gf351Id, 0, 1, 1)]
+    [InlineData(RuleSets.Gf360Id, 1, 4, 2)]
     public void Counted_wounds_decide_the_melee_under_3_6(string rules, int chargerValue, int defenderValue, int loser)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Tough", 3)], Melee("Lash", 3, P(Scourge)));
@@ -75,7 +75,7 @@ public class GfScourge36Tests
         var compare = sim.Steps("compare").First();
         Assert.Equal((chargerValue, defenderValue, loser), (compare.Values!["charger_wounds"], compare.Values["defender_wounds"], compare.Values["loser"]));
         Assert.Equal(loser == 2 ? defender.Id : charger.Id, sim.Emitted.OfType<SequenceStarted>().Single(s => s.Sequence == GfNames.MoraleTest).Context.ActorUnitId);
-        Assert.Equal(rules == RuleSets.Gf360, compare.Applied?.Contains(Scourge) ?? false);
+        Assert.Equal(rules == RuleSets.Gf360.Id, compare.Applied?.Contains(Scourge) ?? false);
         Assert.Equal(0, sim.Model(defender.Models[0].Id).Wounds);
         Assert.Equal(0, sim.Unit(defender.Id).WoundsThisActivation);
     }
@@ -89,8 +89,8 @@ public class GfScourge36Tests
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Tough", 3)], Melee("Lash", 1, rerolled ? [P(Scourge), P(RerollThrees)] : [P(Scourge)]));
         var defender = Unit("Defender", "4+", "4+", [], 1, [P("Tough", 3)], Melee("Fist", 1));
-        var state = State([charger], [defender], x1: -3, x2: 0, waits: !rerolled).Under(RuleSets.Gf360);
-        var sim = new Sim(state, GrimdarkFutureRules.V360, PropsFor(RuleSets.Gf360), new ScriptedDice([4, 3, 1, 6, 6, 6]));
+        var state = State([charger], [defender], x1: -3, x2: 0, waits: !rerolled).Under(RuleSets.Gf360.Id);
+        var sim = new Sim(state, GrimdarkFutureRules.V360, PropsFor(RuleSets.Gf360.Id), new ScriptedDice([4, 3, 1, 6, 6, 6]));
         sim.Start(GfNames.Melee, new SequenceContext(charger.Id, [defender.Id], Weapons(charger), GfNames.Charge));
         var edited = false;
         for (var i = 0; i < 60 && sim.Steps("compare").Count == 0; i++)
@@ -99,7 +99,7 @@ public class GfScourge36Tests
             {
                 var record = sim.Steps("roll-to-block").Single().Rolls.Single();
                 var frame = sim.State.Projection.Stack.Single(f => f.Steps.Any(s => s.Rolls.Any(r => r.Id == record.Id))).Id;
-                Assert.IsType<Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, [new DieValue(0, 1)]), Samples.P1, Samples.Team1));
+                Assert.IsType<Tabletop.Engine.Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, [new DieValue(0, 1)]), Samples.P1, Samples.Team1));
                 edited = true;
             }
             var open = sim.State.Projection.OpenAsks.Values.FirstOrDefault(a => a.Answers.Count == 0)?.Ask;
@@ -128,7 +128,7 @@ public class GfScourge36Tests
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Lash", "24\"", 2, P(Scourge)));
         var target = Unit("Target", "4+", "4+", [], models, [P("Regeneration")]);
-        var sim = SimFor(RuleSets.Gf360, State([shooter], [target], x1: -12, x2: 0), 4, 4, 1, 1, 5, 5);
+        var sim = SimFor(RuleSets.Gf360.Id, State([shooter], [target], x1: -12, x2: 0), 4, 4, 1, 1, 5, 5);
         sim.Start(GfNames.HoldSeq, new SequenceContext(shooter.Id, [], [], GfNames.Hold));
         for (var i = 0; i < 6 && sim.AskForOrNull(Samples.Team1) is { } ask; i++)
             sim.Answer(Samples.Team1, ask.Question switch
@@ -140,7 +140,7 @@ public class GfScourge36Tests
         Assert.Equal(4, sim.Steps("roll-to-block").Single().Values!["counted_wounds"]);
         Assert.Equal(0, sim.Unit(target.Id).WoundsThisActivation);
         Assert.All(target.Models, m => Assert.Equal(0, sim.Model(m.Id).Wounds));
-        var starts = GfHooks.EndOfTurnSequences(sim.State, PropsFor(RuleSets.Gf360), shooter.Id);
+        var starts = GfHooks.EndOfTurnSequences(sim.State, PropsFor(RuleSets.Gf360.Id), shooter.Id);
         Assert.Equal(tests ? [target.Id] : [], starts.Select(s => s.Context.ActorUnitId!.Value));
     }
 

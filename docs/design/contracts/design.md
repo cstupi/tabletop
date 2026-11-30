@@ -183,7 +183,7 @@ top is standable, `Area` is stood inside), `Footprint`, `Offset`, `Yaw`, `Bottom
 Collision volumes). Declarations are the eight OPR terrain declarations (`TerrainDeclarations`, the six types plus `DangerousOnRushCharge` and `Steep`) as a `[Flags]` enum, beside free
 `Notes` that nothing interprets. That closed-set-plus-open-field split is the rulebook's own:
 players "must agree on what terrain type rules each piece follows" (Grimdark Future v3.5.1 pp. 17,
-21; 3.6.0 pp.11–12 name the same types). Two editions read one declaration set: `GfEdition.TerrainWords` gives each flag its
+21; 3.6.0 pp.11–12 name the same types). Two editions read one declaration set: `OprCore.TerrainWords` gives each flag its
 word per edition and `Welcome.TerrainWords` carries them. `Impassable` is orthogonal to `Solid`/`Area` and all four combinations are real, so it is a
 declaration rather than something implied by `Solid`.
 

@@ -1,8 +1,8 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -32,14 +32,13 @@ public class GfChargeDifficultTests
         return (sim, c, t);
     }
 
-    static Properties.PropertySet Props(string rules) => rules == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+    static Tabletop.Engine.Properties.PropertySet Props(string rules) => rules == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
 
     static (IReadOnlyList<string> Actions, string? Note) Choices(Sim sim, string rules, Unit unit) =>
         GrimdarkFutureRules.ActivationChoices(sim.State, Props(rules), sim.State.Projection.Units[unit.Id], ["Hold", "Advance", "Rush", "Charge"]);
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_unit_in_difficult_terrain_is_not_offered_Charge_at_an_enemy_past_the_cap(string rules)
     {
         var (sim, charger, target) = Scene(rules, 25);   // 9.7" to contact: within 12", over 6"
@@ -50,8 +49,7 @@ public class GfChargeDifficultTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_unit_with_one_model_in_difficult_terrain_is_held_to_the_cap_though_another_stands_clear(string rules)
     {
         // One model in the wood at (14, 24), the other on open ground at (19.5, 24), 7.2" from contact with the target at (28, 24).
@@ -66,8 +64,7 @@ public class GfChargeDifficultTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_fast_unit_in_difficult_terrain_is_held_to_the_cap_too(string rules)
     {
         var (sim, charger, target) = Scene(rules, 25, "Fast");
@@ -75,8 +72,7 @@ public class GfChargeDifficultTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_unit_in_difficult_terrain_is_offered_Charge_at_an_enemy_within_the_cap(string rules)
     {
         var (sim, charger, target) = Scene(rules, 20);
@@ -85,10 +81,10 @@ public class GfChargeDifficultTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Strider")]
-    [InlineData(RuleSets.Gf360, "Strider")]
-    [InlineData(RuleSets.Gf351, "Flying")]
-    [InlineData(RuleSets.Gf360, "Flying")]
+    [InlineData(RuleSets.Gf351Id, "Strider")]
+    [InlineData(RuleSets.Gf360Id, "Strider")]
+    [InlineData(RuleSets.Gf351Id, "Flying")]
+    [InlineData(RuleSets.Gf360Id, "Flying")]
     public void A_unit_that_ignores_difficult_terrain_is_offered_Charge_past_the_cap(string rules, string rule)
     {
         var (sim, charger, target) = Scene(rules, 25, rule);
@@ -96,8 +92,7 @@ public class GfChargeDifficultTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void An_enemy_out_of_charge_distance_keeps_the_plain_note(string rules)
     {
         var (sim, charger, _) = Scene(rules, 40);

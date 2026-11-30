@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -26,8 +26,7 @@ public class GfMoves36Tests
     static Tabletop.Content.Unit Mover(bool flying) => Unit("A", "4+", "4+", flying ? [P("Flying")] : [], 1, []);
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_flying_unit_ignores_steep_and_unstable_under_3_6(string rules)
     {
         // Steep: a hill at x -9..-3; a Rush of 11" onto it is over the 6" cap for a walker, not for a flyer.
@@ -54,8 +53,7 @@ public class GfMoves36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_flying_unit_activated_in_dangerous_terrain_tests_under_neither_edition(string rules)
     {
         // TerrainRules.IgnoresDangerous covers the activation test too, the same in both editions; a walker activated there tests.

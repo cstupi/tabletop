@@ -1,7 +1,7 @@
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
-using static Tabletop.GameServer.Rules.GrimdarkFuture.GfNames;
+using static Tabletop.Rules.Opr.GfNames;
 
 namespace Tabletop.GameServer.Tests;
 

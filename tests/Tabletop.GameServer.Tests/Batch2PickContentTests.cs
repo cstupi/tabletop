@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -103,17 +103,17 @@ public class Batch2PickContentTests
     /// The grant is the one pick-rule writes: on the marked unit, its caster the marking unit (a friend of the shooter).
     /// </summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 16.0, false)]
-    [InlineData(RuleSets.Gf360, 16.0, false)]
-    [InlineData(RuleSets.Gf351, 14.0, true)]
-    [InlineData(RuleSets.Gf360, 14.0, true)]
+    [InlineData(RuleSets.Gf351Id, 16.0, false)]
+    [InlineData(RuleSets.Gf360Id, 16.0, false)]
+    [InlineData(RuleSets.Gf351Id, 14.0, true)]
+    [InlineData(RuleSets.Gf360Id, 14.0, true)]
     public void An_offer_that_shoots_nothing_at_the_marked_unit_lists_no_range_mark_and_keeps_it(string rules, double half, bool offered)
     {
         const string entry = "Increased Shooting Range Mark";
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Gun", "24\"", 1));
         var b = Unit("B", "4+", "4+", [], 1, []);
         var sim = Sim.Gf(rules, State([a], [b], x1: -half, x2: half));
-        var set = rules == RuleSets.Gf351 ? TestProperties.Core : TestProperties.Core36;
+        var set = rules == RuleSets.Gf351.Id ? TestProperties.Core : TestProperties.Core36;
         var row = set.Entry(entry)!.Effects.Single(e => e.Duration == EffectDuration.Once);
         sim.Append([new GrantAdded(b.Id, new Grant(Guid.CreateVersion7(), row.Id, entry, a.Id, 1))]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));

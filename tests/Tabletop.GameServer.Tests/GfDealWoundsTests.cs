@@ -1,9 +1,9 @@
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -21,7 +21,7 @@ public class GfDealWoundsTests
         if (shelved is { Length: > 0 })
             state.Applier.Apply(new GameEvent(state.Projection.LastSeq + 1, null,
                 new ModelsMoved([.. shelved.Select(m => new ModelRelocation(m, state.Projection.Models[m].Location, new OnShelf()))]), null));
-        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "wounds"), WithSequences.Parent(GfNames.AttackSequence, "wounds", "pick-target-model")), TestProperties.Core, new ScriptedDice(dice));
+        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "wounds"), WithSequences.Parent(GfNames.AttackSequence, "wounds", "pick-target-model")), TestProperties.Core, new ScriptedDice(dice));
         var parent = Guid.CreateVersion7();
         sim.Append([new SequenceStarted(parent, takedown is null ? "test-parent" : GfNames.AttackSequence, new SequenceContext(attacker.Id, [target.Id], weapons, GfNames.Hold)),
             new StepCompleted(parent, "wounds", null, [], []) { Values = new Dictionary<string, int> { ["wounds"] = wounds } }]);

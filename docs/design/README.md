@@ -22,7 +22,7 @@ order. Per-module detail is in the ten documents indexed at the bottom.
 | Deliverable | Directory | Runtime | Owns |
 | --- | --- | --- | --- |
 | Game client | `client/` | Windows first, other desktop platforms possible; Godot 4.7 Mono export | Rendering, input, camera, local geometry, the game list, play |
-| Game server | `server/game/` | Linux container | Live sessions, the rules engine, the event log |
+| Game server | `server/game/` (host), `server/engine/`, `server/rules/` | Linux container | Live sessions, the rules engine, the game modules, the event log |
 | Management API | `server/management/` | Linux container | Accounts, armies, assets, layouts, game records |
 | Web app | `web/` | Static SPA, Svelte 5 | Army import, mesh conversion and binding, the asset library, the account |
 | Shared libraries | `libs/` | Consumed, never shipped alone | `Tabletop.Geometry`, `Tabletop.Protocol`, `Tabletop.Content` |
@@ -37,7 +37,8 @@ during one. The client cannot edit an army; it picks one.
 not to players: neither is in the client's export and neither is referenced by a server. A simulator
 only xUnit can start is not something you can point at a problem.
 
-The rules engine lives only in `server/game/`. It is not in `libs/`, so there is one
+The rules engine lives only in the game server: the engine (`server/engine/`, `Tabletop.Engine`, names no game), the game
+modules (`server/rules/`, one per game: `opr/`) and the host (`server/game/`). It is not in `libs/`, so there is one
 implementation and no second copy on a machine a player controls. There is no offline mode:
 running the game means running a server.
 
@@ -283,15 +284,18 @@ The split is between what is edited per ruleset and what is edited every day:
 | `Properties` | Rows in ten tables, named by hash per game; a game not ended runs its game rules' current set | Stat declarations, the catalog of named rules, effects, conditions, actions, rolls, army books and the spells each lists |
 | `GameRules` | C# behind an interface | Turn structure, sequence definitions, dice conventions, threshold derivation, scheduler policy |
 
-Only OPR's `GameRules` is implemented, in two editions of Grimdark Future. An **edition** is a rule-set id:
-`grimdark-future` is 3.5.1 and `grimdark-future-3.6` is 3.6.0 (`RuleSets` in `Tabletop.Content`). Each id owns its own
-`Properties` content folder, its own current hash and its own effect aliases, so a rule fix moves every game of its
-edition and no game of the other. A **rule set** is one seeded property set (`GET /v1/properties` returns the newest per
-id); the core document's `name` (`Grimdark Future v3.5.1`, `Grimdark Future v3.6.0`) is what every UI shows, never the id.
-The C# is shared: `GfEdition.Of(state)` reads `state.Info.GameRules` and returns what differs, and a step whose logic
-changes has a per-edition copy chosen in the sequence catalog. A game takes its edition from the set it picks; new games
-default to 3.6.0, existing games stay on 3.5.1, and an army carries the edition it was imported in
-([rule-set versions](../superpowers/specs/2026-10-29-rule-set-versions-design.md)). Warhammer 40,000's core rules were read twice as a
+Only OPR's `GameRules` is implemented, one game module (`OprModule`) playing three rule sets. A **rule set** is an id in the
+catalog (`RuleSets` in `Tabletop.Content`), declared once with its **game system** and **edition**: `grimdark-future` is
+Grimdark Future 3.5.1, `grimdark-future-3.6` Grimdark Future 3.6.1, `age-of-fantasy-3.6` Age of Fantasy 3.6.1 (the GF 3.6
+engine behaviour over AoF content). Each id owns its own `Properties` content folder, its own current hash and its own
+effect aliases, so a rule fix moves every game of its rule set and no other. `GET /v1/properties` returns the newest set per
+id with its `ruleSetFacts` (`id`, `gameSystem`, `edition`, `displayName` "Grimdark Future 3.6"); the core document's `name`
+(`Grimdark Future v3.6.1`) names the set, and no UI shows the id. The C# is shared: `OprCore.Of(state)` reads
+`state.Info.GameRules` and returns what differs between the core versions, and a step whose logic changes has a per-edition copy chosen in the
+sequence catalog. A game takes its rule set from the set it picks; new games default to `RuleSets.Default` (GF 3.6),
+existing games keep theirs, and an army carries the game system and edition it was imported in and plays the rule set
+matching both
+([rule-set versions](../superpowers/specs/2026-10-29-rule-set-versions-design.md), [game modules](../superpowers/specs/2026-11-29-game-modules-design.md)). Warhammer 40,000's core rules were read twice as a
 falsifier and produced fifteen constraints on what the engine must not contain: nine from
 action sequences, six from the scheduler. Those constraints are the generalisation budget, and
 they are the reason no engine code branches on ruleset identity.
@@ -451,7 +455,7 @@ all three. The two rules modules need the skeleton's seam and geometry.
 consumes its Ask machinery, its roll primitive and its sequence starter. The interpreter needs the
 scheduler's seam records (`TurnContext`, `TurnAsk`, `Activation`, `HookResult`,
 `FirstTeamDecision`, `ActivationOption`) for its own `IGameRules` members, so its Task 8 declares
-them in `server/game/Scheduler/` and the scheduler plan reads them — that is what makes the order
+them in `server/engine/Scheduler/` and the scheduler plan reads them — that is what makes the order
 work rather than a cycle.
 
 **The developer tools come last and repay early.** The simulator needs both rules modules
@@ -487,11 +491,11 @@ extracted into core code that the test project compiles from source.
 | Contracts and local development | `libs/`, `docker-compose.yml`, the schema SQL | [contracts](contracts/design.md) |
 | Geometry | `libs/Tabletop.Geometry` implementations | [geometry](geometry/design.md) |
 | Management API | `server/management/` | [management-api](management-api/design.md) |
-| Game server | `server/game/`, without the rules | [game-server](game-server/design.md) |
+| Game server | `server/game/`, the host | [game-server](game-server/design.md) |
 | Web app | `web/` | [web-app](web-app/design.md) |
 | Client | `client/` | [client](client/design.md) |
-| Interpreter and effects | `server/game/`, the rules engine | [interpreter](interpreter/design.md), [effect grammar](interpreter/effect-grammar.md), [OPR sequences](interpreter/opr-sequences.md) |
-| Scheduler | `server/game/`, turn order | [scheduler](scheduler/design.md) |
+| Interpreter and effects | `server/engine/`, `server/rules/opr/` | [interpreter](interpreter/design.md), [effect grammar](interpreter/effect-grammar.md), [OPR sequences](interpreter/opr-sequences.md) |
+| Scheduler | `server/engine/`, turn order | [scheduler](scheduler/design.md) |
 | Simulator | `sim/` | [simulation](simulation/design.md) |
 | Viewer | `viewer/` | [viewer](viewer/design.md) |
 
@@ -508,7 +512,7 @@ them.
 | Buildings as shootable targets, army terrain | Needs terrain to become event-driven state on top of the setup snapshot | Setup content, the setup phase |
 | Action boosting | Its rules are percentages and `amount` is an integer | Game flow |
 | Advanced Casting's three optional modules | Needs two further effect durations | Spell effects |
-| A second ruleset | Warhammer is the real test; Age of Fantasy is the same engine | `../architecture.md` → Rules as data |
+| A second game | StarCraft: Tabletop Miniature Game, a module of its own, at which `IGameRules` and the engine's OPR vocabulary are generalised; Age of Fantasy is a rule set of the OPR module | `../architecture.md` → Where data stops, for now |
 
 ## Conventions
 

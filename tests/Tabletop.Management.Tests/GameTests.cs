@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Tabletop.Content;
 using Tabletop.Management.Games;
 using Tabletop.Management.Http;
 using Tabletop.Protocol;
@@ -30,24 +31,26 @@ public class GameTests : IClassFixture<ManagementFactory>
     }
 
     [Fact]
-    public async Task Properties_lists_one_set_per_name_the_most_recently_seeded()
+    public async Task Properties_lists_the_newest_set_of_each_catalog_rule_set_only()
     {
-        _f.Rows.SeedProperties("sha256:test-old", "GF listing", "grimdark-future", DateTimeOffset.UtcNow.AddDays(-1));
-        _f.Rows.SeedProperties("sha256:test-new", "GF listing", "grimdark-future", DateTimeOffset.UtcNow);
+        _f.Rows.SeedProperties("sha256:test-old", "Grimdark Future v3.6.0", RuleSets.Gf360Id, DateTimeOffset.UtcNow.AddDays(-1));
+        _f.Rows.SeedProperties("sha256:test-new", "Grimdark Future v3.6.1", RuleSets.Gf360Id, DateTimeOffset.UtcNow);
+        _f.Rows.SeedProperties("sha256:test-34", "GF 3.4", "grimdark-future-3.4", DateTimeOffset.UtcNow);
         var c = await _f.AuthenticatedClient(Guid.CreateVersion7(), "Clay");
-        var listed = (await c.GetJson<List<PropertiesSummary>>("/v1/properties")).Where(p => p.Name == "GF listing").ToList();
-        Assert.Equal([new PropertiesSummary("sha256:test-new", "GF listing", "grimdark-future", false)], listed);
+        var listed = await c.GetJson<List<PropertiesSummary>>("/v1/properties");
+        Assert.Equal([new PropertiesSummary("sha256:test-new", "Grimdark Future v3.6.1", RuleSets.Gf360Id)], listed.Where(p => p.GameRules == RuleSets.Gf360Id));
+        Assert.All(listed, p => Assert.NotNull(p.RuleSetFacts));
+        Assert.Equal(listed.Count, listed.Select(p => p.GameRules).Distinct().Count());
         var game = await c.PostJson<GameInfo>("/v1/games", Friday() with { PropertiesHash = "sha256:test-old" });    // an unlisted set still backs a game
         Assert.Equal("sha256:test-old", game.PropertiesHash);
     }
 
     [Fact]
-    public async Task Properties_lists_the_pinned_sets_and_create_copies_game_rules_from_the_chosen_one()
+    public async Task Create_copies_game_rules_from_the_chosen_set()
     {
         await Seed();
         var creator = Guid.CreateVersion7();
         var c = await _f.AuthenticatedClient(creator, "Clay");
-        Assert.Contains(await c.GetJson<List<PropertiesSummary>>("/v1/properties"), p => p == new PropertiesSummary(Hash, "Grimdark Future core", "grimdark-future", false));
         var game = await c.PostJson<GameInfo>("/v1/games", Friday());
         Assert.Equal(("Friday", GameStatus.Lobby, creator, "grimdark-future", Hash, SchedulerShape.AlternatingActivation, Enforcement.Warn, false),
             (game.Name, game.Status, game.CreatedBy, game.GameRules, game.PropertiesHash, game.SchedulerShape, game.Enforcement, game.WaitsBetweenSteps));

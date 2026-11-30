@@ -1,7 +1,7 @@
 # Scheduler
 
 The scheduler answers whose input is needed next and what is legal in that window. It is generic
-engine code in `server/game/Scheduler/`, one half of the single `IRulesEngine` the game server
+engine code in `server/engine/Scheduler/`, one half of the single `IRulesEngine` the game server
 runs. The interpreter owns the other half and composes both. Two shapes, alternating activation
 and player-turn, sit behind one interface, selected per *game* from `game.scheduler_shape` rather
 than per ruleset. Everything ruleset-specific is a hook on `IGameRules` implemented by
@@ -36,9 +36,9 @@ the factory and its registration in `Program.cs`.
 | Alternation *inside* one team's turn (40k's Fight phase) | not built; scheduler spec, constraint 2 |
 | `Overwatch` (p.33) and action boosting's *Random* playstyle (p.31) | deferred; `handoff.md` |
 
-**Code lands in** `server/game/Scheduler/` (ten new files), two partials of the one ruleset in
-`server/game/Rules/GrimdarkFuture/` (`GfRules.Scheduling.cs`, `GfRules.Deployment.cs`), seven
-new members on `server/game/Rules/IGameRules.cs`, one registration line in
+**Code lands in** `server/engine/Scheduler/` (ten files), two partials of the one ruleset in
+`server/rules/opr/` (`GfRules.Scheduling.cs`, `GfRules.Deployment.cs`), seven
+members on `server/engine/Rules/IGameRules.cs`, one registration line in
 `server/game/Program.cs`, two changes in `server/game/Session/GameSession.cs` (`StartAsync` advances only a `Playing` game; `RunToRestAsync` catches a throw from `Engine.Advance` and faults the session), one Layout bullet in `CLAUDE.md`, and fourteen test classes plus five
 infrastructure files in `tests/Tabletop.GameServer.Tests/`.
 `libs/Tabletop.Protocol/EventApplier.cs` copies `RoundStarted.Order` before it clears the
@@ -365,13 +365,13 @@ both halves because under `warn` or `silent` an out-of-set `Chosen` still reache
 and must still say what the player meant (scheduler spec → Enforcement). The client renders
 `Label` and `Pieces` and never parses the id. When the ruleset limits a unit's actions,
 `Note` carries the reason in the book's words and page (`GfRules.ActivationChoices`: Aircraft p.13, Shaken p.10,
-Immobile p.14 (`GfEdition.ImmobileNote`; 3.6.1 p.14 "may not move or be moved, and may only use Hold actions"), Artillery p.13 under 3.5.1, Cumbersome 3.6.0 p.14, no enemy in charge range p.7); every option of that unit carries the same note.
+Immobile p.14 (`OprCore.ImmobileNote`; 3.6.1 p.14 "may not move or be moved, and may only use Hold actions"), Artillery p.13 under 3.5.1, Cumbersome 3.6.0 p.14, no enemy in charge range p.7); every option of that unit carries the same note.
 
 For Grimdark Future the legal set is *units of this team with an empty action record and at least
 one model on the table*, crossed with `ActionsFor`:
 
 ```csharp
-var edition = GfEdition.Of(state);
+var edition = OprCore.Of(state);
 if (Lookup.UnitHas(state, props, unit.Id, Aircraft)) return actionRows.Where(a => a == Advance).ToList();
 if (unit.Conditions.Contains(Shaken)) return [ActivationOption.Idle];
 if (Lookup.UnitHas(state, props, unit.Id, Immobile)) return actionRows.Where(a => a == Hold).ToList();
@@ -388,9 +388,9 @@ break the staying idle requirement to stop being Shaken"*. `Aircraft` is therefo
 unit *"must spend their activation being idle and doing nothing, which stops them from being
 Shaken at the end of their activation"*, which is `ActivationOption.Idle`, a `const string` that
 is not an action row and runs no sequence. Page 14 gives `Immobile`, and page 13 gives `Artillery` (*"May only use Hold actions"*): `Hold` only. 3.6.0 p.13 lets
-Artillery move (its shooting modifier depends on whether it moved this round), so `GfEdition.ArtilleryHoldOnly` is true only for
+Artillery move (its shooting modifier depends on whether it moved this round), so `OprCore.ArtilleryHoldOnly` is true only for
 3.5.1 and the Artillery limit is not applied under 3.6.0; 3.6.0 p.14 gives `Cumbersome` (*"May only use Hold or Advance actions"*),
-`GfEdition.HasCumbersome`, with `GfEdition.CumbersomeNote`. Both are read through `GfEdition.Of(state)`; the notes come from the
+`OprCore.HasCumbersome`, with `OprCore.CumbersomeNote`. Both are read through `OprCore.Of(state)`; the notes come from the
 edition. The action rows
 come from `PropertySet.Actions` in catalog order (`Hold`, `Advance`, `Rush`, `Charge`), because
 actions are named per ruleset rather than enumerated.
@@ -824,7 +824,7 @@ behaviour in exactly one case: a legal set that offers an id its own ruleset can
 
 `IRL<T>` abbreviates `IReadOnlyList<T>`.
 
-### Produced: `Tabletop.GameServer.Scheduler`
+### Produced: `Tabletop.Engine.Scheduler`
 
 | Type | Members |
 | --- | --- |
@@ -844,10 +844,10 @@ behaviour in exactly one case: a legal set that offers an id its own ruleset can
 | `sealed class AlternatingActivationScheduler(PropertySet)`, `sealed class PlayerTurnScheduler(PropertySet)` | the two shapes |
 | `sealed class SchedulerFactory : Engine.ISchedulerFactory` | `IScheduler Create(IGameRules, GameInfo, PropertySet)` |
 
-### Produced: `Tabletop.GameServer.Rules`
+### Produced: `Tabletop.Engine.Rules`
 
 Seven members added to `IGameRules`, implemented on `GrimdarkFutureRules` in
-`GfRules.Scheduling.cs` and `GfRules.Deployment.cs`. `RulesId`, `Instance` and `Id` stay the
+`GfRules.Scheduling.cs` and `GfRules.Deployment.cs`. `Id` stays the
 skeleton's. `GfNames` gains `Artillery`; `GfNames.Rounds` is `SchedulerBase.RoundsPhase`.
 
 | Member | Grimdark Future's answer |

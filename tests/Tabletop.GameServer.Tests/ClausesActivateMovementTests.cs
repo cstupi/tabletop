@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -45,17 +45,17 @@ public class ClausesActivateMovementTests
     public void Immobile_holds_and_a_shaken_immobile_unit_stays_idle()
     {
         var gun = Unit("Gun", "4+", "4+", [], 1, [P("Immobile")]);
-        var s = State([gun], [Unit("E", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(RuleSets.Gf360);       // within charge distance
+        var s = State([gun], [Unit("E", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(RuleSets.Gf360.Id);       // within charge distance
         Assert.Equal([GfNames.Hold], GrimdarkFutureRules.ActivationChoices(s, Core, s.Projection.Units[gun.Id], Rows).Actions);   // M1
         Apply(s, new ConditionSet(new Subject(SubjectKind.Unit, gun.Id), GfNames.Shaken, true));
-        Assert.Equal([Scheduler.ActivationOption.Idle], GrimdarkFutureRules.ActivationChoices(s, Core, s.Projection.Units[gun.Id], Rows).Actions);
+        Assert.Equal([Tabletop.Engine.Scheduler.ActivationOption.Idle], GrimdarkFutureRules.ActivationChoices(s, Core, s.Projection.Units[gun.Id], Rows).Actions);
     }
 
     [Fact]
     public void A_joined_cumbersome_hero_keeps_its_unit_to_hold_or_advance_and_from_shooting_after_moving()
     {
         var squad = Joined(Unit("Squad", "4+", "4+", [], 2, [], Gun("Rifle", "24\"", 1)), P("Cumbersome"));
-        var s = State([squad], [Unit("E", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(RuleSets.Gf360);
+        var s = State([squad], [Unit("E", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(RuleSets.Gf360.Id);
         Assert.Equal([GfNames.Hold, GfNames.Advance], GrimdarkFutureRules.ActivationChoices(s, Core, s.Projection.Units[squad.Id], Rows).Actions);
         var sim = Sim.Gf36(State([squad], [Unit("T", "4+", "4+", [], 1, [])], x1: -10, x2: 10), 1);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(squad.Id, [], [], GfNames.Advance));
@@ -74,7 +74,7 @@ public class ClausesActivateMovementTests
         var crew = Unit("Crew", "4+", "4+", [], 2, [], Gun("Rifle", "24\"", 1));
         crew = crew with { Models = [crew.Models[0] with { Properties = [P(GfNames.Artillery)], Weapons = [Gun("Cannon", "48\"", 1)] }, crew.Models[1]] };
         var target = Unit("Target", "4+", "4+", [], 1, []);
-        var s = State([crew], [target]).Under(RuleSets.Gf360);                                                   // 24" apart
+        var s = State([crew], [target]).Under(RuleSets.Gf360.Id);                                                   // 24" apart
         var (cannon, rifle) = (crew.Models[0].Weapons[0].Id, crew.Models[1].Weapons[0].Id);
         Assert.Equal(1, HitMod(s, crew.Id, target.Id, [cannon], GfNames.Hold));                                  // A1 "this model"
         Assert.Equal(0, HitMod(s, crew.Id, target.Id, [rifle], GfNames.Hold));
@@ -90,7 +90,7 @@ public class ClausesActivateMovementTests
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "48\"", 1));
         var guns = Unit("Guns", "4+", "4+", [], 3, []);
         guns = guns with { Models = [.. guns.Models.Select((m, i) => i < holders ? m with { Properties = [P(GfNames.Artillery)] } : m)] };
-        var s = State([shooter], [guns]).Under(RuleSets.Gf360);
+        var s = State([shooter], [guns]).Under(RuleSets.Gf360.Id);
         Assert.Equal(expected, HitMod(s, shooter.Id, guns.Id, [shooter.Models[0].Weapons[0].Id], GfNames.Hold));   // A2
     }
 

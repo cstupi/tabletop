@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -48,7 +48,7 @@ public class GfMeleeSeparationTests
         return (sim, a.Models[0].Id);
     }
 
-    static string? Breach(Sim sim, Guid model, double x, double y) => GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1),
+    static string? Breach(Sim sim, Guid model, double x, double y) => GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1),
         new Destinations([new ModelRelocation(model, sim.Model(model).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))))]))?.Rule;
 
     [Fact]

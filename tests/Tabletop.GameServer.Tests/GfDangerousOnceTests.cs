@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -28,7 +28,7 @@ public class GfDangerousOnceTests
     static Sim Lone(TerrainPlacement[] terrain, out Unit unit, PropertyInstance[]? modelRules = null, bool caster = false)
     {
         unit = Unit("A", "4+", "4+", [], 1, modelRules ?? (caster ? [P("Caster", 3)] : []));
-        var sim = new Sim(State([unit], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20, terrain: terrain), GrimdarkFutureRules.Instance,
+        var sim = new Sim(State([unit], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20, terrain: terrain), GrimdarkFutureRules.V351,
             caster ? TestProperties.WithSpells(Ward) : TestProperties.Core, new ScriptedDice(6));
         if (caster) sim.Append([new SpellTokensSet(unit.Models[0].Id, 3)]);
         return sim;
@@ -96,7 +96,7 @@ public class GfDangerousOnceTests
     {
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Fist", 1));
         var target = Unit("T", "4+", "4+", [], 1, [], Melee("Fist", 1));
-        var sim = new Sim(State([charger], [target], x1: -20, x2: -12, terrain: [Lava(-20, -18.5), Lava(-16, -18.5)]), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(6));
+        var sim = new Sim(State([charger], [target], x1: -20, x2: -12, terrain: [Lava(-20, -18.5), Lava(-16, -18.5)]), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(6));
         sim.Start(GfNames.ChargeSeq, new SequenceContext(charger.Id, [], [], GfNames.Charge));
         Assert.Equal(1, Tests(sim));
         sim.Answer(Samples.Team1, new SelectedPieces([target.Id]));
@@ -112,7 +112,7 @@ public class GfDangerousOnceTests
     {
         var unit = Unit("A", "4+", "4+", [], 2, []);
         var sim = new Sim(State([unit], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20, terrain: [Lava(-20, -18.5), Lava(-16, -18.5)]),
-            GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(6));
+            GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(6));
         var inside = unit.Models[0].Id; var outside = unit.Models[1].Id;
         var y = ((OnTable)sim.Model(inside).Location).Placement.Position.Y;
         sim.Append([new ModelsMoved([new ModelRelocation(inside, sim.Model(inside).Location, new OnTable(new Placement(new Point3(-20, y, 0), new Yaw(0)))),

@@ -1,8 +1,8 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -12,7 +12,7 @@ public class QuickShotMarkTests
 {
     static Sim Rushing(Tabletop.Content.Unit a, Tabletop.Content.Unit b)
     {
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(Enumerable.Repeat(4, 60).ToArray()));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(Enumerable.Repeat(4, 60).ToArray()));
         sim.Start(GfNames.RushSeq, new SequenceContext(a.Id, [], [], GfNames.Rush));
         Assert.Equal("move", sim.AskFor(Samples.Team1).Question);
         sim.Answer(Samples.Team1, new Passed());                                          // stays put: the enemy is 12" away

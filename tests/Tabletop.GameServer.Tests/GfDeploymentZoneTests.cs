@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
-using static Tabletop.GameServer.Rules.GrimdarkFuture.GfNames;
+using Tabletop.Rules.Opr;
+using static Tabletop.Rules.Opr.GfNames;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -17,7 +17,7 @@ public class GfDeploymentZoneTests
 {
     static SchedulerHarness AtDeployment(Enforcement enforcement, Army? a = null, Army? b = null)
     {
-        var h = new SchedulerHarness([a ?? TestArmies.Build("A", 2, 2), b ?? TestArmies.Build("B", 1, 2)], enforcement: enforcement, rules: GrimdarkFutureRules.Instance);
+        var h = new SchedulerHarness([a ?? TestArmies.Build("A", 2, 2), b ?? TestArmies.Build("B", 1, 2)], enforcement: enforcement, rules: GrimdarkFutureRules.V351);
         h.Dice.Enqueue(6); h.Dice.Enqueue(1);
         h.Run();
         return h;
@@ -69,15 +69,15 @@ public class GfDeploymentZoneTests
 
     /// <summary>Side Battle's legs by edition: 3.5.1 p.22 runs zone A 30" up the short edge, 3.6.0 p.21 36". A unit at (2, 31) and (4, 31) is inside only under 3.6.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, false)]
-    [InlineData(RuleSets.Gf360, true)]
+    [InlineData(RuleSets.Gf351Id, false)]
+    [InlineData(RuleSets.Gf360Id, true)]
     public void Side_battle_zone_follows_the_editions_legs(string gameRules, bool inside)
     {
         var h = AtDeployment(Enforcement.Strict);
         var a = h.Units(0);
         h.Answer(0, new SelectedPieces([a[0]]));
         var zones = h.State.Board.Table.Zones.Select(z => z with { Shape = $"{ZoneStyles.SideBattle}/{z.TeamOrdinal}" }).ToList();
-        var state = new GameState(h.State.Info with { GameRules = gameRules }, h.State.Board with { Table = h.State.Board.Table with { Zones = zones } }, h.State.Applier, h.State.Rules);
+        var state = new GameState(h.State.Info with { GameRules = gameRules }, h.State.Board with { Table = h.State.Board.Table with { Zones = zones } }, h.State.Applier, GrimdarkFutureRules.Of(gameRules));
         Assert.Equal(inside, GrimdarkFutureRules.ZoneBreach(state, At(h, a[0], 2, 31).Moves) is null);
     }
 
@@ -140,7 +140,7 @@ public class GfDeploymentZoneTests
     public void Warn_accepts_an_Ambusher_within_9_inches_with_the_warning_and_friendly_units_do_not_count()
     {
         var (h, ambusher) = AmbusherPicked(Enforcement.Warn);
-        Assert.Null(GrimdarkFutureRules.Instance.PlacementBreach(h.State, At(h, ambusher, 10, 40).Moves));             // beside A's own unit
+        Assert.Null(GrimdarkFutureRules.V351.PlacementBreach(h.State, At(h, ambusher, 10, 40).Moves));             // beside A's own unit
         var seq = h.P.LastSeq;
         h.Dispatch(At(h, ambusher, 10, 12), team: 0);
         Assert.Contains("within 9\" of an enemy unit", h.Log.Single(e => e.Seq == seq + 1).Warning);

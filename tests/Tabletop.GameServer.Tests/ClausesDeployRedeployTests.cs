@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
-using static Tabletop.GameServer.Rules.GrimdarkFuture.GfNames;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
+using static Tabletop.Rules.Opr.GfNames;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -210,8 +210,8 @@ public class ClausesDeployRedeployTests
     public void Surprise_Attack_is_not_offered_after_a_first_activation_spent_idle()
     {
         var (sim, sa, _) = Surprise(25);
-        sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, sa.Id), Shaken, true), new ActionRecorded(sa.Id, Tabletop.GameServer.Scheduler.ActivationOption.Idle)]);
-        sim.Start(IdleSeq, new SequenceContext(sa.Id, [], [], Tabletop.GameServer.Scheduler.ActivationOption.Idle));
+        sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, sa.Id), Shaken, true), new ActionRecorded(sa.Id, Tabletop.Engine.Scheduler.ActivationOption.Idle)]);
+        sim.Start(IdleSeq, new SequenceContext(sa.Id, [], [], Tabletop.Engine.Scheduler.ActivationOption.Idle));
         for (var i = 0; i < 10 && sim.AskForOrNull(Samples.Team1) is { } ask; i++) sim.Answer(Samples.Team1, ask.AllowPass ? new Passed() : new Confirmed());
         Assert.Contains(Shaken, sim.Unit(sa.Id).Conditions);                                                 // cleared at the turn's end (GfHooks.OnTurnEnded), which Start does not reach
         sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, sa.Id), Shaken, false)]);

@@ -1,10 +1,10 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.Geometry;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -19,7 +19,7 @@ public class GfContainersTests
 
     static Sim Wound(Tabletop.Protocol.Enforcement enforcement, Tabletop.Content.Unit attacker, Tabletop.Content.Unit[] team2, Tabletop.Content.Unit target, int wounds, Tabletop.Content.Unit? riders, Guid container, Point3? seat, params int[] dice)
     {
-        var sim = new Sim(State([attacker], team2, enforcement: enforcement), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new ScriptedDice(dice));
+        var sim = new Sim(State([attacker], team2, enforcement: enforcement), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new ScriptedDice(dice));
         // The container stands on the table (p.7: no survivor may be placed off it); Armies.State's rows start below y = 0.
         if (riders is not null) sim.Append([new ModelsMoved([new ModelRelocation(container, sim.Model(container).Location, new OnTable(new Placement(seat ?? new Point3(36, 24, 0), new Yaw(0)))),
             .. riders.Models.Select(m => new ModelRelocation(m.Id, sim.Model(m.Id).Location, new Inside(container)))])]);

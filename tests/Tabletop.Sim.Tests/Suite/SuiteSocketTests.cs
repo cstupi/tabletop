@@ -38,7 +38,7 @@ public class SuiteSocketTests : IDisposable
 
     async Task<SuiteSocket> SocketAsync()
     {
-        foreach (var rules in RuleSets.All) db.Properties.Add(ScenarioCompiler.CorePropertiesOf(rules));
+        foreach (var rules in RuleSets.All.Select(r => r.Id)) db.Properties.Add(ScenarioCompiler.CorePropertiesOf(rules));
         await Task.CompletedTask;
         return _pool.Socket(() => new FactoryConnector(_factory));
     }

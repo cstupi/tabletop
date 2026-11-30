@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 
 namespace Tabletop.ArmyBooks.Tests;
 
@@ -186,8 +186,11 @@ public class SpellTranslatorTests
         var indirect = With(terror, "Pick one enemy unit within 6\" in line of sight, which friendly units gets Indirect on their weapons against once (next time the effect would apply).", "54xO9EKTj-ix",
             new AfParam("weaponRule", JsonDocument.Parse("{\"id\":\"8Ck9GAwUK824\",\"name\":\"Indirect\"}").RootElement.Clone()),
             new AfParam("attackType", JsonDocument.Parse("\"\"").RootElement.Clone()));
+        // Psychic Terror's Bane is not in this text: a rule the text lacks would make the spell text-only (Untranslated).
+        indirect = indirect with { Generation = indirect.Generation with { Effect = indirect.Generation.Effect with { Parameters = [.. indirect.Generation.Effect.Parameters.Where(p => p.Name != "weaponRule1")] } } };
         var entry = SpellTranslator.Translate(b, indirect);
         Assert.False(SpellTranslator.IsTextOnly(indirect));
+        Assert.Null(SpellTranslator.Untranslated(indirect));
         var row = entry.Effects.Single();
         Assert.Equal((true, EffectKind.GrantProperty, "Indirect", EffectDuration.Once), (entry.Played != false, row.Kind, row.TargetEntry, row.Duration));
         Assert.Empty(row.Conditions);
@@ -202,6 +205,15 @@ public class SpellTranslatorTests
         var entry = SpellTranslator.Translate(b, odd);
         Assert.Equal((false, 0), (entry.Played, entry.Effects.Count));
         Assert.False(SpellTranslator.IsTextOnly(terror));
+    }
+
+    [Fact]
+    public void An_effect_id_outside_the_translation_table_is_refused_even_when_its_text_lacks_a_named_rule()
+    {
+        var b = Book("78qp9l5alslt6yj8"); var terror = b.Spells.Single(s => s.Name.Trim() == "Psychic Terror");
+        var unknown = With(terror, terror.Effect.Replace(" with Bane", ""), "notAnEffect0");   // generation still names Bane; the text does not
+        Assert.Null(SpellTranslator.Untranslated(unknown));
+        Assert.Contains("effect id 'notAnEffect0' is not in the translation table", Assert.ThrowsAny<Exception>(() => SpellTranslator.Translate(b, unknown)).Message);
     }
 
     public static IEnumerable<EntryDocument> AllTranslated() =>

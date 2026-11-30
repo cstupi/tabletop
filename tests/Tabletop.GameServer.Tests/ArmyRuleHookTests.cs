@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.Geometry;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -88,7 +88,7 @@ public partial class ArmyRuleHookTests
 
     static Sim MeleeSim(Tabletop.Content.Unit charger, Tabletop.Content.Unit defender, PropertySet? props = null, IReadOnlyList<Tabletop.Content.TerrainPlacement>? terrain = null)
     {
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3, terrain: terrain), GrimdarkFutureRules.Instance, props ?? Core, new ScriptedDice(Enumerable.Repeat(2, 40).ToArray()));
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3, terrain: terrain), GrimdarkFutureRules.V351, props ?? Core, new ScriptedDice(Enumerable.Repeat(2, 40).ToArray()));
         StartMelee(sim, charger, defender);
         return sim;
     }
@@ -120,7 +120,7 @@ public partial class ArmyRuleHookTests
         foreach (var rule in new[] { "Hit & Run Shooter", "Harassing" })
         {
             var a = Unit("A", "4+", "4+", [], 1, [P(rule)], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, []);
-            var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Core, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
+            var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
             sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
             sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
             var react = Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal);
@@ -146,7 +146,7 @@ public partial class ArmyRuleHookTests
     public void Harassing_boost_moves_six_inches_and_counts_its_own_uses()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Harassing"), P("Harassing Boost")], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Core, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         var react = Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal);
@@ -163,7 +163,7 @@ public partial class ArmyRuleHookTests
     public void A_shaken_unit_is_offered_no_move()
     {
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1)); var defender = Unit("D", "4+", "4+", [], 1, [P("Hit & Run Fighter")], Melee("Spear", 1));
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice(Enumerable.Repeat(2, 40).ToArray()));
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(2, 40).ToArray()));
         sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, defender.Id), GfNames.Shaken, true)]);
         StartMelee(sim, charger, defender);
         Assert.Null(sim.AskForOrNull(Samples.Team2));
@@ -173,7 +173,7 @@ public partial class ArmyRuleHookTests
     public void A_team_that_has_passed_its_turn_is_still_offered_its_after_melee_move()
     {
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1)); var defender = Unit("D", "4+", "4+", [], 1, [P("Hit & Run Fighter")], Melee("Spear", 1));
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice(Enumerable.Repeat(2, 40).ToArray()));
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(2, 40).ToArray()));
         sim.State.Applier.Apply(new GameEvent(sim.State.Projection.LastSeq + 1, null, new TurnEnded(Samples.Team2, true, []), null));
         Assert.Contains(Samples.Team2, sim.State.Projection.Scheduler.Passed);
         StartMelee(sim, charger, defender);
@@ -192,7 +192,7 @@ public partial class ArmyRuleHookTests
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1)); var defender = Unit("D", "4+", "4+", [], 1, [], Melee("Spear", 1));
         var fire = new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfBuiltin("wood"), new Point3(3, -18.5, 0), new Yaw(0), 1,
             [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Area, Footprint.Rect(2, 2), new Point2(0, 0), new Yaw(0), 0, 3, TerrainDeclarations.Dangerous, null))]);
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3, terrain: [fire]), GrimdarkFutureRules.Instance, GrantProps, new ScriptedDice(Enumerable.Repeat(2, 40).ToArray()));
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3, terrain: [fire]), GrimdarkFutureRules.V351, GrantProps, new ScriptedDice(Enumerable.Repeat(2, 40).ToArray()));
         Grant(sim, defender.Id);
         StartMelee(sim, charger, defender);
         sim.Answer(Samples.Team2, new Chosen($"Hit & Run Fighter|{defender.Id:N}"));
@@ -207,7 +207,7 @@ public partial class ArmyRuleHookTests
     public void A_declined_grant_is_not_spent_and_is_offered_at_the_next_after_melee_point()
     {
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1)); var defender = Unit("D", "4+", "4+", [], 1, [], Melee("Spear", 1));
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, GrantProps, new ScriptedDice(Enumerable.Repeat(2, 60).ToArray()));
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, GrantProps, new ScriptedDice(Enumerable.Repeat(2, 60).ToArray()));
         Grant(sim, defender.Id);
         StartMelee(sim, charger, defender);
         sim.Answer(Samples.Team2, new Passed());                                  // declined at the window
@@ -228,7 +228,7 @@ public partial class ArmyRuleHookTests
         foreach (var (seq, action, inches) in new[] { (GfNames.AdvanceSeq, GfNames.Advance, 3.0), (GfNames.RushSeq, GfNames.Rush, 6.0) })
         {
             var a = Unit("A", "4+", "4+", [], 1, [P("Teleport")]);
-            var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, Core, new ScriptedDice(4));
+            var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(4));
             sim.Start(seq, new SequenceContext(a.Id, [], [], action));
             sim.Answer(Samples.Team1, new Passed());                                                    // no move
             var react = Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal);
@@ -242,7 +242,7 @@ public partial class ArmyRuleHookTests
             Assert.Equal(1, sim.Emitted.OfType<SequenceStarted>().Count(x => x.Sequence == GfNames.RepositionSeq));
         }
         var h = Unit("H", "4+", "4+", [], 1, [P("Teleport")]);
-        var hold = new Sim(State([h], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, Core, new ScriptedDice(4));
+        var hold = new Sim(State([h], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(4));
         hold.Start(GfNames.HoldSeq, new SequenceContext(h.Id, [], [], GfNames.Hold));
         Assert.Null(hold.AskForOrNull(Samples.Team1));
     }
@@ -255,7 +255,7 @@ public partial class ArmyRuleHookTests
         foreach (var (dx, lands) in new[] { (3.0, true), (2.5, false), (1.5, false) })   // 2.5": the centre is clear but the base overhangs the wall (p.11 "partially overhanging")
         {
             var a = Unit("A", "4+", "4+", [], 1, [P("Teleport")]);
-            var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -11, x2: 20, terrain: [wall]), GrimdarkFutureRules.Instance, Core, new ScriptedDice(4));
+            var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -11, x2: 20, terrain: [wall]), GrimdarkFutureRules.V351, Core, new ScriptedDice(4));
             sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance));
             sim.Answer(Samples.Team1, new Passed());
             sim.Answer(Samples.Team1, new Chosen($"Teleport|{a.Id:N}"));
@@ -270,13 +270,13 @@ public partial class ArmyRuleHookTests
     {
         var a = Unit("A", "4+", "4+", [], 3, []);
         a = a with { Models = [a.Models[0] with { Properties = [P("Rapid Blink")] }, a.Models[1], a.Models[2]] };
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, Core, new ScriptedDice(5));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(5));
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen($"Rapid Blink|{a.Id:N}"));
         var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal(3.0, region.Allowance);
         Assert.Equal([a.Models[0].Id], region.ModelIds);                   // a 5 halved and rounded up
-        var declined = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, Core, new ScriptedDice(5));
+        var declined = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(5));
         declined.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         declined.Answer(Samples.Team1, new Passed());
         Assert.DoesNotContain(declined.Emitted.OfType<StepCompleted>(), s => s.Rolls.Count > 0);
@@ -287,7 +287,7 @@ public partial class ArmyRuleHookTests
     public void Rapid_blink_boost_rolls_two_dice()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Rapid Blink"), P("Rapid Blink Boost")]);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, Core, new ScriptedDice(5, 2));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(5, 2));
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen($"Rapid Blink Boost|{a.Id:N}"));
         Assert.Equal(4.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);       // 3 + 1
@@ -297,7 +297,7 @@ public partial class ArmyRuleHookTests
     public void A_shaken_unit_idling_is_offered_no_rapid_blink()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Rapid Blink")]);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, Core, new ScriptedDice(5));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(5));
         sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, a.Id), GfNames.Shaken, true)]);
         sim.Start(GfNames.IdleSeq, new SequenceContext(a.Id, [], [], "Idle"));
         Assert.Null(sim.AskForOrNull(Samples.Team1));
@@ -309,7 +309,7 @@ public partial class ArmyRuleHookTests
         var blink = new EntryDocument("Blink It", CatalogKind.Spell, false, null, 1, null, "Grants Rapid Blink.", new SpellTargeting(TargetSide.Friendly, TargetGrain.Unit, 1, 18), [Row(EffectKind.GrantProperty, "Rapid Blink")]);
         var props = TestProperties.WithSpells(blink);
         var a = Unit("A", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, props, new ScriptedDice(Enumerable.Repeat(5, 10).ToArray()));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, props, new ScriptedDice(Enumerable.Repeat(5, 10).ToArray()));
         sim.Append([new GrantAdded(a.Id, new Tabletop.Protocol.Grant(Guid.CreateVersion7(), props.Entry("Blink It")!.Effects[0].Id, "Blink It", a.Id, 1))]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen($"Rapid Blink|{a.Id:N}"));
@@ -324,7 +324,7 @@ public partial class ArmyRuleHookTests
         foreach (var (rule, dice, shift) in new[] { ("Teleport", 4, 3.5), ("Rapid Blink", 1, 3.0) })
         {
             var a = Unit("A", "4+", "4+", [], 1, [P(rule)]);
-            var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, Core, new ScriptedDice(dice));
+            var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(dice));
             if (rule == "Teleport") { sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance)); sim.Answer(Samples.Team1, new Passed()); }
             else sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
             sim.Answer(Samples.Team1, new Chosen($"{rule}|{a.Id:N}"));
@@ -338,7 +338,7 @@ public partial class ArmyRuleHookTests
     public void Teleport_after_a_charge_is_three_inches()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Teleport")], Melee("Fist", 1)); var t = Unit("T", "4+", "4+", [], 1, [], Melee("Fist", 1));
-        var sim = new Sim(State([a], [t], x1: -8, x2: 0), GrimdarkFutureRules.Instance, Core, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
+        var sim = new Sim(State([a], [t], x1: -8, x2: 0), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
         sim.Start(GfNames.ChargeSeq, new SequenceContext(a.Id, [], [], GfNames.Charge));
         sim.Answer(Samples.Team1, new SelectedPieces([t.Id]));
         sim.Answer(Samples.Team1, new Passed());                                                      // the charge move itself
@@ -352,7 +352,7 @@ public partial class ArmyRuleHookTests
         var blink = new EntryDocument("Blink It", CatalogKind.Spell, false, null, 1, null, "Grants Rapid Blink.", new SpellTargeting(TargetSide.Friendly, TargetGrain.Unit, 1, 18), [Row(EffectKind.GrantProperty, "Rapid Blink")]);
         var props = TestProperties.WithSpells(blink);
         var a = Unit("A", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, props, new ScriptedDice(1));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, props, new ScriptedDice(1));
         sim.Append([new GrantAdded(a.Id, new Tabletop.Protocol.Grant(Guid.CreateVersion7(), props.Entry("Blink It")!.Effects[0].Id, "Blink It", a.Id, 1))]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen($"Rapid Blink|{a.Id:N}"));
@@ -362,7 +362,7 @@ public partial class ArmyRuleHookTests
 
     static Sim Rush(Tabletop.Content.Unit a, IReadOnlyList<Tabletop.Content.Unit> enemies, PropertySet props)
     {
-        var sim = new Sim(State([a], enemies, x1: -6, x2: 6), GrimdarkFutureRules.Instance, props, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
+        var sim = new Sim(State([a], enemies, x1: -6, x2: 6), GrimdarkFutureRules.V351, props, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
         sim.Start(GfNames.RushSeq, new SequenceContext(a.Id, [], [], GfNames.Rush));
         sim.Answer(Samples.Team1, new Passed());                                                         // no move
         return sim;
@@ -385,7 +385,7 @@ public partial class ArmyRuleHookTests
     {
         var props = TestProperties.WithSpells(QuickShotSpell(EffectSubject.Opponent));
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var marked = Unit("M", "4+", "4+", [], 1, []); var other = Unit("O", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [marked, other], x1: -6, x2: 6), GrimdarkFutureRules.Instance, props, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
+        var sim = new Sim(State([a], [marked, other], x1: -6, x2: 6), GrimdarkFutureRules.V351, props, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
         sim.Append([new GrantAdded(marked.Id, new Tabletop.Protocol.Grant(Guid.CreateVersion7(), props.Entry("Test Ecstasy")!.Effects[0].Id, "Test Ecstasy", a.Id, 1))]);
         sim.Start(GfNames.RushSeq, new SequenceContext(a.Id, [], [], GfNames.Rush));
         sim.Answer(Samples.Team1, new Passed());
@@ -403,7 +403,7 @@ public partial class ArmyRuleHookTests
         var props = TestProperties.WithSpells(QuickShotSpell(EffectSubject.Self));
         var b = Unit("B", "4+", "4+", [], 1, []);
         var granted = Unit("G", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1));
-        var sim = new Sim(State([granted], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, props, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
+        var sim = new Sim(State([granted], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, props, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
         sim.Append([new GrantAdded(granted.Id, new Tabletop.Protocol.Grant(Guid.CreateVersion7(), props.Entry("Test Ecstasy")!.Effects[0].Id, "Test Ecstasy", granted.Id, 1))]);
         sim.Start(GfNames.RushSeq, new SequenceContext(granted.Id, [], [], GfNames.Rush));
         sim.Answer(Samples.Team1, new Passed());
@@ -427,7 +427,7 @@ public partial class ArmyRuleHookTests
         foreach (var (declarations, expected) in new[] { (Tabletop.Geometry.TerrainDeclarations.Cover, true), (Tabletop.Geometry.TerrainDeclarations.None, false) })
         {
             var a = Unit("A", "2+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, [P("Grounded Reinforcement")]);
-            var sim = new Sim(State([a], [b], x1: -6, x2: 6, terrain: [Block(declarations)]), GrimdarkFutureRules.Instance, Core, new ScriptedDice(5, 3));
+            var sim = new Sim(State([a], [b], x1: -6, x2: 6, terrain: [Block(declarations)]), GrimdarkFutureRules.V351, Core, new ScriptedDice(5, 3));
             sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
             sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
             Assert.Equal(expected, sim.Steps("roll-to-block").Single().Rolls.Single().Modifiers.Any(m => m.Source == "Grounded Reinforcement"));
@@ -448,7 +448,7 @@ public partial class ArmyRuleHookTests
     public void Each_six_to_hit_adds_an_attack_whose_own_six_adds_none()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Primal")], Melee("Claws", 2)); var b = Unit("B", "4+", "2+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice([6, 3, 6, .. Enumerable.Repeat(6, 10)]));
+        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice([6, 3, 6, .. Enumerable.Repeat(6, 10)]));
         sim.Start(GfNames.Melee, new SequenceContext(a.Id, [b.Id], GfMelee.MeleeWeapons(sim.State, a.Id), GfNames.Charge));
         var hit = ChargerHits(sim);
         Assert.Equal([2, 1], hit.Rolls.Select(r => r.Dice.Count));   // two attacks, one 6, one added attack (whose 6 adds nothing)
@@ -458,7 +458,7 @@ public partial class ArmyRuleHookTests
     public void The_boost_adds_an_attack_on_a_five_too()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Primal"), P("Primal Boost")], Melee("Claws", 2)); var b = Unit("B", "4+", "2+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice([5, 6, 2, 2, .. Enumerable.Repeat(6, 10)]));
+        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice([5, 6, 2, 2, .. Enumerable.Repeat(6, 10)]));
         sim.Start(GfNames.Melee, new SequenceContext(a.Id, [b.Id], GfMelee.MeleeWeapons(sim.State, a.Id), GfNames.Charge));
         Assert.Equal([2, 2], ChargerHits(sim).Rolls.Select(r => r.Dice.Count));
     }
@@ -469,7 +469,7 @@ public partial class ArmyRuleHookTests
         foreach (var (rules, dice, expected) in new[] { (new[] { "Clan Warrior" }, new[] { 5, 6, 2 }, new[] { 2, 1 }), (new[] { "Clan Warrior", "Clan Warrior Boost" }, new[] { 5, 6, 2, 2 }, new[] { 2, 2 }) })
         {
             var a = Unit("A", "4+", "4+", [], 1, rules.Select(r => P(r)).ToArray(), Melee("Claws", 2)); var b = Unit("B", "4+", "2+", [], 1, []);
-            var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice([.. dice, .. Enumerable.Repeat(2, 10)]));
+            var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice([.. dice, .. Enumerable.Repeat(2, 10)]));
             sim.Start(GfNames.Melee, new SequenceContext(a.Id, [b.Id], GfMelee.MeleeWeapons(sim.State, a.Id), GfNames.Charge));
             Assert.Equal(expected, ChargerHits(sim).Rolls.Select(r => r.Dice.Count));
         }
@@ -479,7 +479,7 @@ public partial class ArmyRuleHookTests
     public void An_added_attacks_die_is_read_for_its_other_per_die_effects_but_adds_no_attack()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Primal")], Melee("Claws", 2, P("Rending"))); var b = Unit("B", "4+", "2+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice([6, 3, 6, .. Enumerable.Repeat(2, 20)]));
+        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice([6, 3, 6, .. Enumerable.Repeat(2, 20)]));
         sim.Start(GfNames.Melee, new SequenceContext(a.Id, [b.Id], GfMelee.MeleeWeapons(sim.State, a.Id), GfNames.Charge));
         var hit = ChargerHits(sim);
         Assert.Equal([2, 1], hit.Rolls.Select(r => r.Dice.Count));                                   // the added six adds no third attack
@@ -494,7 +494,7 @@ public partial class ArmyRuleHookTests
     {
         var props = TestProperties.WithSpells(Frenzy);
         var a = Unit("A", "4+", "4+", [], 1, [], Melee("Claws", 2)); var b = Unit("B", "4+", "2+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, props, new ScriptedDice([6, 3, 6, .. Enumerable.Repeat(2, 20)]));
+        var sim = new Sim(State([a], [b], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, props, new ScriptedDice([6, 3, 6, .. Enumerable.Repeat(2, 20)]));
         sim.Append([new GrantAdded(a.Id, new Tabletop.Protocol.Grant(Guid.CreateVersion7(), props.Entry("Test Frenzy")!.Effects[0].Id, "Test Frenzy", a.Id, 1))]);
         sim.Start(GfNames.Melee, new SequenceContext(a.Id, [b.Id], GfMelee.MeleeWeapons(sim.State, a.Id), GfNames.Charge));
         var hit = ChargerHits(sim);

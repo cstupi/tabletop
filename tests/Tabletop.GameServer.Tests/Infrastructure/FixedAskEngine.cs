@@ -1,5 +1,5 @@
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;

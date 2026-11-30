@@ -1,12 +1,12 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -54,7 +54,7 @@ public class GrammarAdditionTests
     public void A_charge_measures_its_range_from_where_it_started()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Long Charger")], Melee("Claws", 1)); var b = Unit("B", "4+", "6+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: 0, x2: 12), GrimdarkFutureRules.Instance, Props, new ScriptedDice(6, 6, 6, 6, 6, 6));
+        var sim = new Sim(State([a], [b], x1: 0, x2: 12), GrimdarkFutureRules.V351, Props, new ScriptedDice(6, 6, 6, 6, 6, 6));
         sim.Start(GfNames.ChargeSeq, new SequenceContext(a.Id, [], [], GfNames.Charge));
         sim.Answer(Samples.Team1, new SelectedPieces([b.Id]));
         Assert.Equal(1074, sim.Steps("charge-target").Last().Values![GfNames.ChargeRangeKey]);          // 12" between centres, less two 0.63" radii; the range predicate floors 10.74 to 10, over 9
@@ -70,7 +70,7 @@ public class GrammarAdditionTests
         var u = Unit("U", "4+", "4+", [], 1, [P("Steady")]);
         foreach (var (action, expected) in new[] { ("melee", true), ("spell", false) })
         {
-            var sim = new Sim(State([u], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Props, new ScriptedDice(3));
+            var sim = new Sim(State([u], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Props, new ScriptedDice(3));
             sim.Start(GfNames.MoraleTest, new SequenceContext(u.Id, [], [], action));
             var roll = sim.Steps("test").Single().Rolls.Single();
             Assert.Equal(expected, roll.Modifiers.Any(x => x.Source == "Steady"));
@@ -95,7 +95,7 @@ public class GrammarAdditionTests
     public void Counting_as_in_difficult_terrain_caps_the_next_move_at_six_and_is_spent_by_it()
     {
         var a = Unit("A", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Kinds, new ScriptedDice(4));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Kinds, new ScriptedDice(4));
         GrantOn(sim.State, a.Id, "Mire", a.Id);
         sim.Start(GfNames.RushSeq, new SequenceContext(a.Id, [], [], GfNames.Rush));
         Assert.Equal(6, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
@@ -108,7 +108,7 @@ public class GrammarAdditionTests
     public void Counting_as_in_dangerous_terrain_tests_every_model_at_the_next_activation()
     {
         var a = Unit("A", "4+", "4+", [], 3, []);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Kinds, new ScriptedDice(1, 6, 6));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Kinds, new ScriptedDice(1, 6, 6));
         GrantOn(sim.State, a.Id, "Spikes", a.Id);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Assert.Equal(3, sim.Steps("test").Single().Rolls.Single().Dice.Count);
@@ -119,7 +119,7 @@ public class GrammarAdditionTests
     public void A_unit_holding_a_once_dangerous_terrain_grant_takes_its_test_at_an_idle_activation()
     {
         var a = Unit("A", "4+", "4+", [], 2, []);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Kinds, new ScriptedDice(6, 6));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Kinds, new ScriptedDice(6, 6));
         GrantOn(sim.State, a.Id, "Spikes", a.Id);
         sim.Start(GfNames.IdleSeq, new SequenceContext(a.Id, [], [], "Idle"));
         Assert.Equal(2, sim.Steps("test").Single().Rolls.Single().Dice.Count);
@@ -132,7 +132,7 @@ public class GrammarAdditionTests
         foreach (var (die, failed) in new[] { (1, true), (6, false) })
         {
             var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]); var t = Unit("T", "4+", "4+", [], 2, []);
-            var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Kinds, new ScriptedDice(6, die));
+            var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Kinds, new ScriptedDice(6, die));
             sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6)]);
             sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
             sim.Answer(Samples.Team1, new Chosen($"Fury|{wizard.Models[0].Id}"));
@@ -146,7 +146,7 @@ public class GrammarAdditionTests
     public void A_forced_test_at_a_shaken_unit_fails_without_a_roll_and_its_children_apply()
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]); var t = Unit("T", "4+", "4+", [], 2, []);
-        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Kinds, new ScriptedDice(6));
+        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Kinds, new ScriptedDice(6));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6), new ConditionSet(new Subject(SubjectKind.Unit, t.Id), GfNames.Shaken, true)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Fury|{wizard.Models[0].Id}"));
@@ -158,7 +158,7 @@ public class GrammarAdditionTests
     static Sim Hypnotised(out Guid unit, out Guid model)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]); var target = Unit("T", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([wizard], [target], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Kinds, new ScriptedDice(6, 1));
+        var sim = new Sim(State([wizard], [target], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Kinds, new ScriptedDice(6, 1));
         foreach (var (u, x) in new[] { (wizard, 20.0), (target, 28.0) })      // onto the 72x48 table, where a forced move may be judged against its edge
         {
             var m = u.Models[0].Id;

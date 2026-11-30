@@ -3,7 +3,7 @@
 What each of the twenty effect kinds does in code, what each of the thirteen predicates reads, which
 pass a kind belongs to, and the worked rows; [grants.md](grants.md) covers how a grant is written,
 held and released. [design.md](design.md) states
-the two-pass decision and its motivation. Everything here lives in `server/game/Effects/` and may
+the two-pass decision and its motivation. Everything here lives in `server/engine/Effects/` and may
 not name an OPR rule.
 
 ## The interaction and the two sides

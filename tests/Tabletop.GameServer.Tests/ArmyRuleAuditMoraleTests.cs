@@ -1,8 +1,8 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -20,8 +20,8 @@ public class ArmyRuleAuditMoraleTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, true)]
-    [InlineData(RuleSets.Gf360, false)]
+    [InlineData(RuleSets.Gf351Id, true)]
+    [InlineData(RuleSets.Gf360Id, false)]
     public void A_spells_morale_test_gets_the_banner_only_under_3_5_1(string rules, bool on)
     {
         var (sim, b) = Table(rules);
@@ -30,8 +30,7 @@ public class ArmyRuleAuditMoraleTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_morale_test_after_shooting_gets_the_banner(string rules)
     {
         var (sim, b) = Table(rules);

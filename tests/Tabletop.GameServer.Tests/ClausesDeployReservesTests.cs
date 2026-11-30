@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
-using static Tabletop.GameServer.Rules.GrimdarkFuture.GfNames;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
+using static Tabletop.Rules.Opr.GfNames;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -101,8 +101,8 @@ public class ClausesDeployReservesTests
         sim.Start(HoldSeq, new SequenceContext(lord.Id, [], [], Hold));
         Assert.True(Offered());                                                                              // [W1] a declined offer spent nothing
         Drain(sim, Samples.Team1);
-        sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, lord.Id), Shaken, true), new ActionRecorded(lord.Id, Tabletop.GameServer.Scheduler.ActivationOption.Idle)]);
-        sim.Start(IdleSeq, new SequenceContext(lord.Id, [], [], Tabletop.GameServer.Scheduler.ActivationOption.Idle));
+        sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, lord.Id), Shaken, true), new ActionRecorded(lord.Id, Tabletop.Engine.Scheduler.ActivationOption.Idle)]);
+        sim.Start(IdleSeq, new SequenceContext(lord.Id, [], [], Tabletop.Engine.Scheduler.ActivationOption.Idle));
         Assert.False(Offered());                                                                             // p.10: idle, no active special rules
     }
 

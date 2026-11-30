@@ -13,7 +13,7 @@ public class TeamColumnsTests
     static readonly Guid Army = Guid.CreateVersion7();
 
     /// <summary>Ann (the creator) and Ben on Team 1, Ann with an army; Cid on Team 2 with one; Team 3 empty; Dee teamless.</summary>
-    static GameInfo Game => new(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn, false, 0,
+    static GameInfo Game => new GameInfo(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360.Id, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn, false, 0,
         [new Team(T2, 2), new Team(T1, 1), new Team(T3, 3)],
         [new Participant(Ann, AnnAcct, "Ann", T1, Army, "Iron Legion"), new Participant(Ben, BenAcct, "Ben", T1, null),
          new Participant(Cid, CidAcct, "Cid", T2, Guid.CreateVersion7(), "Orc Marauders"), new Participant(Dee, DeeAcct, "Dee", null, null)]);
@@ -27,11 +27,18 @@ public class TeamColumnsTests
         Assert.Equal(["Ready", "Ready", "Needs a player", "Watches once play starts"], columns.Select(c => c.StateText));
         Assert.Equal([["Ann", "Ben"], ["Cid"], [], ["Dee"]], columns.Select(c => c.Members.Select(m => m.Name).ToArray()));
         var ann = columns[0].Members[0];
-        Assert.Equal(("Iron Legion · 3.6", true), (ann.Army, ann.You));
+        Assert.Equal(("Iron Legion · Grimdark Future 3.6", true), (ann.Army, ann.You));
         Assert.Equal(new ArmySeat(T1, "Your army", Army), ann.MyArmy);
         Assert.Null(columns[0].Members[1].Army);
         Assert.False(columns[0].Members[1].NoArmyWarns);                         // Ann brings Team 1's army
         Assert.Null(columns[0].Members[1].MyArmy);
+    }
+
+    [Fact]
+    public void The_army_line_is_the_name_alone_when_the_games_display_name_is_unknown()
+    {
+        var game = Game with { GameRules = "grimdark-future-3.4" };
+        Assert.Equal("Iron Legion", TeamColumns.Of(game, Ann, isCreator: true)[0].Members[0].Army);
     }
 
     [Fact]
@@ -68,7 +75,7 @@ public class TeamColumnsTests
     [Fact]
     public void One_account_joins_a_second_team_and_picks_an_army_on_each_row()
     {
-        var solo = new GameInfo(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn,
+        var solo = new GameInfo(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360.Id, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn,
             false, 0, [new Team(T1, 1), new Team(T2, 2)], [new Participant(Ann, AnnAcct, "Ann", T1, null)]);
         Assert.Equal(new ColumnJoin("Join", new PickTeam(T2), null), TeamColumns.Of(solo, Ann, isCreator: true)[1].Join);
         var second = Guid.CreateVersion7();

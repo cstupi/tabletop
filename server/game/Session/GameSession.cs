@@ -1,9 +1,9 @@
 using System.Net.WebSockets;
 using System.Threading.Channels;
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Log;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Log;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;

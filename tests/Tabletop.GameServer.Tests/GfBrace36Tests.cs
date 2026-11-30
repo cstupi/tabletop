@@ -1,10 +1,10 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -28,18 +28,18 @@ public class GfBrace36Tests
     static int ImpactDice(string rules, Tabletop.Content.Unit riders, Tabletop.Content.Unit defender, string? condition = null)
     {
         var state = State([riders], [defender], x1: -3, x2: 0).Under(rules);
-        var sim = rules == RuleSets.Gf360 ? new Sim(state, GrimdarkFutureRules.V360, Props, new ScriptedDice(Ones)) : Sim.Gf(state, Ones);
+        var sim = rules == RuleSets.Gf360.Id ? new Sim(state, GrimdarkFutureRules.V360, Props, new ScriptedDice(Ones)) : Sim.Gf(state, Ones);
         if (condition is not null) sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, defender.Id), condition, true)]);
         sim.Start(GfNames.Melee, new SequenceContext(riders.Id, [defender.Id], riders.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Charge));
         var impact = sim.Steps("impact").First();
-        if (rules == RuleSets.Gf360) Assert.Equal(impact.Rolls.Count > 0 && impact.Rolls.Single().Dice.Count < 6, impact.Applied?.Contains(GfNames.Brace) ?? false);
+        if (rules == RuleSets.Gf360.Id) Assert.Equal(impact.Rolls.Count > 0 && impact.Rolls.Single().Dice.Count < 6, impact.Applied?.Contains(GfNames.Brace) ?? false);
         return impact.Rolls.Sum(r => r.Dice.Count);
     }
 
     /// <summary>Five Spears (Counter, Brace(1)): "-X total" with one weapon type takes one die under 3.6; 3.5.1's Counter takes one die per model.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 1)]
-    [InlineData(RuleSets.Gf360, 5)]
+    [InlineData(RuleSets.Gf351Id, 1)]
+    [InlineData(RuleSets.Gf360Id, 5)]
     public void Five_spears_take_one_die(string rules, int dice) =>
         Assert.Equal(dice, ImpactDice(rules, Riders(), Unit("Spears", "4+", "4+", [], 5, [], Melee("Spear", 1, P("Counter"), P(GfNames.Brace, 1)))));
 
@@ -48,12 +48,12 @@ public class GfBrace36Tests
     {
         var d = Unit("Guard", "4+", "4+", [], 2, []);
         d = d with { Models = [d.Models[0] with { Weapons = [Melee("Spear", 1, P(GfNames.Brace, 1))] }, d.Models[1] with { Weapons = [Melee("Halberd", 1, P(GfNames.Brace, 3))] }] };
-        Assert.Equal(2, ImpactDice(RuleSets.Gf360, Riders(), d));
+        Assert.Equal(2, ImpactDice(RuleSets.Gf360.Id, Riders(), d));
     }
 
     [Theory]
     [InlineData(GfNames.Fatigued)]
     [InlineData(GfNames.Shaken)]
     public void A_fatigued_or_shaken_defender_takes_none(string condition) =>
-        Assert.Equal(6, ImpactDice(RuleSets.Gf360, Riders(), Unit("Spears", "4+", "4+", [], 5, [], Melee("Spear", 1, P(GfNames.Brace, 1))), condition));
+        Assert.Equal(6, ImpactDice(RuleSets.Gf360.Id, Riders(), Unit("Spears", "4+", "4+", [], 5, [], Melee("Spear", 1, P(GfNames.Brace, 1))), condition));
 }

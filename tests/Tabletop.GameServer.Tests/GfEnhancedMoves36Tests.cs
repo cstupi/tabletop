@@ -1,10 +1,10 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -25,7 +25,7 @@ public class GfEnhancedMoves36Tests
     {
         var a = Unit("A", "4+", "4+", enhanced ? [P(Enhanced.Name)] : [], 3, []);
         a = a with { Models = [a.Models[0] with { Properties = [P("Wolfborn")] }, a.Models[1] with { Properties = [P("Wolfborn")] }, a.Models[2]] };
-        var state = State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20).Under(RuleSets.Gf360);
+        var state = State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20).Under(RuleSets.Gf360.Id);
         var sim = new Sim(state, GrimdarkFutureRules.V360, Props, new ScriptedDice(dice));
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         return (sim, a);

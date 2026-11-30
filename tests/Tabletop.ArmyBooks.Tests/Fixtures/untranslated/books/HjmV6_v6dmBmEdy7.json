@@ -1,0 +1,62 @@
+{
+ "uid": "HjmV6_v6dmBmEdy7",
+ "name": "Giant Tribes",
+ "spells": [
+  {
+   "id": "GuE1PnFq",
+   "name": "Elemental Form",
+   "type": 1,
+   "effect": "Pick up to three friendly units within 18\", which get AP(+1) on its weapons in melee once (next time the effect would apply).",
+   "threshold": 3,
+   "generation": {
+    "effect": {
+     "id": "i1BVqztsr1V6",
+     "parameters": [
+      {
+       "name": "effectDuration",
+       "value": "once (next time the effect would apply)"
+      },
+      {
+       "name": "gets/loses/ignores",
+       "value": "gets"
+      },
+      {
+       "name": "weaponRule",
+       "value": {
+        "id": "17crjK7P6_w6",
+        "name": "AP",
+        "rating": 1,
+        "hideModifier": false
+       }
+      },
+      {
+       "name": "attackType",
+       "value": "in melee"
+      }
+     ]
+    },
+    "assignment": {
+     "id": "9o9ZgMk8pLf5",
+     "parameters": [
+      {
+       "name": "friendly-enemy",
+       "value": "friendly"
+      },
+      {
+       "name": "target",
+       "value": "unit"
+      },
+      {
+       "name": "inRange",
+       "value": "within 12\""
+      },
+      {
+       "name": "numberText",
+       "value": "up to three"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

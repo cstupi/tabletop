@@ -1,10 +1,10 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -131,7 +131,7 @@ public class ArmyRules36Tests
     public void Unique_hero_counts_as_having_hero()
     {
         var t = Unit("T", "4+", "4+", [], 2, []) with { Models = [Unit("T", "4+", "4+", [], 1, []).Models[0], Unit("H", "4+", "4+", [], 1, [P("Unique Hero"), P("Tough", 3)]).Models[0] with { Ordinal = 2 }] };
-        var state = State([Unit("A", "4+", "4+", [], 1, [])], [t]).Under(RuleSets.Gf360);
+        var state = State([Unit("A", "4+", "4+", [], 1, [])], [t]).Under(RuleSets.Gf360.Id);
         Assert.Equal([t.Models[0].Id], GfAttack.EligibleForNextWound(state, Core36, t.Id));
 
         var squad = Unit("Squad", "5+", "5+", [], 2, []);

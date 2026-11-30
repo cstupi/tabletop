@@ -70,7 +70,7 @@ Owner ruling (2026-10-29): "both rulebooks stay playable. 3.6.0 is a second rule
 rules and changing what differs; each game chooses one; existing and unfinished games stay on 3.5.1; new games default to 3.6.0."
 
 - **Two rule sets.** `grimdark-future` stays 3.5.1 (its content hash is pinned by a test); `grimdark-future-3.6` is 3.6.0. A
-  difference that is a number or a yes/no is a `GfEdition` value (`GfEdition.Of(state)`); a step whose logic changes has a 3.6 copy
+  difference that is a number or a yes/no is an `OprCore` value (`OprCore.Of(state)`); a step whose logic changes has a 3.6 copy
   beside the 3.5.1 one in the sequence catalog; a rule whose text changes has its `ruleText` replaced in the 3.6 core file. The
   lobby offers the set by name; `rules_options` carries the catalog, zones and terrain words; the protocol version is 5.
 - **Armies know their edition.** `army.edition` (migration `023_army_edition.sql`), `PickArmy` and `EndSetup` refuse a mismatch;

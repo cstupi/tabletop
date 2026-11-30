@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Effects;
+using Tabletop.Engine.Effects;
 
 namespace Tabletop.GameServer.Tests;
 

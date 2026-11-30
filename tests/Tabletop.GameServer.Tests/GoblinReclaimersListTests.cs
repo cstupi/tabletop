@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -25,7 +25,7 @@ public class GoblinReclaimersListTests
         };
         var a = mob with { Models = models };
         var e = Unit("E", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1));
-        return (State([a], [e], x1: -4, x2: 4).Under(RuleSets.Gf360), a, e);
+        return (State([a], [e], x1: -4, x2: 4).Under(RuleSets.Gf360.Id), a, e);
     }
 
     static LiveSet Shot(GameState s, Unit from, Unit at, Weapon w) =>

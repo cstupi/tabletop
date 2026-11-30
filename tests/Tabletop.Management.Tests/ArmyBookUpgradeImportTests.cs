@@ -5,7 +5,7 @@ using Tabletop.Management.Content.Armies;
 
 namespace Tabletop.Management.Tests;
 
-/// <summary>Every upgrade option of every army book in the Army Forge dump (`.superpowers/armyforge/<edition>/books`, git-ignored;
+/// <summary>Every upgrade option of every army book in the Army Forge dump (`.superpowers/armyforge/grimdark-future/<edition>/books`, git-ignored;
 /// skipped without it), taken alone on its unit and imported as Army Forge's TTS export would carry it. Each import stores (one
 /// property per name on a unit, a slot and a weapon), an upgrade's weapons are weapons of its carriers and never rule names, rated
 /// rules add on a one-model unit (p.13: rules with (X) stack), and a mount's base is its carriers' base.</summary>
@@ -25,8 +25,8 @@ public class ArmyBookUpgradeImportTests
     [InlineData("3.6")]
     public void Every_upgrade_option_of_every_army_book_imports_whole(string edition)
     {
-        var books = Up(Path.Combine(".superpowers", "armyforge", edition, "books"));
-        Skip.If(books is null, $".superpowers/armyforge/{edition}/books not found above the working directory (the dump is git-ignored)");
+        var books = Up(Path.Combine(".superpowers", "armyforge", "grimdark-future", edition, "books"));
+        Skip.If(books is null, $".superpowers/armyforge/grimdark-future/{edition}/books not found above the working directory (the dump is git-ignored)");
         var problems = new List<string>();
         var options = 0;
         foreach (var file in Directory.GetFiles(books!, "*.json").Order())
@@ -70,7 +70,7 @@ public class ArmyBookUpgradeImportTests
             ["combined"] = false, ["joinToUnit"] = null,
         };
         var list = new JsonObject { ["id"] = "t", ["name"] = "T", ["gameSystem"] = "gf", ["units"] = new JsonArray(entry) };
-        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(list.ToJsonString()), "x", Catalog);
+        var army = ArmyForgeImport.ToArmy(ArmyForgeClient.Parse(list.ToJsonString()), "x", Catalog, RuleSets.Gf360);
         var built = army.Units.Single();
 
         foreach (var (what, names) in new[] { ("unit property", built.Properties.Select(p => p.Name)) }

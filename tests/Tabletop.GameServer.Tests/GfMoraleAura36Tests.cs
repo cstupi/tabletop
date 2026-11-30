@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
-using static Tabletop.GameServer.Tests.Infrastructure.Armies;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.AppliedKindsTests;
+using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -33,8 +33,8 @@ public class GfMoraleAura36Tests
     static int? Threshold(Sim sim) => sim.Steps("test").Single().Rolls.Single().Threshold;
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 5, false)]
-    [InlineData(RuleSets.Gf360, 3, true)]
+    [InlineData(RuleSets.Gf351Id, 5, false)]
+    [InlineData(RuleSets.Gf360Id, 3, true)]
     public void A_tough_nine_hero_within_six_inches_lends_its_quality_under_3_6_not_3_5_1(string rules, int threshold, bool lent)
     {
         var squad = Unit("Squad", "5+", "5+", [], 2, []);
@@ -55,14 +55,14 @@ public class GfMoraleAura36Tests
     {
         var squad = Unit("Squad", "5+", "5+", [], 2, []);
         var shaken = Big("Captain", "3+");
-        var sim = Test(RuleSets.Gf360, squad, [shaken], [], s => [Stand(s, shaken, -12, -12), new ConditionSet(new Subject(SubjectKind.Unit, shaken.Id), GfNames.Shaken, true)]);
+        var sim = Test(RuleSets.Gf360.Id, squad, [shaken], [], s => [Stand(s, shaken, -12, -12), new ConditionSet(new Subject(SubjectKind.Unit, shaken.Id), GfNames.Shaken, true)]);
         Assert.Equal(5, Threshold(sim));
 
         var small = Big("Sergeant", "3+", tough: 6);
-        Assert.Equal(5, Threshold(Test(RuleSets.Gf360, squad, [small], [], s => [Stand(s, small, -12, -12)])));
+        Assert.Equal(5, Threshold(Test(RuleSets.Gf360.Id, squad, [small], [], s => [Stand(s, small, -12, -12)])));
 
         var enemy = Big("Warlord", "2+");                                                         // not friendly
-        Assert.Equal(5, Threshold(Test(RuleSets.Gf360, squad, [], [enemy], s => [Stand(s, enemy, -10, -17)])));
+        Assert.Equal(5, Threshold(Test(RuleSets.Gf360.Id, squad, [], [enemy], s => [Stand(s, enemy, -10, -17)])));
     }
 
     [Fact]
@@ -71,11 +71,11 @@ public class GfMoraleAura36Tests
         var squad = Unit("Squad", "5+", "5+", [], 2, []);
         var joined = squad with { Models = [squad.Models[0] with { Stats = new Dictionary<string, string> { ["Quality"] = "4+" }, Properties = [P("Hero")] }, squad.Models[1]] };
         var (a, b) = (Big("A", "3+"), Big("B", "2+"));
-        var sim = Test(RuleSets.Gf360, joined, [a, b], [], s => [Stand(s, a, -12, -12), Stand(s, b, -10, -17)]);
+        var sim = Test(RuleSets.Gf360.Id, joined, [a, b], [], s => [Stand(s, a, -12, -12), Stand(s, b, -10, -17)]);
         Assert.Equal(2, Threshold(sim));
         Assert.Equal(["Hero"], Applied(sim, "test"));
 
-        var worse = Test(RuleSets.Gf360, joined, [Big("C", "5+")], [], s => []);
+        var worse = Test(RuleSets.Gf360.Id, joined, [Big("C", "5+")], [], s => []);
         Assert.Equal(4, Threshold(worse));                                                        // the joined Hero's own, an out-of-range or worse lender aside
     }
 }

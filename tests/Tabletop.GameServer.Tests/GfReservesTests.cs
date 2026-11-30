@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.AppliedKindsTests;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
@@ -42,8 +42,8 @@ public class GfReservesTests
         var ask = sim.AskFor(Samples.Team1);
         var region = Assert.IsType<MoveRegion>(ask.Legal);
         Assert.Equal((lord.Models[0].Id, 6.0), (region.Containment!.ExitingId!.Value, region.Containment.ExitWithin!.Value));
-        Assert.NotNull(GrimdarkFutureRules.Instance.AnswerBreach(sim.State, ask, Ring(swarm, 30, 24, 9)));            // beyond 6"
-        Assert.Null(GrimdarkFutureRules.Instance.AnswerBreach(sim.State, ask, Row(swarm, 32.3, 24)));   // over 1" from the Lord, in coherency (p.7)
+        Assert.NotNull(GrimdarkFutureRules.V351.AnswerBreach(sim.State, ask, Ring(swarm, 30, 24, 9)));            // beyond 6"
+        Assert.Null(GrimdarkFutureRules.V351.AnswerBreach(sim.State, ask, Row(swarm, 32.3, 24)));   // over 1" from the Lord, in coherency (p.7)
         sim.Answer(Samples.Team1, Row(swarm, 32.3, 24));
         Assert.All(swarm.Models, m => Assert.IsType<OnTable>(sim.Model(m.Id).Location));
         Assert.Contains("Spawn", Applied(sim, "place"));

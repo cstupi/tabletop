@@ -1,10 +1,10 @@
 using Tabletop.Content;
-using Tabletop.Geometry;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -16,7 +16,7 @@ namespace Tabletop.GameServer.Tests;
 public class FaceDecisionEditTests
 {
     static Sim Game(IReadOnlyList<Unit> mine, IReadOnlyList<Unit> theirs, double x1, double x2, IReadOnlyList<TerrainPlacement>? terrain, params int[] dice) =>
-        new(State(mine, theirs, x1: x1, x2: x2, waits: true, terrain: terrain), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(dice));
+        new(State(mine, theirs, x1: x1, x2: x2, waits: true, terrain: terrain), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(dice));
 
     static bool Gated(Sim sim) => sim.State.Projection.OpenAsks.Values.Any(a => a.Ask.Question == AskQuestions.Confirm);
 
@@ -34,7 +34,7 @@ public class FaceDecisionEditTests
     {
         var record = sim.Steps(step).Last(s => s.Rolls.Count > 0).Rolls[^1];
         var frame = sim.State.Projection.Stack.Single(f => f.Steps.Any(s => s.Rolls.Any(r => r.Id == record.Id))).Id;
-        Assert.IsType<Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, faces.Select((f, i) => new DieValue(i, f)).ToList()), Samples.P1, Samples.Team1));
+        Assert.IsType<Tabletop.Engine.Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, faces.Select((f, i) => new DieValue(i, f)).ToList()), Samples.P1, Samples.Team1));
     }
 
     static SequenceContext Shoot(Unit a, Unit t) => new(a.Id, [t.Id], a.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold);

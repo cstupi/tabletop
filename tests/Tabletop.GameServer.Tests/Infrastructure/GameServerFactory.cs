@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using Tabletop.Engine.Log;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Auth;
 using Tabletop.GameServer.Configuration;
 using Tabletop.GameServer.Log;
@@ -30,7 +32,7 @@ public class GameServerFactory : WebApplicationFactory<Program>
     public static GameServerFactory OverPostgres(NpgsqlDataSource postgres) => new(postgres);
 
     /// <summary>Program.cs's registrations with no scheduler behind the engine: tests that seed a Playing game and check the log the session hydrates or the seed appended, not deployment.</summary>
-    public static GameServerFactory WithoutScheduler(InMemorySeeder? db = null) => new(db) { ConfigureTestServices = s => s.AddSingleton<Engine.ISchedulerFactory, Engine.NoSchedulerFactory>() };
+    public static GameServerFactory WithoutScheduler(InMemorySeeder? db = null) => new(db) { ConfigureTestServices = s => s.AddSingleton<Tabletop.Engine.Engine.ISchedulerFactory, Tabletop.Engine.Engine.NoSchedulerFactory>() };
 
     /// <summary>The in-memory stores this server reads and writes.</summary>
     public InMemorySeeder Db => _db ?? throw new InvalidOperationException("this factory runs over Postgres");

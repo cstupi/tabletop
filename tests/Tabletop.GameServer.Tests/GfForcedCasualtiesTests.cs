@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -18,8 +18,8 @@ public class GfForcedCasualtiesTests
     static Sim Start(string rulesId, Unit attacker, Unit target, int wounds, int[] dice, params Guid[] weapons)
     {
         var state = State([attacker], [target], enforcement: Enforcement.Warn);
-        var (rules, props) = rulesId == RuleSets.Gf360 ? (GrimdarkFutureRules.V360, TestProperties.Core36) : (GrimdarkFutureRules.Instance, TestProperties.Core);
-        if (rulesId == RuleSets.Gf360) state = state.Under(RuleSets.Gf360);
+        var (rules, props) = rulesId == RuleSets.Gf360.Id ? (GrimdarkFutureRules.V360, TestProperties.Core36) : (GrimdarkFutureRules.V351, TestProperties.Core);
+        if (rulesId == RuleSets.Gf360.Id) state = state.Under(RuleSets.Gf360.Id);
         var sim = new Sim(state, new WithSequences(rules, WithSequences.Parent("test-parent", "wounds")), props, new ScriptedDice(dice));
         var parent = Guid.CreateVersion7();
         sim.Append([new SequenceStarted(parent, "test-parent", new SequenceContext(attacker.Id, [target.Id], weapons, GfNames.Hold)),
@@ -31,8 +31,8 @@ public class GfForcedCasualtiesTests
     static Unit Shooter() => Unit("A", "4+", "4+", [], 1, []);
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 5)] [InlineData(RuleSets.Gf351, 7)]
-    [InlineData(RuleSets.Gf360, 5)] [InlineData(RuleSets.Gf360, 7)]
+    [InlineData(RuleSets.Gf351Id, 5)] [InlineData(RuleSets.Gf351Id, 7)]
+    [InlineData(RuleSets.Gf360Id, 5)] [InlineData(RuleSets.Gf360Id, 7)]
     public void Wounds_that_kill_every_model_ask_nothing_and_remove_the_unit(string rules, int wounds)
     {
         var t = Unit("T", "4+", "4+", [], 5, []);
@@ -49,7 +49,7 @@ public class GfForcedCasualtiesTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)] [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Gf351Id)] [InlineData(RuleSets.Gf360Id)]
     public void Wounds_short_of_the_whole_unit_still_ask(string rules)
     {
         var t = Unit("T", "4+", "4+", [], 5, []);
@@ -60,7 +60,7 @@ public class GfForcedCasualtiesTests
 
     /// <summary>p.15 Tough: the four plain models take one wound each, the joined Tough(3) hero "must be assigned wounds last" and takes three.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351)] [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Gf351Id)] [InlineData(RuleSets.Gf360Id)]
     public void A_joined_tough_hero_and_its_unit_given_exactly_their_wounds_ask_nothing(string rules)
     {
         var hero = Unit("H", "4+", "4+", [], 1, [P("Hero"), P("Tough", 3)]).Models[0] with { Ordinal = 5 };
@@ -76,7 +76,7 @@ public class GfForcedCasualtiesTests
 
     /// <summary>Deadly(3) against two Tough(3) models: two wounds kill both whichever way they are assigned (3.5.1 p.13, 3.6.0 p.14).</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351)] [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Gf351Id)] [InlineData(RuleSets.Gf360Id)]
     public void Deadly_wounds_enough_for_every_model_ask_nothing(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Cannon", "24\"", 1, P("Deadly", 3)));
@@ -88,7 +88,7 @@ public class GfForcedCasualtiesTests
 
     /// <summary>p.14 Regeneration: "roll one die for each. On a 5+ it is ignored." It rolls after allocation, so a model may survive and the defender still picks.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351)] [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Gf351Id)] [InlineData(RuleSets.Gf360Id)]
     public void A_unit_that_rolls_to_ignore_wounds_is_still_asked(string rules)
     {
         var t = Unit("T", "4+", "4+", [], 5, [P("Regeneration")]);

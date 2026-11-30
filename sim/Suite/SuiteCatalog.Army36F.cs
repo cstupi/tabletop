@@ -1,7 +1,7 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using Tabletop.Sim.Scenarios;
 
 namespace Tabletop.Sim.Suite;

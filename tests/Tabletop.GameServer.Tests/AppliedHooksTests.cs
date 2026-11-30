@@ -1,17 +1,17 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.AppliedKindsTests;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
 
-/// <summary>StepCompleted.Applied for the rules Rules/GrimdarkFuture/ implements by name, one family at a time: the hook records its rule when it changed the step's result.
+/// <summary>StepCompleted.Applied for the rules server/rules/opr/ implements by name, one family at a time: the hook records its rule when it changed the step's result.
 /// Deployment's hooks (Scout, Ambush) and action legality (Aircraft's Advance only, Immobile) run in the scheduler, where no step completes, so they have no StepCompleted to list them on.</summary>
 public class AppliedHooksTests
 {
@@ -25,7 +25,7 @@ public class AppliedHooksTests
     {
         var a = Unit("A", "4+", "4+", [], 1, props);
         set ??= TestProperties.Core;
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20, terrain: terrain is null ? null : [terrain]), GrimdarkFutureRules.Instance, set, new ScriptedDice(4));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20, terrain: terrain is null ? null : [terrain]), GrimdarkFutureRules.V351, set, new ScriptedDice(4));
         if (grant is not null) sim.Append([new GrantAdded(a.Id, new Grant(Guid.CreateVersion7(), set.Entry(grant)!.Effects[0].Id, grant, a.Id, 1))]);
         sim.Start(sequence, new SequenceContext(a.Id, [], [], action));
         Shift(sim, a.Models[0].Id, dx);
@@ -167,7 +167,7 @@ public class AppliedHooksTests
         var props = TestProperties.WithSpells(new EntryDocument("Zap", CatalogKind.Spell, false, null, 1, null, "Zap.",
             new SpellTargeting(TargetSide.Enemy, TargetGrain.Unit, 1, 24),
             [new EffectDocument(EffectSubject.Self, 10, EffectKind.AddHit, null, null, null, null, null, null, null, 1, false, null, null, null, EffectDuration.Interaction, [], [])]));
-        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), props, new ScriptedDice(6, 6, 6));
+        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), props, new ScriptedDice(6, 6, 6));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Zap|{wizard.Models[0].Id}"));

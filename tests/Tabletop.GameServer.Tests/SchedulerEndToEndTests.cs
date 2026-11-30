@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 

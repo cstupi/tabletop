@@ -1,10 +1,10 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -17,7 +17,7 @@ public class ApReductionTests
 {
     static LiveSet Settle(Unit a, Unit b, AttackKind kind, string? action, double range)
     {
-        var s = State([a], [b]).Under(RuleSets.Gf360);
+        var s = State([a], [b]).Under(RuleSets.Gf360.Id);
         var weapons = a.Models.SelectMany(m => m.Weapons).Select(w => w.Id).ToList();
         return LiveProperties.Settle(new Interaction(s, TestProperties.Core36, Party.Of(s, a.Id, a.Models.Select(m => m.Id), weapons), Party.Whole(s, b.Id), kind, action, range, []));
     }

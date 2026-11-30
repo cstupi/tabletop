@@ -3,7 +3,7 @@
 // An admin watches any game it lists; a non-admin is refused at connect unless it plays in it.
 
 import { ManagementError } from './management';
-import type { GameStatus } from '../protocol/wire.generated';
+import type { GameStatus, RuleSetFacts } from '../protocol/wire.generated';
 
 /** management's `GameSummary` (server/management/Games/GameDtos.cs), as the browser receives it. */
 export type GameSummary = {
@@ -18,6 +18,9 @@ export type GameSummary = {
   readonly joined: boolean;
   /** The name of the game's rule set; absent from a server that does not send it. */
   readonly ruleSet?: string;
+  /** The rule set's id and facts (display name "Grimdark Future 3.6"); facts null for a rule set the server does not know. */
+  readonly gameRules?: string;
+  readonly ruleSetFacts?: RuleSetFacts | null;
   /** The game's teams, and those with a participant holding an army. */
   readonly teams?: number;
   readonly teamsReady?: number;

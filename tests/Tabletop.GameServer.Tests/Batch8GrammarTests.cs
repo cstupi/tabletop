@@ -1,11 +1,11 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -62,7 +62,7 @@ public class Batch8GrammarTests
         Assert.Equal(0, Mod(Attack(s, a.Id, b.Id, AttackKind.Shooting, range: 6), Side.Attacker, "hit"));
         s.Applier.Apply(new GameEvent(s.Projection.LastSeq + 1, null, new ConditionSet(new Subject(SubjectKind.Unit, b.Id), GfNames.MovedThisRound, true), null));
         Assert.Equal(0, Mod(Attack(s, a.Id, b.Id, AttackKind.Shooting, range: 12), Side.Attacker, "hit"));
-        Assert.Contains(GrimdarkFutureRules.Instance.OnRoundStarted(s, Core, 2), c => c is ConditionSet { Condition: GfNames.MovedThisRound, Present: false });
+        Assert.Contains(GrimdarkFutureRules.V351.OnRoundStarted(s, Core, 2), c => c is ConditionSet { Condition: GfNames.MovedThisRound, Present: false });
         var m = Unit("M", "4+", "4+", [], 1, [P("Mobile Artillery")]);
         var s2 = State([m], [a]);
         Assert.Equal(1, Mod(Attack(s2, m.Id, a.Id, AttackKind.Shooting, GfNames.Hold, 12), Side.Attacker, "hit"));
@@ -106,7 +106,7 @@ public class Batch8GrammarTests
     public void No_retreat_passes_the_failed_test_then_wounds_on_1_to_3_that_no_roll_ignores()
     {
         var a = Unit("A", "4+", "4+", [], 3, [P("No Retreat"), P("Regeneration")]);
-        var sim = new Sim(State([a], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Core, new ScriptedDice([1, 1, 2, 6, 6, 6, 6]));
+        var sim = new Sim(State([a], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Core, new ScriptedDice([1, 1, 2, 6, 6, 6, 6]));
         sim.Start(GfNames.MoraleTest, new SequenceContext(a.Id, [], [], "wounds"));
         if (sim.AskForOrNull(Samples.Team1) is { Legal: Allocation al }) sim.Answer(Samples.Team1, new Allocated(new Dictionary<Guid, int> { [al.Targets[0]] = 1, [al.Targets[1]] = 1 }));
         Assert.DoesNotContain(GfNames.Shaken, sim.Unit(a.Id).Conditions);

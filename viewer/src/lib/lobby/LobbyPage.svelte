@@ -14,9 +14,12 @@
   import type { ArmySummary, PropertiesSummary } from '../api/types';
   import type { ConnectionState, GameConnection } from '../connection/gameConnection';
   import { sendEdit } from '../game/send';
+  import { packLabel } from '../games/listModel';
+  import { ruleSetText } from '../play/headerText';
   import type { Edit, Enforcement, SchedulerShape } from '../protocol/wire.generated';
   import { startSetup } from './lobbyEdits';
-  import { ENFORCEMENT_HINT, ENFORCEMENT_LABEL, SHAPE_LABEL, configChanged, foldTitle, ruleSetEdit, ruleSetOf, rulesSummary, settingsSummary } from './lobbyPage';
+  import { armiesFor } from './lobbyView';
+  import { ENFORCEMENT_HINT, ENFORCEMENT_LABEL, SHAPE_LABEL, configChanged, foldTitle, ruleSetEdit, rulesSummary, settingsSummary } from './lobbyPage';
   import { CUSTOM, configurationOf, presetOf, valueOf } from './rulesOptions';
   import { isCreator } from './seats';
   import { creatorName, stillToDo } from './teamColumns';
@@ -52,8 +55,11 @@
     seen = now;
   });
 
+  // Asked again only when the rule set changes; a reply for a rule set the game has left is dropped.
+  const gameRules = $derived(game.gameRules);
   $effect(() => {
-    api.listArmies().then((list) => { armies = list; }).catch((e: Error) => { problem = e.message; });
+    armiesFor((r) => api.listArmies(r), gameRules, () => gameRules)
+      .then((list) => { if (list !== null) armies = list; }).catch((e: Error) => { problem = e.message; });
   });
 
   $effect(() => {
@@ -73,7 +79,7 @@
     if (picked.enforcement !== undefined) enforcement = picked.enforcement;
   }
 
-  // The rule set decides the edition, and the edition which armies every picker offers: it applies on pick.
+  // The rule set decides the game system and edition, and those which armies every picker offers: it applies on pick.
   function pickRuleSet(hash: string) {
     if (hash !== game.propertiesHash) void send(ruleSetEdit(game, catalog, hash));
   }
@@ -113,11 +119,11 @@
           <label>Name <input bind:value={name} maxlength="64" placeholder="Game name" /></label>
           {#if nameBad !== null}<small class="warn">{nameBad}</small>{/if}
           <details bind:open={foldOpen}>
-            <summary>{foldTitle(ruleSetOf(game), shape, enforcement)}</summary>
+            <summary>{foldTitle(ruleSetText(game), shape, enforcement)}</summary>
             <div class="fold">
               <label>Rule set
                 <select value={game.propertiesHash} onchange={(e) => pickRuleSet(e.currentTarget.value)}>
-                  {#each sets as s (s.contentHash)}<option value={s.contentHash}>{s.name}</option>{/each}
+                  {#each sets as s (s.contentHash)}<option value={s.contentHash}>{packLabel(s)}</option>{/each}
                 </select>
               </label>
               <label>Activation
@@ -159,7 +165,7 @@
         <div class="body">
           <dl><div><dt>Name</dt><dd>{game.name}</dd></div></dl>
           <details bind:open={foldOpen}>
-            <summary>{foldTitle(ruleSetOf(game), game.schedulerShape, game.enforcement)}</summary>
+            <summary>{foldTitle(ruleSetText(game), game.schedulerShape, game.enforcement)}</summary>
             <dl class="fold">
               {#each rulesSummary(game) as item (item.label)}<div><dt>{item.label}</dt><dd>{item.value}</dd></div>{/each}
             </dl>

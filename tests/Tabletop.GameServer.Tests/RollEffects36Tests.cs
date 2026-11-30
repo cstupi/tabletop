@@ -1,13 +1,13 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -23,7 +23,7 @@ public class RollEffects36Tests
 
     static RollPlan HitPlan(string rulesId, Tabletop.Content.Unit shooter, Tabletop.Content.Unit target, string action = "Hold")
     {
-        var properties = rulesId == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        var properties = rulesId == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         var state = State([shooter], [target]);
         var weapons = shooter.Models.SelectMany(m => m.Weapons.Select(w => w.Id));
         var live = LiveProperties.Settle(new Interaction(state, properties, Party.Of(state, shooter.Id, shooter.Models.Select(m => m.Id), weapons),
@@ -32,8 +32,8 @@ public class RollEffects36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 0)]
-    [InlineData(RuleSets.Gf360, -1)]
+    [InlineData(RuleSets.Gf351Id, 0)]
+    [InlineData(RuleSets.Gf360Id, -1)]
     public void Unstoppable_ignores_stealth_but_keeps_its_own_units_minus_one_under_3_6(string rulesId, int expected)
     {
         var shooter = Unit("S", "4+", "4+", [], 1, [P("Bad Shot")], Gun("Beam", "24\"", 1, P("Unstoppable")));
@@ -52,11 +52,11 @@ public class RollEffects36Tests
         PropertiesJson.ToSet(document with { Entries = [.. document.Entries, ClumsyBarrel] }, Guid.CreateVersion7);
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 0)]
-    [InlineData(RuleSets.Gf360, -1)]
+    [InlineData(RuleSets.Gf351Id, 0)]
+    [InlineData(RuleSets.Gf360Id, -1)]
     public void Unstoppable_keeps_a_penalty_from_its_own_weapon_rule_under_3_6(string rulesId, int expected)
     {
-        var properties = WithClumsyBarrel(rulesId == RuleSets.Gf360 ? TestProperties.CoreDocument36 : TestProperties.CoreDocument);
+        var properties = WithClumsyBarrel(rulesId == RuleSets.Gf360.Id ? TestProperties.CoreDocument36 : TestProperties.CoreDocument);
         var shooter = Unit("S", "4+", "4+", [], 1, [], Gun("Beam", "24\"", 1, P("Clumsy Barrel"), P("Unstoppable")));
         var target = Unit("T", "4+", "4+", [], 2, [P("Stealth")]);
         var state = State([shooter], [target]);
@@ -70,13 +70,13 @@ public class RollEffects36Tests
 
     /// <summary>A Precision Debuff's once row granted to the shooter: an enemy's pick is not the shooter's rule; one its own side placed is.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, true, 0)]
-    [InlineData(RuleSets.Gf360, true, 0)]
-    [InlineData(RuleSets.Gf351, false, 0)]
-    [InlineData(RuleSets.Gf360, false, -1)]
+    [InlineData(RuleSets.Gf351Id, true, 0)]
+    [InlineData(RuleSets.Gf360Id, true, 0)]
+    [InlineData(RuleSets.Gf351Id, false, 0)]
+    [InlineData(RuleSets.Gf360Id, false, -1)]
     public void Unstoppable_ignores_an_enemys_precision_debuff_and_keeps_its_own_sides_under_3_6(string rulesId, bool enemyCaster, int expected)
     {
-        var properties = rulesId == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        var properties = rulesId == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Beam", "24\"", 1, P("Unstoppable")));
         var b = Unit("B", "4+", "4+", [], 1, []);
         var state = State([a], [b]);
@@ -98,7 +98,7 @@ public class RollEffects36Tests
         {
             var state = State([caster], [Unit("E", "4+", "4+", [], 1, [])]);
             var frame = new FrameView(new Frame(Guid.CreateVersion7(), "x", new SequenceContext(caster.Id, [], [], GfNames.Advance)), 0, new Dictionary<string, int>(), StepHistory.Empty, null);
-            var ctx = new StepContext(state, TestProperties.Core36, GrimdarkFutureRules.Instance, frame, new Roller(new ScriptedDice(4), state.RngSeed, 0));
+            var ctx = new StepContext(state, TestProperties.Core36, GrimdarkFutureRules.V351, frame, new Roller(new ScriptedDice(4), state.RngSeed, 0));
             var live = LiveProperties.Settle(new Interaction(state, TestProperties.Core36, Party.Whole(state, caster.Id), null, AttackKind.Shooting, GfNames.Advance, null, []));
             return GfRolls.CastingPlan(ctx, live, 0).NetModifier;
         }
@@ -110,16 +110,16 @@ public class RollEffects36Tests
     public void Shred_is_a_core_entry_under_3_6()
     {
         Assert.Equal(CatalogKind.Weapon, TestProperties.Core36.Entry("Shred")!.Kind);
-        var part36 = PropertiesSeeder.EmbeddedPart("grimdark-future-3.6", "army-rules.part.json")!;
-        var part351 = PropertiesSeeder.EmbeddedPart("grimdark-future-3.5.1", "army-rules.part.json")!;
+        var part36 = OprModule.Part(RuleSets.Gf360.Id, "army-rules.part.json")!;
+        var part351 = OprModule.Part(RuleSets.Gf351.Id, "army-rules.part.json")!;
         Assert.DoesNotContain(part36.Entries, e => e.Name == "Shred");   // so the composed 3.6 Shred comes from its core file
         Assert.Contains(part351.Entries, e => e.Name == "Shred");        // 3.5.1 keeps it in its part, not its core
     }
 
     /// <summary>3.6.0 p.13 Aircraft: "units targeting them get -12" range and -1 to hit rolls." 3.5.1 takes the range only.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 0)]
-    [InlineData(RuleSets.Gf360, -1)]
+    [InlineData(RuleSets.Gf351Id, 0)]
+    [InlineData(RuleSets.Gf360Id, -1)]
     public void Shooting_at_an_aircraft_is_minus_one_to_hit_under_3_6_and_unmodified_under_3_5_1(string rulesId, int expected)
     {
         var shooter = Unit("S", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1));

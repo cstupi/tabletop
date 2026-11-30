@@ -1,6 +1,6 @@
-using Tabletop.Content;
 using System.Text.Json;
-using Tabletop.GameServer.Properties;
+using Tabletop.Content;
+using Tabletop.Engine.Properties;
 
 namespace Tabletop.ArmyBooks;
 
@@ -62,7 +62,8 @@ public static class RuleWriter
 
         var defined = core.Entries.Concat(hand.Entries).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
         // Under 3.6 a wrapper whose base is text-only (played false) is text-only too: its grant could never act (as BookWriter.DemoteUndefinedGrants for spells).
-        var unplayed = rulesId == RuleSets.RulesIdOf("3.5") ? [] : core.Entries.Concat(hand.Entries).Where(e => e.Played == false).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+        var ruleSet = RuleSets.Of(rulesId);
+        var unplayed = ruleSet.Edition == ArmyEditions.V35 ? [] : core.Entries.Concat(hand.Entries).Where(e => e.Played == false).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
         var scope = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var (name, isRule) in ordered.SelectMany(NamesInScope)) scope[name] = scope.GetValueOrDefault(name) || isRule;
         var entries = new List<EntryDocument>();
@@ -94,7 +95,7 @@ public static class RuleWriter
             var weaponOnly = !scope[name];
             entries.Add(new EntryDocument(name, weaponOnly ? CatalogKind.Weapon : CatalogKind.Model, false, weaponOnly ? null : Aggregation.Any, null, null, text, null, [], Played: false));
         }
-        var part = new PropertySetDocument("Grimdark Future army-book rules (generated)", rulesId, [], [], [], entries);
+        var part = new PropertySetDocument($"{RuleSets.SystemOf(ruleSet).Name} army-book rules (generated)", rulesId, [], [], [], entries);
         var generated = GroupOrder.Where(g => g.EndsWith("base in catalog")).Sum(g => counts[g]);
         return (part, new RuleReport(generated, GroupOrder.Select(g => (g, counts[g])).ToList(), noDescription, describedByCommon), []);
     }

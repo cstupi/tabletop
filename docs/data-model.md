@@ -329,7 +329,7 @@ range. Volumes belong to the terrain asset and are computed from its bounding bo
 so they are never absent; a placement may override them. `kind` is `solid` or `area`, and
 `declarations` is a closed set of eight: impassable, blocks LoS, see in and out, cover,
 difficult, dangerous, dangerous on rush or charge, steep. Both editions read the same flags; the words and the
-Steep, Unstable and Dense readings differ by edition (`GfEdition.TerrainWords`).
+Steep, Unstable and Dense readings differ by edition (`OprCore.TerrainWords`).
 
 **Models are yaw only and always upright**, so a placement is position and yaw. What a model
 rests on is derived by `Collision.RestHeight`, never stored.
@@ -352,24 +352,27 @@ value. A melee weapon has no range at all rather than a range of zero.
 would be a second way to say the same thing and would have to be expanded before anything could
 be placed. Import does that expansion once, at the boundary.
 
-**`ARMY.game_system` is the `GameRules` identifier** — the same vocabulary as
-`GAME.game_rules`, not a second one. Nothing reads it to interpret an army, which is
-self-contained. Both Grimdark Future editions import as `grimdark-future` and the field does not tell them apart.
+**`ARMY.game_system` is the game-system id** (`GameSystem.Id` in `RuleSets`: `grimdark-future`, `age-of-fantasy`), stamped at
+import from the list's Army Forge code (`RuleSets.ByListCode`: `gf`, `aof`). It is not a rule-set id: both Grimdark Future
+editions import as `grimdark-future`, and `ARMY.edition` tells them apart. Nothing reads it to interpret an army, which is
+self-contained.
 
-**`ARMY.edition` is the Grimdark Future edition of the list** (`'3.5'` or `'3.6'`, `ArmyEditions`), stamped at import from the
-edition Army Forge serves; the TTS payload carries none. It is what the lobby compares against the game's rule set
-(`RuleSets.EditionOf(game_rules)`): `PickArmy` and `EndSetup` refuse an army of the other edition, because unit ids, costs and
-options differ between editions. `ARMYSNAPSHOT` carries it with the rest of the copy.
+**`ARMY.edition` is the edition of the list** (`ArmyEditions`; unchecked in the database), stamped at import from the rule set its game
+system imports as (`GameSystem.ImportsAs`); the TTS payload carries none. An army plays a rule set when `(game_system, edition)` equals the
+rule set's `(GameSystem, Edition)` (`RuleSets.Of(game_rules)`): `PickArmy` and `EndSetup` refuse any other army
+(`RuleSets.Breach`: "{army system} {edition} list; this game plays {system} {edition}"), because unit ids, costs and
+options differ between game systems and editions. `ARMYSNAPSHOT` carries both with the rest of the copy.
 
 **`upgrades` and `list_entry` are both gone.** An upgrade's effect is already applied by import
 time, so storing it would be two sources for one fact. A source identifier had no reader at all
 — the only candidate was a heuristic that was deliberately deferred.
 
-**A ruleset is two things, and an edition is a ruleset.** `grimdark-future` (3.5.1) and `grimdark-future-3.6` (3.6.0) are two
-`GAME.game_rules` ids, each with its own `PROPERTIES` sets. `PROPERTIES` is the data — stat definitions, one
+**A ruleset is two things, and an edition is a ruleset.** `grimdark-future` (GF 3.5.1), `grimdark-future-3.6` (GF 3.6.1) and
+`age-of-fantasy-3.6` (AoF 3.6.1) are the `GAME.game_rules` ids (`RuleSets.All`), each with its own `PROPERTIES` sets. `PROPERTIES` is the data — stat definitions, one
 catalog of named rules, the actions and rolls that effects can target, and the army books that
 list the catalog's spells. `GAME.game_rules`
-names the per-ruleset C#: turn structure, actions, pipeline order, scheduler, dice. A
+names the per-ruleset C# a game module plays (`IGameModule`, resolved by the host's `GameModules`): turn structure, actions,
+pipeline order, scheduler, dice. A
 game's hash is its game rules' current set until the game ends ([games follow the current rules](superpowers/specs/2026-10-19-games-follow-the-current-rules-design.md)).
 
 **There is no `RulePack` entity**, and `PROPERTIES` is not one. It is the set itself,

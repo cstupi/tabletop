@@ -26,7 +26,7 @@ plan implements four greps in `scripts/check-client`, each exiting non-zero on a
 | --- | --- | --- |
 | No physics body in a scene | `type="(StaticBody3D\|RigidBody3D\|CharacterBody3D\|Area3D\|CollisionShape3D\|CollisionPolygon3D)"` over `client/scenes` | scene files are editor-owned data; nothing else reads them |
 | No physics in a script | the same class names plus `PhysicsServer3D`, `PhysicsBody3D` over `client/src` | Godot physics would be an answer the rules depend on |
-| No rules type in a script | `Tabletop.GameServer`, `IGameRules`, `GameRulesRegistry`, `IRulesEngine`, `EnforcementPolicy`, `LegalSetMembership`, `CommandDispatcher`, `Legality` | there is no compile-time barrier: both build in one solution |
+| No rules type in a script | `Tabletop.GameServer`, `Tabletop.Engine`, `Tabletop.Rules`, `IGameRules`, `GameModules`, `IRulesEngine`, `EnforcementPolicy`, `LegalSetMembership`, `CommandDispatcher`, `Legality` | there is no compile-time barrier: both build in one solution |
 | `Core` is Godot-free | `using Godot` under `client/src/Core` | belt and braces over the compile check |
 
 The bare word `GameRules` is not matched. It is a string field on `GameInfo` and

@@ -12,11 +12,10 @@
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../engine/Tabletop.Engine.csproj" />
+    <ProjectReference Include="../rules/opr/Tabletop.Rules.Opr.csproj" />
     <ProjectReference Include="../../libs/Tabletop.Geometry/Tabletop.Geometry.csproj" />
     <ProjectReference Include="../../libs/Tabletop.Content/Tabletop.Content.csproj" />
     <ProjectReference Include="../../libs/Tabletop.Protocol/Tabletop.Protocol.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Content/*/*.properties.json;Content/*/*.part.json;Content/*/army-books/*.book.json" LogicalName="Tabletop.GameServer.Content.$([System.String]::Copy('%(RecursiveDir)').Replace('/', '.').Replace('\', '.'))%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

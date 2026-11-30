@@ -177,23 +177,38 @@ public abstract partial class RepositoryContract
     }
 
     [Fact]
-    public async Task Properties_list_the_most_recently_seeded_set_per_rules_and_name_newest_first()
+    public async Task Properties_list_the_newest_set_of_each_catalog_rule_set_newest_first()
     {
-        var name = "Contract listing " + Guid.NewGuid().ToString("N")[..6];
-        var (older, newer, aof) = ("sha256:contract-old-" + name, "sha256:contract-new-" + name, "sha256:contract-aof-" + name);
-        await SeedProperties(older, name, "grimdark-future", DateTimeOffset.UtcNow.AddDays(-1));
-        await SeedProperties(newer, name, "grimdark-future", DateTimeOffset.UtcNow);
-        await SeedProperties(aof, name, "age-of-fantasy", DateTimeOffset.UtcNow.AddDays(-2));
-        var listed = (await Games.ListProperties()).Where(p => p.Name == name).ToList();
-        Assert.Equal([new PropertiesSummary(newer, name, "grimdark-future", false), new PropertiesSummary(aof, name, "age-of-fantasy", false)], listed);   // the create dialog's default is the first
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var (older, aof, newer, other) = ("sha256:contract-old-" + tag, "sha256:contract-aof-" + tag, "sha256:contract-new-" + tag, "sha256:contract-34-" + tag);
+        var now = DateTimeOffset.UtcNow;
+        await SeedProperties(older, "Grimdark Future v3.6.0", RuleSets.Gf360Id, now.AddDays(-1));
+        await SeedProperties(aof, "Age of Fantasy v3.6.1", RuleSets.Aof36Id, now.AddSeconds(-1));
+        await SeedProperties(newer, "Grimdark Future v3.6.1", RuleSets.Gf360Id, now);
+        await SeedProperties(other, "GF 3.4", "grimdark-future-3.4", now);
+        var listed = (await Games.ListProperties()).Where(p => p.GameRules is RuleSets.Gf360Id or RuleSets.Aof36Id).ToList();
+        Assert.Equal([new PropertiesSummary(newer, "Grimdark Future v3.6.1", RuleSets.Gf360Id), new PropertiesSummary(aof, "Age of Fantasy v3.6.1", RuleSets.Aof36Id)], listed);
+        Assert.DoesNotContain(await Games.ListProperties(), p => p.RuleSetFacts is null);
         Assert.NotNull(await Games.Create(await NewAccount(), GameRequest(older)));
+    }
+
+    [Fact]
+    public async Task A_listed_game_carries_its_rule_set_facts()
+    {
+        var a = await NewAccount();
+        var aof = (await Games.Create(a, GameRequest(await NewProperties(RuleSets.Aof36.Id))))!.Id;
+        var old = (await Games.Create(a, GameRequest(await NewProperties("grimdark-future-3.4"))))!.Id;
+        var listed = (await Games.List(new Keyset(50, null), a)).ToDictionary(g => g.Id);
+        Assert.Equal((RuleSets.Aof36.Id, RuleSets.Facts(RuleSets.Aof36.Id)), (listed[aof].GameRules, listed[aof].RuleSetFacts));
+        Assert.Equal(("grimdark-future-3.4", (RuleSetFacts?)null), (listed[old].GameRules, listed[old].RuleSetFacts));
+        Assert.Equal(RuleSets.Facts(RuleSets.Aof36.Id), (await Games.Get(aof))!.RuleSetFacts);
     }
 
     [Fact]
     public async Task Properties_flag_the_default_rule_set()
     {
-        var old = await NewProperties(RuleSets.Gf351);
-        var current = await NewProperties(RuleSets.Default);
+        var old = await NewProperties(RuleSets.Gf351.Id);
+        var current = await NewProperties(RuleSets.Default.Id);
         var listed = (await Games.ListProperties()).ToDictionary(p => p.ContentHash);
         Assert.False(listed[old].Default);
         Assert.True(listed[current].Default);

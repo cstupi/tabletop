@@ -1,13 +1,13 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -18,7 +18,7 @@ namespace Tabletop.GameServer.Tests;
 /// </summary>
 public class GfMoveThroughUnitsTests
 {
-    public static TheoryData<string> Editions => [RuleSets.Gf360, RuleSets.Gf351];
+    public static TheoryData<string> Editions => [RuleSets.Gf360.Id, RuleSets.Gf351.Id];
 
     /// <summary>A's one model at (2, -10); F, a friendly unit, with models at (5, -13) and (5, -7): 4.74" between their bases. E, the enemy, with
     /// models at (14, -10) (behind F) and (2, -1).</summary>
@@ -34,7 +34,7 @@ public class GfMoveThroughUnitsTests
     }
 
     static ModelRelocation At(Sim sim, Guid m, double x, double y) => new(m, sim.Model(m).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))));
-    static IGameRules Rules(Sim sim) => GrimdarkFutureRules.Instance;   // the breaches read the edition off the state (GfEdition.Of)
+    static IGameRules Rules(Sim sim) => GrimdarkFutureRules.V351;   // the breaches read the core version off the state (OprCore.Of)
     static AnswerBreachFound? Breach(Sim sim, params ModelRelocation[] moves) => Rules(sim).AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations(moves));
     static DispatchOutcome Move(Sim sim, params ModelRelocation[] moves) => sim.Dispatch(new AnswerAsk(sim.AskFor(Samples.Team1).Id, new Destinations(moves)), Samples.P1, Samples.Team1);
 

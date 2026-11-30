@@ -1,12 +1,12 @@
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 using Microsoft.Extensions.Configuration;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Engine;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Engine;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Rules.Opr;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
@@ -110,8 +110,8 @@ public class RulesEngineTests
         var store = new InMemoryPropertiesStore().Add(TestProperties.Core);
         var factory = new RulesEngineFactory(store, new DiceSource(), new NoSchedulerFactory());   // SetDice off unless asked for
         var game = Samples.Game with { PropertiesHash = TestProperties.Core.ContentHash };
-        Assert.IsType<RulesEngine>(factory.Create(GrimdarkFutureRules.Instance, game));
-        Assert.Throws<PropertiesNotFoundException>(() => factory.Create(GrimdarkFutureRules.Instance, Samples.Game with { PropertiesHash = "sha256:nope" }));
+        Assert.IsType<RulesEngine>(factory.Create(GrimdarkFutureRules.V351, game));
+        Assert.Throws<PropertiesNotFoundException>(() => factory.Create(GrimdarkFutureRules.V351, Samples.Game with { PropertiesHash = "sha256:nope" }));
     }
 
     [Fact]

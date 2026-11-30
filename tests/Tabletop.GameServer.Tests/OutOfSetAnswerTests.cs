@@ -1,11 +1,11 @@
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Rules.Opr;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
@@ -53,7 +53,7 @@ public class OutOfSetAnswerTests
 
     static Sim Wounding(Tabletop.Content.Unit attacker, Tabletop.Content.Unit target, int wounds)
     {
-        var sim = new Sim(State([attacker], [target]), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new ScriptedDice(1));
+        var sim = new Sim(State([attacker], [target]), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new ScriptedDice(1));
         var parent = Guid.CreateVersion7();
         sim.Append([new SequenceStarted(parent, "test-parent", new SequenceContext(attacker.Id, [target.Id], [], GfNames.Hold)),
             new StepCompleted(parent, "wounds", null, [], []) { Values = new Dictionary<string, int> { ["wounds"] = wounds } }]);
@@ -188,7 +188,7 @@ public class OutOfSetAnswerTests
     static (Sim Sim, Tabletop.Content.Unit Wizard) Casting(params int[] dice)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]); var grunts = Unit("Grunts", "4+", "5+", [], 3, []);
-        var sim = new Sim(State([wizard], [grunts], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(Fireball), new ScriptedDice(dice));
+        var sim = new Sim(State([wizard], [grunts], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(Fireball), new ScriptedDice(dice));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         return (sim, wizard);
@@ -242,7 +242,7 @@ public class OutOfSetAnswerTests
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]); var grunts = Unit("Grunts", "4+", "5+", [], 3, []);
         var bolt = new EntryDocument("Bolt", CatalogKind.Spell, false, null, 1, "Test Book", "Target enemy unit within 12\" takes 1 hit.", new SpellTargeting(TargetSide.Enemy, TargetGrain.Unit, 1, 12), []);
-        var sim = new Sim(State([wizard], [grunts], x1: -4, x2: 4), GrimdarkFutureRules.Instance, TestProperties.WithSpells(bolt), new ScriptedDice([5]));   // the window opens only with a spell to cast
+        var sim = new Sim(State([wizard], [grunts], x1: -4, x2: 4), GrimdarkFutureRules.V351, TestProperties.WithSpells(bolt), new ScriptedDice([5]));   // the window opens only with a spell to cast
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(wizard.Id, [], [], GfNames.Hold));
         Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal);
@@ -299,7 +299,7 @@ public class OutOfSetAnswerTests
     {
         var gunners = Unit("Gunners", "4+", "4+", [], 1, [], Gun("Cannon", "24\"", 1));
         var bus = Unit("Bus", "4+", "4+", [], 1, [P("Transport", 11), P("Tough", 3)]); var riders = Unit("Riders", "4+", "4+", [], 2, []);
-        var sim = new Sim(State([gunners], [bus, riders]), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new ScriptedDice(4, 4));
+        var sim = new Sim(State([gunners], [bus, riders]), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new ScriptedDice(4, 4));
         var container = bus.Models[0].Id;
         sim.Append([new ModelsMoved(riders.Models.Select(m => new ModelRelocation(m.Id, sim.Model(m.Id).Location, new Inside(container))).ToList())]);
         var parent = Guid.CreateVersion7();

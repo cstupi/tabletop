@@ -1,11 +1,11 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -23,7 +23,7 @@ public class ArmyRuleAuditSpotterTests
         var props = TestProperties.Core36;
         var row = props.Entry("Piercing Spotter")!.Effects[0].Children[0];
         var rules = new WithSequences(GrimdarkFutureRules.V360, new Sequence("test-tokens", [new GfChoice.SpotterTokensStep()]));
-        var sim = new Sim(State([a], [b], x1: -4, x2: 4).Under(RuleSets.Gf360), rules, props, new ScriptedDice(4));
+        var sim = new Sim(State([a], [b], x1: -4, x2: 4).Under(RuleSets.Gf360.Id), rules, props, new ScriptedDice(4));
         sim.Append([new GrantAdded(b.Id, new Grant(Guid.CreateVersion7(), row.Id, "Piercing Spotter", a.Id, 1)), new GrantAdded(b.Id, new Grant(Guid.CreateVersion7(), row.Id, "Piercing Spotter", a.Id, 1))]);
         sim.Start("test-tokens", new SequenceContext(a.Id, [b.Id], [], GfNames.Hold));
         var ask = sim.AskFor(Samples.Team1);

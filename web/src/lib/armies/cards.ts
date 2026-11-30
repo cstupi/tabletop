@@ -2,9 +2,8 @@
 import type { Army, ModelSlot, Unit } from '#lib/api/types';
 import { sameBase } from '#lib/units/bases';
 
-const SYSTEMS: Record<string, string> = { 'grimdark-future': 'Grimdark Future', 'age-of-fantasy': 'Age of Fantasy' };
-/** The game system's name, for the system icon's tooltip. */
-export const systemName = (id: string): string => SYSTEMS[id] ?? id;
+/** The system icon: Age of Fantasy has its own, every other system draws the grimdark one. */
+export const systemIcon = (gameSystem: string): 'fantasy' | 'grimdark' => (gameSystem === 'age-of-fantasy' ? 'fantasy' : 'grimdark');
 
 /** Four pips, filled for the share of slots with a mesh: all only when every slot has one, none only when none has. */
 export function meshPips(withMesh: number, slots: number, count = 4): boolean[] {

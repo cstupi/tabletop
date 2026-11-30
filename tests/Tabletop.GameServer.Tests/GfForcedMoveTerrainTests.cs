@@ -1,15 +1,15 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -41,7 +41,7 @@ public class GfForcedMoveTerrainTests
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]); target = Unit("T", "4+", "4+", targetRules, 1, []);
         var sim = new Sim(State([wizard], [target], x1: -4, x2: 4, enforcement: Enforcement.Strict, terrain: [Wall, Bog]),
-            new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(6, 1));
+            new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(6, 1));
         foreach (var (u, x) in new[] { (wizard, 20.0), (target, targetX) })
         {
             var m = u.Models[0].Id;
@@ -139,7 +139,7 @@ public class GfForcedMoveTerrainTests
         var sim = Hypnotised([P(GfNames.Aircraft)], out var target);
         Assert.True(Region(sim).IgnoresTerrain);
         var m = target.Models[0].Id;
-        Assert.Null(GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([Shifted(sim, m, 3)])));
+        Assert.Null(GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([Shifted(sim, m, 3)])));
         Assert.IsType<Applied>(Move(sim, Shifted(sim, m, 3)));                                                  // ends in the wall
         Assert.Equal(31, X(sim, m), 6);
     }
@@ -168,14 +168,14 @@ public class GfForcedMoveTerrainTests
         Assert.Equal(33, X(sim, m), 6);
         Assert.DoesNotContain(sim.Emitted.OfType<StepCompleted>().SelectMany(s => s.Values?.Keys ?? []), k => k.StartsWith(GfNames.FlyingHeldPrefix));
         while (sim.AskForOrNull(Samples.Team1) is not null) sim.Answer(Samples.Team1, new Passed());
-        sim.Append(GrimdarkFutureRules.Instance.OnTurnEnded(sim.State, Props, new TurnContext(Samples.Team1, null, 0, sim.State.Projection.LastSeq)));
+        sim.Append(GrimdarkFutureRules.V351.OnTurnEnded(sim.State, Props, new TurnContext(Samples.Team1, null, 0, sim.State.Projection.LastSeq)));
         Assert.Single(sim.Unit(target.Id).Grants);                                                              // the caster's activation ended: still held by the target
         var since = sim.State.Projection.LastSeq;
         sim.Start(GfNames.RushSeq, new SequenceContext(target.Id, [], [], GfNames.Rush));
         sim.Answer(Samples.Team2, new Destinations([Shifted(sim, m, 2)]));
         while (sim.AskForOrNull(Samples.Team2) is not null) sim.Answer(Samples.Team2, new Passed());
         Assert.Single(sim.Unit(target.Id).Grants);
-        sim.Append(GrimdarkFutureRules.Instance.OnTurnEnded(sim.State, Props, new TurnContext(Samples.Team2, null, since, sim.State.Projection.LastSeq)));
+        sim.Append(GrimdarkFutureRules.V351.OnTurnEnded(sim.State, Props, new TurnContext(Samples.Team2, null, since, sim.State.Projection.LastSeq)));
         Assert.Empty(sim.Unit(target.Id).Grants);                                                               // spent by its own activation
     }
 }
