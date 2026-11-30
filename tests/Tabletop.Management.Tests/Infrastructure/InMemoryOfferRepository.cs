@@ -13,7 +13,7 @@ public sealed class InMemoryOfferRepository(InMemoryRows rows) : IOfferRepositor
 
     private IEnumerable<(Guid Account, Guid Game)> CoParticipants(Guid callerId) =>
         rows.Participants.Where(p => p.AccountId == callerId).Select(p => p.GameId).Distinct()
-            .SelectMany(g => rows.Participants.Where(p => p.GameId == g && p.AccountId != callerId).Select(p => (p.AccountId, g))).Distinct();
+            .SelectMany(g => rows.Participants.Where(p => p.GameId == g && p.AccountId is { } a && a != callerId).Select(p => (p.AccountId!.Value, g))).Distinct();
 
     private OfferDto Dto(Guid id, InMemoryRows.OfferRow o) => new(id, Enum.Parse<OfferState>(o.State, true), o.Sharer, rows.Accounts[o.Sharer].Name, o.Recipient,
         rows.Accounts[o.Recipient].Name, o.Folder, o.CreatedAt, o.DecidedAt,

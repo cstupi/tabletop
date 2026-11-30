@@ -3,17 +3,17 @@ name: grimdark-future-rules
 description: Use when deciding whether a Grimdark Future (One Page Rules) game state, move, shot, charge, morale result, deployment or terrain setup is legal or correctly resolved; when checking an engine sequence, property or test against the rulebook; or when a doc or answer needs a rulebook page cited.
 ---
 
-# Grimdark Future rules (v3.5.1 and v3.6.0)
+# Grimdark Future rules (v3.5.1 and v3.6.1)
 
-The full rulebook text of both editions, one file per printed page, zero-padded: `v3.5.1/pages/p01.md` … `v3.5.1/pages/p71.md` and `v3.6.0/pages/p01.md` … `v3.6.0/pages/p74.md` (PDF page = printed page, so `v3.5.1/pages/p15.md` is "rulebook p.15", the form the docs cite). Image-only content is transcribed into the same files. v3.5.1: deployment diagrams pp.22–24, mission cards pp.68–71; source `GF - Advanced_Rules_v3_5_1.pdf`. v3.6.0 (74 pages): deployment diagrams pp.21–23, mission cards pp.71–74 (their rules pp.69–70); source `GF_-_Advanced_Rulebook_v3_6_0.pdf`.
+The full rulebook text of both editions, one file per printed page, zero-padded: `v3.5.1/pages/p01.md` … `v3.5.1/pages/p71.md` and `v3.6.1/pages/p01.md` … `v3.6.1/pages/p74.md` (PDF page = printed page, so `v3.5.1/pages/p15.md` is "rulebook p.15", the form the docs cite). Image-only content is transcribed into the same files. v3.5.1: deployment diagrams pp.22–24, mission cards pp.68–71; source `GF - Advanced_Rules_v3_5_1.pdf`. v3.6.1 (74 pages): deployment diagrams pp.21–23, mission cards pp.71–74 (their rules pp.69–70); source `GF_-_Advanced_Rules_v3_6_1.pdf`. v3.6.1 is a fix of v3.6.0 within the same edition; its text differs on pp.4, 6, 10, 14, 19, 28, 34 and 46.
 
 ## Answering a rules question
 
-0. Which edition: the game's `game_rules` — `grimdark-future` is v3.5.1 (`v3.5.1/pages/`), `grimdark-future-3.6` is v3.6.0 (`v3.6.0/pages/`). A bare `p.N` in code or docs means v3.5.1; a v3.6.0 citation is written `3.6.0 p.N`. When the question names no game, answer for both when they differ.
-1. Locate: the edition's index below, or `grep -rn -i '<term>' .claude/skills/licensed/skills/grimdark-future-rules/<edition>/pages/` (`v3.5.1` or `v3.6.0`). Grep for the rule's own words too ("within 6\"", "Shaken", "roll-off"), not only its name.
+0. Which edition: the game's `game_rules` — `grimdark-future` is v3.5.1 (`v3.5.1/pages/`), `grimdark-future-3.6` is v3.6.1 (`v3.6.1/pages/`). A bare `p.N` in code or docs means v3.5.1; a 3.6 citation is written `3.6.0 p.N`, or `3.6.1 p.N` where it quotes text v3.6.1 changed. When the question names no game, answer for both when they differ.
+1. Locate: the edition's index below, or `grep -rn -i '<term>' .claude/skills/licensed/skills/grimdark-future-rules/<edition>/pages/` (`v3.5.1` or `v3.6.1`). Grep for the rule's own words too ("within 6\"", "Shaken", "roll-off"), not only its name.
 2. Read the whole page, and the page either side when a section continues. Examples and notes on a page change the rule they follow.
 3. Apply precedence (p.13): a special rule beats the standard rule; multiple instances of the same rule don't stack unless it has (X) or says so; simultaneous rules affecting one player are ordered by that player, affecting several by roll-off.
-4. Check scope. v3.5.1: pages 4–15 are the core game and always apply; pages 16–67 are optional modules that apply only if the game uses them. v3.6.0: core 4–15, modules 16–68, cards 69–74. A verdict that rests on one of them names the module.
+4. Check scope. v3.5.1: pages 4–15 are the core game and always apply; pages 16–67 are optional modules that apply only if the game uses them. v3.6.1: core 4–15, modules 16–68, cards 69–74. A verdict that rests on one of them names the module.
 5. Answer with a verdict (legal / illegal / correct / wrong, or the resolved number), the page, and the quoted sentence(s) it rests on. When the book is silent or ambiguous, say so and quote the nearest text. p.4's "most important rule" (players decide; roll-off on disagreement) is the book's answer for a real gap. It is not a verdict.
 
 A unit's own special rules that are not in the reference on pp.13–15 come from its army book (the Army Forge snapshot), not from this book. In this repo, authored rule text is in `server/game/Content/<edition>/` (`ruleText`), and the engine's sequences are in `server/game/Rules/GrimdarkFuture/` and `docs/design/interpreter/opr-sequences.md`. When checking the engine, compare against the page, not against those.
@@ -61,7 +61,7 @@ A unit's own special rules that are not in the reference on pp.13–15 come from
 - p.14: Furious, Hero, Immobile, Impact(X), Indirect, Limited, Regeneration, Relentless, Reliable, Rending, Scout, Slow, Stealth, Strider, Surge, Takedown, Thrust
 - p.15: Tough(X), Transport(X), Unstoppable
 
-## v3.6.0 page index
+## v3.6.1 page index
 
 | Pages | Section |
 |---|---|
@@ -92,7 +92,7 @@ A unit's own special rules that are not in the reference on pp.13–15 come from
 | 63–68 | Campaign rules |
 | 69–74 | Mission cards: rules (69–70), the cards (71–74) |
 
-### v3.6.0 special rules (pp.13–15)
+### v3.6.1 special rules (pp.13–15)
 
 - p.13: Aircraft, Ambush, AP(X), Artillery, Assault, Bane, Blast(X), Caster(X), Counter
 - p.14: Cumbersome, Deadly(X), Fast, Fear(X), Fearless, Flying, Furious, Hero, Immobile, Impact(X), Indirect, Limited, Regeneration, Relentless, Reliable, Rending
@@ -103,6 +103,6 @@ A unit's own special rules that are not in the reference on pp.13–15 come from
 - Answering from memory of other OPR editions or other games (Age of Fantasy, 40k). Only these pages count.
 - Reading the rule without its example. The examples settle edge cases (Blast vs model count p.13, Furious/Relentless p.14, Transport spaces p.15).
 - Treating an optional module (Advanced Actions, Command Points, Unit Psychology…) as a core rule, or treating a core rule as optional.
-- Citing a 3.6.0 page as a bare `p.N`, or reading a 3.6.0 page for a 3.5.1 game.
+- Citing a 3.6 page as a bare `p.N`, or reading a 3.6 page for a 3.5.1 game.
 - Paraphrasing. Quote the sentence. Paraphrase is how invented mechanics enter the code.
 - Measuring off a diagram on pp.22–24 at a size other than the drawn one without saying so. The labels are inches on the drawn table.

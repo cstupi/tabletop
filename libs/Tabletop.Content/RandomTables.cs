@@ -25,14 +25,15 @@ public static partial class RandomTables
     /// <summary>Pieces placed together: a mirrored pair, a round of one per team, or one neutral piece. Team is an index into the ordered team ordinals.</summary>
     sealed record Unit(Kind Kind, IReadOnlyList<(Piece Piece, int? Team)> Members, double Area);
 
-    /// <summary>Rolls the planet's pieces with <paramref name="seed"/> and lays them on the table: <paramref name="zones"/> are the draft's rows (empty is Frontline's two).</summary>
-    public static LaidTable Lay(Planet planet, TableSize size, IReadOnlyList<DeploymentZone> zones, int seed, IReadOnlyDictionary<string, BuiltinTerrain> terrain)
+    /// <summary>Rolls the planet's pieces with <paramref name="seed"/> and lays them on the table: <paramref name="zones"/> are the draft's rows (empty is Frontline's two),
+    /// <paramref name="legs"/> the game's Side Battle legs (null is <see cref="ZoneLegs.Default"/>).</summary>
+    public static LaidTable Lay(Planet planet, TableSize size, IReadOnlyList<DeploymentZone> zones, int seed, IReadOnlyDictionary<string, BuiltinTerrain> terrain, ZoneLegs? legs = null)
     {
         var rng = new Random(seed);
         var names = PlanetTerrain.Roll(planet, rng);
         var unlisted = names.Where(n => !terrain.ContainsKey(n)).ToList();
         var pieces = names.Where(terrain.ContainsKey).Select(n => MakePiece(terrain[n])).ToList();
-        var anchors = TableSides.Anchors(size, zones);
+        var anchors = TableSides.Anchors(size, zones, legs);
         var teams = anchors.Keys.Order().ToList();
         var units = Allocate(pieces, teams.Count).OrderByDescending(u => u.Area).ToList();
         var (laid, unplaced) = Place(units, size, anchors, teams, rng);

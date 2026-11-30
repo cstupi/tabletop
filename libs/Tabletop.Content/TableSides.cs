@@ -10,14 +10,15 @@ public static class TableSides
 {
     const double Tie = 1e-6;
 
-    /// <summary>Per team ordinal, the mean of its zone polygons' centroids; Frontline's two when <paramref name="zones"/> is empty.</summary>
-    public static IReadOnlyDictionary<int, Point2> Anchors(TableSize size, IReadOnlyList<DeploymentZone> zones)
+    /// <summary>Per team ordinal, the mean of its zone polygons' centroids; Frontline's two when <paramref name="zones"/> is empty.
+    /// <paramref name="legs"/> are the game's Side Battle legs; null is <see cref="ZoneLegs.Default"/>.</summary>
+    public static IReadOnlyDictionary<int, Point2> Anchors(TableSize size, IReadOnlyList<DeploymentZone> zones, ZoneLegs? legs = null)
     {
         var rows = zones.Count > 0 ? zones : ZoneStyles.ShapesOf(ZoneStyles.Frontline).Select((s, i) => new DeploymentZone(Guid.Empty, s, i + 1)).ToList();
         var anchors = new Dictionary<int, Point2>();
         foreach (var team in rows.Select(z => z.TeamOrdinal).Distinct().Order())
         {
-            var centroids = rows.Where(z => z.TeamOrdinal == team).SelectMany(z => ZoneStyles.Resolve(z.Shape, size))
+            var centroids = rows.Where(z => z.TeamOrdinal == team).SelectMany(z => ZoneStyles.Resolve(z.Shape, size, legs))
                 .Select(p => new Point2(p.Vertices.Average(v => v.X), p.Vertices.Average(v => v.Y))).ToList();
             anchors[team] = new Point2(centroids.Average(c => c.X), centroids.Average(c => c.Y));
         }
@@ -38,9 +39,9 @@ public static class TableSides
     }
 
     /// <summary>Per team, the count of each category among the pieces whose centre lies on its side; a tied centre counts 1/k to each of the k tied teams.</summary>
-    public static IReadOnlyDictionary<int, TerrainShare> Shares(TableSize size, IReadOnlyList<DeploymentZone> zones, IReadOnlyList<TerrainPlacement> terrain)
+    public static IReadOnlyDictionary<int, TerrainShare> Shares(TableSize size, IReadOnlyList<DeploymentZone> zones, IReadOnlyList<TerrainPlacement> terrain, ZoneLegs? legs = null)
     {
-        var anchors = Anchors(size, zones);
+        var anchors = Anchors(size, zones, legs);
         var totals = anchors.Keys.ToDictionary(k => k, _ => new TerrainShare());
         foreach (var piece in terrain)
         {

@@ -12,9 +12,9 @@ public sealed class Names(GameInfo game, Projection? projection, Guid? me = null
     public string? Other(Guid? id)
     {
         if (id is null) return null;
-        var mine = me is { } m ? game.Participants.FirstOrDefault(p => p.Id == m)?.AccountId : null;
+        var mine = me is { } m ? game.Participants.FirstOrDefault(p => p.Id == m) : null;
         var row = game.Participants.FirstOrDefault(p => p.Id == id);
-        return mine is not null && row?.AccountId == mine ? null : Participant(id);
+        return mine is not null && row is not null && row.SameHolder(mine) ? null : Participant(id);
     }
     /// <summary>The game's teams by ordinal.</summary>
     public IReadOnlyList<Team> Teams => [.. game.Teams.OrderBy(t => t.Ordinal)];

@@ -92,23 +92,21 @@ There is no entity grouping owned things together. `architecture.md` used the wo
 *collection* for one — as a module name and in one stray sentence about collections being
 private — and it never meant anything. It is dropped.
 
-## Deletion is total
+## Deleting an account keeps its seats in games
 
-Deleting an account destroys its armies, assets, blobs, folders and layouts, deletes **every
-game it hosted** (`game.created_by`) — the game record and its event log — **leaves every game
-it joined** exactly as `POST /v1/games/{id}/leave` does, and then deletes the account row
-(ruled by the owner 2026-10-16). Leaving removes its `participant` row; the game, its teams and
-its log stay, and the last participant's leave ends the game.
+Deleting an account destroys its armies, assets, blobs, folders, layouts and login (the Stytch user, deleted first, so a failure
+there deletes nothing). Its games are kept (ruled by the owner 2026-11-29, issue #41):
 
-No tombstone, no scrubbed name, no deactivated account, no extra game status. Nothing
-survives that would have to render a user who no longer exists: a game it joined loses it as a
-game loses any player who leaves, and the log names teams, not accounts.
+- **Its seats stay.** A seat with an army in play keeps its name and army snapshot, its account link is cleared, and it counts as
+  left. In-progress games continue and replays work. Its other seats (no army in play) go, as `POST /v1/games/{id}/leave` deletes
+  them, and a game left with no one in it ends.
+- **A game it created passes on** (`game.created_by`) to the other participant whose seat joined first, one still in the game before
+  one who left. A game with no other participant is deleted with its event log.
 
-The collateral is the games it hosted: they disappear for everyone in them.
+No deactivated account and no extra game status: a seat with no account is a left seat with a name.
 
-Because nothing outlives a user, **`Participant` is an ordinary reference to `Account`**
-rather than a copy of a name. This is the one place the project does not hold its own copy,
-and it holds only because deletion removes every `participant` row the account has.
+**`Participant` is an ordinary reference to `Account`** while the account exists, and reads the account's name. A seat kept
+through its account's deletion holds a copy of the name instead (`participant.name`) and no account.
 
 ## A game is a lobby
 
@@ -148,8 +146,8 @@ row, unchanged (ruled by the owner 09-06).
 
 **Ending and deleting are the creator's alone** (ruled by the owner 2026-09-06, overturning any
 participant). `POST /v1/games/{id}/end` and `DELETE /v1/games/{id}` answer `404` to anyone else,
-and the right stays with the creator after they leave the game. An account deletion destroys
-every game the account hosted, so a game whose creator is gone is gone with them.
+and the right stays with the creator after they leave the game. An account deletion passes it to the
+game's next creator, or deletes a game with no other participant.
 
 **An ended game is just one marked ended.** Because state is replayed from the event log,
 restarting an ended game is the identical operation to recovering a crashed task: hydrate

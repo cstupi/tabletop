@@ -38,6 +38,26 @@ public class GameProgressTests
     }
 
     [Fact]
+    public void A_seat_whose_account_was_deleted_names_no_account_to_wait_on()
+    {
+        var ask = Guid.CreateVersion7();
+        var game = Game with { Participants = [P1, P2 with { AccountId = null }] };
+        var applier = new EventApplier(new Board(TableStateTests.Sample(), [new ArmyInPlay(P1.Id, ArmySnapshot.Of(ArmyTests.Sample(), Guid.CreateVersion7()))]), game);
+        applier.ApplyAll(new EventPayload[] { new RoundStarted(1, [T1, T2], []), new AskOpened(AskFor(ask, T1, T2)) }.Select((e, i) => new GameEvent(i + 1, null, e, null)));
+        Assert.Equal([Ann], GameProgress.Of(applier.Projection, game).WaitingOn);
+    }
+
+    [Fact]
+    public void Seats_have_one_holder_when_they_are_one_seat_or_one_accounts()
+    {
+        Assert.True(P1.SameHolder(P1 with { Id = Guid.CreateVersion7(), TeamId = T2 }));
+        Assert.False(P1.SameHolder(P2));
+        var gone = P2 with { AccountId = null };
+        Assert.True(gone.SameHolder(gone));
+        Assert.False(gone.SameHolder(P1 with { AccountId = null }));                       // two seats without accounts are two players
+    }
+
+    [Fact]
     public void A_team_that_answered_is_no_longer_waited_on()
     {
         var ask = Guid.CreateVersion7();

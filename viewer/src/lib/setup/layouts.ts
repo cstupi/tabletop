@@ -4,7 +4,7 @@
 
 import { nameProblem } from '../api/names';
 import type { LayoutSummary, Planet, RandomTable, RandomTableRequest } from '../api/types';
-import type { ReplaceDraft, TableState } from '../protocol/wire.generated';
+import type { ReplaceDraft, TableState, ZoneLegs } from '../protocol/wire.generated';
 
 export const PLANETS: readonly { readonly planet: Planet; readonly label: string }[] = [
   { planet: 'generic', label: 'Generic planet' }, { planet: 'hospitable', label: 'Hospitable planet' },
@@ -14,9 +14,9 @@ export const PLANETS: readonly { readonly planet: Planet; readonly label: string
 /** Load (a saved layout or a predefined table): the whole draft, size included. */
 export const loadEdit = (layout: TableState): ReplaceDraft => ({ kind: 'replace_draft', draft: layout });
 
-/** The request for the current draft: its size and zone rows (left out when there are none); no seed. */
-export function randomRequest(draft: TableState, planet: Planet): RandomTableRequest {
-  return { size: draft.size, planet, ...(draft.zones.length === 0 ? {} : { zones: draft.zones }) };
+/** The request for the current draft: its size and zone rows (left out when there are none), the game's Side Battle legs when known; no seed. */
+export function randomRequest(draft: TableState, planet: Planet, legs: ZoneLegs | null = null): RandomTableRequest {
+  return { size: draft.size, planet, ...(draft.zones.length === 0 ? {} : { zones: draft.zones }), ...(legs === null ? {} : { legs }) };
 }
 
 /** The random table's edit: the draft with its terrain replaced; size, texture, markers and zones kept. */

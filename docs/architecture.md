@@ -660,8 +660,10 @@ participant's team and army snapshot, and the `table_state` draft — and from `
 writes only events and one row: `game.status = 'ended'` when its own log ends the game
 ([the whole-design review](superpowers/specs/2026-09-04-whole-design-review.md)).
 
-`Participant` is an ordinary reference to `Account`, not a copy of a name, because deleting an
-account deletes every game it hosted and leaves every game it joined, so no `participant` row outlives it.
+`Participant` is an ordinary reference to `Account`, not a copy of a name, while the account exists. Deleting an account
+keeps its seats with an army in play, since the log names their units: the account's name is copied onto the seat
+(`participant.name`), the seat is marked left and the reference is cleared. A game the account created passes to another
+participant, or is deleted when there is none.
 
 **A game *is* a lobby.** Not `Room` plus `Game`. One entity with a status, because a room is just
 a game that has not started. Two entities would mean a handoff, a copy, and two sources of truth

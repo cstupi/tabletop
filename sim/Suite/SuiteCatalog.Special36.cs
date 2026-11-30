@@ -24,6 +24,7 @@ static partial class SpecialGames
         HeroAura36().In36(),
         AssaultAndCumbersome36().In36(),
         ShredAndAmplifier36().In36(),
+        ImmobileCharged36().In36(),
     ];
 
     /// <summary>Every shoot_or_not answered shoot and every strike_back strike; activations by the pick given, else the policy.</summary>

@@ -134,6 +134,16 @@ describe('MoveWorkers', () => {
     expect(w.calls.map((c) => [c.worker, c.method, c.request.key])).toEqual([[0, 'MoveAskClose', ''], [1, 'MoveAskClose', ''], [2, 'MoveAskClose', '']]);
   });
 
+  it('starts nothing once disposed: the page left before the geometry runtime loaded', () => {
+    const w = workers();
+    const work = new MoveWorkers(w.make, 2);
+    work.dispose();
+    work.start();
+    const r = moveRig();
+    work.open('ask', region({ modelIds: r.ids }), r.applier.projection);
+    expect(w.calls).toEqual([]);
+  });
+
   it('walks with two to four workers', () => {
     expect([undefined, 1, 4, 6, 16].map(areaWorkers)).toEqual([2, 2, 2, 4, 4]);
   });

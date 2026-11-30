@@ -28,6 +28,7 @@ public partial class CombatLogPanel : VBoxContainer
     string _drawn = "", _picked = "";   // the bbcode on screen; the picked entry's key
     Guid? _reveal, _focus; bool _shown, _stale, _follow = true, _setting;
     Action<RenderCause>? _onFrame; Action? _onTheme;
+    readonly HashSet<Guid> _lit = [];   // the pieces the picked entry lights, an overlay over the Ask's glow and the selection
 
     /// <summary>The unit on the card, which the This unit filter keeps; set by the screen when the card changes.</summary>
     public Guid? FocusUnit
@@ -74,6 +75,7 @@ public partial class CombatLogPanel : VBoxContainer
     {
         Ui.Changed -= _onTheme;
         if (_s is not null) _s.Frame.Render -= _onFrame;
+        Highlight(null);
     }
 
     /// <summary>Whether the drawer shows the panel. Closed, a render only marks the text stale; opening renders it and shows the newest entry.</summary>
@@ -83,7 +85,7 @@ public partial class CombatLogPanel : VBoxContainer
         set
         {
             _shown = value;
-            if (!value) return;
+            if (!value) { Highlight(null); return; }
             _follow = true;
             if (_stale) Render(); else CallDeferred(nameof(ToEnd));
         }
@@ -101,7 +103,6 @@ public partial class CombatLogPanel : VBoxContainer
         if (i >= _paragraphs.Count) return;
         var e = _paragraphs[i].Entry;
         _picked = _picked == Key(e) ? "" : Key(e);
-        Highlight(_picked.Length > 0 ? e : null);
         Render();
     }
 
@@ -127,6 +128,7 @@ public partial class CombatLogPanel : VBoxContainer
         }
         _reveal = null;
         if (Picked() is null) _picked = "";
+        Highlight(Picked());   // again on each render: a redrawn piece is a new node
         _undo.Disabled = Picked() is not { } picked || !CombatLog.UndoHere(picked, _s.IsWatching);
         _undo.TooltipText = _undo.Disabled ? "Undo to here: pick an entry first" : "Undo to here";
         _undo.Visible = !_s.IsWatching;
@@ -158,8 +160,10 @@ public partial class CombatLogPanel : VBoxContainer
 
     void Highlight(LogEntry? e)
     {
-        if (!IsInstanceValid(_view)) return;
-        foreach (var piece in _view.Pieces.OfType<PieceNode>()) piece.SetHighlight(null);
-        if (e is not null) foreach (var id in LogText.Touched(e.Event)) _view.PieceAt(id)?.SetHighlight(Ui.Accent);
+        if (_view is null || !IsInstanceValid(_view)) return;
+        HashSet<Guid> now = e is null ? [] : LogText.Touched(e.Event).ToHashSet();
+        foreach (var id in _lit) if (!now.Contains(id)) _view.PieceAt(id)?.SetOverlay(this, HighlightLayer.Log, null);
+        foreach (var id in now) _view.PieceAt(id)?.SetOverlay(this, HighlightLayer.Log, Ui.Accent);
+        _lit.Clear(); _lit.UnionWith(now);
     }
 }

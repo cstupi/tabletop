@@ -77,6 +77,12 @@ public class ClausesWoundsCastingTests
     static void Put(Sim sim, Guid model, double x, double y) =>
         sim.Append([new ModelsMoved([new ModelRelocation(model, sim.Model(model).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))))])]);
     static void Tokens(Sim sim, Guid model, int n) => sim.Append([new SpellTokensSet(model, n)]);
+    /// <summary>3.6.0 p.13 "Pick a target and roll one die": the cast's target Ask, answered with its first eligible unit, comes before the spend.</summary>
+    static void Target(Sim sim)
+    {
+        if (sim.AskForOrNull(Samples.Team1) is { Question: "spell_targets", Legal: PieceSelection ps }) sim.Answer(Samples.Team1, new SelectedPieces([ps.Eligible[0]]));
+    }
+
     static void NewRound(Sim sim, int round) => sim.Append([new RoundStarted(round, [], GrimdarkFutureRules.V360.OnRoundStarted(sim.State, Book, round))]);
     static void Shake(Sim sim, Guid unit) => sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Shaken, true)]);
 
@@ -157,6 +163,7 @@ public class ClausesWoundsCastingTests
         Tokens(sim, w.Models[0].Id, 2); Tokens(sim, friend.Models[0].Id, 3); Tokens(sim, foe.Models[0].Id, 3);
         Offered(sim, w.Id);
         sim.Answer(Samples.Team1, new Chosen(Pick(Bolt, w.Models[0].Id)));
+        Target(sim);
         sim.Answer(Samples.Team1, new TokensSpent(new Dictionary<Guid, int> { [friend.Models[0].Id] = 3 }));
         sim.Answer(Samples.Team2, new TokensSpent(new Dictionary<Guid, int> { [foe.Models[0].Id] = 1 }));
         Assert.Equal(2, CastRoll(sim).Modifiers.Where(m => m.Source == "tokens").Sum(m => m.Amount));
@@ -282,6 +289,7 @@ public class ClausesWoundsCastingTests
         Offered(sim, w.Id);
         sim.Answer(Samples.Team1, new Chosen(Pick(Bolt, w.Models[0].Id)));
         Assert.Equal(3, sim.Model(acc.Models[0].Id).SpellTokens);                          // the caster's own two paid the value
+        Target(sim);
         var spend = Assert.IsType<TokenSpend>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal(3, spend.MaxByModel[acc.Models[0].Id]);
         sim.Answer(Samples.Team1, new TokensSpent(new Dictionary<Guid, int> { [acc.Models[0].Id] = 2 }));
@@ -315,10 +323,12 @@ public class ClausesWoundsCastingTests
         var (sim, _, c, foe) = Conduit();
         Assert.Equal("cast_from", sim.AskFor(Samples.Team1).Question);
         sim.Answer(Samples.Team1, new Chosen(fromConduit ? $"{c.Models[0].Id:N}" : "self"));
-        if (sim.AskForOrNull(Samples.Team1) is { Question: AskQuestions.SpendTokens }) sim.Answer(Samples.Team1, new Passed());
-        Assert.Equal(fromConduit ? 1 : 0, CastRoll(sim).Modifiers.Where(m => m.Source == GfSpellSupport.SpellConduit).Sum(m => m.Amount));
         var targets = sim.AskForOrNull(Samples.Team1) is { Question: "spell_targets", Legal: PieceSelection ps } ? ps.Eligible : [];
         Assert.Equal(fromConduit, targets.Contains(foe.Id));                             // 10" from the conduit, 20" from the caster
+        if (!fromConduit) { Assert.Empty(sim.Steps("roll")); return; }                  // no target from the caster: the cast ends before its roll
+        Target(sim);
+        if (sim.AskForOrNull(Samples.Team1) is { Question: AskQuestions.SpendTokens }) sim.Answer(Samples.Team1, new Passed());
+        Assert.Equal(1, CastRoll(sim).Modifiers.Where(m => m.Source == GfSpellSupport.SpellConduit).Sum(m => m.Amount));
     }
 
     [Theory]

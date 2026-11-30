@@ -13,11 +13,9 @@ public interface IAccountRepository
     Task<UsernameResult> SetUsername(Guid id, string? username);
     /// <summary>The S3 keys of every blob the account owns.</summary>
     Task<IReadOnlyList<string>> BlobKeys(Guid accountId);
-    /// <summary>Every game the account created (game.created_by), whether or not it still plays in it.</summary>
-    Task<IReadOnlyList<Guid>> HostedGameIds(Guid accountId);
-    /// <summary>Every game the account plays in and did not create.</summary>
-    Task<IReadOnlyList<Guid>> JoinedGameIds(Guid accountId);
-    /// <summary>Deletes the row and what hangs below it: armies, assets, blobs, folders, layouts, its participant rows.
-    /// A game it created must be deleted first: game.created_by has no on-delete action.</summary>
+    /// <summary>Deletes the account in one transaction, the games aside: a game it created passes to the other participant whose seat joined
+    /// first (one still in before one who left), or is deleted with its log when it has none; its seats with an army in play stay, named as
+    /// the account was, marked left and with no account; its other seats go; a game it leaves with no one in it ends. Its own rows cascade:
+    /// armies, assets, blobs, folders, layouts, offers.</summary>
     Task Delete(Guid accountId);
 }

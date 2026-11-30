@@ -18,7 +18,7 @@
 | `phase-1-armies.md` | the 3.5 dump move; `army.edition`, import stamping, `ArmySnapshot.Edition`, edition shown | 1–2 |
 | `phase-2-plumbing.md` | the `grimdark-future-3.6` id, `GfEdition`, two rules instances, content folders, seeder/generator/compiler by folder | 3 |
 | `phase-3-game-choice.md` | `PropertiesSummary.Default`, create-dialog defaults, lobby picker, session re-resolve, `GameSummary.RuleSet`, headers | 4 |
-| `phase-4-skill.md` | the rulebook skill: `v3.5.1/` move, `v3.6.0/pages` transcription, SKILL.md edition step | 5 |
+| `phase-4-skill.md` | the rulebook skill: `v3.5.1/` move, `v3.6.1/pages` transcription, SKILL.md edition step | 5 |
 | `phase-5-rules-core.md` | C1–C5 and M1, M3 (core rules, terrain, geometry) | 6 |
 | `phase-5-rules-special.md` | S1–S16 (special rules), the army-edition refusal switch-on | 6 |
 | `phase-6-suite.md` | `TestGame.Edition`, coverage per set, run-twice, 3.6 copies of changed games, lifecycle, Tests page | 7 |

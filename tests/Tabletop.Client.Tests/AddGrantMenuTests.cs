@@ -39,7 +39,7 @@ public class AddGrantMenuTests
             var s = new Session(new ManagementClient(new HttpClient(http), new Uri("http://localhost:5100")), sockets, new SessionStore(Path.Combine(dir, "s.bin")),
                 ClientSettings.Default, _ => { }, new ImmediateDispatcher(), _ => TimeSpan.Zero);
             var game = Tabletop.Protocol.Tests.Samples.Game;
-            http.Answer(HttpStatusCode.OK, new SessionResponse("a.b.c", new AccountRow(game.Participants[0].AccountId, "Clay")));
+            http.Answer(HttpStatusCode.OK, new SessionResponse("a.b.c", new AccountRow(game.Participants[0].AccountId!.Value, "Clay")));
             await s.LoginWithPasswordAsync("c@example.com", "pw");
             http.Answer(HttpStatusCode.OK, "[]").Answer(HttpStatusCode.OK, Grantable);
             await s.ConnectAsync(game.Id);

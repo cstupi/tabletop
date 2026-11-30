@@ -14,7 +14,7 @@ public class SessionReconnectTests : IDisposable
     readonly FakeSocketFactory _sockets = new();
     readonly Session _s;
     static readonly GameInfo Game = Samples.Game;
-    static readonly AccountRow Clay = new(Game.Participants[0].AccountId, "Clay");
+    static readonly AccountRow Clay = new(Game.Participants[0].AccountId!.Value, "Clay");
     const string Jwt1 = "a.jwt-1.z", Jwt2 = "a.jwt-2.z";
 
     public SessionReconnectTests()

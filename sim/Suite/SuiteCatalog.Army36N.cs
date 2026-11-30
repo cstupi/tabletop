@@ -63,7 +63,7 @@ public static partial class SuiteCatalog
             const string entry = "Mind Control";
             var game = Game(Books36.Jackals, "jackals-mind-control", Play.Shoots, [entry], [], [new DiceFix("morale", 0, [1], new RollKey(Actor: "Opponents unit 1", Action: "spell"))],
                 [TestThen(entry, MindControlText, move: 6), ForcedMoveByCaster(entry, MindControlText + ": the caster's side moves it"), MovedOncePerRound(entry, MindControlText)],
-                carriers: [new ScenarioModel(1, 1, [R(1, entry)]), new ScenarioModel(1, 2, [R(1, entry)])], units: 1, enemyUnits: 2, length: 26,
+                carriers: [new ScenarioModel(1, 1, [R(1, entry)]), new ScenarioModel(1, 2, [R(1, entry)])], units: 1, enemyUnits: 2, length: 26, holdByImmobile: false,
                 more: s => s.Match(AskQuestions.React, (ask, _) => AskPicks.Option(ask, c => c.Id.StartsWith(entry + "|", StringComparison.Ordinal)))
                     .Match("rule_target", (ask, p) => ask.Prompt.StartsWith(entry + ":", StringComparison.Ordinal) ? AskPicks.Pieces(ask, p, "Opponents unit 1") : null));
             return AnchoredH(game, 15, 11).In36();

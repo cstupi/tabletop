@@ -9,22 +9,23 @@ import { weld } from '../src/lib/mesh/weld';
 const load = (name: string) => { const b = readFileSync(`tests/fixtures/${name}`); return weld(parseStl(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))); };
 
 describe('decimate', () => {
-  it('brings a dense mesh within the miniature budget and keeps its extent', async () => {
+  it('brings a dense mesh within a budget below its count and keeps its extent', async () => {
     const dense = load('dense-binary.stl');
     expect(triangleCount(dense)).toBe(47_800);   // 48,000 in the file; welding the north-pole fan drops its 200 degenerate triangles
-    const out = await decimate(dense, BUDGETS.miniature);
-    expect(triangleCount(out)).toBeLessThanOrEqual(BUDGETS.miniature);
-    expect(triangleCount(out)).toBeGreaterThan(BUDGETS.miniature / 2);
+    const budget = 20_000;                       // the fixture is under BUDGETS.miniature, which leaves it untouched
+    const out = await decimate(dense, budget);
+    expect(triangleCount(out)).toBeLessThanOrEqual(budget);
+    expect(triangleCount(out)).toBeGreaterThan(budget / 2);
     const b = bounds(out.positions);
     expect(b.max[1]! - b.min[1]!).toBeCloseTo(40, 0);
     expect(out.positions.length / 3).toBeLessThan(dense.positions.length / 3);          // compacted
   });
   it('keeps every decimated index inside the vertex buffer, through creasedNormals', async () => {
-    const out = await decimate(load('dense-binary.stl'), BUDGETS.miniature);
+    const out = await decimate(load('dense-binary.stl'), 20_000);
     const vertices = out.positions.length / 3;
     for (const i of out.indices) expect(i).toBeLessThan(vertices);
     const shaded = creasedNormals(out, 60);
-    expect(triangleCount(shaded)).toBeLessThanOrEqual(BUDGETS.miniature);
+    expect(triangleCount(shaded)).toBeLessThanOrEqual(20_000);
     for (const i of shaded.indices) expect(i).toBeLessThan(shaded.positions.length / 3);
   });
   it('keeps every surviving vertex at its own position when the highest-indexed vertices are collapsed away', async () => {

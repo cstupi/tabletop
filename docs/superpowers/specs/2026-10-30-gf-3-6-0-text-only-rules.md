@@ -16,7 +16,7 @@ game is a rule fix, which moves every game of the edition.
 The books carry both as weapon rules with no description: Daemons of Change, Lust, Plague and War (uids
 `04z57ua0bwth37zh`, `9qvy1oufoangt2gl`, `fmuqw5lr5l6dq0mq`, `prsajf5ot936qznk`) print `Spear (A1, Counter, Brace(1))`,
 `Hand Weapon (A1, Parry(1))`, `Hand Weapon (A3, Parry(3))` and `Master Hand Weapon (A3, AP(1), Parry(3))`. No 3.6.0
-rulebook page names either (`.claude/skills/licensed/skills/grimdark-future-rules/v3.6.0/pages/`, pp.1–74, searched),
+rulebook page names either (`.claude/skills/licensed/skills/grimdark-future-rules/v3.6.1/pages/`, pp.1–74, searched),
 and no book's `specialRules` describes them. Army Forge's common-rules endpoint does:
 `GET https://army-forge.onepagerules.com/api/rules/common/2` (game system 2, Grimdark Future; 39 rules, `coreType: 1`)
 returns

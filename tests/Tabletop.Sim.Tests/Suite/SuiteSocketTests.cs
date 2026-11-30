@@ -111,7 +111,7 @@ public class SuiteSocketTests : IDisposable
 
             // The spectator: a participant with no team, named by the result, that a socket can connect as.
             Assert.Equal(SuiteRows.Spectator, result.Spectator);
-            Assert.Single(db.GameRows.ParticipantsOf(result.GameId.Value), p => p.TeamId is null && db.GameRows.Accounts[p.AccountId] == TestPool.TestName(result.Spectator!));
+            Assert.Single(db.GameRows.ParticipantsOf(result.GameId.Value), p => p.TeamId is null && db.GameRows.Accounts[p.AccountId!.Value] == TestPool.TestName(result.Spectator!));
             var session = await socket.SessionAsync(result.Spectator!, Ct);
             Assert.IsType<Welcome>(await FirstMessageAsync(session.Jwt, result.GameId.Value));
         }
