@@ -624,7 +624,9 @@ iteration loop. Different deployment artifacts from one source tree is normal.
 
 ```
 client/                  Godot game client (the only Godot dependency)
-server/game/             live sessions, rules engine, event log
+server/game/             game server host: live sessions, event log storage, game-module registry
+server/engine/           Tabletop.Engine: game-agnostic engine (interpreter, scheduler, effects, dice)
+server/rules/opr/        Tabletop.Rules.Opr: Grimdark Future rules and content
 server/management/       ASP.NET Core CRUD API
 web/                     Svelte SPA
 sim/                     headless full-game simulator (developers)

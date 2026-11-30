@@ -11,7 +11,7 @@ namespace Tabletop.Engine.Dispatch;
 /// What an override command may carry (security review H4, L4). Nothing here is a rule: these are the bounds of a well-formed edit, so
 /// that what the menu writes into the log can be read back by every later step. A name the engine looks up (an action, a grant's entry
 /// and effect) must exist in the game's property set; a condition is a free name by design (game flow: "anything else the unit currently
-/// is"), so it is bounded rather than looked up. A position is finite and near the table, as GfAnswers.Moves holds a move answer.
+/// is"), so it is bounded rather than looked up. A position is finite and near the table, as the rules hold a move answer.
 /// </summary>
 public static class MenuLimits
 {
@@ -36,8 +36,8 @@ public static class MenuLimits
         _ => null,
     };
 
-    /// <summary>Finite, and within the table's diagonal of its centre with a height no volume reaches past: GfAnswers.Moves' bound (no
-    /// landing farther than the diagonal), taken from the table rather than the model, as a hand move may start on the shelf. Where on the
+    /// <summary>Finite, and within the table's diagonal of its centre with a height no volume reaches past: the move
+    /// answer's bound (no landing farther than the diagonal), taken from the table rather than the model, as a hand move may start on the shelf. Where on the
     /// table a placement is legal is the rules' question (PlacementBreach, enforcement), not this one.</summary>
     static bool OnTable(GameState state, Point3 p, Yaw yaw)
     {

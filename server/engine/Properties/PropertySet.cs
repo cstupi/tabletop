@@ -18,7 +18,7 @@ public enum TargetSide { Friendly, Enemy }
 public enum TargetGrain { Unit, Model }
 /// <summary>Who a spell or a pick entry may target. LineOfSight null: the target must be in sight (3.5.1 p.13, and a Mark's or Debuff's "in line of
 /// sight"); false: range alone (a Buff's "pick one friendly unit within 12""); true, kept on a spell only: its own "in line of sight", which 3.6.0
-/// p.13's core rule no longer asks of a spell's null (GfCasting.Targets). Requires: an entry the target must hold, the unit (unit grain)
+/// p.13's core rule no longer asks of a spell's null. Requires: an entry the target must hold, the unit (unit grain)
 /// or the model (model grain): a pick's "pick one friendly model … with X". OncePerRound: a unit a use of this entry moved since the round
 /// started is no target ("may only be moved once per round in this way"). CountFromParameter: the pick takes 1 to X units, X the entry's
 /// parameter ("place X tokens on one enemy unit …, or one token on X enemy units"). Both are written only when true.</summary>
@@ -44,7 +44,7 @@ public enum TargetModifier { Cover, ToHitPenalties, RangePenalties, ForeignToHit
 public enum CapKind { ModelsInTargetUnit }
 /// <summary>Interaction: the row acts whenever it holds. Once: a grant spent the next time it applies (spell library). Marker and SpentMarker: one grant per
 /// marker a rule places on a unit (army-book rules spec, batch 6), stacking; a Marker stays for the game, a SpentMarker is a token the attacking team
-/// may remove, X the count removed ("may remove tokens … where X is the number of removed tokens", GfChoice.SpotterTokensStep). A OneMarker row is one token a rule places: its grants stack, one acts on an attack and only that one
+/// may remove, X the count removed ("may remove tokens … where X is the number of removed tokens"). A OneMarker row is one token a rule places: its grants stack, one acts on an attack and only that one
 /// is spent ("may remove one token … to get"). A carried entry's marker rows act only through those grants.</summary>
 public enum EffectDuration { Interaction, Once, Marker, SpentMarker, OneMarker }
 

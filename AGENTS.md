@@ -12,7 +12,9 @@ specifics.
 | Path | What |
 | --- | --- |
 | `client/` | The Godot game client, the only project with a Godot dependency. `src/Core/` is Godot-free and unit-tested. |
-| `server/game/` | The WebSocket game server and the rules engine: event log, interpreter, scheduler, Grimdark Future rules. |
+| `server/game/` | The WebSocket game server host: sessions, auth, Postgres adapters, the game-module registry. |
+| `server/engine/` | `Tabletop.Engine`, the game-agnostic engine: event log contract, interpreter, effects, dice, scheduler, dispatch, property sets, `IGameModule`. |
+| `server/rules/` | One game module per folder: `opr/` (`Tabletop.Rules.Opr`), the Grimdark Future rules and their content. |
 | `server/management/` | The HTTP API (`/v1`): login through Stytch, accounts, armies, assets in MinIO, layouts, games, migrations. |
 | `web/` | The SvelteKit web app: accounts, army import, mesh upload (STL to GLB). |
 | `sim/` | A headless simulator that plays whole games against the server and writes recordings. Developer-only. |
@@ -67,7 +69,7 @@ drives the `sim-runner` service (`sim serve` on `127.0.0.1:5180`, socket driver 
 - C# only, no GDScript. Test-driven for everything with logic, xUnit under `tests/`.
 - Every module is designed before it is built, and built from its plan. No speculative folders, interfaces or
   placeholders for undesigned work.
-- The rules engine lives only in `server/game/`. Nothing else names or implements a rule.
+- Rules live only in `server/rules/`. The engine (`server/engine/`) and the host (`server/game/`) name none; nothing else names or implements a rule.
 - Spacing comes from one scale (4, 8, 16, 24, 32, 48 px), named, never literal: inside a group smaller than between groups, shared left
   edges, even padding (`docs/superpowers/specs/2026-11-21-spacing-rules-design.md`; each UI module's AGENTS.md → Spacing).
 - New work targets Grimdark Future v3.6.0: build, test and check it on 3.6 games with 3.6 armies first; 3.5.1 stays supported.

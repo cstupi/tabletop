@@ -1,7 +1,7 @@
 # scripts/ArmyBooks
 
 `Tabletop.ArmyBooks`: the console generator for the official Grimdark Future army books. Repo-level support, in `Tabletop.sln`, neither shipped nor referenced by a deliverable.
-Writes `server/game/Content/<folder>/army-books/<uid>.book.json` and `server/game/Content/<folder>/army-book-rules.part.json` (`<folder>` is `grimdark-future-3.5.1` or `grimdark-future-3.6`), which the game server composes into its properties set.
+Writes `server/rules/opr/Content/<folder>/army-books/<uid>.book.json` and `server/rules/opr/Content/<folder>/army-book-rules.part.json` (`<folder>` is `grimdark-future-3.5.1` or `grimdark-future-3.6`), which the game server composes into its properties set.
 
 ## Layout
 
@@ -27,13 +27,13 @@ Writes `server/game/Content/<folder>/army-books/<uid>.book.json` and `server/gam
 - `generate` also writes the army-book rules part: every rule name on a unit, a weapon, an item or an upgrade that core and `army-rules.part.json` do not define becomes a template wrapper (an Aura, Buff or Mark whose text is its template, X read ignoring case, and whose base the catalog holds) or a `played: false` text-only entry (`kind: weapon` when only weapons carry it); under 3.6 only, a template wrapper whose base core or the hand part defines text-only (`played: false`) is text-only too (group `<pattern>, template text, base text-only`). Two books describing one name differently fail the run. A name no book describes takes the text of `common-rules.json` when the dump folder holds one (3.6: Brace and Parry; the run prints `described by the common rules: <names>`); the names with no description are the rest. It prints the count per group and the names with no description.
 - `generate` also writes `server/management/Content/Armies/army-book-units.<edition>.json` (`army-book-units.3.5.json`, `army-book-units.3.6.json`; one units file per edition) (`ReserveUnits`, `--units FILE`): every unit a book's Spawn or Split rating (*"Bot Swarms [3]"*) names, in the TTS export's shape, keyed by book uid and unit name, for the import's reserve units. A rating naming no unit of its book fails the run.
 - Output is deterministic: an unchanged dump writes identical bytes.
-- References `server/game` for `PropertiesJson` and `PropertySetDocument`.
+- References `server/engine` (`Tabletop.Engine`) for `PropertiesJson` and `PropertySetDocument`.
 
 ## Per-edition workflow
 
 1. `./scripts/army-books fetch`: refreshes `.superpowers/armyforge/<edition>/` from Army Forge; the only network call.
 2. `./scripts/army-books generate` (3.6; `--edition 3.5` for 3.5.1): writes that edition's `army-books/`, `army-book-rules.part.json` and units file; read the report: `range from text`, `text-only spells`, `no description`, and the per-group counts.
-3. A name the report lists under `no description` or as a text-only grant is authored in that edition's hand part (`server/game/Content/<folder>/army-rules.part.json`) with the book's printed text, then `generate` again; the spells that granted it become live. `AwaitingTheir36Text` in `tests/Tabletop.ArmyBooks.Tests/ArmyRules36Tests.cs` lists hand entries still on 3.5.1 text.
+3. A name the report lists under `no description` or as a text-only grant is authored in that edition's hand part (`server/rules/opr/Content/<folder>/army-rules.part.json`) with the book's printed text, then `generate` again; the spells that granted it become live. `AwaitingTheir36Text` in `tests/Tabletop.ArmyBooks.Tests/ArmyRules36Tests.cs` lists hand entries still on 3.5.1 text.
 4. `dotnet test tests/Tabletop.ArmyBooks.Tests` and `tests/Tabletop.GameServer.Tests` (`ContentFoldersTests` pins the 3.5.1 hash; it must not move).
 5. `dotnet run --project sim -- suite --only army:3.6:<uid>,spells:3.6:<uid>` for the books touched, then the full suite: a played rule needs a game that fires it (`sim/AGENTS.md` → The rules suite).
 

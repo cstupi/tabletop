@@ -3,7 +3,7 @@ using Tabletop.Protocol;
 namespace Tabletop.Engine.Scheduler;
 
 /// <summary>The activate Ask's option id names the unit and the action, so an out-of-set answer still says what it meant. Declared here
-/// with the seam because GfHooks.OnTurnEnded (Task 11) reads Idle; the scheduler plan's Task 1 tests it and adds nothing.</summary>
+/// with the seam because a ruleset's turn-end hook reads Idle.</summary>
 public static class ActivationOption
 {
     /// <summary>Not an action row: a Shaken unit's only activation (page 10), resolved by the scheduler with no sequence.</summary>

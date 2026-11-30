@@ -5,7 +5,7 @@ using Tabletop.Protocol;
 namespace Tabletop.Engine.Scheduler;
 
 /// <summary>
-/// The roll-off is a ruleset sequence (FirstTeamDecision.RollOffNeeded names it; OPR's is GfRolls.RollOffSequence) run by the
+/// The roll-off is a ruleset sequence (FirstTeamDecision.RollOffNeeded names it) run by the
 /// interpreter like any other. The scheduler starts it with no actor and, once its frame has finished, reads the descending order
 /// from its step_completed.Values place_1..place_n — team ordinals, best first (scheduler → Deployment; p.50). Replay applies
 /// round_started.Order and never reads the values again.
