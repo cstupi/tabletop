@@ -88,7 +88,7 @@ public static partial class SuiteCatalog
                     enemyWeapon: [R(0, "AP", 3)],
                     enemyCarriers: CarbineUnit(2, 1)).In36(),
                 Game(Books36.DarkElfRaiders, "dark-elf-raiders-enhanced-harassing", Play.Shoots, ["Enhanced Harassing"], Both(2, "Harassing"), [],
-                    [Reposition("Enhanced Harassing", 6, "\"they may move by up to 6\" from Harassing (instead of only 3\")\"")]).In36(),
+                    [Reposition("Enhanced Harassing", 6, "\"they may move by up to 6\" from Harassing (instead of only 3\")\"")], holdByImmobile: false).In36(),
                 Game(Books36.HavocBrothers, "havoc-brothers-enhanced-havocbound", Play.Shoots, ["Enhanced Havocbound"], Both(2, "Havocbound"), [],
                     [ApGrant("Enhanced Havocbound", By("Enhanced Havocbound"), 1, "\"it always gets AP(+1) from Havocbound\"")]).In36(),
                 // It charges from 4.5": AP(+1) all the same.

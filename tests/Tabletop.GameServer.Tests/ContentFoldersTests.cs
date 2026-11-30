@@ -19,7 +19,7 @@ public class ContentFoldersTests
         var docs = PropertiesSeeder.EmbeddedDocuments();
         Assert.Equal([RuleSets.Gf351, RuleSets.Gf360], docs.Select(d => d.GameRules).Order(StringComparer.Ordinal));
         Assert.Equal("Grimdark Future v3.5.1", docs.Single(d => d.GameRules == RuleSets.Gf351).Name);
-        Assert.Equal("Grimdark Future v3.6.0", docs.Single(d => d.GameRules == RuleSets.Gf360).Name);
+        Assert.Equal("Grimdark Future v3.6.1", docs.Single(d => d.GameRules == RuleSets.Gf360).Name);
         Assert.Equal(["grimdark-future-3.5.1", "grimdark-future-3.6"], new[] { GfEdition.V351.ContentFolder, GfEdition.V360.ContentFolder });
         Assert.Equal(RuleSets.Gf351, PropertiesSeeder.EmbeddedPart("grimdark-future-3.5.1", PropertiesSeeder.GeneratedPartName)!.GameRules);
         Assert.Equal(RuleSets.Gf360, PropertiesSeeder.EmbeddedPart("grimdark-future-3.6", PropertiesSeeder.GeneratedPartName)!.GameRules);

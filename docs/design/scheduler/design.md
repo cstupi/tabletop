@@ -365,7 +365,7 @@ both halves because under `warn` or `silent` an out-of-set `Chosen` still reache
 and must still say what the player meant (scheduler spec → Enforcement). The client renders
 `Label` and `Pieces` and never parses the id. When the ruleset limits a unit's actions,
 `Note` carries the reason in the book's words and page (`GfRules.ActivationChoices`: Aircraft p.13, Shaken p.10,
-Immobile p.14, Artillery p.13 under 3.5.1, Cumbersome 3.6.0 p.14, no enemy in charge range p.7); every option of that unit carries the same note.
+Immobile p.14 (`GfEdition.ImmobileNote`; 3.6.1 p.14 "may not move or be moved, and may only use Hold actions"), Artillery p.13 under 3.5.1, Cumbersome 3.6.0 p.14, no enemy in charge range p.7); every option of that unit carries the same note.
 
 For Grimdark Future the legal set is *units of this team with an empty action record and at least
 one model on the table*, crossed with `ActionsFor`:

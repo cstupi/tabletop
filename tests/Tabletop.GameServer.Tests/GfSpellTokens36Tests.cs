@@ -48,8 +48,8 @@ public class GfSpellTokens36Tests
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"{spell}|{wizard.Models[0].Id}"));
+        sim.Answer(Samples.Team1, new SelectedPieces([enemy.Id]));                        // 3.6.0 p.13: the target before the spend
         sim.Answer(Samples.Team1, new Passed());
-        sim.Answer(Samples.Team1, new SelectedPieces([enemy.Id]));
         return sim;
     }
 

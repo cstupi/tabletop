@@ -68,6 +68,12 @@ static partial class SpecialGames
                     return LogQueries.Each(log.AsksOf("spell_targets").Where(a => a.Frame?.Context.ActorUnitId == log.UnitNamed("Red unit 1")).ToList(), "a spell target pick by Red unit 1", a =>
                         a.Ask.Legal is PieceSelection s && s.Eligible.Contains(hidden) && a.Answer is SelectedPieces { PieceIds: [var picked] } && picked == hidden ? null : "the unit out of sight was not offered and picked");
                 }),
+                Exact("3.6.0 p.13 Caster(X): \"Pick a target and roll one die, and on 4+ resolve the spell's effect. Models within 18\" of the Caster may spend any number of spell tokens at the same time before rolling\" (the target, then the spend, then the roll)", ["Caster"], run =>
+                    LogQueries.Each(LogQueries.Of(run).FramesOf("casting").Where(f => f.Steps.Any(s => s.Name == "roll")).ToList(), "a cast that rolled", f =>
+                    {
+                        var order = f.Steps.Select(s => s.Name).Where(n => n is "targets" or "spend-tokens" or "roll").ToList();
+                        return order.SequenceEqual(["targets", "spend-tokens", "roll"]) ? null : $"steps in the order {string.Join(", ", order)}";
+                    })),
                 Exact("3.6.0 p.14 Fast: \"Models with this special rule move +2” when using Advance and +4” when using Rush/Charge\"", ["Fast"], run =>
                     Each(Moves(run).Where(m => m.Own && m.Unit == "Red unit 1" && m.Action is "Advance" or "Rush" or "Charge"), "a Fast move", m =>
                         m.Region.Allowance == (m.Action == "Advance" ? 8 : 16) ? null : $"{m.Action}: allowance {m.Region.Allowance}")),

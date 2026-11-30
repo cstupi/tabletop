@@ -31,7 +31,7 @@ public sealed partial class GrimdarkFutureRules
         GfMorale.MoraleTest(Edition),
         GfMelee.Charge(),
         GfMelee.Melee(Edition),
-        GfCasting.Casting(),
+        GfCasting.Casting(Edition.TargetBeforeSpend),
         GfCasting.SpellHits(),
         GfCasting.SpellTest(),
         GfPick.PickRule(),
@@ -50,6 +50,10 @@ public sealed partial class GrimdarkFutureRules
     }.ToDictionary(s => s.Name);
 
     public Sequence Sequence(string name) => _sequences.Value.TryGetValue(name, out var s) ? s : throw new UnknownSequenceException(name);
+    /// <summary>A casting frame whose pick-spell recorded no target-first order keeps the spend-first order (GfCasting.SpendFirst).</summary>
+    public Sequence SequenceOf(GameState state, Frame frame) =>
+        Edition.TargetBeforeSpend && GfCasting.SpendFirst(frame) ? SpendFirstCasting : Sequence(frame.Sequence);
+    static readonly Sequence SpendFirstCasting = GfCasting.Casting(targetsFirst: false);
     public string? ActionSequence(string actionName) => actionName switch
     {
         GfNames.Hold => GfNames.HoldSeq, GfNames.Advance => GfNames.AdvanceSeq, GfNames.Rush => GfNames.RushSeq, GfNames.Charge => GfNames.ChargeSeq, ActivationOption.Idle => GfNames.IdleSeq,

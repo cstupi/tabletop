@@ -44,10 +44,10 @@ public static class GfActivationEnd
     public static IReadOnlyDictionary<Guid, (int Count, IReadOnlyList<string> Rules)> CountedMoraleWounds(IReadOnlyList<GameEvent> log, Guid? actor) =>
         GfAttack.CountedWounds(log, GfHooks.ActivationStart(log, actor), shootingAndSpells: true);
 
-    /// <summary>Whether the unit holds a move or place row at the point now: the window opens only then, so an activation without one logs nothing.</summary>
+    /// <summary>Whether the unit holds a move or place row at the point now: the window opens only then, so an activation without one logs nothing. Never for a unit that may not be moved (GfMoves.MayNotBeMoved).</summary>
     public static bool HasRows(GameState state, PropertySet props, Guid unit, string point, string? action)
     {
-        if (Lookup.LivingModels(state, unit).Count == 0 || state.Projection.Units[unit].Conditions.Contains(GfNames.Shaken)) return false;
+        if (Lookup.LivingModels(state, unit).Count == 0 || state.Projection.Units[unit].Conditions.Contains(GfNames.Shaken) || GfMoves.MayNotBeMoved(state, props, unit)) return false;
         var live = LiveProperties.Settle(new Interaction(state, props, Party.Whole(state, unit), null, null, action, null, Battlefield.TerrainUnder(state, unit), point));
         return live.AtPoint(Side.Attacker, point).Any(x => x.Effect.Kind is EffectKind.Move or EffectKind.Place);
     }
