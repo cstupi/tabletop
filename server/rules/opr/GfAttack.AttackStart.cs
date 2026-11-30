@@ -60,6 +60,7 @@ public static partial class GfAttack
             // Nothing fires without a declared target the Ask offered, so nothing is rolled for.
             var targets = GfShooting.Declared(ctx)?.Targets.Values.Distinct().ToList() ?? [];
             if (targets.Count == 0) return new Complete([]);
+            if (AskFeats(ctx, [(ctx.Frame.Context.ActorUnitId!.Value, targets)], AttackKind.Shooting, values) is { } ask) return ask;
             RollAttackStart(ctx, ctx.Frame.Context.ActorUnitId!.Value, targets, AttackKind.Shooting, values);
             return new Complete([], values);
         }

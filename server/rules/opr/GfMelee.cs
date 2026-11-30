@@ -322,6 +322,7 @@ public static class GfMelee
         {
             var (charger, defender) = (Charger(ctx), Defender(ctx));
             var values = new Dictionary<string, int> { ["charger_before"] = ctx.Projection.Units[charger].WoundsThisActivation, ["defender_before"] = ctx.Projection.Units[defender].WoundsThisActivation };
+            if (GfAttack.AskFeats(ctx, [(charger, [defender]), (defender, [charger])], AttackKind.Melee, values) is { } ask) return ask;
             GfAttack.RollAttackStart(ctx, charger, [defender], AttackKind.Melee, values);
             GfAttack.RollAttackStart(ctx, defender, [charger], AttackKind.Melee, values);
             return new Complete([], values);

@@ -25,11 +25,13 @@ public sealed record SpellReach(double Range, double Distance);
 /// RemovedTokens: inside a step, the spent_marker tokens per entry the attacking team removed from the defender for this attack (empty when none, or
 /// outside an attack); the spent_marker grants themselves are then not gathered, and each entry acts once with its row's amount times the count.
 /// Null outside a step (a question no attack asks): the spent_marker grants are gathered as they lie.
-/// ClosestTarget: the defender is the attacker's closest valid target, which closest_target reads.</summary>
+/// ClosestTarget: the defender is the attacker's closest valid target, which closest_target reads.
+/// OnceUnused: entries whose once-per-game use (usage_count over `game`) this interaction did not take: their rows with that condition do not act.
+/// Null: the condition counts the log alone.</summary>
 public sealed record Interaction(GameState State, PropertySet Properties, Party Attacker, Party? Defender, AttackKind? Attack, string? ActionTaken, double? RangeInches, IReadOnlyList<string> DefenderTerrain,
     string? Point = null, IReadOnlyDictionary<Side, IReadOnlyDictionary<string, int>>? Faces = null,
     IReadOnlyList<(string Entry, int? Parameter)>? SpellRules = null, IReadOnlyList<string>? AttackerTerrain = null, SpellReach? SpellReach = null, bool UnarmedHits = false,
-    IReadOnlyDictionary<string, int>? RemovedTokens = null, bool ClosestTarget = false)
+    IReadOnlyDictionary<string, int>? RemovedTokens = null, bool ClosestTarget = false, IReadOnlySet<string>? OnceUnused = null)
 {
     public Party Of(Side side) => side == Side.Attacker ? Attacker : Defender ?? throw new InvalidOperationException("no defender in this interaction");
     public static Side Other(Side side) => side == Side.Attacker ? Side.Defender : Side.Attacker;

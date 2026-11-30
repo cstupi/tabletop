@@ -47,7 +47,9 @@ public static class Conditions
             case ConditionKind.PositionTerrain when side == Side.Attacker && ix.Defender is not null && ix.AttackerTerrain is { } own: return Membership(c, own, true);
             case ConditionKind.PositionTerrain: return Membership(c, ix.DefenderTerrain, ix.Defender is null || side == Side.Defender);
             case ConditionKind.RoundNumber: return c.Compare(ix.Round);
-            case ConditionKind.UsageCount: return c.Compare(Usage(ix, source, c));
+            case ConditionKind.UsageCount:
+                if (c.Values.FirstOrDefault() == "game" && ix.OnceUnused?.Contains(source.Entry.Name) == true) return false;   // a use the interaction did not take
+                return c.Compare(Usage(ix, source, c));
             // A grant row's at_point said when its rule was used; the grant is that use, so wherever the grant is read the point has passed
             // (army-book rules spec → the pick). Any other row holds only at its point.
             case ConditionKind.AtPoint: return source.GrantRow is not null || (ix.Point is { } point && Membership(c, point));
