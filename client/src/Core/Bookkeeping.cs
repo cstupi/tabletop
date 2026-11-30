@@ -5,14 +5,15 @@ namespace Tabletop.Client.Core;
 public static class Bookkeeping
 {
     public static readonly IReadOnlySet<string> Conditions = new HashSet<string>(StringComparer.Ordinal)
-        { "moved", "moved this round", "ambushed this round", "re-deployed", "instinctive" };
+        { "moved", "moved this round", "activated and moved this round", "ambushed this round", "re-deployed", "instinctive" };
 
     public static bool Shown(string condition) => !Conditions.Contains(condition);
 
-    /// <summary>The conditions the unit card lists: `moved this round` goes while `moved` says the same.</summary>
+    /// <summary>The conditions the unit card lists: `moved this round` goes while `moved` says the same; `activated and moved this round`
+    /// never shows.</summary>
     public static IEnumerable<string> OnCard(IEnumerable<string> conditions)
     {
-        var all = conditions.ToList();
+        var all = conditions.Where(c => c != "activated and moved this round").ToList();
         return all.Contains("moved") ? all.Where(c => c != "moved this round") : all;
     }
 }

@@ -151,6 +151,43 @@ public class DecisionCardTests
     }
 
     [Fact]
+    public void A_target_the_ask_lists_as_closest_is_tagged()
+    {
+        var (p, far) = Two();
+        var n = new Names(Game, p);
+        var ask = AskOf("declare_targets", new Assignment([], [Samples.Unit, far], 2, Closest: [Samples.Unit]));
+        Assert.Equal("Battle Brothers · closest", DecisionCard.TargetText(ask, Samples.Unit, "Battle Brothers"));
+        Assert.Equal("Scouts", DecisionCard.TargetText(ask, far, "Scouts"));
+        Assert.Equal(new[] { new TargetRow(Samples.Unit, "Battle Brothers · closest") }, DecisionCard.ClosestRows(ask, n));
+    }
+
+    [Fact]
+    public void A_charge_target_is_tagged_the_same_way()
+    {
+        var (_, far) = Two();
+        var ask = AskOf("charge_target", new PieceSelection([Samples.Unit, far], 1, 1, Closest: [far]));
+        Assert.Equal("Scouts · closest", DecisionCard.TargetText(ask, far, "Scouts"));
+        Assert.Equal("Battle Brothers", DecisionCard.TargetText(ask, Samples.Unit, "Battle Brothers"));
+        Assert.Equal(new[] { far }, DecisionCard.Closest(ask));
+    }
+
+    [Fact]
+    public void An_ask_with_no_closest_list_tags_nothing()
+    {
+        var (p, far) = Two();
+        var n = new Names(Game, p);
+        foreach (var ask in new[]
+        {
+            AskOf("declare_targets", new Assignment([], [Samples.Unit, far], 2)), AskOf("declare_targets", new Assignment([], [Samples.Unit, far], 2, Closest: [])),
+            AskOf("charge_target", new PieceSelection([Samples.Unit, far], 1, 1)), AskOf("charge_target", new PieceSelection([Samples.Unit, far], 1, 1, Closest: [])),
+        })
+        {
+            Assert.Equal("Battle Brothers", DecisionCard.TargetText(ask, Samples.Unit, "Battle Brothers"));
+            Assert.Empty(DecisionCard.ClosestRows(ask, n));
+        }
+    }
+
+    [Fact]
     public void Key_caps()
     {
         Assert.Equal(("3", "0", ""), (DecisionCard.KeyCap(3), DecisionCard.KeyCap(10), DecisionCard.KeyCap(0)));
