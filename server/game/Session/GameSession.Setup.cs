@@ -36,7 +36,7 @@ public sealed partial class GameSession
         if (ids.Count == 0) return null;
         if (ids.Contains(Guid.Empty)) return "an asset id is empty";
         var owners = await _services.Rows.AssetOwnersAsync(ids, CancellationToken.None);
-        var accounts = Info.Participants.Select(p => p.AccountId).ToHashSet();
+        var accounts = Info.Participants.Select(p => p.AccountId).OfType<Guid>().ToHashSet();
         var foreign = ids.Where(id => !owners.TryGetValue(id, out var owner) || !accounts.Contains(owner)).ToList();
         return foreign.Count > 0 ? $"asset {foreign[0]} is not in a participant's library" : null;
     }

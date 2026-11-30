@@ -407,8 +407,9 @@ on a spell and on a pick entry (a `model` entry an army-book Buff, Mark, Debuff 
 
 **Added 2026-09-04 by [the setup phase](superpowers/specs/2026-09-04-setup-phase-design.md).**
 `game.created_by` is the account that called `POST /v1/games`. It is read for two socket
-commands — start setup, end setup — and nothing else; the creator is not a host. Account
-deletion destroys every game the account created, so a deleted creator leaves no orphan.
+commands — start setup, end setup — and nothing else; the creator is not a host. It has no
+on-delete action: deleting the creator's account first passes the game to another participant, or
+deletes it when there is none (*Deleting an account* below), so a deleted creator leaves no orphan.
 
 ### A game stores its dice seed
 
@@ -426,8 +427,11 @@ socket frame (`GameInfo.RngSeed` is not serialized); the game server reads it fr
 `team_id` is nullable, because a participant with no team is what a spectator is, so the link to
 the game cannot travel through the team. `participant.game_id` is its own column. A row is one
 seat: an account holds one row per team it plays (self-play: one account on both teams, each row
-with its own army), and `unique nulls not distinct (game_id, account_id, team_id)` (migration 018)
-stops it holding a team twice or joining twice without one. `army_id` is the lobby's
+with its own army), and the unique index `participant_seat_key` on `(game_id, account_id, team_id) nulls not distinct
+where account_id is not null` (migrations 018, 038) stops it holding a team twice or joining twice without one.
+`account_id` is nullable and `on delete set null` (migration 038): a seat outlives its account's deletion, and
+`participant_account_removed_check` holds such a row to `left_at` set and `name` set. `name` is null while the account
+is linked, whose name is read then; account deletion copies the account's name onto the seats it keeps. `army_id` is the lobby's
 pick, nullable and `on delete set null`. It stands until `army_snapshot` is written at the start of
 setup, after which the snapshot is what plays, and the army may then change or be deleted without
 touching the game.
@@ -508,14 +512,18 @@ style, and is the same value as `Tabletop.Content.DeploymentZone.Shape`. The sty
 ### Deleting an account is application logic
 
 Its armies, assets, blobs, folders and layouts cascade downward normally; of its blobs' S3 objects,
-only those no other account's `blob` row names (an accepted copy, or a copy from a Shared folder) are deleted, and of its assets' thumbnail objects those no other `asset` row names; its offers, blocks and `shared_copy` rows cascade. But
-[accounts](superpowers/specs/2026-08-29-accounts-design.md) requires deleting **every game it
-hosted** (`game.created_by`), which reaches *upward* to the game and then back down to other
-people's participants and into the game schema's event log, and **leaving every game it joined**
-as `POST /v1/games/{id}/leave` does: its `participant` row goes and the last leave ends the game. A row holding an `army_snapshot`
-(an army in play) does not go: the log names its units and hydration reads the snapshot, so Leave sets `left_at`
-(migration 037) instead. A left row is no longer the account's (not `Joined`, no socket), still the game's seat; the account's next
-Join clears it, and the last leave counts only rows not left.
+only those no other account's `blob` row names (an accepted copy, or a copy from a Shared folder) are deleted, and of its assets' thumbnail objects those no other `asset` row names; its offers, blocks and `shared_copy` rows cascade.
+The games are application logic, in one transaction (`IAccountRepository.Delete`), after the Stytch user is deleted:
+
+- A game it created (`game.created_by`) passes to the other account whose seat joined first (lowest `participant.id`), a seat
+  not left before a left one. A game with no other account is deleted with its event log.
+- Its seats with an army in play (`army_snapshot` set) stay: they take the account's name in `participant.name` and are marked
+  `left_at` (migration 037), and deleting the account row clears their `account_id` (migration 038). The log names their units
+  and hydration reads the snapshot, so in-progress games go on and replays still read them. Its other seats go, as
+  `POST /v1/games/{id}/leave` deletes them. A game it leaves with no seat not left is ended.
+
+A left row is no longer the account's (not `Joined`, no socket), still the game's seat; the account's next Join clears it, and the
+last leave counts only rows not left. A row with no account is left for good.
 
 Postgres cascades do not run that way. It is a deliberate multi-step operation in the delete
 path rather than a constraint or a trigger: a trigger would hide a destructive cross-schema

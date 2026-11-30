@@ -22,7 +22,7 @@ Asset bytes never pass through the process, and the service issues no token of i
 | Subject | Surface |
 | --- | --- |
 | Identity | `POST /v1/auth/otp`, `/otp/verify`, `/password`, `/password/signup`, `/password/reset`, `/password/reset/complete`, `/session/refresh`, `DELETE /v1/auth/session` |
-| Account | `GET`, `PATCH`, `DELETE /v1/account`; deletion removes the account's content and hosted games and leaves its joined games |
+| Account | `GET`, `PATCH`, `DELETE /v1/account`; deletion removes the account's content and login, keeps its seats in play without it, and passes on the games it created (or deletes those with no other participant) |
 | Asset library | `/v1/assets` (keyset), create/confirm/download, `PATCH`, `DELETE`, `/volumes` |
 | Folders | `/v1/folders`, nested, many-to-many with assets |
 | Armies | `POST /v1/armies/import` from Army Forge, list (keyset), get, patch bindings and bases, delete |
@@ -230,7 +230,7 @@ graph TD
 
 *Four modules over one `Database`.*
 
-`AccountDeleter` reaches into `GameRepository` and `IBlobStore` because deletion deletes hosted games, leaves joined ones and removes blobs.
+`AccountDeleter` deletes the Stytch user first, then the account's rows through `IAccountRepository.Delete` (one transaction: games passed on or deleted, seats kept or removed), then the blobs through `IBlobStore`.
 `ManifestEndpoint` reaches into `IBlobStore` because it presigns. `DevSessions` is the one
 collaborator whose registration and route are conditional, on `IHostEnvironment.IsDevelopment()`. `VolumeRow` is shared because
 `asset_volume` and `terrain_volume` are the same seventeen columns.
@@ -450,7 +450,8 @@ id. That is accepted for a single-owner model with no sharing.
 "unowned" setup phase does not widen the right. `GameRepository.IsCreator` gates both
 routes and everyone else gets the same `404` as any other row that is not the caller's. The right
 survives leaving, because `game.created_by` has no `on delete` action and outlives the participant
-row. A creator's account deletion takes the game with it, so nothing is left undeletable. The game
+row. A creator's account deletion passes `created_by` to the participant whose seat joined first, or deletes a game
+with no other participant, so nothing is left undeletable. The game
 server reads `created_by` for the two status transitions (setup phase → *The lifecycle*).
 
 ### 5. Persistence
@@ -922,10 +923,11 @@ deleted the game under it.
 
 `participant` carries two columns this module's SQL depends on (`docs/schema.md` → *`participant`
 links to its game, and holds the army it picked*): `game_id uuid not null references game(id) on
-delete cascade` with `unique nulls not distinct (game_id, account_id, team_id)` (migration 018), because
-`team_id` is nullable and a team-less participant would otherwise be attached to nothing, and an
+delete cascade` with the unique index `(game_id, account_id, team_id) nulls not distinct where account_id is not null`
+(migrations 018, 038), because `team_id` is nullable and a team-less participant would otherwise be attached to nothing, and an
 account holds one row per team it plays (self-play) and at most one row with no team; and `army_id uuid references army(id) on delete
-set null`, the lobby's pick, which the manifest reads before a snapshot exists.
+set null`, the lobby's pick, which the manifest reads before a snapshot exists. `account_id` is nullable, `on delete set null`
+(migration 038): a seat kept through its account's deletion is left, and reads its `name` column in place of the account's.
 
 Endpoint behaviour:
 
@@ -1028,21 +1030,19 @@ omitted. Request bodies bind with the same options except that enums bind **by n
 the socket. That is why those types live in `libs/Tabletop.Content` and `libs/Tabletop.Protocol`
 instead of being redefined here. Everything with no contract type is a DTO of this project.
 
-### 13. Total account deletion
+### 13. Account deletion
 
-Deleting an account destroys its armies, assets, blobs, folders and layouts, then **every game it
-hosted** (`game.created_by`), both the game record and its event log, then **leaves every game it
-joined** through `IGameRepository.Leave`, the same call `POST /v1/games/{id}/leave` makes, and then
-deletes the account row. No tombstone, no scrubbed name, no deactivated state. A joined game keeps
-its teams and its log and loses the account's `participant` row; the last leave ends it. The
-collateral is the hosted games, which disappear for everyone in them (accounts → *Deletion is
-total*).
+Deleting an account destroys its login, armies, assets, blobs, folders and layouts and keeps its games (accounts → *Deleting an
+account keeps its seats in games*). A game it created passes to the other account whose seat joined first, a seat not left before a
+left one, or is deleted with its event log when it has no other account. Its seats with an army in play stay, named as the account
+was, marked left, with no account; its other seats go as `/leave` deletes them, and a game left with no seat not left ends. No
+deactivated state and no extra game status.
 
 Accounts are rarely deleted. The owner's expectation is that an account is more often locked so it
 cannot log in; locking is not designed.
 
 Postgres cascades cannot express this. Content hangs *below* the account and cascades normally.
-A hosted game hangs *above* it, through `game.created_by`, and its delete reaches back down into
+A created game hangs *above* it, through `game.created_by`, and passing it on or deleting it reaches back down into
 other people's participants and across into the `game` schema's log. Deletion is therefore a
 multi-step operation rather than a constraint or a trigger. A trigger would hide a destructive
 cross-schema action behind an ordinary `DELETE` (`schema.md` → *Deleting an account is application
@@ -1053,43 +1053,32 @@ sequenceDiagram
     participant E as AccountEndpoints
     participant D as AccountDeleter
     participant A as IAccountRepository
-    participant G as IGameRepository
     participant S3 as IBlobStore
     participant K as Stytch
 
     E->>D: Delete(accountId)
     D->>A: Get(accountId), null answers 401
     D->>A: BlobKeys: select s3_key from blob where owner_id = me
-    D->>A: HostedGameIds: select id from game where created_by = me
-    loop per hosted game
-        D->>G: Delete(gameId)
-        Note over G: delete game.game_event, then game (cascades team, participant, table_state)
-    end
-    D->>A: JoinedGameIds: select game_id from participant where account_id = me, game not created_by me
-    loop per joined game
-        D->>G: Leave(gameId, me)
-        Note over G: delete my participant row; the last leave sets status ended
-    end
-    D->>A: Delete: delete from account (cascades army, asset, blob, folder, table_state, participant)
-    D->>S3: Delete(keys)
     D->>K: DELETE /v1/users/{external_id}
-    K-->>D: 200, or 404 which is logged and ignored
+    K-->>D: 200, or 404 which is logged and ignored; anything else answers 502 and deletes nothing
+    D->>A: Delete(accountId), one transaction
+    Note over A: lock my games; created_by passes to the first-joined other account, or the game and its log go;<br/>my seats in play take my name and left_at, my other seats go; a game with no one left in it ends;<br/>delete from account (cascades content, clears participant.account_id)
+    D->>S3: Delete(keys no other blob row names)
     D-->>E: 204
 ```
 
-*Database first, then S3, then Stytch, so a Stytch failure leaves no orphaned content.*
+*Stytch first, then the database, then S3, so a Stytch failure deletes nothing and no login comes back to a half-deleted account.*
 
-A Stytch failure other than `404` answers `502` after the content is already gone. Logging in again
-then recreates an empty account with the same id, because `Sessions.Complete` inserts on conflict.
+A database failure after the Stytch user is gone answers `500` with every row in place; the session JWT stays valid until it
+expires, and a retry finds Stytch's `404` and deletes the rows.
 
-Hosted games are found by `game.created_by`, not by participation. `game.created_by` is
+Created games are found by `game.created_by`, not by participation. `game.created_by` is
 `not null references account(id)` with **no** `on delete` action, and `/leave` deletes the
 participant row while the game survives. An account that created a game and then left is still
-named by `created_by`, so a plain `delete from account` would fail on that foreign key. Deleting
-every game it created is what makes `schema.md`'s assertion true, that a deleted creator leaves no
-orphan. `AccountTests` exercises that case, a game created, then left, then still deleted, beside a
-joined game that survives with the account gone from its participants and a joined game the
-account was last in, which ends.
+named by `created_by`, so the game passes on (or goes) before the account row is deleted, which is what makes `schema.md`'s
+assertion true, that a deleted creator leaves no orphan. `RepositoryContract.Accounts` exercises it on the fakes and on Postgres:
+a game passed to the earliest-joined other account, a game created then left, a self-play game deleted, a seat in play kept by name
+with no account, and a game the account was last in, which ends.
 
 ---
 
@@ -1687,7 +1676,7 @@ on purpose. Normalised, a later migration could alter what a past game was playe
 | Account and layout/army/folder counts under concurrent creates | the 200-per-account counts are read before the insert, so a burst can overshoot by the number in flight | accepted; the asset quota is checked under a row lock |
 | Presigned `PUT` carries no size constraint | `IBlobStore.PresignUpload` takes `byteSize` and does not use it, so a client can `PUT` any number of bytes. The only size check is `confirm`, after the bytes are in the bucket | not addressed. A content-length-range condition would need a POST policy rather than a presigned `PUT` |
 | S3 delete after the transaction commits | if `blobs.Delete` throws after the rows are gone, the object leaks with nothing pointing at it | accepted. The alternative is deleting bytes before committing, which loses data on rollback |
-| Account deletion: Stytch fails with anything but `404` | content and hosted games are already gone, joined games already left. The caller gets `502`. The Stytch user survives, so logging in again recreates an **empty** account with the same id | ordering is database first, so a Stytch failure leaves no orphaned content |
+| Account deletion: the database fails after the Stytch user is deleted | the caller gets `500`; every row stays and no login reaches it | a retry with the still-valid JWT finds Stytch's `404` and deletes the rows |
 | A valid JWT with no `account_id` claim | `CurrentAccount.Id` throws `UnauthorizedAccessException`. Task 4 says the Task 3 exception handler maps it to `401`; the handler as written in Task 3 maps only `ArgumentOutOfRangeException`, so this is a `500` | a gap, and untested. Listed under *Notable gaps* |
 | JWKS refetch throttle | a Stytch key rotation within 30 seconds of the last fetch yields `401`s until the window passes | accepted stampede guard |
 | Presigned download URL outlives participation | a player who left keeps a working URL for up to 60 minutes | **accepted**: another player retaining a mesh they were already shown harms nobody |

@@ -20,7 +20,7 @@ public static class TestGames
         var teams = Enumerable.Range(0, teamOf is null ? armyPerTeam.Count : teamOf.Max() + 1).Select(i => new Team(Guid.CreateVersion7(), i + 1)).ToList();
         var participants = armyPerTeam.Select((a, i) => new Participant(Guid.CreateVersion7(), Guid.CreateVersion7(), $"Player {i + 1}", teams[teamOf?[i] ?? i].Id, a?.Id)).ToList();
         participants.AddRange(Enumerable.Range(0, spectators).Select(i => new Participant(Guid.CreateVersion7(), Guid.CreateVersion7(), $"Watcher {i}", null, null)));
-        var info = new GameInfo(Guid.CreateVersion7(), "Test", GameStatus.Playing, participants[0].AccountId, GrimdarkFutureRules.RulesId, "sha256:test",
+        var info = new GameInfo(Guid.CreateVersion7(), "Test", GameStatus.Playing, participants[0].AccountId!.Value, GrimdarkFutureRules.RulesId, "sha256:test",
             shape, enforcement, waits, rngSeed, teams, participants);                        // RngSeed is positional (contracts plan): a build that forgot it would not compile
         var armies = participants.Zip(armyPerTeam, (p, a) => (p, a)).Where(x => x.a is not null)
             .Select(x => new ArmyInPlay(x.p.Id, ArmySnapshot.Of(x.a!, Guid.CreateVersion7()))).ToList();

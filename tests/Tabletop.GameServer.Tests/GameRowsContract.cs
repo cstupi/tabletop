@@ -50,6 +50,26 @@ public abstract class GameRowsContract
     }
 
     [Fact]
+    public async Task A_seat_whose_account_was_deleted_reads_with_no_account_its_frozen_name_and_its_army()
+    {
+        var seeded = await Seeder.SeedGameAsync(GameStatus.Setup, teams: 2, spectators: 1);
+        var gone = seeded.Participants[1];
+        var army = await Seeder.SeedArmyAsync(gone.AccountId);
+        var table = await Seeder.SeedTableStateAsync(seeded.GameId);
+        await Rows.EndSetupAsync(seeded.GameId, new TableState(table, null, new TableSize(72, 48), VisualRef.OfBuiltin("grass"), [], [], []),
+            new Dictionary<Guid, ArmySnapshot?> { [gone.ParticipantId] = ArmySnapshot.Of(army, Guid.CreateVersion7()) }, Ct);
+        await Seeder.RemoveAccountAsync(gone.AccountId);
+        await Seeder.RemoveAccountAsync(seeded.Participants[2].AccountId);                 // a watcher with no army: its row goes
+
+        var game = (await Rows.ReadGameAsync(seeded.GameId, Ct))!;
+        Assert.Equal(2, game.Participants.Count);
+        var seat = game.Participants.Single(p => p.Id == gone.ParticipantId);
+        Assert.Equal((null, "Player 2.0", gone.TeamId, army.Name), (seat.AccountId, seat.Name, seat.TeamId, seat.ArmyName));
+        Assert.Contains(await Rows.ReadSnapshotsAsync(seeded.GameId, Ct), a => a.ParticipantId == gone.ParticipantId);
+        Assert.Null(await Rows.FindParticipantAsync(seeded.GameId, gone.AccountId, Ct));
+    }
+
+    [Fact]
     public async Task An_account_holds_one_seat_per_team_and_its_oldest_row_is_the_one_found()
     {
         var seeded = await Seeder.SeedGameAsync(GameStatus.Lobby, teams: 2);

@@ -83,9 +83,8 @@ It is read for these two transitions and nothing else. The creator is not a host
 does not own the log — and after `playing` the field is never read again. `end` and delete stay
 unowned, as [the management API](2026-08-29-management-api-design.md) has them. A creator who
 disconnects is not gone (disconnecting is not leaving); one who leaves may rejoin to end setup;
-one who deletes their account destroys the game with every other game they hosted, per
-accounts. There is no transfer of the role, because nothing else in the model has a role to
-transfer to.
+one who deletes their account passes the game to the participant whose seat joined first, or
+deletes it when no other participant is in it, per accounts. That is the only transfer of the role.
 
 **There is no way back from `playing` to `setup`.** The log has started, and unlocking terrain
 is the standing open question about terrain becoming event-driven state. A group that wants a

@@ -17,7 +17,7 @@ public sealed class GameRepository(Database db) : IGameRepository
 {
     private sealed record GameRow(Guid Id, string Name, string Status, string GameRules, string PropertiesHash, string SchedulerShape, string Enforcement, bool WaitsBetweenSteps, long RngSeed, Guid CreatedBy, string OptionalRules, string? RuleSet);
     private sealed record PropertiesRow(string ContentHash, string Name, string GameRules);
-    private sealed record ParticipantRow(Guid Id, Guid AccountId, string Name, Guid? TeamId, Guid? ArmyId);
+    private sealed record ParticipantRow(Guid Id, Guid? AccountId, string Name, Guid? TeamId, Guid? ArmyId);
     // CreatedAt comes back as DateTime (Npgsql's CLR type for timestamptz), not DateTimeOffset: Dapper picks a
     // constructor by the reader's exact field type, so the row type must match it and GameSummary's DateTimeOffset
     // is built afterwards.
@@ -105,8 +105,8 @@ public sealed class GameRepository(Database db) : IGameRepository
             enforcement as Enforcement, waits_between_steps as WaitsBetweenSteps, rng_seed as RngSeed, created_by as CreatedBy, optional_rules::text as OptionalRules, (select pr.name from properties pr where pr.content_hash = game.properties_hash) as RuleSet from game where id = @id", new { id });
         if (g is null) return null;
         var teams = (await c.QueryAsync<Team>("select id as Id, ordinal as Ordinal from team where game_id = @id order by ordinal", new { id })).ToList();
-        var participants = (await c.QueryAsync<ParticipantRow>(@"select p.id as Id, p.account_id as AccountId, a.name as Name, p.team_id as TeamId, p.army_id as ArmyId
-            from participant p join account a on a.id = p.account_id where p.game_id = @id order by p.id", new { id })).Select(p => new Participant(p.Id, p.AccountId, p.Name, p.TeamId, p.ArmyId)).ToList();
+        var participants = (await c.QueryAsync<ParticipantRow>(@"select p.id as Id, p.account_id as AccountId, coalesce(a.name, p.name) as Name, p.team_id as TeamId, p.army_id as ArmyId
+            from participant p left join account a on a.id = p.account_id where p.game_id = @id order by p.id", new { id })).Select(p => new Participant(p.Id, p.AccountId, p.Name, p.TeamId, p.ArmyId)).ToList();
         return new GameInfo(g.Id, g.Name, Enum.Parse<GameStatus>(g.Status, true), g.CreatedBy, g.GameRules, g.PropertiesHash, Shapes[g.SchedulerShape], Enum.Parse<Enforcement>(g.Enforcement, true), g.WaitsBetweenSteps, g.RngSeed, teams, participants)
         { OptionalRules = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(g.OptionalRules) ?? [], RuleSet = g.RuleSet };
     }
@@ -117,7 +117,8 @@ public sealed class GameRepository(Database db) : IGameRepository
         return await c.ExecuteScalarAsync<bool>("select exists(select 1 from participant where game_id = @id and account_id = @accountId and left_at is null)", new { id, accountId });
     }
 
-    /// <summary>Ending and deleting are the creator's, and stay the creator's after they leave: created_by has no on-delete action and outlives the participant row.</summary>
+    /// <summary>Ending and deleting are the creator's, and stay the creator's after they leave: created_by has no on-delete action and outlives the participant row.
+    /// Deleting the creator's account passes created_by to another participant (IAccountRepository.Delete).</summary>
     public async Task<bool> IsCreator(Guid id, Guid accountId)
     {
         await using var c = await db.Open();

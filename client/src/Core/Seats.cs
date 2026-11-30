@@ -8,9 +8,10 @@ namespace Tabletop.Client.Core;
 /// </summary>
 public static class Seats
 {
-    /// <summary>The account's rows: those sharing the account of the row Welcome named (an admin watcher's empty id names none).</summary>
+    /// <summary>The account's rows: those sharing the account of the row Welcome named (an admin watcher's empty id names none). A seat whose
+    /// account was deleted is its own alone.</summary>
     public static IReadOnlyList<Participant> Mine(GameInfo game, Guid? participantId) =>
-        game.Participants.FirstOrDefault(p => p.Id == participantId) is { } me ? game.Participants.Where(p => p.AccountId == me.AccountId).ToList() : [];
+        game.Participants.FirstOrDefault(p => p.Id == participantId) is { } me ? game.Participants.Where(p => p.SameHolder(me)).ToList() : [];
 
     /// <summary>The account's teams, by ordinal.</summary>
     public static IReadOnlyList<Guid> Teams(GameInfo game, Guid? participantId)

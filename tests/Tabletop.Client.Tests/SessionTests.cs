@@ -17,7 +17,7 @@ public class SessionTests : IDisposable
     // Read the sample game once: it is an expression-bodied property that mints fresh Guids for the game id
     // and the account id on every access, so two reads are two different games.
     static readonly GameInfo Game = Samples.Game;
-    static readonly AccountRow Clay = new(Game.Participants[0].AccountId, "Clay");
+    static readonly AccountRow Clay = new(Game.Participants[0].AccountId!.Value, "Clay");
     // Three dot-separated segments, because SessionStore.Read refuses anything that is not JWT-shaped (Task 2).
     const string Jwt1 = "a.jwt-1.z";
 

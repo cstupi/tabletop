@@ -94,7 +94,7 @@ public sealed partial class GameSession
     /// <summary>Every participant row of the connection's account: one per team it plays (self-play), or its one teamless row. The connection
     /// carries the account's oldest row, which the lobby edits never delete while the account keeps another (DropSeatAsync).</summary>
     public IReadOnlyList<Participant> SeatsOf(ISessionClient client) =>
-        Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId) is { } me ? Info.Participants.Where(p => p.AccountId == me.AccountId).ToList() : [];
+        Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId) is { } me ? Info.Participants.Where(p => p.SameHolder(me)).ToList() : [];
     public IReadOnlySet<Guid> TeamsOf(ISessionClient client) => SeatsOf(client).Where(p => p.TeamId is not null).Select(p => p.TeamId!.Value).ToHashSet();
 
     /// <summary>
