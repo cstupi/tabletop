@@ -211,6 +211,8 @@ dotnet test tests/Tabletop.GameServer.Tests --filter "FullyQualifiedName~GfAttac
 - `WaitsBetweenSteps` is the per-game flag behind every "Continue" Ask (`SequenceInterpreter.cs`). Players never see it.
 - Every `IGameRules` wrapper that forwards by hand (the tests' `WithSequences`) forwards `MaxWounds`, `Shooters`, `ShotRanges`, `MayDeployInside`, `DeployInside`, `MaySetAside`, `SetAsideRules`, `Threats`, `InCover`, `AnswerBreach`, `PlacementBreach`, `OptionCatalog`, `Zones`, `TerrainWords`, `TerrainRules`, `MarkerRange`, `Coherency`, `OptionProblems`, `SightPolicy` and `HoldsOnceGrants`, or a wrapped ruleset answers 1, nobody, no ranges, never, nothing, nobody, no threats, nobody in cover, nothing broken, no options, the default zone legs, no terrain words or rules, no marker range, core sight and no holding sequence.
 - `ProjectionDesyncException` at hydration is a server bug: every reconnect replays the same event.
+- A step that pushes one child per group (`fire-groups`, melee's striking steps) records on its first run and pushes from what it recorded: the parts (`GfGroups.Freeze`, read back by `GfGroups.Frozen`), their counts and targets, indexed by the child count. Recomputing them from the living models after a child ran drops or shifts a group when a model dies in between (Hazardous).
+- A step that reads a new recorded key falls back to the old reading when the key is missing: unfinished games hydrate their log under the new code. Test it by replaying a log with the key stripped into a fresh `EventApplier` and running to rest (`GfSimultaneousGroupsTests`).
 - The first `Connect` frame has `HandshakeTimeout` (5 s by default).
 - Schema changes are management migrations, never made here.
 

@@ -51,6 +51,34 @@ public static class GfGroups
         return groups.SelectMany(g => g.WeaponIds.Count < 2 ? [g] : g.WeaponIds.GroupBy(Signature).Select(part => g with { WeaponIds = part.ToList() })).ToList();
     }
 
+    const string FrozenPrefix = "group_";
+
+    /// <summary>
+    /// The parts a pushing step fires, written on its recording run as `group_&lt;i&gt;_&lt;weapon&gt;` (the weapon's place in part i), so a model killed
+    /// between parts (Hazardous) neither drops a later part nor shifts it onto another's `attacks_&lt;i&gt;` (p.8 "all weapons are fired simultaneously").
+    /// </summary>
+    public static void Freeze(IDictionary<string, int> values, IReadOnlyList<WeaponGroup> parts)
+    {
+        foreach (var (part, i) in parts.Select((p, i) => (p, i)))
+            foreach (var (weapon, at) in part.WeaponIds.Select((w, at) => (w, at)))
+                values[$"{FrozenPrefix}{i}_{weapon:N}"] = at;
+    }
+
+    /// <summary>The weapon ids of each part Freeze wrote, by index; null when the values hold none (a frame recorded before the list was frozen).</summary>
+    public static IReadOnlyList<IReadOnlyList<Guid>>? Frozen(IReadOnlyDictionary<string, int> values)
+    {
+        var parts = new SortedDictionary<int, List<(int At, Guid Weapon)>>();
+        foreach (var (key, at) in values)
+        {
+            if (!key.StartsWith(FrozenPrefix, StringComparison.Ordinal)) continue;
+            var cut = key.IndexOf('_', FrozenPrefix.Length);
+            if (cut < 0) continue;
+            if (!int.TryParse(key.AsSpan(FrozenPrefix.Length, cut - FrozenPrefix.Length), out var i) || !Guid.TryParseExact(key[(cut + 1)..], "N", out var weapon)) continue;
+            (parts.TryGetValue(i, out var list) ? list : parts[i] = []).Add((at, weapon));
+        }
+        return parts.Count == 0 ? null : [.. parts.Values.Select(p => (IReadOnlyList<Guid>)[.. p.OrderBy(x => x.At).Select(x => x.Weapon)])];
+    }
+
     /// <summary>A model rule that can act on its carrier's attack: not a "This model and its unit" rule, not a pick entry (a Buff, Mark or Debuff acts
     /// only through the grants its pick writes), and not a rule acting on the unit only through its markers ("this unit gets +1 to Defense rolls"),
     /// except one any model may carry, whose markers reach only its carriers' attacks (LiveProperties.Gather).</summary>
