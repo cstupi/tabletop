@@ -208,19 +208,35 @@ public static partial class SuiteCatalog
     }, all => all.Any(h => h.Blocks.Any(r => r.Dice.Any(d => !d.Success))) ? null : "no Spectral Light block failed");
 
     /// <summary>
-    /// Maze Vines (4 hits, Destructive): the hits as PlainHitsAof3 but the AP, and every block at AP(1) while the target has more than half of its models
-    /// living as it blocks, at none otherwise; at least one block at AP(1).
+    /// Maze Vines (4 hits, Destructive) at single-model Tough(8) targets: the hits as PlainHitsAof3 but the AP, and every block at AP(1) while the target has
+    /// more than 4 of its 8 wounds left as it blocks (OverHalf8), at none otherwise; at least one block of each (Maze Vines' fixed first blocks leave target
+    /// unit 1 with 4, and its second cast passes).
     /// </summary>
-    static string? MazeVinesAof3(LogQueries q)
+    static string? MazeVinesAof3(LogQueries q) => HitsAof3(q, "Maze Vines", 1, 18, (q, h) =>
+        h.Hit.AllRolls.Count > 0 ? "the hits rolled dice; the text rolls none"
+        : h.Hit.Value("hits") != 4 ? $"hits {h.Hit.Value("hits")}, not 4"
+        : h.BlockDice != 4 ? $"{h.BlockDice} blocks rolled for 4 hits"
+        : h.Blocks.FirstOrDefault(b => ApOfAof3(b) != (OverHalf8(q, h.Frame, b) ? -1 : 0)) is { } off
+            ? $"a block at a target {(OverHalf8(q, h.Frame, off) ? "over" : "at or under")} half its Tough(8): {LogQueries.Show(off)}" : null,
+        all => all.Any(h => h.Blocks.Any(b => OverHalf8(q, h.Frame, b))) && all.Any(h => h.Blocks.Any(b => !OverHalf8(q, h.Frame, b))) ? null
+            : "no block at a target over half its Tough(8), or none at half or less");
+
+    /// <summary>"takes N hits [with AP(X)]" (PlainHitsAof3), and the caster's fixed first block roll is this spell's, its failures dealt as wounds (FixedBlockAof3).</summary>
+    static Func<LogQueries, string?> PlainAof3(string spell, int most, double range, int hits, int ap, string caster, int failures) => q =>
+        HitsAof3(q, spell, most, range, PlainHitsAof3(hits, ap)) ?? FixedBlockAof3(q, spell, caster, failures);
+
+    /// <summary>
+    /// The caster's first block roll, set by the game's dice: a block of this spell's hits, with that many failures as it stands, and its spell-hits frame
+    /// deals that many wounds (AoF p.8: "all failed rolls cause one wound each to the target"), as FixedHits reads a 3.6 spell's first block roll.
+    /// </summary>
+    static string? FixedBlockAof3(LogQueries q, string spell, string caster, int failures)
     {
-        bool Over(LogQueries q, SpellHitAof3 h, LoggedRoll b) => q.Living(h.Target, b.Step.Seq) * 2 > q.Final.Units[h.Target].Definition.Models.Count;
-        return HitsAof3(q, "Maze Vines", 1, 18, (q, h) =>
-            h.Hit.AllRolls.Count > 0 ? "the hits rolled dice; the text rolls none"
-            : h.Hit.Value("hits") != 4 ? $"hits {h.Hit.Value("hits")}, not 4"
-            : h.BlockDice != 4 ? $"{h.BlockDice} blocks rolled for 4 hits"
-            : h.Blocks.FirstOrDefault(b => ApOfAof3(b) != (Over(q, h, b) ? -1 : 0)) is { } off
-                ? $"a block at a target {(Over(q, h, off) ? "over" : "at or under")} half its size: {LogQueries.Show(off)}" : null,
-            all => all.Any(h => h.Blocks.Any(b => Over(q, h, b))) ? null : "no block at a target over half its size");
+        var first = q.Rolls("defense").FirstOrDefault(r => r.Frame.Context.ActorUnitId is { } a && q.UnitName(a) == caster);
+        if (first is null || !first.Edited) return $"{caster}'s fixed block roll never happened";
+        var casts = SpellGames.Casts(q, spell).Select(c => c.Frame).ToHashSet();
+        if (first.Frame.Nearest("spell-hits") is not { } hits || hits.Parent is null || !casts.Contains(hits.Parent)) return $"{caster}'s first block roll is not {spell}'s";
+        if (first.Dice.Count(d => !d.Success) != failures) return $"the fixed blocks {LogQueries.Show(first)} are not {failures} failures";
+        return Dealt(q, hits) == failures ? null : $"the fixed blocks dealt {Dealt(q, hits)} wounds, not {failures}";
     }
 
     /// <summary>
