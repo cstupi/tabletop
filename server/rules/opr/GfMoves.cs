@@ -211,12 +211,13 @@ public static partial class GfMoves
             // Instinctive's mark is written as the activation starts, when "it is able to shoot/charge an enemy unit" is read.
             if (ctx.Frame.Value("dangerous_dice") == 0 && ctx.Frame.Value("activation_marked") == 0)
             {
+                // AoF Grounded Speed: "If most models in this unit are within 1” of terrain when activated": written first, on its own, so the
+                // activation's other reads (Instinctive's charge reach) see it.
+                if (!ctx.Projection.Units[unit].Conditions.Contains(GfNames.GroundedWhenActivated) && GroundedWhenActivated(ctx.State, ctx.Properties, unit))
+                    return new Complete([new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.GroundedWhenActivated, true)], Repeat: true);
                 var marks = GfChoice.Cleared(ctx.State, ctx.Properties, unit).ToList();
                 if (GrimdarkFutureRules.InstinctiveAttack(ctx.State, ctx.Properties, ctx.Projection.Units[unit]) is not null)
                     marks.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.InstinctiveCondition, true));
-                // AoF Grounded Speed: "If most models in this unit are within 1” of terrain when activated" (GroundedWhenActivated).
-                if (GroundedWhenActivated(ctx, unit))
-                    marks.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.GroundedWhenActivated, true));
                 // Reanimation: "When a unit … is activated, roll as many dice as … it could restore" (GfReanimation).
                 var restores = GfReanimation.Roll(ctx, unit);
                 if (marks.Count > 0 || ctx.Rolls.Count > 0)
@@ -248,18 +249,6 @@ public static partial class GfMoves
         }
     }
 
-    /// <summary>Whether activation-terrain writes GfNames.GroundedWhenActivated: some model of the unit in play carries an entry whose rows read it
-    /// (actor_state), and most living models are within 1" of terrain as position_terrain reads it for a lone party (Battlefield.TerrainUnder's "near").
-    /// No set without such an entry ever writes it.</summary>
-    static bool GroundedWhenActivated(StepContext ctx, Guid unit)
-    {
-        static bool Reads(Effect e) => e.Conditions.Any(c => c.Kind == ConditionKind.ActorState && c.Values.Contains(GfNames.GroundedWhenActivated)) || e.Children.Any(Reads);
-        if (!ctx.Properties.Entries.Any(e => e.Effects.Any(Reads))) return false;
-        if (!Battlefield.TerrainUnder(ctx.State, unit).Contains("near")) return false;
-        return Lookup.AliveModels(ctx.State, unit).Any(m => LiveProperties.Settle(new Interaction(ctx.State, ctx.Properties, Party.Of(ctx.State, unit, [m], []), null, null,
-            ctx.Frame.Context.Action, null, [])).On(Side.Attacker).Any(p => p.Entry.Effects.Any(Reads)));
-    }
-
     /// <summary>The casting checkpoint on its own: Hold has no move to hang it on. p.13 allows more than one spell, so a finished cast reopens the window with a fresh history.</summary>
     public sealed class CastingWindowStep : IStep
     {
@@ -289,8 +278,8 @@ public static partial class GfMoves
     public static (List<StateChange> Changes, int SegmentTenths, int DangerousDice, bool EnteredDifficult, IReadOnlyList<Guid> Tested) ApplyMove(StepContext ctx, Guid unit, LiveSet live, double allowance, IReadOnlyList<ModelRelocation> proposed, string? action, double? remaining = null, double usedBefore = 0,
         MoveRegion? region = null)
     {
-        // p.13: an Aircraft ignores all terrain when moving, so no volume is swept for it.
-        var rules = TerrainFor(ctx, unit, live);
+        // p.13: an Aircraft ignores all terrain when moving, so no volume is swept for it. Traversal is read over the Ask's movers.
+        var rules = TerrainFor(ctx, unit, live, region?.ModelIds);
         var aircraft = rules.Aircraft;
         var terrain = SweptTerrain(ctx.State, rules);
         var changes = new List<StateChange>(); var used = 0.0; var moves = new List<ModelRelocation>(); var exposed = new List<Guid>(); var crossedDifficult = false;
@@ -311,8 +300,7 @@ public static partial class GfMoves
         var standing = rules.PassesModels ? Others.None : Others.Except(ctx.State, moving);
         var bases = region is null ? null : TargetUnits(ctx.State, region);
         var units = standing.For(unit, region?.Separation, bases);
-        // AoF Traversal: applied when a model's path went through a unit, or within 1" of one, as the move would be judged without it (Route).
-        var traversing = rules.Traversal && !rules.Aircraft && !rules.Flying ? Others.Except(ctx.State, moving) : null;
+        var traversing = Traversing(ctx.State, rules, moving);
         var traversed = false;
         foreach (var m in proposed)
         {
@@ -340,9 +328,8 @@ public static partial class GfMoves
             // p.11 is "moves in or through", which the landing position alone does not answer: the volumes the base touches along its path.
             if (Movement.VolumesOnPath(start, path.Path, byDistance ? DangerousFor36(terrain, usedBefore + path.Distance) : dangerous).Count > 0) exposed.Add(m.ModelId);
             crossedDifficult |= Movement.VolumesOnPath(start, path.Path, [.. difficult, .. Movement.SteepEntering(start, steep)]).Count > 0;
-            if (traversing is not null && !traversed && Movement.Check(start, settled.Position.Horizontal, remaining ?? allowance, walls, difficult, strider ? null : GfNames.DifficultCap,
-                    ctx.State.Board.Table.Size, traversing.Models, Battlefield.Terrain(ctx.State), steep: steep, units: traversing.For(unit, region?.Separation, bases)) is { } round
-                && (round.CrossesModels || round.NearModels)) traversed = true;
+            traversed |= traversing is not null && !traversed && Traversed(ctx.State, unit, start, settled.Position.Horizontal, remaining ?? allowance, walls, difficult,
+                strider ? null : GfNames.DifficultCap, steep, traversing, region?.Separation, bases);
             moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
         }
         if (traversed) ctx.Applied.Add(GfNames.Traversal);
@@ -467,7 +454,7 @@ public static partial class GfMoves
             var movers = row.AmountDice is null ? Lookup.AliveModels(ctx.State, unit) : Holders(ctx, unit, entry);
             if (ctx.History.LastClosed("move") is not { } closed)
             {
-                var rules = TerrainFor(ctx, unit, live);
+                var rules = TerrainFor(ctx, unit, live, movers);
                 var (impassable, difficult, steep) = RegionVolumes(ctx.State, rules);
                 var (dangerous, unstable, unstableOver) = RegionDangers(ctx.State, rules, null);
                 return new OpenAsks([ctx.Ask("move", $"{entry}: move up to {allowance:0.#}\"", ctx.ActorTeam!.Value,

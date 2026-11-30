@@ -222,9 +222,14 @@ public static class GfMelee
     /// none for a Flying charger.
     /// </summary>
     /// <summary>The charge distance at a target: the charger's own, and what the target's rules take from it ("Enemies get -3\" movement to a min. of 6\" when trying
-    /// to charge units where all models have this rule").</summary>
-    public static double ChargeDistance(GameState state, PropertySet props, Guid unit, Guid target) =>
-        GfMoves.SlowestDistance(state, unit, GfNames.Charge, p => new Interaction(state, props, p, Party.Whole(state, target), AttackKind.Melee, GfNames.Charge, null, []));
+    /// to charge units where all models have this rule").
+    /// The conditions the unit's activation would write as it starts (GfMoves.ActivationConditions: AoF Grounded Speed) count as held for a unit not yet activated.</summary>
+    public static double ChargeDistance(GameState state, PropertySet props, Guid unit, Guid target)
+    {
+        var assumed = GfMoves.ActivationConditions(state, props, unit);
+        return GfMoves.SlowestDistance(state, unit, GfNames.Charge, p => new Interaction(state, props, p, Party.Whole(state, target), AttackKind.Melee, GfNames.Charge, null, [],
+            AttackerConditions: assumed.Count == 0 ? null : assumed));
+    }
 
     /// <remarks>`difficult` false leaves the difficult cap out (3.5.1 p.11, 3.6.0 p.12: "If any model in a unit moves in or through Difficult terrain at any
     /// point of its move, then all models in the unit may not move more than 6” for that movement"), which ActivationChoices reads to say why no unit is

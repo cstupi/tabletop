@@ -52,7 +52,12 @@ public class GfAofMovesTests
         "If most models in this unit are within 1\" of terrain when activated, this model may move +2\" on Advance, and +4\" on Rush/Charge during this activation.", null,
         [.. Speed(2, 4, GfNames.GroundedWhenActivated)]);
 
-    static readonly PropertySet Props = With(Traversal, Ethereal, GroundedSpeed);
+    /// <summary>A rolled move of the models holding it (as Dash's "move all models with this rule in it by up to D3"").</summary>
+    static readonly EntryDocument Bound = new("Bound", CatalogKind.Model, false, Aggregation.None, null, null, "Bound.", null,
+        [new EffectDocument(EffectSubject.Self, 10, EffectKind.Move, null, null, null, null, null, null, null, 1, false, null, null, null, EffectDuration.Interaction,
+            [Cond(ConditionKind.AtPoint, null, Comparison.Eq, null, GfNames.ActivationStart)], [], AmountDice: "d3")]);
+
+    static readonly PropertySet Props = With(Traversal, Ethereal, GroundedSpeed, Bound);
 
     static Sim Aof(GameState state, params int[] dice) =>
         new(state.Under(RuleSets.Aof36Id), GrimdarkFutureRules.Aof36, Props, new ScriptedDice(dice.Length == 0 ? [4] : dice));
@@ -172,6 +177,51 @@ public class GfAofMovesTests
         sim.Answer(Samples.Team1, new Passed());
         Assert.DoesNotContain(GfNames.Ethereal, sim.Model(a.Models[0].Id).Conditions);
         Assert.Equal([6.0, 12, 12], Distances(sim, a.Id, a.Models[0].Id));
+    }
+
+    [Fact]
+    public void A_rolled_move_of_the_holders_passes_when_every_mover_holds_Traversal()
+    {
+        var a = Unit("A", "4+", "4+", [], 2, [P(GfNames.Traversal), P("Bound")]);
+        a = a with { Models = [a.Models[0], a.Models[1] with { Properties = [] }] };
+        var sim = Aof(State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -12, x2: 12), 6);
+        Act(sim, a.Id, GfNames.HoldSeq, GfNames.Hold);
+        sim.Answer(Samples.Team1, new Chosen(Assert.Single(((Options)sim.AskFor(Samples.Team1).Legal).Choices, c => c.Label.StartsWith("Bound", StringComparison.Ordinal)).Id));
+        var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
+        Assert.Equal([a.Models[0].Id], region.ModelIds);
+        Assert.True(region.PassesModels);
+    }
+
+    [Fact]
+    public void A_Grimdark_Future_unit_with_a_Traversal_property_goes_round_models()
+    {
+        var a = Unit("A", "4+", "4+", [], 1, [P(GfNames.Traversal)]);
+        var e = Unit("E", "4+", "4+", [], 2, []);
+        var sim = Sim.Gf36(State([a], [e], enforcement: Enforcement.Strict));
+        sim.Append([new ModelsMoved([At(sim, a.Models[0].Id, 2, -10), At(sim, e.Models[0].Id, 5, -13), At(sim, e.Models[1].Id, 5, -7)])]);
+        Act(sim, a.Id, GfNames.AdvanceSeq, GfNames.Advance);
+        Assert.False(Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).PassesModels);
+        Assert.Equal(GfNames.MoveThroughModelsRule, GrimdarkFutureRules.V360.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([At(sim, a.Models[0].Id, 7.5, -10)]))?.Rule);
+    }
+
+    /// <summary>The activate Ask is built before activation-terrain writes the condition: a unit not yet activated is offered the Charge its
+    /// activation would reach. A's model at (20, 24), the wood's near edge 0.87" behind it, E's 14" ahead, edge to edge.</summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void Grounded_Speed_reaches_a_charge_target_from_the_activate_Ask(bool byWood, bool offered)
+    {
+        var wood = Piece(17.5, 24, 2, 2, TerrainDeclarations.Cover | TerrainDeclarations.Difficult);
+        var a = Unit("A", "4+", "4+", [], 1, [P("Grounded Speed")], Melee("Claws", 1));
+        var e = Unit("E", "4+", "4+", [], 1, []);
+        var sim = Aof(State([a], [e], terrain: byWood ? [wood] : []));
+        sim.Append([new ModelsMoved([At(sim, a.Models[0].Id, 20, 24), At(sim, e.Models[0].Id, 20 + 14 + 1.26, 24)])]);
+        var rows = sim.Engine.Properties.Actions.Select(x => x.Name).ToList();
+        Assert.Equal(offered, GrimdarkFutureRules.ActivationChoices(sim.State, sim.Engine.Properties, sim.Unit(a.Id), rows).Actions.Contains(GfNames.Charge));
+        if (!offered) return;
+        Act(sim, a.Id, GfNames.ChargeSeq, GfNames.Charge);
+        sim.Answer(Samples.Team1, new SelectedPieces([e.Id]));
+        Assert.Equal(16.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
     }
 
     [Fact]
