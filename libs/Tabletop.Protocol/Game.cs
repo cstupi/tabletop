@@ -20,6 +20,10 @@ public sealed record Team(Guid Id, int Ordinal);
 /// do not carry it. AccountId is null on a seat whose account was deleted: the seat keeps its name and army, and counts as left.</summary>
 public sealed record Participant(Guid Id, Guid? AccountId, string Name, Guid? TeamId, Guid? ArmyId, string? ArmyName = null)
 {
+    /// <summary>The seat left the game in play (participant.left_at) or lost its account: it stays listed with its name and army, and acts for nobody.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Left { get; init; }
+
     /// <summary>One holder: the same seat, or two seats of one account. A seat with no account is held with no other seat, another such seat included.</summary>
     public bool SameHolder(Participant other) => Id == other.Id || AccountId is { } a && a == other.AccountId;
 }

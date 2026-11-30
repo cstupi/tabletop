@@ -15,9 +15,10 @@ public sealed partial class GameSession
         // Hydration read the participant rows once and management's join and leave write them whenever they like, so a participant
         // this session has never seen re-reads them first: Welcome carries their row (client shell → Welcome names the connecting
         // participant), TeamOf finds their team, and the lobby edits that look themselves up find them too. In lobby and setup every
-        // connect re-reads them, so a player who left is gone from the lobby the connecting client draws.
+        // connect re-reads them, so a player who left is gone from the lobby the connecting client draws. From play on a row held as left
+        // is read again too: the handshake admitted it, so the account has joined again.
         if (Info.Status is GameStatus.Lobby or GameStatus.Setup) await RefreshInfoAsync();
-        else if (Info.Participants.All(p => p.Id != client.ParticipantId)) await ReloadInfoAsync();
+        else if (Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId) is not { Left: false }) await ReloadInfoAsync();
         await SendStateAsync(client, client.ParticipantId, TeamsOf(client));
         await AttachCoreAsync(client);
         await client.SendAsync(Rest());

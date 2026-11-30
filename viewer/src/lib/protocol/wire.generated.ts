@@ -509,6 +509,7 @@ export interface Participant {
   readonly teamId?: string;
   readonly armyId?: string;
   readonly armyName?: string;
+  readonly left?: boolean;
 }
 
 export interface Passed {

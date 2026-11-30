@@ -33,4 +33,6 @@ public interface IRowSeeder
     /// <summary>Management's account delete for an account that created none of the seeded games: its seats with an army in play keep its name,
     /// are marked left and lose the account; its other seats and the account row go.</summary>
     Task RemoveAccountAsync(Guid accountId);
+    /// <summary>Every seat of the account in the game marked left (left_at set), as management's leave marks the seats in play.</summary>
+    Task MarkLeftAsync(Guid gameId, Guid accountId);
 }
