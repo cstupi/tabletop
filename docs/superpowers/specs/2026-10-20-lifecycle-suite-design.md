@@ -47,7 +47,8 @@ path before, around and after play.
   `ended` after the log's `game_ended`, polled for up to 10 s.
 - The set: the game's `properties_hash` (create response, `GET`, `Welcome`) is the first `grimdark-future` set of
   `GET /v1/properties` and the game server's embedded set (`ScenarioCompiler.CoreProperties`); its
-  `GET /v1/properties/{hash}/rules` holds `Fanatic` (model), `Ambush` (unit) and `Death Bolt` (spell).
+  `GET /v1/properties/{hash}/rules` holds `Fanatic` (model), `Ambush` (unit) and `Death Bolt` (spell); an Age of Fantasy set
+  `Drakesworn` (model, AoF's name for Fanatic), `Ambush` and `Bone Strike` (`LifecycleGame.SetHolds`).
 - `Welcome`: the connecting participant, the game, and `Options` naming the ruleset's catalog (`GfOptions.Catalog` keys).
 - Lobby: every edit lands in the broadcast `GameInfo` (teams, seats, armies, configuration and its optional rules); a
   `SetConfiguration` with an unknown option value is `Refused(Unknown)`.

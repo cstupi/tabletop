@@ -28,6 +28,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `RunLoop` asks the driver for open Asks, answers each, drains events, and ends in a `RunOutcome`: `Ended`, `RoundLimit`, `Stuck`, `Failed` or `Paused`.
 - `AnswerPolicy` picks uniformly over exactly the legal set the server sent, one case per `LegalSet` shape. It never narrows the set.
   The one Ask it does not draw is `game_over` (warn's End or Continue after round 4), which it answers End, so a `warn` run finishes.
+- A unit that starts a move (not a charge) out of coherency is regrouped first (`AnswerPolicy.Regrouped`, the server's `UnitFormation.Regroup`,
+  else `Closer`), a move that also offers a transport included.
 - `AnswerPolicy` reads a `MoveRegion` as the server judges it: once any model's sampled path enters a difficult volume, every model
   sampled further than `DifficultCap` is sampled again within it (p.11); a disembark is sampled until the base is fully within
   `ExitWithin` of the container and fully on the table; a move is judged along its path with `Movement.Check`, as the server
@@ -77,6 +79,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   a Hero in a unit, a lone caster.
 - `ScenarioArmy.Reserves` (builder `reserves:`) marks a unit as an import's reserve unit (`ScenarioReserve`: the rule, and the unit or model
   holding it); it stays on the shelf until its rule places it. `HandPlacement` places a Reinforcement copy within 12" of a table edge (3.6: 9", over 9" from enemy models; `OprCore.ReinforcementEdgeReach`, `ReinforcementClearance`).
+- `HandPlacement.Grid` lays a unit in rows of up to five, each axis stepped by the widest base's extent there plus 0.5" (an oval's length
+  runs along its facing), with fewer columns where five would spread past p.7's 9" edge to edge.
 - `HandPlacement` anchors an Ambusher over its distance from enemy models (`GfAmbush`), and under 3.6 a Scout in its zone over 9" from
   models of non-Scout enemy units (`OprCore.ScoutClearance` of `GrimdarkFutureRules.Of(CompiledScenario.Info.GameRules)`).
 - `Scenario.OptionalRules` (builder `Options`) is the game's optional-rules map, in `GameInfo` and the socket seeder's row.
