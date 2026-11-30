@@ -86,63 +86,69 @@ static partial class SpecialGames
             ]);
     }
 
-    // ---- special-long-range-gunline@3.6 ------------------------------------------------------------------------------------------------
+    // ---- special-long-range-gunline@3.6, @aof-3.6 -------------------------------------------------------------------------------------
+
+    /// <summary>The 3.6.0 gunline: Relentless and Reliable at 3.6.0 p.14, Stealth and Surge at p.15, and Unstoppable against a Bad Shot model's own -1.</summary>
+    static TestGame Gunline36() => Gunline("3.6.0", relentless: 14, reliable: 14, unstoppable: true);
 
     /// <summary>
-    /// Relentless, Surge, Reliable, Stealth, Unstoppable. Blue unit 1 is a Tough(3) Hero without Stealth and eight models with it (Defense 2+),
-    /// holding 14" from Red. Red Holds and shoots it: unit 1 (three Relentless Tough(3) models: a Surge Gun and a Reliable Gun of 2 attacks each),
-    /// then unit 2 (three Bad Shot models with an Unstoppable Rail Rifle). Fixed: the Surge Gun's hits [6,6,1,1,1,1], the Reliable Gun's
-    /// [3,2,6] (2+, -1 from Stealth: a raw 3 hits, a raw 2 misses).
+    /// Relentless, Surge, Reliable, Stealth and, with unstoppable, Unstoppable. Blue unit 1 is a Tough(3) Hero without Stealth and eight models with it
+    /// (Defense 2+), holding 14" from Red. Red Holds and shoots it: unit 1 (three Relentless Tough(3) models: a Surge Gun and a Reliable Gun of 2 attacks
+    /// each), then, with unstoppable, unit 2 (three Bad Shot models with an Unstoppable Rail Rifle). Fixed: the Surge Gun's hits [6,6,1,1,1,1], the
+    /// Reliable Gun's [3,2,6] (2+, -1 from Stealth: a raw 3 hits, a raw 2 misses). The checks cite the rulebook as "cite p.N": the four shared rules
+    /// read the same in 3.6.0 and Age of Fantasy 3.6.1, and no AoF book gives a unit Bad Shot, so the AoF game has no unit 2.
     /// </summary>
-    static TestGame Gunline36()
+    static TestGame Gunline(string cite, int relentless, int reliable, bool unstoppable)
     {
         const string name = "special-long-range-gunline";
         var script = Plays((ask, _) => AskPicks.Activate(ask, "Red unit 1", "Hold") ?? AskPicks.Activate(ask, "Red unit 2", "Hold") ?? AskPicks.Activate(ask, "Blue unit 1", "Hold"));
-        return Game(name, new ScenarioBuilder(name, 1).RoundCap(1).Table(36, 24).Scripted(script)
-                .Army("Red", 2, 3, modelRules: [new(1, "Relentless"), new(1, "Tough", 3), new(2, "Bad Shot")],
-                    weapons: [Gun("Surge Gun", 48, 2, Rule("Surge")), Gun("Reliable Gun", 48, 2, Rule("Reliable"))], unitStats: Stats(5, 4),
-                    models: [.. Armed(2, 3, Gun("Rail Rifle", 48, 1, Rule("Unstoppable")))],
-                    anchors: new Dictionary<int, Point2> { [1] = new(8, 20), [2] = new(20, 20) })
-                .Army("Blue", 1, 9, weapons: [Blade("Blade", 1)], unitStats: Stats(4, 2),
-                    models: [new ScenarioModel(1, 1, [new(0, "Hero"), new(0, "Tough", 3)]), .. Enumerable.Range(2, 8).Select(m => new ScenarioModel(1, m, [new(0, "Stealth")]))],
-                    anchors: new Dictionary<int, Point2> { [1] = new(10, 4) })
-                .Build(),
-            ["Relentless", "Surge", "Reliable", "Stealth", "Unstoppable"],
-            [
-                Exact("3.6.0 p.14 Reliable: \"Models attacks at Quality 2+ with this weapon\" (with Stealth's -1, a raw 3 hits and a raw 2 misses)", ["Reliable"], run =>
+        IReadOnlyList<GameCheck> shared =
+        [
+            Exact($"{cite} p.{reliable} Reliable: \"Models attacks at Quality 2+ with this weapon\" (with Stealth's -1, a raw 3 hits and a raw 2 misses)", ["Reliable"], run =>
+            {
+                var rolls = Attacks(run).Where(a => a.Weapon == "Reliable Gun").Select(HitRoll).OfType<RollRecord>().ToList();
+                return rolls.FirstOrDefault(r => r.Threshold != 2) is { } wrong ? $"hit roll {Show(wrong)} is not at 2+" : Judged(rolls, "a Reliable Gun hit roll", 0, -1);
+            }),
+            Exact($"{cite} p.15 Stealth: \"When units where most models have this rule are shot from over 9\" away, enemy units get -1 to hit rolls\" (eight of nine models, the Hero without it)", ["Stealth"], run =>
+            {
+                var hero = run.Final.Models.Values.Single(m => m.Slot.Properties.Any(p => p.Name == "Hero")).Id;
+                var shots = Attacks(run).Where(a => a.Target == "Blue unit 1" && a.Weapon != "Rail Rifle" && HitRoll(a) is not null).ToList();
+                return Each(shots, "a shot at the Stealth unit", a =>
                 {
-                    var rolls = Attacks(run).Where(a => a.Weapon == "Reliable Gun").Select(HitRoll).OfType<RollRecord>().ToList();
-                    return rolls.FirstOrDefault(r => r.Threshold != 2) is { } wrong ? $"hit roll {Show(wrong)} is not at 2+" : Judged(rolls, "a Reliable Gun hit roll", 0, -1);
-                }),
-                Exact("3.6.0 p.15 Stealth: \"When units where most models have this rule are shot from over 9\" away, enemy units get -1 to hit rolls\" (eight of nine models, the Hero without it)", ["Stealth"], run =>
+                    if (!Placed(run, a.At).ContainsKey(hero)) return "the Hero without Stealth was not in the unit";
+                    var stealth = HitRoll(a)!.Modifiers.Where(m => m.Source == "Stealth").ToList();
+                    return Gap(run, a.Actor, a.Target, a.At) is > 9 && stealth.Count == 1 && stealth[0].Amount == -1 ? null
+                        : $"{Gap(run, a.Actor, a.Target, a.At):0.0}\" away: {Show(HitRoll(a)!)}";
+                }) ?? Judged(shots.Select(HitRoll).OfType<RollRecord>(), "a hit roll against Stealth", 0, -1);
+            }),
+            Exact($"{cite} p.15 Surge: \"For each unmodified result of 6 to hit, this weapon deals 1 extra hit\"; {cite} p.{relentless} Relentless: \"When this model shoots at enemies over 9\" away, unmodified result of 6 to hit deal 1 extra hit\"", ["Surge", "Relentless"], run =>
+                Each(Attacks(run).Where(a => a.Actor == "Red unit 1" && Sixes(a.Hit) > 0), "a 6 to hit from the gunline", a =>
                 {
-                    var hero = run.Final.Models.Values.Single(m => m.Slot.Properties.Any(p => p.Name == "Hero")).Id;
-                    var shots = Attacks(run).Where(a => a.Target == "Blue unit 1" && a.Weapon != "Rail Rifle" && HitRoll(a) is not null).ToList();
-                    return Each(shots, "a shot at the Stealth unit", a =>
-                    {
-                        if (!Placed(run, a.At).ContainsKey(hero)) return "the Hero without Stealth was not in the unit";
-                        var stealth = HitRoll(a)!.Modifiers.Where(m => m.Source == "Stealth").ToList();
-                        return Gap(run, a.Actor, a.Target, a.At) is > 9 && stealth.Count == 1 && stealth[0].Amount == -1 ? null
-                            : $"{Gap(run, a.Actor, a.Target, a.At):0.0}\" away: {Show(HitRoll(a)!)}";
-                    }) ?? Judged(shots.Select(HitRoll).OfType<RollRecord>(), "a hit roll against Stealth", 0, -1);
-                }),
-                Exact("3.6.0 p.15 Surge: \"For each unmodified result of 6 to hit, this weapon deals 1 extra hit\"; 3.6.0 p.14 Relentless: \"When this model shoots at enemies over 9\" away, unmodified result of 6 to hit deal 1 extra hit\"", ["Surge", "Relentless"], run =>
-                    Each(Attacks(run).Where(a => a.Actor == "Red unit 1" && Sixes(a.Hit) > 0), "a 6 to hit from the gunline", a =>
-                    {
-                        if (a.Hit!.Applied?.Contains("Relentless") != true) return $"{Gap(run, a.Actor, a.Target, a.At):0.0}\" away, Relentless not applied";
-                        var per = (a.Weapon == "Surge Gun" ? 1 : 0) + 1;
-                        return Value(a.Hit, "extra_hits") == Sixes(a.Hit) * per ? null
-                            : $"{a.Weapon}: {Sixes(a.Hit)} sixes, {per} extra each, extra_hits {Value(a.Hit, "extra_hits")}";
-                    }, need: 2)),
-                Exact("3.6.0 p.15 Unstoppable: \"ignores all negative modifiers to this weapon which are not from this model's special rules\" (Stealth's -1 ignored, the model's own Bad Shot -1 kept)", ["Unstoppable"], run =>
-                    Each(Attacks(run).Where(a => a.Weapon == "Rail Rifle" && HitRoll(a) is not null), "a Rail Rifle shot", a =>
-                    {
-                        var roll = HitRoll(a)!;
-                        var kept = roll.Modifiers.Select(m => $"{m.Source}{m.Amount:+0;-0}").ToList();
-                        var ignored = roll.Ignored?.Where(i => i.By == "Unstoppable").Select(i => i.Source).ToList() ?? [];
-                        return kept.SequenceEqual(["Bad Shot-1"]) && ignored.Contains("Stealth") ? null : $"kept [{string.Join(",", kept)}], ignored by Unstoppable [{string.Join(",", ignored)}]";
-                    })),
-            ],
+                    if (a.Hit!.Applied?.Contains("Relentless") != true) return $"{Gap(run, a.Actor, a.Target, a.At):0.0}\" away, Relentless not applied";
+                    var per = (a.Weapon == "Surge Gun" ? 1 : 0) + 1;
+                    return Value(a.Hit, "extra_hits") == Sixes(a.Hit) * per ? null
+                        : $"{a.Weapon}: {Sixes(a.Hit)} sixes, {per} extra each, extra_hits {Value(a.Hit, "extra_hits")}";
+                }, need: 2)),
+        ];
+        var rail = Exact($"{cite} p.15 Unstoppable: \"ignores all negative modifiers to this weapon which are not from this model's special rules\" (Stealth's -1 ignored, the model's own Bad Shot -1 kept)", ["Unstoppable"], run =>
+            Each(Attacks(run).Where(a => a.Weapon == "Rail Rifle" && HitRoll(a) is not null), "a Rail Rifle shot", a =>
+            {
+                var roll = HitRoll(a)!;
+                var kept = roll.Modifiers.Select(m => $"{m.Source}{m.Amount:+0;-0}").ToList();
+                var ignored = roll.Ignored?.Where(i => i.By == "Unstoppable").Select(i => i.Source).ToList() ?? [];
+                return kept.SequenceEqual(["Bad Shot-1"]) && ignored.Contains("Stealth") ? null : $"kept [{string.Join(",", kept)}], ignored by Unstoppable [{string.Join(",", ignored)}]";
+            }));
+        var builder = new ScenarioBuilder(name, 1).RoundCap(1).Table(36, 24).Scripted(script)
+            .Army("Red", unstoppable ? 2 : 1, 3, modelRules: [new(1, "Relentless"), new(1, "Tough", 3), .. unstoppable ? [new ScenarioRule(2, "Bad Shot")] : Array.Empty<ScenarioRule>()],
+                weapons: [Gun("Surge Gun", 48, 2, Rule("Surge")), Gun("Reliable Gun", 48, 2, Rule("Reliable"))], unitStats: Stats(5, 4),
+                models: unstoppable ? [.. Armed(2, 3, Gun("Rail Rifle", 48, 1, Rule("Unstoppable")))] : null,
+                anchors: unstoppable ? new Dictionary<int, Point2> { [1] = new(8, 20), [2] = new(20, 20) } : new Dictionary<int, Point2> { [1] = new(8, 20) })
+            .Army("Blue", 1, 9, weapons: [Blade("Blade", 1)], unitStats: Stats(4, 2),
+                models: [new ScenarioModel(1, 1, [new(0, "Hero"), new(0, "Tough", 3)]), .. Enumerable.Range(2, 8).Select(m => new ScenarioModel(1, m, [new(0, "Stealth")]))],
+                anchors: new Dictionary<int, Point2> { [1] = new(10, 4) });
+        return Game(name, builder.Build(),
+            ["Relentless", "Surge", "Reliable", "Stealth", .. unstoppable ? ["Unstoppable"] : Array.Empty<string>()],
+            [.. shared, .. unstoppable ? [rail] : Array.Empty<GameCheck>()],
             dice:
             [
                 new("hit", 0, [6, 6, 1, 1, 1, 1], new RollKey(Weapon: "Surge Gun")),

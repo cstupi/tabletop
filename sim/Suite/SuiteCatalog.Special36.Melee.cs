@@ -129,7 +129,7 @@ static partial class SpecialGames
     /// Blue unit 1 Holds and shoots it, its hits fixed to three and its defense to three wounds, so it is left at half and tests: the test is
     /// fixed to 1 and the Fearless die to 4.
     /// </summary>
-    static TestGame Command36()
+    static TestGame Command36(string cite = "3.6.0", string book = "z65fgu0l29i4lnlu", string spell = "Shock Speed")
     {
         const string name = "special-command-squad";
         static Guid ModelOf(Projection p, string unit) => p.Models.Values.First(m => AskPicks.UnitNameOf(p, m.Id) == unit).Id;
@@ -137,13 +137,13 @@ static partial class SpecialGames
                 ?? AskPicks.Activate(ask, "Red unit 4", "Hold") ?? AskPicks.Activate(ask, "Blue unit 1", "Hold"),
             ("react", (ask, p) => ask.Prompt != "Before attacking" ? null
                 : AskPicks.ShooterOf(ask, p) == "Red unit 1" && ask.Legal is Options o && o.Choices.Any(c => c.Id == "cast") ? new Chosen("cast") : new Passed()),
-            ("cast", (ask, p) => AskPicks.Spell(ask, p, "Shock Speed", "Red unit 1")),
+            ("cast", (ask, p) => AskPicks.Spell(ask, p, spell, "Red unit 1")),
             ("spell_targets", (ask, p) => AskPicks.Pieces(ask, p, "Red unit 1")),
             (AskQuestions.SpendTokens, (ask, p) => new TokensSpent(ask.Legal is TokenSpend t && t.MaxByModel.ContainsKey(ModelOf(p, "Red unit 2"))
                 ? new Dictionary<Guid, int> { [ModelOf(p, "Red unit 2")] = 1 } : new Dictionary<Guid, int>())),
             ("declare_targets", (ask, p) => AskPicks.ShooterOf(ask, p) == "Blue unit 1" ? AskPicks.AllAt(ask, p, "Red unit 4") : null));
         return Game(name, new ScenarioBuilder(name, 1).RoundCap(1).Table(36, 24).Scripted(script)
-                .Army("Red", 4, 1, modelRules: [new(2, "Caster", 1), new(3, "Caster", 1)], weapons: [Blade("Bayonet", 1)], unitStats: Stats(4, 4), armyBook: "z65fgu0l29i4lnlu",
+                .Army("Red", 4, 1, modelRules: [new(2, "Caster", 1), new(3, "Caster", 1)], weapons: [Blade("Bayonet", 1)], unitStats: Stats(4, 4), armyBook: book,
                     sizes: new Dictionary<int, int> { [1] = 5, [4] = 6 },
                     models: [new ScenarioModel(1, 1, [new(0, "Caster", 2)]), new ScenarioModel(4, 1, [new(0, "Hero"), new(0, "Tough", 3)]),
                         .. Enumerable.Range(2, 5).Select(m => new ScenarioModel(4, m, [new(0, "Fearless")]))],
@@ -154,12 +154,12 @@ static partial class SpecialGames
                 .Build(),
             ["Caster", "Fearless"],
             [
-                Exact("3.6.0 p.13 Caster(X): \"Models within 18” of the Caster may spend any number of spell tokens at the same time before rolling to give the Caster +1/-1 to the roll per token\" (out of sight counts; within 18\" of another model of its unit does not)", ["Caster"], run =>
+                Exact($"{cite} p.13 Caster(X): \"Models within 18” of the Caster may spend any number of spell tokens at the same time before rolling to give the Caster +1/-1 to the roll per token\" (out of sight counts; within 18\" of another model of its unit does not)", ["Caster"], run =>
                 {
                     var q = LogQueries.Of(run);
                     var (hidden, far) = (run.Final.Models.Values.Single(m => UnitOf(run, m.Id) == "Red unit 2").Id, run.Final.Models.Values.Single(m => UnitOf(run, m.Id) == "Red unit 3").Id);
-                    return LogQueries.Each(q.FramesOf("casting").Where(f => q.AsksOf("cast").Any(a => a.Frame == f && a.Answer is Chosen c && c.OptionId.StartsWith("Shock Speed|", StringComparison.Ordinal))).ToList(),
-                        "Red unit 1's cast of Shock Speed", f =>
+                    return LogQueries.Each(q.FramesOf("casting").Where(f => q.AsksOf("cast").Any(a => a.Frame == f && a.Answer is Chosen c && c.OptionId.StartsWith($"{spell}|", StringComparison.Ordinal))).ToList(),
+                        $"Red unit 1's cast of {spell}", f =>
                     {
                         var spend = q.AsksOf(AskQuestions.SpendTokens).FirstOrDefault(a => a.Frame == f);
                         if (spend?.Ask.Legal is not TokenSpend caps) return "no spend was asked";
@@ -169,7 +169,7 @@ static partial class SpecialGames
                         return roll is not null && roll.Roll.Threshold == 4 && roll.Roll.Modifiers.Sum(m => m.Amount) == 1 ? null : $"casting roll {(roll is null ? "none" : LogQueries.Show(roll))}, expected 4+ at +1";
                     });
                 }),
-                Exact("3.6.0 p.14 Fearless: \"When a unit where most models have this rule fails a Morale Test, roll one die. On a 4+ it counts as passed instead\" (the Hero without it)", ["Fearless"], run =>
+                Exact($"{cite} p.14 Fearless: \"When a unit where most models have this rule fails a Morale Test, roll one die. On a 4+ it counts as passed instead\" (the Hero without it)", ["Fearless"], run =>
                 {
                     var q = LogQueries.Of(run);
                     var unit = q.UnitNamed("Red unit 4");

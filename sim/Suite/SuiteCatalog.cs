@@ -12,7 +12,8 @@ public static partial class SuiteCatalog
 
     // Declared before All: static initializers run in textual order and Expand reads it.
     /// <summary>The core and special 3.6 games with no Age of Fantasy twin: each casts a spell of the Grimdark Future 3.6 Human Defense
-    /// Force book (z65fgu0l29i4lnlu), which the AoF set does not hold, gives a unit Aircraft, which the AoF core does not hold, or gives a model Bad Shot, which no AoF book describes.</summary>
+    /// Force book (z65fgu0l29i4lnlu), which the AoF set does not hold, gives a unit Aircraft, which the AoF core does not hold, or gives a model Bad Shot, which no AoF book describes.
+    /// SpecialGames.AllAof plays each but the Aircraft game under AoF on its own terms.</summary>
     public static readonly IReadOnlySet<string> GrimdarkOnly = new HashSet<string>(StringComparer.Ordinal)
         { "special-command-squad", "special-cast-mid-move", "special-shred-and-amplifier", "special-aircraft-overhead", "special-long-range-gunline" };
 
@@ -52,6 +53,9 @@ public static partial class SuiteCatalog
     /// <summary>The game runs under 3.5.1 and 3.6 (and, a core or special game, Age of Fantasy 3.6): its checks quote no rule the 3.6 set
     /// changes. Not for an army or spell game.</summary>
     public static TestGame BothEditions(this TestGame game) => game with { Editions = [RuleSets.Gf351.Id, RuleSets.Gf360.Id] };
+
+    /// <summary>The game runs under Age of Fantasy 3.6.1 alone, with no Grimdark Future twin: named &lt;name&gt;@aof-3.6 (Expand).</summary>
+    public static TestGame InAof(this TestGame game) => game with { Edition = RuleSets.Aof36.Id, Editions = null };
 
     /// <summary>A book's army group under an edition: army:3.5:&lt;uid&gt;.</summary>
     public static string ArmyGroup(string rulesId, string uid) => $"{ArmyPrefix}{EditionLabel(rulesId)}:{uid}";

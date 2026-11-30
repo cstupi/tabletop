@@ -7,7 +7,7 @@ namespace Tabletop.Sim.Suite;
 
 public static partial class SuiteCatalog
 {
-    private static partial IEnumerable<TestGame> Special() => SpecialGames.All();
+    private static partial IEnumerable<TestGame> Special() => [.. SpecialGames.All(), .. ArmyGames.SpecialAof];
 }
 
 /// <summary>
@@ -22,7 +22,7 @@ static partial class SpecialGames
     [
         Regrowth(), BlastDeadly().BothEditions(), Gunline(), Artillery(), Charge(), Swift().BothEditions(), EternalFlame().BothEditions(), Command(), Deployment(),
         Aircraft(), CastMidMove(), AmbushCloseQuarters().BothEditions(), TakedownPicksOne().BothEditions(),
-        StealthAtNineAndAHalf(), AmbushSetAsideAtLastAsk().BothEditions(), .. All36(),
+        StealthAtNineAndAHalf(), AmbushSetAsideAtLastAsk().BothEditions(), .. All36(), .. AllAof(),
     ];
 
     // ---- Building blocks ---------------------------------------------------------------------------------------------------------------

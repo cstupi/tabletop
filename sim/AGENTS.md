@@ -139,13 +139,25 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   its edition's text. A `SpellSetup`'s `Rules` and `TargetRules` add rules to every model of the book's army or the targets (Caster for a spell that takes tokens, Wolfborn for one that boosts it). `TargetModels`, `TargetTough`, `TargetDefense` and `Anchored` shape the targets and deploy every unit on its lane. `SuiteCatalog.RepeatedSpellGames36` (Decimate, Destructive, Smash, Pierce, Scourge) are no book's game: six units on fixed lanes cast one spell, each aimed at a set target (`Aimed`) so casts land on both sides of the rule's line (half the target's size, half the spell's range), with fixed casts and blocks (`Passes`, `Blocks`) where the check needs one; they cover nothing. `army:3.6:<uid>` (`SuiteCatalog.Army36.cs`): a 3.5.1 game whose rule 3.6 keeps word for word (quote and case changes included; `Requote36` gives its check names the 3.6 text) plays again on the 3.6 book
   that prints it (`Kept36`, `Books36`), a renamed rule gets its game under the 3.6 name, and `SuiteCatalog.Army36<batch>.cs` cover
   the rules 3.6 rewrites.
-- `spells:aof-3.6:<uid>`: `SpellGames.Books(set)` over the AoF 3.6 set (`SuiteCatalog.SpellsAof36`), one game per book with a played spell,
-  with no exact checks of their own: AoF spell tables and army games belong to the AoF rules spec.
+- `spells:aof-3.6:<uid>`: `SpellGames.Books(set)` over the AoF 3.6 set (`SuiteCatalog.SpellsAof36`, `SuiteCatalog.SpellsAof.cs`), one game per book
+  with a played spell, its setup, dice and checks from `SpellTablesAof`, which merges four tables of ten books each (`SpellTablesAof1`–`4` in
+  `SuiteCatalog.SpellsAof1.cs`–`SpellsAof4.cs`; a book in two throws). A book's game with any exact check has one for every spell it casts
+  (`SpellGamesTests`).
+- `army:aof-3.6:<uid>` (`SuiteCatalog.ArmyAof.cs`, books in `BooksAof.cs`): a 3.6 army game whose covered rules the AoF hand part keeps word for
+  word plays again on an AoF book that prints them (`KeptAof`; `RequoteAof` gives the check names AoF's wording for the rules AoF rewords only;
+  `RenameAof` shortens a name that leaves no room for `@aof-3.6`), the pattern games replay on AoF books carrying a wrapper of each pattern
+  (`PatternsAof`), and the re-authored and new rules have their games in the batches `SuiteCatalog.ArmyAofA.cs`, `B`, `C`, `E`, `F`, `G`, each game
+  `.InAof()`. `ArmyGamesTests.Aof.cs` asserts the catalog: every AoF army game is a kept, own or batch game, and the played AoF entries no game covers
+  are exactly the batches' pending ones.
+- `.InAof()` (`SuiteCatalog`): the game runs under Age of Fantasy 3.6.1 alone, named `<name>@aof-3.6`, with no Grimdark twin.
+  `SuiteCatalog.SpecialAof.cs` holds the AoF-only special games, each check citing `AoF p.N`: `special-command-group` (Sergeant, Musician,
+  Banner), `special-brace-and-parry`, and the AoF games of the 3.6 ones `GrimdarkOnly` keeps from a twin (the gunline without Bad Shot, the casting
+  games casting a Dragon Empire spell).
 - `SuiteCatalog.Core36.cs` and `SuiteCatalog.Special36*.cs` hold the 3.6-only games, one per rule whose 3.6.0 text changed or is new: a game declared `.In36()` (`Scripts36`, `Edition = RuleSets.Gf360`) runs under 3.6.0 alone as `<name>@3.6`, its checks quoting `3.6.0 p.N`; `core-side-battle` there runs both (`.BothEditions()`).
 - The 3.6.0 game files are `SuiteCatalog.Core36.cs`, `Special36*.cs`, `Spells36.cs`, `Army36.cs` and the army batches `Army36A.cs`, `Army36B.cs`, `Army36C.cs`, `Army36F.cs`, `Army36G.cs`, `Army36H.cs`/`Army36H2.cs`, `Army36I.cs`/`Army36I2.cs`, `Army36J.cs`/`Army36J2.cs`, `Army36K.cs`, `Army36L.cs`, `Army36M.cs`, `Army36N.cs`, `Army36P.cs` (a trailing `2` splits a batch; `Books36.cs` holds the 3.6 book table); `SuiteCatalog.All` reads them all. A `special` game carries three to five rules (rules-suite spec); the bound holds for 3.5.1 games only, a 3.6.0 game covers as many entries as its rule needs. A game cannot show a refused placement (the run loop reads a refusal as Stuck), so `GfScout36Tests` proves Scout's refusals. A `DiceFix` lands after the roll it names, so Bane's re-rolls inside roll-to-block and Shred's `Applied` are decided on faces as rolled.
 - Coverage: per shipped set (`SuiteRunner.CoverageOf`), every entry of each set with the games of its edition that cover it, whether it fired in all of them, and its exact checks. A
   run fails on a covered entry that did not fire; a full run also fails on an uncovered one of a gated set (`Coverage.Gates`), an `--only` run never does.
-  Age of Fantasy 3.6 is not gated until the AoF rules spec lands: its uncovered entries are listed on one line,
+  Age of Fantasy 3.6 is not gated until its batches land: its uncovered entries are listed on one line,
   `uncovered (reported, not gated): age-of-fantasy-3.6 (N): ...`. A text-only
   entry (`played: false`, generated) is listed as not automated and never counted. A generated wrapper (an entry with effects in
   `army-book-rules.part.json`) is covered by pattern: by the games whose `Pattern` is its name's last word, when
@@ -174,6 +186,17 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   `GET /runs/{id}/recordings/{game}`, `POST /runs/{id}/games/{game}/spectate` (a fresh session for the kept game's spectator).
   The viewer's Tests page drives it. A kept run writes its report files and recordings to `<serve --out>/<run id>/`; an unkept
   run writes nothing.
+
+### Adding an AoF army game (batch tasks)
+
+1. Write the game in the batch's file (`ArmyGames.ArmyAof<X>`), one `Game(...)`/`Carried(...)` on `BooksAof.<Book>` per rule, `.InAof()`, every
+   check quoting the AoF text (`.superpowers/armyforge/age-of-fantasy/3.6/books/*.json`, `specialRules[].description`); helpers beside it, in
+   `SuiteCatalog.ArmyAof<X>.Checks.cs` once the file would pass 400 lines.
+2. In `tests/Tabletop.Sim.Tests/Suite/ArmyGamesTests.Aof<X>.cs`, add the game's name (with `@aof-3.6`) to `Games<X>` and remove the entries it
+   covers from `Pending<X>`.
+3. `dotnet run --project sim -- suite --only <name>@aof-3.6 --seed N` for N = 1..5, then `dotnet test tests/Tabletop.Sim.Tests`.
+
+An AoF spell table (`SpellTablesAof<n>`) keys each entry by the AoF book uid and is checked with `suite --only spells:aof-3.6:<uid>` on seeds 1–5.
 
 ### Writing a suite game that holds
 

@@ -17,14 +17,6 @@ public static partial class SuiteCatalog
             SpellTables.Checks.GetValueOrDefault(book.Uid)) with { Known = SpellTables.Known.GetValueOrDefault(book.Uid) ?? [] })
         .Append(EditedCastingDie()).Concat(Spells36()).Concat(SpellsAof36());
 
-    /// <summary>The Age of Fantasy 3.6 spells group (spells:aof-3.6:&lt;uid&gt;): a game per book with a played spell, no exact checks of its own
-    /// until the AoF rules spec writes its tables.</summary>
-    private static IEnumerable<TestGame> SpellsAof36()
-    {
-        var set = ScenarioCompiler.CorePropertiesOf(Tabletop.Content.RuleSets.Aof36.Id);
-        return SpellGames.Books(set).Select(book => SpellGames.Game(book, seed: 1, set));
-    }
-
     public const string EditedCastingDieName = "spells-edited-casting-die";
     public const string EditedCastCheck = "edited casting die (p.13: \"Roll one die, on 4+ resolve the effect\"; p.5: \"a roll of 1 always counts as a fail\")";
 

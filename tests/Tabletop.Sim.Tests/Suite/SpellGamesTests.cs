@@ -69,6 +69,17 @@ public class SpellGamesTests
         Assert.All(BookGamesOf(RuleSets.Aof36.Id), g => Assert.EndsWith("@aof-3.6", g.Name));
     }
 
+    /// <summary>An AoF book's game is either untabled (no exact check yet) or checks every spell it casts exactly (SpellTablesAof1–4).</summary>
+    [Fact]
+    public void An_AoF_book_game_with_a_table_checks_every_spell_it_casts()
+    {
+        Assert.All(BookGamesOf(RuleSets.Aof36.Id).Where(g => g.Checks.Any(c => c.Entries is not null)), g =>
+        {
+            var exact = g.Checks.SelectMany(c => c.Entries ?? []).ToHashSet();
+            Assert.DoesNotContain(g.Covers, s => !exact.Contains(s));
+        });
+    }
+
     /// <summary>No Grimdark Future spell is text-only (SpellsPlayedTests): Shifting Form, translated to remove_spell_tokens, is played and cast in its book's game.</summary>
     [Fact]
     public void Shifting_Form_is_played_and_cast_in_its_books_3_6_game()
