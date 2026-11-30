@@ -1,20 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectGame, MAX_SERVER_FAILURES, SendError, type ConnectionState, type GameConnection } from '../src/lib/connection/gameConnection';
-import type { SocketLike } from '../src/lib/feed/liveFeed';
+import { FakeSocket } from './fakeSocket';
 import type { Command, Edit, GameEvent, Refused, SocketMessage } from '../src/lib/protocol/wire.generated';
 import { loadFixture } from './fixture';
-
-class FakeSocket implements SocketLike {
-  readonly sent: string[] = [];
-  readonly #handlers = new Map<string, (event: never) => void>();
-  closed = false;
-  send(data: string) { this.sent.push(data); }
-  close() { this.closed = true; }
-  addEventListener(type: string, handler: (event: never) => void) { this.#handlers.set(type, handler); }
-  fire(type: string, event: unknown = {}) { this.#handlers.get(type)?.(event as never); }
-  deliver(message: unknown) { this.fire('message', { data: JSON.stringify(message) }); }
-  frames(): Array<Record<string, unknown>> { return this.sent.map((s) => JSON.parse(s) as Record<string, unknown>); }
-}
 
 const fixture = loadFixture('skirmish');
 const welcome = fixture.frames[0]!;
