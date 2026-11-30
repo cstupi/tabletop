@@ -270,6 +270,18 @@ describe('GameConnection', () => {
     expect(h.sockets).toHaveLength(MAX_SERVER_FAILURES);
   });
 
+  it('1001 before any welcome (the server stopping mid-hydration) keeps reconnecting and counts no server failure', async () => {
+    const h = harness();
+    let socket = await open(h);
+    for (let i = 0; i <= MAX_SERVER_FAILURES; i++) {
+      socket.fire('close', { code: 1001, reason: 'shutting down' });
+      expect(h.conn.state.phase).toBe('reconnecting');
+      await vi.advanceTimersByTimeAsync(10000);
+      socket = h.sockets.at(-1)!;
+    }
+    expect(h.sockets).toHaveLength(MAX_SERVER_FAILURES + 2);
+  });
+
   it('a welcome resets the count of server failures', async () => {
     const h = harness();
     let socket = await open(h);

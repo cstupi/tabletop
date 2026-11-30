@@ -259,6 +259,21 @@ public class SessionTests : IDisposable
         Assert.Equal("The game server failed (cannot load this game).", _s.LastCloseReason);
     }
 
+    /// <summary>1001 before Welcome is the server stopping mid-hydration (a deploy): it reconnects and never counts toward an unloadable game.</summary>
+    [Fact]
+    public async Task A_server_shutting_down_before_welcome_keeps_reconnecting()
+    {
+        await LoggedIn();
+        await _s.ConnectAsync(Game.Id);
+        for (var i = 1; i <= Session.MaxServerFailures; i++)
+        {
+            _sockets.Last.Drop(1001, "shutting down");
+            await _sockets.ConnectedAsync(i + 1);
+            Assert.Equal(SessionPhase.Reconnecting, _s.Phase);
+        }
+        Assert.Equal(Game.Id, _s.GameId);
+    }
+
     [Fact]
     public async Task A_welcome_resets_the_count_of_server_failures()
     {
