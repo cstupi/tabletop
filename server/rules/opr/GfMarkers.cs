@@ -24,9 +24,6 @@ public static class GfMarkers
     /// <summary>The most markers of one rule a unit holds, each a grant: X comes from imported army data, and the shipped books' largest is a Tag's or
     /// Target's X of 1 and Vengeance's one per model of a unit (20 at most), so 20 bounds every rule while no imported X can grow the grants without end.</summary>
     public const int MaxHeld = 20;
-    /// <summary>"If a unit where all models have this rule is Shaken at the beginning of the round, roll one die. On a 4+, it stops being Shaken."</summary>
-    public static readonly string[] RoundStartRallies = ["Steadfast", "Battleborn", "Honor Code"];
-
     /// <summary>The rule's marker and token rows, the dice row's children included ("roll one die, on a 4+ place a marker").</summary>
     public static IReadOnlyList<Effect> Rows(CatalogEntry entry) =>
         entry.Effects.SelectMany(e => e.Kind == EffectKind.Roll ? e.Children : [e]).Where(e => e.Duration is EffectDuration.Marker or EffectDuration.SpentMarker or EffectDuration.OneMarker).ToList();
@@ -86,13 +83,14 @@ public static class GfMarkers
         return changes;
     }
 
-    /// <summary>`rally`: the round-start roll of a Shaken unit holding Steadfast, Battleborn or Honor Code; a 4+ ends its Shaken.</summary>
+    /// <summary>`rally`: the round-start roll of a Shaken unit holding one of GfNames.RallyRules; a 4+ ends its Shaken, a 3+ when the unit holds the
+    /// Enhanced form of that rule (a once grant of it is spent by the roll).</summary>
     public static Sequence Rally() => new(GfNames.RallySeq, [new RallyStep()]);
 
     /// <summary>The units a round's start rolls for, with the rule each rolls under: Shaken, on the table, holding one (its own aggregation, all).</summary>
     public static IReadOnlyList<(Guid Unit, string Rule)> Rallying(GameState state, PropertySet props) =>
         state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.Shaken) && TeamUnits.AnyOnTable(state, u))
-            .Select(u => (u.Id, Rule: RoundStartRallies.FirstOrDefault(r => props.Entry(r) is { Played: true } && Lookup.UnitHas(state, props, u.Id, r))))
+            .Select(u => (u.Id, Rule: GfNames.RallyRules.FirstOrDefault(r => props.Entry(r) is { Played: true } && Lookup.UnitHas(state, props, u.Id, r))))
             .Where(x => x.Rule is not null).Select(x => (x.Id, x.Rule!)).ToList();
 
     sealed class RallyStep : IStep
@@ -102,9 +100,11 @@ public static class GfMarkers
         {
             var unit = ctx.Frame.Context.ActorUnitId!.Value;
             if (ctx.Frame.Context.Action is not { } rule || !ctx.Projection.Units[unit].Conditions.Contains(GfNames.Shaken)) return new Complete([]);
-            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(rule, 4, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), 1);
+            var live = ctx.Settle(new Interaction(ctx.State, ctx.Properties, Party.Whole(ctx.State, unit), null, null, null, null, []));
+            var threshold = live.Use(Side.Attacker, GfNames.EnhancedOf(rule)) ? 3 : 4;
+            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(rule, threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), 1);
             ctx.Applied.Add(rule);
-            return new Complete(Tabletop.Engine.Dice.RollOutcome.Successes(record) > 0 ? [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Shaken, false)] : []);
+            return new Complete([.. ctx.Consume(live), .. Tabletop.Engine.Dice.RollOutcome.Successes(record) > 0 ? [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Shaken, false)] : Array.Empty<StateChange>()]);
         }
     }
 

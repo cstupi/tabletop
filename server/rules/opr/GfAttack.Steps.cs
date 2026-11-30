@@ -79,7 +79,7 @@ public static partial class GfAttack
         {
             if (ctx.History.LastClosed() is not null) return new Complete([]);
             var (weapons, target) = (ctx.Frame.Context.WeaponIds, ctx.Frame.Context.TargetUnitIds[0]);
-            if (!IsTakedownGroup(ctx.State, weapons)) return new Complete([]);
+            if (!IsTakedownGroup(ctx.State, weapons, ctx.Properties, KindOf(ctx))) return new Complete([]);
             var models = Lookup.AliveModels(ctx.State, target);
             if (models.Count < 2) return new Complete([]);   // one model to choose from: the ordinary allocation reaches it anyway
             var reachable = Pickable(ctx, weapons, target, models);

@@ -29,6 +29,11 @@ public static class GfNames
     public const string RuleHitsSeq = "rule-hits", RuleWoundsSeq = "rule-wounds", StrikeRollsSeq = "strike-rolls";
     /// <summary>Army-book rules spec, batch 6: the round-start roll that may end Shaken, and the rule read off a model's ignored wounds.</summary>
     public const string RallySeq = "rally", RegenerativeStrength = "Regenerative Strength";
+    /// <summary>"If a unit where all models have this rule is Shaken at the beginning of the round, roll one die. On a 4+, it stops being Shaken." Age of
+    /// Fantasy's Unmovable and Vale Oath print the same sentence ("most models").</summary>
+    public static readonly string[] RallyRules = ["Steadfast", "Battleborn", "Honor Code", "Unmovable", "Vale Oath"];
+    /// <summary>A rule's Enhanced form (Enhanced Vale Oath: "they stops being Shaken on rolls of 3+ from Vale Oath (instead of only on 4+)").</summary>
+    public static string EnhancedOf(string rule) => "Enhanced " + rule;
     /// <summary>Army-book rules spec, batch 8: the rules the grammar additions leave to the ruleset.</summary>
     public const string HeavyImpact = "Heavy Impact", NoRetreat = "No Retreat";
     public const string Deathstrike = "Deathstrike", Retaliate = "Retaliate", SelfDestruct = "Self-Destruct", Ravage = "Ravage", CrossingAttack = "Crossing Attack", Strafing = "Strafing";
@@ -91,7 +96,9 @@ public static class GfNames
     /// <summary>IGameRules.AnswerBreach rule name for a Fanatic or Vanguard placement within 9" of a non-Vanguard enemy unit (3.6.0 books: "over 9" away from
     /// non-Vanguard enemy units").</summary>
     public const string VanguardDistanceRule = "vanguard_distance";
-    public const string Fanatic = "Fanatic", Vanguard = "Vanguard";
+    public const string Fanatic = "Fanatic", Vanguard = "Vanguard", Drakesworn = "Drakesworn";
+    /// <summary>The rules whose after-deploy placement keeps "over 9” away from non-Vanguard enemy units": Fanatic, Vanguard, and Age of Fantasy's Drakesworn (the same text).</summary>
+    public static bool IsAfterDeployPlacement(string? name) => name is Fanatic or Vanguard or Drakesworn;
     /// <summary>IGameRules.AnswerBreach rule name for a deploy answer naming a unit already inside a Transport (p.15: it deploys with the Transport).</summary>
     public const string DeployInsideRule = "deploy_inside";
     /// <summary>IGameRules.AnswerBreach rule name for a pass to the activate Ask (p.7: "Players must activate one unit that has not been activated yet").</summary>

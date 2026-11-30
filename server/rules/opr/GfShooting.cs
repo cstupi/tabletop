@@ -19,7 +19,7 @@ public static class GfShooting
     public static IReadOnlyList<WeaponGroup> Groups(GameState state, PropertySet props, Guid unit, Guid? shootingFrame)
     {
         var used = GfAttack.FiredLimited(state, shootingFrame);
-        return GfGroups.Of(state, Lookup.AliveModels(state, unit).SelectMany(m => state.Projection.Models[m].Slot.Weapons).Where(w => w.Stats.ContainsKey(GfNames.Range))
+        return GfGroups.Of(state, props, AttackKind.Shooting, Lookup.AliveModels(state, unit).SelectMany(m => state.Projection.Models[m].Slot.Weapons).Where(w => w.Stats.ContainsKey(GfNames.Range))
             .Where(w => !(w.Properties.Any(p => p.Name == "Limited") && used.Contains(w.Id)))
             .Where(w => !w.Properties.Any(p => GfNames.IsStrafing(p.Name))));   // Strafing (3.6.0 Crossing Strike): "This weapon may only be used in this way" (GfRuleHits.CrossingStep)
     }
