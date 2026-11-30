@@ -38,9 +38,9 @@ public class GfTags36Tests
     static Sim Sim36(GameState state, params int[] dice) => new(state.Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props36, new ScriptedDice(dice));
 
     [Theory]
-    [InlineData("grimdark-future-3.6", "Test Tag", 3, -1, 2)]          // one token acts and goes
-    [InlineData("grimdark-future-3.6", "Test Spent Tag", 2, 0, 2)]     // "friendly units may remove markers … when attacking": a rule's hits remove none (ArmyRuleAuditFinishSpotterTests)
-    [InlineData("grimdark-future", "Test Spent Tag", 2, 0, 2)]
+    [InlineData(RuleSets.Gf360Id, "Test Tag", 3, -1, 2)]          // one token acts and goes
+    [InlineData(RuleSets.Gf360Id, "Test Spent Tag", 2, 0, 2)]     // "friendly units may remove markers … when attacking": a rule's hits remove none (ArmyRuleAuditFinishSpotterTests)
+    [InlineData(RuleSets.Gf351Id, "Test Spent Tag", 2, 0, 2)]
     public void One_token_acts_on_an_attack_and_goes_alone_while_spent_markers_act_only_when_removed(string rules, string tag, int placed, int ap, int left)
     {
         var s = Unit("S", "4+", "4+", [], 1, []); var e = Unit("E", "4+", "4+", [], 1, []);

@@ -41,13 +41,13 @@ public class GameSessionTests
     static async Task<GameSession> Hydrate(GameInfo info, IEventLog log, SessionServices services)
     {
         GameSession session;
-        if (info.Status == GameStatus.Lobby) session = new GameSession(info.Id, info, GrimdarkFutureRules.Instance, null, null, null, services);
+        if (info.Status == GameStatus.Lobby) session = new GameSession(info.Id, info, GrimdarkFutureRules.V351, null, null, null, services);
         else
         {
             var board = Samples.Board with { Armies = [.. Samples.Board.Armies, new ArmyInPlay(P2, Tabletop.Content.ArmySnapshot.Of(Tabletop.Content.Tests.ArmyTests.Sample(), Guid.CreateVersion7()))] };   // one instance, shared by the applier and the state; an army a side, so deployment waits for no one
             var applier = new EventApplier(board, info);
             applier.ApplyAll(await log.ReadAsync(info.Id, 0, CancellationToken.None));
-            session = new GameSession(info.Id, info, GrimdarkFutureRules.Instance, null, new GameState(info, board, applier, GrimdarkFutureRules.Instance), services.Engines.Create(GrimdarkFutureRules.Instance, info), services);
+            session = new GameSession(info.Id, info, GrimdarkFutureRules.V351, null, new GameState(info, board, applier, GrimdarkFutureRules.V351), services.Engines.Create(GrimdarkFutureRules.V351, info), services);
         }
         await session.StartAsync();
         return session;

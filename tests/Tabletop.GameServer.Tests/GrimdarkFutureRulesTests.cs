@@ -9,7 +9,7 @@ namespace Tabletop.GameServer.Tests;
 
 public class GrimdarkFutureRulesTests
 {
-    static readonly GrimdarkFutureRules Rules = GrimdarkFutureRules.Instance;
+    static readonly GrimdarkFutureRules Rules = GrimdarkFutureRules.V351;
     static readonly PropertySet Core = TestProperties.Core;                                    // its action rows: Hold, Advance, Rush, Charge
     static readonly string[] Rows = ["Hold", "Advance", "Rush", "Charge"];
     static Subject UnitSubject(Guid id) => TestGames.UnitSubject(id);

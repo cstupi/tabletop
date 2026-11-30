@@ -6,7 +6,7 @@ namespace Tabletop.Rules.Opr;
 
 /// <summary>
 /// What differs between the OPR core rules 3.5.1 and 3.6 (3.6.1, the fix of 3.6.0 in the same edition; rule-set versions spec → Where the rules live):
-/// one instance per core version, which every OPR game of that version plays (OprRuleSet.Core); the shared code reads a field where the rules differ.
+/// one instance per core version, which every OPR rule set of that version plays (IOprRules.Core); the shared code reads a field where the rules differ.
 /// The comments name the rules-diff item each field carries.
 /// </summary>
 public sealed record OprCore(
@@ -137,8 +137,8 @@ public sealed record OprCore(
         ImmobileNote: "Immobile: may not move or be moved, and may only use Hold actions",
         CumbersomeNote: "Cumbersome: may only use Hold or Advance actions, and can't shoot when moving");
 
-    /// <summary>The core version of the game's rule set, by Info.GameRules: state.Rules may wrap GrimdarkFutureRules (a test's FakeRules).</summary>
-    public static OprCore Of(GameState state) => GrimdarkFutureRules.Of(state.Info.GameRules).Core;
+    /// <summary>The core version of the game's rules.</summary>
+    public static OprCore Of(GameState state) => ((IOprRules)state.Rules).Core;
 
     /// <summary>Side Battle's legs (M1).</summary>
     public ZoneLegs Zones => new(SideBattleLong, SideBattleShort);

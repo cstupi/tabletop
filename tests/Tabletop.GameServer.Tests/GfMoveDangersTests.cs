@@ -62,8 +62,7 @@ public class GfMoveDangersTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_flying_unit_is_told_of_no_dangerous_terrain_and_a_strider_is(string rules)
     {
         var flying = Opened(rules, GfNames.Rush, P("Flying"));

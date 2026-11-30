@@ -26,7 +26,7 @@ public class GfMoveStopTests
     {
         wizard = Unit("Wizard", "4+", "4+", unitRules, 1, [P("Caster", 3)]);
         enemy = Unit("B", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([wizard], [enemy], x1: -20, x2: x2), GrimdarkFutureRules.Instance, TestProperties.WithSpells(Ward, Shroud), new ScriptedDice(1));
+        var sim = new Sim(State([wizard], [enemy], x1: -20, x2: x2), GrimdarkFutureRules.V351, TestProperties.WithSpells(Ward, Shroud), new ScriptedDice(1));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(sequence, new SequenceContext(wizard.Id, [], [], action));
         return sim;
@@ -144,7 +144,7 @@ public class GfMoveStopTests
     public void A_shaken_caster_is_not_stoppable()
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
-        var sim = new Sim(State([wizard], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, TestProperties.WithSpells(Ward), new ScriptedDice(1));
+        var sim = new Sim(State([wizard], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, TestProperties.WithSpells(Ward), new ScriptedDice(1));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3), new ConditionSet(new Subject(SubjectKind.Unit, wizard.Id), GfNames.Shaken, true)]);
         sim.Start(GfNames.RushSeq, new SequenceContext(wizard.Id, [], [], GfNames.Rush));
         Assert.False(Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Stoppable);

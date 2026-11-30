@@ -22,8 +22,8 @@ public class GfImmobile36Tests
         sim.Append([new ModelsMoved([new ModelRelocation(model, sim.Model(model).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))))])]);
 
     [Theory]
-    [InlineData("grimdark-future", true)]
-    [InlineData("grimdark-future-3.6", false)]
+    [InlineData(RuleSets.Gf351Id, true)]
+    [InlineData(RuleSets.Gf360Id, false)]
     public void A_charged_immobile_unit_closes_in_under_3_5_1_not_3_6(string rules, bool closes)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [], Melee("Claw", 1));
@@ -40,8 +40,8 @@ public class GfImmobile36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future", true)]
-    [InlineData("grimdark-future-3.6", false)]
+    [InlineData(RuleSets.Gf351Id, true)]
+    [InlineData(RuleSets.Gf360Id, false)]
     public void An_immobile_unit_that_destroys_its_charger_consolidates_under_3_5_1_not_3_6(string rules, bool consolidates)
     {
         var charger = Unit("Charger", "4+", "6+", [], 1, [], Melee("Claw", 1));
@@ -59,9 +59,9 @@ public class GfImmobile36Tests
             [new(ConditionKind.AtPoint, null, Comparison.Eq, null, [GfNames.AfterShooting])], []);
 
     [Theory]
-    [InlineData("grimdark-future", EffectKind.Move, true)]
-    [InlineData("grimdark-future-3.6", EffectKind.Move, false)]
-    [InlineData("grimdark-future-3.6", EffectKind.Place, false)]
+    [InlineData(RuleSets.Gf351Id, EffectKind.Move, true)]
+    [InlineData(RuleSets.Gf360Id, EffectKind.Move, false)]
+    [InlineData(RuleSets.Gf360Id, EffectKind.Place, false)]
     public void An_immobile_unit_uses_its_own_move_rules_under_3_5_1_not_3_6(string rules, EffectKind kind, bool moves)
     {
         var props = TestProperties.WithSpells(new EntryDocument("Hop", CatalogKind.Model, false, Aggregation.All, null, null, "Hop.", null, [Hop(kind)]));
@@ -81,8 +81,8 @@ public class GfImmobile36Tests
             [Kind(EffectKind.TakeTest, EffectDuration.Interaction, roll: "morale", children: [Kind(EffectKind.Move, EffectDuration.Interaction, amount: 6)])]));
 
     [Theory]
-    [InlineData("grimdark-future", true)]
-    [InlineData("grimdark-future-3.6", false)]
+    [InlineData(RuleSets.Gf351Id, true)]
+    [InlineData(RuleSets.Gf360Id, false)]
     public void A_spell_moves_an_immobile_unit_under_3_5_1_not_3_6(string rules, bool moved)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]);
@@ -99,8 +99,8 @@ public class GfImmobile36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future", "Immobile: may only use Hold actions")]
-    [InlineData("grimdark-future-3.6", "Immobile: may not move or be moved, and may only use Hold actions")]
+    [InlineData(RuleSets.Gf351Id, "Immobile: may only use Hold actions")]
+    [InlineData(RuleSets.Gf360Id, "Immobile: may not move or be moved, and may only use Hold actions")]
     public void The_hold_note_says_what_immobile_forbids(string rules, string note) =>
         Assert.Equal(note, GrimdarkFutureRules.Of(rules).Core.ImmobileNote);
 }

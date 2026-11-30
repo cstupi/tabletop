@@ -11,8 +11,8 @@ namespace Tabletop.GameServer.Tests;
 public class ArmyRuleAuditFinishFactsTests
 {
     [Theory]
-    [InlineData("grimdark-future-3.6")]
-    [InlineData("grimdark-future")]
+    [InlineData(RuleSets.Gf360Id)]
+    [InlineData(RuleSets.Gf351Id)]
     public void A_range_rule_only_one_carrier_of_a_weapon_name_holds_shows_that_carriers_range_and_only_it_shoots(string rules)
     {
         var a = ArmyRuleAuditHoldersTests.Joined(Unit("A", "4+", "4+", [], 3, [], Gun("Rifle", "24\"", 1)), [P("Increased Shooting Range")], Gun("Rifle", "24\"", 1));

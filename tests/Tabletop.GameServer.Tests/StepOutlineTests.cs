@@ -101,7 +101,7 @@ public class StepOutlineTests
     public void Grimdark_Future_labels_the_action_and_attack_steps(string sequence, string[] expected)
     {
         var state = State([A], [B]);
-        var started = Assert.IsType<SequenceStarted>(Assert.Single(Interpreter(GrimdarkFutureRules.Instance).Start(state, sequence, new SequenceContext(A.Id, [], [], null))));
+        var started = Assert.IsType<SequenceStarted>(Assert.Single(Interpreter(GrimdarkFutureRules.V351).Start(state, sequence, new SequenceContext(A.Id, [], [], null))));
         Assert.Equal(expected, (started.Outline ?? []).Select(o => $"{o.Step}:{o.Label}"));
     }
 }

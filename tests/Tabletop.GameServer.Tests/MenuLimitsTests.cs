@@ -28,7 +28,7 @@ public class MenuLimitsTests
     {
         var info = Samples.Game with { Enforcement = Enforcement.Silent };
         var board = Samples.Board;
-        return new GameState(info, board, new EventApplier(board, info), GrimdarkFutureRules.Instance);
+        return new GameState(info, board, new EventApplier(board, info), GrimdarkFutureRules.V351);
     }
 
     static DispatchOutcome Dispatch(Command c) => new CommandDispatcher(new PropertiesEngine(TestProperties.Core)).Dispatch(State(), c, Clay);

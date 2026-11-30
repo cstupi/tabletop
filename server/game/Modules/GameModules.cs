@@ -7,7 +7,8 @@ using Tabletop.Rules.Opr;
 namespace Tabletop.GameServer.Modules;
 
 /// <summary>The game modules the server plays, checked against the rule-set catalog: every catalogued rule set is played by exactly one module and
-/// every module's rule set is the catalog's record, else construction throws naming the id.</summary>
+/// every module's rule set is the catalog's record, and every module gives exactly one document per rule set it plays, else construction
+/// throws naming the id.</summary>
 public sealed class GameModules
 {
     private readonly Dictionary<string, IGameModule> _byId = new(StringComparer.Ordinal);
@@ -24,8 +25,18 @@ public sealed class GameModules
             }
         if (known.FirstOrDefault(r => !_byId.ContainsKey(r.Id)) is { } unplayed)
             throw new InvalidOperationException($"No game module plays '{unplayed.Id}'.");
-        Documents = list.SelectMany(m => m.Documents().Select(d => m.RuleSets.Any(r => r.Id == d.GameRules) ? d
-            : throw new InvalidOperationException($"A game module's document names '{d.GameRules}', which is not one of its rule sets."))).ToList();
+        Documents = list.SelectMany(Checked).ToList();
+    }
+
+    /// <summary>The module's documents, exactly one per rule set it plays and none for another.</summary>
+    static IReadOnlyList<PropertySetDocument> Checked(IGameModule module)
+    {
+        var docs = module.Documents();
+        if (docs.FirstOrDefault(d => !module.RuleSets.Any(r => r.Id == d.GameRules)) is { } foreign)
+            throw new InvalidOperationException($"A game module's document names '{foreign.GameRules}', which is not one of its rule sets.");
+        if (module.RuleSets.FirstOrDefault(r => docs.Count(d => d.GameRules == r.Id) != 1) is { } off)
+            throw new InvalidOperationException($"A game module has {docs.Count(d => d.GameRules == off.Id)} documents for '{off.Id}', not one.");
+        return docs;
     }
 
     /// <summary>The modules that ship: OPR over RuleSets.All.</summary>

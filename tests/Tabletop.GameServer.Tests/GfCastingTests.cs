@@ -23,7 +23,7 @@ public class GfCastingTests
     static Sim Casting(Tabletop.Content.Unit wizard, Tabletop.Content.Unit[] friends, Tabletop.Content.Unit[] enemies, params int[] dice)
     {
         var state = State([wizard, .. friends], enemies, x1: -4, x2: 4);
-        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Book, new ScriptedDice(dice));
+        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Book, new ScriptedDice(dice));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         return sim;
     }
@@ -69,7 +69,7 @@ public class GfCastingTests
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
         var far = State([wizard], [Unit("G", "4+", "4+", [], 2, [])], x1: -30, x2: 30);
-        var sim = new Sim(far, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Book, new ScriptedDice());
+        var sim = new Sim(far, new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Book, new ScriptedDice());
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         Assert.Equal([$"Ward|{wizard.Models[0].Id}"], GfCasting.SpellOptions(sim.State, Book, wizard.Id).Select(o => o.Id));   // its own unit is a friendly target; no enemy within 12"
         Assert.Empty(GfCasting.SpellOptions(sim.State, TestProperties.WithSpells(Fireball), wizard.Id));
@@ -191,7 +191,7 @@ public class GfCastingTests
             [Fx(EffectKind.AddHit, amount: 1), Fx(EffectKind.AddHit, amount: 2) with { Conditions = [new ConditionDocument(ConditionKind.RoundNumber, null, Comparison.Eq, 99, [])] }]);
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]); var target = Unit("T", "4+", "4+", [], 2, []);
         var state = State([wizard], [target], x1: -4, x2: 4);
-        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(spark), new ScriptedDice(5, 4));
+        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(spark), new ScriptedDice(5, 4));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Spark|{wizard.Models[0].Id}"));
@@ -272,7 +272,7 @@ public class GfCastingTests
         var book = TestProperties.WithSpells(sharpen);
         var shooter = Unit("Shooter", "4+", "4+", [], 2, [], Gun("Rifle", "24\"", 1, P("Rending")));
         var target = Unit("T", "4+", "2+", [], 1, []);
-        var sim = new Sim(State([shooter], [target], x1: -4, x2: 4), GrimdarkFutureRules.Instance, book, new ScriptedDice(6, 4, 6, 6));
+        var sim = new Sim(State([shooter], [target], x1: -4, x2: 4), GrimdarkFutureRules.V351, book, new ScriptedDice(6, 4, 6, 6));
         var grantId = Guid.CreateVersion7();
         sim.Append([new GrantAdded(shooter.Id, new Grant(grantId, book.Entry("Sharpen")!.Effects[0].Id, "Sharpen", shooter.Id, 1))]);
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [target.Id], shooter.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold));
@@ -289,7 +289,7 @@ public class GfCastingTests
         var odd = Ward with { Name = "Ward|Bolt" };
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
         var state = State([wizard], [Unit("G", "4+", "4+", [], 2, [])], x1: -4, x2: 4);
-        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(odd), new ScriptedDice(2));
+        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(odd), new ScriptedDice(2));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Ward|Bolt|{wizard.Models[0].Id}"));

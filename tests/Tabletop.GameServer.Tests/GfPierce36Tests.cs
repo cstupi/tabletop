@@ -57,8 +57,7 @@ public class GfPierce36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Without_the_suppressor_cover_and_the_rule_row_apply_beside_ap(string rulesId)
     {
         var block = Block(rulesId, pierce: false);

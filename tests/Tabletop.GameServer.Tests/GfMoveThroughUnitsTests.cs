@@ -34,7 +34,7 @@ public class GfMoveThroughUnitsTests
     }
 
     static ModelRelocation At(Sim sim, Guid m, double x, double y) => new(m, sim.Model(m).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))));
-    static IGameRules Rules(Sim sim) => GrimdarkFutureRules.Instance;   // the breaches read the core version off the state (OprCore.Of)
+    static IGameRules Rules(Sim sim) => GrimdarkFutureRules.V351;   // the breaches read the core version off the state (OprCore.Of)
     static AnswerBreachFound? Breach(Sim sim, params ModelRelocation[] moves) => Rules(sim).AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations(moves));
     static DispatchOutcome Move(Sim sim, params ModelRelocation[] moves) => sim.Dispatch(new AnswerAsk(sim.AskFor(Samples.Team1).Id, new Destinations(moves)), Samples.P1, Samples.Team1);
 

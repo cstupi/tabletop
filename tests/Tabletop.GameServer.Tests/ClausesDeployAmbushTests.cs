@@ -23,7 +23,7 @@ internal sealed class ClausesDeploy36
 
     public ClausesDeploy36(IReadOnlyList<Army> armies, Enforcement enforcement = Enforcement.Strict, bool real = false, IReadOnlyList<Marker>? markers = null)
     {
-        IGameRules rules = real ? GrimdarkFutureRules.V360 : FakeRules.Gf();
+        IGameRules rules = real ? GrimdarkFutureRules.V360 : FakeRules.Gf(GrimdarkFutureRules.V360);
         var game = TestGames.Build(armies, enforcement: enforcement, rules: rules, markers: markers);
         var state = new GameState(game.State.Info with { GameRules = RuleSets.Gf360.Id }, game.State.Board, game.State.Applier, rules);
         Sim = new Sim(state, rules, TestProperties.Core36, Source, new AlternatingActivationScheduler(TestProperties.Core36));

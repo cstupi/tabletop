@@ -43,8 +43,8 @@ public class GfHazardous36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future", 1)]
-    [InlineData("grimdark-future-3.6", 3)]
+    [InlineData(RuleSets.Gf351Id, 1)]
+    [InlineData(RuleSets.Gf360Id, 3)]
     public void A_blast_weapons_one_deals_X_wounds_to_its_model_under_3_6(string rules, int wounds)
     {
         var (sim, shooters) = Shoot(rules, Gun("Bomb", "36\"", 1, P("Hazardous"), P("Blast", 3)), 1, 6, 6, 6, 6);
@@ -77,14 +77,14 @@ public class GfHazardous36Tests
 
     /// <summary>A spell's hits with Hazardous (3.6 Ratmen Clans' Power Surge: "takes 2 hits with Hazardous"): "this model" is the caster.</summary>
     [Theory]
-    [InlineData("grimdark-future", false)]
-    [InlineData("grimdark-future-3.6", true)]
+    [InlineData(RuleSets.Gf351Id, false)]
+    [InlineData(RuleSets.Gf360Id, true)]
     public void A_spells_hazardous_one_wounds_the_caster_under_3_6(string rules, bool onCaster)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 2, [P("Tough", 3)]);
         wizard = wizard with { Models = [wizard.Models[0], wizard.Models[1] with { Properties = [.. wizard.Models[1].Properties, P("Caster", 6)] }] };
         var target = Unit("Target", "4+", "6+", [], 1, [P("Tough", 6)]);
-        IGameRules gf = rules == RuleSets.Gf360.Id ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.Instance;
+        IGameRules gf = rules == RuleSets.Gf360.Id ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351;
         var sim = new Sim(State([wizard], [target], x1: -4, x2: 4).Under(rules), new WithSequences(gf, WithSequences.Parent("test-parent", "w")), SpellProps, new ScriptedDice([6, 1, 4, 1, 1, 4, 4, 4, 4]));
         var caster = wizard.Models[1].Id;
         sim.Append([new SpellTokensSet(caster, 6)]);

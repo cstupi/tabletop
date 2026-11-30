@@ -33,8 +33,8 @@ public class GfMoraleAura36Tests
     static int? Threshold(Sim sim) => sim.Steps("test").Single().Rolls.Single().Threshold;
 
     [Theory]
-    [InlineData("grimdark-future", 5, false)]
-    [InlineData("grimdark-future-3.6", 3, true)]
+    [InlineData(RuleSets.Gf351Id, 5, false)]
+    [InlineData(RuleSets.Gf360Id, 3, true)]
     public void A_tough_nine_hero_within_six_inches_lends_its_quality_under_3_6_not_3_5_1(string rules, int threshold, bool lent)
     {
         var squad = Unit("Squad", "5+", "5+", [], 2, []);

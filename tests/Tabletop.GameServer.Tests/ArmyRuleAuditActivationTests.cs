@@ -19,7 +19,7 @@ public class ArmyRuleAuditActivationTests
         var state = State([a, b], [Unit("E", "4+", "4+", [], 1, [])]);
         state.Applier.Apply(new GameEvent(state.Projection.LastSeq + 1, null, new ActionRecorded(a.Id, GfNames.Hold), null));
         var seqs = GfActivationEnd.Sequences(state, TestProperties.Core, new Activation(a.Id, GfNames.Hold, true, []));
-        var sim = new Sim(state, GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice([4, 4, 4]));
+        var sim = new Sim(state, GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice([4, 4, 4]));
         sim.Start(GfNames.CoordinateSeq, seqs.Single(s => s.Sequence == GfNames.CoordinateSeq).Context);
         sim.Answer(Samples.Team1, new Chosen(ActivationOption.Id(b.Id, GfNames.Hold)));
         var offered = new List<string>();

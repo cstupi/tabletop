@@ -89,7 +89,7 @@ public class TeamGameTests
         applier.ApplyAll(state.Applier.Log);
         applier.Apply(new GameEvent(applier.Log.Count + 1, null, new ModelsMoved(dees.Models.Select((m, i) => new ModelRelocation(m.Id, new OnShelf(), new OnTable(new Placement(new Point3(14, i * 1.5, 0), new Yaw(0))))).ToList()), null));
         state = new GameState(state.Info, board, applier, state.Rules);
-        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new Tabletop.Engine.Dice.ScriptedDice([1]));
+        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new Tabletop.Engine.Dice.ScriptedDice([1]));
         var parent = Guid.CreateVersion7();
         sim.Append([new SequenceStarted(parent, "test-parent", new SequenceContext(attacker.Id, [dees.Id], [], GfNames.Hold)),
             new StepCompleted(parent, "wounds", null, [], []) { Values = new Dictionary<string, int> { ["wounds"] = 1 } }]);

@@ -17,7 +17,7 @@ public class CommandDispatcherTests
         var board = Samples.Board;   // a property that builds a fresh instance per access: take one and use it twice
         var applier = new EventApplier(board, info);
         applier.ApplyAll(history.Select((p, i) => new GameEvent(i + 1, null, p, null)));
-        return new GameState(info, board, applier, GrimdarkFutureRules.Instance);
+        return new GameState(info, board, applier, GrimdarkFutureRules.V351);
     }
     static CommandDispatcher Dispatcher() => new(new InertEngine());
     static readonly string ActivateId = Samples.Unit.ToString("N") + "/Advance";

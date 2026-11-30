@@ -47,7 +47,7 @@ public class GfOptionsTests
     [Fact]
     public void The_catalog_names_each_option_by_the_books_words_and_page_and_offers_the_core_preset()
     {
-        var catalog = GrimdarkFutureRules.Instance.OptionCatalog;
+        var catalog = GrimdarkFutureRules.V351.OptionCatalog;
         Assert.Equal(
         [
             ("unit_sight_blocking", "Unit sight blocking", "perimeter", "perimeter,per_model"),
@@ -56,8 +56,8 @@ public class GfOptionsTests
         ], catalog.Options.Select(o => (o.Key, o.Label, o.Default, string.Join(",", o.Values.Select(v => v.Value)))));
         Assert.Contains(catalog.Options.SelectMany(o => o.Values), v => v.Label == "Hybrid True Line of Sight");
         Assert.Equal([("Core rules", 0, (Enforcement?)null)], catalog.Presets.Select(p => (p.Name, p.OptionalRules.Count, p.Enforcement)));
-        Assert.Empty(GrimdarkFutureRules.Instance.OptionProblems(Map(("melee_separation", "off"))));
-        Assert.NotEmpty(GrimdarkFutureRules.Instance.OptionProblems(Map(("melee_separation", "maybe"))));
+        Assert.Empty(GrimdarkFutureRules.V351.OptionProblems(Map(("melee_separation", "off"))));
+        Assert.NotEmpty(GrimdarkFutureRules.V351.OptionProblems(Map(("melee_separation", "maybe"))));
     }
 
     /// <summary>The lobby shows each option's and each value's description as its tooltip: every one is written, in every edition, and none cites a page.</summary>

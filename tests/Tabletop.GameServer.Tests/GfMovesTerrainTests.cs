@@ -28,7 +28,7 @@ public class GfMovesTerrainTests
 
     static void RefusedFor(Sim sim, Guid team, string rule, params ModelRelocation[] moves)
     {
-        Assert.Equal(rule, GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(team), new Destinations(moves))?.Rule);
+        Assert.Equal(rule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(team), new Destinations(moves))?.Rule);
         Assert.Equal(RefusalReason.Illegal, Assert.IsType<Refused>(Move(sim, team, moves)).Reason);
     }
 
@@ -73,7 +73,7 @@ public class GfMovesTerrainTests
         var a = unit.Models[0].Id;
         Place(sim, a, 24, 24);                                                                               // a hand placement put it in the wall
         RefusedFor(sim, Samples.Team1, GfNames.MoveImpassableRule, At(sim, a, 24, 27));                      // still in it
-        Assert.Null(GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([At(sim, a, 24, 24)])));   // standing still
+        Assert.Null(GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([At(sim, a, 24, 24)])));   // standing still
         Assert.IsType<Applied>(Move(sim, Samples.Team1, At(sim, a, 20, 24)));                                // out
     }
 
@@ -87,10 +87,10 @@ public class GfMovesTerrainTests
         var a = unit.Models[0].Id;
         Place(sim, a, 24, 24);
         RefusedFor(sim, Samples.Team1, GfNames.MoveImpassableRule, At(sim, a, 24, 30.5));                   // along the wall and out of its end
-        Assert.Null(GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([At(sim, a, 26, 25)])));   // out, east
+        Assert.Null(GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([At(sim, a, 26, 25)])));   // out, east
         Place(sim, a, 23.2, 24);                                                                             // its base over the west face
         RefusedFor(sim, Samples.Team1, GfNames.MoveImpassableRule, At(sim, a, 26, 24));                     // on through it
-        Assert.Null(GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([At(sim, a, 20, 24)])));   // back off it
+        Assert.Null(GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([At(sim, a, 20, 24)])));   // back off it
     }
 
     [Fact]

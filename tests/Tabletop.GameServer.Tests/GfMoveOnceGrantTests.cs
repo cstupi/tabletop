@@ -66,8 +66,7 @@ public class GfMoveOnceGrantTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Shock_speed_cast_at_a_stop_holds_for_the_rest_of_the_advance_and_is_spent_at_its_end(string rules)
     {
         var wizard = InBook(Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6), P("Slow")]), Book);
@@ -90,8 +89,7 @@ public class GfMoveOnceGrantTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_grant_held_before_the_advance_lasts_every_segment_and_not_into_the_next_move(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, []);
@@ -114,8 +112,7 @@ public class GfMoveOnceGrantTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_rush_gets_four_more_inches_across_its_segments(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, []);
@@ -132,8 +129,7 @@ public class GfMoveOnceGrantTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_charge_gets_four_more_inches_across_its_segments(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, []); var b = Unit("B", "4+", "4+", [], 1, []);

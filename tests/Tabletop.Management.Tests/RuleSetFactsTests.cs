@@ -13,8 +13,8 @@ public class RuleSetFactsTests : IClassFixture<ManagementFactory>
     public RuleSetFactsTests(ManagementFactory f) => _f = f;
 
     [Theory]
-    [InlineData("age-of-fantasy-3.6", "{\"id\":\"age-of-fantasy-3.6\",\"gameSystem\":\"age-of-fantasy\",\"edition\":\"3.6\",\"displayName\":\"Age of Fantasy 3.6\"}")]
-    [InlineData("grimdark-future", "{\"id\":\"grimdark-future\",\"gameSystem\":\"grimdark-future\",\"edition\":\"3.5\",\"displayName\":\"Grimdark Future 3.5\"}")]
+    [InlineData(RuleSets.Aof36Id, "{\"id\":\"age-of-fantasy-3.6\",\"gameSystem\":\"age-of-fantasy\",\"edition\":\"3.6\",\"displayName\":\"Age of Fantasy 3.6\"}")]
+    [InlineData(RuleSets.Gf351Id, "{\"id\":\"grimdark-future\",\"gameSystem\":\"grimdark-future\",\"edition\":\"3.5\",\"displayName\":\"Grimdark Future 3.5\"}")]
     [InlineData("grimdark-future-3.4", null)]
     public async Task Properties_games_and_summaries_carry_the_rule_sets_facts(string gameRules, string? facts)
     {
@@ -37,8 +37,8 @@ public class RuleSetFactsTests : IClassFixture<ManagementFactory>
 
     [Theory]
     [InlineData(null, null)]
-    [InlineData("age-of-fantasy-3.6", null)]
-    [InlineData("grimdark-future-3.6", "Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6")]
+    [InlineData(RuleSets.Aof36Id, null)]
+    [InlineData(RuleSets.Gf360Id, "Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6")]
     public async Task Army_list_carries_display_name_and_the_named_rule_sets_disabled_reason(string? gameRules, string? reason)
     {
         var c = await _f.AuthenticatedClient(Guid.CreateVersion7());

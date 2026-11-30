@@ -1,3 +1,4 @@
+using Tabletop.GameServer.Tests.Infrastructure;
 using System.Text.RegularExpressions;
 using Tabletop.Content;
 using Tabletop.Engine.Rules;
@@ -29,8 +30,7 @@ public partial class NoPageCitationsTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void The_option_catalog_cites_no_page(string rulesId)
     {
         var catalog = GameModules.Shipped.Resolve(rulesId).OptionCatalog;

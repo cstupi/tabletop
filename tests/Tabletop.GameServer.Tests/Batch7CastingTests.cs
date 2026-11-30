@@ -52,7 +52,7 @@ public class Batch7CastingTests
     {
         var wizard = InBook(Unit("W", "4+", "4+", [], 1, [P("Caster", 3)]), "4k5amkxoybdiqotm");
         var conduit = Unit("C", "4+", "4+", [], 1, [P("Spell Conduit")]);
-        var sim = new Sim(State([wizard, conduit], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Core, new ScriptedDice([4, 4, 4, 4]));
+        var sim = new Sim(State([wizard, conduit], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Core, new ScriptedDice([4, 4, 4, 4]));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         var spells = (Options)sim.AskFor(Samples.Team1).Legal;
@@ -70,7 +70,7 @@ public class Batch7CastingTests
     {
         var wizard = InBook(Unit("W", "4+", "4+", [], 1, [P("Caster", 3)]), "4k5amkxoybdiqotm");
         var conduit = Unit("C", "4+", "4+", [], 1, [P("Spell Conduit")]);
-        var sim = new Sim(State([wizard, conduit], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Core, new ScriptedDice([4, 4, 4, 4]));
+        var sim = new Sim(State([wizard, conduit], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Core, new ScriptedDice([4, 4, 4, 4]));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen(((Options)sim.AskFor(Samples.Team1).Legal).Choices[0].Id));
@@ -100,7 +100,7 @@ public class Batch7CastingTests
         var u = Unit("R", "4+", "4+", [], 3, [P("Reanimation")]);
         var state = State([u], [Unit("E", "4+", "4+", [], 1, [])]);
         Apply(state, new ModelsMoved([new ModelRelocation(u.Models[2].Id, state.Projection.Models[u.Models[2].Id].Location, new OnShelf())]));
-        var sim = new Sim(state, GrimdarkFutureRules.Instance, Core, new ScriptedDice([5, 4, 4, 4]));
+        var sim = new Sim(state, GrimdarkFutureRules.V351, Core, new ScriptedDice([5, 4, 4, 4]));
         sim.Append([new ActionRecorded(u.Id, GfNames.Hold)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(u.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen("restore"));                                              // "you may restore"

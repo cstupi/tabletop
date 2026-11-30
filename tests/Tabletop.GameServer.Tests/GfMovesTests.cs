@@ -49,7 +49,7 @@ public class GfMovesTests
         Assert.StartsWith("the unit moved in or through difficult terrain, so no model may move more than 6\"; ", refused.Detail);
         Assert.Matches(@" moved \d+\.\d""$", refused.Detail);
         var ask = sim.AskFor(Samples.Team1);
-        Assert.Equal(GfNames.DifficultCapRule, GrimdarkFutureRules.Instance.AnswerBreach(sim.State, ask,
+        Assert.Equal(GfNames.DifficultCapRule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, ask,
             new Destinations([Shifted(sim, unit.Models[0].Id, 5), Shifted(sim, unit.Models[1].Id, -9)]))!.Rule);
         Assert.IsType<Applied>(Move(sim, Shifted(sim, unit.Models[0].Id, 5), Shifted(sim, unit.Models[1].Id, 5)));
     }
@@ -85,7 +85,7 @@ public class GfMovesTests
     {
         wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
         var sim = new Sim(State([wizard], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20, enforcement: Enforcement.Strict,
-            terrain: [Patch(TerrainDeclarations.Difficult, x: bogX, y: -18.5, width: 2, length: 2)]), GrimdarkFutureRules.Instance, TestProperties.WithSpells(Ward), new ScriptedDice(1));
+            terrain: [Patch(TerrainDeclarations.Difficult, x: bogX, y: -18.5, width: 2, length: 2)]), GrimdarkFutureRules.V351, TestProperties.WithSpells(Ward), new ScriptedDice(1));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.RushSeq, new SequenceContext(wizard.Id, [], [], GfNames.Rush));
         return sim;
@@ -180,7 +180,7 @@ public class GfMovesTests
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(jet.Id, [], [], GfNames.Advance));
         var refused = Assert.IsType<Refused>(Move(sim, Shifted(sim, id, 20)));
         Assert.Equal(RefusalReason.Illegal, refused.Reason);
-        Assert.Equal(GfNames.AircraftMinimumRule, GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([Shifted(sim, id, 20)]))!.Rule);
+        Assert.Equal(GfNames.AircraftMinimumRule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations([Shifted(sim, id, 20)]))!.Rule);
         Assert.IsType<Refused>(Move(sim));                                                            // left out: it did not move
         Assert.IsType<Applied>(Move(sim, Shifted(sim, id, 32)));
     }
@@ -267,7 +267,7 @@ public class GfMovesTests
         var id = jet.Models[0].Id;
         var x = ((OnTable)sim.Model(id).Location).Placement.Position.X;
         var answer = new Destinations([Shifted(sim, id, 2), Shifted(sim, id, 32)]);
-        Assert.Equal(GfNames.AircraftMinimumRule, GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), answer)!.Rule);
+        Assert.Equal(GfNames.AircraftMinimumRule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), answer)!.Rule);
         Assert.NotNull(Assert.IsType<Applied>(Move(sim, [.. answer.Moves])).Warning);
         sim.Run();
         Assert.Equal(x + 2, ((OnTable)sim.Model(id).Location).Placement.Position.X, 6);
@@ -283,7 +283,7 @@ public class GfMovesTests
             var id = jet.Models[0].Id;
             var before = sim.Model(id).Location;
             var answer = new Destinations([At(sim, id, bad, 24)]);
-            Assert.Equal(GfNames.MoveNotOfferedRule, GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), answer)!.Rule);
+            Assert.Equal(GfNames.MoveNotOfferedRule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), answer)!.Rule);
             Move(sim, [.. answer.Moves]);
             sim.Run();
             Assert.Equal(before, sim.Model(id).Location);
@@ -300,7 +300,7 @@ public class GfMovesTests
         var bus = Unit("Bus", "4+", "4+", [], 1, [P("Transport", 11)]);
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
         var sim = new Sim(State([bus, wizard], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20, enforcement: Enforcement.Warn),
-            GrimdarkFutureRules.Instance, TestProperties.WithSpells(Ward), new ScriptedDice(1));
+            GrimdarkFutureRules.V351, TestProperties.WithSpells(Ward), new ScriptedDice(1));
         var container = bus.Models[0].Id;
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3), new ModelsMoved([At(sim, container, 36, 24), At(sim, wizard.Models[0].Id, 36, 28)])]);
         sim.Start(GfNames.RushSeq, new SequenceContext(wizard.Id, [], [], GfNames.Rush));
@@ -322,7 +322,7 @@ public class GfMovesTests
 
     static void RefusedFor(Sim sim, string rule, params ModelRelocation[] moves)
     {
-        Assert.Equal(rule, GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations(moves))?.Rule);
+        Assert.Equal(rule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations(moves))?.Rule);
         Assert.Equal(RefusalReason.Illegal, Assert.IsType<Refused>(Move(sim, moves)).Reason);
     }
 
@@ -357,7 +357,7 @@ public class GfMovesTests
         // The defender's free model may close in 3" (p.9): 5" is refused, 2" is applied.
         var free = target.Models[1].Id;
         var close = sim.AskFor(Samples.Team2);
-        Assert.Equal(GfNames.MoveAllowanceRule, GrimdarkFutureRules.Instance.AnswerBreach(sim.State, close, new Destinations([At(sim, free, 28, 23)]))?.Rule);
+        Assert.Equal(GfNames.MoveAllowanceRule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, close, new Destinations([At(sim, free, 28, 23)]))?.Rule);
         Assert.IsType<Refused>(sim.Dispatch(new AnswerAsk(close.Id, new Destinations([At(sim, free, 28, 23)])), P2, Samples.Team2));
         Assert.IsType<Applied>(sim.Dispatch(new AnswerAsk(close.Id, new Destinations([At(sim, free, 28, 26)])), P2, Samples.Team2));
     }

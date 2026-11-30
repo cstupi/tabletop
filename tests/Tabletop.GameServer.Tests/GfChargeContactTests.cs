@@ -87,7 +87,7 @@ public class GfChargeContactTests
         // Side by side 3" short: either one drawn 3" in leaves the other about 2" behind it.
         var sim = Charging(Enforcement.Strict, out var charger, out _);
         var answer = new Destinations([At(sim, charger.Models[0].Id, 23.74, 24), At(sim, charger.Models[1].Id, 23.6, 25.4)]);
-        Assert.Equal(GfNames.ChargeContactRule, GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), answer)!.Rule);
+        Assert.Equal(GfNames.ChargeContactRule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), answer)!.Rule);
         Assert.IsType<Refused>(Answer(sim, answer));
     }
 
@@ -115,7 +115,7 @@ public class GfChargeContactTests
     {
         var sim = Charging(Enforcement.Strict, out var charger, out _);
         var none = new Destinations([At(sim, charger.Models[0].Id, 20, 24), At(sim, charger.Models[1].Id, 20, 25.5)]);
-        var breach = GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), none)!;
+        var breach = GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), none)!;
         Assert.Equal(GfNames.ChargeContactRule, breach.Rule);
         var refused = Assert.IsType<Refused>(Answer(sim, none));
         Assert.Equal(RefusalReason.Illegal, refused.Reason);

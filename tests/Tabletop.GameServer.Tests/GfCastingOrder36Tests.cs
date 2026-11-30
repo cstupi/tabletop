@@ -46,8 +46,8 @@ public class GfCastingOrder36Tests
     static string Kind(Ask ask) => ask.Legal switch { TokenSpend => "spend", PieceSelection => "target", _ => ask.Question };
 
     [Theory]
-    [InlineData("grimdark-future", "spend")]
-    [InlineData("grimdark-future-3.6", "target")]
+    [InlineData(RuleSets.Gf351Id, "spend")]
+    [InlineData(RuleSets.Gf360Id, "target")]
     public void The_target_is_picked_before_the_spend_under_3_6_and_after_the_roll_under_3_5_1(string rules, string first)
     {
         var (sim, _, _) = Casting(rules, null, 1);

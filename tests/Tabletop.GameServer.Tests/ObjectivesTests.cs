@@ -106,8 +106,8 @@ public class ObjectivesTests
 
     /// <summary>Spawn / Split 3.6: "Units placed via Spawn can’t seize or contest objectives on the round they are placed." 3.5.1's texts carry no such clause.</summary>
     [Theory]
-    [InlineData("grimdark-future", true)]
-    [InlineData("grimdark-future-3.6", false)]
+    [InlineData(RuleSets.Gf351Id, true)]
+    [InlineData(RuleSets.Gf360Id, false)]
     public void A_unit_placed_by_spawn_this_round_contests_only_under_3_5_1(string rules, bool contests)
     {
         var s = Game().Under(rules);
@@ -145,8 +145,8 @@ public class ObjectivesTests
     static SchedulerHarness Seizing(Enforcement enforcement = Enforcement.Warn, bool judge = false)
     {
         var rules = FakeRules.Gf();
-        rules.RoundEndedHook = GrimdarkFutureRules.Instance.OnRoundEnded;
-        if (judge) rules.JudgeAdvanceHook = GrimdarkFutureRules.Instance.JudgeAdvance;
+        rules.RoundEndedHook = GrimdarkFutureRules.V351.OnRoundEnded;
+        if (judge) rules.JudgeAdvanceHook = GrimdarkFutureRules.V351.JudgeAdvance;
         var h = new SchedulerHarness([TestArmies.Build("A", 1, 1), TestArmies.Build("B", 1, 1)], enforcement: enforcement, rules: rules);
         h.Dice.Enqueue(6); h.Dice.Enqueue(1); h.SkipDeployment();
         return h;
@@ -203,8 +203,8 @@ public class ObjectivesTests
     {
         var h = Seizing();
         OntoTheObjective(h);
-        Assert.NotEmpty(new WithSequences(GrimdarkFutureRules.Instance).OnRoundEnded(h.State, TestProperties.Core, 1));
-        Assert.Empty(GrimdarkFutureRules.Instance.OnRoundEnded(h.State, TestProperties.Core, 0));   // the phases before round one are not a round
+        Assert.NotEmpty(new WithSequences(GrimdarkFutureRules.V351).OnRoundEnded(h.State, TestProperties.Core, 1));
+        Assert.Empty(GrimdarkFutureRules.V351.OnRoundEnded(h.State, TestProperties.Core, 0));   // the phases before round one are not a round
     }
 
     [Fact]

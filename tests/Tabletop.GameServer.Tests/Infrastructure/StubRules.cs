@@ -4,6 +4,7 @@ using Tabletop.Engine.Interpreter;
 using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;
 
@@ -42,11 +43,13 @@ public sealed class LambdaStep(string name, Func<StepContext, StepOutcome> run) 
 }
 
 /// <summary>Another ruleset plus a few sequences resolved first: how a test parks a parent frame the child reads from.</summary>
-public sealed class WithSequences(IGameRules inner, params Sequence[] extra) : IGameRules
+public sealed class WithSequences(IGameRules inner, params Sequence[] extra) : IGameRules, IOprRules
 {
     public static Sequence Parent(string name, params string[] steps) =>
         new(name, steps.Select(s => (IStep)new LambdaStep(s, _ => throw new InvalidOperationException($"{name}: a parked parent never runs"))).ToList());
     public string Id => inner.Id;
+    public OprCore Core => ((IOprRules)inner).Core;
+    public OprGame Game => ((IOprRules)inner).Game;
     public string HitRoll => inner.HitRoll;
     public string DefenseRoll => inner.DefenseRoll;
     public Sequence Sequence(string name) => extra.FirstOrDefault(s => s.Name == name) ?? inner.Sequence(name);

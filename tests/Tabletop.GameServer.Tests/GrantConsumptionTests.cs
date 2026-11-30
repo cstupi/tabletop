@@ -31,7 +31,7 @@ public class GrantConsumptionTests
 
     /// <summary>The scheduler's end of the activation that began at seq 0: its turn-end hook.</summary>
     static void EndActivation(Sim sim) =>
-        sim.Append(GrimdarkFutureRules.Instance.OnTurnEnded(sim.State, Props, new TurnContext(Samples.Team1, null, 0, sim.State.Projection.LastSeq)));
+        sim.Append(GrimdarkFutureRules.V351.OnTurnEnded(sim.State, Props, new TurnContext(Samples.Team1, null, 0, sim.State.Projection.LastSeq)));
 
     static SequenceContext MeleeOf(Tabletop.Content.Unit charger, Tabletop.Content.Unit target) =>
         new(charger.Id, [target.Id], charger.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Charge);
@@ -40,7 +40,7 @@ public class GrantConsumptionTests
     public void A_granted_Counter_Attack_strikes_first_once_and_is_spent_by_the_melee()
     {
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Sword", 1)); var defender = Unit("D", "4+", "4+", [], 1, [], Melee("Axe", 1));
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, defender.Id, "Fog");
         sim.Start(GfNames.Melee, MeleeOf(charger, defender));
         var started = sim.Emitted.OfType<SequenceStarted>().Where(s => s.Sequence == GfNames.AttackSequence).ToList();
@@ -52,7 +52,7 @@ public class GrantConsumptionTests
     public void An_innate_Counter_Attack_strikes_first_and_is_not_offered_a_second_strike()
     {
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Sword", 1)); var defender = Unit("D", "4+", "4+", [P("Counter-Attack")], 1, [], Melee("Axe", 1));
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Props, Twos);
         sim.Start(GfNames.Melee, MeleeOf(charger, defender));
         var started = sim.Emitted.OfType<SequenceStarted>().Where(s => s.Sequence == GfNames.AttackSequence).ToList();
         Assert.Equal([defender.Id, charger.Id], started.Select(s => s.Context.ActorUnitId!.Value).ToArray());
@@ -63,7 +63,7 @@ public class GrantConsumptionTests
     public void A_granted_Counter_Attack_leaves_the_defender_no_second_strike_back()
     {
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Sword", 1)); var defender = Unit("D", "4+", "4+", [], 1, [], Melee("Axe", 1));
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, defender.Id, "Fog");
         sim.Start(GfNames.Melee, MeleeOf(charger, defender));
         Assert.Equal(2, sim.Emitted.OfType<SequenceStarted>().Count(s => s.Sequence == GfNames.AttackSequence));
@@ -74,7 +74,7 @@ public class GrantConsumptionTests
     public void A_granted_Unwieldy_makes_the_charger_strike_last_once_and_is_spent_by_the_melee()
     {
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Sword", 1)); var defender = Unit("D", "4+", "4+", [], 1, [], Melee("Axe", 1));
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, charger.Id, "Slow Hands");
         sim.Start(GfNames.Melee, MeleeOf(charger, defender));
         sim.Answer(Samples.Team2, new Chosen("strike"));                                    // the defender strikes back before the charger's last strike
@@ -90,7 +90,7 @@ public class GrantConsumptionTests
     public void A_granted_Flying_skips_the_activation_test_in_dangerous_terrain_and_is_spent_when_the_activation_ends()
     {
         var u = Unit("U", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12, terrain: [Lava(-12, -18.5)]), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12, terrain: [Lava(-12, -18.5)]), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, u.Id, "Wings");
         sim.Start(GfNames.HoldSeq, new SequenceContext(u.Id, [], [], GfNames.Hold));
         Assert.Empty(sim.Steps("test"));
@@ -103,7 +103,7 @@ public class GrantConsumptionTests
     public void A_granted_Flying_is_kept_when_nothing_in_the_activation_needed_it()
     {
         var u = Unit("U", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, u.Id, "Wings");
         sim.Start(GfNames.HoldSeq, new SequenceContext(u.Id, [], [], GfNames.Hold));
         EndActivation(sim);
@@ -114,7 +114,7 @@ public class GrantConsumptionTests
     public void A_granted_Flying_crosses_dangerous_terrain_untested_and_is_spent_when_the_activation_ends()
     {
         var u = Unit("U", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12, terrain: [Lava(-8, -18.5)]), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12, terrain: [Lava(-8, -18.5)]), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, u.Id, "Wings");
         sim.Start(GfNames.RushSeq, new SequenceContext(u.Id, [], [], GfNames.Rush));
         var m = u.Models[0].Id; var at = ((OnTable)sim.Model(m).Location).Placement;
@@ -129,7 +129,7 @@ public class GrantConsumptionTests
     public void A_granted_Indirect_is_spent_by_the_shooting_attack_that_uses_it()
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "6+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, a.Id, "Spotter");
         sim.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [b.Id], a.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold));
         Assert.Empty(sim.Unit(a.Id).Grants);
@@ -139,7 +139,7 @@ public class GrantConsumptionTests
     public void A_granted_Shred_is_spent_by_the_next_attack_though_no_defense_die_shows_a_one()
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 3, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Props, new ScriptedDice(6, 5));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Props, new ScriptedDice(6, 5));
         Grant(sim, a.Id, "Blessed Ammo");
         sim.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [b.Id], a.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold));
         Assert.Empty(sim.Unit(a.Id).Grants);
@@ -154,7 +154,7 @@ public class GrantConsumptionTests
     public void A_granted_Flying_used_by_an_applied_move_whatever_it_crosses_is_spent_when_the_activation_ends(bool difficult)
     {
         var u = Unit("U", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12, terrain: difficult ? [Rough(-8, -18.5)] : null), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12, terrain: difficult ? [Rough(-8, -18.5)] : null), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, u.Id, "Wings");
         sim.Start(GfNames.RushSeq, new SequenceContext(u.Id, [], [], GfNames.Rush));
         var m = u.Models[0].Id; var at = ((OnTable)sim.Model(m).Location).Placement;
@@ -168,7 +168,7 @@ public class GrantConsumptionTests
     public void A_granted_Indirect_still_gives_its_minus_one_to_hit_after_an_Advance_and_is_then_spent()
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "6+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, a.Id, "Spotter");
         sim.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [b.Id], a.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Advance));
         Assert.Contains(sim.Steps("roll-to-hit").Single().Rolls.Single().Modifiers, m => m.Source == "Indirect" && m.Amount == -1);
@@ -179,7 +179,7 @@ public class GrantConsumptionTests
     public void An_innate_Flying_skipping_the_activation_test_spends_a_count_as_dangerous_grant()
     {
         var u = Unit("U", "4+", "4+", [], 1, [P("Flying")]);
-        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12), GrimdarkFutureRules.Instance, Props, Twos);
+        var sim = new Sim(State([u], [Unit("T", "4+", "4+", [], 1, [])], x1: -12, x2: 12), GrimdarkFutureRules.V351, Props, Twos);
         Grant(sim, u.Id, "Spikes");
         sim.Start(GfNames.HoldSeq, new SequenceContext(u.Id, [], [], GfNames.Hold));
         Assert.Empty(sim.Steps("test"));
@@ -218,7 +218,7 @@ public class GrantConsumptionTests
         // Activated in lava; the first leg crosses a second lava, a cast splits the move, and the second leg crosses a third, past 6" of movement.
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
         var sim = new Sim(State([wizard], [Unit("T", "4+", "4+", [], 1, [])], x1: -20, x2: 20, terrain: [Lava(-20, -18.5), Lava(-16.5, -18.5), Lava(-11, -18.5), Rough(-11, -18.5)]),
-            GrimdarkFutureRules.Instance, Props, Twos);
+            GrimdarkFutureRules.V351, Props, Twos);
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         Grant(sim, wizard.Id, "Wings");
         var m = wizard.Models[0].Id;

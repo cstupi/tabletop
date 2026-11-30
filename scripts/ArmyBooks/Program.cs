@@ -52,7 +52,7 @@ switch (args.FirstOrDefault())
     }
     case "generate":
     {
-        var content = Path.Combine(repo.FullName, "server", "rules", "opr", "Content", GrimdarkFutureRules.Of(ruleSet.Id).RuleSet.ContentFolder);
+        var content = Path.Combine(repo.FullName, "server", "rules", "opr", "Content", GrimdarkFutureRules.Of(ruleSet.Id).ContentFolder);
         var core = PropertiesJson.Parse(File.ReadAllText(Path.Combine(content, "core.properties.json")));
         var hand = PropertiesJson.Parse(File.ReadAllText(Path.Combine(content, "army-rules.part.json")));
         Generated g;

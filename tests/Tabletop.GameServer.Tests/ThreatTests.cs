@@ -18,15 +18,14 @@ public class ThreatTests
         var state = State([unit], [Unit("B", "4+", "4+", [], 1, [], Rifle)]);
         if (rules == RuleSets.Gf360.Id) state = state.Under(RuleSets.Gf360.Id);
         change?.Invoke(state);
-        var (gf, props) = rules == RuleSets.Gf360.Id ? (GrimdarkFutureRules.V360, TestProperties.Core36) : (GrimdarkFutureRules.Instance, TestProperties.Core);
+        var (gf, props) = rules == RuleSets.Gf360.Id ? (GrimdarkFutureRules.V360, TestProperties.Core36) : (GrimdarkFutureRules.V351, TestProperties.Core);
         return (gf.Threats(state, props)[unit.Id], unit, state);
     }
 
     static Unit Plain(PropertyInstance[] modelProps, params Weapon[] weapons) => Unit("A", "4+", "4+", [], 2, modelProps, weapons);
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_plain_unit_charges_twelve_and_shoots_after_advancing_six(string rules)
     {
         var (t, u, _) = Of(rules, Plain([], Rifle, Pistol));
@@ -35,8 +34,7 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Fast_moves_two_more_on_advance_and_four_more_on_charge(string rules)
     {
         var (t, _, _) = Of(rules, Plain([P("Fast")], Rifle));
@@ -44,8 +42,7 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Slow_moves_two_less_on_advance_and_four_less_on_charge(string rules)
     {
         var (t, _, _) = Of(rules, Plain([P("Slow")], Rifle));
@@ -53,8 +50,7 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Aircraft_never_charges_and_shoots_after_its_advance_plus_thirty(string rules)
     {
         var (t, _, _) = Of(rules, Unit("A", "4+", "4+", [P("Aircraft")], 1, [], Rifle));
@@ -62,8 +58,7 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Flying_changes_no_distance(string rules)
     {
         var (t, _, _) = Of(rules, Plain([P("Flying")], Rifle));
@@ -71,8 +66,7 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Immobile_only_holds(string rules)
     {
         var (t, _, _) = Of(rules, Plain([P("Immobile")], Rifle));
@@ -80,8 +74,8 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData("grimdark-future", null, 0.0)]          // 3.5.1 p.13: "May only use Hold actions."
-    [InlineData("grimdark-future-3.6", 12.0, 6.0)]          // 3.6.0 p.13: no restriction on actions
+    [InlineData(RuleSets.Gf351Id, null, 0.0)]          // 3.5.1 p.13: "May only use Hold actions."
+    [InlineData(RuleSets.Gf360Id, 12.0, 6.0)]          // 3.6.0 p.13: no restriction on actions
     public void Artillery_holds_only_under_3_5_1(string rules, double? charge, double move)
     {
         var (t, _, _) = Of(rules, Plain([P("Artillery")], Rifle));
@@ -96,8 +90,7 @@ public class ThreatTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_shaken_unit_threatens_nothing(string rules)
     {
         var unit = Plain([], Rifle);
@@ -140,9 +133,9 @@ public class ThreatTests
     {
         var reserve = Plain([], Rifle) with { Reserve = new UnitReserve("Spawn", Guid.CreateVersion7()) };
         var state = State([reserve, Plain([], Rifle)], [Unit("B", "4+", "4+", [], 1, [], Rifle)]);
-        Assert.DoesNotContain(reserve.Id, GrimdarkFutureRules.Instance.Threats(state, TestProperties.Core).Keys);
+        Assert.DoesNotContain(reserve.Id, GrimdarkFutureRules.V351.Threats(state, TestProperties.Core).Keys);
         Assert.Empty(((IGameRules)new StubRules()).Threats(state, TestProperties.Core));
-        Assert.Equal(2, new WithSequences(GrimdarkFutureRules.Instance).Threats(state, TestProperties.Core).Count);
+        Assert.Equal(2, new WithSequences(GrimdarkFutureRules.V351).Threats(state, TestProperties.Core).Count);
         Assert.Equal(2, FakeRules.Gf().Threats(state, TestProperties.Core).Count);
     }
 }

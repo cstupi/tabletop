@@ -16,7 +16,7 @@ namespace Tabletop.GameServer.Tests;
 public class GfRollsTests
 {
     static readonly PropertySet Core = TestProperties.Core;
-    static readonly IGameRules Gf = GrimdarkFutureRules.Instance;
+    static readonly IGameRules Gf = GrimdarkFutureRules.V351;
 
     [Fact]
     public void Roll_specs_are_per_roll_and_thresholds_are_functions()

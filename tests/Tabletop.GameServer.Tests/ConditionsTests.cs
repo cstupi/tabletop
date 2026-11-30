@@ -89,7 +89,7 @@ public class ConditionsTests
     {
         var a = Unit("A", "2+", "4+", [], 1, [P(rule), P($"{rule} Boost")], Gun("Rifle", "24\"", 2, P("AP", 2)));
         var b = Unit("B", "4+", defense, [], 3, []);
-        var sim = new Sim(State([a], [b]), GrimdarkFutureRules.Instance, Core, new ScriptedDice(2, 2, 5, 6, 1, 1, 1, 1));
+        var sim = new Sim(State([a], [b]), GrimdarkFutureRules.V351, Core, new ScriptedDice(2, 2, 5, 6, 1, 1, 1, 1));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.Equal(rerolled, sim.Emitted.OfType<DiceRerolled>().SelectMany(r => r.Replaced).Select(r => r.Index).Order());
@@ -103,7 +103,7 @@ public class ConditionsTests
     {
         var a = Unit("A", "2+", "4+", [], 1, [P(rule), P($"{rule} Boost")], Gun("Rifle", "24\"", 2));
         var b = Unit("B", "4+", "2+", [], 5, []);
-        var sim = new Sim(State([a], [b]), GrimdarkFutureRules.Instance, Core, new ScriptedDice(2, 2, 2, 1));
+        var sim = new Sim(State([a], [b]), GrimdarkFutureRules.V351, Core, new ScriptedDice(2, 2, 2, 1));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.Equal(2, Assert.IsType<Allocation>(sim.AskFor(Samples.Team2).Legal).Amount);

@@ -44,7 +44,7 @@ public class GfContactTests
             [new(EffectSubject.Self, 10, EffectKind.Move, null, null, null, null, null, null, null, 3, false, null, null, null, EffectDuration.Interaction,
                 [new(ConditionKind.AtPoint, null, Comparison.Eq, null, [GfNames.AfterShooting])], [])]);
         var a = Unit("A", "4+", "4+", rules, 1, [P("Hop")]);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, TestProperties.WithSpells(hop), new Tabletop.Engine.Dice.ScriptedDice(4));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, TestProperties.WithSpells(hop), new Tabletop.Engine.Dice.ScriptedDice(4));
         sim.Start(GfNames.RepositionSeq, new SequenceContext(a.Id, [], [], "Hop"));
         return Region(sim);
     }
@@ -67,7 +67,7 @@ public class GfContactTests
             [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Solid, Footprint.Rect(1, 1), new Point2(0, 0), new Yaw(0), 0, 4, TerrainDeclarations.Impassable, null))]);
         var ua = Unit("A", "4+", "4+", rules, 1, [P("Blink")]);
         var sim = new Sim(State([ua], [Unit("B", "4+", "4+", [], 1, [])], x1: 0, x2: 2.5, enforcement: Enforcement.Strict, terrain: [block]),
-            GrimdarkFutureRules.Instance, TestProperties.WithSpells(blink), new Tabletop.Engine.Dice.ScriptedDice(4));
+            GrimdarkFutureRules.V351, TestProperties.WithSpells(blink), new Tabletop.Engine.Dice.ScriptedDice(4));
         sim.Start(GfNames.RepositionSeq, new SequenceContext(ua.Id, [], [], "Blink"));
         a = ua.Models[0].Id;
         return sim;
@@ -99,7 +99,7 @@ public class GfContactTests
     }
 
     static DispatchOutcome Move(Sim sim, params ModelRelocation[] moves) => sim.Dispatch(new AnswerAsk(sim.AskFor(Samples.Team1).Id, new Destinations(moves)), Samples.P1, Samples.Team1);
-    static string? Breach(Sim sim, params ModelRelocation[] moves) => GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations(moves))?.Rule;
+    static string? Breach(Sim sim, params ModelRelocation[] moves) => GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations(moves))?.Rule;
 
     [Fact]
     public void Under_strict_landing_on_crossing_or_within_an_inch_of_another_unit_is_refused()
@@ -204,7 +204,7 @@ public class GfContactTests
     public void A_wrapped_Grimdark_Future_still_judges_a_placement_overlap()
     {
         var sim = Game(Enforcement.Strict, out var a, out _);
-        Assert.Equal(GfNames.MoveOverlapRule, new WithSequences(GrimdarkFutureRules.Instance).PlacementBreach(sim.State, [To(sim, a.Models[0].Id, 3)])!.Rule);
+        Assert.Equal(GfNames.MoveOverlapRule, new WithSequences(GrimdarkFutureRules.V351).PlacementBreach(sim.State, [To(sim, a.Models[0].Id, 3)])!.Rule);
     }
 
     [Fact]

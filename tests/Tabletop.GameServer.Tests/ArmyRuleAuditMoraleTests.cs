@@ -20,8 +20,8 @@ public class ArmyRuleAuditMoraleTests
     }
 
     [Theory]
-    [InlineData("grimdark-future", true)]
-    [InlineData("grimdark-future-3.6", false)]
+    [InlineData(RuleSets.Gf351Id, true)]
+    [InlineData(RuleSets.Gf360Id, false)]
     public void A_spells_morale_test_gets_the_banner_only_under_3_5_1(string rules, bool on)
     {
         var (sim, b) = Table(rules);
@@ -30,8 +30,7 @@ public class ArmyRuleAuditMoraleTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_morale_test_after_shooting_gets_the_banner(string rules)
     {
         var (sim, b) = Table(rules);

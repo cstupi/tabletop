@@ -16,7 +16,7 @@ public class GfActivationNoteTests
     static IReadOnlyList<AskOption> Offered(GameState state, Guid teamId)
     {
         state.Applier.Apply(new GameEvent(state.Projection.LastSeq + 1, null, new PhaseStarted(GfNames.Rounds), null));
-        return Assert.IsType<Options>(GrimdarkFutureRules.Instance.LegalTurn(state, Core, teamId)!.Legal).Choices;
+        return Assert.IsType<Options>(GrimdarkFutureRules.V351.LegalTurn(state, Core, teamId)!.Legal).Choices;
     }
 
     static string? NoteOf(IReadOnlyList<AskOption> options, Guid unitId)

@@ -39,9 +39,9 @@ public class GfMoraleRange36Tests
         sim.Steps("test").SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.Morale).SelectMany(r => r.Modifiers).Where(m => m.Source == rule).Sum(m => m.Amount);
 
     [Theory]
-    [InlineData("grimdark-future", "Hive Bond", 1, 1)]
-    [InlineData("grimdark-future-3.6", "Hive Bond", 1, 0)]
-    [InlineData("grimdark-future-3.6", "Hold the Line", 1, 0)]
+    [InlineData(RuleSets.Gf351Id, "Hive Bond", 1, 1)]
+    [InlineData(RuleSets.Gf360Id, "Hive Bond", 1, 0)]
+    [InlineData(RuleSets.Gf360Id, "Hold the Line", 1, 0)]
     public void Charged_from_over_six_inches_gets_plus_one_under_3_6(string rules, string rule, int far, int near)
     {
         Assert.Equal(far, MoraleBonus(Charged(rules, rule, -12), rule));    // 12" between centres: 10.74" edge to edge
@@ -67,10 +67,10 @@ public class GfMoraleRange36Tests
 
     /// <summary>Shot: the general test after the shooter's activation, the shooter 12" or 6" away (centres).</summary>
     [Theory]
-    [InlineData("grimdark-future", -12, 1)]
-    [InlineData("grimdark-future", -6, 1)]
-    [InlineData("grimdark-future-3.6", -12, 1)]
-    [InlineData("grimdark-future-3.6", -6, 0)]
+    [InlineData(RuleSets.Gf351Id, -12, 1)]
+    [InlineData(RuleSets.Gf351Id, -6, 1)]
+    [InlineData(RuleSets.Gf360Id, -12, 1)]
+    [InlineData(RuleSets.Gf360Id, -6, 0)]
     public void Shot_from_over_nine_inches_gets_plus_one_under_3_6(string rules, double x1, int bonus)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1));

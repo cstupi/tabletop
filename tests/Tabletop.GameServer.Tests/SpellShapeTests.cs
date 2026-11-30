@@ -35,7 +35,7 @@ public class SpellShapeTests
     static (Sim Sim, Tabletop.Content.Unit Wizard, Tabletop.Content.Unit Target) Cast(string spell, Tabletop.Content.Unit target, params int[] dice)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]);
-        var sim = new Sim(State([wizard], [target], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(dice));
+        var sim = new Sim(State([wizard], [target], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(dice));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"{spell}|{wizard.Models[0].Id}"));
@@ -93,7 +93,7 @@ public class SpellShapeTests
     public void A_casting_modifier_grant_applies_to_the_units_next_casting_roll_and_is_spent()
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]);
-        var sim = new Sim(State([wizard], [Unit("T", "4+", "4+", [], 1, [])], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(5));
+        var sim = new Sim(State([wizard], [Unit("T", "4+", "4+", [], 1, [])], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(5));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6), new GrantAdded(wizard.Id, new Grant(Guid.CreateVersion7(), Props.Entry("Hex")!.Effects[0].Id, "Hex", wizard.Id, 1))]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Quiet Bolt|{wizard.Models[0].Id}"));
@@ -109,7 +109,7 @@ public class SpellShapeTests
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]);
         var t = Unit("T", "4+", "6+", [], 5, []);
-        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice([5, .. Enumerable.Repeat(6, 9)]));
+        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice([5, .. Enumerable.Repeat(6, 9)]));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6), new GrantAdded(wizard.Id, new Grant(Guid.CreateVersion7(), Props.Entry("Amp")!.Effects[0].Id, "Amp", wizard.Id, 1))]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Quiet Bolt|{wizard.Models[0].Id}"));
@@ -132,7 +132,7 @@ public class SpellShapeTests
     {
         var gun = Gun("Rifle", "24\"", 1, P("Burst"));
         var a = Unit("A", "4+", "4+", [], 1, [], gun); var t = Unit("T", "4+", "6+", [], 1, []);
-        var sim = new Sim(State([a], [t], x1: -4, x2: 4), GrimdarkFutureRules.Instance, Props, new ScriptedDice(6, 1));
+        var sim = new Sim(State([a], [t], x1: -4, x2: 4), GrimdarkFutureRules.V351, Props, new ScriptedDice(6, 1));
         sim.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [t.Id], a.Models[0].Weapons.Select(w => w.Id).ToList(), GfNames.Hold));
         Assert.Equal(1, sim.Steps("roll-to-block").Single().Rolls.Sum(r => r.Dice.Count));
     }
@@ -148,7 +148,7 @@ public class SpellShapeTests
     public void A_defense_one_against_a_shred_weapon_is_one_more_wound()
     {
         var a = Unit("A", "2+", "4+", [], 1, [], Gun("Rifle", "24\"", 2, P("Test Shred"))); var b = Unit("B", "4+", "4+", [], 5, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Weapons, new ScriptedDice(5, 5, 1, 6));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Weapons, new ScriptedDice(5, 5, 1, 6));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.Equal(2, Assert.IsType<Allocation>(sim.AskFor(Samples.Team2).Legal).Amount);               // one failed block, plus one for its 1
@@ -158,7 +158,7 @@ public class SpellShapeTests
     public void A_hit_one_with_a_hazardous_weapon_wounds_the_attackers_own_unit()
     {
         var a = Unit("A", "4+", "4+", [], 2, [], Gun("Pistol", "12\"", 1, P("Test Hazard"))); var b = Unit("B", "4+", "6+", [], 1, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Weapons, new ScriptedDice(1, 5, 6));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Weapons, new ScriptedDice(1, 5, 6));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Pistol"] = b.Id }));
         Assert.Equal(1, sim.Steps("score-hits").Single().Values!["self_wounds"]);

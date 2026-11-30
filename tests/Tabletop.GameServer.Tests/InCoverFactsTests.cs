@@ -23,7 +23,7 @@ public class InCoverFactsTests
     static (IReadOnlyList<Guid> InCover, Unit Unit) Laid(string rules, int models, Point3[] at, TerrainDeclarations declarations = TerrainDeclarations.Cover)
     {
         var (sim, unit) = Placed(rules, models, at, declarations);
-        var gf = rules == RuleSets.Gf360.Id ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.Instance;
+        var gf = rules == RuleSets.Gf360.Id ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351;
         return (((IGameRules)gf).InCover(sim.State), unit);
     }
 
@@ -39,8 +39,7 @@ public class InCoverFactsTests
     static readonly Point3 Out1 = new(20, 6, 0), Out2 = new(22, 6, 0);
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Two_of_three_models_fully_inside_cover_terrain_put_the_unit_in_cover(string rules)
     {
         var (inCover, unit) = Laid(rules, 3, [In(-0.7), In(0.7), Out1]);
@@ -48,8 +47,7 @@ public class InCoverFactsTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void One_of_three_inside_is_no_majority(string rules)
     {
         var (inCover, unit) = Laid(rules, 3, [In(0), Out1, Out2]);
@@ -57,8 +55,7 @@ public class InCoverFactsTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Half_of_a_multi_model_unit_is_no_majority(string rules)
     {
         var (inCover, unit) = Laid(rules, 2, [In(0), Out1]);
@@ -66,8 +63,7 @@ public class InCoverFactsTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_model_of_a_multi_model_unit_straddling_the_edge_is_not_fully_inside(string rules)
     {
         var (inCover, unit) = Laid(rules, 3, [In(1.3), In(-1.3), Out1]);   // centres 0.2" inside the 1.5" half-width: rims stick out
@@ -75,8 +71,7 @@ public class InCoverFactsTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_single_model_mostly_inside_is_in_cover(string rules)
     {
         var (inCover, unit) = Laid(rules, 1, [In(1.3)]);
@@ -84,8 +79,7 @@ public class InCoverFactsTests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Terrain_declared_only_see_in_and_out_or_dense_gives_no_cover(string rules)
     {
         var (inCover, unit) = Laid(rules, 1, [In(0)], TerrainDeclarations.SeeInAndOut | TerrainDeclarations.Difficult);
@@ -114,7 +108,7 @@ public class InCoverFactsTests
     public void Wrapping_rulesets_forward_it()
     {
         var (sim, unit) = Placed(RuleSets.Gf351.Id, 1, [In(0)]);
-        Assert.Equal([unit.Id], new WithSequences(GrimdarkFutureRules.Instance).InCover(sim.State));
+        Assert.Equal([unit.Id], new WithSequences(GrimdarkFutureRules.V351).InCover(sim.State));
         Assert.Equal([unit.Id], FakeRules.Gf().InCover(sim.State));
         Assert.Empty(((IGameRules)new StubRules()).InCover(sim.State));
     }

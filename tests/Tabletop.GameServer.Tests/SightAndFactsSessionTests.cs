@@ -28,7 +28,7 @@ public class SightAndFactsSessionTests
     /// <summary>SightLineTests.Table's two units, playing, observers armed with a 12" rifle; the log holds the deployment event.</summary>
     static async Task<(GameSession Session, InMemoryEventLog Log, GameState State, Tabletop.Content.Unit Observers, Tabletop.Content.Unit Targets)> PlayingAsync(double wallX = 0, IGameRules? rules = null)
     {
-        rules ??= GrimdarkFutureRules.Instance;
+        rules ??= GrimdarkFutureRules.V351;
         var (table, observers, targets, _) = SightLineTests.Table(wallX, Gun("Rifle", "12\"", 1));
         var state = new GameState(table.Info, table.Board, table.Applier, rules);
         var log = new InMemoryEventLog();
@@ -92,7 +92,7 @@ public class SightAndFactsSessionTests
         var log = new InMemoryEventLog();
         var info = Samples.Game with { Status = GameStatus.Lobby };
         var services = new SessionServices(null!, log, new InertEngineFactory(), Options, NullLoggerFactory.Instance, GameModules.Shipped);
-        var session = new GameSession(info.Id, info, GrimdarkFutureRules.Instance, null, null, null, services);
+        var session = new GameSession(info.Id, info, GrimdarkFutureRules.V351, null, null, null, services);
         await session.StartAsync();
         var clay = new RecordingClient(Samples.P1);
         await session.AttachAsync(clay);

@@ -100,7 +100,7 @@ public class SpellLibraryTests
         var friend = Unit("Friend", "4+", "4+", [], 3, []);
         var enemy = Unit("Enemy", "4+", "4+", [], 5, [P("Tough", 3)]);
         var state = State([wizard, friend], [enemy], x1: -2, x2: 2);
-        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), props, new ScriptedDice([6, .. Enumerable.Repeat(4, 300)]));
+        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), props, new ScriptedDice([6, .. Enumerable.Repeat(4, 300)]));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"{name}|{wizard.Models[0].Id}"));

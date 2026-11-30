@@ -25,14 +25,14 @@ public class GfVanguard36Tests
         Assert.IsType<MoveRegion>(ask.Legal);
         var m = f.Models[0].Id; var at = ((OnTable)sim.Model(m).Location).Placement;
         var answer = new Destinations([new ModelRelocation(m, sim.Model(m).Location, new OnTable(at with { Position = at.Position with { X = at.Position.X + dx } }))]);
-        return GrimdarkFutureRules.Instance.AnswerBreach(sim.State, ask, answer)?.Rule;
+        return GrimdarkFutureRules.V351.AnswerBreach(sim.State, ask, answer)?.Rule;
     }
 
     [Theory]
-    [InlineData("grimdark-future", "Fanatic", null)]
-    [InlineData("grimdark-future-3.6", "Fanatic", GfNames.VanguardDistanceRule)]
-    [InlineData("grimdark-future", "Vanguard", null)]
-    [InlineData("grimdark-future-3.6", "Vanguard", GfNames.VanguardDistanceRule)]
+    [InlineData(RuleSets.Gf351Id, "Fanatic", null)]
+    [InlineData(RuleSets.Gf360Id, "Fanatic", GfNames.VanguardDistanceRule)]
+    [InlineData(RuleSets.Gf351Id, "Vanguard", null)]
+    [InlineData(RuleSets.Gf360Id, "Vanguard", GfNames.VanguardDistanceRule)]
     public void A_placement_within_nine_inches_of_an_enemy_breaks_the_3_6_rule(string rules, string rule, string? breach)
     {
         Assert.Equal(breach, Breach(rules, rule, 8));      // 10" between centres: 8.74" edge to edge

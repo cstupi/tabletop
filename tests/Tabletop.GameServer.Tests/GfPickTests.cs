@@ -21,7 +21,7 @@ public class GfPickTests
     /// <summary>Team 1's units at x = -12 (unit i at y = 12i - 20 + 1.5 per model), team 2's at x = +12: 24" apart, so nothing of team 2 is within 18".</summary>
     static Sim Holding(Tabletop.Content.Unit actor, IReadOnlyList<Tabletop.Content.Unit> friends, IReadOnlyList<Tabletop.Content.Unit> enemies)
     {
-        var sim = new Sim(State([actor, .. friends], enemies), GrimdarkFutureRules.Instance, Props, new Tabletop.Engine.Dice.ScriptedDice([4, 4, 4, 4]));
+        var sim = new Sim(State([actor, .. friends], enemies), GrimdarkFutureRules.V351, Props, new Tabletop.Engine.Dice.ScriptedDice([4, 4, 4, 4]));
         sim.Start(GfNames.HoldSeq, new SequenceContext(actor.Id, [], [], GfNames.Hold));
         return sim;
     }
@@ -42,7 +42,7 @@ public class GfPickTests
     public void A_shaken_unit_is_offered_no_use()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Test Buff")]);
-        var sim = new Sim(State([a], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Props, new Tabletop.Engine.Dice.ScriptedDice([4]));
+        var sim = new Sim(State([a], [Unit("E", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Props, new Tabletop.Engine.Dice.ScriptedDice([4]));
         sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, a.Id), GfNames.Shaken, true)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Assert.Empty(Offered(sim));

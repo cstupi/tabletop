@@ -18,7 +18,7 @@ public class AppliedKindsTests
 
     static Sim Shoot(Tabletop.Content.Unit a, Tabletop.Content.Unit t, double x, PropertySet? props = null, params int[] dice)
     {
-        var sim = new Sim(State([a], [t], x1: -x, x2: x), GrimdarkFutureRules.Instance, props ?? TestProperties.Core, new ScriptedDice(dice));
+        var sim = new Sim(State([a], [t], x1: -x, x2: x), GrimdarkFutureRules.V351, props ?? TestProperties.Core, new ScriptedDice(dice));
         return sim;
     }
 
@@ -60,7 +60,7 @@ public class AppliedKindsTests
         foreach (var fast in new[] { true, false })
         {
             var a = Unit("A", "4+", "4+", [], 1, fast ? [P("Fast")] : []);
-            var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(4));
+            var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(4));
             sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance));
             Shift(sim, a.Models[0].Id, 5);
             if (fast) Assert.Contains("Fast", Applied(sim, "move")); else NoneApplied(sim);
@@ -181,7 +181,7 @@ public class AppliedKindsTests
     public void Count_as_terrain_lists_the_spell_at_the_test_it_caused()
     {
         var a = Unit("A", "4+", "4+", [], 3, []);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.Instance, Kinds, new ScriptedDice(6, 6, 6));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])]), GrimdarkFutureRules.V351, Kinds, new ScriptedDice(6, 6, 6));
         GrantOn(sim, Kinds, a.Id, "Spikes");
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Assert.Equal(["Spikes"], Applied(sim, "activation-terrain"));
@@ -211,14 +211,14 @@ public class AppliedKindsTests
     public void Move_and_place_rows_list_their_rule_on_the_reposition()
     {
         var hop = Unit("A", "4+", "4+", [], 1, [P("Hop")]);
-        var sim = new Sim(State([hop], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, Kinds, new ScriptedDice(4));
+        var sim = new Sim(State([hop], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Kinds, new ScriptedDice(4));
         sim.Start(GfNames.HoldSeq, new SequenceContext(hop.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen($"Hop|{hop.Id:N}"));
         Shift(sim, hop.Models[0].Id, 2);
         Assert.Equal(["Hop"], Applied(sim, "reposition"));
 
         var tele = Unit("A", "4+", "4+", [], 1, [P("Teleport")]);
-        var sim2 = new Sim(State([tele], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(4));
+        var sim2 = new Sim(State([tele], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(4));
         sim2.Start(GfNames.AdvanceSeq, new SequenceContext(tele.Id, [], [], GfNames.Advance));
         sim2.Answer(Samples.Team1, new Passed());
         sim2.Answer(Samples.Team1, new Chosen($"Teleport|{tele.Id:N}"));
@@ -229,7 +229,7 @@ public class AppliedKindsTests
     static Sim Cast(string spell, params int[] dice)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6)]); var t = Unit("T", "4+", "4+", [], 2, []);
-        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Kinds, new ScriptedDice(dice));
+        var sim = new Sim(State([wizard], [t], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Kinds, new ScriptedDice(dice));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 6)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"{spell}|{wizard.Models[0].Id}"));

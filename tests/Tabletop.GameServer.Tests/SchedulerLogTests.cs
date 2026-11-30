@@ -17,7 +17,7 @@ public class SchedulerLogTests
     {
         var applier = new EventApplier(Samples.Board, Samples.Game);
         applier.ApplyAll(history.Select((p, i) => new GameEvent(i + 1, null, p, null)));
-        return new GameState(Samples.Game, Samples.Board, applier, GrimdarkFutureRules.Instance);
+        return new GameState(Samples.Game, Samples.Board, applier, GrimdarkFutureRules.V351);
     }
 
     [Fact]

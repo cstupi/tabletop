@@ -34,8 +34,7 @@ public class DenseRuinSightTests
     static bool Sees(Sim sim, Unit shooter, Unit target) => Sight.From(sim.State, shooter.Id).CanSee(shooter.Models[0].Id, target.Models[0].Id);
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_line_through_the_ruined_corner_is_blocked_and_one_into_or_out_of_it_is_not(string rulesId)
     {
         var (through, s, t) = Table(rulesId, -8, 8);

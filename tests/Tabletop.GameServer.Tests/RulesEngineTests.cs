@@ -110,8 +110,8 @@ public class RulesEngineTests
         var store = new InMemoryPropertiesStore().Add(TestProperties.Core);
         var factory = new RulesEngineFactory(store, new DiceSource(), new NoSchedulerFactory());   // SetDice off unless asked for
         var game = Samples.Game with { PropertiesHash = TestProperties.Core.ContentHash };
-        Assert.IsType<RulesEngine>(factory.Create(GrimdarkFutureRules.Instance, game));
-        Assert.Throws<PropertiesNotFoundException>(() => factory.Create(GrimdarkFutureRules.Instance, Samples.Game with { PropertiesHash = "sha256:nope" }));
+        Assert.IsType<RulesEngine>(factory.Create(GrimdarkFutureRules.V351, game));
+        Assert.Throws<PropertiesNotFoundException>(() => factory.Create(GrimdarkFutureRules.V351, Samples.Game with { PropertiesHash = "sha256:nope" }));
     }
 
     [Fact]

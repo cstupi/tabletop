@@ -35,7 +35,7 @@ public class GfMovesPathTests
         sim.Dispatch(new AnswerAsk(sim.AskFor(Samples.Team1).Id, new Destinations(moves)), Samples.P1, Samples.Team1);
 
     static string? Breach(Sim sim, params ModelRelocation[] moves) =>
-        GrimdarkFutureRules.Instance.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations(moves))?.Rule;
+        GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), new Destinations(moves))?.Rule;
 
     static Sim Moving(string sequence, string action, TerrainPlacement[] terrain, out Unit unit, int models = 1)
     {

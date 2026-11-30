@@ -35,8 +35,8 @@ public class GfDangerous36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future", 1, 3)]
-    [InlineData("grimdark-future-3.6", 5, 7)]
+    [InlineData(RuleSets.Gf351Id, 1, 3)]
+    [InlineData(RuleSets.Gf360Id, 5, 7)]
     public void One_model_crossing_dangerous_ground_rolls_the_whole_units_remaining_wounds_under_3_6(string rules, int fiveSingles, int threeToughWounded)
     {
         var five = Unit("A", "4+", "4+", [], 5, []);
@@ -50,8 +50,8 @@ public class GfDangerous36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future", new[] { 1, 1 })]
-    [InlineData("grimdark-future-3.6", new[] { 5 })]
+    [InlineData(RuleSets.Gf351Id, new[] { 1, 1 })]
+    [InlineData(RuleSets.Gf360Id, new[] { 5 })]
     public void The_unit_tests_once_per_activation_under_3_6(string rules, int[] dice)
     {
         // Model 1 is activated in a patch at x -12; model 3 (y -15.5) crosses a 1" patch at x -4 on the move. No other model touches either.
@@ -63,8 +63,8 @@ public class GfDangerous36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future", 4)]
-    [InlineData("grimdark-future-3.6", 3)]
+    [InlineData(RuleSets.Gf351Id, 4)]
+    [InlineData(RuleSets.Gf360Id, 3)]
     public void A_destroyed_transports_passengers_test_as_a_unit_under_3_6(string rules, int dice)
     {
         // 3.6.0 p.15: "When a transport is destroyed, units inside must take a Dangerous Terrain Test". Two Tough(2) riders, one with a wound taken.

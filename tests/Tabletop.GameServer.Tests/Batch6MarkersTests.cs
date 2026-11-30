@@ -66,7 +66,7 @@ public class Batch6MarkersTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Precision Frenzy")], Gun("Gun", "24\"", 1));
         var b = Unit("B", "4+", "4+", [], 2, [P("Vengeance")]);
-        var sim = new Sim(State([a], [b]), GrimdarkFutureRules.Instance, Core, new ScriptedDice(Enumerable.Repeat(1, 20).ToArray()));
+        var sim = new Sim(State([a], [b]), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(1, 20).ToArray()));
         sim.Start(GfNames.RuleHitsSeq, new SequenceContext(a.Id, [b.Id], [], "Test|2"));
         if (sim.AskForOrNull(Samples.Team2) is { Legal: Allocation al }) sim.Answer(Samples.Team2, new Allocated(new Dictionary<Guid, int> { [al.Targets[0]] = 1, [al.Targets[1]] = 1 }));
         Assert.Equal(0, sim.Alive(b.Id));
@@ -82,7 +82,7 @@ public class Batch6MarkersTests
         var state = State([a], [b]);
         Apply(state, new ConditionSet(new Subject(SubjectKind.Unit, a.Id), GfNames.Shaken, true));
         Assert.Equal([(a.Id, "Steadfast")], GfMarkers.Rallying(state, Core));
-        var sim = new Sim(state, GrimdarkFutureRules.Instance, Core, new ScriptedDice([4]));
+        var sim = new Sim(state, GrimdarkFutureRules.V351, Core, new ScriptedDice([4]));
         sim.Start(GfNames.RallySeq, new SequenceContext(a.Id, [], [], "Steadfast"));
         Assert.DoesNotContain(GfNames.Shaken, sim.Unit(a.Id).Conditions);
     }
@@ -91,14 +91,14 @@ public class Batch6MarkersTests
     public void A_spotter_rolls_and_places_a_marker_on_a_4_and_a_tag_places_x_markers_once_per_game()
     {
         var spot = Unit("S", "4+", "4+", [], 1, [P("Precision Spotter")]); var e = Unit("E", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([spot], [e]), GrimdarkFutureRules.Instance, Core, new ScriptedDice([5, 4, 4]));
+        var sim = new Sim(State([spot], [e]), GrimdarkFutureRules.V351, Core, new ScriptedDice([5, 4, 4]));
         sim.Append([new ActionRecorded(spot.Id, GfNames.Hold)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(spot.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Precision Spotter", spot.Models[0].Id)));
         sim.Answer(Samples.Team1, new SelectedPieces([e.Id]));
         Assert.Single(sim.Unit(e.Id).Grants, g => g.EntryName == "Precision Spotter");
         var tag = Unit("T", "4+", "4+", [], 1, [P("Piercing Tag", 3)]);
-        var sim2 = new Sim(State([tag], [e]), GrimdarkFutureRules.Instance, Core, new ScriptedDice([4]));
+        var sim2 = new Sim(State([tag], [e]), GrimdarkFutureRules.V351, Core, new ScriptedDice([4]));
         sim2.Append([new ActionRecorded(tag.Id, GfNames.Hold)]);
         sim2.Start(GfNames.HoldSeq, new SequenceContext(tag.Id, [], [], GfNames.Hold));
         sim2.Answer(Samples.Team1, new Chosen(GfPick.Key("Piercing Tag", tag.Models[0].Id)));
@@ -112,7 +112,7 @@ public class Batch6MarkersTests
     public void An_imported_x_places_no_more_than_the_marker_bound_and_deals_no_more_than_the_dealt_bound()
     {
         var tag = Unit("T", "4+", "4+", [], 1, [P("Piercing Tag", 1_000_000)]); var e = Unit("E", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([tag], [e]), GrimdarkFutureRules.Instance, Core, new ScriptedDice([4]));
+        var sim = new Sim(State([tag], [e]), GrimdarkFutureRules.V351, Core, new ScriptedDice([4]));
         sim.Append([new ActionRecorded(tag.Id, GfNames.Hold)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(tag.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Piercing Tag", tag.Models[0].Id)));
@@ -127,7 +127,7 @@ public class Batch6MarkersTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Regenerative Strength"), P("Regeneration"), P("Tough", 6)]);
         var b = Unit("B", "4+", "4+", [], 1, []);
-        var sim = new Sim(State([b], [a]), GrimdarkFutureRules.Instance, Core, new ScriptedDice([1, 1, 6, 6, 1, 1, 1]));
+        var sim = new Sim(State([b], [a]), GrimdarkFutureRules.V351, Core, new ScriptedDice([1, 1, 6, 6, 1, 1, 1]));
         sim.Start(GfNames.RuleHitsSeq, new SequenceContext(b.Id, [a.Id], [], "Test|2"));   // two hits, both blocks fail, both wounds ignored
         Assert.Equal(2, GfMarkers.RegenerativeStrength(sim.State, a.Models[0].Id));
     }

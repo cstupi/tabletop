@@ -30,7 +30,7 @@ public class DiceEditTests
     static readonly PropertySet Props = TestProperties.WithSpells(Fireball, LoudBolt, Zeal, SteelWill);
 
     static Sim Game(IReadOnlyList<Tabletop.Content.Unit> mine, IReadOnlyList<Tabletop.Content.Unit> theirs, params int[] dice) =>
-        new(State(mine, theirs, x1: -4, x2: 4, waits: true), new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(dice));
+        new(State(mine, theirs, x1: -4, x2: 4, waits: true), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), Props, new ScriptedDice(dice));
 
     /// <summary>Release the one open step-boundary gate, whoever holds it.</summary>
     static void Pass(Sim sim)

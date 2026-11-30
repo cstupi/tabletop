@@ -16,7 +16,7 @@ namespace Tabletop.GameServer.Tests;
 public class FaceDecisionEditTests
 {
     static Sim Game(IReadOnlyList<Unit> mine, IReadOnlyList<Unit> theirs, double x1, double x2, IReadOnlyList<TerrainPlacement>? terrain, params int[] dice) =>
-        new(State(mine, theirs, x1: x1, x2: x2, waits: true, terrain: terrain), GrimdarkFutureRules.Instance, TestProperties.Core, new ScriptedDice(dice));
+        new(State(mine, theirs, x1: x1, x2: x2, waits: true, terrain: terrain), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(dice));
 
     static bool Gated(Sim sim) => sim.State.Projection.OpenAsks.Values.Any(a => a.Ask.Question == AskQuestions.Confirm);
 

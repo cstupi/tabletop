@@ -41,8 +41,8 @@ public class GfIndirect36Tests
     static RollRecord Block(Sim sim) => sim.Steps("roll-to-block").SelectMany(s => s.Rolls).Single();
 
     [Theory]
-    [InlineData("grimdark-future", 1, true, false)]
-    [InlineData("grimdark-future-3.6", 0, false, true)]
+    [InlineData(RuleSets.Gf351Id, 1, true, false)]
+    [InlineData(RuleSets.Gf360Id, 0, false, true)]
     public void Indirect_after_an_advance_needs_sight_and_gives_cover_under_3_6(string rulesId, int hiddenAttacks, bool minusOne, bool coverApplies)
     {
         // 3.5.1: after an Advance, the hidden target is shot at -1; 3.6.0: Indirect is off, so the wall hides it and the screen gives cover.
@@ -60,8 +60,7 @@ public class GfIndirect36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void On_a_hold_it_targets_unseen_and_ignores_sight_blocker_cover(string rulesId)
     {
         var (hidden, mortar, target) = Hidden(rulesId);

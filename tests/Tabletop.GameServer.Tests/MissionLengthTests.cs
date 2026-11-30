@@ -10,7 +10,7 @@ public class MissionLengthTests
     static SchedulerHarness Game(Enforcement enforcement)
     {
         var rules = FakeRules.Gf();
-        rules.JudgeAdvanceHook = GrimdarkFutureRules.Instance.JudgeAdvance;
+        rules.JudgeAdvanceHook = GrimdarkFutureRules.V351.JudgeAdvance;
         var h = new SchedulerHarness([TestArmies.Build("A", 1, 1), TestArmies.Build("B", 1, 1)], enforcement: enforcement, rules: rules);
         h.Dice.Enqueue(6); h.Dice.Enqueue(1); h.SkipDeployment();
         return h;
@@ -160,7 +160,7 @@ public class MissionLengthTests
     public void The_judge_reads_only_a_round_past_the_fourth_and_survives_a_wrapper()
     {
         var h = Game(Enforcement.Strict);
-        var gf = GrimdarkFutureRules.Instance;
+        var gf = GrimdarkFutureRules.V351;
         Assert.Null(gf.JudgeAdvance(h.State, TestProperties.Core, [new RoundStarted(4, [], [])]));
         Assert.Null(gf.JudgeAdvance(h.State, TestProperties.Core, [new TurnStarted(h.Teams[0])]));
         var breach = gf.JudgeAdvance(h.State, TestProperties.Core, [new RoundStarted(5, [], [])]);

@@ -34,9 +34,9 @@ public class ArmyRuleAuditFinishSpotterTests
     static int Left(Sim sim, Unit b, string entry) => sim.Unit(b.Id).Grants.Count(g => g.EntryName == entry);
 
     [Theory]
-    [InlineData("grimdark-future-3.6", "2", 2, 1)]
-    [InlineData("grimdark-future-3.6", "0", 0, 3)]
-    [InlineData("grimdark-future", "3", 3, 0)]
+    [InlineData(RuleSets.Gf360Id, "2", 2, 1)]
+    [InlineData(RuleSets.Gf360Id, "0", 0, 3)]
+    [InlineData(RuleSets.Gf351Id, "3", 3, 0)]
     public void Precision_spotter_asks_once_for_a_split_group_and_every_part_gets_the_removed_count(string rules, string answer, int bonus, int left)
     {
         var (sim, _, b) = Shooting(rules, "Precision Spotter", 3);
@@ -52,9 +52,9 @@ public class ArmyRuleAuditFinishSpotterTests
     }
 
     [Theory]
-    [InlineData("grimdark-future-3.6", "1", -1, 1)]
-    [InlineData("grimdark-future-3.6", "0", 0, 2)]
-    [InlineData("grimdark-future", "2", -2, 0)]
+    [InlineData(RuleSets.Gf360Id, "1", -1, 1)]
+    [InlineData(RuleSets.Gf360Id, "0", 0, 2)]
+    [InlineData(RuleSets.Gf351Id, "2", -2, 0)]
     public void Piercing_spotter_gives_ap_equal_to_the_removed_tokens_on_every_block(string rules, string answer, int ap, int left)
     {
         var (sim, _, b) = Shooting(rules, "Piercing Spotter", 2);

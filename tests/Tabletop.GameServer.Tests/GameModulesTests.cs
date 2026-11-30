@@ -36,10 +36,29 @@ public class GameModulesTests
     }
 
     [Fact]
+    public void Registry_wants_exactly_one_document_per_rule_set()
+    {
+        var doc = GameModules.Shipped.Documents.Single(d => d.GameRules == RuleSets.Gf360.Id);
+        Assert.Equal(RuleSets.All.Count, GameModules.Shipped.Documents.Count);
+        var none = Assert.Throws<InvalidOperationException>(() => new GameModules([new Playing(RuleSets.Gf360)], [RuleSets.Gf360]));
+        Assert.Contains($"'{RuleSets.Gf360.Id}'", none.Message);
+        var two = Assert.Throws<InvalidOperationException>(() => new GameModules([new Playing(RuleSets.Gf360, [doc, doc])], [RuleSets.Gf360]));
+        Assert.Contains($"'{RuleSets.Gf360.Id}'", two.Message);
+    }
+
+    [Fact]
+    public void Each_table_rows_game_is_its_rule_sets_system()
+    {
+        Assert.All(GrimdarkFutureRules.All, r => Assert.Equal(r.RuleSet.GameSystem, r.Game.System.Id));
+        Assert.Same(OprGame.AgeOfFantasy, GrimdarkFutureRules.Aof36.Game);
+    }
+
+    [Fact]
     public void Unknown_id_throws()
     {
         Assert.Throws<UnknownGameRulesException>(() => GameModules.Shipped.Resolve("x"));
         Assert.Throws<UnknownGameRulesException>(() => new OprModule().Rules("x"));
+        Assert.Throws<UnknownGameRulesException>(() => GrimdarkFutureRules.Of("x"));
     }
 
     [Fact]

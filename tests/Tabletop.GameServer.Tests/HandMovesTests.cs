@@ -251,7 +251,7 @@ public class HandMovesTests
     public void A_wrapping_ruleset_forwards_MayDeployInside()
     {
         var (h, a) = PickingAfter(1);
-        var wrapped = new WithSequences(GrimdarkFutureRules.Instance);
+        var wrapped = new WithSequences(GrimdarkFutureRules.V351);
         Assert.True(wrapped.MayDeployInside(h.State, a[0], h.P.Units[a[1]].Definition.Models[0].Id, new HashSet<Guid> { a[1] }));
         Assert.False(wrapped.MayDeployInside(h.State, a[0], h.P.Units[a[1]].Definition.Models[0].Id, new HashSet<Guid> { a[0] }));
         Assert.False(wrapped.MayDeployInside(h.State, a[0], h.P.Units[a[2]].Definition.Models[0].Id, new HashSet<Guid> { a[2] }));
@@ -329,7 +329,7 @@ public class HandMovesTests
     [Fact]
     public void Strict_refuses_placing_the_picked_unit_on_its_own_model()
     {
-        var h = AtDeployment(Enforcement.Strict, rules: GrimdarkFutureRules.Instance);   // FakeRules leaves PlacementBreach at null
+        var h = AtDeployment(Enforcement.Strict, rules: GrimdarkFutureRules.V351);   // FakeRules leaves PlacementBreach at null
         var a = h.Units(0);
         h.Answer(0, new SelectedPieces([a[0]]));
         var all = TestGames.Relocations(h.State, a[0]);

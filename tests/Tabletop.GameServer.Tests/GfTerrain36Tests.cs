@@ -34,8 +34,8 @@ public class GfTerrain36Tests
     static readonly int[] Fours = Enumerable.Repeat(4, 30).ToArray();
 
     [Theory]
-    [InlineData("grimdark-future", 0, 1)]
-    [InlineData("grimdark-future-3.6", 1, 0)]
+    [InlineData(RuleSets.Gf351Id, 0, 1)]
+    [InlineData(RuleSets.Gf360Id, 1, 0)]
     public void An_advance_with_fast_over_six_inches_through_ruins_tests_under_3_6_and_a_five_inch_charge_does_not(string rules, int advanceTests, int chargeTests)
     {
         // Fast: Advance 8". -12 → -4, through the ruin at x -10..-6.
@@ -57,8 +57,7 @@ public class GfTerrain36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_rush_activated_in_unstable_ground_tests_only_under_3_5_1(string rules)
     {
         // 3.6.0 p.12 names a move over 6" into or through it; being activated in it is not one.
@@ -69,8 +68,7 @@ public class GfTerrain36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_rush_onto_a_steep_hill_is_capped_and_one_off_it_is_not(string rules)
     {
         // Onto it: -12 → -1 (11") across the hill at x -9..-3, over the 6" cap.
@@ -94,8 +92,7 @@ public class GfTerrain36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_model_standing_on_the_hills_edge_rushes_and_charges_off_it_in_the_open(string rules)
     {
         // At x -2.6 a 32 mm base's centre is 0.4" past the hill's edge at -3, its base on the hill: it stands on it, so going east is moving off it.
@@ -118,8 +115,7 @@ public class GfTerrain36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void Steep_is_read_per_model_by_where_it_starts_and_the_cap_binds_the_unit(string rules)
     {
         // Two models: the first on the hill (x -6), the second moved off it to x -14 (its base reaches -13.37; the hill is -9..-3).
@@ -155,8 +151,8 @@ public class GfTerrain36Tests
         [new EffectDocument(EffectSubject.Self, 10, EffectKind.GrantProperty, null, null, "Regeneration", null, null, null, null, null, false, null, null, null, EffectDuration.Once, [], [])]);
 
     [Theory]
-    [InlineData("grimdark-future", 0)]
-    [InlineData("grimdark-future-3.6", 1)]
+    [InlineData(RuleSets.Gf351Id, 0)]
+    [InlineData(RuleSets.Gf360Id, 1)]
     public void Unstable_reads_the_whole_move_across_a_stop(string rules, int tests)
     {
         // A Fast caster's Advance (8") in two 4" segments round a stop: -20 → -16 → -12, into the ruin at x -16..-12 on the second.
@@ -175,8 +171,7 @@ public class GfTerrain36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future")]
-    [InlineData("grimdark-future-3.6")]
+    [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
     public void A_path_over_six_inches_goes_round_a_small_unstable_ruin_when_that_fits(string rules)
     {
         // Fast Advance (8"): -12 → -5, 7" straight through a 2" ruin at x -9.5..-7.5; round it is under 8". 3.5.1 Advance: not dangerous anyway.
@@ -222,9 +217,9 @@ public class GfTerrain36Tests
         var seeded = await db.SeedGameAsync(GameStatus.Lobby, teams: 2);
         await using var client = await TestClient.OpenAsync(factory);
         var welcome = await client.ConnectAsync(seeded.CreatorAccountId, seeded.GameId);
-        Assert.Equal(GrimdarkFutureRules.Instance.TerrainWords, welcome.TerrainWords);
+        Assert.Equal(GrimdarkFutureRules.V351.TerrainWords, welcome.TerrainWords);
         Assert.Equal("Difficult moving up", welcome.TerrainWords["steep"]);
-        Assert.Equal(GrimdarkFutureRules.Instance.TerrainRules, welcome.TerrainRules);
+        Assert.Equal(GrimdarkFutureRules.V351.TerrainRules, welcome.TerrainRules);
     }
 
     /// <summary>p.6 "within 3" of a marker" (3.6.0 p.6 the same): the range a client draws about each marker's centre.</summary>

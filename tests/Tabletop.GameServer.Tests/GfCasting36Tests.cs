@@ -43,8 +43,8 @@ public class GfCasting36Tests
         sim.Append([new ModelsMoved([new ModelRelocation(model, sim.Model(model).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))))])]);
 
     [Theory]
-    [InlineData("grimdark-future", "UnitOnly")]
-    [InlineData("grimdark-future-3.6", "Hidden")]
+    [InlineData(RuleSets.Gf351Id, "UnitOnly")]
+    [InlineData(RuleSets.Gf360Id, "Hidden")]
     public void A_token_holder_out_of_sight_within_18_of_the_caster_model_may_spend_under_3_6(string rules, string reaches)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 2, [P("Caster", 3)]);
@@ -67,10 +67,10 @@ public class GfCasting36Tests
     }
 
     [Theory]
-    [InlineData("grimdark-future", "Fireball", false)]
-    [InlineData("grimdark-future-3.6", "Fireball", true)]
-    [InlineData("grimdark-future", "Bolt", false)]
-    [InlineData("grimdark-future-3.6", "Bolt", false)]
+    [InlineData(RuleSets.Gf351Id, "Fireball", false)]
+    [InlineData(RuleSets.Gf360Id, "Fireball", true)]
+    [InlineData(RuleSets.Gf351Id, "Bolt", false)]
+    [InlineData(RuleSets.Gf360Id, "Bolt", false)]
     public void A_spell_target_needs_no_line_of_sight_under_3_6_unless_the_spell_says_so(string rules, string spell, bool hiddenOffered)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
@@ -125,10 +125,10 @@ public class GfCasting36Tests
     /// window again after the move (Shroud is untried); 3.6.0's "once per activation" does not after a cast. Between spells the one window stays open, so
     /// a stop is still offered; a pass casts nothing, so the window is still the unit's to use.</summary>
     [Theory]
-    [InlineData("grimdark-future", true, true)]
-    [InlineData("grimdark-future-3.6", true, false)]
-    [InlineData("grimdark-future", false, true)]
-    [InlineData("grimdark-future-3.6", false, true)]
+    [InlineData(RuleSets.Gf351Id, true, true)]
+    [InlineData(RuleSets.Gf360Id, true, false)]
+    [InlineData(RuleSets.Gf351Id, false, true)]
+    [InlineData(RuleSets.Gf360Id, false, true)]
     public void The_cast_window_opens_once_per_activation_under_3_6(string rules, bool cast, bool offeredAfterMove)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
@@ -149,9 +149,9 @@ public class GfCasting36Tests
     /// <summary>A caster whose only spell targets a friendly unit, with no enemy in reach, is offered the cast window on every action and may pick the spell
     /// (its own unit is a friendly unit within range).</summary>
     [Theory]
-    [InlineData("grimdark-future-3.6", GfNames.HoldSeq, GfNames.Hold)]
-    [InlineData("grimdark-future-3.6", GfNames.AdvanceSeq, GfNames.Advance)]
-    [InlineData("grimdark-future", GfNames.HoldSeq, GfNames.Hold)]
+    [InlineData(RuleSets.Gf360Id, GfNames.HoldSeq, GfNames.Hold)]
+    [InlineData(RuleSets.Gf360Id, GfNames.AdvanceSeq, GfNames.Advance)]
+    [InlineData(RuleSets.Gf351Id, GfNames.HoldSeq, GfNames.Hold)]
     public void A_caster_with_only_a_friendly_spell_is_offered_the_cast_window(string rules, string sequence, string action)
     {
         var shaman = Unit("Shaman", "4+", "4+", [], 1, [P("Caster", 1)]);

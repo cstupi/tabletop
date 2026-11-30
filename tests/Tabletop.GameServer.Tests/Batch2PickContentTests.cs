@@ -103,10 +103,10 @@ public class Batch2PickContentTests
     /// The grant is the one pick-rule writes: on the marked unit, its caster the marking unit (a friend of the shooter).
     /// </summary>
     [Theory]
-    [InlineData("grimdark-future", 16.0, false)]
-    [InlineData("grimdark-future-3.6", 16.0, false)]
-    [InlineData("grimdark-future", 14.0, true)]
-    [InlineData("grimdark-future-3.6", 14.0, true)]
+    [InlineData(RuleSets.Gf351Id, 16.0, false)]
+    [InlineData(RuleSets.Gf360Id, 16.0, false)]
+    [InlineData(RuleSets.Gf351Id, 14.0, true)]
+    [InlineData(RuleSets.Gf360Id, 14.0, true)]
     public void An_offer_that_shoots_nothing_at_the_marked_unit_lists_no_range_mark_and_keeps_it(string rules, double half, bool offered)
     {
         const string entry = "Increased Shooting Range Mark";

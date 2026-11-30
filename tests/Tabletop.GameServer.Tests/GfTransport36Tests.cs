@@ -15,8 +15,8 @@ public class GfTransport36Tests
         new(model, sim.Model(model).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))));
 
     [Theory]
-    [InlineData("grimdark-future", true)]
-    [InlineData("grimdark-future-3.6", false)]
+    [InlineData(RuleSets.Gf351Id, true)]
+    [InlineData(RuleSets.Gf360Id, false)]
     public void An_aircraft_transport_is_not_in_reach_under_3_6_and_is_under_3_5_1(string rulesId, bool aircraftEnterable)
     {
         var jet = Unit("Jet", "4+", "4+", [], 1, [P("Transport", 11), P(GfNames.Aircraft)]);

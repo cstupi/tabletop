@@ -33,8 +33,8 @@ public class InterfaceConstraintTests
     [Fact]
     public void Constraints_2_3_4_threshold_is_a_function_and_convention_and_cap_are_per_roll()
     {
-        Assert.IsAssignableFrom<Delegate>(typeof(RollSpec).GetProperty(nameof(RollSpec.Threshold))!.GetValue(GrimdarkFutureRules.Instance.RollSpec(GfNames.Hit)));
-        var specs = TestProperties.Core.Rolls.Select(r => GrimdarkFutureRules.Instance.RollSpec(r.Name)).ToList();
+        Assert.IsAssignableFrom<Delegate>(typeof(RollSpec).GetProperty(nameof(RollSpec.Threshold))!.GetValue(GrimdarkFutureRules.V351.RollSpec(GfNames.Hit)));
+        var specs = TestProperties.Core.Rolls.Select(r => GrimdarkFutureRules.V351.RollSpec(r.Name)).ToList();
         Assert.All(specs, s => Assert.Equal(new RollConvention(6, null, AlwaysFails: 1, AlwaysSucceeds: 6), s.Convention));
         var capped = new RollPlan("x", 4, [new RollModifier("a", 2), new RollModifier("b", 1)], new RollConvention(6, 1), null, new HashSet<int>());
         Assert.Equal(1, capped.NetModifier);                                                     // the cap is the convention's, applied after summing
@@ -53,9 +53,9 @@ public class InterfaceConstraintTests
     [Fact]
     public void Constraint_7_morale_is_a_sequence_with_ruleset_owned_triggers()
     {
-        Assert.Equal(GfNames.MoraleTest, GrimdarkFutureRules.Instance.Sequence(GfNames.MoraleTest).Name);
-        Assert.DoesNotContain(GrimdarkFutureRules.Instance.Sequence(GfNames.AttackSequence).Steps, s => s.Name.Contains("morale"));
-        Assert.DoesNotContain(GrimdarkFutureRules.Instance.Sequence(GfNames.ResolveHits).Steps, s => s.Name.Contains("morale"));
+        Assert.Equal(GfNames.MoraleTest, GrimdarkFutureRules.V351.Sequence(GfNames.MoraleTest).Name);
+        Assert.DoesNotContain(GrimdarkFutureRules.V351.Sequence(GfNames.AttackSequence).Steps, s => s.Name.Contains("morale"));
+        Assert.DoesNotContain(GrimdarkFutureRules.V351.Sequence(GfNames.ResolveHits).Steps, s => s.Name.Contains("morale"));
         Assert.Contains(typeof(IGameRules).GetMethods(), m => m.Name == nameof(IGameRules.EndOfTurnSequences));
     }
 

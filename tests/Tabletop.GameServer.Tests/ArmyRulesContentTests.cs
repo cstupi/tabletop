@@ -49,7 +49,7 @@ public class ArmyRulesContentTests
     public void Shred_on_the_shipped_set_adds_a_wound_for_a_defense_one()
     {
         var a = Unit("A", "2+", "4+", [], 1, [], Gun("Rifle", "24\"", 2, P("Shred"))); var b = Unit("B", "4+", "4+", [], 5, []);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Core, new ScriptedDice(5, 5, 1, 6));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Core, new ScriptedDice(5, 5, 1, 6));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.Equal(2, Assert.IsType<Allocation>(sim.AskFor(Samples.Team2).Legal).Amount);
@@ -59,7 +59,7 @@ public class ArmyRulesContentTests
     public void Plaguebound_boost_ignores_wounds_on_a_five()
     {
         var a = Unit("A", "2+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "6+", [], 1, [P("Plaguebound"), P("Plaguebound Boost"), P("Tough", 3)]);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Core, new ScriptedDice(5, 1, 5));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Core, new ScriptedDice(5, 1, 5));
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.Equal(0, sim.Model(b.Models[0].Id).Wounds);                                             // hit, failed block, a 5 ignores the wound
@@ -70,7 +70,7 @@ public class ArmyRulesContentTests
     public void Defense_debuff_picks_an_enemy_within_18_whose_next_defense_roll_gets_minus_one_once()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Defense Debuff")], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, [P("Tough", 6)]);
-        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.Instance, Core, new ScriptedDice(Enumerable.Repeat(5, 20).ToArray()));
+        var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(5, 20).ToArray()));
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Defense Debuff", a.Models[0].Id)));
         Assert.Equal([b.Id], Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal).Eligible);
@@ -91,7 +91,7 @@ public class ArmyRulesContentTests
     {
         var charger = Unit("C", "4+", "6+", [], 1, [], Melee("Maul", 1, P("Unwieldy")), Melee("Knife", 1));
         var defender = Unit("D", "4+", "6+", [], 1, [P("Counter-Attack")], Melee("Spear", 1));
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
         sim.Start(GfNames.Melee, new SequenceContext(charger.Id, [defender.Id], GfMelee.MeleeWeapons(sim.State, charger.Id), GfNames.Charge));
         var order = sim.Emitted.OfType<SequenceStarted>().Where(x => x.Sequence == GfNames.AttackSequence).Select(x => x.Context.ActorUnitId).ToList();
         Assert.Equal([defender.Id, charger.Id, charger.Id], order);                                     // Spear first; then Knife; Maul last
@@ -104,7 +104,7 @@ public class ArmyRulesContentTests
     {
         var charger = Unit("C", "4+", "6+", [], 1, [], Melee("Knife", 1), Melee("Maul", 1, P("Unwieldy")));
         var defender = Unit("D", "4+", "6+", [], 1, [], Melee("Spear", 1));
-        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, Core, new ScriptedDice([6, 1, .. Enumerable.Repeat(2, 20)]));
+        var sim = new Sim(State([charger], [defender], x1: 0, x2: 1.3), GrimdarkFutureRules.V351, Core, new ScriptedDice([6, 1, .. Enumerable.Repeat(2, 20)]));
         sim.Start(GfNames.Melee, new SequenceContext(charger.Id, [defender.Id], GfMelee.MeleeWeapons(sim.State, charger.Id), GfNames.Charge));
         var knife = charger.Models[0].Weapons.Single(w => w.Name == "Knife").Id;
         Assert.Equal([knife], sim.Emitted.OfType<SequenceStarted>().Single(x => x.Sequence == GfNames.AttackSequence).Context.WeaponIds);

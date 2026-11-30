@@ -27,7 +27,7 @@ public class GfKeepAwayTests
         (int, string, int?)[]? enemy = null, double ownY = 44)
     {
         var a = TestArmies.Build("A", 2, 1, unitRules: [(2, Ambush, (int?)null), .. ambusher ?? []], modelRules: own);
-        var h = new SchedulerHarness([a, TestArmies.Build("B", 2, 1, modelRules: enemy)], enforcement: Enforcement.Warn, rules: GrimdarkFutureRules.Instance);
+        var h = new SchedulerHarness([a, TestArmies.Build("B", 2, 1, modelRules: enemy)], enforcement: Enforcement.Warn, rules: GrimdarkFutureRules.V351);
         h.Dice.Enqueue(6); h.Dice.Enqueue(1);
         h.Run();
         var au = h.Units(0); var bu = h.Units(1);
@@ -82,17 +82,17 @@ public class GfKeepAwayTests
         {
             var moves = At(h, ambusher, x, y).Moves;
             var placed = Battlefield.At(h.State, moves[0].ModelId, ((OnTable)moves[0].To).Placement);
-            Assert.Equal(GfKeepAway.Broken(h.State, keep, placed, new HashSet<Guid>()) is not null, GrimdarkFutureRules.Instance.PlacementBreach(h.State, moves) is not null);
+            Assert.Equal(GfKeepAway.Broken(h.State, keep, placed, new HashSet<Guid>()) is not null, GrimdarkFutureRules.V351.PlacementBreach(h.State, moves) is not null);
         }
     }
 
     [Theory]
-    [InlineData("grimdark-future", false)]
-    [InlineData("grimdark-future-3.6", true)]
+    [InlineData(RuleSets.Gf351Id, false)]
+    [InlineData(RuleSets.Gf360Id, true)]
     public void The_scout_pick_carries_9_inches_from_non_scout_enemy_units_under_3_6(string rulesId, bool carried)
     {
         var h = new SchedulerHarness([TestArmies.Build("A", 2, 1, unitRules: [(2, Scout, null)]), TestArmies.Build("B", 2, 1, unitRules: [(2, Scout, null)])],
-            enforcement: Enforcement.Warn, rules: GrimdarkFutureRules.Instance);
+            enforcement: Enforcement.Warn, rules: GrimdarkFutureRules.V351);
         h.Dice.Enqueue(6); h.Dice.Enqueue(1);
         h.Run();
         var a = h.Units(0); var b = h.Units(1);
@@ -111,12 +111,12 @@ public class GfKeepAwayTests
     /// <summary>p.14 Scout "fully within 12” of their deployment zone", 3.6.0 p.15 "fully within 9”": the Scouts phase's pick carries the reach for each
     /// Scout, and the reach it carries is the one the placement is judged by (ZoneBreach). A holds y 36–48; a model's base is 1.26" across.</summary>
     [Theory]
-    [InlineData("grimdark-future", 12.0)]
-    [InlineData("grimdark-future-3.6", 9.0)]
+    [InlineData(RuleSets.Gf351Id, 12.0)]
+    [InlineData(RuleSets.Gf360Id, 9.0)]
     public void The_scout_pick_carries_its_reach_from_the_deployment_zone(string rulesId, double reach)
     {
         var h = new SchedulerHarness([TestArmies.Build("A", 2, 1, unitRules: [(2, Scout, null)]), TestArmies.Build("B", 1, 1)],
-            enforcement: Enforcement.Warn, rules: GrimdarkFutureRules.Instance);
+            enforcement: Enforcement.Warn, rules: GrimdarkFutureRules.V351);
         h.Dice.Enqueue(6); h.Dice.Enqueue(1);
         h.Run();
         var a = h.Units(0); var b = h.Units(1);
@@ -132,8 +132,8 @@ public class GfKeepAwayTests
     }
 
     [Theory]
-    [InlineData("grimdark-future", null)]
-    [InlineData("grimdark-future-3.6", 9.0)]
+    [InlineData(RuleSets.Gf351Id, null)]
+    [InlineData(RuleSets.Gf360Id, 9.0)]
     public void A_reinforcement_copy_keeps_9_inches_from_enemy_units_under_3_6(string rules, double? over)
     {
         var rats = Unit("Rats", "4+", "4+", [P("Reinforcement")], 2, []);
@@ -144,9 +144,9 @@ public class GfKeepAwayTests
     }
 
     [Theory]
-    [InlineData("grimdark-future", "Vanguard", false)]
-    [InlineData("grimdark-future-3.6", "Vanguard", true)]
-    [InlineData("grimdark-future-3.6", "Fanatic", true)]
+    [InlineData(RuleSets.Gf351Id, "Vanguard", false)]
+    [InlineData(RuleSets.Gf360Id, "Vanguard", true)]
+    [InlineData(RuleSets.Gf360Id, "Fanatic", true)]
     public void The_vanguard_placement_Ask_carries_9_inches_from_non_vanguard_enemy_units_under_3_6(string rules, string rule, bool carried)
     {
         var f = Unit("F", "4+", "4+", [], 1, [P(rule)]);

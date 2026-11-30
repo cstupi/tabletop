@@ -102,15 +102,15 @@ public class GfParry36Tests
 
     /// <summary>3.5.1 has no Parry entry: a weapon carrying the name rolls nothing.</summary>
     [Theory]
-    [InlineData("grimdark-future", 0)]
-    [InlineData("grimdark-future-3.6", 1)]
+    [InlineData(RuleSets.Gf351Id, 0)]
+    [InlineData(RuleSets.Gf360Id, 1)]
     public void Only_an_entry_parries(string rules, int parryRolls)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Tough", 6)], Melee("Claws", 2));
         var defender = Duelists();
         var state = State([charger], [defender], x1: -3, x2: 0).Under(rules);
         var dice = new ScriptedDice([4, 4, .. Enumerable.Repeat(1, 40)]);
-        var sim = Fight(rules == RuleSets.Gf360.Id ? new Sim(state, GrimdarkFutureRules.V360, Props, dice) : new Sim(state, GrimdarkFutureRules.Instance, TestProperties.Core, dice), charger, defender);
+        var sim = Fight(rules == RuleSets.Gf360.Id ? new Sim(state, GrimdarkFutureRules.V360, Props, dice) : new Sim(state, GrimdarkFutureRules.V351, TestProperties.Core, dice), charger, defender);
         Assert.Equal(parryRolls, Rolls(sim, GfNames.Parry).Count);
         Assert.Equal(2, Rolls(sim, GfNames.DefenseRoll).Sum(r => r.Dice.Count));
     }
