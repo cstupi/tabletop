@@ -44,14 +44,15 @@ public class GfAofActivatedAndMovedTests
         log.SelectMany(e => e is StepCompleted s ? s.Changes : e is StateChange c ? [c] : []);
     static bool Written(IEnumerable<EventPayload> log) => Changes(log).OfType<ConditionSet>().Any(c => c.Condition == GfNames.ActivatedAndMoved);
 
-    static void Drain(Sim sim)
+    /// <summary>Answer the open Asks until `until` holds, or until none is open when it is not given.</summary>
+    static void Drain(Sim sim, Func<Sim, bool>? until = null)
     {
-        for (var i = 0; i < 80; i++)
+        for (var i = 0; i < 80 && until?.Invoke(sim) != true; i++)
         {
             var open = sim.State.Projection.OpenAsks.Values.FirstOrDefault(a => a.Ask.Teams.Any(t => !a.Answers.ContainsKey(t)));
-            if (open is null) return;
+            if (open is null) break;
             var team = open.Ask.Teams.First(t => !open.Answers.ContainsKey(t));
-            AskAnswer answer = open.Ask switch
+            sim.Answer(team, open.Ask switch
             {
                 { Question: "strike_back" } => new Chosen("strike"),
                 { Legal: Allocation al } => new Allocated(new Dictionary<Guid, int> { [al.Targets[0]] = al.Amount }),
@@ -60,10 +61,10 @@ public class GfAofActivatedAndMovedTests
                 { AllowPass: true } => new Passed(),
                 { Legal: Options o } => new Chosen(o.Choices.Any(c => c.Id == "pass") ? "pass" : o.Choices[0].Id),
                 _ => new Passed(),
-            };
-            sim.Answer(team, answer);
+            });
         }
-        throw new InvalidOperationException("the Asks did not stop");
+        if (until is not null) Assert.True(until(sim));
+        else Assert.DoesNotContain(sim.State.Projection.OpenAsks.Values, a => a.Ask.Teams.Any(t => !a.Answers.ContainsKey(t)));
     }
 
     [Theory]
@@ -142,25 +143,6 @@ public class GfAofActivatedAndMovedTests
         Assert.False(Marked(lost, held.Id));
     }
 
-    static void Drain(Sim sim, Func<Sim, bool> until)
-    {
-        for (var i = 0; i < 80 && !until(sim); i++)
-        {
-            var open = sim.State.Projection.OpenAsks.Values.FirstOrDefault(a => a.Ask.Teams.Any(t => !a.Answers.ContainsKey(t)));
-            if (open is null) break;
-            var team = open.Ask.Teams.First(t => !open.Answers.ContainsKey(t));
-            sim.Answer(team, open.Ask switch
-            {
-                { Question: "strike_back" } => new Chosen("strike"),
-                { Legal: Allocation al } => new Allocated(new Dictionary<Guid, int> { [al.Targets[0]] = al.Amount }),
-                { Question: AskQuestions.Confirm } => new Confirmed(),
-                { Legal: Options o } when !open.Ask.AllowPass => new Chosen(o.Choices.Any(c => c.Id == "pass") ? "pass" : o.Choices[0].Id),
-                _ => new Passed(),
-            });
-        }
-        Assert.True(until(sim));
-    }
-
     static readonly EntryDocument Hop = new("Hop", CatalogKind.Model, false, Aggregation.All, null, null, "Hop.", null,
         [new EffectDocument(EffectSubject.Self, 10, EffectKind.Move, null, null, null, null, null, null, null, 3, false, null, null, null, EffectDuration.Interaction,
             [new ConditionDocument(ConditionKind.AtPoint, null, Comparison.Eq, null, [GfNames.ActivationStart])], [])]);
@@ -211,6 +193,77 @@ public class GfAofActivatedAndMovedTests
         Assert.Contains(Changes(sim.Emitted).OfType<ModelsMoved>(), m => m.Moves.Any(r => r.ModelId == b.Models[0].Id));
         Assert.Contains(GfNames.MovedThisRound, sim.Unit(b.Id).Conditions);
         Assert.False(Marked(sim, b.Id));
+    }
+
+    [Fact]
+    public void A_rule_move_turning_in_place_does_not_mark()
+    {
+        var (sim, a) = Hopping();
+        var at = ((OnTable)sim.Model(a.Models[0].Id).Location).Placement;
+        sim.Answer(Samples.Team1, new Destinations([new ModelRelocation(a.Models[0].Id, sim.Model(a.Models[0].Id).Location, new OnTable(at with { Yaw = new Yaw(at.Yaw.Degrees + 90) }))]));
+        Drain(sim);
+        Assert.Contains(sim.Emitted.OfType<SequenceStarted>(), s => s.Sequence == GfNames.RepositionSeq);
+        Assert.False(Marked(sim, a.Id));
+    }
+
+    static EntryDocument AtPoint(string name, EffectKind kind, string point) => new(name, CatalogKind.Model, false, Aggregation.All, null, null, name + ".", null,
+        [new EffectDocument(EffectSubject.Self, 10, kind, null, null, null, null, null, null, null, 3, false, null, null, null, EffectDuration.Interaction,
+            [new ConditionDocument(ConditionKind.AtPoint, null, Comparison.Eq, null, [point])], [])]);
+
+    /// <summary>A place row at activation-start (as Teleport's "place this model anywhere fully within"), then the Advance's own move answered in place.</summary>
+    [Fact]
+    public void A_place_row_inside_its_activation_marks()
+    {
+        var props = PropertiesJson.ToSet(AofDocument with { Entries = [.. AofDocument.Entries, AtPoint("Blink", EffectKind.Place, GfNames.ActivationStart)] }, Guid.CreateVersion7);
+        var a = Unit("A", "4+", "4+", [], 1, [P("Blink")]);
+        var sim = Aof(State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -12, x2: 12), props);
+        Act(sim, a.Id, GfNames.AdvanceSeq, GfNames.Advance);
+        sim.Answer(Samples.Team1, new Chosen(Assert.Single(((Options)sim.AskFor(Samples.Team1).Legal).Choices, c => c.Label.StartsWith("Blink", StringComparison.Ordinal)).Id));
+        Assert.StartsWith("Blink: place", sim.AskFor(Samples.Team1).Prompt);
+        sim.Answer(Samples.Team1, By(sim, [a.Models[0].Id], 2));
+        Assert.True(Marked(sim, a.Id));
+        Drain(sim, until: s => s.AskForOrNull(Samples.Team1) is { Question: "move", Legal: MoveRegion { Allowance: > 3 } });   // the window passed; the Advance's move
+        sim.Answer(Samples.Team1, By(sim, [a.Models[0].Id], 0));
+        Drain(sim);
+        Assert.True(Marked(sim, a.Id));
+    }
+
+    /// <summary>Ruling 1: the activation-end window ("at the end of this unit's activation") is inside the activation; its frame's actor is the activating unit.</summary>
+    [Fact]
+    public void A_rule_move_in_the_activation_end_window_marks()
+    {
+        var props = PropertiesJson.ToSet(AofDocument with { Entries = [.. AofDocument.Entries, AtPoint("Hop Away", EffectKind.Move, GfNames.ActivationEnd)] }, Guid.CreateVersion7);
+        var a = Unit("A", "4+", "4+", [], 1, [P("Hop Away")]);
+        var sim = Aof(State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -12, x2: 12), props);
+        Act(sim, a.Id, GfNames.HoldSeq, GfNames.Hold);
+        Assert.Empty(sim.State.Projection.Stack);
+        Assert.False(Marked(sim, a.Id));
+        var end = Assert.Single(GrimdarkFutureRules.Aof36.EndOfTurnSequences(sim.State, props,
+            new Tabletop.Engine.Scheduler.TurnContext(Samples.Team1, new Tabletop.Engine.Scheduler.Activation(a.Id, GfNames.Hold, true, []), 0, 0)), x => x.Sequence == GfNames.ActivationEndSeq);
+        Assert.Equal(a.Id, end.Context.ActorUnitId);
+        sim.Start(end.Sequence, end.Context);
+        sim.Answer(Samples.Team1, new Chosen(Assert.Single(((Options)sim.AskFor(Samples.Team1).Legal).Choices, c => c.Label.StartsWith("Hop Away", StringComparison.Ordinal)).Id));
+        sim.Answer(Samples.Team1, By(sim, [a.Models[0].Id], 2));
+        Drain(sim);
+        Assert.True(Marked(sim, a.Id));
+    }
+
+    /// <summary>A unit inside a Transport leaves it by its own Advance (p.15): its models go from Inside to the table.</summary>
+    [Fact]
+    public void A_disembark_by_its_own_action_marks()
+    {
+        var bus = Unit("Bus", "4+", "4+", [], 1, [P("Transport", 11)]);
+        var riders = Unit("Riders", "4+", "4+", [], 2, []);
+        var sim = Aof(State([bus, riders], [Unit("E", "4+", "4+", [], 1, [])], x1: -12, x2: 12));
+        sim.Append([new ModelsMoved([new ModelRelocation(bus.Models[0].Id, sim.Model(bus.Models[0].Id).Location, new OnTable(new Placement(new Point3(36, 28, 0), new Yaw(0)))),   // on the table, not off its corner
+            .. riders.Models.Select(m => new ModelRelocation(m.Id, sim.Model(m.Id).Location, new Inside(bus.Models[0].Id)))])]);
+        var seat = ((OnTable)sim.Model(bus.Models[0].Id).Location).Placement.Position;
+        Act(sim, riders.Id, GfNames.AdvanceSeq, GfNames.Advance);
+        sim.Answer(Samples.Team1, new Destinations([.. riders.Models.Select((m, i) =>
+            new ModelRelocation(m.Id, new Inside(bus.Models[0].Id), new OnTable(new Placement(seat with { X = seat.X + 3, Y = seat.Y + i * 1.5 }, new Yaw(0)))))]));
+        Drain(sim);
+        Assert.All(riders.Models, m => Assert.IsType<OnTable>(sim.Model(m.Id).Location));
+        Assert.True(Marked(sim, riders.Id));
     }
 
     [Fact]

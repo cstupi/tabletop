@@ -339,16 +339,21 @@ public static partial class GfMoves
     }
 
     /// <summary>OprGame.MarksActivationMoves: the unit is the actor of the innermost open activation (its action's frame, or its activation-end window) and a
-    /// model's table position changed. A move of another unit inside that activation (a spell's, a defender's) is outside its own.</summary>
-    static IReadOnlyList<StateChange> MarkActivationMove(StepContext ctx, Guid unit, IReadOnlyList<ModelRelocation> moves)
+    /// model's table position changed or it left a Transport. ApplyMove and a place row (RepositionStep.Place) write it. A move of another unit inside that activation (a spell's, a defender's) is outside its own.</summary>
+    internal static IReadOnlyList<StateChange> MarkActivationMove(StepContext ctx, Guid unit, IReadOnlyList<ModelRelocation> moves)
     {
         if (!OprGame.Of(ctx.State).MarksActivationMoves || ctx.Projection.Units[unit].Conditions.Contains(GfNames.ActivatedAndMoved)) return [];
         var activation = ctx.Frame;
         while (activation is not null && activation.Frame.Sequence is not (GfNames.HoldSeq or GfNames.AdvanceSeq or GfNames.RushSeq or GfNames.ChargeSeq or GfNames.IdleSeq or GfNames.ActivationEndSeq))
             activation = activation.Parent;
         if (activation?.Context.ActorUnitId != unit) return [];
-        var relocated = moves.Any(m => m.To is OnTable to && ctx.Projection.Models[m.ModelId].Location is OnTable from
-            && Math.Abs(to.Placement.Position.X - from.Placement.Position.X) + Math.Abs(to.Placement.Position.Y - from.Placement.Position.Y) > 1e-6);
+        // Onto the table from inside a Transport (p.15's disembark) is a move; on the table, a changed X or Y (a turn in place is not).
+        var relocated = moves.Any(m => m.To is OnTable to && ctx.Projection.Models[m.ModelId].Location switch
+        {
+            OnTable from => Math.Abs(to.Placement.Position.X - from.Placement.Position.X) + Math.Abs(to.Placement.Position.Y - from.Placement.Position.Y) > 1e-6,
+            Inside => true,
+            _ => false,
+        });
         return relocated ? [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.ActivatedAndMoved, true)] : [];
     }
 
@@ -469,6 +474,7 @@ public static partial class GfMoves
                     PlacementRegion(models, distance, IsAircraft(ctx, unit)) with { KeepAway = KeptBy(ctx, unit, entry) }, allowPass: true)]);
             var changes = ApplyPlacement(ctx, unit, distance, models, GfAnswers.Moves(ctx.State, placed)).ToList();
             if (changes.Count == 0) return new Complete([]);
+            changes.AddRange(MarkActivationMove(ctx, unit, changes.OfType<ModelsMoved>().SelectMany(m => m.Moves).ToList()));
             live.Read(source);
             changes.AddRange(ctx.Consume(live));
             return new Complete(changes);
