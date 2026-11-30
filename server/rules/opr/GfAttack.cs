@@ -101,9 +101,19 @@ public static partial class GfAttack
                 ctx.Applied.Add(w.Name);
     }
 
-    /// <summary>p.14 Takedown is a weapon property, so a group carries it when one of its weapons does. GfGroups reads this for WeaponGroup.Takedown, and splits such a group so each holds one model's weapon.</summary>
-    public static bool IsTakedownGroup(GameState state, IReadOnlyList<Guid> weapons) =>
-        state.Projection.Models.Values.SelectMany(m => m.Slot.Weapons).Where(w => weapons.Contains(w.Id)).Any(w => w.Properties.Any(p => p.Name == GfNames.Takedown));
+    /// <summary>p.14 Takedown is a weapon property, so a group carries it when one of its weapons does, or when a carrier holds a played rule granting it
+    /// for the attack's kind (AoF Takedown when Shooting: "This model gets Takedown on its weapons when shooting"). GfGroups reads this for
+    /// WeaponGroup.Takedown, and splits such a group so each holds one model's weapon.</summary>
+    public static bool IsTakedownGroup(GameState state, IReadOnlyList<Guid> weapons, PropertySet? props = null, AttackKind? kind = null) =>
+        state.Projection.Models.Values.SelectMany(m => m.Slot.Weapons.Where(w => weapons.Contains(w.Id)).Select(w => (Model: m, Weapon: w)))
+            .Any(x => x.Weapon.Properties.Any(p => p.Name == GfNames.Takedown)
+                || props is not null && kind is { } k && x.Model.Slot.Properties.Any(p => GrantsTakedown(props, p.Name, k)));
+
+    /// <summary>A played entry with a self grant_property Takedown row whose conditions are all attack_kind and name this kind.</summary>
+    static bool GrantsTakedown(PropertySet props, string entry, AttackKind kind) =>
+        props.Entry(entry) is { Played: true, Targeting: null } e && e.Effects.Any(f => f is { Kind: EffectKind.GrantProperty, Subject: EffectSubject.Self, TargetEntry: GfNames.Takedown }
+            && f.Conditions.All(c => c.Kind == ConditionKind.AttackKind && c.Comparison == Comparison.Eq
+                && c.Values.Contains(kind switch { AttackKind.Shooting => "shooting", AttackKind.Melee => "melee", _ => "spell" })));
 
     /// <summary>The attack kind of the frame's group: a weapon-less group under a spell-hits frame is a spell's hits (spell library → `spell`); a
     /// weapon-less group elsewhere is Impact's, which is melee; an attack-sequence the melee sequence pushed is melee, whatever its weapons

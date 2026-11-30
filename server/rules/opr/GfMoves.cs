@@ -489,7 +489,7 @@ public static partial class GfMoves
         /// <summary>A placement has no path (PassesModels); its landing is judged by move_overlap, by move_separation and against impassable terrain,
         /// except an Aircraft's, p.13: "Aircraft ignore all units and terrain when moving and stopping".</summary>
         /// <summary>3.6 Fanatic and Vanguard's "over 9” away from non-Vanguard enemy units" on the rule's move Ask (GrimdarkFutureRules.VanguardBreach judges it).</summary>
-        static KeepAway? KeptBy(StepContext ctx, Guid unit, string entry) => entry is GfNames.Fanatic or GfNames.Vanguard ? GfKeepAway.Vanguard(ctx.State, unit) : null;
+        static KeepAway? KeptBy(StepContext ctx, Guid unit, string entry) => GfNames.IsAfterDeployPlacement(entry) ? GfKeepAway.Vanguard(ctx.State, unit) : null;
 
         internal static MoveRegion PlacementRegion(IReadOnlyList<Guid> models, double distance, bool aircraft) =>
             new(models, distance, [], [], null, Separation: aircraft ? null : GfNames.Separation, PassesModels: true, IgnoresTerrain: aircraft);

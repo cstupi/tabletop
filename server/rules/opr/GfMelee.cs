@@ -404,13 +404,17 @@ public static class GfMelee
         }
 
         /// <summary>Brace: "Enemies charging this unit get -X total Impact rolls, unless this unit is Fatigued." X read off the defender's melee weapons, one
-        /// instance per weapon type; a Shaken unit counts as Fatigued (3.6.0 p.10).</summary>
+        /// instance per weapon type, and off a rule granting it (AoF Brace in Melee: "This model gets Brace(1) on its weapons in melee"), one instance per
+        /// granting rule; a Shaken unit counts as Fatigued (3.6.0 p.10).</summary>
         static int Brace(StepContext ctx, Guid charger, Guid defender)
         {
             if (ctx.Projection.Units[defender].Conditions is var c && (c.Contains(GfNames.Fatigued) || c.Contains(GfNames.Shaken))) return 0;
             var ix = GfAttack.AttackInteraction(ctx, charger, defender, [], AttackKind.Melee, GfNames.Charge)
                 with { Defender = Party.Of(ctx.State, defender, Lookup.LivingModels(ctx.State, defender), MeleeWeapons(ctx.State, defender)) };
-            return Math.Max(0, LiveProperties.Settle(ix).Parameter(Side.Defender, GfNames.Brace) ?? 0);
+            var live = LiveProperties.Settle(ix);
+            var braces = live.On(Side.Defender).Where(p => p.Entry.Name == GfNames.Brace).ToList();
+            return Math.Max(0, ParameterSum.Of(braces.Where(p => live.GrantorOf(p) is null).Select(p => p.Parameter)
+                .Concat(braces.Where(p => live.GrantorOf(p) is not null).GroupBy(p => live.GrantorOf(p)).Select(g => g.First().Parameter))));
         }
     }
 
