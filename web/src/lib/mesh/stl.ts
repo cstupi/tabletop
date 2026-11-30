@@ -2,12 +2,15 @@
 export class StlError extends Error {}
 
 export function parseStl(buffer: ArrayBuffer): Float32Array {
-  if (buffer.byteLength >= 84) {
-    const count = new DataView(buffer).getUint32(80, true);
-    if (84 + 50 * count === buffer.byteLength) return parseBinary(buffer, count);
-  }
+  const count = buffer.byteLength >= 84 ? new DataView(buffer).getUint32(80, true) : 0;
+  const fits = count > 0 && 84 + 50 * count <= buffer.byteLength;      // trailing bytes after the facet table are allowed
+  if (fits && 84 + 50 * count === buffer.byteLength) return parseBinary(buffer, count);
   const text = new TextDecoder('latin1').decode(new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 512)));
-  if (/^\s*solid/.test(text)) return parseAscii(new TextDecoder().decode(buffer));
+  if (/^\s*solid/.test(text)) {
+    try { return parseAscii(new TextDecoder().decode(buffer)); }
+    catch (e) { if (fits && e instanceof StlError) return parseBinary(buffer, count); throw e; }
+  }
+  if (fits) return parseBinary(buffer, count);
   throw new StlError('Not an STL file: neither a binary facet table nor an ASCII "solid".');
 }
 
