@@ -23,7 +23,10 @@ public partial class HomeScreen : Control
     MenuButton _account = null!;
     Action? _onAccount, _onTheme;
 
-    const int CardWidth = 280;
+    /// <summary>Wide enough for the longest status line, "PLAYING  ·  Grimdark Future 3.6", at the default text size.</summary>
+    const int CardWidth = 320;
+    /// <summary>The rows' rule-set column: the widest rule-set name among the rows shown, so every row's columns line up.</summary>
+    float _ruleSetWidth;
 
     public override void _Ready()
     {
@@ -174,6 +177,8 @@ public partial class HomeScreen : Control
         foreach (var c in _body.GetChildren()) { _body.RemoveChild(c); c.QueueFree(); }
         var me = Main.Instance.Session.Account?.Id;
         var lists = HomeView.Of(_games.Values, me, _search.Text.Trim(), _endedToo, DateTimeOffset.Now);
+        var font = _body.GetThemeFont("font", "Label"); var size = _body.GetThemeFontSize("font_size", "Label");
+        _ruleSetWidth = lists.Open.Concat(lists.Ended).Select(c => font.GetStringSize(c.RuleSet, HorizontalAlignment.Left, -1, size).X).DefaultIfEmpty(0).Max();
 
         _body.AddChild(Caption("YOUR GAMES"));
         if (lists.Yours.Count == 0)
@@ -220,7 +225,9 @@ public partial class HomeScreen : Control
     {
         var line = new HBoxContainer(); line.AddThemeConstantOverride("separation", Space.S);
         line.AddChild(new HomeLook.StatusMark(g.Status));
-        var words = new Label { Text = g.Status.ToString().ToUpperInvariant() + (edition.Length > 0 ? $"  ·  {edition}" : "") };
+        var text = g.Status.ToString().ToUpperInvariant() + (edition.Length > 0 ? $"  ·  {edition}" : "");
+        var words = new Label { Text = text, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+            TooltipText = text, MouseFilter = MouseFilterEnum.Pass };
         words.AddThemeColorOverride("font_color", HomeLook.Status(g.Status));
         line.AddChild(words);
         return line;
@@ -263,7 +270,7 @@ public partial class HomeScreen : Control
         row.AddChild(new HomeLook.StatusMark(g.Status));
         row.AddChild(new Label { Text = g.Name, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, TooltipText = g.Name, MouseFilter = MouseFilterEnum.Pass, CustomMinimumSize = new Vector2(120, 0) });
-        row.AddChild(new Label { Text = c.RuleSet, ThemeTypeVariation = Variation.Dim, CustomMinimumSize = new Vector2(60, 0) });
+        row.AddChild(new Label { Text = c.RuleSet, ThemeTypeVariation = Variation.Dim, CustomMinimumSize = new Vector2(Mathf.Ceil(_ruleSetWidth), 0) });
         var players = Players(c); players.SizeFlagsHorizontal = SizeFlags.ExpandFill; players.SizeFlagsStretchRatio = 2;
         row.AddChild(players);
         row.AddChild(new Label { Text = g.Status == GameStatus.Ended && c.State != HomeView.Ago(g.CreatedAt, DateTimeOffset.Now) ? c.State : HomeView.Ago(g.CreatedAt, DateTimeOffset.Now),

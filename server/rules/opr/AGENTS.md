@@ -111,7 +111,8 @@ It may reference `Tabletop.Engine` and `libs/` only; the host (`server/game/`) r
 
 1. Catalog (`libs/Tabletop.Content/RuleSets.cs`): an id in `RuleSets.Ids`, a `RuleSet(Id, GameSystem, Edition, Label)` field, the field in
    `All`; a new game system is a `GameSystem` with its `ArmyForgeSystem` (list code, slug, Army Forge id) in `Systems`; the rule set an import of
-   its system takes goes in `ServedBySystem`. The edition is an `ArmyEditions` value. `Label` is the sim suite-id segment, unique across `All`.
+   its system takes goes in `ServedBySystem`. The edition is an `ArmyEditions` value; `management.army.edition` is held to `('3.5', '3.6')` by `army_edition_check`
+   (migration 023), so a new edition value also needs a migration that widens that check. `Label` is the sim suite-id segment, unique across `All`.
 2. `GfEdition.cs`: an instance (`with` over the edition it follows: `Id`, `Name` as the core document's `name`, `ContentFolder`), added to `ById`.
 3. `GfRules.cs`: a `GrimdarkFutureRules` instance over it; `OprModule.cs`: the id in `RuleSetIds` and its arm in `Rules`.
 4. Content folder `Content/<ContentFolder>/`: `core.properties.json` and the hand parts (`army-rules.part.json`, `relic-wargear.part.json`),

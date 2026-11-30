@@ -12,7 +12,7 @@ Six things ship. Four go to players; two go to developers.
 | Deliverable | Directory | Platform | Audience |
 | --- | --- | --- | --- |
 | Game client | `client/` | Windows first, other desktop platforms possible (Godot export) | Players |
-| Game server | `server/game/` | Linux (container) | Players |
+| Game server | `server/game/` hosting `server/engine/` and the rules modules under `server/rules/` | Linux (container) | Players |
 | Management API | `server/management/` | Linux (container) | Players |
 | Web app | `web/` | Static (Svelte SPA) | Players |
 | Simulator | `sim/` | .NET console + library | Developers |
@@ -56,8 +56,8 @@ Godot-free.
 
 ## The load-bearing seam
 
-**The client does not contain the rules.** `server/game/` owns state, dice, turn order,
-resolution, and final legality. The client is a renderer, an input surface, and a geometry
+**The client does not contain the rules.** The engine (`server/engine/`) and the rules modules (`server/rules/`), hosted by
+`server/game/`, own state, dice, turn order, resolution, and final legality. The client is a renderer, an input surface, and a geometry
 engine — it may compute anything, but may only ever *ask*.
 
 The rules therefore exist exactly once. There is no second implementation on the client to

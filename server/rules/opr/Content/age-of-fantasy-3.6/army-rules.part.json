@@ -1,4 +1,4 @@
-{ "name": "Grimdark Future army-book rules", "gameRules": "age-of-fantasy-3.6",
+{ "name": "Age of Fantasy army-book rules", "gameRules": "age-of-fantasy-3.6",
   "entries": [
     {"name": "Agile", "kind": "model", "aggregation": "all", "ruleText": "Moves +1\" when using Advance, and +2\" when using Rush/Charge.", "effects": [{"subject": "self", "ordinal": 10, "kind": "modify_stat", "targetAction": "Advance", "amount": 1}, {"subject": "self", "ordinal": 10, "kind": "modify_stat", "targetAction": "Rush", "amount": 2}, {"subject": "self", "ordinal": 10, "kind": "modify_stat", "targetAction": "Charge", "amount": 2}]},
     {"name": "Ambush Beacon", "kind": "model", "aggregation": "none", "ruleText": "Friendly units using Ambush may ignore distance restrictions from enemies if they are deployed within 6\" of this model.", "effects": []},

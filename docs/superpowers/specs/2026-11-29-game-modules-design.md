@@ -165,8 +165,8 @@ public interface IGameModule
 - The Godot client (`TeamColumns`, `LobbyView`, `HomeView`, `ManagementDtos`), the viewer (`EDITION_OF`,
   `armyOptions`, `editionOf`, `teamColumns`) and the web app (`SYSTEMS`) read these fields and drop their own maps and
   version regexes. Army options in a lobby compare `(gameSystem, edition)` from the army against the game's. A mismatched
-  army is disabled with "{army displayName} list; this game plays {game displayName}"; when the army's
-  `(gameSystem, edition)` is not its system's served rule set, the reason adds "; re-import it from Army Forge". The
+  army is disabled with "{army displayName} list; this game plays {game displayName}"; when the army is of
+  the game's system and its `(gameSystem, edition)` is not that system's served rule set, the reason adds "; re-import it from Army Forge". The
   edition-specific strings (`client/src/Core/LobbyView.cs:36`, viewer `lobbyView.ts` `REIMPORT_REASON`,
   `NO_LONGER_SERVED_REASON`) go.
 - The web app's army icon stays a presentation map keyed by `gameSystem` (`age-of-fantasy` → fantasy), defaulting to the

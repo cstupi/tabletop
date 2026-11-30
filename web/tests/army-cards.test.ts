@@ -17,6 +17,13 @@ describe('army cards', () => {
     expect(systemIcon('something-else')).toBe('grimdark');
   });
 
+  it('labels a GF 3.5 and a GF 3.6 army differently', () => {
+    const v35 = systemLabel({ gameSystem: 'grimdark-future', edition: '3.5', displayName: 'Grimdark Future 3.5' });
+    const v36 = systemLabel({ gameSystem: 'grimdark-future', edition: '3.6', displayName: 'Grimdark Future 3.6' });
+    expect(v35).not.toBe(v36);
+    expect(systemLabel({ gameSystem: 'grimdark-future', edition: '3.5' })).not.toBe(systemLabel({ gameSystem: 'grimdark-future', edition: '3.6' }));
+  });
+
   it('without a displayName labels the army by its system and edition, never undefined', () => {
     expect(systemLabel({ gameSystem: 'grimdark-future', edition: '3.5.1' })).toBe('grimdark-future 3.5.1');
   });

@@ -45,6 +45,12 @@ describe('LobbyView', () => {
       .toBe('Grimdark Future 3.5 list; this game plays Grimdark Future 3.6; re-import it from Army Forge');
   });
 
+  it('an unserved army of another system than the game adds no re-import', () => {
+    const aof: GameInfo = { ...game([]), gameRules: 'age-of-fantasy-3.6', gameSystem: 'age-of-fantasy', edition: '3.6', displayName: 'Age of Fantasy 3.6' };
+    expect(armyOptions(aof, [army('o', 'Orcs', 'grimdark-future', '3.5', 'Grimdark Future 3.5')], sets)[0]!.disabledReason)
+      .toBe('Grimdark Future 3.5 list; this game plays Age of Fantasy 3.6');
+  });
+
   it('a served army in an older edition game is disabled without the re-import', () => {
     const gf35: GameInfo = { ...game([]), gameSystem: 'grimdark-future', edition: '3.5', displayName: 'Grimdark Future 3.5' };
     expect(armyOptions(gf35, [army('e', 'Elves', 'grimdark-future', '3.6', 'Grimdark Future 3.6')], sets)[0]!.disabledReason)

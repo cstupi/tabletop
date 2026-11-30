@@ -21,6 +21,13 @@ public class ScenarioCompilerTests
     }
 
     [Fact]
+    public void The_compiled_game_carries_its_rule_set_facts()
+    {
+        var info = ScenarioCompiler.Compile(TwoArmies(RuleSets.Gf351.Id)).Info;
+        Assert.Equal(("grimdark-future", "3.5", "Grimdark Future 3.5"), (info.GameSystem, info.Edition, info.DisplayName));
+    }
+
+    [Fact]
     public void A_scenario_plays_3_6_unless_it_names_3_5_1_and_compiles_against_its_editions_set()
     {
         var plain = ScenarioCompiler.Compile(TwoArmies());     // a scenario that names no rules plays 3.6.0

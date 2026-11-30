@@ -36,8 +36,8 @@ public static class LobbyView
     static string ArmyRules(ArmySummary a) => a.DisplayName ?? $"{a.GameSystem} {a.Edition}";
 
     /// <summary>A picker's armies for a game: those of the game's game system and edition first, the rest disabled with the reason; an army
-    /// whose system and edition are not its system's served rule set (<paramref name="sets"/>, GET /v1/properties) adds the re-import. A game
-    /// without rule-set facts disables nothing.</summary>
+    /// of the game's system whose edition is not that system's served rule set (<paramref name="sets"/>, GET /v1/properties) adds the
+    /// re-import. A game without rule-set facts disables nothing.</summary>
     public static IReadOnlyList<ArmyOption> ArmyOptions(GameInfo game, IReadOnlyList<ArmySummary> armies, IReadOnlyList<PropertiesSummary> sets)
     {
         string? Reason(ArmySummary a)
@@ -45,7 +45,7 @@ public static class LobbyView
             if (game.GameSystem is null || game.Edition is null || (a.GameSystem == game.GameSystem && a.Edition == game.Edition)) return null;
             var why = $"{ArmyRules(a)} list; this game plays {game.DisplayName}";
             var served = sets.FirstOrDefault(p => p.Served && p.GameSystem == a.GameSystem);
-            return served is not null && served.Edition != a.Edition ? why + "; re-import it from Army Forge" : why;
+            return a.GameSystem == game.GameSystem && served is not null && served.Edition != a.Edition ? why + "; re-import it from Army Forge" : why;
         }
         return armies.Select(a => new ArmyOption(a, Reason(a))).OrderBy(o => o.Enabled ? 0 : 1).ToList();
     }

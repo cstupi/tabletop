@@ -57,6 +57,14 @@ public class LobbyViewTests
     }
 
     [Fact]
+    public void An_unserved_army_of_another_system_than_the_game_has_no_reimport()
+    {
+        var aof = Samples.Game with { GameRules = "age-of-fantasy-3.6", GameSystem = "age-of-fantasy", Edition = "3.6", DisplayName = "Age of Fantasy 3.6" };
+        var option = Assert.Single(LobbyView.ArmyOptions(aof, [Army("Orcs", "grimdark-future", "3.5", "Grimdark Future 3.5")], Sets));
+        Assert.Equal("Grimdark Future 3.5 list; this game plays Age of Fantasy 3.6", option.DisabledReason);
+    }
+
+    [Fact]
     public void A_served_army_in_an_older_edition_game_is_disabled_without_reimport()
     {
         var gf35 = Samples.Game with { GameSystem = "grimdark-future", Edition = "3.5", DisplayName = "Grimdark Future 3.5" };

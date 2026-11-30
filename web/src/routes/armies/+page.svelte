@@ -76,8 +76,9 @@
     {#each armies as a (a.id)}
       <li class="panel card">
         <div class="title">
-          <span class="system" title={systemLabel(a)}><Icon name={systemIcon(a.gameSystem)} size="1.5rem" label={systemLabel(a)} /></span>
+          <span class="system"><Icon name={systemIcon(a.gameSystem)} size="1.5rem" /></span>
           <h2><a href="/armies/{a.id}">{a.name}</a></h2>
+          <span class="chip" title="Game system">{systemLabel(a)}</span>
         </div>
         <p class="facts"><span>{plural(a.units, 'unit')} · {plural(a.models, 'model')}</span></p>
         <p class="facts meshes" title="Slots with a mesh">

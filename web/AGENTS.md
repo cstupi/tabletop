@@ -94,7 +94,7 @@ The Svelte SPA for account, library and armies: SvelteKit 3 + Svelte 5, `adapter
 - `cd web && npm run check`: `svelte-kit sync` and `svelte-check`.
 - `cd web && npm run build`: static output to `web/build`, SPA fallback `index.html`. Production builds set `TABLETOP_BLOB_ORIGIN`
   (the presigned URLs' origin) for the CSP; Caddy serves `web/build` (`deploy/README.md`).
-- An army shows its game system and edition as an icon titled `systemLabel` on its card and on the army page (`gameSystem`, `edition`, `displayName` from `ArmySummary`/`Army` in `src/lib/api/types.ts`); an import takes no game system or edition from the page: the server stamps those of the list's game system's served rule set (`RuleSets.Served`). The page encodes no rule-set name.
+- An army shows its game system's icon and a chip reading `systemLabel` ("Grimdark Future 3.6") on its card and on the army page (`gameSystem`, `edition`, `displayName` from `ArmySummary`/`Army` in `src/lib/api/types.ts`); an import takes no game system or edition from the page: the server stamps those of the list's game system's served rule set (`RuleSets.Served`). The page encodes no rule-set name.
 - `web/Dockerfile` (context: repo root, build arg `TABLETOP_BLOB_ORIGIN`): the same build served by Caddy on :8080 with SPA
   fallback and the `frame-ancestors` header (`web/Caddyfile`), plus the viewer's hosted build (`npm run build:hosted` in `viewer/`)
   at `/viewer/` with its own CSP header; the home-server stack's `web` service. Base image `caddy:2.11-alpine` (2.10 answered 206 to a

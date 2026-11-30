@@ -25,15 +25,15 @@ export interface ArmyOption {
   readonly text: string;
 }
 
-/** A picker's armies for a game: those of the game's game system and edition first, the rest disabled with the reason; an army whose system
- *  and edition are not its system's served rule set (`sets`, GET /v1/properties) adds the re-import. A game without rule-set facts disables
- *  nothing. */
+/** A picker's armies for a game: those of the game's game system and edition first, the rest disabled with the reason; an army of the game's
+ *  system whose edition is not that system's served rule set (`sets`, GET /v1/properties) adds the re-import. A game without rule-set facts
+ *  disables nothing. */
 export function armyOptions(game: GameInfo, armies: readonly ArmySummary[], sets: readonly PropertiesSummary[]): ArmyOption[] {
   const reason = (a: ArmySummary): string | null => {
     if (game.gameSystem === undefined || game.edition === undefined || (a.gameSystem === game.gameSystem && a.edition === game.edition)) return null;
     const why = `${armyRules(a)} list; this game plays ${game.displayName ?? `${game.gameSystem} ${game.edition}`}`;
     const served = sets.find((p) => p.served === true && p.gameSystem === a.gameSystem);
-    return served !== undefined && served.edition !== a.edition ? `${why}; re-import it from Army Forge` : why;
+    return a.gameSystem === game.gameSystem && served !== undefined && served.edition !== a.edition ? `${why}; re-import it from Army Forge` : why;
   };
   const options = armies.map((army): ArmyOption => {
     const label = armyLabel(army);

@@ -49,7 +49,6 @@ public static partial class SuiteCatalog
             : [.. editions.SelectMany(e => e == RuleSets.Gf360.Id ? new[] { e, RuleSets.Aof36.Id } : [e])];
     }
 
-
     /// <summary>The game runs under 3.5.1 and 3.6 (and, a core or special game, Age of Fantasy 3.6): its checks quote no rule the 3.6 set
     /// changes. Not for an army or spell game.</summary>
     public static TestGame BothEditions(this TestGame game) => game with { Editions = [RuleSets.Gf351.Id, RuleSets.Gf360.Id] };

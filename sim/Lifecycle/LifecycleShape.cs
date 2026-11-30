@@ -37,7 +37,7 @@ public static class LifecycleShapes
         new("two-players", "two accounts, one per team", Enforcement.Strict, [new(0, 1), new(1, 2)]),
         new("two-players-3.5", "two accounts, one per team, on the 3.5.1 rule set with 3.5 armies", Enforcement.Strict, [new(0, 1), new(1, 2)], Rules: RuleSets.Gf351.Id),
         new("two-players-aof", "two accounts, one per team, on the Age of Fantasy 3.6 rule set with Dwarves and Orcs", Enforcement.Strict, [new(0, 1), new(1, 2, 1)], Rules: RuleSets.Aof36.Id),
-        new("self-play","one account holds both teams, an army each", Enforcement.Warn, [new(0, 1), new(0, 2)]),
+        new("self-play", "one account holds both teams, an army each", Enforcement.Warn, [new(0, 1), new(0, 2)]),
         new("team-game", "two accounts a side; the creator places the second of each", Enforcement.Strict, [new(0, 1), new(2, 2), new(1, 1), new(3, 2)]),
         new("late-joiner", "setup ends with team 2 empty; a second account joins, takes it and brings an army", Enforcement.Strict, [new(0, 1)], Late: new(1, 2)),
         new("ambusher", "two accounts; the creator's riders ambush after round one", Enforcement.Strict, [new(0, 1), new(1, 2)], Ambush: true),
