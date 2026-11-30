@@ -217,7 +217,7 @@ services:
       - "127.0.0.1:5174:5174"
 
 volumes:
-  postgres18-data:     # Postgres 18 (PGDATA /var/lib/postgresql/18/docker); the 17 volume postgres-data stays until removed by hand (scripts/postgres/upgrade-18)
+  postgres18-data:     # Postgres 18 (PGDATA /var/lib/postgresql/18/docker)
   minio-data:
   nuget-cache:
   npm-cache:
