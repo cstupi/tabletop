@@ -10,7 +10,7 @@ public static class CreateDefaults
     public static string EnforcementHint(Tabletop.Protocol.Enforcement e) => e switch
     {
         Tabletop.Protocol.Enforcement.Silent => "Moves are never checked.",
-        Tabletop.Protocol.Enforcement.Warn => "A move that breaks a rule is shown and asked about first.",
+        Tabletop.Protocol.Enforcement.Warn => "A move that breaks a rule is marked and goes ahead with a warning.",
         _ => "A move that breaks a rule is refused.",
     };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { configChanged, foldTitle, ruleSetEdit, rulesSummary, settingsSummary } from '../src/lib/lobby/lobbyPage';
+import { configChanged, ENFORCEMENT_HINT, foldTitle, ruleSetEdit, rulesSummary, settingsSummary } from '../src/lib/lobby/lobbyPage';
 import { headerOf, WATCHER_ID } from '../src/lib/game/header';
 import type { ConnectionState } from '../src/lib/connection/gameConnection';
 import type { GameInfo, Participant, RulesOptionCatalog } from '../src/lib/protocol/wire.generated';
@@ -75,5 +75,11 @@ describe('the header strip', () => {
     expect(headerOf(null, false)).toMatchObject({ title: 'Game', connection: 'Connecting…', status: null });
     expect(headerOf(snap(game([]), 'p1', 'reconnecting'), false).connection).toBe('Reconnecting…');
     expect(headerOf(snap(game([], 'playing'), 'p1'), false)).toMatchObject({ statusLabel: 'Playing' });
+  });
+});
+
+describe('ENFORCEMENT_HINT', () => {
+  it('warn: the commit goes and the breach rides on the event as a warning, in Godot words', () => {
+    expect(ENFORCEMENT_HINT.warn).toBe('A move that breaks a rule is marked and goes ahead with a warning.');
   });
 });
