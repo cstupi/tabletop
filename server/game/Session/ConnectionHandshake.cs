@@ -54,6 +54,8 @@ public sealed class ConnectionHandshake(GameServerOptions options, ISessionVerif
 
         GameSession game;
         try { game = await registry.GetOrHydrateAsync(connect.GameId, aborted); }
+        // A drain that began while this game hydrated: the server is stopping, not the game unloadable.
+        catch (ShuttingDownException) { await CloseAsync(socket, WebSocketCloseStatus.EndpointUnavailable, "shutting down"); return; }
         // ProjectionDesyncException here means the stored log does not apply to the stored snapshot, which is a server bug and
         // not something a reconnect can clear: every attempt replays the same event.
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -100,6 +102,7 @@ public sealed class ConnectionHandshake(GameServerOptions options, ISessionVerif
                     await game.ReceiveAsync(connection, frame);
                 }
             }
+            catch (ShuttingDownException) { await connection.CloseAsync(WebSocketCloseStatus.EndpointUnavailable, "shutting down"); }
             catch (ProtocolBreachException ex) { log.LogInformation("Connection {Connection}: {Reason}", connection.ConnectionId, ex.Message); await connection.CloseAsync(ex.Status, ex.Message); }
             // The transport reports a crashed client (no close handshake) as IOException, not WebSocketException; either way
             // the peer is gone, which is not a server failure. A cancelled read is this connection closing (replaced, expired).

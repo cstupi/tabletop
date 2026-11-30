@@ -44,7 +44,7 @@ public partial class SetupTerrainTool : SetupToolBody
             RandomTable laid;
             try
             {
-                laid = await s.Management.RandomTable(new RandomTableRequest(draft.Size, Enum.GetValues<Planet>()[planets.Selected], draft.Zones, null));
+                laid = await s.Management.RandomTable(new RandomTableRequest(draft.Size, Enum.GetValues<Planet>()[planets.Selected], draft.Zones, null, s.Zones));
                 await s.SendEditAsync(SetupEdits.Random(draft, laid));
             }
             catch { Screen.CancelTableLoad(); throw; }

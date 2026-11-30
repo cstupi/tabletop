@@ -1,6 +1,9 @@
 using System.Net.WebSockets;
+using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Tabletop.GameServer.Persistence;
 using Tabletop.GameServer.Session;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
@@ -47,5 +50,24 @@ public class PresenceAndShutdownTests
         Assert.Equal(WebSocketCloseStatus.EndpointUnavailable, await a.WaitClosedAsync());
         Assert.Empty(registry.Live);
         Assert.True(registry.Draining);
+    }
+
+    /// <summary>A socket whose game is still hydrating when the server begins to stop is told the server is going away (1001), not that
+    /// the game cannot load (1011): the client reconnects to the restarted server instead of counting the game unloadable.</summary>
+    [Fact]
+    public async Task A_socket_hydrating_when_the_server_stops_closes_with_going_away()
+    {
+        var seeded = await db.SeedGameAsync(GameStatus.Lobby);
+        var rows = DispatchProxy.Create<IGameRows, SessionRegistryTests.GatedRows>();
+        var gated = (SessionRegistryTests.GatedRows)(object)rows;
+        gated.Inner = db.Rows; gated.Held = seeded.GameId;
+        using var factory = new GameServerFactory(db) { ConfigureTestServices = s => { s.RemoveAll<IGameRows>(); s.AddSingleton(rows); } };
+        await using var a = await TestClient.OpenAsync(factory);
+        await a.SendAsync(new Connect(TestKeys.Mint(seeded.CreatorAccountId), seeded.GameId, ProtocolVersion.Current));
+        await gated.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        await factory.Services.GetRequiredService<SessionRegistry>().DrainAllAsync("shutting down");
+        gated.Gate.SetResult();
+        Assert.Equal(WebSocketCloseStatus.EndpointUnavailable, await a.WaitClosedAsync());
     }
 }

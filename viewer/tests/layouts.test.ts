@@ -19,6 +19,12 @@ describe('layouts', () => {
     expect(randomRequest(draft(), 'ruins')).toEqual({ size: { width: 60, length: 44 }, planet: 'ruins', zones: draft().zones });
   });
 
+  it("randomRequest carries the game's Side Battle legs", () => {
+    const legs = { sideBattleLong: 2 / 3, sideBattleShort: 0.75 };
+    expect(randomRequest(draft(), 'ruins', legs).legs).toEqual(legs);
+    expect('legs' in randomRequest(draft(), 'ruins')).toBe(false);
+  });
+
   it('randomRequest leaves zones out when the draft has none', () => {
     const request = randomRequest(draft(false), 'death');
     expect(request).toEqual({ size: { width: 60, length: 44 }, planet: 'death' });

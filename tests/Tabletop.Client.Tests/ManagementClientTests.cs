@@ -95,11 +95,12 @@ public class ManagementClientTests
         var (c, f) = Make();
         var layout = Tabletop.Content.Tests.TableStateTests.Sample();
         f.Answer(HttpStatusCode.OK, new RandomTable(5, [layout.Terrain[0]], ["hill"], []));
-        var t = await c.RandomTable(new RandomTableRequest(layout.Size, Planet.Wasteland, layout.Zones, null));
+        var t = await c.RandomTable(new RandomTableRequest(layout.Size, Planet.Wasteland, layout.Zones, null, new Tabletop.Geometry.ZoneLegs(2.0 / 3, 0.75)));
         Assert.Equal(HttpMethod.Post, f.Requests[0].Method);
         Assert.Equal("/v1/layouts/random", f.Requests[0].RequestUri!.AbsolutePath);
         Assert.Contains("\"planet\":\"wasteland\"", f.Bodies[0]);
         Assert.Contains("\"zones\":[", f.Bodies[0]);
+        Assert.Contains("\"legs\":{\"sideBattleLong\":", f.Bodies[0]);
         Assert.DoesNotContain("seed", f.Bodies[0]);
         Assert.Equal((5, 1, "hill"), (t.Seed, t.Terrain.Count, t.Unplaced.Single()));
     }

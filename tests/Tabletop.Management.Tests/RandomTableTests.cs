@@ -59,10 +59,25 @@ public class RandomTableTests : IClassFixture<ManagementFactory>
         Assert.Equal(laid.Unlisted, t.Unlisted);
     }
 
+    [Fact]
+    public async Task The_game_legs_split_side_battle_sides()
+    {
+        var c = await _f.AuthenticatedClient(Guid.CreateVersion7());
+        var zones = ZoneStyles.ShapesOf("side-battle").Select((s, i) => new DeploymentZone(Guid.CreateVersion7(), s, i + 1)).ToList();
+        var legs = new ZoneLegs(2.0 / 3, 0.75);
+        var t = await c.PostJson<RandomTable>("/v1/layouts/random", new RandomTableRequest(Opr, Planet.Ruins, zones, 4, legs));
+        var laid = RandomTables.Lay(Planet.Ruins, Opr, zones, 4, BuiltinLayouts.Embedded().Terrain, legs);
+        Assert.Equal(ContentJson.Serialize(laid.Pieces.Select(p => p.Placement).ToList()), ContentJson.Serialize(t.Terrain));
+        var byDefault = RandomTables.Lay(Planet.Ruins, Opr, zones, 4, BuiltinLayouts.Embedded().Terrain);
+        Assert.NotEqual(ContentJson.Serialize(byDefault.Pieces.Select(p => p.Placement).ToList()), ContentJson.Serialize(t.Terrain));
+    }
+
     [Theory]
     [InlineData("{\"size\":{\"width\":0,\"length\":48},\"planet\":\"hospitable\"}", HttpStatusCode.UnprocessableEntity)]
     [InlineData("{\"size\":{\"width\":145,\"length\":48},\"planet\":\"hospitable\"}", HttpStatusCode.UnprocessableEntity)]
     [InlineData("{\"size\":{\"width\":72,\"length\":48},\"planet\":\"hospitable\",\"zones\":[{\"id\":\"00000000-0000-0000-0000-000000000001\",\"shape\":\"frontline/9\",\"teamOrdinal\":1}]}", HttpStatusCode.UnprocessableEntity)]
+    [InlineData("{\"size\":{\"width\":72,\"length\":48},\"planet\":\"hospitable\",\"legs\":{\"sideBattleLong\":0,\"sideBattleShort\":0.75}}", HttpStatusCode.UnprocessableEntity)]
+    [InlineData("{\"size\":{\"width\":72,\"length\":48},\"planet\":\"hospitable\",\"legs\":{\"sideBattleLong\":0.5,\"sideBattleShort\":1.5}}", HttpStatusCode.UnprocessableEntity)]
     [InlineData("{\"size\":{\"width\":72,\"length\":48},\"planet\":\"lava\"}", HttpStatusCode.BadRequest)]
     [InlineData("{\"size\":{\"width\":72,\"length\":48},\"planet\":1}", HttpStatusCode.BadRequest)]
     public async Task Bad_requests_are_refused(string body, HttpStatusCode status)

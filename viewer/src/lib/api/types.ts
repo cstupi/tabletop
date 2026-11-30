@@ -1,7 +1,7 @@
 // viewer/src/lib/api/types.ts
 // Management's DTOs, typed by hand from client/src/Core/ManagementDtos.cs and the server records (they are not generated).
 
-import type { DeploymentZone, Enforcement, GameInfo, GameStatus, SchedulerShape, TableSize, TerrainPlacement } from '../protocol/wire.generated';
+import type { DeploymentZone, Enforcement, GameInfo, GameStatus, SchedulerShape, TableSize, TerrainPlacement, ZoneLegs } from '../protocol/wire.generated';
 
 export type { Enforcement, GameInfo, GameStatus, SchedulerShape };
 
@@ -27,6 +27,8 @@ export interface AssetDto {
 export type Planet = 'generic' | 'hospitable' | 'wasteland' | 'death' | 'ruins';
 export interface RandomTableRequest {
   readonly size: TableSize; readonly planet: Planet; readonly zones?: readonly DeploymentZone[]; readonly seed?: number;
+  /** The game's Side Battle legs (Welcome's `zones`); absent is ZoneLegs.Default. */
+  readonly legs?: ZoneLegs;
 }
 export interface RandomTable {
   readonly seed: number; readonly terrain: readonly TerrainPlacement[]; readonly unplaced: readonly string[]; readonly unlisted: readonly string[];

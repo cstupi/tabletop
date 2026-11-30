@@ -23,8 +23,8 @@ public sealed record RuleTextDto(string Name, string Kind, bool TakesParameter, 
 public sealed record GrantableEffectDto(string EntryName, Guid EffectId, string Duration);
 public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models, string Edition = "3.5");
 public sealed record LayoutSummary(Guid Id, string Name, TableSize Size, int Terrain, int Markers);
-/// <summary>POST /v1/layouts/random: the draft's size and zone rows; no seed lets the server pick one.</summary>
-public sealed record RandomTableRequest(TableSize Size, Planet Planet, IReadOnlyList<DeploymentZone>? Zones, int? Seed);
+/// <summary>POST /v1/layouts/random: the draft's size and zone rows, the game's Side Battle legs; no seed lets the server pick one.</summary>
+public sealed record RandomTableRequest(TableSize Size, Planet Planet, IReadOnlyList<DeploymentZone>? Zones, int? Seed, ZoneLegs? Legs = null);
 /// <summary>The laid terrain; Unplaced names the rolled pieces withdrawn for want of room, Unlisted those the server's catalog lacks.</summary>
 public sealed record RandomTable(int Seed, IReadOnlyList<TerrainPlacement> Terrain, IReadOnlyList<string> Unplaced, IReadOnlyList<string> Unlisted);
 public enum AssetKind { Miniature, Terrain, Texture }
