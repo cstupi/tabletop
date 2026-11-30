@@ -65,12 +65,15 @@ public class LifecycleAofListImportTests
     [Theory]
     [InlineData("vinci-wagons", "Militia")]
     [InlineData("wood-elf-host", "Glade Defenders")]
-    public void The_command_group_is_taken_as_army_forge_exports_it(string name, string unit)
+    public void The_command_group_puts_sergeant_musician_and_banner_on_three_models_of_its_unit(string name, string unit)
     {
-        Import(name, out var list);
+        var army = Import(name, out var list);
         var entry = list.Units.Single(u => u.Name == unit);
         var taken = entry.SelectedUpgrades!.Value.EnumerateArray().Select(s => s.GetProperty("option").GetProperty("label").GetString()).ToList();
         Assert.Subset(taken.ToHashSet(), new HashSet<string?> { "Sergeant", "Musician", "Banner" });
-        Assert.InRange(list.Units.Sum(u => u.Size), 40, 50);
+        var group = army.Units.Single(u => u.Name == unit);
+        var holders = new[] { "Sergeant", "Musician", "Banner" }.Select(rule => Assert.Single(group.Models, m => m.Properties.Any(p => p.Name == rule)).Id).ToList();
+        Assert.Equal(3, holders.Distinct().Count());
+        Assert.DoesNotContain(group.Properties, p => p.Name is "Sergeant" or "Musician" or "Banner");
     }
 }

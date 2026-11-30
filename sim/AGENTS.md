@@ -220,9 +220,9 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
   `Lifecycle/Armies/<label>/lists/<name>.json`, the label `SuiteCatalog.EditionLabel`, embedded as `lifecycle-list-<label>-<name>`; 1000-point
   Army Forge export bodies imported as they stand, joined Heroes, combined units and upgrades included). Grimdark Future 3.6: `goblin-reclaimers`,
   `war-disciples`, `hdf-artillery-blob`, `ratmen-clans`. Age of Fantasy 3.6: `vinci-wagons` (Duchies of Vinci: Vinci Leader joined to Militia
-  with Sergeant, Musician and Banner, a Vinci Scholar with Caster(2), a Support Wagon with Transport(11)) and `wood-elf-host` (Wood Elves: Glade
+  with Sergeant, Musician and Banner, a Vinci Scholar with Caster(2), a Support Wagon with Transport(11); Vinci Tech on every unit) and `wood-elf-host` (Wood Elves: Glade
   Leader joined to Glade Defenders with Sergeant, Musician and Banner, combined Glade Guardians, an Eternal Elder with Caster(2), Glade
-  Scouts), composed by hand from the AoF 3.6.1 Army Forge dump in the export's shape (Adding a real Army Forge list). `LifecycleArmy.For(seat, …)` gives the
+  Scouts; Wild Veil on every unit), composed by hand from the AoF 3.6.1 Army Forge dump in the export's shape (Adding a real Army Forge list). `LifecycleArmy.For(seat, …)` gives the
   body and the lobby asserts the import holds `LifecycleArmy.UnitsOf(body)` units besides reserve copies (entries that join no other). Nothing calls Army Forge.
 - A shape with a whole-list seat is `Whole`: after EndSetup every unit the creator socket's `ModelFacts.MaySetAside` names is set aside
   (Scout, Ambush, an Ambush Aura), it is played by `LifecyclePlayer` (the uniform policy over each Ask's legal set, taking a charge or a shot
@@ -256,7 +256,7 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
    `SuiteCatalog.EditionLabel` (`3.6`, `aof-3.6`); each folder's `lists/*.json` glob in `Tabletop.Sim.csproj` embeds it. Army Forge saves a
    list only to a signed-in account: without one, compose the body from the Army Forge book dump (`.superpowers/armyforge/<system>/<edition>/books/`)
    in the shape of the committed exports: per entry the book unit (no `product`), `armyId`, `selectionId`, `combined`, `joinToUnit`, each
-   `selectedUpgrades` row (`instanceId`, the section, the option with its `costs` row for the unit) and the `loadout` the selections give (a
+   `selectedUpgrades` row (`instanceId`, the section and option as the book has them, without `options` and `product`) and the `loadout` the selections give (a
    replaced weapon's count down, the option's weapons and items added; a rule gain such as Sergeant stays in `selectedUpgrades`); `listPoints`
    the units' and options' costs. `LifecycleAofListImportTests` (management) runs such a body through `ArmyForgeImport`.
 2. Add `<name>` to the rule set's list in `LifecycleArmy.Lists`, and an `InlineData` (rule set, entries, units that join no other) to
