@@ -46,7 +46,7 @@ public static partial class SpellTranslator
         ["QFjxWsOHTCSi"] = (spell, e, where) => [Damage(spell, e, where)],
         ["RWnJrrMKAUbg"] = (_, e, where) => [Grant(e.Rule("unitRule"), EffectSubject.Self, [], where)],
         ["1yTPcanTyckX"] = (_, e, where) => [Grant(e.Rule("unitRule"), EffectSubject.Opponent, [], where)],
-        [WeaponRuleGrantEffect] = (_, e, where) => [Grant(e.Rule("weaponRule"), EffectSubject.Opponent, e.Text("attackType") is "" ? [] : Attack(e.Text("attackType"), where), where)],
+        [WeaponRuleGrantEffect] = (_, e, where) => [Grant(e.Rule("weaponRule"), EffectSubject.Opponent, e.Text("attackType") is null or "" ? [] : Attack(e.Text("attackType"), where), where)],
         [TokenLossEffect] = (_, e, where) => [Row(EffectKind.RemoveSpellTokens, EffectSubject.Self, EffectDuration.Interaction) with { Amount = Int(e.Text("numberDigit"), where) }],
         ["i1BVqztsr1V6"] = (_, e, where) => [e.Text("gets/loses/ignores") switch
             {
@@ -77,7 +77,7 @@ public static partial class SpellTranslator
     {
         var e = spell.Generation.Effect;
         if (!Table.ContainsKey(e.Id)) return null;
-        if (AttackTypeEffects.Contains(e.Id) && e.Text("attackType") is null) return "no attack type";
+        if (AttackTypeEffects.Contains(e.Id) && e.Id != WeaponRuleGrantEffect && e.Text("attackType") is null) return "no attack type";
         return TextCheck.UnprintedRules(spell) is { Count: > 0 } named ? $"generation names {string.Join(", ", named)}; the text does not" : null;
     }
 
