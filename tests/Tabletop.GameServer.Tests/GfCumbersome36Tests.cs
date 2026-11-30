@@ -1,5 +1,5 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;

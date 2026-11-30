@@ -1,5 +1,5 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
@@ -60,7 +60,7 @@ public class ArmyRuleAuditHoldersTests
     {
         var c = Joined(Unit("C", "4+", "4+", [], 2, [P("Unpredictable Fighter")], Melee("Claws", 1)), [], Melee("Sword", 1));
         var d = Unit("D", "4+", "4+", [], 1, [], Melee("Spear", 1));
-        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, TestProperties.Core, new Dice.ScriptedDice([2, .. Enumerable.Repeat(1, 20)]));
+        var sim = new Sim(State([c], [d], x1: 0, x2: 1.3), GrimdarkFutureRules.Instance, TestProperties.Core, new Tabletop.Engine.Dice.ScriptedDice([2, .. Enumerable.Repeat(1, 20)]));
         sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], GfMelee.MeleeWeapons(sim.State, c.Id), GfNames.Charge));
         Assert.Equal(2, sim.Steps("melee-start").Single().Values![$"face_{c.Id:N}_Unpredictable Fighter"]);
     }
@@ -116,7 +116,7 @@ public class ArmyRuleAuditHoldersTests
     /// every crossing Ask the move sets off is answered with the first enemy unit offered.</summary>
     static (Sim Sim, List<Ask> Picks) Cross(Unit a, Unit e)
     {
-        var sim = new Sim(State([a], [e], x1: -3, x2: 3), GrimdarkFutureRules.Instance, TestProperties.Core, new Dice.ScriptedDice(Enumerable.Repeat(6, 40).ToArray()));
+        var sim = new Sim(State([a], [e], x1: -3, x2: 3), GrimdarkFutureRules.Instance, TestProperties.Core, new Tabletop.Engine.Dice.ScriptedDice(Enumerable.Repeat(6, 40).ToArray()));
         sim.Append([new ActionRecorded(a.Id, GfNames.Advance)]);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance));
         sim.Answer(Samples.Team1, new Destinations(a.Models.Select(m => sim.Model(m.Id).Location is OnTable { Placement: var p } t

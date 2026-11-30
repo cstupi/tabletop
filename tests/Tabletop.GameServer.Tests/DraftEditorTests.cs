@@ -1,6 +1,6 @@
 using Tabletop.Content;
 using Tabletop.Content.Tests;
-using Tabletop.GameServer.Setup;
+using Tabletop.Engine.Setup;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 

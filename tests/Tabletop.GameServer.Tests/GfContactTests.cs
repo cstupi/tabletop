@@ -1,13 +1,13 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -44,7 +44,7 @@ public class GfContactTests
             [new(EffectSubject.Self, 10, EffectKind.Move, null, null, null, null, null, null, null, 3, false, null, null, null, EffectDuration.Interaction,
                 [new(ConditionKind.AtPoint, null, Comparison.Eq, null, [GfNames.AfterShooting])], [])]);
         var a = Unit("A", "4+", "4+", rules, 1, [P("Hop")]);
-        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, TestProperties.WithSpells(hop), new Tabletop.GameServer.Dice.ScriptedDice(4));
+        var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.Instance, TestProperties.WithSpells(hop), new Tabletop.Engine.Dice.ScriptedDice(4));
         sim.Start(GfNames.RepositionSeq, new SequenceContext(a.Id, [], [], "Hop"));
         return Region(sim);
     }
@@ -67,7 +67,7 @@ public class GfContactTests
             [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Solid, Footprint.Rect(1, 1), new Point2(0, 0), new Yaw(0), 0, 4, TerrainDeclarations.Impassable, null))]);
         var ua = Unit("A", "4+", "4+", rules, 1, [P("Blink")]);
         var sim = new Sim(State([ua], [Unit("B", "4+", "4+", [], 1, [])], x1: 0, x2: 2.5, enforcement: Enforcement.Strict, terrain: [block]),
-            GrimdarkFutureRules.Instance, TestProperties.WithSpells(blink), new Tabletop.GameServer.Dice.ScriptedDice(4));
+            GrimdarkFutureRules.Instance, TestProperties.WithSpells(blink), new Tabletop.Engine.Dice.ScriptedDice(4));
         sim.Start(GfNames.RepositionSeq, new SequenceContext(ua.Id, [], [], "Blink"));
         a = ua.Models[0].Id;
         return sim;

@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 
 namespace Tabletop.GameServer.Tests;

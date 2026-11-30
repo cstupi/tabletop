@@ -1,5 +1,7 @@
 using Tabletop.Content;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Properties;
+using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 
 namespace Tabletop.GameServer.Tests;
@@ -155,9 +157,9 @@ public class PropertiesStoreTests(PostgresFixture pg)
     [Fact]
     public async Task The_embedded_documents_seed_at_startup()
     {
-        var docs = PropertiesSeeder.EmbeddedDocuments();
+        var docs = PropertiesSeeder.EmbeddedDocuments(GameRulesRegistry.ContentAssemblies);
         Assert.Equal(2, docs.Count);
-        var hashes = await new PropertiesSeeder(_store, Microsoft.Extensions.Logging.Abstractions.NullLogger<PropertiesSeeder>.Instance).SeedEmbeddedAsync(CancellationToken.None);
+        var hashes = await new PropertiesSeeder(_store, Microsoft.Extensions.Logging.Abstractions.NullLogger<PropertiesSeeder>.Instance, GameRulesRegistry.ContentAssemblies).SeedEmbeddedAsync(CancellationToken.None);
         Assert.Equal(docs.Select(PropertiesJson.Hash), hashes);
         foreach (var hash in hashes) Assert.NotNull(await _store.LoadAsync(hash, CancellationToken.None));
     }

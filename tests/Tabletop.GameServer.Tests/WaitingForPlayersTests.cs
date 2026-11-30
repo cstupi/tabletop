@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
-using Tabletop.Geometry;
-using Tabletop.GameServer.Dice;
+using Tabletop.Engine.Dice;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Tests;

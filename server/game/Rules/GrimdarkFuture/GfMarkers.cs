@@ -1,7 +1,8 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -101,9 +102,9 @@ public static class GfMarkers
         {
             var unit = ctx.Frame.Context.ActorUnitId!.Value;
             if (ctx.Frame.Context.Action is not { } rule || !ctx.Projection.Units[unit].Conditions.Contains(GfNames.Shaken)) return new Complete([]);
-            var record = ctx.Roll(new Dice.RollPlan(rule, 4, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), 1);
+            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(rule, 4, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), 1);
             ctx.Applied.Add(rule);
-            return new Complete(Dice.RollOutcome.Successes(record) > 0 ? [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Shaken, false)] : []);
+            return new Complete(Tabletop.Engine.Dice.RollOutcome.Successes(record) > 0 ? [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Shaken, false)] : []);
         }
     }
 

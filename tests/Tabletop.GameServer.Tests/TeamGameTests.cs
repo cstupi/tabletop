@@ -1,12 +1,12 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
-using Tabletop.Geometry;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -51,7 +51,7 @@ public class TeamGameTests
         h.Dice.Enqueue(6); h.Dice.Enqueue(1); h.Run();
         h.AnswerAs(h.Participants[0], new SelectedPieces([UnitOf(h, 0)]));
         var (outcome, _) = h.As(h.Participants[2], TestGames.Move(h.State, UnitOf(h, 0)));                 // Cid places Ann's pick
-        Assert.IsType<Dispatch.Applied>(outcome);
+        Assert.IsType<Tabletop.Engine.Dispatch.Applied>(outcome);
         Assert.Equal(h.Teams[1], h.P.Scheduler.ActiveTeamId);
     }
 
@@ -89,7 +89,7 @@ public class TeamGameTests
         applier.ApplyAll(state.Applier.Log);
         applier.Apply(new GameEvent(applier.Log.Count + 1, null, new ModelsMoved(dees.Models.Select((m, i) => new ModelRelocation(m.Id, new OnShelf(), new OnTable(new Placement(new Point3(14, i * 1.5, 0), new Yaw(0))))).ToList()), null));
         state = new GameState(state.Info, board, applier, state.Rules);
-        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new Dice.ScriptedDice([1]));
+        var sim = new Sim(state, new WithSequences(GrimdarkFutureRules.Instance, WithSequences.Parent("test-parent", "wounds")), TestProperties.Core, new Tabletop.Engine.Dice.ScriptedDice([1]));
         var parent = Guid.CreateVersion7();
         sim.Append([new SequenceStarted(parent, "test-parent", new SequenceContext(attacker.Id, [dees.Id], [], GfNames.Hold)),
             new StepCompleted(parent, "wounds", null, [], []) { Values = new Dictionary<string, int> { ["wounds"] = 1 } }]);

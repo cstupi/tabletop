@@ -1,6 +1,6 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 
@@ -50,7 +50,7 @@ public static partial class GfMoves
             var terrain = Battlefield.Terrain(ctx.State);
             if (aircraft && ctx.Frame.Value("before_move") == 0)
             {
-                if (Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) is { } before) return before;
+                if (Tabletop.Engine.Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) is { } before) return before;
                 // A cast reopens the window with a fresh history; a pass, or nothing offered, goes on to the move.
                 return ctx.History.Children.Count > 0 ? new Complete([], GfCasting.MarkWindow(ctx), Repeat: true)
                     : new Complete([], GfCasting.MarkWindow(ctx, new Dictionary<string, int> { ["before_move"] = 1 }), Repeat: true);
@@ -105,7 +105,7 @@ public static partial class GfMoves
                 case 1 when ctx.History.Children.Count == 0: return new Push(DangerousSeq(ctx.State), new SequenceContext(unit, [], [], action));
                 case 1: return new Complete([], new Dictionary<string, int> { ["phase"] = 2 }, Repeat: true);
                 default:
-                    if (Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) is { } window) return window;
+                    if (Tabletop.Engine.Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) is { } window) return window;
                     // p.13: a caster may try more than one spell in an activation, so a finished cast reopens the window — back to the
                     // move when budget remains, otherwise round again on the checkpoint. After a stop the move goes on whether the window
                     // was answered or offered nothing. A pass after a whole move leaves no casting child and the step ends.

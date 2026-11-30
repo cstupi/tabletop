@@ -1,5 +1,6 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
+using Tabletop.GameServer.Rules;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;
 
@@ -9,12 +10,12 @@ public static class TestProperties
     public static PropertySetDocument RulebookDocument { get; } = PropertiesJson.Parse(ReadResource("Tabletop.GameServer.Content.grimdark-future-3.5.1.core.properties.json"));
     /// <summary>The rulebook with its army-rules parts and no books: what WithSpells builds on, so a test spell never collides with a shipped book's.</summary>
     static PropertySetDocument SpellBaseDocument { get; } = PropertiesSeeder.Compose(RulebookDocument,
-        typeof(PropertySet).Assembly.GetManifestResourceNames().Where(n => n.StartsWith("Tabletop.GameServer.Content.grimdark-future-3.5.1.") && n.EndsWith(".part.json")).Select(n => PropertiesJson.Parse(ReadResource(n))), []);
+        typeof(GameRulesRegistry).Assembly.GetManifestResourceNames().Where(n => n.StartsWith("Tabletop.GameServer.Content.grimdark-future-3.5.1.") && n.EndsWith(".part.json")).Select(n => PropertiesJson.Parse(ReadResource(n))), []);
     /// <summary>The shipped set: the composed document the server seeds (core, the army-rules part, every book).</summary>
-    public static PropertySetDocument CoreDocument { get; } = PropertiesSeeder.EmbeddedDocuments().Single(d => d.GameRules == RuleSets.Gf351);
+    public static PropertySetDocument CoreDocument { get; } = PropertiesSeeder.EmbeddedDocuments(GameRulesRegistry.ContentAssemblies).Single(d => d.GameRules == RuleSets.Gf351);
     public static PropertySet Core { get; } = PropertiesJson.ToSet(CoreDocument, Guid.CreateVersion7);
     /// <summary>The shipped Grimdark Future 3.6.0 set, as CoreDocument and Core are the 3.5.1 one.</summary>
-    public static PropertySetDocument CoreDocument36 { get; } = PropertiesSeeder.EmbeddedDocuments().Single(d => d.GameRules == RuleSets.Gf360);
+    public static PropertySetDocument CoreDocument36 { get; } = PropertiesSeeder.EmbeddedDocuments(GameRulesRegistry.ContentAssemblies).Single(d => d.GameRules == RuleSets.Gf360);
     public static PropertySet Core36 { get; } = PropertiesJson.ToSet(CoreDocument36, Guid.CreateVersion7);
 
     /// <summary>The book every test unit's slots name (Armies, TestArmies) and WithSpells lists its spells under. No shipped set lists it.
@@ -30,7 +31,7 @@ public static class TestProperties
 
     static string ReadResource(string name)
     {
-        using var s = typeof(PropertySet).Assembly.GetManifestResourceStream(name) ?? throw new InvalidOperationException($"{name} is not embedded");
+        using var s = typeof(GameRulesRegistry).Assembly.GetManifestResourceStream(name) ?? throw new InvalidOperationException($"{name} is not embedded");
         using var r = new StreamReader(s);
         return r.ReadToEnd();
     }

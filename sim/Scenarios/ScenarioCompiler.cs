@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.Geometry;
@@ -45,7 +46,7 @@ public static class ScenarioCompiler
     // Declared first: static initializers run in textual order and CoreProperties reads it.
     /// <summary>The embedded core documents, by rules id.</summary>
     public static IReadOnlyDictionary<string, PropertySetDocument> CoreDocuments { get; } =
-        PropertiesSeeder.EmbeddedDocuments().ToDictionary(d => d.GameRules);
+        PropertiesSeeder.EmbeddedDocuments(GameRulesRegistry.ContentAssemblies).ToDictionary(d => d.GameRules);
 
     static readonly ConcurrentDictionary<string, PropertySet> Cache = new();
 

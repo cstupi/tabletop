@@ -1,12 +1,13 @@
-using Tabletop.Content;
-using Tabletop.Sim.Scenarios;
 using System.Net.WebSockets;
+using Tabletop.Content;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Persistence;
 using Tabletop.GameServer.Properties;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Sim.Drivers;
+using Tabletop.Sim.Scenarios;
 using Tabletop.Sim.Suite;
 using static Tabletop.Sim.Tests.Suite.SuiteFixtures;
 

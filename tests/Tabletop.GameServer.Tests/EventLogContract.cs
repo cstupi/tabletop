@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Log;
+using Tabletop.Engine.Log;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
 

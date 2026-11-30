@@ -1,5 +1,6 @@
 using Npgsql;
 using Tabletop.Content;
+using Tabletop.Engine.Properties;
 using static Tabletop.GameServer.Persistence.RowMapping;
 
 namespace Tabletop.GameServer.Properties;
@@ -100,7 +101,7 @@ public sealed class PostgresPropertiesStore(NpgsqlDataSource db) : IPropertiesSt
     /// without a position, seeded before 007_properties_positions.sql and not since, reads its values in value order and is re-ordered here).</summary>
     static EffectCondition Condition(Guid id, ConditionKind kind, string? subject, Comparison cmp, int? number, List<string> values)
     {
-        static int Place(string v) => v switch { "raw" or "modified" => 1, Effects.Conditions.Success or Effects.Conditions.Fail => 2, _ => 0 };
+        static int Place(string v) => v switch { "raw" or "modified" => 1, Tabletop.Engine.Effects.Conditions.Success or Tabletop.Engine.Effects.Conditions.Fail => 2, _ => 0 };
         if (kind == ConditionKind.RollResult) values = values.OrderBy(Place).ToList();
         return new EffectCondition(id, kind, subject is null ? null : EnumFrom<EffectSubject>(subject), cmp, number, values);
     }

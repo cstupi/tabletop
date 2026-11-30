@@ -1,6 +1,6 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -136,7 +136,7 @@ public static partial class GfAttack
             RollEffects.ReadPerDie(live, Side.Defender, GfNames.DefenseRoll);
             // What each face of a roll adds, so WoundsToDeal reads the face a die shows when the wounds are dealt rather than the face it was rolled on.
             var rolls = 0;
-            void MapFaces(LiveSet set, Dice.RollPlan plan)
+            void MapFaces(LiveSet set, Tabletop.Engine.Dice.RollPlan plan)
             {
                 var roll = rolls++;
                 foreach (var face in ctx.Faces(plan))
@@ -165,7 +165,7 @@ public static partial class GfAttack
                 var plan = GfRolls.DefensePlan(ctx, granted, inCover, defenderModels, cover, picked);
                 var record = ctx.Roll(plan, group, d => RollEffects.Triggers(granted, Side.Defender, d, GfNames.DefenseRoll));
                 MapFaces(granted, plan);
-                wounds += Dice.RollOutcome.Failures(record);
+                wounds += Tabletop.Engine.Dice.RollOutcome.Failures(record);
                 extraWounds += record.Dice.Sum(d => RollEffects.PerDie(granted, Side.Defender, d, GfNames.DefenseRoll).ExtraWounds);
                 counted += Counted(granted, record);
             }
@@ -174,7 +174,7 @@ public static partial class GfAttack
                 var plan = GfRolls.DefensePlan(ctx, live, inCover, defenderModels, cover, picked);
                 var record = ctx.Roll(plan, plain, d => RollEffects.Triggers(live, Side.Defender, d, GfNames.DefenseRoll));
                 MapFaces(live, plan);
-                wounds += Dice.RollOutcome.Failures(record);
+                wounds += Tabletop.Engine.Dice.RollOutcome.Failures(record);
                 extraWounds += record.Dice.Sum(d => RollEffects.PerDie(live, Side.Defender, d, GfNames.DefenseRoll).ExtraWounds);
                 counted += Counted(live, record);
             }

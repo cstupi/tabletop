@@ -1,4 +1,5 @@
 using Tabletop.Content;
+using Tabletop.GameServer.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Sim.Answers;
@@ -350,7 +351,7 @@ internal static partial class CoreGames
             Check("p.22 / 3.6.0 p.21 Side Battle: zone A's legs are 30\" by 54\" (3.5.1) and 36\" by 48\" (3.6.0), zone B its mirror", log =>
             {
                 var rules = log.Run.Game.Edition;
-                var legs = Tabletop.GameServer.Rules.GameRulesRegistry.Resolve(rules).Zones;
+                var legs = GameRulesRegistry.Resolve(rules).Zones;
                 foreach (var zone in log.Run.Final.Board.Table.Zones)
                 {
                     var drawn = ZoneStyles.Resolve(zone.Shape, log.Run.Final.Board.Table.Size, legs).Single().Vertices;

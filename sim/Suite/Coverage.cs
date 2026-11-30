@@ -1,5 +1,5 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 
 namespace Tabletop.Sim.Suite;
 

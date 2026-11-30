@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Dispatch;
+using Tabletop.Engine.Dispatch;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
 

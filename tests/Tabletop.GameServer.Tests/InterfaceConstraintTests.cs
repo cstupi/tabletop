@@ -1,8 +1,8 @@
 using System.Reflection;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
@@ -14,7 +14,7 @@ public class InterfaceConstraintTests
 {
     static readonly string RepoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../.."));
     static IEnumerable<string> GenericSources() => new[] { "Interpreter", "Effects", "Dice", "Engine", "Properties" }
-        .SelectMany(d => Directory.EnumerateFiles(Path.Combine(RepoRoot, "server/game", d), "*.cs", SearchOption.AllDirectories));
+        .SelectMany(d => Directory.EnumerateFiles(Path.Combine(RepoRoot, "server/engine", d), "*.cs", SearchOption.AllDirectories));
 
     [Fact]
     public void Constraint_1_roll_names_are_rows_and_the_generic_half_names_none()
@@ -27,7 +27,7 @@ public class InterfaceConstraintTests
                 Assert.False(text.Contains(forbidden), $"{Path.GetFileName(file)} names {forbidden}");
         }
         // The two weapon stat names StatReader needs are the one exception, whitelisted (Task 7).
-        Assert.Contains("\"Range\"", File.ReadAllText(Path.Combine(RepoRoot, "server/game/Effects/StatReader.cs")));
+        Assert.Contains("\"Range\"", File.ReadAllText(Path.Combine(RepoRoot, "server/engine/Effects/StatReader.cs")));
     }
 
     [Fact]
@@ -63,8 +63,8 @@ public class InterfaceConstraintTests
     public void Constraint_9_an_ask_names_its_team_and_the_interpreter_never_assumes_the_actor()
     {
         Assert.Equal(typeof(IReadOnlyList<Guid>), typeof(Ask).GetProperty(nameof(Ask.Teams))!.PropertyType);
-        var interpreter = File.ReadAllText(Path.Combine(RepoRoot, "server/game/Interpreter/SequenceInterpreter.cs"));
+        var interpreter = File.ReadAllText(Path.Combine(RepoRoot, "server/engine/Interpreter/SequenceInterpreter.cs"));
         Assert.DoesNotContain("Defender", interpreter); Assert.DoesNotContain("Attacker", interpreter);
-        Assert.Contains("Guid team", File.ReadAllText(Path.Combine(RepoRoot, "server/game/Interpreter/StepContext.cs")));   // Ask(..., Guid team, ...)
+        Assert.Contains("Guid team", File.ReadAllText(Path.Combine(RepoRoot, "server/engine/Interpreter/StepContext.cs")));   // Ask(..., Guid team, ...)
     }
 }

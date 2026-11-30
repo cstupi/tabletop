@@ -1,13 +1,15 @@
-using Tabletop.Content;
-using Tabletop.Sim.Scenarios;
 using System.Net.WebSockets;
+using Tabletop.Content;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Persistence;
 using Tabletop.GameServer.Properties;
+using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Sim.Drivers;
 using Tabletop.Sim.Run;
+using Tabletop.Sim.Scenarios;
 using Tabletop.Sim.Suite;
 using static Tabletop.Sim.Tests.Suite.SuiteFixtures;
 
@@ -31,7 +33,7 @@ public class SpecialGamesTests
     {
         var rules = TestProperties.RulebookDocument.Entries.Select(e => e.Name).Order().ToList();
         Assert.Equal(33, rules.Count);
-        var relics = PropertiesSeeder.EmbeddedPart(GfEdition.V351.ContentFolder, "relic-wargear.part.json")!.Entries.Select(e => e.Name).ToHashSet();
+        var relics = PropertiesSeeder.EmbeddedPart(GameRulesRegistry.ContentAssemblies, GfEdition.V351.ContentFolder, "relic-wargear.part.json")!.Entries.Select(e => e.Name).ToHashSet();
         var games = Games.Where(g => g.Edition == RuleSets.Gf351).ToList();
         Assert.Equal(rules.Concat(relics).Order(), games.SelectMany(g => g.Covers).Distinct().Order().ToList());
         // A defect exhibit covers nothing; a relic game (p.36) covers its relics alone.
@@ -41,8 +43,8 @@ public class SpecialGamesTests
     [Fact]
     public void The_3_6_special_games_cover_every_3_6_core_rule_and_the_relic_wargear()
     {
-        var rules = PropertiesSeeder.EmbeddedPart(GfEdition.V360.ContentFolder, "core.properties.json")!.Entries.Select(e => e.Name).ToList();
-        var relics = PropertiesSeeder.EmbeddedPart(GfEdition.V360.ContentFolder, "relic-wargear.part.json")!.Entries.Select(e => e.Name);
+        var rules = PropertiesSeeder.EmbeddedPart(GameRulesRegistry.ContentAssemblies, GfEdition.V360.ContentFolder, "core.properties.json")!.Entries.Select(e => e.Name).ToList();
+        var relics = PropertiesSeeder.EmbeddedPart(GameRulesRegistry.ContentAssemblies, GfEdition.V360.ContentFolder, "relic-wargear.part.json")!.Entries.Select(e => e.Name);
         Assert.Equal(rules.Concat(relics).Distinct().Order(), Games.Where(g => g.Edition == RuleSets.Gf360).SelectMany(g => g.Covers).Distinct().Order().ToList());
     }
 

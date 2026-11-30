@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 
 namespace Tabletop.GameServer.Tests;

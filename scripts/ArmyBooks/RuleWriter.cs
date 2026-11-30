@@ -1,6 +1,6 @@
-using Tabletop.Content;
 using System.Text.Json;
-using Tabletop.GameServer.Properties;
+using Tabletop.Content;
+using Tabletop.Engine.Properties;
 
 namespace Tabletop.ArmyBooks;
 

@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 
@@ -198,9 +199,9 @@ public static partial class GfCasting
         {
             var (_, caster) = Picked(ctx.Frame);
             var caps = SpendCapacity(ctx.State, caster);   // after pick-spell's deduction: the caster's own cap is what the cost left it
-            if (Interpreter.Windows.SimultaneousSpend(ctx, GfNames.CastingSeq, caps, "Spend tokens for or against the casting roll") is { } open) return open;
+            if (Tabletop.Engine.Interpreter.Windows.SimultaneousSpend(ctx, GfNames.CastingSeq, caps, "Spend tokens for or against the casting roll") is { } open) return open;
             var own = ctx.ActorTeam; var net = 0; var changes = new List<StateChange>();
-            foreach (var (team, counts) in Interpreter.Windows.Spends(ctx, GfNames.CastingSeq, caps))
+            foreach (var (team, counts) in Tabletop.Engine.Interpreter.Windows.Spends(ctx, GfNames.CastingSeq, caps))
             {
                 net += (team == own ? 1 : -1) * counts.Values.Sum();
                 foreach (var (model, tokens) in counts) changes.Add(new SpellTokensSet(model, ctx.Projection.Models[model].SpellTokens - tokens));
@@ -230,7 +231,7 @@ public static partial class GfCasting
         public StepOutcome Run(StepContext ctx)
         {
             var die = ctx.Frame.Frame.Steps.SelectMany(s => s.Rolls).LastOrDefault(r => r.Roll == GfNames.Casting);
-            var passed = die is not null && Dice.RollOutcome.Successes(die) == 1;
+            var passed = die is not null && Tabletop.Engine.Dice.RollOutcome.Successes(die) == 1;
             var values = new Dictionary<string, int> { ["passed"] = passed ? 1 : 0 };
             return passed ? new Complete([], values) : new Finish([], values);
         }
@@ -348,7 +349,7 @@ public static partial class GfCasting
                 {
                     // "Roll as many dice as hits to see if "on rolls of 6" effects trigger": every die is a hit, so the roll cannot fail. It is
                     // no test, so p.5's natural 1 does not judge it: RequiredRaw 1 succeeds on every face.
-                    ctx.Roll(new Dice.RollPlan(GfNames.Hit, 1, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, RequiredRaw: 1, new HashSet<int>()), n,
+                    ctx.Roll(new Tabletop.Engine.Dice.RollPlan(GfNames.Hit, 1, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, RequiredRaw: 1, new HashSet<int>()), n,
                         d => RollEffects.Triggers(live, Side.Attacker, d, GfNames.Hit));
                     rolled = true;
                 }

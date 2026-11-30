@@ -1,7 +1,7 @@
-using Tabletop.GameServer.Rules;
+using Microsoft.Extensions.DependencyInjection;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Tabletop.GameServer.Tests;
 

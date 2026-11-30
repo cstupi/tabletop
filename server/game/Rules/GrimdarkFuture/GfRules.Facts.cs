@@ -1,7 +1,8 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -75,7 +76,7 @@ public sealed partial class GrimdarkFutureRules
         if (!p.Units.TryGetValue(unitId, out var unit) || Teams.Of(state, c.UnitId) is not { } team || team != Teams.Of(state, unitId)) return false;
         var transport = p.Units[c.UnitId];
         if (GfReserves.IsReserve(unit) || GfReserves.IsReserve(transport)) return false;   // a reserve unit is placed by its rule only
-        if (!deploying.Contains(c.UnitId) && !(Scheduler.TeamUnits.AllShelved(state, transport) && transport.Definition.Models.All(m => !deployed.Contains(m.Id)))) return false;
+        if (!deploying.Contains(c.UnitId) && !(Tabletop.Engine.Scheduler.TeamUnits.AllShelved(state, transport) && transport.Definition.Models.All(m => !deployed.Contains(m.Id)))) return false;
         if (unit.Conditions.Contains(GfNames.SetAside) != transport.Conditions.Contains(GfNames.SetAside)) return false;
         return NeverDeployed(state, unit, c.UnitId, deployed) && Fits(state, unit, c.Id);
     }
@@ -192,13 +193,13 @@ public sealed partial class GrimdarkFutureRules
     public IReadOnlyDictionary<Guid, IReadOnlyList<Guid>> DeployInside(GameState state)
     {
         var p = state.Projection;
-        var waiting = p.Models.Values.Where(m => m.Location is OnShelf && GfMoves.IsContainer(state, m.Id) && Scheduler.TeamUnits.AllShelved(state, p.Units[m.UnitId]))
+        var waiting = p.Models.Values.Where(m => m.Location is OnShelf && GfMoves.IsContainer(state, m.Id) && Tabletop.Engine.Scheduler.TeamUnits.AllShelved(state, p.Units[m.UnitId]))
             .Select(m => m.Id).ToList();
         if (waiting.Count == 0) return new Dictionary<Guid, IReadOnlyList<Guid>>();
         var deployed = Deployed(state);
         var none = new HashSet<Guid>();
         var result = new Dictionary<Guid, IReadOnlyList<Guid>>();
-        foreach (var unit in p.Units.Values.Where(u => Scheduler.TeamUnits.AllShelved(state, u)))
+        foreach (var unit in p.Units.Values.Where(u => Tabletop.Engine.Scheduler.TeamUnits.AllShelved(state, u)))
             if (waiting.Where(c => MayDeployInside(state, unit.Id, c, none, deployed)).ToList() is { Count: > 0 } into) result[unit.Id] = into;
         return result;
     }

@@ -1,5 +1,6 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 
@@ -26,9 +27,9 @@ public static class GfReanimation
         var killed = ctx.Projection.Units[unit].Definition.Models.Count(m => ctx.Projection.Models[m.Id].Location is OnShelf);
         var dice = Math.Min(killed + inPlay.Sum(m => ctx.Projection.Models[m].Wounds), GfRuleHits.MaxDealt);
         if (dice == 0) return 0;
-        var record = ctx.Roll(new Dice.RollPlan(Reanimation, Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), dice);
+        var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(Reanimation, Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), dice);
         ctx.Applied.Add(Reanimation);
-        return Dice.RollOutcome.Successes(record);
+        return Tabletop.Engine.Dice.RollOutcome.Successes(record);
     }
 
     /// <summary>"For each 5+ you may restore one model/wound": the activation-terrain repeat asks the owning team once for the roll's restores

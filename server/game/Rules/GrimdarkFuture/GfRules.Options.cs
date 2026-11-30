@@ -1,3 +1,4 @@
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -22,5 +23,5 @@ public sealed partial class GrimdarkFutureRules
     /// <summary>p.7 UNIT COHERENCY (3.6.0 p.7) and p.11's 3" at different elevation, as GfMoves.CoherencyBreach judges a move.</summary>
     public UnitCoherency? Coherency { get; } = new(GfNames.CoherencyChain, GfNames.CoherencyElevated, GfNames.CoherencySpread);
     public IReadOnlyList<string> OptionProblems(IReadOnlyDictionary<string, string> optionalRules) => GfOptions.Problems(optionalRules);
-    public Interpreter.ISightPolicy SightPolicy(GameState state) => GfSight.For(state);
+    public Tabletop.Engine.Interpreter.ISightPolicy SightPolicy(GameState state) => GfSight.For(state);
 }

@@ -1,6 +1,6 @@
-using Tabletop.GameServer.Dispatch;
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Effects;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;

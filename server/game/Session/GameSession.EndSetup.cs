@@ -1,7 +1,7 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Setup;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Setup;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;

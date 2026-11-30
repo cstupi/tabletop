@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -16,7 +17,7 @@ public static partial class GfAttack
     {
         var parent = frame.Parent ?? throw new InvalidOperationException("deal-wounds needs a parent frame");
         var defense = parent.Frame.Steps.SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.DefenseRoll).ToList();
-        if (defense.Count > 0) return defense.Select((r, i) => Dice.RollOutcome.Failures(r) + r.Dice.Sum(d => parent.Value(ExtraWoundsKey(i, d.Raw)))).Sum();
+        if (defense.Count > 0) return defense.Select((r, i) => Tabletop.Engine.Dice.RollOutcome.Failures(r) + r.Dice.Sum(d => parent.Value(ExtraWoundsKey(i, d.Raw)))).Sum();
         if (parent.Frame.Sequence is GfNames.DangerousTerrain or GfNames.DangerousTerrain36) return GfMoves.DangerousWounds(parent);
         return parent.Value("wounds");
     }
@@ -273,7 +274,7 @@ public static partial class GfAttack
             if (ignoreRolls is null && regen.Roll is { } roll && segment.Any(m => m.Incoming > m.Kept))
             {
                 foreach (var m in segment.Where(m => m.Incoming > m.Kept))
-                    ctx.Roll(new Dice.RollPlan(regen.Source.Entry.Name, roll.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), m.Incoming - m.Kept);
+                    ctx.Roll(new Tabletop.Engine.Dice.RollPlan(regen.Source.Entry.Name, roll.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), m.Incoming - m.Kept);
                 var recorded = new Dictionary<string, int> { [IgnoreWoundsKey] = wounds, [WoundsTotalKey] = WoundsTotal(ctx, wounds) };
                 foreach (var (a, i) in allocation.Select((a, i) => (a, i))) recorded[$"allocated_{i}_{a.Model:N}"] = a.Count;
                 return new Complete([], recorded, Repeat: true);
@@ -291,9 +292,9 @@ public static partial class GfAttack
                 if (ignoreRolls is not null && incoming > kept)
                 {
                     var record = ignoreRolls[next++];
-                    incoming = kept + Dice.RollOutcome.Failures(record);   // each success overrides one wound
+                    incoming = kept + Tabletop.Engine.Dice.RollOutcome.Failures(record);   // each success overrides one wound
                     // The wounds this model ignored in this step (Regenerative Strength: "Place one marker on this model when it ignores a wound").
-                    if (Dice.RollOutcome.Successes(record) is > 0 and var ignored) perModel[$"ignored_{modelId:N}"] = ignored;
+                    if (Tabletop.Engine.Dice.RollOutcome.Successes(record) is > 0 and var ignored) perModel[$"ignored_{modelId:N}"] = ignored;
                 }
                 var applied = Math.Min(capacity - model.Wounds, incoming);
                 if (multiplier == 1) spilled += incoming - applied;   // an ordinary wound past a dead model is removed from the next one (p.8)

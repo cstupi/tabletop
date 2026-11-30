@@ -1,5 +1,5 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
@@ -43,7 +43,7 @@ public class DiceEditTests
     {
         var record = sim.Steps(step).Last().Rolls[0];
         var frame = sim.State.Projection.Stack.Single(f => f.Steps.Any(s => s.Rolls.Any(r => r.Id == record.Id))).Id;
-        Assert.IsType<Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, faces.Select((f, i) => new DieValue(i, f)).ToList()), Samples.P1, Samples.Team1));
+        Assert.IsType<Tabletop.Engine.Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, faces.Select((f, i) => new DieValue(i, f)).ToList()), Samples.P1, Samples.Team1));
     }
 
     /// <summary>Pick the spell, pass the gate, spend nothing, pass the gate: the casting roll is next, then the gate before `result`.</summary>

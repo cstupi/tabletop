@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -26,7 +27,7 @@ public static class GfHooks
     }
 
     /// <summary>turn_ended: the wounds-this-activation counters and moved clear (whole-design review → Gaps filled); an activation spent idle stops the unit being Shaken (p.10).</summary>
-    public static IReadOnlyList<StateChange> OnTurnEnded(GameState state, PropertySet props, Scheduler.TurnContext turn)
+    public static IReadOnlyList<StateChange> OnTurnEnded(GameState state, PropertySet props, Tabletop.Engine.Scheduler.TurnContext turn)
     {
         var changes = state.Projection.Units.Values.Where(u => u.WoundsThisActivation > 0).Select(u => (StateChange)new WoundsThisActivationSet(u.Id, 0)).ToList();
         // moved is "moved this activation", which is what p.14 Indirect's "shooting after moving" reads under 3.5.1; 3.6.0 p.14 Indirect reads the Hold action instead (GfEdition.IndirectNeedsHold).
@@ -45,9 +46,9 @@ public static class GfHooks
     }
 
     /// <summary>p.10's Shaken clearing for an activation spent idle (or a Shaken Aircraft's Advance, p.13); nothing otherwise.</summary>
-    public static IReadOnlyList<StateChange> IdledOffShaken(GameState state, PropertySet props, Scheduler.Activation act) =>
+    public static IReadOnlyList<StateChange> IdledOffShaken(GameState state, PropertySet props, Tabletop.Engine.Scheduler.Activation act) =>
         state.Projection.Units[act.UnitId].Conditions.Contains(GfNames.Shaken)
-            && (act.Action == Scheduler.ActivationOption.Idle || (act.Action == GfNames.Advance && Lookup.UnitHas(state, props, act.UnitId, GfNames.Aircraft)))
+            && (act.Action == Tabletop.Engine.Scheduler.ActivationOption.Idle || (act.Action == GfNames.Advance && Lookup.UnitHas(state, props, act.UnitId, GfNames.Aircraft)))
             ? [new ConditionSet(new Subject(SubjectKind.Unit, act.UnitId), GfNames.Shaken, false)]
             : [];
 

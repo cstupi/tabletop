@@ -1,9 +1,9 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Engine;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Engine;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;
@@ -57,8 +57,8 @@ public sealed class SchedulerHarness
     {
         var participant = team is { } t ? State.Info.Participants.First(p => p.TeamId == Teams[t]).Id : _game.Participants[^1];
         var outcome = _sim.Dispatch(command, participant, team is { } tt ? Teams[tt] : TeamUnits.TeamOf(State, participant));   // Dispatch.Applied / Dispatch.Refused: qualified, because Tabletop.Protocol has a Refused of its own
-        if (outcome is Dispatch.Refused r) throw new InvalidOperationException($"{r.Reason}: {r.Detail}");
-        return [.. ((Dispatch.Applied)outcome).Events, .. Run()];
+        if (outcome is Tabletop.Engine.Dispatch.Refused r) throw new InvalidOperationException($"{r.Reason}: {r.Detail}");
+        return [.. ((Tabletop.Engine.Dispatch.Applied)outcome).Events, .. Run()];
     }
 
     public IReadOnlyList<EventPayload> Answer(int team, AskAnswer answer) => Dispatch(new AnswerAsk(OpenAsk(team)!.Id, answer), team);
@@ -67,10 +67,10 @@ public sealed class SchedulerHarness
     public IReadOnlyList<Guid> Participants => _game.Participants;
 
     /// <summary>One command as one seat, the outcome returned (a refusal included); applied and run when applied.</summary>
-    public (Dispatch.DispatchOutcome Outcome, IReadOnlyList<EventPayload> Events) As(Guid participant, Command command)
+    public (Tabletop.Engine.Dispatch.DispatchOutcome Outcome, IReadOnlyList<EventPayload> Events) As(Guid participant, Command command)
     {
         var outcome = _sim.Dispatch(command, participant, TeamUnits.TeamOf(State, participant));
-        return (outcome, outcome is Dispatch.Applied ? Run() : []);
+        return (outcome, outcome is Tabletop.Engine.Dispatch.Applied ? Run() : []);
     }
 
     /// <summary>Answers the open Ask of the seat's team as that seat; fails on a refusal.</summary>
@@ -78,7 +78,7 @@ public sealed class SchedulerHarness
     {
         var team = TeamUnits.TeamOf(State, participant)!.Value;
         var (outcome, events) = As(participant, new AnswerAsk(OpenAsk(Teams.ToList().IndexOf(team))!.Id, answer));
-        if (outcome is Dispatch.Refused r) throw new InvalidOperationException($"{r.Reason}: {r.Detail}");
+        if (outcome is Tabletop.Engine.Dispatch.Refused r) throw new InvalidOperationException($"{r.Reason}: {r.Detail}");
         return events;
     }
 
@@ -93,7 +93,7 @@ public sealed class SchedulerHarness
     public IReadOnlyList<EventPayload> Deploy(Guid unitId)
     {
         var (outcome, events) = As(OwnerOf(unitId), TestGames.Move(State, unitId));
-        if (outcome is Dispatch.Refused r) throw new InvalidOperationException($"{r.Reason}: {r.Detail}");
+        if (outcome is Tabletop.Engine.Dispatch.Refused r) throw new InvalidOperationException($"{r.Reason}: {r.Detail}");
         return events;
     }
 

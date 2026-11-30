@@ -1,11 +1,12 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
@@ -110,8 +111,8 @@ public class RollEffects36Tests
     public void Shred_is_a_core_entry_under_3_6()
     {
         Assert.Equal(CatalogKind.Weapon, TestProperties.Core36.Entry("Shred")!.Kind);
-        var part36 = PropertiesSeeder.EmbeddedPart("grimdark-future-3.6", "army-rules.part.json")!;
-        var part351 = PropertiesSeeder.EmbeddedPart("grimdark-future-3.5.1", "army-rules.part.json")!;
+        var part36 = PropertiesSeeder.EmbeddedPart(GameRulesRegistry.ContentAssemblies, "grimdark-future-3.6", "army-rules.part.json")!;
+        var part351 = PropertiesSeeder.EmbeddedPart(GameRulesRegistry.ContentAssemblies, "grimdark-future-3.5.1", "army-rules.part.json")!;
         Assert.DoesNotContain(part36.Entries, e => e.Name == "Shred");   // so the composed 3.6 Shred comes from its core file
         Assert.Contains(part351.Entries, e => e.Name == "Shred");        // 3.5.1 keeps it in its part, not its core
     }

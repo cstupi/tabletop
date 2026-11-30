@@ -1,6 +1,6 @@
 using System.Net.WebSockets;
 using Microsoft.Extensions.DependencyInjection;
-using Tabletop.GameServer.Log;
+using Tabletop.Engine.Log;
 using Tabletop.GameServer.Session;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;

@@ -1,7 +1,7 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
@@ -37,12 +37,12 @@ internal sealed class ClausesDeploy36
     public int TeamOf(Ask ask) => Teams.ToList().IndexOf(ask.Teams.Single());
     public void Run() => Sim.Run();
 
-    public Tabletop.GameServer.Dispatch.DispatchOutcome Try(Command command, int team) =>
+    public Tabletop.Engine.Dispatch.DispatchOutcome Try(Command command, int team) =>
         Sim.Dispatch(command, State.Info.Participants.First(p => p.TeamId == Teams[team]).Id, Teams[team]);
 
     public void Dispatch(Command command, int team)
     {
-        if (Try(command, team) is Tabletop.GameServer.Dispatch.Refused r) throw new Xunit.Sdk.XunitException($"refused: {r.Reason} {r.Detail}");
+        if (Try(command, team) is Tabletop.Engine.Dispatch.Refused r) throw new Xunit.Sdk.XunitException($"refused: {r.Reason} {r.Detail}");
         Sim.Run();
     }
 

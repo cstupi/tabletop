@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 
 namespace Tabletop.ArmyBooks;
 

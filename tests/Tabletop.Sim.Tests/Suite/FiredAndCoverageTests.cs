@@ -1,5 +1,5 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 using Tabletop.Protocol;
 using Tabletop.Sim.Run;
 using Tabletop.Sim.Scenarios;

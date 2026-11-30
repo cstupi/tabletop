@@ -1,7 +1,7 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Setup;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Setup;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;

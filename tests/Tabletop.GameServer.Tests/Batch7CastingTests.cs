@@ -1,5 +1,5 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
@@ -13,7 +13,7 @@ public class Batch7CastingTests
 {
     static readonly PropertySet Core = TestProperties.Core;
 
-    static void Apply(Rules.GameState state, params StateChange[] changes)
+    static void Apply(Tabletop.Engine.Rules.GameState state, params StateChange[] changes)
     {
         foreach (var c in changes) state.Applier.Apply(new GameEvent(state.Projection.LastSeq + 1, null, c, null));
     }

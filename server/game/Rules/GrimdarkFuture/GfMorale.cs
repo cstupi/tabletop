@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -43,8 +44,8 @@ public static class GfMorale
     {
         var steps = frame.Frame.Steps;
         var test = steps.Where(s => s.Step == "test").SelectMany(s => s.Rolls).FirstOrDefault(r => r.Roll == GfNames.Morale);
-        if (test is not null && Dice.RollOutcome.Successes(test) == 1) return true;
-        return steps.Where(s => s.Step == "override").SelectMany(s => s.Rolls).Any(r => Dice.RollOutcome.Successes(r) > 0);
+        if (test is not null && Tabletop.Engine.Dice.RollOutcome.Successes(test) == 1) return true;
+        return steps.Where(s => s.Step == "override").SelectMany(s => s.Rolls).Any(r => Tabletop.Engine.Dice.RollOutcome.Successes(r) > 0);
     }
 
     /// <summary>
@@ -124,7 +125,7 @@ public static class GfMorale
             if (Passed(ctx.Frame)) return new Complete(Held(ctx));
             var live = ctx.Settle(Ix(ctx, ctx.Frame.Context.ActorUnitId!.Value));
             foreach (var (source, roll) in OverrideRolls(live))
-                ctx.Roll(new Dice.RollPlan(source.Entry.Name, roll.Threshold, [], ctx.Rules.RollSpec(GfNames.Morale).Convention, null, new HashSet<int>()), roll.EffectiveAmount(source.Parameter));
+                ctx.Roll(new Tabletop.Engine.Dice.RollPlan(source.Entry.Name, roll.Threshold, [], ctx.Rules.RollSpec(GfNames.Morale).Convention, null, new HashSet<int>()), roll.EffectiveAmount(source.Parameter));
             return new Complete([.. ctx.Consume(live).Union(Held(ctx))]);
         }
 
@@ -197,7 +198,7 @@ public static class GfMorale
             var live = ctx.Settle(Ix(ctx, unit));
             if (!live.Use(Side.Attacker, GfNames.NoRetreat)) return null;
             var toDestroy = Lookup.AliveModels(ctx.State, unit).Sum(m => Math.Max(0, (Lookup.ModelParameter(ctx.State, m, GfNames.Tough) ?? 1) - ctx.Projection.Models[m].Wounds));
-            var record = ctx.Roll(new Dice.RollPlan(GfNames.NoRetreat, null, [], ctx.Rules.RollSpec(GfNames.Morale).Convention, null, new HashSet<int>()), Math.Min(toDestroy, GfRuleHits.MaxDealt));
+            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(GfNames.NoRetreat, null, [], ctx.Rules.RollSpec(GfNames.Morale).Convention, null, new HashSet<int>()), Math.Min(toDestroy, GfRuleHits.MaxDealt));
             var wounds = record.Dice.Count(d => d.Raw <= 3);
             return new Complete(ctx.Consume(live), new Dictionary<string, int>(held) { ["wounds"] = wounds }, Repeat: true);
         }

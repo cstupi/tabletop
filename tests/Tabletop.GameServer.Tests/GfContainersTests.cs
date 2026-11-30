@@ -1,8 +1,8 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.Geometry;
-using Tabletop.GameServer.Effects;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;

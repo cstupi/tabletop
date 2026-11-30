@@ -1,4 +1,5 @@
-using Tabletop.GameServer.Interpreter;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 

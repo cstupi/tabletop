@@ -1,5 +1,6 @@
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.Geometry;
-using Tabletop.GameServer.Interpreter;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;

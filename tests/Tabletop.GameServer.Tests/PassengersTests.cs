@@ -1,8 +1,8 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using static Tabletop.GameServer.Rules.GrimdarkFuture.GfNames;
@@ -179,7 +179,7 @@ public class PassengersTests
         Assert.Equal(1, h.P.Scheduler.Round);
         var options = Assert.IsType<Options>(h.OpenAsk(0)!.Legal).Choices.Select(o => o.Id).ToList();
         Assert.DoesNotContain(options, o => ActivationOption.TryParse(o, out var unit, out _) && unit == a[0]);
-        Assert.Empty(Tabletop.GameServer.Effects.Lookup.AliveModels(h.State, a[0]));
+        Assert.Empty(Tabletop.Engine.Effects.Lookup.AliveModels(h.State, a[0]));
     }
 
     [Fact]

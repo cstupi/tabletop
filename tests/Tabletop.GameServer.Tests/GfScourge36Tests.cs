@@ -1,7 +1,7 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
@@ -99,7 +99,7 @@ public class GfScourge36Tests
             {
                 var record = sim.Steps("roll-to-block").Single().Rolls.Single();
                 var frame = sim.State.Projection.Stack.Single(f => f.Steps.Any(s => s.Rolls.Any(r => r.Id == record.Id))).Id;
-                Assert.IsType<Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, [new DieValue(0, 1)]), Samples.P1, Samples.Team1));
+                Assert.IsType<Tabletop.Engine.Dispatch.Applied>(sim.Dispatch(new SetDice(frame, record.Id, [new DieValue(0, 1)]), Samples.P1, Samples.Team1));
                 edited = true;
             }
             var open = sim.State.Projection.OpenAsks.Values.FirstOrDefault(a => a.Answers.Count == 0)?.Ask;

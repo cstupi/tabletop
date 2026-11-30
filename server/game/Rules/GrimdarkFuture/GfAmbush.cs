@@ -1,5 +1,6 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 
@@ -88,9 +89,9 @@ public static class GfAmbush
     /// rule and has picked fewer than two.</summary>
     public static IReadOnlyList<Guid> ReDeployable(GameState state, Guid team)
     {
-        var units = Scheduler.TeamUnits.Of(state, team);
+        var units = Tabletop.Engine.Scheduler.TeamUnits.Of(state, team);
         if (!units.Any(u => Carries(state, u.Id, ReDeployment))) return [];
         if (units.Count(u => u.Conditions.Contains(ReDeployed)) >= 2) return [];
-        return units.Where(u => !u.Conditions.Contains(ReDeployed) && Scheduler.TeamUnits.ModelsOf(state, u).Any(m => m.Location is OnTable)).Select(u => u.Id).ToList();
+        return units.Where(u => !u.Conditions.Contains(ReDeployed) && Tabletop.Engine.Scheduler.TeamUnits.ModelsOf(state, u).Any(m => m.Location is OnTable)).Select(u => u.Id).ToList();
     }
 }

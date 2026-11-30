@@ -29,7 +29,7 @@ public class GfAttackTests
         sim.Answer(Samples.Team2, new Allocated(new Dictionary<Guid, int> { [dwarves.Models[0].Id] = 1 }));
         Assert.Equal(3, sim.Alive(dwarves.Id));
         Assert.Empty(sim.State.Projection.Stack);
-        Assert.Equal(5, Dice.DiceCursor.DrawnSoFar(sim.State));
+        Assert.Equal(5, Tabletop.Engine.Dice.DiceCursor.DrawnSoFar(sim.State));
     }
 
     [Fact]

@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 
@@ -43,9 +44,9 @@ public static class GfRuleHits
         public StepOutcome Run(StepContext ctx)
         {
             if (Parse(ctx.Frame.Context.Action) is not var (rule, n) || n <= 0) return new Finish([]);
-            var record = ctx.Roll(new Dice.RollPlan(rule, GfStrikeRolls36.WoundOn(rule), [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), n);
+            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(rule, GfStrikeRolls36.WoundOn(rule), [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), n);
             ctx.Applied.Add(rule);
-            var wounds = Dice.RollOutcome.Successes(record);
+            var wounds = Tabletop.Engine.Dice.RollOutcome.Successes(record);
             var values = new Dictionary<string, int> { ["wounds"] = wounds };
             return wounds == 0 ? new Finish([], values) : new Complete([], values);
         }

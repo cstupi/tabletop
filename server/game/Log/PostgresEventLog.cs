@@ -1,5 +1,6 @@
 using Npgsql;
 using NpgsqlTypes;
+using Tabletop.Engine.Log;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Log;

@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Effects;
+using Tabletop.Engine.Effects;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;

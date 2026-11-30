@@ -1,5 +1,6 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
+using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.Protocol;
 using Tabletop.Sim.Answers;
@@ -31,7 +32,7 @@ public sealed class SuiteRunner(IReadOnlyList<TestGame>? games = null, SuiteSock
 {
     /// <summary>Per shipped set: the wrappers scripts/ArmyBooks generated (the generated part's entries with effects), which coverage counts by pattern.</summary>
     static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> Generated = RuleSets.All.ToDictionary(id => id, id => (IReadOnlySet<string>)(
-        PropertiesSeeder.EmbeddedPart(GfEdition.Of(id).ContentFolder, PropertiesSeeder.GeneratedPartName)?.Entries.Where(e => e.Effects.Count > 0).Select(e => e.Name).ToHashSet(StringComparer.Ordinal)
+        PropertiesSeeder.EmbeddedPart(GameRulesRegistry.ContentAssemblies, GfEdition.Of(id).ContentFolder, PropertiesSeeder.GeneratedPartName)?.Entries.Where(e => e.Effects.Count > 0).Select(e => e.Name).ToHashSet(StringComparer.Ordinal)
         ?? new HashSet<string>()));
 
     public IReadOnlyList<TestGame> Games { get; } = games ?? SuiteCatalog.All;

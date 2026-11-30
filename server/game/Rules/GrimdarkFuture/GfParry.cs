@@ -1,5 +1,6 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -22,8 +23,8 @@ public static class GfParry
             var dice = Math.Min(DiceCount(ctx, attacker, ctx.Frame.Context.TargetUnitIds[0]), Math.Max(0, hits));
             if (dice == 0) return new Complete([]);
             ctx.Applied.Add(GfNames.Parry);
-            var record = ctx.Roll(new Dice.RollPlan(GfNames.Parry, 6, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), dice);
-            return new Complete([], new Dictionary<string, int> { ["parried"] = Dice.RollOutcome.Successes(record) });
+            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(GfNames.Parry, 6, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), dice);
+            return new Complete([], new Dictionary<string, int> { ["parried"] = Tabletop.Engine.Dice.RollOutcome.Successes(record) });
         }
 
         /// <summary>A resolve-hits frame is the melee's when the melee pushed it (Impact) or pushed the attack-sequence that did.</summary>
@@ -49,5 +50,5 @@ public static class GfParry
 
     /// <summary>The hits the frame's parry ignored, read off its dice as they now stand; 0 when it rolled none.</summary>
     public static int Parried(FrameView frame) =>
-        frame.Frame.Steps.Where(s => s.Step == "parry").SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.Parry).Sum(Dice.RollOutcome.Successes);
+        frame.Frame.Steps.Where(s => s.Step == "parry").SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.Parry).Sum(Tabletop.Engine.Dice.RollOutcome.Successes);
 }

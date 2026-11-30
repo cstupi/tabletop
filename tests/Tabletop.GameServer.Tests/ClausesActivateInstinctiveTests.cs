@@ -1,7 +1,7 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
@@ -92,7 +92,7 @@ public class ClausesActivateInstinctiveTests
         var shooter = Shooter(P("Instinctive"));
         var shaken = State([shooter], [E("E")]).Under(RuleSets.Gf360);
         shaken.Applier.Apply(new GameEvent(shaken.Projection.LastSeq + 1, null, new ConditionSet(new Subject(SubjectKind.Unit, shooter.Id), GfNames.Shaken, true), null));
-        Assert.Equal([Scheduler.ActivationOption.Idle], Choices(shaken, shooter.Id).Actions);                    // N6
+        Assert.Equal([Tabletop.Engine.Scheduler.ActivationOption.Idle], Choices(shaken, shooter.Id).Actions);                    // N6
     }
 
     static int HitBonus(GameState s, Guid attacker, Guid target, Weapon w, AttackKind kind, string action) =>
@@ -122,7 +122,7 @@ public class ClausesActivateInstinctiveTests
         sim.Append([new ActionRecorded(a.Id, GfNames.Hold)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Assert.Contains(GfNames.InstinctiveCondition, sim.Unit(a.Id).Conditions);
-        var cleared = GfHooks.OnTurnEnded(sim.State, Core, new Scheduler.TurnContext(Samples.Team1, new Scheduler.Activation(a.Id, GfNames.Hold, true, []), 0, 0));
+        var cleared = GfHooks.OnTurnEnded(sim.State, Core, new Tabletop.Engine.Scheduler.TurnContext(Samples.Team1, new Tabletop.Engine.Scheduler.Activation(a.Id, GfNames.Hold, true, []), 0, 0));
         Assert.Contains(new ConditionSet(new Subject(SubjectKind.Unit, a.Id), GfNames.InstinctiveCondition, false), cleared);   // "for that attack"
     }
 

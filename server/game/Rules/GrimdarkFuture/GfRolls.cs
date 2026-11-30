@@ -1,7 +1,8 @@
-using Tabletop.GameServer.Dice;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -162,7 +163,7 @@ public static class GfRolls
         var state = ctx.State;
         if (Teams.Of(state, unit) is not { } team) yield break;
         var mine = Lookup.LivingModels(state, unit);
-        foreach (var other in Scheduler.TeamUnits.Of(state, team).Where(u => u.Id != unit && !u.Conditions.Contains(GfNames.Shaken)))
+        foreach (var other in Tabletop.Engine.Scheduler.TeamUnits.Of(state, team).Where(u => u.Id != unit && !u.Conditions.Contains(GfNames.Shaken)))
         {
             var lenders = Lookup.LivingModels(state, other.Id).Where(m => ctx.Projection.Models[m].Slot.Properties.Any(p => GfNames.IsHero(p.Name))
                 && (Lookup.ModelParameter(state, m, GfNames.Tough) ?? 0) >= tough

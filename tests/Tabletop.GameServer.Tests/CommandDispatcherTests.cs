@@ -1,10 +1,10 @@
-using Tabletop.GameServer.Dispatch;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
-using Refused = Tabletop.GameServer.Dispatch.Refused;
+using Refused = Tabletop.Engine.Dispatch.Refused;
 
 namespace Tabletop.GameServer.Tests;
 

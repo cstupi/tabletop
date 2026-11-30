@@ -1,6 +1,6 @@
-using Tabletop.Content;
 using System.Net.WebSockets;
 using Microsoft.Extensions.DependencyInjection;
+using Tabletop.Content;
 using Tabletop.GameServer.Session;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
@@ -308,7 +308,7 @@ public class DriverAgreementTests
             var lastBefore = loop.Log[^1].Seq;
             var redone = Dice(replay.Log.Where(e => e.Seq > lastBefore)).ToList();
             Assert.NotEmpty(redone);
-            Assert.Equal(new Tabletop.GameServer.Dice.DiceSource().Draw(seed, drawn, 6), redone[0]);
+            Assert.Equal(new Tabletop.Engine.Dice.DiceSource().Draw(seed, drawn, 6), redone[0]);
             Assert.NotEqual(original, redone);
         }
         finally { await Clean(seeder, c, credentials); }

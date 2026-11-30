@@ -1,7 +1,7 @@
-using Tabletop.GameServer.Dispatch;
+using Tabletop.Engine.Dispatch;
+using Tabletop.Engine.Log;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
-using Tabletop.GameServer.Log;
 
 namespace Tabletop.GameServer.Tests;
 

@@ -12,6 +12,7 @@
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../engine/Tabletop.Engine.csproj" />
     <ProjectReference Include="../../libs/Tabletop.Geometry/Tabletop.Geometry.csproj" />
     <ProjectReference Include="../../libs/Tabletop.Content/Tabletop.Content.csproj" />
     <ProjectReference Include="../../libs/Tabletop.Protocol/Tabletop.Protocol.csproj" />

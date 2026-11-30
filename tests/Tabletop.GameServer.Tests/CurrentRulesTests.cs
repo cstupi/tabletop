@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Configuration;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Session;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;

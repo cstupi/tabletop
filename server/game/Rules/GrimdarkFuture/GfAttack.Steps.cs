@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -41,7 +42,7 @@ public static partial class GfAttack
         }
 
         /// <summary>p.14 Limited "may only be used once per game": a Limited weapon of the group is used when its model is eligible and the group attacks.</summary>
-        static IEnumerable<Guid> LimitedUsed(Rules.GameState state, IReadOnlyList<Guid> eligible, IReadOnlyList<Guid> weapons) =>
+        static IEnumerable<Guid> LimitedUsed(Tabletop.Engine.Rules.GameState state, IReadOnlyList<Guid> eligible, IReadOnlyList<Guid> weapons) =>
             eligible.SelectMany(m => state.Projection.Models[m].Slot.Weapons).Where(w => weapons.Contains(w.Id) && w.Properties.Any(p => p.Name == "Limited")).Select(w => w.Id);
     }
 
@@ -236,7 +237,7 @@ public static partial class GfAttack
             if (rolls.Count > 0) RollEffects.ReadPerDie(live, Side.Attacker, GfNames.Hit);
             values["wounds"] = values["self_wounds"];
             var spent = ctx.Consume(live);
-            var scored = ctx.Frame.Value("hits") + rolls.Sum(Dice.RollOutcome.Successes);
+            var scored = ctx.Frame.Value("hits") + rolls.Sum(Tabletop.Engine.Dice.RollOutcome.Successes);
             return finishWithoutHits && scored == 0 ? new Finish([.. spent, .. Closing(ctx)], values) : new Complete(spent, values);
         }
     }

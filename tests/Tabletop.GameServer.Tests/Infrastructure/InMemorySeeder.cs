@@ -1,8 +1,8 @@
-using Tabletop.Geometry;
 using Tabletop.Content;
-using Tabletop.GameServer.Log;
+using Tabletop.Engine.Log;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Persistence;
-using Tabletop.GameServer.Properties;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using static Tabletop.GameServer.Tests.Infrastructure.InMemoryGameRows;
 

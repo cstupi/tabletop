@@ -1,8 +1,8 @@
 using System.Net.WebSockets;
 using Microsoft.Extensions.Logging.Abstractions;
+using Tabletop.Engine.Log;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Configuration;
-using Tabletop.GameServer.Log;
-using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Session;
 using Tabletop.GameServer.Tests.Infrastructure;
@@ -351,7 +351,7 @@ public class GameSessionTests
 /// <summary>Emits one event naming a model nothing created, as soon as the log holds anything: the applier's desync, provoked from the server's own side.</summary>
 public sealed class DesyncingEngine : IRulesEngine
 {
-    public Tabletop.GameServer.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.GameServer.Dispatch.Legality.Legal;
+    public Tabletop.Engine.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.Engine.Dispatch.Legality.Legal;
     public EngineResult Execute(GameState state, Command command, Actor actor) => new RefuseCommand(RefusalReason.Unknown, "test engine");
     public Emit Advance(GameState state) => state.Applier.Log.Count == 1 ? new Emit([new WoundsSet(Guid.CreateVersion7(), 1)]) : Emit.None;
 }
@@ -364,7 +364,7 @@ public sealed class DesyncingEngineFactory : IRulesEngineFactory
 /// <summary>Throws from Advance: on the first call when always, otherwise once the log holds an event.</summary>
 public sealed class ThrowingEngine(bool always) : IRulesEngine
 {
-    public Tabletop.GameServer.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.GameServer.Dispatch.Legality.Legal;
+    public Tabletop.Engine.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.Engine.Dispatch.Legality.Legal;
     public EngineResult Execute(GameState state, Command command, Actor actor) => new RefuseCommand(RefusalReason.Unknown, "test engine");
     public Emit Advance(GameState state) => always || state.Applier.Log.Count > 0 ? throw new InvalidOperationException("the engine broke") : Emit.None;
 }
@@ -377,7 +377,7 @@ public sealed class ThrowingEngineFactory(bool always = false) : IRulesEngineFac
 /// <summary>After the first event, emits one event per Advance until the log holds batches + 1: one command, several batches.</summary>
 public sealed class ChainEngine(int batches) : IRulesEngine
 {
-    public Tabletop.GameServer.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.GameServer.Dispatch.Legality.Legal;
+    public Tabletop.Engine.Dispatch.Legality Judge(GameState state, Command command, Actor actor) => Tabletop.Engine.Dispatch.Legality.Legal;
     public EngineResult Execute(GameState state, Command command, Actor actor) => new RefuseCommand(RefusalReason.Unknown, "test engine");
     public Emit Advance(GameState state) => state.Applier.Log.Count is var n && n >= 1 && n <= batches ? new Emit([new PhaseStarted($"link {n}")]) : Emit.None;
 }

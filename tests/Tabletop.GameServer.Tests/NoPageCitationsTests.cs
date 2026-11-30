@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Tabletop.Content;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 
@@ -41,7 +42,7 @@ public partial class NoPageCitationsTests
     public void No_string_literal_in_the_servers_or_libs_cites_a_page()
     {
         var found = new List<string>();
-        foreach (var dir in new[] { "server/game", "server/management", "libs" })
+        foreach (var dir in new[] { "server/game", "server/engine", "server/management", "libs" })
             foreach (var file in Directory.EnumerateFiles(Path.Combine(RepoRoot, dir), "*.cs", SearchOption.AllDirectories)
                          .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")))
             {

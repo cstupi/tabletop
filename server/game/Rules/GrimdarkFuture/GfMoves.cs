@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 
@@ -244,7 +245,7 @@ public static partial class GfMoves
     {
         public string Name => "casting-window";
         public StepOutcome Run(StepContext ctx) =>
-            Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) ?? new Complete([], GfCasting.MarkWindow(ctx), Repeat: ctx.History.Children.Count > 0);
+            Tabletop.Engine.Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) ?? new Complete([], GfCasting.MarkWindow(ctx), Repeat: ctx.History.Children.Count > 0);
     }
 
     /// <summary>
@@ -364,14 +365,14 @@ public static partial class GfMoves
             var owed = ctx.Frame.Parent?.Value("dangerous_dice") ?? 0;
             var dice = owed > 0 ? owed : DangerousDice(ctx.State, StandingInDangerous(ctx.State, unit));
             if (dice == 0) return new Finish([], new Dictionary<string, int> { ["wounds"] = 0 });
-            var record = ctx.Roll(new Dice.RollPlan(GfNames.DangerousTerrain, 2, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), dice);
-            return new Complete([], new Dictionary<string, int> { ["wounds"] = Dice.RollOutcome.Failures(record) });
+            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(GfNames.DangerousTerrain, 2, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), dice);
+            return new Complete([], new Dictionary<string, int> { ["wounds"] = Tabletop.Engine.Dice.RollOutcome.Failures(record) });
         }
     }
 
     /// <summary>The failures of a dangerous-terrain frame's test as its dice now stand.</summary>
     public static int DangerousWounds(FrameView frame) =>
-        frame.Frame.Steps.SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.DangerousTerrain).Sum(Dice.RollOutcome.Failures);
+        frame.Frame.Steps.SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.DangerousTerrain).Sum(Tabletop.Engine.Dice.RollOutcome.Failures);
 
     /// <summary>The test's wounds, dealt to the unit with no attacker, when its dice as they now stand hold a failure.</summary>
     sealed class DangerousDealStep : IStep
@@ -390,7 +391,7 @@ public static partial class GfMoves
         public string Name => name;
         /// <summary>A use taken here reopens the window with a fresh history, as the casting window does, so a unit holding several rules at the point is
         /// offered each; a rule's own usage_count keeps it from being offered again.</summary>
-        public StepOutcome Run(StepContext ctx) => Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
+        public StepOutcome Run(StepContext ctx) => Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
     }
 
     public static Sequence Reposition() => new(GfNames.RepositionSeq, [new RepositionStep()]);
@@ -457,7 +458,7 @@ public static partial class GfMoves
         static StepOutcome RollDistance(StepContext ctx, string entry, LiveProperty source, Effect row)
         {
             // RollPlan wants a roll name's convention; a bare D6 pool has none of its own, so it borrows the hit roll's (a plain d6, no threshold).
-            var record = ctx.Roll(new Dice.RollPlan(entry, null, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), DiceCount(source, row));
+            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(entry, null, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), DiceCount(source, row));
             return new Complete([], new Dictionary<string, int> { ["distance_tenths"] = (int)Math.Round(Inches(record, row) * 10) }, Repeat: true);
         }
 

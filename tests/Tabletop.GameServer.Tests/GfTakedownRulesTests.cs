@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Dice;
+using Tabletop.Engine.Dice;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;

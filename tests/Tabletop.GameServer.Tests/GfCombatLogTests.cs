@@ -47,12 +47,12 @@ public class GfCombatLogTests
         var hit = sim.Steps("roll-to-hit").Single().Rolls.Single();
         var frame = sim.State.Projection.Stack.Single(f => f.Steps.Any(s => s.Rolls.Any(r => r.Id == hit.Id))).Id;
 
-        var four = Assert.IsType<Dispatch.Applied>(sim.Dispatch(new SetDice(frame, hit.Id, [new DieValue(1, 6)]), Tabletop.Protocol.Tests.Samples.P1, Tabletop.Protocol.Tests.Samples.Team1));
+        var four = Assert.IsType<Tabletop.Engine.Dispatch.Applied>(sim.Dispatch(new SetDice(frame, hit.Id, [new DieValue(1, 6)]), Tabletop.Protocol.Tests.Samples.P1, Tabletop.Protocol.Tests.Samples.Team1));
         var toSix = Assert.IsType<DiceEdited>(four.Events.Single()).Replaced.Single();
         Assert.Equal((4, 6), (toSix.Old.Raw, toSix.New.Raw));
         Assert.Equal(["Rending"], toSix.New.Triggered!);
 
-        var six = Assert.IsType<Dispatch.Applied>(sim.Dispatch(new SetDice(frame, hit.Id, [new DieValue(0, 3)]), Tabletop.Protocol.Tests.Samples.P1, Tabletop.Protocol.Tests.Samples.Team1));
+        var six = Assert.IsType<Tabletop.Engine.Dispatch.Applied>(sim.Dispatch(new SetDice(frame, hit.Id, [new DieValue(0, 3)]), Tabletop.Protocol.Tests.Samples.P1, Tabletop.Protocol.Tests.Samples.Team1));
         var toThree = Assert.IsType<DiceEdited>(six.Events.Single()).Replaced.Single();
         Assert.Equal((6, 3), (toThree.Old.Raw, toThree.New.Raw));
         Assert.Null(toThree.New.Triggered);

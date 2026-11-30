@@ -1,5 +1,5 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
 using Tabletop.GameServer.Tests.Infrastructure;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 

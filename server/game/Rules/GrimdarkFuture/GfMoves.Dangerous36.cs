@@ -1,5 +1,6 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Rules;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
 
@@ -58,8 +59,8 @@ public static partial class GfMoves
             var owed = ctx.Frame.Parent?.Value("dangerous_dice") ?? 0;
             var dice = owed > 0 ? owed : StandingInDangerous(ctx.State, unit).Count > 0 ? WoundsToDestroy(ctx.State, unit) : 0;
             if (dice == 0) return new Finish([], new Dictionary<string, int> { ["wounds"] = 0 });
-            var record = ctx.Roll(new Dice.RollPlan(GfNames.DangerousTerrain, 2, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), dice);
-            return new Complete([], new Dictionary<string, int> { ["wounds"] = Dice.RollOutcome.Failures(record) });
+            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(GfNames.DangerousTerrain, 2, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), dice);
+            return new Complete([], new Dictionary<string, int> { ["wounds"] = Tabletop.Engine.Dice.RollOutcome.Failures(record) });
         }
     }
 }

@@ -1,5 +1,6 @@
 using Tabletop.Content;
 using Tabletop.Content.Tests;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.Geometry;
@@ -47,7 +48,7 @@ public static class TestGames
     public static Subject UnitSubject(Guid unitId) => new(SubjectKind.Unit, unitId);
 
     /// <summary>The activate Ask's option id for a unit's action.</summary>
-    public static string Activate(Guid unitId, string action = "Hold") => Tabletop.GameServer.Scheduler.ActivationOption.Id(unitId, action);
+    public static string Activate(Guid unitId, string action = "Hold") => Tabletop.Engine.Scheduler.ActivationOption.Id(unitId, action);
 
     public static ModelsMoved Place(GameState state, Guid unitId) => new(Relocations(state, unitId));
     public static MoveModels Move(GameState state, Guid unitId) => new(Relocations(state, unitId));

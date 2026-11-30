@@ -1,7 +1,8 @@
 using Tabletop.Content;
-using Tabletop.Geometry;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Setup;
 using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Setup;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;

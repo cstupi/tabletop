@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -158,7 +159,7 @@ public static partial class GfAttack
     {
         var hitRolls = parent.Frame.Steps.SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.Hit).ToList();
         if (hitRolls.Count == 0) return (GfMelee.ImpactHits(parent) ?? parent.Value("hits")) * Math.Max(1, parent.Value("hit_multiplier", 1));
-        return (hitRolls.Sum(Dice.RollOutcome.Successes) + parent.Value("extra_hits")) * Math.Max(1, parent.Value("hit_multiplier", 1));
+        return (hitRolls.Sum(Tabletop.Engine.Dice.RollOutcome.Successes) + parent.Value("extra_hits")) * Math.Max(1, parent.Value("hit_multiplier", 1));
     }
 
     /// <summary>The sequences an attack's once grants are held under (StepContext.Consume) and released at the end of.</summary>

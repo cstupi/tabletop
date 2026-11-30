@@ -32,7 +32,7 @@ public class GfChargeDifficultTests
         return (sim, c, t);
     }
 
-    static Properties.PropertySet Props(string rules) => rules == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+    static Tabletop.Engine.Properties.PropertySet Props(string rules) => rules == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
 
     static (IReadOnlyList<string> Actions, string? Note) Choices(Sim sim, string rules, Unit unit) =>
         GrimdarkFutureRules.ActivationChoices(sim.State, Props(rules), sim.State.Projection.Units[unit.Id], ["Hold", "Advance", "Rush", "Charge"]);

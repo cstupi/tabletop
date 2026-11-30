@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;

@@ -1,7 +1,7 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
@@ -48,7 +48,7 @@ public class ClausesActivateMovementTests
         var s = State([gun], [Unit("E", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(RuleSets.Gf360);       // within charge distance
         Assert.Equal([GfNames.Hold], GrimdarkFutureRules.ActivationChoices(s, Core, s.Projection.Units[gun.Id], Rows).Actions);   // M1
         Apply(s, new ConditionSet(new Subject(SubjectKind.Unit, gun.Id), GfNames.Shaken, true));
-        Assert.Equal([Scheduler.ActivationOption.Idle], GrimdarkFutureRules.ActivationChoices(s, Core, s.Projection.Units[gun.Id], Rows).Actions);
+        Assert.Equal([Tabletop.Engine.Scheduler.ActivationOption.Idle], GrimdarkFutureRules.ActivationChoices(s, Core, s.Projection.Units[gun.Id], Rows).Actions);
     }
 
     [Fact]

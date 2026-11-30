@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 
 namespace Tabletop.ArmyBooks;
 

@@ -1,7 +1,8 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Scheduler;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -22,7 +23,7 @@ public static class GfActivationEnd
     /// tests, then Coordinate. Started together, the last started runs first, so they are listed in reverse. A deployment and Delayed Action's pass are
     /// no activation of an action and end with nothing.
     /// </summary>
-    public static IReadOnlyList<SequenceStart> Sequences(GameState state, PropertySet props, Scheduler.Activation? activation)
+    public static IReadOnlyList<SequenceStart> Sequences(GameState state, PropertySet props, Tabletop.Engine.Scheduler.Activation? activation)
     {
         var actor = activation?.UnitId;
         // Fanatic, Vanguard: "After this model is deployed, it may be placed anywhere fully within 9” of its position": the after-deploy window.
@@ -120,7 +121,7 @@ public static class GfActivationEnd
             var tested = started.Where(s => s.Sequence == GfNames.MoraleTest).Select(s => s.Context.ActorUnitId).ToHashSet();
             if (GfHooks.UnitsToTestAtEndOfActivation(ctx.State, ctx.Properties, unit).FirstOrDefault(u => !tested.Contains(u)) is { } next && next != Guid.Empty)
                 return new Push(GfNames.MoraleTest, new SequenceContext(next, [], [], "wounds"));
-            return new Complete(GfHooks.IdledOffShaken(ctx.State, ctx.Properties, new Scheduler.Activation(unit, action, true, [])));
+            return new Complete(GfHooks.IdledOffShaken(ctx.State, ctx.Properties, new Tabletop.Engine.Scheduler.Activation(unit, action, true, [])));
         }
     }
 }

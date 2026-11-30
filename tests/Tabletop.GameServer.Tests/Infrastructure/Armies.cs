@@ -1,5 +1,5 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Rules;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.Geometry;
 using Tabletop.Protocol;

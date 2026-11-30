@@ -1,6 +1,7 @@
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Rules.GrimdarkFuture;
@@ -112,7 +113,7 @@ public static class GfPick
 
     /// <summary>Successes of the entry's dice as they now stand (an edit after rule-roll counts); null when the entry rolls none.</summary>
     static int? Successes(FrameView frame, CatalogEntry entry) =>
-        DiceRow(entry) is null ? null : frame.Frame.Steps.Where(s => s.Step == GfNames.RuleRollStep).SelectMany(s => s.Rolls).Where(r => r.Roll == entry.Name).Sum(Dice.RollOutcome.Successes);
+        DiceRow(entry) is null ? null : frame.Frame.Steps.Where(s => s.Step == GfNames.RuleRollStep).SelectMany(s => s.Rolls).Where(r => r.Roll == entry.Name).Sum(Tabletop.Engine.Dice.RollOutcome.Successes);
 
     /// <summary>"Roll one die. On a 2+ …", "roll 3 dice. For each 2+ …": the entry's dice under its own name at the row's threshold. Rolling is the use.</summary>
     sealed class RollStep : IStep
@@ -124,7 +125,7 @@ public static class GfPick
             if (DiceRow(entry) is not { } row) return new Complete([]);
             // "Roll X dice": the carrier's X, bounded as every imported count is.
             var n = Math.Clamp(row.EffectiveAmount(Lookup.ModelParameter(ctx.State, model, entry.Name)), 0, GfRuleHits.MaxDealt);
-            ctx.Roll(new Dice.RollPlan(entry.Name, row.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), n);
+            ctx.Roll(new Tabletop.Engine.Dice.RollPlan(entry.Name, row.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), n);
             ctx.Applied.Add(entry.Name);
             return new Complete([], new Dictionary<string, int> { ["picked"] = 1 });
         }
@@ -214,7 +215,7 @@ public static class GfPick
             {
                 // p.4: "D3 … roll a D6 and halve the result, rounding up".
                 var n = heal.AmountDice is null ? heal.EffectiveAmount(null)
-                    : ctx.Roll(new Dice.RollPlan(entry.Name, null, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), heal.EffectiveAmount(null)).Dice.Sum(d => (d.Raw + 1) / 2);
+                    : ctx.Roll(new Tabletop.Engine.Dice.RollPlan(entry.Name, null, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), heal.EffectiveAmount(null)).Dice.Sum(d => (d.Raw + 1) / 2);
                 if (healed.Wounds > 0) changes.Add(new WoundsSet(target, Math.Max(0, healed.Wounds - n)));
                 ctx.Applied.Add(entry.Name);
             }

@@ -1,7 +1,7 @@
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
+using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Rules.GrimdarkFuture;
-using Tabletop.GameServer.Scheduler;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;

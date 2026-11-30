@@ -1,4 +1,4 @@
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Properties;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Sim.Answers;

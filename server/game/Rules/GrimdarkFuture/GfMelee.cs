@@ -1,7 +1,8 @@
 using Tabletop.Content;
-using Tabletop.GameServer.Effects;
-using Tabletop.GameServer.Interpreter;
-using Tabletop.GameServer.Properties;
+using Tabletop.Engine.Effects;
+using Tabletop.Engine.Interpreter;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 
@@ -392,10 +393,10 @@ public static class GfMelee
             heavyDice = Math.Min(heavyDice, dice); plainDice = dice - heavyDice;
             if (counterModels > 0) ctx.Applied.Add("Counter");
             if (brace > 0 && total > 0) ctx.Applied.Add(GfNames.Brace);
-            Dice.RollPlan Plan(string name, Effect roll) => new(name, roll.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>());
+            Tabletop.Engine.Dice.RollPlan Plan(string name, Effect roll) => new(name, roll.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>());
             var hits = 0;
-            if (plainDice > 0) hits += Dice.RollOutcome.Successes(ctx.Roll(Plan(impacts.Except(heavy).First().Source.Entry.Name, impacts.Except(heavy).First().Roll), plainDice));
-            if (heavyDice > 0) hits += Dice.RollOutcome.Successes(ctx.Roll(Plan(GfNames.HeavyImpact, heavy[0].Roll), heavyDice));
+            if (plainDice > 0) hits += Tabletop.Engine.Dice.RollOutcome.Successes(ctx.Roll(Plan(impacts.Except(heavy).First().Source.Entry.Name, impacts.Except(heavy).First().Roll), plainDice));
+            if (heavyDice > 0) hits += Tabletop.Engine.Dice.RollOutcome.Successes(ctx.Roll(Plan(GfNames.HeavyImpact, heavy[0].Roll), heavyDice));
             return new Complete([], new Dictionary<string, int> { ["hits"] = hits, ["impact_phase"] = 1 }, Repeat: dice > 0);
         }
 
@@ -412,11 +413,11 @@ public static class GfMelee
 
     /// <summary>The successes of the frame's Heavy Impact pool as its dice now stand: the Impact hits that have AP(1).</summary>
     public static int HeavyImpactHits(FrameView frame) =>
-        frame.Frame.Steps.Where(s => s.Step == "impact").SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.HeavyImpact).Sum(Dice.RollOutcome.Successes);
+        frame.Frame.Steps.Where(s => s.Step == "impact").SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.HeavyImpact).Sum(Tabletop.Engine.Dice.RollOutcome.Successes);
 
     /// <summary>The successes of the frame's Impact roll as its dice now stand; null when the frame made none.</summary>
     public static int? ImpactHits(FrameView frame) =>
-        frame.Frame.Steps.Where(s => s.Step == "impact").SelectMany(s => s.Rolls).ToList() is { Count: > 0 } rolls ? rolls.Sum(Dice.RollOutcome.Successes) : null;
+        frame.Frame.Steps.Where(s => s.Step == "impact").SelectMany(s => s.Rolls).ToList() is { Count: > 0 } rolls ? rolls.Sum(Tabletop.Engine.Dice.RollOutcome.Successes) : null;
 
     sealed class ChargerAttacksStep : IStep
     {

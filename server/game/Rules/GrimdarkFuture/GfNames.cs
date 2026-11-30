@@ -98,7 +98,7 @@ public static class GfNames
 
     // The scheduler plan's names (its Task 2 reads them from here; one names class).
     public const string Deployment = "deployment", Scouts = "scouts";
-    public const string Rounds = Scheduler.SchedulerBase.RoundsPhase;
+    public const string Rounds = Tabletop.Engine.Scheduler.SchedulerBase.RoundsPhase;
     public const string Deploy = "Deploy";                                                                              // Activation.Action for a deployment answer
     public const string Scout = "Scout", Ambush = "Ambush", Immobile = "Immobile", Aircraft = "Aircraft", Caster = "Caster", Tough = "Tough", Hero = "Hero";
     /// <summary>Hero, or 3.6.0 Unique Hero: "Counts as having Hero".</summary>
