@@ -43,7 +43,7 @@ public sealed partial class GrimdarkFutureRules
         var ranges = Ranges(state, props, unit.Id, onTable, weapons => LiveProperties.Settle(new Interaction(state, props, Party.Of(state, unit.Id,
             state.Projection.Models.Values.Where(m => m.Slot.Weapons.Any(w => weapons.Contains(w.Id))).Select(m => m.Id), weapons), null, AttackKind.Shooting, Advance, null, terrain)));
         if (unit.Conditions.Contains(Shaken)) return new(null, null, ranges);
-        if (Has(Aircraft)) return new(null, (Distance(Advance) ?? 0) + GfNames.AircraftMove, ranges);
+        if (GfMoves.IsAircraft(state, props, unit.Id)) return new(null, (Distance(Advance) ?? 0) + GfNames.AircraftMove, ranges);
         if (AnyHas(Immobile) || (edition.ArtilleryHoldOnly && AnyHas(Artillery)) || (edition.HasCumbersome && AnyHas(GfNames.Cumbersome)))
             return new(null, 0, ranges);
         var move = Distance(Advance) ?? 0;

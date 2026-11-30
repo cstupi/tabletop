@@ -18,6 +18,9 @@ public static class TestProperties
     /// <summary>The shipped Grimdark Future 3.6.0 set, as CoreDocument and Core are the 3.5.1 one.</summary>
     public static PropertySetDocument CoreDocument36 { get; } = GameModules.Shipped.Documents.Single(d => d.GameRules == RuleSets.Gf360.Id);
     public static PropertySet Core36 { get; } = PropertiesJson.ToSet(CoreDocument36, Guid.CreateVersion7);
+    /// <summary>The shipped Age of Fantasy 3.6.1 set, as CoreDocument36 and Core36 are the Grimdark Future 3.6 one.</summary>
+    public static PropertySetDocument CoreDocumentAof { get; } = GameModules.Shipped.Documents.Single(d => d.GameRules == RuleSets.Aof36.Id);
+    public static PropertySet CoreAof { get; } = PropertiesJson.ToSet(CoreDocumentAof, Guid.CreateVersion7);
 
     /// <summary>The book every test unit's slots name (Armies, TestArmies) and WithSpells lists its spells under. No shipped set lists it.
     /// WithSpells takes rule entries too; only the spell-kind ones go in the book.</summary>

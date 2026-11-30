@@ -69,7 +69,7 @@ public class GameModulesTests
             PropertiesJson.Hash(docs.Single(d => d.GameRules == RuleSets.Gf351.Id)));
         Assert.Equal("sha256:aeb3f8a1e6a36d00aae140355c35cefb52d1465b00a24ef7b601ac3a063908f8",
             PropertiesJson.Hash(docs.Single(d => d.GameRules == RuleSets.Gf360.Id)));
-        Assert.Equal("sha256:acb3e021b83df89f4ab5235a2ab6ab9c2595bbc5bc9d738ec995b9c5758d9a8d",
+        Assert.Equal("sha256:6c353d7316223229013b7bfd91f448ccee99b3d369d1fa7a0aed73b92658be30",
             PropertiesJson.Hash(docs.Single(d => d.GameRules == RuleSets.Aof36.Id)));
     }
 
