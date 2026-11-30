@@ -87,12 +87,25 @@ public class LifecycleRunnerTests
         Assert.Equal(Tabletop.Content.ArmyEditions.V35, shape.Edition);
         Assert.Equal(two.Seats, shape.Seats);
         Assert.Equal(Tabletop.Content.RuleSets.Default.Id, two.Rules);
-        Assert.All(LifecycleShapes.All.Where(s => s.Name != "two-players-3.5"), s =>
+        Assert.All(LifecycleShapes.All.Where(s => s.Name is not ("two-players-3.5" or "two-players-aof")), s =>
         {
             Assert.Equal(Tabletop.Content.RuleSets.Gf360.Id, s.Rules);
             Assert.Equal(Tabletop.Content.ArmyEditions.V36, s.Edition);
-            Assert.All(s.Seats, seat => Assert.Equal(3, LifecycleArmy.List(seat.Book, edition: s.Edition)["units"]!.AsArray().Count));
+            Assert.All(s.Seats, seat => Assert.Equal(3, LifecycleArmy.List(seat.Book, ruleSet: s.Rules)["units"]!.AsArray().Count));
         });
+    }
+
+    [Fact]
+    public void Shapes_include_two_players_aof()
+    {
+        var shape = LifecycleShapes.Select(["two-players-aof"])[0];
+        var two = LifecycleShapes.Select(["two-players"])[0];
+        Assert.Equal(Tabletop.Content.RuleSets.Aof36.Id, shape.Rules);
+        Assert.Equal(Tabletop.Content.ArmyEditions.V36, shape.Edition);
+        Assert.Equal(two.Seats.Select(s => (s.Account, s.Team)), shape.Seats.Select(s => (s.Account, s.Team)));
+        Assert.Equal([0, 1], shape.Seats.Select(s => s.Book));
+        Assert.Equal(["RJDq2ZD7wjlAcUVB", "AQSDPFVL1DiNNnSU"], shape.Seats.Select(s => (string)LifecycleArmy.List(s.Book, ruleSet: shape.Rules)["units"]![0]!["armyId"]!));
+        Assert.All(shape.Seats, s => Assert.Equal("aof", (string)LifecycleArmy.List(s.Book, ruleSet: shape.Rules)["gameSystem"]!));
     }
 
     [Fact]

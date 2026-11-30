@@ -10,48 +10,48 @@ public class LifecycleArmyTests
         list["units"]!.AsArray().Single(u => (string)u!["name"]! == unit)!["rules"]!.AsArray().Select(r => (string)r!["name"]!).ToList();
 
     [Theory]
-    [InlineData(ArmyEditions.V36, "Blood Beast Riders")]
-    [InlineData(ArmyEditions.V35, "Beast Riders")]
-    public void Book_0_keeps_the_first_unjoined_unit_of_each_name(string edition, string riders)
+    [InlineData(RuleSets.Ids.Gf360, "Blood Beast Riders")]
+    [InlineData(RuleSets.Ids.Gf351, "Beast Riders")]
+    public void Book_0_keeps_the_first_unjoined_unit_of_each_name(string ruleSet, string riders)
     {
-        var list = LifecycleArmy.List(edition: edition);
+        var list = LifecycleArmy.List(ruleSet: ruleSet);
         Assert.Equal(["Blood Warriors", "Blood Hounds", riders], Names(list));
-        Assert.Equal(riders, LifecycleArmy.AmbushUnit(edition));
+        Assert.Equal(riders, LifecycleArmy.AmbushUnit(ruleSet));
         Assert.All(list["units"]!.AsArray(), u => Assert.Null(u!["joinToUnit"]));
         Assert.Equal("gf", (string)list["gameSystem"]!);
         Assert.DoesNotContain("Ambush", Rules(list, riders));
     }
 
     [Theory]
-    [InlineData(ArmyEditions.V36)]
-    [InlineData(ArmyEditions.V35)]
-    public void The_ambush_list_gives_the_riders_ambush_and_nothing_else_changes(string edition)
+    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    public void The_ambush_list_gives_the_riders_ambush_and_nothing_else_changes(string ruleSet)
     {
-        var plain = LifecycleArmy.List(edition: edition);
-        var ambush = LifecycleArmy.List(ambush: true, edition: edition);
-        var riders = LifecycleArmy.AmbushUnit(edition);
+        var plain = LifecycleArmy.List(ruleSet: ruleSet);
+        var ambush = LifecycleArmy.List(ambush: true, ruleSet: ruleSet);
+        var riders = LifecycleArmy.AmbushUnit(ruleSet);
         Assert.Equal([.. Rules(plain, riders), "Ambush"], Rules(ambush, riders));
         Assert.Equal(Rules(plain, "Blood Hounds"), Rules(ambush, "Blood Hounds"));
         Assert.Equal(Names(plain), Names(ambush));
-        Assert.Throws<ArgumentException>(() => LifecycleArmy.List(1, ambush: true, edition: edition));
+        Assert.Throws<ArgumentException>(() => LifecycleArmy.List(1, ambush: true, ruleSet: ruleSet));
     }
 
     [Theory]
-    [InlineData(ArmyEditions.V36)]
-    [InlineData(ArmyEditions.V35)]
-    public void Four_books_each_give_a_list_of_three_unjoined_units_of_that_book(string edition)
+    [InlineData(RuleSets.Ids.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    public void Four_books_each_give_a_list_of_three_unjoined_units_of_that_book(string ruleSet)
     {
-        Assert.Equal(4, LifecycleArmy.Books.Count);
-        Assert.Equal(4, LifecycleArmy.Books.Distinct().Count());
-        for (var book = 0; book < LifecycleArmy.Books.Count; book++)
+        Assert.Equal(4, LifecycleArmy.Books(ruleSet).Count);
+        Assert.Equal(4, LifecycleArmy.Books(ruleSet).Distinct().Count());
+        for (var book = 0; book < LifecycleArmy.Books(ruleSet).Count; book++)
         {
-            var list = LifecycleArmy.List(book, edition: edition);
+            var list = LifecycleArmy.List(book, ruleSet: ruleSet);
             Assert.Equal(3, list["units"]!.AsArray().Count);
             Assert.Equal("gf", (string)list["gameSystem"]!);
             Assert.All(list["units"]!.AsArray(), u =>
             {
                 Assert.Null(u!["joinToUnit"]);
-                if (edition == ArmyEditions.V36 || book > 0) Assert.Equal(LifecycleArmy.Books[book], (string)u["armyId"]!);
+                if (ruleSet == RuleSets.Ids.Gf360 || book > 0) Assert.Equal(LifecycleArmy.Books(ruleSet)[book], (string)u["armyId"]!);
             });
         }
     }
@@ -59,11 +59,31 @@ public class LifecycleArmyTests
     [Fact]
     public void The_lists_are_3_6_by_default_and_differ_from_the_3_5_cut_of_each_book()
     {
-        for (var book = 0; book < LifecycleArmy.Books.Count; book++)
+        for (var book = 0; book < LifecycleArmy.Books(RuleSets.Ids.Gf360).Count; book++)
         {
-            Assert.Equal(LifecycleArmy.List(book, edition: ArmyEditions.V36).ToJsonString(), LifecycleArmy.List(book).ToJsonString());
-            Assert.NotEqual(LifecycleArmy.List(book, edition: ArmyEditions.V35).ToJsonString(), LifecycleArmy.List(book).ToJsonString());
+            Assert.Equal(LifecycleArmy.List(book, ruleSet: RuleSets.Ids.Gf360).ToJsonString(), LifecycleArmy.List(book).ToJsonString());
+            Assert.NotEqual(LifecycleArmy.List(book, ruleSet: RuleSets.Ids.Gf351).ToJsonString(), LifecycleArmy.List(book).ToJsonString());
         }
+    }
+
+    [Fact]
+    public void The_age_of_fantasy_lists_are_dwarves_and_orcs_of_about_750_points_of_unjoined_units_and_no_ambush()
+    {
+        Assert.Equal(["RJDq2ZD7wjlAcUVB", "AQSDPFVL1DiNNnSU"], LifecycleArmy.Books(RuleSets.Ids.Aof36));
+        Assert.Equal(["Dwarves", "Orcs"], LifecycleArmy.Books(RuleSets.Ids.Aof36).Select((_, book) => (string)LifecycleArmy.List(book, ruleSet: RuleSets.Ids.Aof36)["name"]!));
+        for (var book = 0; book < 2; book++)
+        {
+            var list = LifecycleArmy.List(book, ruleSet: RuleSets.Ids.Aof36);
+            Assert.Equal("aof", (string)list["gameSystem"]!);
+            Assert.InRange(LifecycleArmy.UnitsOf(list), 7, 8);
+            Assert.All(list["units"]!.AsArray(), u =>
+            {
+                Assert.Null(u!["joinToUnit"]);
+                Assert.Equal(LifecycleArmy.Books(RuleSets.Ids.Aof36)[book], (string)u["armyId"]!);
+            });
+        }
+        Assert.Throws<ArgumentException>(() => LifecycleArmy.List(ambush: true, ruleSet: RuleSets.Ids.Aof36));
+        Assert.Throws<ArgumentException>(() => LifecycleArmy.For(new Seat(0, 1, List: "ratmen-clans"), false, RuleSets.Ids.Aof36));
     }
 
     [Theory]
@@ -79,16 +99,16 @@ public class LifecycleArmyTests
         Assert.Equal(1000, (int)body["pointsLimit"]!);
         Assert.Equal(entries, body["units"]!.AsArray().Count);
         Assert.Equal(units, LifecycleArmy.UnitsOf(body));
-        Assert.Equal(body.ToJsonString(), LifecycleArmy.For(new Seat(0, 1, List: list), false, ArmyEditions.V36).ToJsonString());
+        Assert.Equal(body.ToJsonString(), LifecycleArmy.For(new Seat(0, 1, List: list), false, RuleSets.Ids.Gf360).ToJsonString());
     }
 
     [Fact]
     public void A_seat_without_a_list_takes_its_books_cut_and_a_whole_list_takes_no_ambush_and_no_other_edition()
     {
-        Assert.Equal(LifecycleArmy.List(2).ToJsonString(), LifecycleArmy.For(new Seat(0, 1, 2), false, ArmyEditions.V36).ToJsonString());
+        Assert.Equal(LifecycleArmy.List(2).ToJsonString(), LifecycleArmy.For(new Seat(0, 1, 2), false, RuleSets.Ids.Gf360).ToJsonString());
         Assert.Equal(3, LifecycleArmy.UnitsOf(LifecycleArmy.List(2)));
-        Assert.Throws<ArgumentException>(() => LifecycleArmy.For(new Seat(0, 1, List: "ratmen-clans"), true, ArmyEditions.V36));
-        Assert.Throws<ArgumentException>(() => LifecycleArmy.For(new Seat(0, 1, List: "ratmen-clans"), false, ArmyEditions.V35));
+        Assert.Throws<ArgumentException>(() => LifecycleArmy.For(new Seat(0, 1, List: "ratmen-clans"), true, RuleSets.Ids.Gf360));
+        Assert.Throws<ArgumentException>(() => LifecycleArmy.For(new Seat(0, 1, List: "ratmen-clans"), false, RuleSets.Ids.Gf351));
         Assert.Throws<ArgumentException>(() => LifecycleArmy.Whole("nope"));
     }
 

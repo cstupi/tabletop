@@ -14,7 +14,7 @@ public sealed record RuleTextDto(string Name, string Kind, bool TakesParameter, 
 public sealed record CreateGameRequest(string Name, string PropertiesHash, SchedulerShape SchedulerShape, Enforcement Enforcement, bool WaitsBetweenSteps);
 public sealed record GameSummary(Guid Id, string Name, GameStatus Status, Guid CreatedBy, DateTimeOffset CreatedAt, int Participants,
     IReadOnlyList<string> ParticipantNames, bool Joined);
-public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models);
+public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models, string Edition = ArmyEditions.V35);
 public sealed record ApiPage<T>(IReadOnlyList<T> Items, Guid? Next);
 
 /// <summary>An unexpected status from management: the method, path, status and body.</summary>

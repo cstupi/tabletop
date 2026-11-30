@@ -24,7 +24,7 @@ public sealed partial class LifecycleGame
         if (shape.Ambush)
         {
             var army = board.Armies.Single(a => info.Participants.Single(p => p.Id == a.ParticipantId).AccountId == Creator.AccountId);
-            var riders = army.Snapshot.Units.Single(u => u.Name == LifecycleArmy.AmbushUnit(shape.Edition));
+            var riders = army.Snapshot.Units.Single(u => u.Name == LifecycleArmy.AmbushUnit(shape.Rules));
             setAside[army.ParticipantId] = [riders.Ordinal];
             ambusher = riders.Id;
         }

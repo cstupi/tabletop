@@ -207,14 +207,14 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
 
 - Spec `docs/superpowers/specs/2026-10-20-lifecycle-suite-design.md`. Every step goes through management's `/v1` (`ManagementApi`) or
   the game socket (`ClientSocket` outside play, `SocketDriver` in it); nothing is written to Postgres, so it needs no database connection.
-- Shapes (`LifecycleShapes.All`): `two-players`, `two-players-3.5`, `self-play`, `team-game`, `late-joiner`, `ambusher`, `four-teams`,
+- Shapes (`LifecycleShapes.All`): `two-players`, `two-players-3.5`, `two-players-aof`, `self-play`, `team-game`, `late-joiner`, `ambusher`, `four-teams`,
   `goblins-vs-disciples`, `hdf-vs-ratmen`, `self-play-ratmen-hdf`, `leave-and-delete`.
   Account 0 creates; `lifecycle-player-0..7` take seats, `lifecycle-spectator` joins every played game and is the driver's recorder. Never deleted.
-- Armies come from `POST /v1/dev/armies/import` (dev mode only) with the body `LifecycleArmy.List(book, ambush, edition)` builds. 3.6
+- Armies come from `POST /v1/dev/armies/import` (dev mode only) with the body `LifecycleArmy.List(book, ambush, ruleSet)` builds, its books by the shape's rule set (`LifecycleArmy.Books(ruleSet)`). 3.6
   (the default): `Lifecycle/Armies/3.6/<uid>.json`, three units of each book at their default loadout, cut from the 3.6 Army Forge dump:
   book 0 Daemons of War (Blood Warriors, Blood Hounds, Blood Beast Riders), then Human Defense Force, Battle Brothers and Orc Marauders.
   3.5: book 0 is management's Army Forge fixture (embedded from `tests/Tabletop.Management.Tests/Fixtures/`), cut to three units; books
-  1..3 are `Lifecycle/Armies/<uid>.json`. The `ambusher` shape adds Ambush to book 0's riders (`LifecycleArmy.AmbushUnit(edition)`). A
+  1..3 are `Lifecycle/Armies/<uid>.json`. Age of Fantasy 3.6: `Lifecycle/Armies/aof-3.6/<uid>.json` (embedded as `lifecycle-army-aof-3.6-<uid>`, the rule set's `Label`), Dwarves and Orcs, about 750 points each of unjoined units at their default loadout, cut from the AoF 3.6 Army Forge dump. The `ambusher` shape adds Ambush to book 0's riders (`LifecycleArmy.AmbushUnit(ruleSet)`, Grimdark Future only). A
   `Seat` names its book, or a whole list (`Seat.List`, `LifecycleArmy.Lists`: `Lifecycle/Armies/3.6/lists/<name>.json`, 1000-point Army
   Forge export bodies imported as they stand, joined Heroes, combined units and upgrades included); `LifecycleArmy.For(seat, …)` gives the
   body and the lobby asserts the import holds `LifecycleArmy.UnitsOf(body)` units besides reserve copies (entries that join no other). Nothing calls Army Forge.
@@ -229,7 +229,7 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
   answered by question) is printed as the shape finishes. `TABLETOP_SIM_LIFECYCLE_SEED` sets the policy's and placement's seed (default 1).
 - `LifecycleShape.Rules` (default `Gf360`) is the game-rules id the game is created on and `Edition` the army edition it takes; the import
   body carries `edition`, and the lobby step asserts a `Gf360` game's set is the default. `two-players-3.5` is `two-players` on `Gf351`
-  with the 3.5 lists, the one shape that keeps 3.5.1 covered.
+  with the 3.5 lists, the one shape that keeps 3.5.1 covered; `two-players-aof` is `two-players` on `Aof36`, Dwarves against Orcs. The lobby asserts the import's and `GET /v1/armies`' (game system, edition) are the rule set's.
 - After play every shape is read by `FreeForAllChecks` (`Suite/`; p.50 and p.6): the roll-off ranks every team, deployment and each
   round's turns go round the order one unit a turn, every model stands in its team's zone at round one, round one follows the deployment
   order and later rounds who finished activating first, every team on the table takes turns, and `game_ended` names the teams holding the

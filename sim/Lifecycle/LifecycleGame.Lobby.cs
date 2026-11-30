@@ -6,8 +6,10 @@ namespace Tabletop.Sim.Lifecycle;
 
 public sealed partial class LifecycleGame
 {
-    /// <summary>The army-book rules and a spell every current set holds (lifecycle suite spec → The set): name and kind.</summary>
-    static readonly (string Name, string Kind)[] SetHolds = [("Fanatic", "model"), ("Ambush", "unit"), ("Death Bolt", "spell")];
+    /// <summary>The army-book rules and a spell every current set of the game system holds (lifecycle suite spec → The set): name and kind.
+    /// The spell is one of the shape's books' (Death Bolt: Human Defense Force; Bone Strike: Orcs).</summary>
+    static (string Name, string Kind)[] SetHolds(string ruleSet) =>
+        [("Fanatic", "model"), ("Ambush", "unit"), (RuleSets.Of(ruleSet).GameSystem == RuleSets.AgeOfFantasy.Id ? "Bone Strike" : "Death Bolt", "spell")];
 
     /// <summary>The client's create dialog: the first set of the game rules, then the create; the game is in the lobby on that set.</summary>
     async Task CreateAsync(CancellationToken ct)
@@ -15,12 +17,12 @@ public sealed partial class LifecycleGame
         _step = "properties";
         var sets = await Creator.PropertiesAsync(ct);
         var first = sets.FirstOrDefault(s => s.GameRules == shape.Rules);
-        Check(first is not null, "GET /v1/properties lists no grimdark-future set");
+        Check(first is not null, $"GET /v1/properties lists no {shape.Rules} set");
         Check(first!.ContentHash == CurrentHash, $"GET /v1/properties lists {first.ContentHash} ({first.Name}) first, not the game server's set {CurrentHash}");
         if (shape.Rules == RuleSets.Default.Id) Check(first.Default, $"GET /v1/properties does not mark {first.Name} the default set");
         _hash = first.ContentHash;
         var rules = await Creator.RulesAsync(_hash, ct);
-        foreach (var (entry, kind) in SetHolds)
+        foreach (var (entry, kind) in SetHolds(shape.Rules))
             Check(rules.Any(r => r.Name == entry && r.Kind == kind && r.Played), $"set {_hash} holds no played {kind} entry {entry}");
 
         _step = "create";
@@ -90,14 +92,19 @@ public sealed partial class LifecycleGame
     {
         var account = _players[seat.Account];
         var ambush = shape.Ambush && seat.Account == 0;
-        var list = LifecycleArmy.For(seat, ambush, shape.Edition);
+        var list = LifecycleArmy.For(seat, ambush, shape.Rules);
         var army = await account.ImportArmyAsync(list, shape.Rules, ct);
         _armies.Add((account, army.Id));
         var units = army.Units.Count(u => u.Reserve is null);
         Check(units == LifecycleArmy.UnitsOf(list), $"the import of {seat.List ?? $"book {seat.Book}"} holds {units} units, not the list's {LifecycleArmy.UnitsOf(list)}");
-        Check(army.Source == LifecycleArmy.Source && army.Edition == shape.Edition, $"the import comes from {army.Source}, edition {army.Edition}");
+        var system = RuleSets.Of(shape.Rules).GameSystem;
+        Check(army.Source == LifecycleArmy.Source && (army.GameSystem, army.Edition) == (system, shape.Edition),
+            $"the import comes from {army.Source}, {army.GameSystem} {army.Edition}, not {system} {shape.Edition}");
+        var summary = (await account.ArmiesAsync(ct)).SingleOrDefault(a => a.Id == army.Id);
+        Check(summary is not null && (summary.GameSystem, summary.Edition) == (system, shape.Edition),
+            $"GET /v1/armies lists the import as {summary?.GameSystem} {summary?.Edition}, not {system} {shape.Edition}");
         if (ambush)
-            Check(army.Units.Single(u => u.Name == LifecycleArmy.AmbushUnit(shape.Edition)).Properties.Any(p => p.Name == "Ambush"), $"the imported {LifecycleArmy.AmbushUnit(shape.Edition)} do not carry Ambush");
+            Check(army.Units.Single(u => u.Name == LifecycleArmy.AmbushUnit(shape.Rules)).Properties.Any(p => p.Name == "Ambush"), $"the imported {LifecycleArmy.AmbushUnit(shape.Rules)} do not carry Ambush");
         var team = TeamId(CreatorSocket.Game, seat.Team);
         await socket.EditAsync(new PickArmy(army.Id, team),
             g => g.Participants.Any(p => p.AccountId == account.AccountId && p.TeamId == team && p.ArmyId == army.Id), ct);

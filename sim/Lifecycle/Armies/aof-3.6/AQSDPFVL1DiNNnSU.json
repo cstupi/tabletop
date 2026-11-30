@@ -1,0 +1,332 @@
+{
+ "id": "lifecycle-AQSDPFVL1DiNNnSU-aof-3.6",
+ "name": "Orcs",
+ "gameSystem": "aof",
+ "units": [
+  {
+   "selectionId": "aqs1",
+   "name": "Iron Warriors",
+   "size": 10,
+   "quality": 5,
+   "defense": 5,
+   "bases": {
+    "round": "32",
+    "square": "30"
+   },
+   "rules": [
+    {
+     "name": "Ferocious",
+     "label": "Ferocious"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Hand Weapon",
+     "type": "ArmyBookWeapon",
+     "count": 10,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "Parry",
+       "label": "Parry(1)",
+       "rating": 1
+      }
+     ]
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "AQSDPFVL1DiNNnSU"
+  },
+  {
+   "selectionId": "aqs2",
+   "name": "Bone Warriors",
+   "size": 5,
+   "quality": 5,
+   "defense": 6,
+   "bases": {
+    "round": "32",
+    "square": "30"
+   },
+   "rules": [
+    {
+     "name": "Strider",
+     "label": "Strider"
+    },
+    {
+     "name": "Ferocious",
+     "label": "Ferocious"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Dual Hand Weapons",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 2,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "AQSDPFVL1DiNNnSU"
+  },
+  {
+   "selectionId": "aqs3",
+   "name": "Iron Guard",
+   "size": 5,
+   "quality": 4,
+   "defense": 3,
+   "bases": {
+    "round": "32",
+    "square": "30"
+   },
+   "rules": [
+    {
+     "name": "Melee Slayer",
+     "label": "Melee Slayer"
+    },
+    {
+     "name": "Ferocious",
+     "label": "Ferocious"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Great Weapon",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "label": "AP(2)",
+       "rating": 2
+      }
+     ]
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "AQSDPFVL1DiNNnSU"
+  },
+  {
+   "selectionId": "aqs4",
+   "name": "Iron Brutes",
+   "size": 3,
+   "quality": 4,
+   "defense": 4,
+   "bases": {
+    "round": "40",
+    "square": "40"
+   },
+   "rules": [
+    {
+     "name": "Tough",
+     "label": "Tough(3)",
+     "rating": 3
+    },
+    {
+     "name": "Ferocious",
+     "label": "Ferocious"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Dual Hand Weapons",
+     "type": "ArmyBookWeapon",
+     "count": 3,
+     "range": 0,
+     "attacks": 4,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "AQSDPFVL1DiNNnSU"
+  },
+  {
+   "selectionId": "aqs5",
+   "name": "Iron Shooters",
+   "size": 5,
+   "quality": 5,
+   "defense": 5,
+   "bases": {
+    "round": "32",
+    "square": "30"
+   },
+   "rules": [
+    {
+     "name": "Ferocious",
+     "label": "Ferocious"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Bow",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 24,
+     "attacks": 1,
+     "specialRules": []
+    },
+    {
+     "name": "Strike",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "AQSDPFVL1DiNNnSU"
+  },
+  {
+   "selectionId": "aqs6",
+   "name": "Bone Shooters",
+   "size": 5,
+   "quality": 5,
+   "defense": 6,
+   "bases": {
+    "round": "32",
+    "square": "30"
+   },
+   "rules": [
+    {
+     "name": "Strider",
+     "label": "Strider"
+    },
+    {
+     "name": "Ferocious",
+     "label": "Ferocious"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Shortbow",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 18,
+     "attacks": 2,
+     "specialRules": []
+    },
+    {
+     "name": "Strike",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "AQSDPFVL1DiNNnSU"
+  },
+  {
+   "selectionId": "aqs7",
+   "name": "Bone Tusk-Beast Riders",
+   "size": 5,
+   "quality": 5,
+   "defense": 6,
+   "bases": {
+    "round": "60x35",
+    "square": "50x25"
+   },
+   "rules": [
+    {
+     "name": "Fast",
+     "label": "Fast"
+    },
+    {
+     "name": "Ferocious",
+     "label": "Ferocious"
+    },
+    {
+     "name": "Ravage",
+     "label": "Ravage(1)",
+     "rating": 1
+    },
+    {
+     "name": "Strider",
+     "label": "Strider"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Dual Hand Weapons",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 2,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "AQSDPFVL1DiNNnSU"
+  },
+  {
+   "selectionId": "aqs8",
+   "name": "Orc Artillery",
+   "size": 1,
+   "quality": 5,
+   "defense": 5,
+   "bases": {
+    "round": "75x46",
+    "square": "75x50"
+   },
+   "rules": [
+    {
+     "name": "Tough",
+     "label": "Tough(3)",
+     "rating": 3
+    },
+    {
+     "name": "Artillery",
+     "label": "Artillery"
+    },
+    {
+     "name": "Ferocious",
+     "label": "Ferocious"
+    },
+    {
+     "name": "Cumbersome",
+     "label": "Cumbersome"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Giant Repeater Crossbow",
+     "type": "ArmyBookWeapon",
+     "count": 1,
+     "range": 36,
+     "attacks": 6,
+     "specialRules": [
+      {
+       "name": "AP",
+       "label": "AP(1)",
+       "rating": 1
+      }
+     ]
+    },
+    {
+     "name": "Crew",
+     "type": "ArmyBookWeapon",
+     "count": 1,
+     "range": 0,
+     "attacks": 3,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "AQSDPFVL1DiNNnSU"
+  }
+ ]
+}

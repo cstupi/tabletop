@@ -1,0 +1,325 @@
+{
+ "id": "lifecycle-RJDq2ZD7wjlAcUVB-aof-3.6",
+ "name": "Dwarves",
+ "gameSystem": "aof",
+ "units": [
+  {
+   "selectionId": "rjd1",
+   "name": "Mountain Warriors",
+   "size": 10,
+   "quality": 4,
+   "defense": 5,
+   "bases": {
+    "round": "25",
+    "square": "25"
+   },
+   "rules": [
+    {
+     "name": "Slow",
+     "label": "Slow"
+    },
+    {
+     "name": "Sturdy",
+     "label": "Sturdy"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Hand Weapon",
+     "type": "ArmyBookWeapon",
+     "count": 10,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "Parry",
+       "label": "Parry(1)",
+       "rating": 1
+      }
+     ]
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "RJDq2ZD7wjlAcUVB"
+  },
+  {
+   "selectionId": "rjd2",
+   "name": "Hammer Elites",
+   "size": 5,
+   "quality": 3,
+   "defense": 4,
+   "bases": {
+    "round": "25",
+    "square": "25"
+   },
+   "rules": [
+    {
+     "name": "Sturdy",
+     "label": "Sturdy"
+    },
+    {
+     "name": "Slow",
+     "label": "Slow"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Great Weapon",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "label": "AP(2)",
+       "rating": 2
+      }
+     ]
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "RJDq2ZD7wjlAcUVB"
+  },
+  {
+   "selectionId": "rjd3",
+   "name": "Berserkers",
+   "size": 5,
+   "quality": 4,
+   "defense": 5,
+   "bases": {
+    "round": "25",
+    "square": "30"
+   },
+   "rules": [
+    {
+     "name": "Fearless",
+     "label": "Fearless"
+    },
+    {
+     "name": "Furious",
+     "label": "Furious"
+    },
+    {
+     "name": "Melee Slayer",
+     "label": "Melee Slayer"
+    },
+    {
+     "name": "Slow",
+     "label": "Slow"
+    },
+    {
+     "name": "Sturdy",
+     "label": "Sturdy"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Dual Hand Weapons",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 2,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "RJDq2ZD7wjlAcUVB"
+  },
+  {
+   "selectionId": "rjd4",
+   "name": "Marksmen",
+   "size": 5,
+   "quality": 4,
+   "defense": 5,
+   "bases": {
+    "round": "25",
+    "square": "25"
+   },
+   "rules": [
+    {
+     "name": "Slow",
+     "label": "Slow"
+    },
+    {
+     "name": "Sturdy",
+     "label": "Sturdy"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Matchlock Rifle",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 18,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "label": "AP(1)",
+       "rating": 1
+      }
+     ]
+    },
+    {
+     "name": "Strike",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "RJDq2ZD7wjlAcUVB"
+  },
+  {
+   "selectionId": "rjd5",
+   "name": "Iron Marksmen",
+   "size": 5,
+   "quality": 3,
+   "defense": 3,
+   "bases": {
+    "round": "25",
+    "square": "25"
+   },
+   "rules": [
+    {
+     "name": "Slow",
+     "label": "Slow"
+    },
+    {
+     "name": "Sturdy",
+     "label": "Sturdy"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Fire Rifle",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 18,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "Bane",
+       "label": "Bane"
+      }
+     ]
+    },
+    {
+     "name": "Strike",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "RJDq2ZD7wjlAcUVB"
+  },
+  {
+   "selectionId": "rjd6",
+   "name": "Coal Golems",
+   "size": 3,
+   "quality": 4,
+   "defense": 4,
+   "bases": {
+    "round": "40",
+    "square": "40"
+   },
+   "rules": [
+    {
+     "name": "Slow",
+     "label": "Slow"
+    },
+    {
+     "name": "Strider",
+     "label": "Strider"
+    },
+    {
+     "name": "Tough",
+     "label": "Tough(3)",
+     "rating": 3
+    },
+    {
+     "name": "Sturdy",
+     "label": "Sturdy"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Great Mace",
+     "type": "ArmyBookWeapon",
+     "count": 3,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "label": "AP(1)",
+       "rating": 1
+      },
+      {
+       "name": "Blast",
+       "label": "Blast(3)",
+       "rating": 3
+      }
+     ]
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "RJDq2ZD7wjlAcUVB"
+  },
+  {
+   "selectionId": "rjd7",
+   "name": "Steam-Suits",
+   "size": 3,
+   "quality": 3,
+   "defense": 3,
+   "bases": {
+    "round": "40",
+    "square": "40"
+   },
+   "rules": [
+    {
+     "name": "Slow",
+     "label": "Slow"
+    },
+    {
+     "name": "Tough",
+     "label": "Tough(3)",
+     "rating": 3
+    },
+    {
+     "name": "Fearless",
+     "label": "Fearless"
+    },
+    {
+     "name": "Sturdy",
+     "label": "Sturdy"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Steam-Suit Fists",
+     "type": "ArmyBookWeapon",
+     "count": 3,
+     "range": 0,
+     "attacks": 4,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "RJDq2ZD7wjlAcUVB"
+  }
+ ]
+}
