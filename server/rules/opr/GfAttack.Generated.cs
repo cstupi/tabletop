@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using Tabletop.Engine.Effects;
+using Tabletop.Engine.Properties;
 using Tabletop.Engine.Interpreter;
 using Tabletop.Engine.Rules;
 using Tabletop.Protocol;
@@ -29,10 +31,14 @@ public static partial class GfAttack
                 return GfGroups.Frozen(recorded) is [var weapons, ..] ? new Push(GfNames.AttackSequence, ctx.Frame.Context with { WeaponIds = weapons }) : null;
             return ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned ? null : new OpenAsks([]);
         }
-        if (ctx.Frame.Value(GeneratedKey) == 1) return null;
+        if (ctx.Frame.Value(GeneratedKey) == 1 || !Generates(ctx.Properties)) return null;
         var added = AddedAttacks(ctx);
         if (added <= 0) return null;
         if (ctx.Frame.Context.TargetUnitIds is not [var target, ..] || Lookup.LivingModels(ctx.State, target).Count == 0) return null;
+        // "this model may roll": a holder of the weapons must still be alive (a Hazardous self-wound can kill it after the block roll).
+        var held = ctx.Frame.Context.WeaponIds;
+        if (ctx.Frame.Context.ActorUnitId is not { } actor
+            || !Lookup.LivingModels(ctx.State, actor).Any(m => ctx.Projection.Models[m].Slot.Weapons.Any(w => held.Contains(w.Id)))) return null;
         // A group of several Quality values rolls the added attacks at the one most of its attacks were rolled at, the better on a tie.
         var quality = ByQuality(ctx.Frame.Values, "attacks_q").OrderByDescending(x => x.Attacks).ThenBy(x => x.Quality).Select(x => (int?)x.Quality).FirstOrDefault();
         if (quality is null) return null;
@@ -44,6 +50,13 @@ public static partial class GfAttack
         GfGroups.Freeze(values, [new WeaponGroup("", ctx.Frame.Context.WeaponIds, false)]);
         return new Complete([], values, Repeat: true);
     }
+
+    /// <summary>The set has a row that can generate attacks from the block roll (RollEffects.OpponentAttackRows' shape), so no attack-sequence of a
+    /// set without one reads the log for them. Cached per set.</summary>
+    static bool Generates(PropertySet props) => GeneratingSets.GetValue(props, p => new StrongBox<bool>(p.AllEffects()
+        .Any(e => e is { Kind: EffectKind.AddHit, TargetQuantity: TargetQuantity.Attacks, Optional: true, Subject: EffectSubject.Opponent }))).Value!;
+
+    static readonly ConditionalWeakTable<PropertySet, StrongBox<bool>> GeneratingSets = new();
 
     /// <summary>The attacks this frame's resolve-hits block roll recorded as taken (`added_attacks`), read off the log.</summary>
     static int AddedAttacks(StepContext ctx)

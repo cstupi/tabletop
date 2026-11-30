@@ -2,6 +2,7 @@ using Tabletop.Content;
 using Tabletop.Engine.Dice;
 using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
+using Tabletop.Geometry;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
@@ -143,6 +144,100 @@ public class GfAofBloodthirstyTests
         Assert.DoesNotContain(Bloodthirsty, sim.Steps("roll-to-block").SelectMany(s => s.Applied ?? []));
         Assert.Single(sim.Steps("attack-end"));
         Assert.Empty(sim.State.Projection.Stack);
+    }
+
+    /// <summary>"+1 attack with that weapon" is part of the attack: tokens removed for it reach the generated attacks and none are asked again.</summary>
+    [Fact]
+    public void The_generated_attacks_keep_the_spotter_tokens_and_ask_none()
+    {
+        var a = Unit("A", "4+", "4+", [], 1, [P(Bloodthirsty)], Melee("Axe", 3)); var t = Target();
+        var sim = Aof(State([a], [t], x1: -1, x2: 1), 6, 6, 6, 1, 1, 5, 6, 6, 5, 5);
+        var row = Props.Entry("Piercing Spotter")!.Effects[0].Children[0];
+        sim.Append([new GrantAdded(t.Id, new Grant(Guid.CreateVersion7(), row.Id, "Piercing Spotter", a.Id, 1)), new GrantAdded(t.Id, new Grant(Guid.CreateVersion7(), row.Id, "Piercing Spotter", a.Id, 1))]);
+        sim.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [t.Id], Weapons(a), GfNames.Charge));
+        Assert.Equal(GfChoice.RemoveTokens, sim.AskFor(Samples.Team1).Question);
+        sim.Answer(Samples.Team1, new Chosen("1"));
+        sim.Answer(Samples.Team1, new Chosen("yes"));
+        Assert.Single(sim.Emitted.OfType<AskOpened>(), o => o.Ask.Question == GfChoice.RemoveTokens);
+        var blocks = sim.Steps("roll-to-block").SelectMany(s => s.Rolls).Select(r => r.Modifiers.Select(m => (m.Source, m.Amount)).ToList()).ToList();
+        Assert.Equal(2, blocks.Count);
+        Assert.Equal(blocks[0], blocks[1]);
+        Assert.Contains(blocks[1], m => m.Amount < 0);
+        Assert.Empty(sim.State.Projection.Stack);
+    }
+
+    /// <summary>Versatile Defense's "each time the unit is attacked": the generated attacks are not a new attack, so the defender picks once.</summary>
+    [Fact]
+    public void The_generated_attacks_ask_the_defender_no_second_choice()
+    {
+        var charger = Unit("Charger", "4+", "4+", [], 1, [P(Bloodthirsty)], Melee("Axe", 1));
+        var defender = Unit("Defender", "4+", "4+", [], 1, [P("Versatile Defense"), P(GfNames.Tough, 6)]);
+        var sim = Aof(State([charger], [defender], x1: -12, x2: 0), 6, 1);
+        sim.Start(GfNames.ChargeSeq, new SequenceContext(charger.Id, [], [], GfNames.Charge));
+        sim.Answer(Samples.Team1, new SelectedPieces([defender.Id]));
+        var (from, to) = (sim.Model(charger.Models[0].Id).Location, (OnTable)sim.Model(defender.Models[0].Id).Location);
+        sim.Answer(Samples.Team1, new Destinations([new ModelRelocation(charger.Models[0].Id, from, new OnTable(new Placement(to.Placement.Position with { X = to.Placement.Position.X - 1.3 }, new Yaw(0))))]));
+        Drain(sim);
+        Assert.Single(ExtraAttackAsks(sim));
+        Assert.Single(Attacks(sim), s => s.Context.ActorUnitId == charger.Id && sim.Steps("determine-attacks").Single(d => d.FrameId == s.FrameId).Values!.ContainsKey("generated"));
+        Assert.Single(sim.Emitted.OfType<AskOpened>(), o => o.Ask.Question == "choose_effect");
+    }
+
+    /// <summary>The generated attacks' wounds are dealt and count toward the melee's result.</summary>
+    [Fact]
+    public void The_generated_attacks_wounds_are_dealt()
+    {
+        var (sim, _, t) = Strike(Melee("Axe", 3), 6, 6, 6, 1, 1, 5, 6, 6, 2, 2);
+        sim.Answer(Samples.Team1, new Chosen("yes"));
+        Assert.Equal(4, sim.Unit(t.Id).WoundsThisActivation);
+        Assert.Equal(4, sim.Steps("roll-to-block").Sum(s => s.Values!.GetValueOrDefault("wounds")));
+    }
+
+    /// <summary>"This model may roll": no holder alive at the push, nothing is pushed.</summary>
+    [Fact]
+    public void A_holder_killed_before_the_push_rolls_none()
+    {
+        var (sim, a, _) = Strike(Melee("Axe", 3), 6, 6, 6, 1, 1, 5, 6, 6, 5, 5);
+        sim.Append([new ModelsMoved([new ModelRelocation(a.Models[0].Id, sim.Model(a.Models[0].Id).Location, new OnShelf())])]);
+        sim.Answer(Samples.Team1, new Chosen("yes"));
+        Assert.Single(Attacks(sim));
+        Assert.Empty(sim.State.Projection.Stack);
+    }
+
+    /// <summary>Without the row nothing is offered or recorded, under either game.</summary>
+    [Theory]
+    [InlineData(RuleSets.Gf360Id)]
+    [InlineData(RuleSets.Aof36Id)]
+    public void Without_the_row_no_key_is_written(string rules)
+    {
+        var a = Unit("A", "4+", "4+", [], 1, [], Melee("Axe", 3)); var t = Target();
+        var state = State([a], [t], x1: -1, x2: 1);
+        var sim = rules == RuleSets.Aof36Id ? Sim.Aof(state, 6, 6, 6, 1, 1, 5) : Sim.Gf36(state, 6, 6, 6, 1, 1, 5);
+        sim.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [t.Id], Weapons(a), GfNames.Charge));
+        Assert.Empty(ExtraAttackAsks(sim));
+        Assert.DoesNotContain(sim.Emitted.OfType<StepCompleted>().SelectMany(s => s.Values?.Keys ?? []),
+            k => k.StartsWith("offer_attacks_") || k == "added_attacks" || k.StartsWith("generated"));
+        Assert.Single(sim.Steps("attack-end"));
+        Assert.Single(sim.Steps("roll-to-block"));
+    }
+
+    static void Drain(Sim sim)
+    {
+        for (var i = 0; i < 60; i++)
+        {
+            var open = sim.State.Projection.OpenAsks.Values.FirstOrDefault(x => x.Ask.Teams.Any(team => !x.Answers.ContainsKey(team)));
+            if (open is null) return;
+            var team = open.Ask.Teams.First(x => !open.Answers.ContainsKey(x));
+            AskAnswer answer = open.Ask switch
+            {
+                { Question: GfNames.ExtraAttacks } => new Chosen("yes"),
+                { Question: "choose_effect", Legal: Options o } => new Chosen(o.Choices[0].Id),
+                { Question: "strike_back" } => new Chosen("strike"),
+                { Legal: Allocation al } => new Allocated(new Dictionary<Guid, int> { [al.Targets[0]] = al.Amount }),
+                _ => new Passed(),
+            };
+            sim.Answer(team, answer);
+        }
     }
 
     [Fact]
