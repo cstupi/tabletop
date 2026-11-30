@@ -98,12 +98,16 @@ public static class GfShooting
             if (Lookup.AliveModels(ctx.State, unit).SelectMany(m => ctx.Projection.Models[m].Slot.Weapons)
                     .Any(w => w.Stats.ContainsKey(GfNames.Range) && w.Properties.Any(p => p.Name == "Limited") && !offered.Contains(w.Id)))
                 ctx.Applied.Add("Limited");
-            if (ctx.History.LastClosed() is not null) return new Complete([]);
+            // "The closest valid target": the declared targets the Ask listed as closest are recorded on this frame (GfTargets).
+            if (ctx.History.LastClosed() is { } closed)
+                return new Complete([], closed is { Ask.Legal: Assignment { Closest: { } closest } offer, Single: Assigned answered }
+                    ? GfTargets.Keys(closest, answered.Targets.Where(kv => offer.TargetsOf(kv.Key).Contains(kv.Value)).Select(kv => kv.Value)) : null);
             var groups = all.Select(g => (Group: g, Targets: ValidTargets(ctx, unit, g))).Where(x => x.Targets.Count > 0).ToList();
             if (groups.Count == 0) return new Finish([]);
+            var targets = groups.SelectMany(x => x.Targets).Distinct().ToList();
             return new OpenAsks([ctx.Ask("declare_targets", "Declare weapon groups and up to two targets", ctx.ActorTeam!.Value,
-                new Assignment(groups.Select(x => new AskOption(x.Group.Name, x.Group.Name, x.Group.WeaponIds)).ToList(), groups.SelectMany(x => x.Targets).Distinct().ToList(), 2,
-                    groups.ToDictionary(x => x.Group.Name, x => x.Targets)))]);
+                new Assignment(groups.Select(x => new AskOption(x.Group.Name, x.Group.Name, x.Group.WeaponIds)).ToList(), targets, 2,
+                    groups.ToDictionary(x => x.Group.Name, x => x.Targets), GfTargets.Offered(ctx, unit, targets)))]);
         }
     }
 

@@ -275,7 +275,9 @@ public static class GfMelee
                 var picked = GfAnswers.Pieces(answered.Single, answered.Ask);
                 if (picked.Count == 0) return new Finish([]);   // an answer that names no offered unit is no target
                 var range = Battlefield.UnitDistance(ctx.State, Charger(ctx), picked[0]) ?? 0;
-                return new Complete([], new Dictionary<string, int> { [GfNames.ChargeRangeKey] = (int)Math.Round(range * 100) });
+                var values = new Dictionary<string, int> { [GfNames.ChargeRangeKey] = (int)Math.Round(range * 100) };
+                foreach (var (key, value) in GfTargets.Keys((answered.Ask.Legal as PieceSelection)?.Closest, [picked[0]]) ?? new Dictionary<string, int>()) values[key] = value;
+                return new Complete([], values);
             }
             var unit = Charger(ctx);
             var team = ctx.ActorTeam;
@@ -284,7 +286,7 @@ public static class GfMelee
             if (ctx.Projection.Units[unit].Conditions.Contains(GfNames.InstinctiveCondition)) targets = GrimdarkFutureRules.Closest(ctx.State, unit, targets);
             // p.7: "if being within charge distance becomes impossible (due to killed models, special rules, etc.)" after the action was taken.
             if (targets.Count == 0) return new Finish([]);
-            return new OpenAsks([ctx.Ask("charge_target", "Charge which unit?", team!.Value, new PieceSelection(targets, 1, 1))]);
+            return new OpenAsks([ctx.Ask("charge_target", "Charge which unit?", team!.Value, new PieceSelection(targets, 1, 1, Closest: GfTargets.Offered(ctx, unit, targets)))]);
         }
     }
 
