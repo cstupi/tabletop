@@ -20,7 +20,8 @@ public sealed record EffectDocument(EffectSubject Subject, int Ordinal, EffectKi
     TargetQuantity? TargetQuantity, TargetResult? TargetResult, TargetModifier? TargetModifier, int? Amount, bool AmountFromParameter, int? Threshold, CapKind? CapKind,
     string? Replacement, EffectDuration Duration, IReadOnlyList<ConditionDocument> Conditions, IReadOnlyList<EffectDocument> Children,
     TargetTerrain? TargetTerrain = null, string? TargetCondition = null, string? AmountDice = null, int? Floor = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Optional = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Optional = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool OnFail = false);
 public sealed record ConditionDocument(ConditionKind Kind, EffectSubject? Subject, Comparison Comparison, int? Number, IReadOnlyList<string> Values);
 
 public static class PropertiesJson
@@ -99,7 +100,7 @@ public static class PropertiesJson
             if (e.Effects.Any(f => f.Kind == EffectKind.RemoveWounds) && e.Targeting is null) problems.Add($"{e.Name}: remove_wounds belongs to a pick entry");
             if (!spell && e.Targeting is null && e.Effects.Any(f => f.Duration == EffectDuration.Once)) problems.Add($"{e.Name}: a once row belongs to a spell or a pick entry");
             if (e.Targeting is null && e.Effects.Any(HasOneMarker)) problems.Add($"{e.Name}: a one_marker row belongs to an entry with targeting");
-            foreach (var f in e.Effects) ValidateEffect(d, names, e.Name, f, problems);
+            foreach (var f in e.Effects) ValidateEffect(d, names, e.Name, f, problems, parent: null);
         }
         var books = d.Books ?? [];
         if (books.Select(b => b.Uid).Distinct().Count() != books.Count) problems.Add("book uids must be unique");
@@ -132,7 +133,7 @@ public static class PropertiesJson
     static bool HasOneMarker(EffectDocument f) => f.Duration == EffectDuration.OneMarker || f.Children.Any(HasOneMarker);
     static readonly string[] Points = ["activation-start", "before-attacking", "after-shooting", "after-melee", "attack-start", "activation-end", "after-deploy", "attacked"];
 
-    static void ValidateEffect(PropertySetDocument d, HashSet<string> names, string entry, EffectDocument f, List<string> problems, string? ownRoll = null)
+    static void ValidateEffect(PropertySetDocument d, HashSet<string> names, string entry, EffectDocument f, List<string> problems, EffectKind? parent, string? ownRoll = null)
     {
         string At(string what) => $"{entry}: {what}";
         if (f.TargetRoll is not null && !d.Rolls.Contains(f.TargetRoll)) problems.Add(At($"no roll '{f.TargetRoll}'"));
@@ -153,6 +154,9 @@ public static class PropertiesJson
         if (f.Kind == EffectKind.Roll && f.Children.Count == 0) problems.Add(At("a roll needs a per-success child"));
         foreach (var c in f.Conditions)
             if (c.Kind is ConditionKind.Range or ConditionKind.RoundNumber or ConditionKind.UsageCount or ConditionKind.AtPoint or ConditionKind.WeaponRange && c.Subject is not null) problems.Add(At($"{c.Kind} takes no subject"));
+        if (f.OnFail && (f.Kind != EffectKind.SetCondition || parent != EffectKind.Roll)) problems.Add(At("onFail is a roll's set_condition child only"));
+        foreach (var c in f.Conditions.Where(c => c.Kind == ConditionKind.ClosestTarget && (c.Subject is not null || c.Number is not null || c.Values.Count > 0)))
+            problems.Add(At("closest_target takes no subject, number or values"));
         if (f.Optional && f.Kind != EffectKind.AddHit) problems.Add(At("optional is add_hit only"));
         else if (f.Optional && f.TargetQuantity != TargetQuantity.Attacks) problems.Add(At("optional is add_hit attacks only"));
         if (f.Kind == EffectKind.RemoveSpellTokens && f.Amount is not >= 1) problems.Add(At("remove_spell_tokens needs an amount of 1 or more"));
@@ -194,7 +198,7 @@ public static class PropertiesJson
         foreach (var c in f.Conditions.Where(c => c.Kind == ConditionKind.UsageCount && c.Values.Count > 0))
             if (c.Values[0] is not "round" and not "activation" and not "game") problems.Add(At($"usage_count scope is round, activation or game, not '{c.Values[0]}'"));
         // A roll's children may read the roll they are children of: a property's own roll is a RollRecord named for the entry.
-        foreach (var child in f.Children) ValidateEffect(d, names, entry, child, problems, f.Kind == EffectKind.Roll ? entry : null);
+        foreach (var child in f.Children) ValidateEffect(d, names, entry, child, problems, f.Kind, f.Kind == EffectKind.Roll ? entry : null);
     }
 
     public static PropertySet ToSet(PropertySetDocument d, Func<Guid> newId)
@@ -204,7 +208,7 @@ public static class PropertiesJson
         Effect Build(EffectDocument f) => new(newId(), f.Subject, f.Ordinal, f.Kind, f.TargetRoll, f.TargetStat, f.TargetEntry, f.TargetAction, f.TargetQuantity, f.TargetResult,
             f.TargetModifier, f.Amount, f.AmountFromParameter, f.Threshold, f.CapKind, f.Replacement, f.Duration,
             f.Conditions.Select(c => new EffectCondition(newId(), c.Kind, c.Subject, c.Comparison, c.Number, c.Values)).ToList(), f.Children.Select(Build).ToList(),
-            f.TargetTerrain, f.TargetCondition, f.AmountDice, f.Floor, f.Optional);
+            f.TargetTerrain, f.TargetCondition, f.AmountDice, f.Floor, f.Optional, f.OnFail);
         return new PropertySet(Hash(d), d.Name, d.GameRules, d.Stats, d.Actions, d.Rolls.Select(r => new RollDefinition(r)).ToList(),
             d.Entries.Select(e => new CatalogEntry(e.Name, e.Kind, e.TakesParameter, e.Aggregation, e.Cost, e.Faction, e.RuleText, e.Targeting, e.Effects.Select(Build).ToList(), e.Played != false)).ToList(),
             d.Books ?? []);
