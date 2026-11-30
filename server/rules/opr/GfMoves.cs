@@ -261,7 +261,11 @@ public static partial class GfMoves
     /// idle requirement to stop being Shaken." The move is the move step's: 30" on the allowance, no terrain volumes and no cap, no dangerous terrain
     /// test, and one segment, so each model's move is one straight line. Advance only is ActionsFor's; "can't be charged" is GfMelee.ChargeTargets'.
     /// </summary>
-    public static bool IsAircraft(StepContext ctx, Guid unit) => Lookup.UnitHas(ctx.State, ctx.Properties, unit, GfNames.Aircraft);
+    public static bool IsAircraft(StepContext ctx, Guid unit) => IsAircraft(ctx.State, ctx.Properties, unit);
+
+    /// <summary>The unit carries Aircraft and the set has the entry: a set without it (Age of Fantasy, spec S4) plays the name as no rule.</summary>
+    public static bool IsAircraft(GameState state, PropertySet props, Guid unit) =>
+        props.Entry(GfNames.Aircraft) is not null && Lookup.UnitHas(state, props, unit, GfNames.Aircraft);
 
     /// <summary>The destinations settled onto the surface, the moved condition, the segment's distance in tenths, the dangerous-terrain dice the models that moved in or
     /// through a Dangerous volume owe (p.11; a DangerousOnRushCharge volume too when the action is a Rush or a Charge, p.12; under 3.6.0 p.12 Unstable,

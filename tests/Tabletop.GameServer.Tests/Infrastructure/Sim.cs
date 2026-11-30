@@ -28,6 +28,8 @@ public sealed class Sim
     public static Sim Gf(GameState state, params int[] dice) => new(state, GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(dice.Length == 0 ? [4] : dice));
     /// <summary>The same game under Grimdark Future 3.6.0: the state is put Under the 3.6 id, with the 3.6 rules and property set.</summary>
     public static Sim Gf36(GameState state, params int[] dice) => new(state.Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, TestProperties.Core36, new ScriptedDice(dice.Length == 0 ? [4] : dice));
+    /// <summary>The same game under Age of Fantasy 3.6.1: the state is put Under the AoF id, with the AoF rules and property set.</summary>
+    public static Sim Aof(GameState state, params int[] dice) => new(state.Under(RuleSets.Aof36.Id), GrimdarkFutureRules.Aof36, TestProperties.CoreAof, new ScriptedDice(dice.Length == 0 ? [4] : dice));
     /// <summary>Gf or Gf36 by rule-set id, for a paired [Theory] whose InlineData names the 3.5.1 or 3.6 id.</summary>
     public static Sim Gf(string rulesId, GameState state, params int[] dice) =>
         rulesId == RuleSets.Gf351.Id ? Gf(state, dice)

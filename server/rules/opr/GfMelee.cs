@@ -247,7 +247,7 @@ public static class GfMelee
         bool? standsIn = null;
         var standing = live.Has(Side.Attacker, "Flying") ? GfMoves.Others.None
             : GfMoves.Others.Except(state, state.Projection.Models.Values.Where(m => m.UnitId == unit).Select(m => m.Id).ToHashSet());
-        return state.Projection.Units.Values.Where(u => Teams.Of(state, u.Id) != team && !Lookup.UnitHas(state, props, u.Id, GfNames.Aircraft)).Select(u => u.Id).Where(t =>
+        return state.Projection.Units.Values.Where(u => Teams.Of(state, u.Id) != team && !GfMoves.IsAircraft(state, props, u.Id)).Select(u => u.Id).Where(t =>
         {
             var enemies = Lookup.LivingModels(state, t);
             var distance = ChargeDistance(state, props, unit, t);

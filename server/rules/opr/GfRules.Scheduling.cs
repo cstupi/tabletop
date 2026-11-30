@@ -59,7 +59,7 @@ public sealed partial class GrimdarkFutureRules
     /// <summary>ActionsFor with the reason the set is limited, in the book's words, for AskOption.Note; null when nothing limits it.</summary>
     public static (IReadOnlyList<string> Actions, string? Note) ActivationChoices(GameState state, PropertySet props, UnitInPlay unit, IReadOnlyList<string> actionRows)
     {
-        if (Lookup.UnitHas(state, props, unit.Id, Aircraft)) return (actionRows.Where(a => a == Advance).ToList(), AircraftNote);
+        if (GfMoves.IsAircraft(state, props, unit.Id)) return (actionRows.Where(a => a == Advance).ToList(), AircraftNote);
         if (unit.Conditions.Contains(Shaken)) return ([ActivationOption.Idle], ShakenNote);
         if (GfMoves.AnyModelHas(state, props, unit.Id, Immobile)) return (actionRows.Where(a => a == Hold).ToList(), OprCore.Of(state).ImmobileNote);
         if (OprCore.Of(state) is { ArtilleryHoldOnly: true } edition && GfMoves.AnyModelHas(state, props, unit.Id, Artillery))

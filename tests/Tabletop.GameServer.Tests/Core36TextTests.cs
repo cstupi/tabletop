@@ -29,16 +29,23 @@ public partial class Core36TextTests
         Assert.True(mismatches.Count == 0, string.Join("\n", mismatches));
     }
 
-    static string Normalise(string text) =>
+    internal static string Normalise(string text) =>
         string.Join('\n', text.Split('\n').Select(p => Spaces().Replace(p.Replace('’', '\'').Replace('‘', '\'').Replace('”', '"').Replace('“', '"'), " ").Trim()));
 
-    /// <summary>Rule name (without "(X)") to the normalised text the page holds, Examples left out.</summary>
-    static Dictionary<string, string> Pages()
+    /// <summary>The v3.6.1 pages directory of a licensed rules skill (grimdark-future-rules, age-of-fantasy-rules).</summary>
+    internal static string PagesDir(string skill)
     {
+        var relative = Path.Combine(".claude/skills/licensed/skills", skill, "v3.6.1/pages");
         var dir = Path.GetDirectoryName(typeof(Core36TextTests).Assembly.Location)!;
-        while (dir != null && !Directory.Exists(Path.Combine(dir, ".claude/skills/licensed/skills/grimdark-future-rules/v3.6.1/pages"))) dir = Path.GetDirectoryName(dir);
+        while (dir != null && !Directory.Exists(Path.Combine(dir, relative))) dir = Path.GetDirectoryName(dir);
         Assert.NotNull(dir);
-        var pagesDir = Path.Combine(dir, ".claude/skills/licensed/skills/grimdark-future-rules/v3.6.1/pages");
+        return Path.Combine(dir, relative);
+    }
+
+    /// <summary>Rule name (without "(X)") to the normalised text the skill's pp. 13–15 hold under the reference headings, Examples left out.</summary>
+    internal static Dictionary<string, string> Pages(string skill = "grimdark-future-rules")
+    {
+        var pagesDir = PagesDir(skill);
         var lines = new[] { "p13.md", "p14.md", "p15.md" }.SelectMany(f => File.ReadAllLines(Path.Combine(pagesDir, f))).Where(l => !l.StartsWith("# ")).ToList();
         var result = new Dictionary<string, string>();
         string? name = null;

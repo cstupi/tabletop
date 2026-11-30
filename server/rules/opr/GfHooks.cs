@@ -48,7 +48,7 @@ public static class GfHooks
     /// <summary>p.10's Shaken clearing for an activation spent idle (or a Shaken Aircraft's Advance, p.13); nothing otherwise.</summary>
     public static IReadOnlyList<StateChange> IdledOffShaken(GameState state, PropertySet props, Tabletop.Engine.Scheduler.Activation act) =>
         state.Projection.Units[act.UnitId].Conditions.Contains(GfNames.Shaken)
-            && (act.Action == Tabletop.Engine.Scheduler.ActivationOption.Idle || (act.Action == GfNames.Advance && Lookup.UnitHas(state, props, act.UnitId, GfNames.Aircraft)))
+            && (act.Action == Tabletop.Engine.Scheduler.ActivationOption.Idle || (act.Action == GfNames.Advance && GfMoves.IsAircraft(state, props, act.UnitId)))
             ? [new ConditionSet(new Subject(SubjectKind.Unit, act.UnitId), GfNames.Shaken, false)]
             : [];
 
