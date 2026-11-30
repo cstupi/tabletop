@@ -26,7 +26,7 @@ assemblies therefore compile into a Windows Godot export, two Linux containers, 
 | `Tabletop.Content` | `libs/Tabletop.Content/` | `Stats.cs`, `Army.cs`, `TableState.cs`, `ContentJson.cs` |
 | `Tabletop.Protocol` | `libs/Tabletop.Protocol/` | `ProtocolVersion.cs`, `Game.cs`, `State.cs`, `StateChanges.cs`, `Asks.cs`, `Events.cs`, `Commands.cs`, `Presence.cs`, `Edits.cs`, `Wire.cs`, `Projection.cs`, `EventApplier.cs` |
 | Tests | `tests/Tabletop.{Geometry,Content,Protocol}.Tests/` | xUnit 2.9, one project per library; `tests/` is a fourth top-level directory of the repo-level-support kind |
-| Local stack | `docker-compose.yml`, `.env.example`, `scripts/postgres/init/001_schema.sql` | Postgres 17 (`5432`), MinIO (`9000`/`9001`), bucket `tabletop-blobs`, schemas `management` and `game` |
+| Local stack | `docker-compose.yml`, `.env.example`, `scripts/postgres/init/001_schema.sql` | Postgres 18 (`5432`), MinIO (`9000`/`9001`), bucket `tabletop-blobs`, schemas `management` and `game` |
 | Documentation | `CLAUDE.md` | Commands, Layout (`tests/`, the three libs), Environment (Docker, ports), Conventions (tests exist now) |
 
 **Not in scope.**
@@ -869,7 +869,7 @@ One `docker-compose.yml` at the repo root beside `Tabletop.sln`, three services,
 
 | Service | Image | Ports | Notes |
 | --- | --- | --- | --- |
-| `postgres` | `postgres:17-alpine` | `5432` | db `tabletop`, user `tabletop`; `./scripts/postgres/init` mounted read-only at `/docker-entrypoint-initdb.d`; healthcheck `pg_isready` |
+| `postgres` | `postgres:18.7-alpine` (pinned by digest) | `5432` | db `tabletop`, user `tabletop`; volume `postgres18-data` at `/var/lib/postgresql`; `./scripts/postgres/init` mounted read-only at `/docker-entrypoint-initdb.d`; healthcheck `pg_isready` |
 | `minio` | `minio/minio` (pinned release) | `9000` S3 API, `9001` console | healthcheck `mc ready local` |
 | `minio-init` | `minio/mc` (pinned release) | none | waits for `minio` healthy, then `mc mb --ignore-existing local/tabletop-blobs`, prints `bucket ready` |
 

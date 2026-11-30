@@ -14,6 +14,7 @@ repo-root `docker-compose.yml` is development only.
 | `../web/Dockerfile`, `../web/Caddyfile` | The web image: the static build served by Caddy on :8080, SPA fallback, `frame-ancestors`; the viewer's hosted build (browser play and replay) at `/viewer/` |
 | `../scripts/postgres/roles.sh` | The database roles |
 | `../scripts/postgres/backup.sh` | `pg-backup`'s nightly `pg_dump`, keeping the newest 14 |
+| `../scripts/postgres/upgrade-18` | A compose stack's Postgres 17 volume to 18 (Postgres 17 to 18, below) |
 | `../scripts/minio/init.sh` | The bucket, its policy and the service user; the release publisher (Put on `releases/*` and `builtin/*`, Get on `releases/latest.json`) when `RELEASE_S3_ACCESS_KEY` is set |
 | `../scripts/release`, `../scripts/release-client` | Cut a release from a clone: test, publish the client, install the web app, deploy (below) |
 | `../.github/workflows/` | `release.yml` (a `vX.Y.Z` tag publishes the client) |
@@ -41,6 +42,43 @@ repo-root `docker-compose.yml` is development only.
 Under compose the Postgres image runs it on an empty volume. On a host: `sudo -u postgres env POSTGRES_DB=tabletop
 TABLETOP_DB_OWNER_PASSWORD=... TABLETOP_DB_MANAGEMENT_PASSWORD=... TABLETOP_DB_GAME_PASSWORD=... scripts/postgres/roles.sh`
 after `createdb tabletop`.
+
+## Postgres 17 to 18
+
+Every compose file runs `postgres:18.7-alpine`, pinned by digest. The 18 image keeps its data in
+`/var/lib/postgresql/18/docker` (`PGDATA`) and declares its volume at `/var/lib/postgresql`, so the volume is the new
+`postgres18-data`, mounted there; the 17 volume `postgres-data` is no longer mounted. The first `up` on these files
+without the upgrade starts an empty 18. Run the upgrade first, while the 17 stack still runs:
+
+`scripts/postgres/upgrade-18 [compose options]` stops the stack's other containers, records each table's row count and
+the migration journal (`public.schema_version`), runs 18's `pg_dumpall` against the 17 server, stops it, creates
+`<project>_postgres18-data`, initialises it in a throwaway 18 container (no network, no init scripts), restores, analyzes and
+compares the counts and the journal. It stops on any difference or restore error other than the superuser already existing.
+Output (the dump, both counts, the restore log) goes to `build/pg-upgrade-18/<stamp>/`, mode 0700: the dump holds password
+hashes. The 17 volume is only read and its container only stopped; both stay until removed by hand.
+
+```bash
+# dev, in the repo root, on a checkout with the 18 compose file
+scripts/postgres/upgrade-18
+docker compose up -d
+
+# home server
+cd /opt/docker/tabletop && git fetch && git checkout vX.Y.Z
+scripts/postgres/upgrade-18 --env-file home.env -f deploy/docker-compose.home.yml
+scripts/release --deploy home --version vX.Y.Z
+
+# Docker production
+scripts/postgres/upgrade-18 --env-file /etc/tabletop/prod.env -f deploy/docker-compose.prod.yml
+sudo -E scripts/release --deploy docker --version vX.Y.Z
+```
+
+- Back to 17 before the next `up`: `docker start` the containers the script names. After it: check out the previous
+  release and `up` again; the 17 volume is intact, and writes made on 18 are not in it.
+- An `up` ran first and made an empty 18: `docker compose [options] stop`, `docker volume rm <project>_postgres18-data`
+  (the empty one, never `postgres-data`), check out the previous release, `up` the 17 stack, then upgrade as above.
+- Once 18 is good: `docker volume rm tabletop_postgres-data` (dev), `tabletop-home_postgres-data` (home) or
+  `tabletop-prod_postgres-data`, and `rm -r build/pg-upgrade-18`.
+- A host-installed Postgres (systemd deployment) upgrades with the distribution's tools (`pg_upgradecluster` on Debian).
 
 ## Object store
 
@@ -115,7 +153,7 @@ container name; nothing here publishes a host port.
 
 | Container | Networks | What |
 | --- | --- | --- |
-| `tabletop-postgres` | backend | Postgres 17, named volume `tabletop-home_postgres-data` on local disk |
+| `tabletop-postgres` | backend | Postgres 18, named volume `tabletop-home_postgres18-data` on local disk |
 | `tabletop-migrate` | backend | one-shot `--migrate` as `tabletop_owner`, on every `up` |
 | `tabletop-minio`, `tabletop-minio-init` | backend, gateway | MinIO on `/mnt/tabletop/minio`; init makes the bucket, service user and release publisher |
 | `tabletop-management` :5100, `tabletop-game` :5200 | backend, gateway | the servers |

@@ -95,6 +95,7 @@
 docker compose up -d                  # Postgres and MinIO (full stack: management and game as dotnet-watch containers)
 ./scripts/management                  # host run on :5100, dev mode; needs .env and the Stytch secret
 dotnet run --project server/management -- --migrate   # apply migrations over TABLETOP_DB_CONNECTION and exit
+scripts/postgres/upgrade-18           # a Postgres 17 volume to 18: deploy/README.md → Postgres 17 to 18
 dotnet build server/management
 dotnet test tests/Tabletop.Management.Tests                                   # unit: nothing running
 dotnet test tests/Tabletop.Management.Tests --settings tests/e2e.runsettings  # E2E: docker compose up -d
