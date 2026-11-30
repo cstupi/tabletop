@@ -13,7 +13,7 @@ export const ENFORCEMENT_LABEL: Record<Enforcement, string> = { silent: 'Silent'
 /** What each enforcement does, for the control's hint. */
 export const ENFORCEMENT_HINT: Record<Enforcement, string> = {
   silent: 'Moves are never checked.',
-  warn: 'A move that breaks a rule is marked and goes ahead with a warning.',
+  warn: 'A move that breaks a rule is shown and asked about first.',
   strict: 'A move that breaks a rule is refused.',
 };
 

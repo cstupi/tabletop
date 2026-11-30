@@ -28,7 +28,7 @@ public class CreateDefaultsTests
     public void Each_enforcement_has_its_line_as_the_viewer_words_it()
     {
         Assert.Equal("Moves are never checked.", CreateDefaults.EnforcementHint(Tabletop.Protocol.Enforcement.Silent));
-        Assert.Equal("A move that breaks a rule is marked and goes ahead with a warning.", CreateDefaults.EnforcementHint(Tabletop.Protocol.Enforcement.Warn));
+        Assert.Equal("A move that breaks a rule is shown and asked about first.", CreateDefaults.EnforcementHint(Tabletop.Protocol.Enforcement.Warn));
         Assert.Equal("A move that breaks a rule is refused.", CreateDefaults.EnforcementHint(Tabletop.Protocol.Enforcement.Strict));
     }
 
