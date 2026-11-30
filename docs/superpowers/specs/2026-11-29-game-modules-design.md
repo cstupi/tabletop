@@ -150,7 +150,8 @@ public interface IGameModule
   `army-book-units.grimdark-future.json`, `.grimdark-future-3.6.json`, `.age-of-fantasy-3.6.json`.
   `ArmyBookReserves.RequireFiles(IEnumerable<RuleSet>)` replaces the `ArmyEditions` call at `server/management/Program.cs:70`
   and requires one file per rule set whose game system has an Army Forge source.
-- No migration: `army.edition` already allows '3.5' and '3.6', and `game_system` is unconstrained. `docs/data-model.md:349-351` and the `Army` doc comment
+- `army.edition` already allows '3.5' and '3.6', and `game_system` is unconstrained. Migration `039_text_only_spells.sql` drops
+  `catalog_entry_played_check`: generated books carry text-only spells (`played: false`), which `PropertySet.SpellsOf` leaves out. `docs/data-model.md:349-351` and the `Army` doc comment
   (`libs/Tabletop.Content/Army.cs:41`) change from "the GameRules identifier" to the game-system id; `docs/schema.md` gains
   the column's description.
 
@@ -212,7 +213,7 @@ public interface IGameModule
   AoF rules spec; until it lands, the coverage gate (`sim/Suite/Coverage.cs`) reports the AoF set's uncovered entries
   without failing on them.
 - Tests keep one `Tabletop.GameServer.Tests` project referencing all three assemblies; folder-path constants
-  (`ContentFoldersTests`, `RollEffects36Tests`, `SpellsPlayedTests`) follow the move. `ContentFoldersTests` pins the
+  (`ContentFoldersTests`, `RollEffects36Tests`) follow the move. `ContentFoldersTests` pins the
   3.5.1 and 3.6 hashes; they must not move.
 - AoF ships in the same batch as this refactor, visible to every player; the AoF rules spec follows before the batch is
   tagged.
