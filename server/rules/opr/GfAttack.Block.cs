@@ -93,18 +93,22 @@ public static partial class GfAttack
             var (ix, live, kind) = Settle(ctx);
             if (OfferRecording(ctx) is { } recording) return OfferedAttacks(ctx, ix, recording);
             var parent = ctx.Frame.Parent!;
-            // Bloodthirsty Fighter: the raw 1s a melee block roll shows as it stands (forced rerolls made) offer the attacker added attacks with the
-            // weapon, through an optional add_hit attacks row of the attacker's acting on this roll; a generated attack's blocks offer none.
+            // Bloodthirsty Fighter: an optional add_hit attacks row of the attacker's acting on the defense roll offers the attacker added attacks with the
+            // weapon for each face it reads; a generated attack's blocks offer none. opr-sequences.md → Dice edits: the rolling run maps what each face of
+            // each roll offers (`offer_attacks_<roll>_<face>_<entry>`) and the repeat counts the dice as they then stand, forced rerolls and edits made.
             var offers = new Dictionary<string, int>();
+            var offerRolls = 0;
             var offering = kind == AttackKind.Melee && ctx.Frame.Context.WeaponIds.Count > 0 && parent.Frame.Sequence == GfNames.AttackSequence && parent.Value(GeneratedKey) != 1;
-            void Offer(LiveSet set, RollRecord record)
+            void Offer(LiveSet set, Tabletop.Engine.Dice.RollPlan plan)
             {
+                var roll = offerRolls++;
                 if (!offering) return;
-                var dice = record.Dice.ToList();
-                foreach (var r in ctx.ForcedRerolls.Where(f => f.RollId == record.Id).SelectMany(f => f.Replaced)) dice[r.Index] = r.New;
-                foreach (var d in dice)
-                    foreach (var (src, e) in RollEffects.OpponentAttackRows(set, Side.Defender, d, GfNames.DefenseRoll))
-                        offers[src.Entry.Name] = offers.GetValueOrDefault(src.Entry.Name) + e.EffectiveAmount(src.Parameter);
+                foreach (var face in ctx.Faces(plan))
+                    foreach (var (src, e) in RollEffects.OpponentAttackRows(set, Side.Defender, face, GfNames.DefenseRoll))
+                    {
+                        var key = $"{OfferAttacksPrefix}{roll}_{face.Raw}_{src.Entry.Name}";
+                        offers[key] = offers.GetValueOrDefault(key) + e.EffectiveAmount(src.Parameter);
+                    }
             }
             // Parry: the hits its 6+ ignored are not blocked (GfParry), taken from the hits with the most per-die grants first.
             var all = HitsFrom(parent);
@@ -182,7 +186,7 @@ public static partial class GfAttack
                 wounds += Tabletop.Engine.Dice.RollOutcome.Failures(record);
                 extraWounds += record.Dice.Sum(d => RollEffects.PerDie(granted, Side.Defender, d, GfNames.DefenseRoll).ExtraWounds);
                 counted += Counted(granted, record);
-                Offer(granted, record);
+                Offer(granted, plan);
             }
             if (plain > 0)
             {
@@ -192,15 +196,16 @@ public static partial class GfAttack
                 wounds += Tabletop.Engine.Dice.RollOutcome.Failures(record);
                 extraWounds += record.Dice.Sum(d => RollEffects.PerDie(live, Side.Defender, d, GfNames.DefenseRoll).ExtraWounds);
                 counted += Counted(live, record);
-                Offer(live, record);
+                Offer(live, plan);
             }
             values["wounds"] = wounds; values["extra_wounds"] = extraWounds;
             if (counted > 0) values[CountedWoundsKey] = counted;
-            foreach (var (entry, n) in offers.Where(o => o.Value > 0)) values[OfferAttacksPrefix + entry] = n;
+            foreach (var (key, n) in offers.Where(o => o.Value > 0)) values[key] = n;
             return new Complete(ctx.Consume(live), values, Repeat: values.Keys.Any(k => k.StartsWith(OfferAttacksPrefix, StringComparison.Ordinal)));
         }
 
-        /// <summary>`offer_attacks_&lt;entry&gt;`: the attacks an entry's raw 1s offered on the rolling run, waiting for the attacker's answer.</summary>
+        /// <summary>`offer_attacks_&lt;roll&gt;_&lt;face&gt;_&lt;entry&gt;`: the attacks one die of the step's roll-th defense roll showing the face offers by the entry,
+        /// mapped on the rolling run for the repeat to count on the dice as they stand.</summary>
         const string OfferAttacksPrefix = "offer_attacks_";
 
         /// <summary>This step's rolling run, when it recorded offered attacks and this run is its repeat.</summary>
@@ -208,13 +213,22 @@ public static partial class GfAttack
             ctx.Frame.Frame.Steps is [.., var last] && last.Step == "roll-to-block" && last.Values is { } v && v.ContainsKey(StepRepeat.Key)
                 && v.Keys.Any(k => k.StartsWith(OfferAttacksPrefix, StringComparison.Ordinal)) ? last : null;
 
-        /// <summary>The repeat: the dice stand as rolled. Asks the attacker's team `extra_attacks` (Yes or No, a pass is No); Yes records `added_attacks`,
+        /// <summary>The repeat: counts each entry's offer on the defense dice as they now stand (forced rerolls and edits made); none, it ends. Asks the attacker's team `extra_attacks` (Yes or No, a pass is No); Yes records `added_attacks`,
         /// which the attack-sequence's `attack-end` pushes as a generated attack-sequence (GfAttack.Generated), and lists the entries.</summary>
         static StepOutcome OfferedAttacks(StepContext ctx, Interaction ix, CompletedStep recording)
         {
-            var offers = recording.Values!.Where(kv => kv.Key.StartsWith(OfferAttacksPrefix, StringComparison.Ordinal)).Select(kv => (Entry: kv.Key[OfferAttacksPrefix.Length..], Attacks: kv.Value))
-                .OrderBy(o => o.Entry, StringComparer.Ordinal).ToList();
+            var keyed = recording.Values!.Where(kv => kv.Key.StartsWith(OfferAttacksPrefix, StringComparison.Ordinal))
+                .Select(kv => (Parts: kv.Key[OfferAttacksPrefix.Length..].Split('_', 3), kv.Value)).ToList();
+            static bool Mapped(string[] parts) => parts.Length == 3 && int.TryParse(parts[0], out _) && int.TryParse(parts[1], out _);
+            var mapped = keyed.Where(k => Mapped(k.Parts)).ToDictionary(k => (Roll: int.Parse(k.Parts[0]), Face: int.Parse(k.Parts[1]), Entry: k.Parts[2]), k => k.Value);
+            var defense = recording.Rolls.Where(r => r.Roll == GfNames.DefenseRoll).ToList();
+            // A log written before the face map holds `offer_attacks_<entry>`, the count as rolled: read as it stands.
+            var offers = mapped.Keys.Select(k => k.Entry).Distinct()
+                .Select(entry => (Entry: entry, Attacks: defense.Select((r, i) => r.Dice.Sum(d => mapped.GetValueOrDefault((i, d.Raw, entry)))).Sum()))
+                .Concat(keyed.Where(k => !Mapped(k.Parts)).Select(k => (Entry: string.Join('_', k.Parts), Attacks: k.Value)))
+                .Where(o => o.Attacks > 0).OrderBy(o => o.Entry, StringComparer.Ordinal).ToList();
             var total = offers.Sum(o => o.Attacks);
+            if (total == 0) return new Complete([]);
             if (ctx.History.LastClosed(GfNames.ExtraAttacks) is not { } closed)
                 return new OpenAsks([ctx.Ask(GfNames.ExtraAttacks, $"{string.Join(", ", offers.Select(o => o.Entry))}: roll {total} extra {(total == 1 ? "attack" : "attacks")}?",
                     ctx.TeamOf(ix.Attacker.UnitId)!.Value, new Options([new AskOption("yes", "Yes", [ix.Attacker.UnitId]), new AskOption("no", "No", [])]), allowPass: true)]);
