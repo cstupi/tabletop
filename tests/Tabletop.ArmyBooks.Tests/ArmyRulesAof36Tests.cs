@@ -8,13 +8,6 @@ namespace Tabletop.ArmyBooks.Tests;
 /// book describes or carries, and its text is that book's. Skips without the dump (git-ignored).</summary>
 public class ArmyRulesAof36Tests
 {
-    /// <summary>The re-authored entries (the spec's A to D) still holding their Grimdark Future text: each is authored against its AoF text by Tasks 2.9 and 2.10.</summary>
-    static readonly string[] AwaitingTheirAofText = [
-        "Changebound", "Enhanced Changebound", "Enhanced Ferocious", "Enhanced Havocbound", "Enhanced Hold the Line", "Enhanced Shadowborn",
-        "Enhanced Sturdy", "Enhanced Warbound", "Ferocious", "Guarded", "Havocbound", "Hold the Line", "Melee Shrouding",
-        "Ranged Shrouding", "Screened", "Shadowborn", "Sturdy", "Versatile Defense", "Versatile Warrior", "Warbound"
-    ];
-
     /// <summary>The hand entries no AoF book describes or carries: Task 2.9 removes them.</summary>
     static readonly string[] NotYetRemoved = [];
 
@@ -42,7 +35,7 @@ public class ArmyRulesAof36Tests
         var texts = books.SelectMany(b => b.SpecialRules ?? []).Select(r => (r.Name, Text: (r.Description ?? "").Trim())).Concat(common.SelectMany(c => c.Select(t => (Name: c.Key, Text: t))))
             .ToLookup(r => r.Name, r => r.Text, StringComparer.Ordinal);       // a book's text, or the common rules' for a name no book describes
         var differing = hand.Entries.Where(e => texts.Contains(e.Name) && !texts[e.Name].Contains(e.RuleText)).Select(e => e.Name);
-        Assert.Equal(AwaitingTheirAofText.Order(StringComparer.Ordinal), differing.Order(StringComparer.Ordinal));
+        Assert.Empty(differing);
     }
 
     [SkippableFact]

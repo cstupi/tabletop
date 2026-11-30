@@ -15,17 +15,17 @@ namespace Tabletop.GameServer.Tests;
 /// The Age of Fantasy 3.6.1 hand part (army-books spec → C, E). C: Fragment, Obliterate and Reap make the target re-roll successful unmodified
 /// Defense results of 4-6. E: the AoF names carry the rows of the Grimdark Future 3.6 entries that print the same sentence.
 /// </summary>
-public class GfAofHandPartTests
+public partial class GfAofHandPartTests
 {
     // ---- C: Defense re-rolls on 4-6 -------------------------------------------------------------------------------------------------------
 
     /// <summary>A shooter with `weapon` (three shots, all hitting) against `target`; the block dice are 4, 5, 6 and every re-roll a 1. The block-roll indices re-rolled.</summary>
-    static int[] Rerolled(PropertyInstance weapon, Func<Unit> target, bool shaken = false)
+    static int[] Rerolled(PropertyInstance weapon, Func<Unit> target, string? condition = null)
     {
         var a = Unit("A", "2+", "4+", [], 1, [], Gun("Rifle", "24\"", 3, weapon));
         var b = target();
         var sim = Sim.Aof(State([a], [b]), 2, 2, 2, 4, 5, 6, 1, 1, 1);
-        if (shaken) sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, b.Id), GfNames.Shaken, true)]);
+        if (condition is not null) sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, b.Id), condition, true)]);
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         return [.. sim.Emitted.OfType<DiceRerolled>().SelectMany(r => r.Replaced).Select(r => r.Index).Order()];
@@ -46,9 +46,10 @@ public class GfAofHandPartTests
     }
 
     [Fact]
-    public void Reap_rerolls_a_successful_raw_4_against_a_Shaken_unit_and_not_a_steady_one()
+    public void Reap_rerolls_a_successful_raw_4_against_a_Shaken_or_Fatigued_unit_and_not_a_steady_one()
     {
-        Assert.Equal([0, 1, 2], Rerolled(P("Reap"), () => Unit("B", "4+", "4+", [], 3, []), shaken: true));
+        Assert.Equal([0, 1, 2], Rerolled(P("Reap"), () => Unit("B", "4+", "4+", [], 3, []), GfNames.Shaken));
+        Assert.Equal([0, 1, 2], Rerolled(P("Reap"), () => Unit("B", "4+", "4+", [], 3, []), GfNames.Fatigued));
         Assert.Empty(Rerolled(P("Reap"), () => Unit("B", "4+", "4+", [], 3, [])));
     }
 
@@ -102,6 +103,7 @@ public class GfAofHandPartTests
     public void Enhanced_Vale_Oath_is_text_only_and_carries_the_rally_text()
     {
         var e = Aof.Entries.Single(x => x.Name == "Enhanced Vale Oath");
+        Assert.Equal("If most models in this unit have Vale Oath, they stops being Shaken on rolls of 3+ from Vale Oath (instead of only on 4+).", e.RuleText);
         Assert.Empty(e.Effects);
         Assert.Equal(Aggregation.Majority, e.Aggregation);
     }
@@ -114,7 +116,7 @@ public class GfAofHandPartTests
         bool Covered(PropertyInstance[] rules)
         {
             var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1, rules)); var t = Unit("T", "4+", "6+", [], 1, []);
-            var sim = new Sim(State([shooter], [t], x1: -5, x2: 5, terrain: [wood]).Under(RuleSets.Aof36Id), GrimdarkFutureRules.Aof36, TestProperties.CoreAof, new ScriptedDice(5, 2));
+            var sim = Sim.Aof(State([shooter], [t], x1: -5, x2: 5, terrain: [wood]), 5, 2);
             sim.Start(GfNames.Shooting, new SequenceContext(shooter.Id, [], [], GfNames.Hold));
             sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = t.Id }));
             return sim.Steps("roll-to-block").Single().Rolls.Single().Modifiers.Any(m => m.Source == "cover" && m.Amount == 1);
