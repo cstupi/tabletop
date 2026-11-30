@@ -4,7 +4,7 @@
      account; a row's Move to menu and a row dragged onto another column move it, and my row's Leave team gives its team up. The lobby's are wide; setup's
      sidebar holds them `compact`. -->
 <script lang="ts">
-  import type { ArmySummary } from '../api/types';
+  import type { ArmySummary, PropertiesSummary } from '../api/types';
   import type { ConnectionState } from '../connection/gameConnection';
   import { teamColour } from '../board/palette';
   import type { Edit } from '../protocol/wire.generated';
@@ -14,14 +14,14 @@
   import { isCreator } from './seats';
   import TeamIcon from './TeamIcon.svelte';
 
-  let { snap, armies, send, compact = false }: {
-    snap: ConnectionState; armies: readonly ArmySummary[]; send: (edit: Edit) => Promise<void>; compact?: boolean;
+  let { snap, armies, sets, send, compact = false }: {
+    snap: ConnectionState; armies: readonly ArmySummary[]; sets: readonly PropertiesSummary[]; send: (edit: Edit) => Promise<void>; compact?: boolean;
   } = $props();
 
   const game = $derived(snap.game!);
   const creator = $derived(isCreator(game, snap.participantId));
   const columns = $derived(columnsOf(game, snap.participantId, creator, compact));
-  const options = $derived(armyOptions(game.gameRules, armies));
+  const options = $derived(armyOptions(game, armies, sets));
 
   let dragging: string | null = $state(null);
   let over: string | null = $state(null);           // the column key a drop would land on

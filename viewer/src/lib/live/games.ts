@@ -18,6 +18,11 @@ export type GameSummary = {
   readonly joined: boolean;
   /** The name of the game's rule set; absent from a server that does not send it. */
   readonly ruleSet?: string;
+  /** The rule set's id, game system, edition and display name ("Grimdark Future 3.6"); absent from a server that does not send them. */
+  readonly gameRules?: string;
+  readonly gameSystem?: string;
+  readonly edition?: string;
+  readonly displayName?: string;
   /** The game's teams, and those with a participant holding an army. */
   readonly teams?: number;
   readonly teamsReady?: number;

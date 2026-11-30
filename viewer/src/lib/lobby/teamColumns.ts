@@ -5,7 +5,7 @@
 // Editing is Godot's alone: the browser keeps no presence.
 
 import type { GameInfo, LeaveTeam, Participant, PickTeam } from '../protocol/wire.generated';
-import { EDITION_OF, armySeats, type ArmySeat } from './lobbyView';
+import { armySeats, type ArmySeat } from './lobbyView';
 import { mine } from './seats';
 import { watch } from './lobbyEdits';
 
@@ -50,12 +50,12 @@ export function creatorName(game: GameInfo): string {
   return game.participants.find((p) => p.accountId === game.createdBy)?.name ?? 'the creator';
 }
 
-/** The army line: its name and the game's edition, null with no army. */
+/** The army line: its name and the game's display name ("Iron Legion · Grimdark Future 3.6"; the server clears an army of another system or
+ *  edition), the name alone when the game's display name is unknown, null with no army. */
 export function armyText(game: GameInfo, p: Participant): string | null {
   const name = p.armyName ?? (p.armyId === undefined ? null : 'army');
   if (name === null) return null;
-  const edition = EDITION_OF[game.gameRules];
-  return edition === undefined ? name : `${name} · ${edition}`;
+  return game.displayName === undefined ? name : `${name} · ${game.displayName}`;
 }
 
 /** The teams by ordinal, then Watching; `compact` (setup's sidebar) leaves Watching out while no one watches. */

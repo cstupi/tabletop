@@ -10,17 +10,23 @@ const base: Participant[] = [
   row('cid', 'a-cid', 'Cid', { teamId: T2, armyId: 'y', armyName: 'Orc Marauders' }), row('dee', 'a-dee', 'Dee'),
 ];
 const game = (participants: Participant[] = base, status: GameInfo['status'] = 'lobby', teams = [{ id: T2, ordinal: 2 }, { id: T1, ordinal: 1 }, { id: T3, ordinal: 3 }]): GameInfo => ({
-  id: 'g', name: 'G', status, createdBy: 'a-ann', gameRules: 'grimdark-future-3.6', propertiesHash: 'h', schedulerShape: 'alternating-activation',
+  id: 'g', name: 'G', status, createdBy: 'a-ann', gameRules: 'grimdark-future-3.6', gameSystem: 'grimdark-future', edition: '3.6',
+  displayName: 'Grimdark Future 3.6', propertiesHash: 'h', schedulerShape: 'alternating-activation',
   enforcement: 'warn', waitsBetweenSteps: false, teams, participants, optionalRules: {},
 });
 
 describe('the team columns', () => {
+  it("the army line is the name alone when the game's display name is unknown", () => {
+    const { displayName: _, ...unknown } = game();
+    expect(columnsOf(unknown, 'ann', true)[0]!.members[0]!.army).toBe('Iron Legion');
+  });
+
   it('are the teams by ordinal then Watching, each with its state and members', () => {
     const columns = columnsOf(game(), 'ann', true);
     expect(columns.map((c) => c.title)).toEqual(['Team 1', 'Team 2', 'Team 3', 'Watching']);
     expect(columns.map((c) => c.stateText)).toEqual(['Ready', 'Ready', 'Needs a player', 'Watches once play starts']);
     expect(columns.map((c) => c.members.map((m) => m.name))).toEqual([['Ann', 'Ben'], ['Cid'], [], ['Dee']]);
-    expect(columns[0]!.members[0]).toMatchObject({ army: 'Iron Legion · 3.6', you: true, myArmy: { teamId: T1, label: 'Your army', armyId: 'x' } });
+    expect(columns[0]!.members[0]).toMatchObject({ army: 'Iron Legion · Grimdark Future 3.6', you: true, myArmy: { teamId: T1, label: 'Your army', armyId: 'x' } });
     expect(columns[0]!.members[1]).toMatchObject({ army: null, noArmyWarns: false, myArmy: null });
   });
 

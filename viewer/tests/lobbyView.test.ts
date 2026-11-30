@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { armyLabel, armyOptions, armySeats, endSetupText, pickArmy } from '../src/lib/lobby/lobbyView';
 import { isCreator } from '../src/lib/lobby/seats';
 import type { GameInfo, Participant, TableState } from '../src/lib/protocol/wire.generated';
+import type { ArmySummary, PropertiesSummary } from '../src/lib/api/types';
 
 const T1 = 't1', T2 = 't2';
 const row = (id: string, account: string, name: string, extra: Partial<Participant> = {}): Participant => ({ id, accountId: account, name, ...extra });
@@ -11,21 +12,47 @@ const game = (participants: Participant[], status: GameInfo['status'] = 'lobby')
 });
 
 describe('LobbyView', () => {
-  it('the army label is the name and the edition', () => {
-    expect(armyLabel({ id: 'a', name: 'Orcs', gameSystem: 'gf', source: 'x', units: 1, models: 1, edition: '3.6' })).toBe('Orcs (3.6)');
+  // LobbyViewTests.cs: the GET /v1/properties rows the pickers read, each system's served set, and GF 3.5 not served.
+  const sets: PropertiesSummary[] = [
+    { contentHash: 'sha256:a', name: 'Grimdark Future v3.5.1', gameRules: 'grimdark-future', default: false, gameSystem: 'grimdark-future', edition: '3.5', displayName: 'Grimdark Future 3.5', served: false },
+    { contentHash: 'sha256:b', name: 'Grimdark Future v3.6.0', gameRules: 'grimdark-future-3.6', default: true, gameSystem: 'grimdark-future', edition: '3.6', displayName: 'Grimdark Future 3.6', served: true },
+    { contentHash: 'sha256:c', name: 'Age of Fantasy v3.6.1', gameRules: 'age-of-fantasy-3.6', default: false, gameSystem: 'age-of-fantasy', edition: '3.6', displayName: 'Age of Fantasy 3.6', served: true },
+  ];
+  const gf36: GameInfo = { ...game([]), gameRules: 'grimdark-future-3.6', gameSystem: 'grimdark-future', edition: '3.6', displayName: 'Grimdark Future 3.6' };
+  const army = (id: string, name: string, gameSystem: string, edition: string, displayName?: string): ArmySummary =>
+    ({ id, name, gameSystem, source: 'x', units: 1, models: 1, edition, ...(displayName === undefined ? {} : { displayName }) });
+
+  it('the army label is the name and the display name', () => {
+    expect(armyLabel(army('a', 'Orcs', 'grimdark-future', '3.6', 'Grimdark Future 3.6'))).toBe('Orcs (Grimdark Future 3.6)');
+    expect(armyLabel(army('a', 'Orcs', 'grimdark-future', '3.6'))).toBe('Orcs (grimdark-future 3.6)');
   });
 
-  it("army options list the game's edition first and the other disabled with the reason", () => {
-    const old = { id: 'o', name: 'Orcs', gameSystem: 'gf', source: 'x', units: 1, models: 1, edition: '3.5' };
-    const current = { id: 'e', name: 'Elves', gameSystem: 'gf', source: 'y', units: 2, models: 3, edition: '3.6' };
-    const in36 = armyOptions('grimdark-future-3.6', [old, current]);
-    expect(in36.map((o) => [o.army.id, o.label, o.disabledReason])).toEqual([
-      ['e', 'Elves (3.6)', null], ['o', 'Orcs (3.5)', '3.5 list: re-import it from Army Forge on the website'],
+  it('a matching army is selectable', () => {
+    const options = armyOptions(gf36, [army('e', 'Elves', 'grimdark-future', '3.6', 'Grimdark Future 3.6')], sets);
+    expect(options.map((o) => [o.disabledReason, o.text])).toEqual([[null, 'Elves (Grimdark Future 3.6)']]);
+  });
+
+  it('an army of another system is disabled with the reason, after the selectable ones', () => {
+    const options = armyOptions(gf36, [army('d', 'Dwarves', 'age-of-fantasy', '3.6', 'Age of Fantasy 3.6'), army('e', 'Elves', 'grimdark-future', '3.6', 'Grimdark Future 3.6')], sets);
+    expect(options.map((o) => [o.army.id, o.disabledReason])).toEqual([
+      ['e', null], ['d', 'Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6'],
     ]);
-    expect(in36.map((o) => o.text)).toEqual(['Elves (3.6)', 'Orcs (3.5) · 3.5 list: re-import it from Army Forge on the website']);
-    expect(armyOptions('grimdark-future', [old, current]).map((o) => [o.army.id, o.disabledReason])).toEqual([
-      ['o', null], ['e', '3.6 list: Army Forge no longer serves 3.5 lists'],
-    ]);
+    expect(options[1]!.text).toBe('Dwarves (Age of Fantasy 3.6) · Age of Fantasy 3.6 list; this game plays Grimdark Future 3.6');
+  });
+
+  it("an edition not its system's served one adds the re-import", () => {
+    expect(armyOptions(gf36, [army('o', 'Orcs', 'grimdark-future', '3.5', 'Grimdark Future 3.5')], sets)[0]!.disabledReason)
+      .toBe('Grimdark Future 3.5 list; this game plays Grimdark Future 3.6; re-import it from Army Forge');
+  });
+
+  it('a served army in an older edition game is disabled without the re-import', () => {
+    const gf35: GameInfo = { ...game([]), gameSystem: 'grimdark-future', edition: '3.5', displayName: 'Grimdark Future 3.5' };
+    expect(armyOptions(gf35, [army('e', 'Elves', 'grimdark-future', '3.6', 'Grimdark Future 3.6')], sets)[0]!.disabledReason)
+      .toBe('Grimdark Future 3.6 list; this game plays Grimdark Future 3.5');
+  });
+
+  it('a game without rule-set facts disables nothing', () => {
+    expect(armyOptions(game([]), [army('d', 'Dwarves', 'age-of-fantasy', '3.6', 'Age of Fantasy 3.6')], sets)[0]!.disabledReason).toBeNull();
   });
 
   it('the creator is the account that made the game', () => {

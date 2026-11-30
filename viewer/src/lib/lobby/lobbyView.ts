@@ -2,7 +2,7 @@
 // LobbyView (client/src/Core/LobbyView.cs), word for word: the army pickers and words the lobby, setup and the create dialog share.
 
 import type { GameInfo, LeaveTeam, PickArmy, PickTeam, TableState } from '../protocol/wire.generated';
-import type { ArmySummary } from '../api/types';
+import type { ArmySummary, PropertiesSummary } from '../api/types';
 import { mine } from './seats';
 
 /** The waiting panel's Join: what it says, whether it can be pressed, and why not. */
@@ -12,27 +12,32 @@ export interface TeamChoice {
 
 /** One army picker: the team it brings an army to (null for a participant with no team), its label, the army picked. */
 export interface ArmySeat { readonly teamId: string | null; readonly label: string; readonly armyId: string | null }
-/** An army in a picker: its name and the edition it was imported under. */
-export const armyLabel = (a: ArmySummary): string => `${a.name} (${a.edition})`;
+/** An army's game system and edition ("Grimdark Future 3.6"). */
+const armyRules = (a: ArmySummary): string => a.displayName ?? `${a.gameSystem} ${a.edition}`;
+/** An army in a picker: its name and its game system and edition ("Orcs (Grimdark Future 3.6)"). */
+export const armyLabel = (a: ArmySummary): string => `${a.name} (${armyRules(a)})`;
 
-/** One army in a picker. An army of another edition than the game's is listed disabled, with the reason; the game server refuses it either way. */
+/** One army in a picker. An army of another game system or edition than the game's is listed disabled, with the reason; the game server
+ *  refuses it either way. */
 export interface ArmyOption {
   readonly army: ArmySummary; readonly label: string; readonly disabledReason: string | null;
   /** The picker's text: the label, and the reason when disabled. */
   readonly text: string;
 }
-export const REIMPORT_REASON = '3.5 list: re-import it from Army Forge on the website';
-export const NO_LONGER_SERVED_REASON = '3.6 list: Army Forge no longer serves 3.5 lists';
-/** RuleSets.EditionOf (libs/Tabletop.Content/RuleSets.cs): the army edition a game on each shipped rule set takes. */
-export const EDITION_OF: Readonly<Record<string, string>> = { 'grimdark-future': '3.5', 'grimdark-future-3.6': '3.6' };
 
-/** A picker's armies for a game on `gameRules`: the game's edition first, the rest disabled with the reason. A rule set this build does not
- *  ship disables nothing. */
-export function armyOptions(gameRules: string, armies: readonly ArmySummary[]): ArmyOption[] {
-  const edition = EDITION_OF[gameRules] ?? null;
+/** A picker's armies for a game: those of the game's game system and edition first, the rest disabled with the reason; an army whose system
+ *  and edition are not its system's served rule set (`sets`, GET /v1/properties) adds the re-import. A game without rule-set facts disables
+ *  nothing. */
+export function armyOptions(game: GameInfo, armies: readonly ArmySummary[], sets: readonly PropertiesSummary[]): ArmyOption[] {
+  const reason = (a: ArmySummary): string | null => {
+    if (game.gameSystem === undefined || game.edition === undefined || (a.gameSystem === game.gameSystem && a.edition === game.edition)) return null;
+    const why = `${armyRules(a)} list; this game plays ${game.displayName ?? `${game.gameSystem} ${game.edition}`}`;
+    const served = sets.find((p) => p.served === true && p.gameSystem === a.gameSystem);
+    return served !== undefined && served.edition !== a.edition ? `${why}; re-import it from Army Forge` : why;
+  };
   const options = armies.map((army): ArmyOption => {
     const label = armyLabel(army);
-    const disabledReason = edition === null || army.edition === edition ? null : army.edition === '3.5' ? REIMPORT_REASON : NO_LONGER_SERVED_REASON;
+    const disabledReason = reason(army);
     return { army, label, disabledReason, text: disabledReason === null ? label : `${label} · ${disabledReason}` };
   });
   return [...options.filter((o) => o.disabledReason === null), ...options.filter((o) => o.disabledReason !== null)];

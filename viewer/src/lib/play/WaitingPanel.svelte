@@ -4,7 +4,7 @@
      rebuilt only when the lines change (linesChanged), so an open army list survives unrelated frames. -->
 <script lang="ts">
   import type { Api } from '../api/client';
-  import type { ArmySummary } from '../api/types';
+  import type { ArmySummary, PropertiesSummary } from '../api/types';
   import type { ConnectionState, GameConnection } from '../connection/gameConnection';
   import { sendEdit } from '../game/send';
   import { armyOptions, pickArmy } from '../lobby/lobbyView';
@@ -14,6 +14,7 @@
 
   let shown = $state.raw<readonly WaitingLine[] | null>(null);
   let armies = $state.raw<readonly ArmySummary[] | null>(null);
+  let sets = $state.raw<readonly PropertiesSummary[]>([]);
   let problem = $state<string | null>(null);
 
   const now = $derived.by((): WaitingLine[] | null => {
@@ -29,7 +30,8 @@
       shown = next;
       if (next.some((l) => l.army !== null)) {
         armies = null;
-        api.listArmies().then((list) => { armies = list; }).catch((e: Error) => { problem = e.message; });
+        Promise.all([api.listArmies(), api.listProperties()]).then(([list, setList]) => { sets = setList; armies = list; })
+          .catch((e: Error) => { problem = e.message; });
       }
     }
   });
@@ -52,7 +54,7 @@
         <label>{seat.label}
           <select disabled={armies === null || armies.length === 0} onchange={(e) => { if (e.currentTarget.value !== '') void send(pickArmy(seat, e.currentTarget.value)); }}>
             <option value="">{armies !== null && armies.length === 0 ? 'No armies: import one in the web app' : 'Pick an army'}</option>
-            {#each armyOptions(snap.game?.gameRules ?? '', armies ?? []) as o (o.army.id)}<option value={o.army.id} disabled={o.disabledReason !== null} title={o.disabledReason}>{o.text}</option>{/each}
+            {#each snap.game === null ? [] : armyOptions(snap.game, armies ?? [], sets) as o (o.army.id)}<option value={o.army.id} disabled={o.disabledReason !== null} title={o.disabledReason}>{o.text}</option>{/each}
           </select>
         </label>
       {/if}

@@ -73,7 +73,7 @@
     if (picked.enforcement !== undefined) enforcement = picked.enforcement;
   }
 
-  // The rule set decides the edition, and the edition which armies every picker offers: it applies on pick.
+  // The rule set decides the game system and edition, and those which armies every picker offers: it applies on pick.
   function pickRuleSet(hash: string) {
     if (hash !== game.propertiesHash) void send(ruleSetEdit(game, catalog, hash));
   }
@@ -103,7 +103,7 @@
         {/each}
       </ul>
       {#if problem !== null}<p role="alert">{problem} <button class="quiet" onclick={() => (problem = null)}>Dismiss</button></p>{/if}
-      <TeamColumns {snap} {armies} {send} />
+      <TeamColumns {snap} {armies} {sets} {send} />
     </section>
 
     <aside class="panel settings" aria-label="Game">

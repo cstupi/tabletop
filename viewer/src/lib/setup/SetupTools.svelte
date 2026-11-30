@@ -6,7 +6,7 @@
      Layouts. Anyone may use every control; each sends one edit Godot sends. -->
 <script lang="ts">
   import type { Api } from '../api/client';
-  import type { ArmySummary, AssetDto, Planet } from '../api/types';
+  import type { ArmySummary, AssetDto, Planet, PropertiesSummary } from '../api/types';
   import { teamColour } from '../board/palette';
   import type { ConnectionState } from '../connection/gameConnection';
   import Confirm, { type Question } from '../game/Confirm.svelte';
@@ -55,6 +55,7 @@
   let asking: Question | null = $state(null);
   let assets: AssetDto[] | null = $state(null);
   let armies: ArmySummary[] = $state([]);
+  let sets: PropertiesSummary[] = $state([]);
   let diagramWidth = $state(256);
 
   const addTerrain = $derived(cannotAddTerrain(draft));
@@ -66,6 +67,7 @@
     : zoneDiagram(draft.size, draft.zones, (shape) => geometry!.zonePolygons(shape, draft.size, snap.zones ?? undefined), diagramWidth, 180));
 
   $effect(() => { api.listArmies().then((list) => { armies = list; }).catch(() => {}); });
+  $effect(() => { api.listProperties().then((list) => { sets = list; }).catch(() => {}); });
 
   const addBuiltin = (entry: BuiltinTerrain) => send(addBuiltinEdit(entry, draft.size));
   const dragTile = (e: DragEvent, entry: BuiltinTerrain) => {
@@ -121,7 +123,7 @@
       </ul>
       {#if teamsOpen}
         <button class="quiet fold" onclick={() => (teamsOpen = false)}>▾ Teams</button>
-        <TeamColumns {snap} {armies} {send} compact />
+        <TeamColumns {snap} {armies} {sets} {send} compact />
       {:else}
         <div class="lines">
           <ul>

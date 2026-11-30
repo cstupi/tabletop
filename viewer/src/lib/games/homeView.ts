@@ -1,5 +1,5 @@
 // viewer/src/lib/games/homeView.ts
-// HomeView (client/src/Core/HomeView.cs): the games page's sections, each game's edition, players, state line, primary action and ▸ menu.
+// HomeView (client/src/Core/HomeView.cs): the games page's sections, each game's rule set, players, state line, primary action and ▸ menu.
 
 import type { GameSummary } from '../live/games';
 import { ago } from './present';
@@ -8,7 +8,8 @@ export type HomeAction = 'play' | 'continue' | 'open' | 'replay' | 'join' | 'end
 
 export interface HomeCard {
   readonly game: GameSummary;
-  readonly edition: string;
+  /** The rule set's display name, else its name. */
+  readonly ruleSet: string;
   readonly players: readonly string[];
   readonly morePlayers: number;
   readonly state: string;
@@ -45,7 +46,7 @@ export function cardOf(g: GameSummary, me: string | null, now: Date = new Date()
   const names = g.participantNames ?? [];
   const [state, stateWarns] = stateOf(g, me, now);
   return {
-    game: g, edition: editionOf(g.ruleSet), players: names.slice(0, PLAYERS_SHOWN), morePlayers: Math.max(0, names.length - PLAYERS_SHOWN),
+    game: g, ruleSet: g.displayName ?? g.ruleSet ?? '', players: names.slice(0, PLAYERS_SHOWN), morePlayers: Math.max(0, names.length - PLAYERS_SHOWN),
     state, stateWarns, primary: primaryOf(g), menu: menuOf(g, me),
   };
 }
@@ -86,10 +87,4 @@ function stateOf(g: GameSummary, me: string | null, now: Date): [string, boolean
     return [w.length === 0 ? 'No result' : w.length === 1 ? `Team ${w[0]} wins` : 'Draw', false];
   }
   return [ago(g.createdAt, now), false];
-}
-
-/** The version in a rule set's name ("Grimdark Future v3.6.0" → "3.6.0"); the name when it carries none. */
-export function editionOf(ruleSet: string | null | undefined): string {
-  if (ruleSet == null) return '';
-  return /\d+(\.\d+)+/.exec(ruleSet)?.[0] ?? ruleSet;
 }
