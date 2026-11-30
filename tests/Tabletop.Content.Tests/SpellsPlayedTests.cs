@@ -12,7 +12,7 @@ public class SpellsPlayedTests
     [Fact]
     public void No_spell_entry_in_any_edition_is_not_played()
     {
-        var content = Path.Combine(RepoCatalog.Root, "server", "game", "Content");
+        var content = Path.Combine(RepoCatalog.Root, "server", "rules", "opr", "Content");
         var files = Directory.GetDirectories(content, "grimdark-future-*").SelectMany(d => Directory.GetFiles(d, "*.json", SearchOption.AllDirectories)).ToList();
         Assert.NotEmpty(files);
         var unplayed = new List<string>();

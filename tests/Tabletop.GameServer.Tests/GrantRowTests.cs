@@ -3,11 +3,11 @@ using Tabletop.Engine.Dice;
 using Tabletop.Engine.Effects;
 using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;

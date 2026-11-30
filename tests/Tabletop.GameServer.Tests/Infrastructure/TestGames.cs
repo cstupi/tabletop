@@ -1,10 +1,10 @@
 using Tabletop.Content;
 using Tabletop.Content.Tests;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.GameServer.Modules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;
 
@@ -34,7 +34,7 @@ public static class TestGames
     /// <summary>The same game under another rule set: Info.GameRules (which GfEdition.Of reads) and Rules swapped; board and applier shared. Sim.Gf36 applies it.
     /// The board's army snapshots keep their edition, so a setup-path test under 3.6 builds its armies with Edition = ArmyEditions.V36.</summary>
     public static GameState Under(this GameState state, string rulesId) =>
-        state.Info.GameRules == rulesId ? state : new(state.Info with { GameRules = rulesId }, state.Board, state.Applier, GameRulesRegistry.Resolve(rulesId));
+        state.Info.GameRules == rulesId ? state : new(state.Info with { GameRules = rulesId }, state.Board, state.Applier, GameModules.Shipped.Resolve(rulesId));
 
     public static void Apply(Built game, params EventPayload[] payloads)
     {

@@ -1,12 +1,12 @@
 using Tabletop.Engine.Dice;
 using Tabletop.Engine.Effects;
 using Tabletop.Engine.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.GameServer.Modules;
+using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
-using Tabletop.GameServer.Tests.Infrastructure;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -19,7 +19,7 @@ public class SpellLibraryTests
     [Fact]
     public void The_embedded_sets_are_two_composed_documents_one_per_edition()
     {
-        var docs = PropertiesSeeder.EmbeddedDocuments(GameRulesRegistry.ContentAssemblies);
+        var docs = PropertiesSeeder.EmbeddedDocuments(GameModules.Shipped.ContentAssemblies);
         Assert.Equal(["Grimdark Future v3.5.1", "Grimdark Future v3.6.0"], docs.Select(d => d.Name).Order(StringComparer.Ordinal));
         Assert.All(docs, doc => Assert.Empty(PropertiesJson.Validate(doc)));
         var v351 = Assert.Single(docs, d => d.GameRules == "grimdark-future");

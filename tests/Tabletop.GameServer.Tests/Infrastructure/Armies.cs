@@ -1,8 +1,8 @@
 using Tabletop.Content;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;
 

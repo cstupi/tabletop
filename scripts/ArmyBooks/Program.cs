@@ -50,7 +50,7 @@ switch (args.FirstOrDefault())
         var rulesId = RuleSets.RulesIdOf(edition);
         var folder = edition == "3.5" ? "grimdark-future-3.5.1" : "grimdark-future-3.6";
         var dir = Path.Combine(dump, edition);
-        var content = Path.Combine(repo.FullName, "server", "game", "Content", folder);
+        var content = Path.Combine(repo.FullName, "server", "rules", "opr", "Content", folder);
         var core = PropertiesJson.Parse(File.ReadAllText(Path.Combine(content, "core.properties.json")));
         var hand = PropertiesJson.Parse(File.ReadAllText(Path.Combine(content, "army-rules.part.json")));
         Generated g;

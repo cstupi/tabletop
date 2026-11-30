@@ -1,8 +1,8 @@
 using Tabletop.Engine.Dice;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 

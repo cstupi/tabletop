@@ -21,7 +21,7 @@ public class GeneratedOutputTests
         var sln = Up("Tabletop.sln");
         Assert.NotNull(sln);
         var repo = Path.GetDirectoryName(sln)!;
-        var content = Path.Combine(repo, "server", "game", "Content", "grimdark-future-3.5.1");
+        var content = Path.Combine(repo, "server", "rules", "opr", "Content", "grimdark-future-3.5.1");
         var core = PropertiesJson.Parse(File.ReadAllText(Path.Combine(content, "core.properties.json")));
         var hand = PropertiesJson.Parse(File.ReadAllText(Path.Combine(content, "army-rules.part.json")));
 

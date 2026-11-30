@@ -1,5 +1,5 @@
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 

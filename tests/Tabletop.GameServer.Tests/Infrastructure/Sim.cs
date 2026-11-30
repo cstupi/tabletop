@@ -5,7 +5,7 @@ using Tabletop.Engine.Dispatch;
 using Tabletop.Engine.Engine;
 using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Rules.Opr;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Tests.Infrastructure;

@@ -8,9 +8,9 @@ using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Auth;
 using Tabletop.GameServer.Configuration;
 using Tabletop.GameServer.Log;
+using Tabletop.GameServer.Modules;
 using Tabletop.GameServer.Persistence;
 using Tabletop.GameServer.Properties;
-using Tabletop.GameServer.Rules;
 using Tabletop.GameServer.Session;
 
 DotEnv.LoadForDevelopment(Directory.GetCurrentDirectory(), DotEnv.ProcessEnvironment());
@@ -34,8 +34,9 @@ builder.Services.AddSingleton<IRulesEngineFactory>(sp => new RulesEngineFactory(
     sp.GetRequiredService<ISchedulerFactory>(), sp.GetRequiredService<GameServerOptions>().AcceptsSetDice));
 builder.Services.AddSingleton<IPropertiesStore, PostgresPropertiesStore>();
 builder.Services.AddSingleton<CurrentProperties>();
+builder.Services.AddSingleton(GameModules.Shipped);
 builder.Services.AddSingleton(sp => new PropertiesSeeder(sp.GetRequiredService<IPropertiesStore>(), sp.GetRequiredService<ILogger<PropertiesSeeder>>(),
-    GameRulesRegistry.ContentAssemblies, sp.GetRequiredService<CurrentProperties>()));
+    sp.GetRequiredService<GameModules>().ContentAssemblies, sp.GetRequiredService<CurrentProperties>()));
 builder.Services.AddSingleton<SessionServices>();
 builder.Services.AddSingleton<SessionRegistry>();
 builder.Services.AddSingleton<ConnectionHandshake>();

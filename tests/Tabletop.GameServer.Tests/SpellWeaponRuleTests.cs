@@ -2,7 +2,7 @@ using Applied = Tabletop.Engine.Dispatch.Applied;
 using Tabletop.Engine.Dice;
 using Tabletop.Engine.Effects;
 using Tabletop.Engine.Properties;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Rules.Opr;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;

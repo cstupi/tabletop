@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
 using Tabletop.Content;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.GameServer.Modules;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -33,7 +33,7 @@ public partial class NoPageCitationsTests
     [InlineData(RuleSets.Gf360)]
     public void The_option_catalog_cites_no_page(string rulesId)
     {
-        var catalog = GameRulesRegistry.Resolve(rulesId).OptionCatalog;
+        var catalog = GameModules.Shipped.Resolve(rulesId).OptionCatalog;
         Assert.All(catalog.Options, o => Assert.DoesNotMatch(Citation(), o.Label + string.Concat(o.Values.Select(v => v.Label))));
     }
 
@@ -42,7 +42,7 @@ public partial class NoPageCitationsTests
     public void No_string_literal_in_the_servers_or_libs_cites_a_page()
     {
         var found = new List<string>();
-        foreach (var dir in new[] { "server/game", "server/engine", "server/management", "libs" })
+        foreach (var dir in new[] { "server/game", "server/engine", "server/rules", "server/management", "libs" })
             foreach (var file in Directory.EnumerateFiles(Path.Combine(RepoRoot, dir), "*.cs", SearchOption.AllDirectories)
                          .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")))
             {

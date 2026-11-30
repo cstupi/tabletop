@@ -1,7 +1,6 @@
 using Tabletop.Content;
 using Tabletop.Engine.Rules;
 using Tabletop.Engine.Setup;
-using Tabletop.GameServer.Rules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 
@@ -134,7 +133,7 @@ public sealed partial class GameSession
         var rows = _services.Rows; var ct = CancellationToken.None;
         if (await rows.PropertiesGameRulesAsync(c.PropertiesHash, ct) is not { } newId) { await RefuseEdit(from, editId, RefusalReason.Unknown, $"no properties {c.PropertiesHash}"); return; }
         IGameRules newRules;
-        try { newRules = newId == Rules.Id ? Rules : GameRulesRegistry.Resolve(newId); }
+        try { newRules = newId == Rules.Id ? Rules : _services.Modules.Resolve(newId); }
         catch (UnknownGameRulesException) { await RefuseEdit(from, editId, RefusalReason.Unknown, $"no game rules {newId}"); return; }
         if (newRules.OptionProblems(c.OptionalRules) is { Count: > 0 } problems) { await RefuseEdit(from, editId, RefusalReason.Unknown, string.Join("; ", problems)); return; }
         await rows.SetConfigurationAsync(GameId, c, ct);

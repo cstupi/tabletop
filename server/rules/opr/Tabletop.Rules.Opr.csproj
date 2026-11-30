@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <RootNamespace>Tabletop.Rules.Opr</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../engine/Tabletop.Engine.csproj" />
+    <ProjectReference Include="../../../libs/Tabletop.Geometry/Tabletop.Geometry.csproj" />
+    <ProjectReference Include="../../../libs/Tabletop.Content/Tabletop.Content.csproj" />
+    <ProjectReference Include="../../../libs/Tabletop.Protocol/Tabletop.Protocol.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Content/*/*.properties.json;Content/*/*.part.json;Content/*/army-books/*.book.json" LogicalName="Tabletop.Rules.Opr.Content.$([System.String]::Copy('%(RecursiveDir)').Replace('/', '.').Replace('\', '.'))%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

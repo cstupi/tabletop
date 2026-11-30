@@ -1,7 +1,7 @@
 using Tabletop.Engine.Properties;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.GameServer.Modules;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 using Tabletop.Sim.Run;
 using Tabletop.Sim.Scenarios;
 using Tabletop.Sim.Suite;
@@ -73,7 +73,7 @@ public class PatternCoverageTests
     [Fact]
     public void The_generated_part_is_read_from_the_server_assembly()
     {
-        Assert.Null(PropertiesSeeder.EmbeddedPart(GameRulesRegistry.ContentAssemblies, GfEdition.V351.ContentFolder, "no-such.part.json"));
-        Assert.NotNull(PropertiesSeeder.EmbeddedPart(GameRulesRegistry.ContentAssemblies, GfEdition.V351.ContentFolder, "army-rules.part.json"));
+        Assert.Null(PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V351.ContentFolder, "no-such.part.json"));
+        Assert.NotNull(PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V351.ContentFolder, "army-rules.part.json"));
     }
 }

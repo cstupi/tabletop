@@ -1,5 +1,4 @@
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;
@@ -20,7 +19,7 @@ public static class Hydrator
             services.Logging.CreateLogger(typeof(Hydrator)).LogInformation("Game {GameId} moves from properties {Old} to the current {New}", gameId, info.PropertiesHash, current);
             info = info with { PropertiesHash = current };
         }
-        var rules = GameRulesRegistry.Resolve(info.GameRules);
+        var rules = services.Modules.Resolve(info.GameRules);
         if (info.Status == GameStatus.Lobby) return new GameSession(gameId, info, rules, null, null, null, services);
 
         var draft = await services.Rows.ReadDraftAsync(gameId, ct);

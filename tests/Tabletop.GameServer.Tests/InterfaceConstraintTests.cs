@@ -3,9 +3,9 @@ using Tabletop.Engine.Dice;
 using Tabletop.Engine.Effects;
 using Tabletop.Engine.Interpreter;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 
@@ -47,7 +47,7 @@ public class InterfaceConstraintTests
     {
         var generic = string.Join("\n", GenericSources().Select(File.ReadAllText));
         Assert.DoesNotContain("Tough", generic);
-        Assert.Contains("ModelParameter(ctx.State, modelId, \"Tough\") ?? 1", File.ReadAllText(Path.Combine(RepoRoot, "server/game/Rules/GrimdarkFuture/GfAttack.Wounds.cs")));
+        Assert.Contains("ModelParameter(ctx.State, modelId, \"Tough\") ?? 1", File.ReadAllText(Path.Combine(RepoRoot, "server/rules/opr/GfAttack.Wounds.cs")));
     }
 
     [Fact]

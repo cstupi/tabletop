@@ -9,6 +9,6 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../server/game/Tabletop.GameServer.csproj" />
+    <ProjectReference Include="../../server/engine/Tabletop.Engine.csproj" />
   </ItemGroup>
 </Project>

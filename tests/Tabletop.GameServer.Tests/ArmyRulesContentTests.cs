@@ -2,10 +2,10 @@ using Tabletop.Engine.Dice;
 using Tabletop.Engine.Effects;
 using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
+using Tabletop.Rules.Opr;
 using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 
 namespace Tabletop.GameServer.Tests;
@@ -18,7 +18,7 @@ public class ArmyRulesContentTests
     [Fact]
     public void The_part_composes_valid_and_every_entry_is_in_the_set()
     {
-        var part = PropertiesJson.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "server/game/Content/grimdark-future-3.5.1/army-rules.part.json")));
+        var part = PropertiesJson.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "server/rules/opr/Content/grimdark-future-3.5.1/army-rules.part.json")));
         Assert.Empty(PropertiesJson.Validate(TestProperties.CoreDocument));
         Assert.All(part.Entries, e => Assert.NotNull(Core.Entry(e.Name)));
         Assert.All(NamesOnly, n => Assert.Empty(Core.Entry(n)!.Effects));

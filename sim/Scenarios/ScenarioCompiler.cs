@@ -2,10 +2,10 @@ using System.Collections.Concurrent;
 using Tabletop.Content;
 using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.GameServer.Modules;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Tabletop.Rules.Opr;
 
 namespace Tabletop.Sim.Scenarios;
 
@@ -15,10 +15,10 @@ public sealed record CompiledScenario(
     IReadOnlyDictionary<Guid, Guid> TeamOfParticipant, TableState Snapshot, Guid RecorderParticipantId)
 {
     /// <summary>Side Battle's legs under the game's rule set: what the server sends in Welcome.</summary>
-    public ZoneLegs Zones => GameRulesRegistry.Resolve(Info.GameRules).Zones;
+    public ZoneLegs Zones => GameModules.Shipped.Resolve(Info.GameRules).Zones;
 
     /// <summary>The terrain words under the game's rule set: what the server sends in Welcome.</summary>
-    public IReadOnlyDictionary<string, string> TerrainWords => GameRulesRegistry.Resolve(Info.GameRules).TerrainWords;
+    public IReadOnlyDictionary<string, string> TerrainWords => GameModules.Shipped.Resolve(Info.GameRules).TerrainWords;
 
     public Guid ParticipantFor(Guid teamId) => TeamOfParticipant.First(kv => kv.Value == teamId).Key;
 
@@ -46,7 +46,7 @@ public static class ScenarioCompiler
     // Declared first: static initializers run in textual order and CoreProperties reads it.
     /// <summary>The embedded core documents, by rules id.</summary>
     public static IReadOnlyDictionary<string, PropertySetDocument> CoreDocuments { get; } =
-        PropertiesSeeder.EmbeddedDocuments(GameRulesRegistry.ContentAssemblies).ToDictionary(d => d.GameRules);
+        PropertiesSeeder.EmbeddedDocuments(GameModules.Shipped.ContentAssemblies).ToDictionary(d => d.GameRules);
 
     static readonly ConcurrentDictionary<string, PropertySet> Cache = new();
 

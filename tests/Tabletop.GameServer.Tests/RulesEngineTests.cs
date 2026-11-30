@@ -6,7 +6,7 @@ using Tabletop.Engine.Engine;
 using Tabletop.Engine.Interpreter;
 using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
-using Tabletop.GameServer.Rules.GrimdarkFuture;
+using Tabletop.Rules.Opr;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
