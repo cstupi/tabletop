@@ -1,5 +1,5 @@
 // viewer/src/lib/game/header.ts
-// The game page's header strip: the game's name and status, the connection when it is not connected, Leave, and the one primary
+// The game page's header strip: the game's name and status, the connection when it is not connected, and the one primary
 // action in setup (the creator's End setup) or what everyone else waits for.
 
 import type { ConnectionState } from '../connection/gameConnection';
@@ -22,8 +22,6 @@ export interface HeaderStrip {
   readonly connection: string | null;
   readonly primary: { readonly label: string; readonly edit: Edit } | null;
   readonly waiting: string | null;
-  /** A participant may leave in the lobby and setup; a watcher has no seat to leave. */
-  readonly canLeave: boolean;
 }
 
 const CONNECTION: Record<ConnectionState['phase'], string | null> = {
@@ -41,7 +39,6 @@ export function headerOf(snap: ConnectionState | null, creator: boolean): Header
   const game = snap?.game ?? null;
   const status = game?.status ?? null;
   const watcher = snap === null || snap.participantId === null || snap.participantId === WATCHER_ID;
-  const early = status === 'lobby' || status === 'setup';
   // The lobby's Start setup sits at the foot of its Game panel; setup's End setup is the strip's.
   const primary = creator && status === 'setup' ? { label: endSetupText(snap!.draft), edit: endSetup() as Edit } : null;
   return {
@@ -52,6 +49,5 @@ export function headerOf(snap: ConnectionState | null, creator: boolean): Header
     connection: snap === null ? CONNECTION.connecting : CONNECTION[snap.phase],
     primary,
     waiting: game === null || watcher || status !== 'setup' || creator ? null : `${creatorName(game)} ends setup`,
-    canLeave: early && !watcher,
   };
 }
