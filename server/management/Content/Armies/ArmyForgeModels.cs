@@ -36,8 +36,17 @@ public static class ArmyForgeModels
     /// <summary>The rules the entry's selected options gain, once per selection; empty when `selectedUpgrades` does not parse.</summary>
     public static List<AfRule> GainedRules(AfUnit u) => [.. (Selections(u) ?? []).SelectMany(RuleGains)];
 
+    /// <summary>A selection's rule gains, less Spawn and Split: their reserve unit is built from the entry's rules and items alone
+    /// (ArmyBookReserves), so an upgrade's would show on a model and never act.</summary>
     static List<AfRule> RuleGains(Selection s) =>
-        [.. (s.Option?.Gains ?? []).Where(g => g.Type == Rule && g.Name is not null).Select(g => new AfRule(g.Name, g.Rating))];
+        [.. (s.Option?.Gains ?? []).Where(g => g.Type == Rule && g.Name is not null and not (ArmyBookReserves.Spawn or ArmyBookReserves.Split))
+            .Select(g => new AfRule(g.Name, g.Rating))];
+
+    /// <summary>The section's `affects` value, 1 to the unit's size (1 when absent).</summary>
+    static int Value(Selection s, int n) => s.Upgrade?.Affects?.Value is { ValueKind: JsonValueKind.Number } v && v.TryGetInt32(out var x) ? Math.Clamp(x, 1, n) : 1;
+
+    /// <summary>How many models an "upgrade" selection gives its gains: "all" every model, "exactly" that many, else one.</summary>
+    static int Upgraded(Selection s, int n) => s.Upgrade?.Affects?.Type switch { "all" => n, "exactly" => Value(s, n), _ => 1 };
 
     static List<Selection>? Selections(AfUnit u)
     {
@@ -57,8 +66,7 @@ public static class ArmyForgeModels
         {
             var rules = RuleGains(s);
             if (rules.Count == 0 || rules.Count > MaxPerSelection) continue;
-            var value = s.Upgrade?.Affects?.Value is { ValueKind: JsonValueKind.Number } v && v.TryGetInt32(out var x) ? Math.Clamp(x, 1, n) : 1;
-            var count = s.Upgrade?.Affects?.Type switch { "all" => n, "exactly" => value, _ => 1 };
+            var count = Upgraded(s, n);
             var models = count == n ? Enumerable.Range(0, n).ToList() : Enumerable.Range(cursor, count).Select(i => n - 1 - i % n).ToList();
             if (count < n) cursor += count;
             foreach (var r in rules) result.Add((r, models));
@@ -135,7 +143,7 @@ public static class ArmyForgeModels
             if ((s.Upgrade?.Targets?.Count ?? 0) > MaxPerSelection) return null;
             var targets = (s.Upgrade?.Targets ?? []).Where(t => t is not null).Select(Target).ToList();
             var affects = s.Upgrade?.Affects?.Type;
-            var value = s.Upgrade?.Affects?.Value is { ValueKind: JsonValueKind.Number } v && v.TryGetInt32(out var x) ? Math.Clamp(x, 1, n) : 1;
+            var value = Value(s, n);
             var chosen = new List<int>();
             var split = new Dictionary<int, List<int>>();     // an instance whose targets came from several models: each gain's model
             int Holds(int i, string target) =>
@@ -195,7 +203,7 @@ public static class ArmyForgeModels
                     if (chosen.Count == 0) return null;
                     break;
                 default:
-                    var upgrade = affects switch { "all" => n, "exactly" => value, _ => 1 };
+                    var upgrade = Upgraded(s, n);
                     while (chosen.Count < upgrade && Pick(i => !gainKeys.Any(g => held[i].Any(h => h.Key == g)) || upgrade == n, distinct: true) is var m and >= 0) chosen.Add(m);
                     if (chosen.Count < upgrade) return null;
                     break;

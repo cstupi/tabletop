@@ -79,16 +79,32 @@ public class ArmyForgeCommandGroupTests
         Assert.Equal(3, CommandGroup.SelectMany(r => Holders(unit, r)).Distinct().Count());
     }
 
-    [Fact]
-    public void A_rule_gain_already_in_the_entrys_rules_is_not_added_twice()
+    static string? Up(string relative)
     {
-        var list = JsonNode.Parse(Fixture("army-forge-aof-minimal.json"))!;
-        var warriors = list["units"]!.AsArray().Single(u => (string?)u!["name"] == "Dwarf Warriors")!;
-        warriors["selectedUpgrades"] = new JsonArray(Selection("i1", "Onk5i73", "Banner", "ywXKQKPOLjTF", 10));
-        warriors["rules"]!.AsArray().Add(JsonNode.Parse("""{"name":"Banner","label":"Banner"}"""));
-        var af = ArmyForgeClient.Parse(list.ToJsonString());
-        var unit = ArmyForgeImport.ToArmy(af, "x", Catalog, ArmyForgeImport.ImportRuleSet(af)).Units.Single(u => u.Name == "Dwarf Warriors");
+        for (var d = new DirectoryInfo(Directory.GetCurrentDirectory()); d is not null; d = d.Parent)
+            if (Directory.Exists(Path.Combine(d.FullName, relative))) return Path.Combine(d.FullName, relative);
+        return null;
+    }
 
-        Assert.Equal(1, unit.Properties.Count(p => p.Name == "Banner") + unit.Models.Sum(m => m.Properties.Count(p => p.Name == "Banner")));
+    /// <summary>Spawn and Split from an upgrade are not placed: their reserve unit is not built from `selectedUpgrades`, so the option
+    /// imports as it did before rule gains were read (Ratmen Clans 3.5, Great Mecha-Beast, "Replace Heavy Claw").</summary>
+    [SkippableFact]
+    public void A_spawn_gain_of_an_upgrade_is_left_out()
+    {
+        var books = Up(Path.Combine(".superpowers", "armyforge", "grimdark-future", "3.5", "books"));
+        Skip.If(books is null, ".superpowers/armyforge/grimdark-future/3.5/books not found above the test directory");
+        const string ratmen = "hk70l4d471plza00";
+        var book = JsonNode.Parse(File.ReadAllText(Path.Combine(books, ratmen + ".json")))!;
+        var beast = book["units"]!.AsArray().Single(u => (string?)u!["name"] == "Great Mecha-Beast")!;
+        var section = book["upgradePackages"]!.AsArray().SelectMany(p => p!["sections"]!.AsArray()).Single(s => (string?)s!["uid"] == "dEU1d")!;
+        var option = section["options"]!.AsArray().First(o => o!["gains"]!.AsArray().Any(g => (string?)g!["name"] == "Spawn"))!;
+        var builder = new ArmyForgeExportBuilder(beast);
+        Assert.True(builder.Apply(section, option));
+        var af = ArmyForgeClient.Parse(ArmyForgeExportBuilder.List(builder.Entry("a", ratmen)).ToJsonString());
+        var army = ArmyForgeImport.ToArmy(af, "x", Catalog, RuleSets.Gf351);
+
+        Assert.Single(army.Units);
+        Assert.DoesNotContain(army.Units[0].Properties, p => p.Name == ArmyBookReserves.Spawn);
+        Assert.All(army.Units[0].Models, m => Assert.DoesNotContain(m.Properties, p => p.Name == ArmyBookReserves.Spawn));
     }
 }

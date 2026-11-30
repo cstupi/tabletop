@@ -264,13 +264,9 @@ public static class ArmyForgeImport
                         else Place(new PropertyInstance(content.Name, Rating(content.Rating)), carriers);
                 }
             }
-            // A rule an option gains (Sergeant, Musician, Banner) is its models'; one the entry's own rules already hold is not added again.
+            // A rule an option gains (Sergeant, Musician, Banner) is its models'.
             foreach (var (rule, models) in placement.Rules)
-            {
-                if (entry.Rules?.Any(r => r.Name == rule.Name) == true) continue;
-                var carriers = models.Select(i => i + offset).ToList();
-                Place(new PropertyInstance(rule.Name, Rating(rule.Rating)), carriers);
-            }
+                Place(new PropertyInstance(rule.Name, Rating(rule.Rating)), models.Select(i => i + offset).ToList());
             offset += entry.Size;
         }
 
