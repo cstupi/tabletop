@@ -94,7 +94,7 @@ public static class GfStrikeRolls36
     }
 
     /// <summary>"Once per round": a `rule-wounds` frame of the rule by the unit since the round began.</summary>
-    static bool RolledThisRound(GameState state, Guid unit, string rule)
+    public static bool RolledThisRound(GameState state, Guid unit, string rule)
     {
         foreach (var e in EventApplier.EffectiveLog(state.Applier.Log).Reverse())
         {

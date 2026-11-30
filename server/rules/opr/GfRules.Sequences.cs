@@ -31,7 +31,7 @@ public sealed partial class GrimdarkFutureRules
         GfMoves.Reposition(),
         GfMorale.MoraleTest(Core),
         GfMelee.Charge(),
-        GfMelee.Melee(Core),
+        GfMelee.Melee(Core, Game),
         GfCasting.Casting(Core.TargetBeforeSpend),
         GfCasting.SpellHits(),
         GfCasting.SpellTest(),
