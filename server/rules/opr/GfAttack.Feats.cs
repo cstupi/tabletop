@@ -18,7 +18,14 @@ public static partial class GfAttack
     public static bool IsFeat(CatalogEntry e) =>
         e.Effects.Any(f => f.Kind != EffectKind.Roll && OncePerGame(f) && !f.Conditions.Any(c => c.Kind == ConditionKind.AtPoint));
 
-    static string FeatKey(Guid unit, string entry) => $"use_{unit:N}_{entry}";
+    /// <summary>`use_&lt;unit&gt;_&lt;entry&gt;`: a unit's answer to a "you may use this rule" Ask, on the frame that asked (a Feat on the shooting or melee frame, an
+    /// optional roll on the activation's frame, GfHooks.OptionalRoll). FeatUsed scans the whole log for it, so a Feat and an optional roll must never share
+    /// an entry name. Protection Feat's `use_&lt;entry&gt;` on its deal-wounds frame is another key.</summary>
+    public static string FeatKey(Guid unit, string entry) => $"use_{unit:N}_{entry}";
+
+    /// <summary>A rule's own die read by its raw face against the row's threshold (Unpredictable's table, Reckless Piercing's 2+): never modified, so p.5's natural 1 does not decide it.</summary>
+    public static RollRecord RawRoll(StepContext ctx, string entry, Effect row) =>
+        ctx.Roll(new Tabletop.Engine.Dice.RollPlan(entry, row.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, RequiredRaw: row.Threshold, new HashSet<int>()), Math.Max(1, row.Amount ?? 1));
 
     /// <summary>The nearest shooting or melee frame: the attack whose start asked the Feats.</summary>
     static FrameView? AttackFrame(FrameView? frame)
@@ -72,15 +79,29 @@ public static partial class GfAttack
     }
 
     /// <summary>The use_rule Asks for each attacking unit's Feats, one at a time; the answers so far go into `values`. Null once every Feat is answered.</summary>
+    /// <summary>The use_rule Asks for each attacking unit's Feats, one at a time; every answer in the step's history goes into `values`, read off its own
+    /// Ask (the unit its Yes names, the entry its prompt names), so an answer never shifts onto another Feat. A Feat the frame already answered (a
+    /// defender asked before its Counter strike) is not asked again. Null once every Feat is answered.</summary>
     public static StepOutcome? AskFeats(StepContext ctx, IReadOnlyList<(Guid Unit, IReadOnlyList<Guid> Opponents)> attackers, AttackKind kind, Dictionary<string, int> values)
     {
-        var offers = attackers.SelectMany(a => FeatsOffered(ctx, a.Unit, a.Opponents, kind).Select(e => (a.Unit, Entry: e))).ToList();
-        var answers = ctx.History.Asks.Where(a => a.Closed && a.Ask.Question == UseRule).ToList();
-        for (var i = 0; i < Math.Min(offers.Count, answers.Count); i++)
-            values[FeatKey(offers[i].Unit, offers[i].Entry)] = answers[i].Single is Chosen { OptionId: "yes" } ? 1 : 0;
-        if (answers.Count >= offers.Count) return null;
-        var (unit, entry) = offers[answers.Count];
-        return new OpenAsks([ctx.Ask(UseRule, $"Use {entry}?", ctx.TeamOf(unit)!.Value,
-            new Options([new AskOption("yes", "Yes", [unit]), new AskOption("no", "No", [])]), allowPass: true)]);
+        var asked = new HashSet<(Guid, string)>();
+        foreach (var a in ctx.History.Asks.Where(a => a.Ask.Question == UseRule))
+        {
+            if (FeatAsked(a.Ask) is not { } feat) continue;
+            asked.Add(feat);
+            if (a.Closed) values[FeatKey(feat.Unit, feat.Entry)] = a.Single is Chosen { OptionId: "yes" } ? 1 : 0;
+        }
+        var next = attackers.SelectMany(a => FeatsOffered(ctx, a.Unit, a.Opponents, kind).Select(e => (a.Unit, Entry: e)))
+            .FirstOrDefault(o => !asked.Contains(o) && !ctx.Frame.Values.ContainsKey(FeatKey(o.Unit, o.Entry)));
+        if (next.Entry is null) return null;
+        return new OpenAsks([UseAsk(ctx, next.Unit, next.Entry)]);
     }
+
+    /// <summary>The "you may use this rule" Ask: Yes (naming the unit) or No, a pass is No.</summary>
+    public static Ask UseAsk(StepContext ctx, Guid unit, string entry) =>
+        ctx.Ask(UseRule, $"Use {entry}?", ctx.TeamOf(unit)!.Value, new Options([new AskOption("yes", "Yes", [unit]), new AskOption("no", "No", [])]), allowPass: true);
+
+    static (Guid Unit, string Entry)? FeatAsked(Ask ask) =>
+        ask.Legal is Options { Choices: [{ Id: "yes", Pieces: [var unit] }, ..] } && ask.Prompt.StartsWith("Use ", StringComparison.Ordinal) && ask.Prompt.EndsWith('?')
+            ? (unit, ask.Prompt[4..^1]) : null;
 }

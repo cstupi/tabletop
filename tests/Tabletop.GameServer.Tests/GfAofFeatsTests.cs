@@ -116,30 +116,95 @@ public class GfAofFeatsTests
         Assert.Equal(2, hits.Where(r => !Plus(r)).Sum(r => r.Dice.Count));
     }
 
-    [Fact]
-    public void A_Feat_is_asked_for_a_strike_back()
+    /// <summary>Answers every open Ask, use_rule with `use` and strike_back and counter with `strike`; the questions in the order asked.</summary>
+    static List<string> Fight(Sim sim, string use, string strike)
     {
-        var c = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1));
-        var d = Unit("D", "4+", "4+", [], 1, [P("Piercing Feat")], Melee("Spear", 1));
-        var sim = Aof(State([c], [d], x1: 0, x2: 1.3));
-        sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], GfMelee.MeleeWeapons(sim.State, c.Id), GfNames.Charge));
-        Assert.Null(sim.AskForOrNull(Samples.Team1));
-        Assert.True(UseAsked(sim, Samples.Team2, "Piercing Feat"));
-        sim.Answer(Samples.Team2, new Chosen("yes"));
-        for (var i = 0; i < 20 && sim.State.Projection.OpenAsks.Values.FirstOrDefault(a => a.Ask.Teams.Any(t => !a.Answers.ContainsKey(t))) is { } open; i++)
+        var asked = new List<string>();
+        for (var i = 0; i < 40 && sim.State.Projection.OpenAsks.Values.FirstOrDefault(a => a.Ask.Teams.Any(t => !a.Answers.ContainsKey(t))) is { } open; i++)
         {
             var team = open.Ask.Teams.First(t => !open.Answers.ContainsKey(t));
-            Assert.NotEqual(GfAttack.UseRule, open.Ask.Question);
+            asked.Add(open.Ask.Question);
             sim.Answer(team, open.Ask switch
             {
-                { Question: "strike_back" } => new Chosen("strike"),
+                { Question: GfAttack.UseRule } => new Chosen(use),
+                { Question: "strike_back" or "counter" } => new Chosen(strike),
                 { Legal: Allocation al } => new Allocated(new Dictionary<Guid, int> { [al.Targets[0]] = al.Amount }),
                 { Legal: PieceSelection ps } when ps.Min > 0 => new SelectedPieces([ps.Eligible[0]]),
                 { Question: AskQuestions.Confirm } => new Confirmed(),
                 _ => new Passed(),
             });
         }
+        return asked;
+    }
+
+    static Sim Charge(Tabletop.Content.Unit charger, Tabletop.Content.Unit defender)
+    {
+        var sim = Aof(State([charger], [defender], x1: 0, x2: 1.3));
+        sim.Start(GfNames.Melee, new SequenceContext(charger.Id, [defender.Id], GfMelee.MeleeWeapons(sim.State, charger.Id), GfNames.Charge));
+        return sim;
+    }
+
+    static readonly string[] Choices = ["counter", "strike_back", GfAttack.UseRule];
+
+    [Fact]
+    public void A_Feat_is_asked_for_a_strike_back()
+    {
+        var c = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1));
+        var d = Unit("D", "4+", "4+", [], 1, [P("Piercing Feat")], Melee("Spear", 1));
+        var sim = Charge(c, d);
+        var asked = Fight(sim, "yes", "strike");
+        Assert.Equal(["strike_back", GfAttack.UseRule], asked.Where(Choices.Contains));   // after the charger's strikes and the choice
         Assert.False(Ap(BlocksAgainst(sim, c.Id).Single()));
         Assert.True(Ap(BlocksAgainst(sim, d.Id).Single()));
+    }
+
+    [Fact]
+    public void A_defender_that_does_not_strike_back_is_not_asked_and_keeps_its_Feat()
+    {
+        var c = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1));
+        var d = Unit("D", "4+", "4+", [], 1, [P("Piercing Feat")], Melee("Spear", 1), Gun("Bow", "24\"", 1));
+        var sim = Charge(c, d);
+        Assert.DoesNotContain(GfAttack.UseRule, Fight(sim, "yes", "pass"));
+        Assert.Empty(BlocksAgainst(sim, d.Id));
+        sim.Start(GfNames.Shooting, new SequenceContext(d.Id, [], [], GfNames.Hold));
+        sim.Answer(Samples.Team2, new Assigned(new Dictionary<string, Guid> { ["Bow"] = c.Id }));
+        Assert.True(UseAsked(sim, Samples.Team2, "Piercing Feat"));
+    }
+
+    [Fact]
+    public void A_defender_with_nothing_to_strike_with_is_not_asked()
+    {
+        var c = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1));
+        var d = Unit("D", "4+", "4+", [], 1, [P("Piercing Feat")], Gun("Bow", "24\"", 1));
+        Assert.DoesNotContain(GfAttack.UseRule, Fight(Charge(c, d), "yes", "strike"));
+    }
+
+    [Fact]
+    public void A_Feat_is_asked_before_a_Counter_strike_and_acts_on_the_strike_back_too()
+    {
+        var c = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1));
+        var d = Unit("D", "4+", "4+", [], 1, [P("Piercing Feat")], Melee("Pike", 1, P("Counter")), Melee("Spear", 1));
+        var sim = Charge(c, d);
+        var asked = Fight(sim, "yes", "strike");
+        Assert.Equal(["counter", GfAttack.UseRule, "strike_back"], asked.Where(Choices.Contains));   // asked once in the melee
+        var blocks = BlocksAgainst(sim, d.Id);
+        Assert.Equal(2, blocks.Count);
+        Assert.All(blocks, b => Assert.True(Ap(b)));
+    }
+
+    [Fact]
+    public void A_Feat_used_in_a_shooting_is_not_asked_and_does_not_act_in_a_later_melee()
+    {
+        var a = Unit("A", "4+", "4+", [], 1, [P("Piercing Feat")], Gun("Rifle", "24\"", 1), Melee("Axe", 1));
+        var b = Unit("B", "4+", "4+", [], 5, [], Melee("Spear", 1));
+        var sim = Aof(State([a], [b], x1: 0, x2: 1.3));
+        Shoot(sim, a.Id, new() { ["Rifle"] = b.Id });
+        sim.Answer(Samples.Team1, new Chosen("yes"));
+        Assert.True(Ap(BlocksAgainst(sim, a.Id).Single()));
+        sim.Start(GfNames.Melee, new SequenceContext(a.Id, [b.Id], GfMelee.MeleeWeapons(sim.State, a.Id), GfNames.Charge));
+        Assert.DoesNotContain(GfAttack.UseRule, Fight(sim, "yes", "strike"));
+        var melee = BlocksAgainst(sim, a.Id).Skip(1).ToList();
+        Assert.NotEmpty(melee);
+        Assert.All(melee, x => Assert.False(Ap(x)));
     }
 }

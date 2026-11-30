@@ -147,14 +147,16 @@ public static class GfHooks
     /// A rule's optional roll at a point (Reckless Piercing: "When … activated, you may roll one die. On a 2+ … but on a 1 …"): a `roll` row at the point
     /// whose children are all `set_condition`. The actor's team is asked `use_rule` (Yes or No, a pass is No) once per entry; Yes rolls the row's dice
     /// against its threshold and sets the plain children's unit conditions on a success, the `onFail` ones on a failure. Each answer rides the frame as
-    /// `use_&lt;unit&gt;_&lt;entry&gt;` and the step repeats, so the point's window follows. Null when nothing is left to ask.
+    /// `use_&lt;unit&gt;_&lt;entry&gt;` (GfAttack.FeatKey) and the step repeats, so the point's window follows. Null when nothing is left to ask.
+    /// A Shaken unit is asked nothing: AoF 3.6.1 p.10 "When activated, Shaken units must spend their activation being idle (can't use any actions, or use
+    /// any active special rules …)", and "you may roll one die" when "activated" is such a rule.
     /// </summary>
     public static StepOutcome? OptionalRoll(StepContext ctx, string point)
     {
         if (ctx.Frame.Context.ActorUnitId is not { } unit || !ctx.Projection.Units.ContainsKey(unit) || Shaken(ctx.State, unit)
-            || Lookup.LivingModels(ctx.State, unit).Count == 0 || ctx.TeamOf(unit) is not { } team) return null;
+            || Lookup.LivingModels(ctx.State, unit).Count == 0 || ctx.TeamOf(unit) is null) return null;
         var terrain = Battlefield.TerrainUnder(ctx.State, unit);
-        string Key(string entry) => $"use_{unit:N}_{entry}";
+        string Key(string entry) => GfAttack.FeatKey(unit, entry);
         var pending = HolderParties(ctx.State, ctx.Properties, unit)
             .SelectMany(p => LiveProperties.Settle(new Interaction(ctx.State, ctx.Properties, p, null, null, ctx.Frame.Context.Action, null, terrain, point)).AtPoint(Side.Attacker, point))
             .Where(x => x.Effect is { Kind: EffectKind.Roll, Children.Count: > 0 } && x.Effect.Children.All(c => c.Kind == EffectKind.SetCondition))
@@ -163,9 +165,9 @@ public static class GfHooks
         var (source, row) = pending;
         var entry = source.Entry.Name;
         if (ctx.History.LastClosed(GfAttack.UseRule) is not { } use)
-            return new OpenAsks([ctx.Ask(GfAttack.UseRule, $"Use {entry}?", team, new Options([new AskOption("yes", "Yes", [unit]), new AskOption("no", "No", [])]), allowPass: true)]);
+            return new OpenAsks([GfAttack.UseAsk(ctx, unit, entry)]);
         if (use.Single is not Chosen { OptionId: "yes" }) return new Complete([], new Dictionary<string, int> { [Key(entry)] = 0 }, Repeat: true);
-        var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(entry, row.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, RequiredRaw: row.Threshold, new HashSet<int>()), Math.Max(1, row.Amount ?? 1));
+        var record = GfAttack.RawRoll(ctx, entry, row);
         var success = Tabletop.Engine.Dice.RollOutcome.Successes(record) > 0;
         ctx.Applied.Add(entry);
         var changes = row.Children.Where(c => c.OnFail != success && c.TargetCondition is not null)

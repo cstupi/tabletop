@@ -322,7 +322,8 @@ public static class GfMelee
         {
             var (charger, defender) = (Charger(ctx), Defender(ctx));
             var values = new Dictionary<string, int> { ["charger_before"] = ctx.Projection.Units[charger].WoundsThisActivation, ["defender_before"] = ctx.Projection.Units[defender].WoundsThisActivation };
-            if (GfAttack.AskFeats(ctx, [(charger, [defender]), (defender, [charger])], AttackKind.Melee, values) is { } ask) return ask;
+            // The charger's Feats; the defender's are asked when it chooses to strike (counter, strike-choice).
+            if (GfAttack.AskFeats(ctx, [(charger, [defender])], AttackKind.Melee, values) is { } ask) return ask;
             GfAttack.RollAttackStart(ctx, charger, [defender], AttackKind.Melee, values);
             GfAttack.RollAttackStart(ctx, defender, [charger], AttackKind.Melee, values);
             return new Complete([], values);
@@ -360,8 +361,10 @@ public static class GfMelee
             if (edition.StrikeTurnRolls && !Recorded(ctx, Name) && ctx.History.Children is [.., var rolled] && !(rolled.Finished || rolled.Abandoned)) return new OpenAsks([]);
             // p.13: Counter moves the weapon's strike first; the defender's fatigue is set once, at the end of strike-back. A granted Counter-Attack
             // is spent when the strike is done and recorded here, because strike-back then reads it from the frame.
-            var live = DefenderLive(ctx);
             var values = new Dictionary<string, int> { [StruckKey] = 1 };
+            // "Once per game, when this unit attacks": the defender's Feats, asked before its first strike; Strike records the answers before it pushes.
+            if (!Recorded(ctx, Name) && GfAttack.AskFeats(ctx, [(defender, [Charger(ctx)])], AttackKind.Melee, values) is { } ask) return ask;
+            var live = DefenderLive(ctx);
             if (!Recorded(ctx, Name) && MeleeWeapons(ctx.State, Defender(ctx), w => w.Properties.Any(p => p.Name == "Counter")).Count > 0) ctx.Applied.Add("Counter");
             if (live.Use(Side.Attacker, GfNames.CounterAttack)) values[CounterAttackKey] = 1;
             if (live.On(Side.Attacker).Any(p => p.Entry.Name == GfNames.CounterInMelee && p.ModelId is null)) values[CounterInMeleeKey] = 1;   // granted to the unit
@@ -472,8 +475,11 @@ public static class GfMelee
             var first = StrikesFirst(ctx);
             static Complete Chosen(bool strike) => new([], new Dictionary<string, int> { [StrikeBackChosenKey] = strike ? 1 : 0 });
             if (Lookup.LivingModels(ctx.State, defender).Count == 0 || Lookup.LivingModels(ctx.State, charger).Count == 0 || MeleeWeapons(ctx.State, defender, w => !first(w)).Count == 0) return Chosen(false);
-            if (ctx.History.LastClosed("strike_back") is { } closed) return Chosen(closed.Single is Chosen { OptionId: "strike" });
-            return new OpenAsks([StrikeBackAsk(ctx, defender)]);
+            if (ctx.History.LastClosed("strike_back") is not { } closed) return new OpenAsks([StrikeBackAsk(ctx, defender)]);
+            if (closed.Single is not Chosen { OptionId: "strike" }) return Chosen(false);
+            // "Once per game, when this unit attacks": the defender's Feats, asked once it chose to strike back.
+            var values = new Dictionary<string, int> { [StrikeBackChosenKey] = 1 };
+            return GfAttack.AskFeats(ctx, [(defender, [charger])], AttackKind.Melee, values) ?? new Complete([], values);
         }
     }
 
