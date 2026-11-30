@@ -92,7 +92,7 @@ public static class ScenarioCompiler
         // RngSeed is positional and last among the scalars (contracts plan → GameInfo), so a game cannot
         // be built without a seed. This is the one value a scenario's seed fixes.
         var info = new GameInfo(
-            Guid.CreateVersion7(), s.Name, GameStatus.Playing, participants[0].AccountId,
+            Guid.CreateVersion7(), s.Name, GameStatus.Playing, participants[0].AccountId!.Value,
             s.Rules, props.ContentHash, s.Shape, s.Enforcement,
             WaitsBetweenSteps: s.WaitsBetweenSteps, unchecked((long)s.Seed), teams, participants) { OptionalRules = s.OptionalRules, RuleSet = props.Name };
 

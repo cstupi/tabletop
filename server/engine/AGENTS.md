@@ -54,7 +54,7 @@ command dispatch, setup limits, property sets and the `IGameModule` contract. It
 - The engine never appends or broadcasts. The session does both.
 - Dice are never drawn from a clock or a global generator. Anything random goes through `Roller` and `DiceCursor`. `Roller` clamps a roll to `MaxDice` (1000) with a logged warning and throws on a negative count.
 - `WaitsBetweenSteps` is the per-game flag behind every "Continue" Ask (`SequenceInterpreter.cs`). Players never see it.
-- Every `IGameRules` wrapper that forwards by hand (the tests' `WithSequences`) forwards `MaxWounds`, `Shooters`, `ShotRanges`, `MayDeployInside`, `DeployInside`, `MaySetAside`, `SetAsideRules`, `Threats`, `InCover`, `AnswerBreach`, `PlacementBreach`, `OptionCatalog`, `Zones`, `TerrainWords`, `TerrainRules`, `MarkerRange`, `Coherency`, `OptionProblems`, `SightPolicy` and `HoldsOnceGrants`, or a wrapped ruleset answers 1, nobody, no ranges, never, nothing, nobody, no threats, nobody in cover, nothing broken, no options, the default zone legs, no terrain words or rules, no marker range, core sight and no holding sequence.
+- Every `IGameRules` wrapper that forwards by hand (the tests' `WithSequences`) forwards `SequenceOf`, `MaxWounds`, `Shooters`, `ShotRanges`, `MayDeployInside`, `DeployInside`, `MaySetAside`, `SetAsideRules`, `Threats`, `InCover`, `AnswerBreach`, `PlacementBreach`, `OptionCatalog`, `Zones`, `TerrainWords`, `TerrainRules`, `MarkerRange`, `Coherency`, `OptionProblems`, `SightPolicy` and `HoldsOnceGrants`, or a wrapped ruleset answers 1, nobody, no ranges, never, nothing, nobody, no threats, nobody in cover, nothing broken, no options, the default zone legs, no terrain words or rules, no marker range, core sight and no holding sequence.
 
 ## Tests
 

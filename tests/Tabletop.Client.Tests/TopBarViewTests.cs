@@ -102,7 +102,7 @@ public class TopBarViewTests
     public static TheoryData<EscState> Busy => new()
     {
         new EscState(TextFocus: true), new EscState(Overlay: true), new EscState(AskCancel: true), new EscState(Selection: true),
-        new EscState(Holding: true), new EscState(Picks: true), new EscState(Measuring: true),
+        new EscState(Holding: true), new EscState(Picks: true), new EscState(Measuring: true), new EscState(Arming: true),
     };
 
     [Theory, MemberData(nameof(Busy))]

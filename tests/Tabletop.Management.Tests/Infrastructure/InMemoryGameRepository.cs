@@ -15,7 +15,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
     {
         if (!rows.Games.TryGetValue(id, out var g)) return null;
         return new GameInfo(id, g.Name, g.Status, g.CreatedBy, g.GameRules, g.PropertiesHash, g.SchedulerShape, g.Enforcement, g.WaitsBetweenSteps, g.RngSeed, [],
-            Seated(id).Select(p => new Participant(p.Id, p.AccountId, rows.Accounts[p.AccountId].Name, null, p.ArmyId)).ToList())
+            Seated(id).Select(p => new Participant(p.Id, p.AccountId, rows.NameOf(p), null, p.ArmyId)).ToList())
         { RuleSet = RuleSetName(g.PropertiesHash) }.WithRuleSetFacts();
     }
 
@@ -78,7 +78,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
                 .Select(g =>
                 {
                     var seated = Seated(g.Key);
-                    var accounts = Present(g.Key).Select(p => p.AccountId).Distinct().ToList();   // an account holding several teams is one participant to the browser
+                    var accounts = Present(g.Key).Select(p => p.AccountId!.Value).Distinct().ToList();   // a row with no account is always left   // an account holding several teams is one participant to the browser
                     var teams = rows.Teams.Where(t => t.GameId == g.Key).ToList();
                     var ready = teams.Count(t => seated.Any(p => p.TeamId == t.Id && p.ArmyId is not null));
                     return new GameSummary(g.Key, g.Value.Name, g.Value.Status, g.Value.CreatedBy, g.Value.CreatedAt, accounts.Count, accounts.Select(a => rows.Accounts[a].Name).ToList(), accounts.Contains(viewer),

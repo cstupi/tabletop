@@ -114,6 +114,24 @@ public class SightAndFactsSessionTests
         Assert.All(observers.Models, m => Assert.Equal(1, facts[m.Id]));
     }
 
+    /// <summary>Sight queries fire on hover: a rules exception answers empty lists and keeps the socket, not a 1011 close on every reconnect.</summary>
+    [Fact]
+    public async Task A_sight_query_the_rules_cannot_answer_gives_empty_lists()
+    {
+        var rules = FakeRules.Gf();
+        rules.ShootersHook = (_, _, _) => throw new InvalidOperationException("broken");
+        var (session, _, _, observers, targets) = await PlayingAsync(rules: rules);
+        var clay = new RecordingClient(Samples.P1);
+        await session.AttachAsync(clay);
+        var id = Guid.CreateVersion7();
+        await session.ReceiveAsync(clay, new SightQuery(id, observers.Id, targets.Id));
+        var answer = Assert.IsType<SightAnswer>(Assert.Single(clay.Received));
+        Assert.Equal(id, answer.QueryId);
+        Assert.Empty(answer.Lines); Assert.Empty(answer.CanShoot); Assert.Empty(answer.Ranges!);
+        Assert.Null(clay.Closed);
+        Assert.False(session.Faulted);
+    }
+
     [Fact]
     public async Task Facts_are_broadcast_after_a_batch_only_when_they_change()
     {

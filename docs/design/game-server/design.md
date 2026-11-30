@@ -700,8 +700,13 @@ Nothing freezes here. Teams, armies and configuration stay editable through setu
 deployment has not happened.
 
 Management's join and leave write participant rows without telling the session. In `lobby` and `setup` it reads them again
-(`RefreshInfoAsync`, broadcasting `GameInfo` only when they differ) on every connect and when a participant's last socket closes,
-which is the client's Leave (`POST /v1/games/{id}/leave`, then the socket closes).
+(`RefreshInfoAsync`, broadcasting `GameInfo` only when they differ) on every connect and whenever a socket closes, which is the
+client's Leave (`POST /v1/games/{id}/leave`, then the socket closes). From `playing` on, a leave marks the account's seats in play
+left (`participant.left_at`, `Participant.Left`) and the session reads the rows again whenever a socket closes, and on the connect of
+a participant whose row it holds as left or not at all (one who joined again). A left seat stays in `GameInfo` with its name and army
+and acts for nobody: `SeatsOf` leaves it out, so a socket the account keeps open sends nothing that changes the game, and its
+reauth is refused (`FindParticipantAsync` skips a left row). A self-play account's seat left on its own keeps the account's others.
+Lobby and setup edits are refused `NotPermitted` from a sender whose row is gone or left.
 
 **`EndSetup`** is creator only, `setup` only, and it is where things freeze. In order: the participant rows are read again, so a
 player who left brings no army. `DraftEditor.DropOffSlab` removes generated pieces still beside the table. Each participant's

@@ -55,8 +55,8 @@ public static class LifecycleScenario
     /// <summary>One session per participant of the compiled game, in its order (SocketDriver's credential index), each its account's.</summary>
     public static SocketCredentials Credentials(CompiledScenario compiled, IReadOnlyDictionary<Guid, MintedSession> byAccount,
         Func<Guid, CancellationToken, Task<MintedSession>> refresh) =>
-        new(compiled.Info.Participants.Select(p => byAccount[p.AccountId]).ToList())
+        new(compiled.Info.Participants.Select(p => byAccount[p.AccountId!.Value]).ToList())
         {
-            Refresh = (i, ct) => refresh(compiled.Info.Participants[i].AccountId, ct),
+            Refresh = (i, ct) => refresh(compiled.Info.Participants[i].AccountId!.Value, ct),
         };
 }

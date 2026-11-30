@@ -196,7 +196,8 @@ public static partial class SuiteCatalog
 
         /// <summary>
         /// One army game. Carriers: models with their own rules (an Aura or a pick entry on one model). GunRange: the rule side's rifle range.
-        /// Length: the table's length. More: further script answers.
+        /// Length: the table's length. More: further script answers. A holding side holds by Immobile, or, with holdByImmobile false, by a scripted
+        /// Hold on each activation: 3.6.1 p.14 Immobile "May not move or be moved", so a game whose rule moves a holding unit scripts its Holds.
         /// </summary>
         static TestGame Game((string Uid, string Army) book, string name, Play play, IReadOnlyList<string> covers, IReadOnlyList<ScenarioRule> rules,
             IReadOnlyList<DiceFix> dice, IReadOnlyList<GameCheck> checks, IReadOnlyList<ScenarioRule>? weapon = null, int models = 3,
@@ -206,10 +207,13 @@ public static partial class SuiteCatalog
             IReadOnlyList<(int Unit, string Condition)>? conditions = null, int enemyRange = 60, IReadOnlyList<int>? setAside = null,
             IReadOnlyList<int>? enemySetAside = null, IReadOnlyDictionary<int, Tabletop.Geometry.Point2>? anchors = null,
             IReadOnlyDictionary<int, Tabletop.Geometry.Point2>? enemyAnchors = null, IReadOnlyList<ScenarioReserve>? reserves = null, IReadOnlyDictionary<int, int>? sizes = null, int enemyBlade = 1,
-            IReadOnlyList<ScenarioModel>? enemyCarriers = null)
+            IReadOnlyList<ScenarioModel>? enemyCarriers = null, bool holdByImmobile = true)
         {
             var count = units ?? (rules.Count == 0 ? 1 : rules.Max(r => r.Unit));
-            var (holds, enemyHolds) = (play is Play.Shoots or Play.Shot or Play.Charged or Play.Exchange, play is not Play.Charged);
+            var (holding, enemyHolding) = (play is Play.Shoots or Play.Shot or Play.Charged or Play.Exchange, play is not Play.Charged);
+            var (holds, enemyHolds) = (holding && holdByImmobile, enemyHolding && holdByImmobile);
+            IReadOnlyList<(string Army, int Units)> scriptedHolds = holdByImmobile ? []
+                : [.. holding ? [(book.Army, count)] : Array.Empty<(string, int)>(), .. enemyHolding ? [("Opponents", enemyUnits)] : Array.Empty<(string, int)>()];
             var (guns, enemyGuns) = (play is Play.Shoots or Play.Moves or Play.Exchange, play is Play.Shot or Play.ShotWhileMoving or Play.Exchange);
             IReadOnlyList<ScenarioRule> Still(IReadOnlyList<ScenarioRule> own, int count, bool still) =>
                 still ? [.. own, .. Enumerable.Range(1, count).Select(u => R(u, "Immobile"))] : own;
@@ -218,7 +222,7 @@ public static partial class SuiteCatalog
             var volley = play == Play.Shoots;
             enemy ??= volley ? [.. Enumerable.Range(1, enemyUnits).Select(u => R(u, "Tough", 3))] : [];
             var builder = new ScenarioBuilder(name, seed).Table(36, length ?? (close ? 26 : 36)).RoundCap(rounds ?? 4)
-                .Seeking(Closing).Scripted(Script(play, book.Army, count, enemyUnits, more))
+                .Seeking(Closing).Scripted(Script(play, book.Army, count, enemyUnits, more, scriptedHolds))
                 .Army(book.Army, count, models, modelRules: Still(rules, count, holds), armyBook: book.Uid,
                     weapons: guns ? [Gun(volley ? 4 : 1, weapon ?? [], gunRange), Blade(1)] : [Blade(1, [.. weapon ?? []])], models: carriers, conditions: conditions,
                     setAside: setAside, anchors: anchors, reserves: reserves, sizes: sizes)
@@ -253,7 +257,7 @@ public static partial class SuiteCatalog
         /// first half of the units Advance and the rest Rush. Charges: the rule's units charge when they may, else Advance; Charged: the
         /// opponent's do. Shoots, Shot and ShotWhileMoving leave activation to the policy (a holding side has one action, Hold).
         /// </summary>
-        static AnswerScript Script(Play play, string army, int units, int enemyUnits, Action<ScriptBuilder>? more = null)
+        static AnswerScript Script(Play play, string army, int units, int enemyUnits, Action<ScriptBuilder>? more = null, IReadOnlyList<(string Army, int Units)>? holds = null)
         {
             var script = AnswerScript.Build();
             for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
@@ -269,6 +273,8 @@ public static partial class SuiteCatalog
                     .Select(k => AskPicks.Activate(ask, $"{mover} unit {k}", "Charge") ?? AskPicks.Activate(ask, $"{mover} unit {k}", otherwise(k)))
                     .FirstOrDefault(a => a is not null));
             more?.Invoke(script);
+            foreach (var (holder, n) in holds ?? [])
+                script.Match(AskQuestions.Activate, (ask, _) => Enumerable.Range(1, n).Select(k => AskPicks.Activate(ask, $"{holder} unit {k}", "Hold")).FirstOrDefault(a => a is not null));
             return script.Build();
         }
 

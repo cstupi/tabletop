@@ -61,7 +61,7 @@ public abstract class SocketRowsContract
         Assert.Equal((GameStatus.Playing, "socket rows seed", c.Info.RngSeed, credentials.AccountOf(0)), (game.Status, game.Name, game.RngSeed, game.CreatedBy));
         Assert.Equal(c.Info.Teams.Select(t => (t.Id, t.Ordinal)), game.Teams.Select(t => (t.Id, t.Ordinal)));
         Assert.Equal(c.Info.Participants.Select((p, i) => (p.Id, credentials.AccountOf(i), p.TeamId)).OrderBy(x => x.Id),
-            game.Participants.Select(p => (p.Id, p.AccountId, p.TeamId)));
+            game.Participants.Select(p => (p.Id, p.AccountId!.Value, p.TeamId)));
         Assert.Equal(c.Snapshot.Id, (await Seeder.Rows.ReadDraftAsync(c.Info.Id, Ct))!.Id);
         Assert.Equal(c.Board.Armies.Select(a => a.ParticipantId).Order(), (await Seeder.Rows.ReadSnapshotsAsync(c.Info.Id, Ct)).Select(a => a.ParticipantId));
     }

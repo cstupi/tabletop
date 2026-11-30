@@ -37,7 +37,7 @@ public class GfEditionTests
         Assert.Equal((3.0, 3.0, 9.0, 9.0), (e.MeleeHorizontal, e.MeleeVertical, e.ScoutReach, e.ScoutClearance));
         Assert.Equal(9, e.HeroAuraTough);
         Assert.Equal((2.0 / 3, 0.75), (e.SideBattleLong, e.SideBattleShort));
-        Assert.Equal("Grimdark Future v3.6.0", e.Name);
+        Assert.Equal("Grimdark Future v3.6.1", e.Name);
     }
 
     [Fact]

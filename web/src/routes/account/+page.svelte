@@ -76,7 +76,7 @@
 
 <section class="panel danger-zone" aria-labelledby="delete-heading">
   <h2 id="delete-heading">Delete this account</h2>
-  <p>Deletes your armies, models, folders, layouts and every game you created.</p>
+  <p>Deletes your armies, models, folders and layouts. Your seats in games keep your name and army. A game you created passes to another player in it, or is deleted when no other player is in it.</p>
   <form class="stack" onsubmit={destroy}>
     <label>Type your display name, <strong>{current}</strong>, to confirm <input bind:value={confirm} autocomplete="off" /></label>
     <div class="actions"><button type="submit" class="danger" disabled={busy || confirm !== current}>Delete everything</button></div>

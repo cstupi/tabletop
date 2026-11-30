@@ -8,6 +8,15 @@ import { weld } from '../src/lib/mesh/weld';
 const load = (name: string) => { const b = readFileSync(`tests/fixtures/${name}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 
 describe('parseStl', () => {
+  it('reads a binary file with trailing bytes and a solid header', () => {
+    const count = 2, buf = new ArrayBuffer(84 + 50 * count + 17), v = new DataView(buf);
+    new Uint8Array(buf).set(new TextEncoder().encode('solid exported'), 0);
+    v.setUint32(80, count, true);
+    for (let i = 0; i < count; i++) for (let k = 0; k < 9; k++) v.setFloat32(84 + 50 * i + 12 + 4 * k, i * 9 + k, true);
+    const soup = parseStl(buf);
+    expect(soup.length).toBe(count * 9);
+    expect(soup[17]).toBe(17);
+  });
   it('reads ASCII', () => {
     const soup = parseStl(load('cube-ascii.stl'));
     expect(soup.length).toBe(12 * 9);

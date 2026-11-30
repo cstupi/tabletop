@@ -27,7 +27,7 @@ public class DriverAgreementTests
     // The test never calls management's mint: TestKeys signs against the fake JWKS the factory serves,
     // so DriverAgreementTests reaches no network and needs no Stytch project.
     static SocketCredentials Credentials(CompiledScenario c) =>
-        new(c.Info.Participants.Select(p => new MintedSession(TestKeys.Mint(p.AccountId), p.AccountId)).ToList());
+        new(c.Info.Participants.Select(p => new MintedSession(TestKeys.Mint(p.AccountId!.Value), p.AccountId!.Value)).ToList());
 
     /// <summary>
     /// GameServerFactory runs in the Test environment, where Program does not seed the embedded documents, so each edition's core set goes
@@ -321,9 +321,9 @@ public class DriverAgreementTests
         using var factory = new GameServerFactory(db);
         var (seeder, _) = Prepare(c);
         var refreshed = new List<int>();
-        var shortLived = new SocketCredentials(c.Info.Participants.Select(p => new MintedSession(TestKeys.Mint(p.AccountId, lifetime: TimeSpan.FromSeconds(3)), p.AccountId)).ToList())
+        var shortLived = new SocketCredentials(c.Info.Participants.Select(p => new MintedSession(TestKeys.Mint(p.AccountId!.Value, lifetime: TimeSpan.FromSeconds(3)), p.AccountId!.Value)).ToList())
         {
-            Refresh = (i, _) => { lock (refreshed) refreshed.Add(i); var a = c.Info.Participants[i].AccountId; return Task.FromResult(new MintedSession(TestKeys.Mint(a), a)); },
+            Refresh = (i, _) => { lock (refreshed) refreshed.Add(i); var a = c.Info.Participants[i].AccountId!.Value; return Task.FromResult(new MintedSession(TestKeys.Mint(a), a)); },
         };
         try
         {

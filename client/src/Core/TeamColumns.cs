@@ -110,12 +110,12 @@ public static class TeamColumns
         var moves = new List<ColumnMove>();
         foreach (var t in game.Teams.OrderBy(t => t.Ordinal))
         {
-            if (row.TeamId == t.Id || game.Participants.Any(p => p.TeamId == t.Id && p.AccountId == row.AccountId)) continue;
+            if (row.TeamId == t.Id || game.Participants.Any(p => p.TeamId == t.Id && p.SameHolder(row))) continue;
             moves.Add(new ColumnMove(t.Id, $"Move to Team {t.Ordinal}", new PickTeam(t.Id, rowId)));
         }
         if (row.TeamId is { } at)
         {
-            var several = row.AccountId == mine[0].AccountId && mine.Count(s => s.TeamId is not null) > 1;
+            var several = row.SameHolder(mine[0]) && mine.Count(s => s.TeamId is not null) > 1;
             var ordinal = game.Teams.FirstOrDefault(t => t.Id == at)?.Ordinal;
             moves.Add(several ? new ColumnMove(null, $"Leave Team {ordinal}", new LeaveTeam(at)) : new ColumnMove(null, Watch, new PickTeam(null, rowId)));
         }

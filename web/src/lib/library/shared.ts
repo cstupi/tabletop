@@ -23,3 +23,9 @@ export function copySummary(r: CopySharedResponse, from: string, into: string | 
   const missing = r.notFound.length ? ` ${plural(r.notFound.length, 'model')} ${r.notFound.length === 1 ? 'is' : 'are'} no longer shared.` : '';
   return `Added ${what} from ${from} to ${into ?? 'your library'}.${missing}`;
 }
+
+/** Tickets for overlapping requests: only the newest ticket's `current()` is true, so a slow earlier reply is ignored. */
+export function latestRequest() {
+  let n = 0;
+  return { next: () => { const id = ++n; return () => id === n; } };
+}

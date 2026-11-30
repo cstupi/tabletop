@@ -18,10 +18,15 @@ public class SessionRegistryTests
         public IGameRows Inner = null!;
         public Guid Held;
         public TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        /// <summary>Set when a read of the held game reaches the gate.</summary>
+        public TaskCompletionSource Entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             if (method!.Name == nameof(IGameRows.ReadGameAsync) && (Guid)args![0]! == Held)
+            {
+                Entered.TrySetResult();
                 return Gate.Task.ContinueWith(_ => Inner.ReadGameAsync(Held, CancellationToken.None)).Unwrap();
+            }
             return method.Invoke(Inner, args);
         }
     }
@@ -47,6 +52,34 @@ public class SessionRegistryTests
         gated.Gate.SetResult();
         Assert.Same(await slowHydration, await second);   // two sockets for one game still hydrate it once
         await registry.DrainAllAsync("done");
+    }
+
+    [Fact]
+    public async Task Get_or_hydrate_while_draining_is_shutting_down()
+    {
+        var (registry, _) = await LobbyAsync();
+        await registry.DrainAllAsync("done");
+        await Assert.ThrowsAsync<ShuttingDownException>(() => registry.GetOrHydrateAsync(Guid.CreateVersion7(), CancellationToken.None));
+    }
+
+    /// <summary>A drain that begins while a game hydrates: the new session is drained and the caller told the server is shutting down.</summary>
+    [Fact]
+    public async Task A_drain_during_hydration_is_shutting_down()
+    {
+        var db = new InMemorySeeder();
+        var seeded = await db.SeedGameAsync(GameStatus.Lobby);
+        var rows = DispatchProxy.Create<IGameRows, GatedRows>();
+        var gated = (GatedRows)(object)rows;
+        gated.Inner = db.Rows; gated.Held = seeded.GameId;
+        var options = new GameServerOptions { DbConnection = "", StytchProjectId = "p", StytchJwksUrl = "u" };
+        var registry = new SessionRegistry(new SessionServices(rows, db.Log, new InertEngineFactory(), options, NullLoggerFactory.Instance));
+
+        var hydrating = registry.GetOrHydrateAsync(seeded.GameId, CancellationToken.None);
+        await gated.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await registry.DrainAllAsync("done");
+        gated.Gate.SetResult();
+        await Assert.ThrowsAsync<ShuttingDownException>(() => hydrating.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Empty(registry.Live);
     }
 
     static async Task<(SessionRegistry, GameSession)> LobbyAsync()

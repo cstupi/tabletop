@@ -326,5 +326,6 @@ public class ClausesAttackTakedownLimitedTests
         Assert.Equal(1, sim.Steps("determine-attacks").Sum(s => s.Values!["attacks"]));
         var used = GfAttack.FiredLimited(sim.State, null);
         Assert.Equal([a.Models[0].Weapons[0].Id], used);
+        Assert.Equal([a.Models[1].Weapons[0].Id], GfShooting.Groups(sim.State, TestProperties.Core36, a.Id, null).Single(g => g.Name == "Missile").WeaponIds);   // still offered to shoot
     }
 }

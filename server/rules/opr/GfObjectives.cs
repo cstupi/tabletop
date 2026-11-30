@@ -16,7 +16,8 @@ namespace Tabletop.Rules.Opr;
 /// Shaken units (p.10), Aircraft (p.13) and units that deployed via Ambush this round (p.13) "can't seize or contest objectives".
 /// "Both sides" is more than one team: p.50 plays a free-for-all by the regular rules, and every other team is an enemy.
 /// "Within 3" of a marker" is from a model's base edge (p.5: "from/to the closest point of their bases") to the marker's centre (owner
-/// ruling, 2026-10-25: "Within 3" of the CENTER of the marker"), whatever the marker's size.
+/// ruling, 2026-10-25: "Within 3" of the CENTER of the marker"; 3.6.1 p.4: "All measurements are made from/to the centre of markers to ensure
+/// consistency regardless of size"), whatever the marker's size.
 /// </summary>
 public static class GfObjectives
 {

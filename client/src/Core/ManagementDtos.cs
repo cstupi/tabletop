@@ -29,8 +29,8 @@ public sealed record GrantableEffectDto(string EntryName, Guid EffectId, string 
 /// <summary>DisplayName: the player-visible name of its game system and edition ("Grimdark Future 3.6"); null from a server that does not send it.</summary>
 public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string Source, int Units, int Models, string Edition, string? DisplayName = null);
 public sealed record LayoutSummary(Guid Id, string Name, TableSize Size, int Terrain, int Markers);
-/// <summary>POST /v1/layouts/random: the draft's size and zone rows; no seed lets the server pick one.</summary>
-public sealed record RandomTableRequest(TableSize Size, Planet Planet, IReadOnlyList<DeploymentZone>? Zones, int? Seed);
+/// <summary>POST /v1/layouts/random: the draft's size and zone rows, the game's Side Battle legs; no seed lets the server pick one.</summary>
+public sealed record RandomTableRequest(TableSize Size, Planet Planet, IReadOnlyList<DeploymentZone>? Zones, int? Seed, ZoneLegs? Legs = null);
 /// <summary>The laid terrain; Unplaced names the rolled pieces withdrawn for want of room, Unlisted those the server's catalog lacks.</summary>
 public sealed record RandomTable(int Seed, IReadOnlyList<TerrainPlacement> Terrain, IReadOnlyList<string> Unplaced, IReadOnlyList<string> Unlisted);
 public enum AssetKind { Miniature, Terrain, Texture }

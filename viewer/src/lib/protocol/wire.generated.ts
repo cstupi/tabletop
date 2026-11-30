@@ -507,11 +507,12 @@ export interface OverrideTerrainVolumes {
 
 export interface Participant {
   readonly id: string;
-  readonly accountId: string;
+  readonly accountId?: string;
   readonly name: string;
   readonly teamId?: string;
   readonly armyId?: string;
   readonly armyName?: string;
+  readonly left?: boolean;
 }
 
 export interface Passed {

@@ -23,7 +23,7 @@ erDiagram
     ACCOUNT ||--o{ BLOB : owns
     ACCOUNT ||--o{ FOLDER : owns
     ACCOUNT ||--o{ TABLESTATE : "saves as a layout"
-    ACCOUNT ||--o{ PARTICIPANT : "plays as"
+    ACCOUNT |o--o{ PARTICIPANT : "plays as"
     ACCOUNT ||--o{ GAME : created
 
     ARMY ||--|{ UNIT : contains
@@ -168,6 +168,8 @@ erDiagram
     PARTICIPANT {
         uuid id
         id army_id
+        string name
+        timestamp left_at
     }
     ARMYSNAPSHOT {
         uuid id
@@ -303,6 +305,10 @@ loaded, with no live link, so editing a saved army cannot reach into a match in 
 with the rest of its rows. The edge is nullable and cleared rather than cascaded when the army is
 deleted. `ARMYSNAPSHOT` is written from it when setup ends, and the snapshot is what plays from
 there.
+
+**`PARTICIPANT` outlives its `ACCOUNT`** once its army is in play. Deleting an account keeps each such seat, marked left and
+named as the account was (`name`), with the account edge cleared, so a game in progress goes on and its replay reads every
+seat; the account's other seats go. A `GAME` it created passes to another participant's account, or goes when there is none.
 
 **`DEPLOYMENTZONE` names one shape of a built-in style** (`frontline/1`). A style resolves to a
 **set** of polygons, one row per shape; one of OPR's standard styles gives each team two diagonally

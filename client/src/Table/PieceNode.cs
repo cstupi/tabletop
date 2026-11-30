@@ -16,7 +16,8 @@ public partial class PieceNode : Node3D, IDrawn<ModelInPlay>
     MeshInstance3D _proxy = null!;
     Node3D? _mesh;
     Color _base = Palette.Proxy, _tint = Palette.Proxy;
-    bool _highlighted, _ghost, _showHitboxes = true;
+    bool _ghost, _showHitboxes = true;
+    readonly HighlightLayers<Color> _highlights = new();
     Color? _warning;
     Node3D? _ring;
     Base _footprint = Base.Circle(1);
@@ -97,7 +98,7 @@ public partial class PieceNode : Node3D, IDrawn<ModelInPlay>
     public void SetGhost(Color colour)
     {
         _ghost = true; _tint = new Color(colour, 0.6f);
-        if (!_highlighted) _base = _tint;
+        if (_highlights.Shown is null) _base = _tint;
         AddChild(Palette.BaseRing(_footprint));
         if (_mesh is not null) Ghostly(_mesh);
         Apply();
@@ -110,20 +111,25 @@ public partial class PieceNode : Node3D, IDrawn<ModelInPlay>
         foreach (var child in node.GetChildren()) Ghostly(child);
     }
 
-    /// <summary>A highlight (selection, glow, eligibility, ghost) over the team tint; null goes back to the tint.</summary>
-    public void SetHighlight(Color? colour)
+    /// <summary>The play highlight (selection, glow, eligibility, ghost) over the team tint; null goes back to the tint. An overlay shows over it.</summary>
+    public void SetHighlight(Color? colour) { _highlights.Play = colour; Shade(); Apply(); }
+
+    /// <summary>An overlay over the play highlight (the picked log entry's models, an opponent's cursor or held piece); null shows what was under it.</summary>
+    public void SetOverlay(object owner, HighlightLayer layer, Color? colour)
     {
-        _highlighted = colour is not null;
-        _base = colour is { } c ? new Color(c, 0.6f) : _tint;
-        Apply();
+        var was = _base;
+        _highlights.Set(owner, layer, colour); Shade();
+        if (_base != was) Apply();
     }
+
+    void Shade() => _base = _highlights.Shown is { } c ? new Color(c, 0.6f) : _tint;
 
     /// <summary>The unhighlighted colour: Palette.Tinted for the model's team. A highlight keeps precedence until it is cleared. A ghost keeps its colour.</summary>
     public void SetTint(Color tint)
     {
         if (tint == _tint || _ghost) return;
         _tint = tint;
-        if (!_highlighted) { _base = tint; Apply(); }
+        if (_highlights.Shown is null) { _base = tint; Apply(); }
     }
 
     /// <summary>Show hitboxes (ClientSettings.ShowHitboxes), live. Off, a model with a mesh draws the mesh and a thin base ring in its team colour or highlight.</summary>

@@ -46,7 +46,7 @@ public class ScenarioExtensionsTests
     {
         var db = new InMemorySeeder();
         foreach (var rules in RuleSets.All.Select(r => r.Id)) db.Properties.Add(ScenarioCompiler.CorePropertiesOf(rules));
-        var credentials = new SocketCredentials(c.Info.Participants.Select(p => new MintedSession(TestKeys.Mint(p.AccountId), p.AccountId)).ToList());
+        var credentials = new SocketCredentials(c.Info.Participants.Select(p => new MintedSession(TestKeys.Mint(p.AccountId!.Value), p.AccountId!.Value)).ToList());
         using var factory = new GameServerFactory(db);
         await new InMemorySocketRows(db).SeedAsync(c, credentials, Ct);
         await using var driver = await SocketDriver.StartAsync(c, new FactoryConnector(factory), credentials, Ct);

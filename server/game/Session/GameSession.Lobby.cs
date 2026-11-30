@@ -16,7 +16,9 @@ public sealed partial class GameSession
     };
 
     private Task RefuseEdit(ISessionClient to, Guid editId, RefusalReason reason, string detail) => to.SendAsync(new Protocol.Refused(editId, reason, detail)).AsTask();
-    private bool IsCreator(ISessionClient client) => Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId)?.AccountId == Info.CreatedBy;
+    /// <summary>The connection's own row while it has not left; null once management's leave removed it or marked it left.</summary>
+    private Participant? Me(ISessionClient client) => Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId && !p.Left);
+    private bool IsCreator(ISessionClient client) => Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId)?.AccountId is { } account && account == Info.CreatedBy;
 
     /// <summary>The default draft the creator's StartSetup creates. Size and texture come from configuration (ruling 2); the zones are the
     /// core rules' deployment (p.6: one long table edge each, fully within 12"), ZoneStyles' Frontline, until setup sets another style; with
@@ -76,7 +78,7 @@ public sealed partial class GameSession
         if (Info.Status is not (GameStatus.Lobby or GameStatus.Setup)) { await RefuseEdit(from, editId, RefusalReason.WrongStatus, $"the game is {Info.Status}"); return; }
         var rows = _services.Rows; var ct = CancellationToken.None;
         // The participant row can go (management's leave) while the socket is open: the edit is refused, not thrown.
-        if (Info.Participants.FirstOrDefault(p => p.Id == from.ParticipantId) is not { } me) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not a participant of this game"); return; }
+        if (Me(from) is not { } me) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not a participant of this game"); return; }
         var creator = IsCreator(from);
         var seats = SeatsOf(from);
         switch (edit)
@@ -95,7 +97,7 @@ public sealed partial class GameSession
                 var placed = t.ParticipantId is { } whom ? Info.Participants.First(p => p.Id == whom) : me;
                 // Teams are shared (game flow: several players on a side): a team other accounts hold is joined like an empty one.
                 if (t.ParticipantId is null) { await TakeTeamAsync(me, t.TeamId); break; }
-                if (t.TeamId is { } target && Info.Participants.Any(p => p.AccountId == placed.AccountId && p.TeamId == target && p.Id != placed.Id))
+                if (t.TeamId is { } target && Info.Participants.Any(p => p.SameHolder(placed) && p.TeamId == target && p.Id != placed.Id))
                 { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "that participant already holds this team"); return; }
                 if (t.TeamId is null) await DropSeatAsync(placed); else await rows.SetParticipantTeamAsync(placed.Id, t.TeamId, ct);
                 break;
@@ -170,7 +172,7 @@ public sealed partial class GameSession
     private async Task TakeTeamAsync(Participant me, Guid? teamId)
     {
         var rows = _services.Rows; var ct = CancellationToken.None;
-        var mine = Info.Participants.Where(p => p.AccountId == me.AccountId).ToList();
+        var mine = Info.Participants.Where(p => p.SameHolder(me)).ToList();
         if (teamId is null)
         {
             foreach (var other in mine.Skip(1)) await rows.RemoveSeatAsync(other.Id, ct);
@@ -179,7 +181,7 @@ public sealed partial class GameSession
         }
         if (mine.Any(p => p.TeamId == teamId)) return;
         if (mine.FirstOrDefault(p => p.TeamId is null) is { } teamless) await rows.SetParticipantTeamAsync(teamless.Id, teamId, ct);
-        else await rows.AddSeatAsync(SeatIdAfter(mine.Max(p => p.Id)), GameId, me.AccountId, teamId.Value, ct);
+        else if (me.AccountId is { } account) await rows.AddSeatAsync(SeatIdAfter(mine.Max(p => p.Id)), GameId, account, teamId.Value, ct);
     }
 
     /// <summary>A new seat's id sorts after every row the account holds, so its first row stays the oldest: two v7 ids minted in one millisecond
@@ -198,7 +200,7 @@ public sealed partial class GameSession
     private async Task DropSeatAsync(Participant seat)
     {
         var rows = _services.Rows; var ct = CancellationToken.None;
-        var mine = Info.Participants.Where(p => p.AccountId == seat.AccountId).ToList();
+        var mine = Info.Participants.Where(p => p.SameHolder(seat)).ToList();
         if (mine.Count == 1) { await rows.SetParticipantTeamAsync(seat.Id, null, ct); return; }
         if (seat.Id != mine[0].Id) { await rows.RemoveSeatAsync(seat.Id, ct); return; }
         var next = mine[1];
@@ -216,7 +218,7 @@ public sealed partial class GameSession
     private async Task HandleWaitingEditAsync(ISessionClient from, Guid editId, LobbyEdit edit)
     {
         var rows = _services.Rows; var ct = CancellationToken.None;
-        if (Info.Participants.FirstOrDefault(p => p.Id == from.ParticipantId) is not { } me) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not a participant of this game"); return; }
+        if (Me(from) is not { } me) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "not a participant of this game"); return; }
         var waiting = WaitingForPlayers.Teams(Info, Play!.Board);
         var seats = SeatsOf(from);
         const string Frozen = "the game is playing: only an empty team and its army may be taken while deployment waits for players";

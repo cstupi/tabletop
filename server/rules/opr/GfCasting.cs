@@ -9,7 +9,24 @@ namespace Tabletop.Rules.Opr;
 
 public static partial class GfCasting
 {
-    public static Sequence Casting() => new(GfNames.CastingSeq, [new PickSpellStep(), new OriginStep(), new TokenSpendStep(), new RollStep(), new ResultStep(), new TargetsStep(), new EffectsStep()]);
+    /// <summary>
+    /// 3.5.1 p.13: the caster spends, rolls, and on 4+ picks the spell's targets ("Casters ... on a target in line of sight"); 3.6.0 p.13
+    /// (GfEdition.TargetBeforeSpend): "Pick a target and roll one die, and on 4+ resolve the spell's effect. Models within 18" of the Caster may spend any
+    /// number of spell tokens at the same time before rolling": the target is picked before the spend and the roll.
+    /// </summary>
+    public static Sequence Casting(bool targetsFirst) => targetsFirst
+        ? new(GfNames.CastingSeq, [new PickSpellStep(targetsFirst), new OriginStep(), new TargetsStep(), new TokenSpendStep(), new RollStep(), new ResultStep(), new EffectsStep()])
+        : new(GfNames.CastingSeq, [new PickSpellStep(targetsFirst), new OriginStep(), new TokenSpendStep(), new RollStep(), new ResultStep(), new TargetsStep(), new EffectsStep()]);
+
+    /// <summary>pick-spell's record that the frame runs the target-first order, written on its completion under that order.</summary>
+    public const string TargetsFirstKey = "targets_first";
+
+    /// <summary>
+    /// A casting frame whose pick-spell completed without TargetsFirstKey (a log written before the key) runs the spend-first order to its end,
+    /// whatever the edition's order: the frame's position counts its completed steps, so a game stopped mid-cast resumes on the steps its log recorded.
+    /// </summary>
+    public static bool SpendFirst(Frame frame) =>
+        frame.Sequence == GfNames.CastingSeq && frame.Steps.Count > 0 && frame.Steps[0].Step == "pick-spell" && frame.Steps[0].Values?.ContainsKey(TargetsFirstKey) != true;
     /// <summary>take_test (spell library, kind 14): the target's morale test with p.10's ordinary consequence, then the row's children when it failed.</summary>
     public static Sequence SpellTest() => new(GfNames.SpellTestSeq,
         [new GfAttack.PushStep("test", GfNames.MoraleTest, ctx => new SequenceContext(ctx.Frame.Context.TargetUnitIds[0], [], [], "spell")), new ConsequenceStep()]);
@@ -128,7 +145,7 @@ public static partial class GfCasting
     /// <summary>pick-spell completes only on an offered option, which Pick always parses.</summary>
     static (string Spell, Guid Caster) Picked(FrameView casting) => Pick(((Chosen)casting.Frame.Steps[0].Answer!).OptionId) ?? throw new InvalidOperationException("pick-spell recorded an option it did not offer");
 
-    sealed class PickSpellStep : IStep
+    sealed class PickSpellStep(bool targetsFirst) : IStep
     {
         public string Name => "pick-spell";
         public StepOutcome Run(StepContext ctx)
@@ -144,7 +161,7 @@ public static partial class GfCasting
                 var paid = GfSpellSupport.Pay(ctx.State, caster, cost);
                 if (paid.Count > 1) ctx.Applied.Add(GfSpellSupport.SpellAccumulator);
                 // The cost is spent here, and spend-tokens computes the caps after this change is applied, so the caster is offered what is left.
-                return new Complete(paid);
+                return new Complete(paid, targetsFirst ? new Dictionary<string, int> { [TargetsFirstKey] = 1 } : null);
             }
             var options = SpellOptions(ctx.State, ctx.Properties, unit);
             return options.Count == 0 ? new Finish([]) : new OpenAsks([ctx.Ask("cast", "Cast which spell?", ctx.ActorTeam!.Value, new Options(options), allowPass: true)]);
@@ -378,7 +395,7 @@ public static partial class GfCasting
             // Spell Drain: "If failed, it loses 2 spell tokens": the picked model, or the unit's models when the pick was a unit.
             if (children.Where(c => c.Kind == EffectKind.RemoveSpellTokens).Sum(c => c.EffectiveAmount(null)) is > 0 and var drained)
                 changes.AddRange(TakeTokens(ctx.State, PickedPiece(ctx, ctx.Frame.Parent!) is { } m && ctx.Projection.Models.ContainsKey(m) ? [m] : Lookup.AliveModels(ctx.State, target), drained));
-            if (children.FirstOrDefault(c => c.Kind == EffectKind.Move) is not { } move) return new Complete(changes);
+            if (children.FirstOrDefault(c => c.Kind == EffectKind.Move) is not { } move || GfMoves.MayNotBeMoved(ctx.State, ctx.Properties, target)) return new Complete(changes);
             // Owner ruling: "Spells move as however that unit moves": the region and the apply read the target's own terrain rules (GfMoves.TerrainFor).
             if (ctx.History.LastClosed("move") is { } moved)
             {

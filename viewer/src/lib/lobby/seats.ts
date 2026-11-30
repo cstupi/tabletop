@@ -4,10 +4,15 @@
 import { effectiveLog, type Projection } from '../live/apply';
 import type { GameEvent, GameInfo, Participant } from '../protocol/wire.generated';
 
+/** Participant.SameHolder: the same seat, or two seats of one account. A seat with no account (deleted) is held with no other seat. */
+export function sameHolder(a: Participant, b: Participant): boolean {
+  return a.id === b.id || (a.accountId !== undefined && a.accountId === b.accountId);
+}
+
 /** The account's rows: those sharing the account of the row Welcome named (an admin watcher's empty id names none). */
 export function mine(game: GameInfo, participantId: string | null): Participant[] {
   const me = game.participants.find((p) => p.id === participantId);
-  return me === undefined ? [] : game.participants.filter((p) => p.accountId === me.accountId);
+  return me === undefined ? [] : game.participants.filter((p) => sameHolder(p, me));
 }
 
 /** The account's team ids, by ordinal. */

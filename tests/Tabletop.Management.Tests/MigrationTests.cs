@@ -222,5 +222,63 @@ public class MigrationTests : IClassFixture<TestDatabase>
     }
 
     [Fact]
+    public async Task Participant_rows_written_before_038_survive_it_and_a_seat_may_then_lose_its_account()
+    {
+        var name = "tabletop_test_" + Guid.CreateVersion7().ToString("N");
+        var admin = new NpgsqlConnectionStringBuilder(_db.ConnectionString) { Database = "postgres" }.ConnectionString;
+        var cs = new NpgsqlConnectionStringBuilder(_db.ConnectionString) { Database = name, SearchPath = null }.ConnectionString;
+        await using (var a = new NpgsqlConnection(admin)) await a.ExecuteAsync($"create database \"{name}\"");
+        try
+        {
+            await using var c = new NpgsqlConnection(cs);
+            var assembly = typeof(Persistence.Migrator).Assembly;
+            async Task Script(string resource) => await c.ExecuteAsync(await new StreamReader(assembly.GetManifestResourceStream(resource)!).ReadToEndAsync());
+            var scripts = assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql")).Order(StringComparer.Ordinal).ToList();
+            var at038 = scripts.FindIndex(n => n.Contains(".038_"));
+            foreach (var s in scripts[..at038]) await Script(s);
+
+            var (a1, a2, a3, game, t1, t2) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+            await c.ExecuteAsync("insert into management.account (id, name) values (@a1, 'One'), (@a2, 'Two'), (@a3, 'Three')", new { a1, a2, a3 });
+            await c.ExecuteAsync("insert into management.properties (content_hash, name, game_rules) values ('m038', 'GF', 'grimdark-future')");
+            await c.ExecuteAsync("insert into management.game (id, name, status, game_rules, properties_hash, scheduler_shape, enforcement, rng_seed, created_by) " +
+                "values (@game, 'g', 'playing', 'grimdark-future', 'm038', 'alternating-activation', 'warn', 1, @a1)", new { game, a1 });
+            await c.ExecuteAsync("insert into management.team (id, game_id, ordinal) values (@t1, @game, 1), (@t2, @game, 2)", new { t1, t2, game });
+            const string Seat = "insert into management.participant (id, game_id, account_id, team_id, army_snapshot, left_at) values (@Id, @Game, @Account, @Team, @Snapshot::jsonb, @Left)";
+            var seats = new[]
+            {
+                new SeatRow(Guid.CreateVersion7(), game, a1, t1, "{}", null),                  // self-play: one account, two teams
+                new SeatRow(Guid.CreateVersion7(), game, a1, t2, "{}", null),
+                new SeatRow(Guid.CreateVersion7(), game, a2, t1, "{}", DateTime.UtcNow),       // left, army in play
+                new SeatRow(Guid.CreateVersion7(), game, a3, t1, "{}", null),
+                new SeatRow(Guid.CreateVersion7(), game, a3, null, null, null),                // a teamless row
+            };
+            foreach (var seat in seats) await c.ExecuteAsync(Seat, seat);
+
+            await Script(scripts[at038]);
+
+            Assert.Equal(5, await c.ExecuteScalarAsync<int>("select count(*) from management.participant where game_id = @game and name is null and account_id is not null", new { game }));
+            await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteAsync(Seat, seats[0] with { Id = Guid.CreateVersion7() }));   // one row per (game, account, team) still
+            await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteAsync(Seat, seats[4] with { Id = Guid.CreateVersion7() }));   // and one teamless row per account
+            await Assert.ThrowsAsync<PostgresException>(() => c.ExecuteAsync("delete from management.account where id = @a3", new { a3 }));   // a seat is named and left before it loses its account
+
+            Guid[] ids = [a2, a3];
+            await c.ExecuteAsync("delete from management.participant where account_id = any(@ids) and army_snapshot is null", new { ids });
+            await c.ExecuteAsync("update management.participant p set name = a.name, left_at = coalesce(p.left_at, now()) from management.account a where a.id = p.account_id and a.id = any(@ids)", new { ids });
+            await c.ExecuteAsync("delete from management.account where id = any(@ids)", new { ids });   // two seats on one team lose their accounts
+
+            Assert.Equal(["Three", "Two"], await c.QueryAsync<string>("select name from management.participant where game_id = @game and account_id is null order by name", new { game }));
+            Assert.Equal(2, await c.ExecuteScalarAsync<int>("select count(*) from management.participant where account_id = @a1", new { a1 }));
+        }
+        finally
+        {
+            NpgsqlConnection.ClearAllPools();
+            await using var a = new NpgsqlConnection(admin);
+            await a.ExecuteAsync($"drop database if exists \"{name}\" with (force)");
+        }
+    }
+
+    private sealed record SeatRow(Guid Id, Guid Game, Guid Account, Guid? Team, string? Snapshot, DateTime? Left);
+
+    [Fact]
     public void Running_the_migrator_twice_is_a_no_op() => Persistence.Migrator.Run(_db.ConnectionString);
 }

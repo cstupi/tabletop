@@ -80,8 +80,8 @@ public static class GfMelee
     /// <summary>
     /// p.9: "Sum the Attack value from the weapons of all models that can strike ... how many attacks the unit has in total for this
     /// melee." Two phases, as `fire-groups`: the first run records every group's attacks per Quality value (`attacks_&lt;i&gt;_q&lt;n&gt;`, with
-    /// `attacks_&lt;i&gt;` the total) and the defending unit's living models (`defender_models_&lt;i&gt;`, p.14's Hero clause) and repeats; the
-    /// repeat pushes the groups, and determine-attacks reads the recorded counts, so an earlier group's casualties do not shorten a
+    /// `attacks_&lt;i&gt;` the total) and the defending unit's living models (`defender_models_&lt;i&gt;`, p.14's Hero clause) and the group list
+    /// (GfGroups.Freeze) and repeats; the repeat pushes the frozen groups, so a model a Hazardous 1 kills drops or shifts none, and determine-attacks reads the recorded counts, so an earlier group's casualties do not shorten a
     /// later one. `values` rides both completions.
     /// </summary>
     static StepOutcome Strike(StepContext ctx, string step, IReadOnlyList<WeaponGroup> groups, Guid attacker, Guid target, string? action, IReadOnlyList<StateChange>? onDone = null, IReadOnlyDictionary<string, int>? values = null)
@@ -90,7 +90,9 @@ public static class GfMelee
         {
             var recorded = ctx.Frame.Frame.Steps[^1].Values!;
             var declined = recorded.GetValueOrDefault(TakedownStrikeDeclinedKey) == 1;
-            return EachGroup(ctx, [.. groups.Where(g => !(declined && IsTakedownStrike(ctx.State, g)) && !recorded.ContainsKey(LimitedSavedKey + g.Name))], attacker, target, action, onDone, values);
+            // A step recorded before the frozen list reads the groups again from the living models.
+            var frozen = GfGroups.Frozen(recorded) ?? [.. groups.Where(g => !(declined && IsTakedownStrike(ctx.State, g)) && !recorded.ContainsKey(LimitedSavedKey + g.Name)).Select(g => g.WeaponIds)];
+            return EachGroup(ctx, frozen, attacker, target, action, onDone, values);
         }
         if (groups.Count == 0) return new Complete(onDone ?? [], values);
         var settled = values is null ? new Dictionary<string, int>() : new Dictionary<string, int>(values);
@@ -133,6 +135,7 @@ public static class GfMelee
             foreach (var (quality, attacks) in byQuality) settled[$"attacks_{i}_q{quality}"] = attacks;
             settled[$"defender_models_{i}"] = defenderModels;
         }
+        GfGroups.Freeze(settled, groups);
         return new Complete([], settled, Repeat: true);
     }
 
@@ -158,12 +161,12 @@ public static class GfMelee
     /// Pushes one attack-sequence per group in turn (the pushed count is the number of children, so the step is stateless and replayable),
     /// then completes with `onDone`. A target that no model survives ends the run: later groups have nothing to strike.
     /// </summary>
-    static StepOutcome EachGroup(StepContext ctx, IReadOnlyList<WeaponGroup> groups, Guid attacker, Guid target, string? action, IReadOnlyList<StateChange>? onDone, IReadOnlyDictionary<string, int>? values)
+    static StepOutcome EachGroup(StepContext ctx, IReadOnlyList<IReadOnlyList<Guid>> groups, Guid attacker, Guid target, string? action, IReadOnlyList<StateChange>? onDone, IReadOnlyDictionary<string, int>? values)
     {
         var pushed = ctx.History.Children.Count;
         if (pushed > 0 && !(ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned)) return new OpenAsks([]);
         if (pushed < groups.Count && (pushed == 0 || Lookup.LivingModels(ctx.State, target).Count > 0))
-            return new Push(GfNames.AttackSequence, new SequenceContext(attacker, [target], groups[pushed].WeaponIds, action));
+            return new Push(GfNames.AttackSequence, new SequenceContext(attacker, [target], groups[pushed], action));
         return new Complete(onDone ?? [], values);
     }
     static IReadOnlyList<StateChange> Fatigue(Guid unit) => [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Fatigued, true)];
@@ -285,7 +288,7 @@ public static class GfMelee
         }
     }
 
-    /// <summary>p.9: the target's models not in base contact move up to 3" into contact — their models, their Ask.</summary>
+    /// <summary>p.9: the target's models not in base contact move up to 3" into contact — their models, their Ask; none for a unit that may not be moved (GfMoves.MayNotBeMoved).</summary>
     sealed class DefenderClosesStep : IStep
     {
         public string Name => "defender-closes";
@@ -295,7 +298,7 @@ public static class GfMelee
             var charger = Charger(ctx);
             if (ctx.History.LastClosed() is { } closed) return Settled(ctx, closed);
             var free = Lookup.LivingModels(ctx.State, target).Where(t => Lookup.LivingModels(ctx.State, charger).All(m => Battlefield.Distance(ctx.State, m, t) > Touching)).ToList();
-            if (free.Count == 0 || ctx.TeamOf(target) is not { } team) return new Complete([]);
+            if (free.Count == 0 || ctx.TeamOf(target) is not { } team || GfMoves.MayNotBeMoved(ctx.State, ctx.Properties, target)) return new Complete([]);
             return new OpenAsks([ctx.Ask("move", $"Move up to {GfNames.ChargeCloseIn}\" into contact", team, new MoveRegion(free, GfNames.ChargeCloseIn, Impassable(ctx, target), [], null), allowPass: true)]);   // a close-in: impassable terrain, no difficult cap
         }
     }
@@ -500,8 +503,9 @@ public static class GfMelee
     }
 
     /// <summary>p.10: sum wounds caused each way; a destroyed unit always loses; the loser tests morale; a tie tests nobody. Values: charger_wounds, defender_wounds, loser (0 none, 1 charger, 2 defender).
-    /// 3.6.0 p.10 (GfEdition.MeleeLossByWoundsTaken): "compare the number of wounds each unit took during this activation instead. The unit with the highest
-    /// total loses": charger_wounds and defender_wounds hold the wounds each unit took (WoundsTaken), the charge move's dangerous-terrain wounds included.</summary>
+    /// 3.6.1 p.10 (GfEdition.MeleeLossByWoundsTaken): "Sum the total number of wounds that each unit took, and compare the two. If one unit took more wounds
+    /// than the other, then it counts as the loser and must take a Morale Test"; "compare the number of wounds each unit took during this activation instead.
+    /// The unit with the highest total loses": charger_wounds and defender_wounds hold the wounds each unit took (WoundsTaken), the charge move's dangerous-terrain wounds included.</summary>
     sealed class CompareStep : IStep
     {
         public string Name => "compare";
@@ -528,7 +532,7 @@ public static class GfMelee
         }
     }
 
-    /// <summary>p.10: a destroyed or routed unit lets the other move 3"; otherwise the charger moves back 1", unless the game plays without melee separation.</summary>
+    /// <summary>p.10: a destroyed or routed unit lets the other move 3"; otherwise the charger moves back 1", unless the game plays without melee separation or the mover may not be moved (GfMoves.MayNotBeMoved).</summary>
     sealed class ConsolidateStep : IStep
     {
         public string Name => "consolidate";
@@ -541,6 +545,7 @@ public static class GfMelee
             // p.10: "players may agree not to separate units by 1"" (optional rule melee_separation off): both alive, nobody moves back.
             if (chargerAlive.Count > 0 && defenderAlive.Count > 0 && !GfOptions.Of(ctx.State).MeleeSeparation) return new Complete([]);
             var (mover, distance) = chargerAlive.Count == 0 ? (defender, GfNames.Consolidate) : defenderAlive.Count == 0 ? (charger, GfNames.Consolidate) : (charger, GfNames.FallBack);
+            if (GfMoves.MayNotBeMoved(ctx.State, ctx.Properties, mover)) return new Complete([]);
             return new OpenAsks([ctx.Ask("move", $"Move up to {distance}\"", ctx.TeamOf(mover)!.Value, new MoveRegion(Lookup.LivingModels(ctx.State, mover), distance, Impassable(ctx, mover), [], null), allowPass: true)]);   // fall back / consolidate: impassable terrain, no difficult cap
         }
     }

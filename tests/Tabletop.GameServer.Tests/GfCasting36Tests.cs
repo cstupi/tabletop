@@ -60,6 +60,7 @@ public class GfCasting36Tests
         Put(sim, wizard.Models[1].Id, 12, -20); Put(sim, unitOnly.Models[0].Id, 28, -20);   // 16" from the caster's other model, 32" from the caster
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Ward|{wizard.Models[0].Id}"));
+        if (sim.AskFor(Samples.Team1).Legal is PieceSelection ward) sim.Answer(Samples.Team1, new SelectedPieces([ward.Eligible[0]]));   // 3.6.0 p.13: the target before the spend
         var caps = Assert.IsType<TokenSpend>(sim.AskFor(Samples.Team1).Legal).MaxByModel;
         var named = new Dictionary<string, Guid> { ["UnitOnly"] = unitOnly.Models[0].Id, ["Hidden"] = hidden.Models[0].Id };
         Assert.Equal(new HashSet<Guid> { wizard.Models[0].Id, near.Models[0].Id, named[reaches] }, caps.Keys.ToHashSet());
@@ -79,7 +80,7 @@ public class GfCasting36Tests
         Put(sim, wall.Models[0].Id, -4, -15); Put(sim, hidden.Models[0].Id, -4, -9);    // 11" north, behind the wall
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"{spell}|{wizard.Models[0].Id}"));
-        sim.Answer(Samples.Team1, new Passed());
+        if (rules == RuleSets.Ids.Gf351) sim.Answer(Samples.Team1, new Passed());              // 3.6.0 p.13 picks the target before the spend
         var targets = Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal(hiddenOffered, targets.Eligible.Contains(hidden.Id));
         Assert.Contains(near.Id, targets.Eligible);

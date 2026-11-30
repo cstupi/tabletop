@@ -203,7 +203,7 @@ public static class GfPick
             }
             var changes = new List<StateChange>();
             // "Which may immediately move by up to 9"": the picked model's unit moves under its own move rules, its player answering for it.
-            if (entry.Effects.FirstOrDefault(e => e.Kind == EffectKind.Move && e.Duration != EffectDuration.Once) is { } move)
+            if (entry.Effects.FirstOrDefault(e => e.Kind == EffectKind.Move && e.Duration != EffectDuration.Once) is { } move && !GfMoves.MayNotBeMoved(ctx.State, ctx.Properties, targetUnit))
             {
                 var inches = move.EffectiveAmount(null);
                 if (ctx.History.LastClosed("move") is not { } moved)

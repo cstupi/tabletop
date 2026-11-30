@@ -120,6 +120,24 @@ public class SocketTests
     }
 
     [Fact]
+    public async Task A_game_whose_seat_lost_its_account_hydrates_and_plays_on()
+    {
+        using var factory = GameServerFactory.WithoutScheduler(db);
+        var seeded = await db.SeedGameAsync(GameStatus.Playing);
+        await db.SeedTableStateAsync(seeded.GameId);
+        db.SeedArmiesInPlay(seeded);
+        var gone = seeded.Participants[1];
+        await db.RemoveAccountAsync(gone.AccountId);
+
+        await using var creator = await TestClient.OpenAsync(factory);
+        var welcome = await creator.ConnectAsync(seeded.CreatorAccountId, seeded.GameId);
+        Assert.Contains(welcome.Game.Participants, p => p.Id == gone.ParticipantId && p.AccountId is null && p.Name == "Player 2.0");
+        await creator.ExpectAsync<BoardMessage>();
+        await creator.SendAsync(new CommandMessage(Guid.CreateVersion7(), new SetScore(seeded.TeamIds[1], 2)));
+        await creator.ExpectAsync<EventsMessage>();
+    }
+
+    [Fact]
     public async Task Reconnecting_rebuilds_from_the_log_and_the_older_socket_still_plays()
     {
         using var factory = GameServerFactory.WithoutScheduler(db);

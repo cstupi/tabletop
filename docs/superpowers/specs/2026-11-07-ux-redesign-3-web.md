@@ -24,8 +24,8 @@ Today (`w01-login.png`): a card with a segmented *Password / Email me a code*, l
 
 ## Account
 
-Today: *Display name* and *Delete this account* as two panels. Size: S. The delete panel's four-line explanation becomes two facts:
-`Deletes your armies, models, folders, layouts and every game you created.` and the confirm field; the danger button stays.
+Today: *Display name* and *Delete this account* as two panels. Size: S. The delete panel's four-line explanation becomes facts:
+`Deletes your armies, models, folders and layouts. Your seats in games keep your name and army. A game you created passes to another player in it, or is deleted when no other player is in it.` and the confirm field; the danger button stays.
 
 ## Armies
 

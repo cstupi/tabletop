@@ -49,7 +49,7 @@ public sealed partial class GrimdarkFutureRules
     /// <summary>
     /// Page 13: Aircraft "may only use Advance actions ... (even if Shaken)", and "their mandatory move doesn't break the staying idle
     /// requirement to stop being Shaken" — so Aircraft is read before Shaken, and a Shaken Aircraft is offered Advance, not Idle.
-    /// Page 10: every other Shaken unit "must spend their activation being idle". Page 14: Immobile and 3.5.1 p.13 Artillery mean Hold only (3.6.0 p.13 Artillery may move: GfEdition.ArtilleryHoldOnly);
+    /// Page 10: every other Shaken unit "must spend their activation being idle". Page 14: Immobile and 3.5.1 p.13 Artillery mean Hold only (3.6.1 p.14 Immobile also "may not move or be moved": GfMoves.MayNotBeMoved) (3.6.0 p.13 Artillery may move: GfEdition.ArtilleryHoldOnly);
     /// 3.6.0 p.14 Cumbersome means Hold or Advance (GfEdition.HasCumbersome). Each restricts the whole unit when any model in play holds it (GfMoves.AnyModelHas).
     /// Page 7: Charge needs an enemy unit within charge distance.
     /// </summary>
@@ -61,7 +61,7 @@ public sealed partial class GrimdarkFutureRules
     {
         if (Lookup.UnitHas(state, props, unit.Id, Aircraft)) return (actionRows.Where(a => a == Advance).ToList(), AircraftNote);
         if (unit.Conditions.Contains(Shaken)) return ([ActivationOption.Idle], ShakenNote);
-        if (GfMoves.AnyModelHas(state, props, unit.Id, Immobile)) return (actionRows.Where(a => a == Hold).ToList(), ImmobileNote);
+        if (GfMoves.AnyModelHas(state, props, unit.Id, Immobile)) return (actionRows.Where(a => a == Hold).ToList(), GfEdition.Of(state).ImmobileNote);
         if (GfEdition.Of(state) is { ArtilleryHoldOnly: true } edition && GfMoves.AnyModelHas(state, props, unit.Id, Artillery))
             return (actionRows.Where(a => a == Hold).ToList(), edition.ArtilleryNote);
         if (GfEdition.Of(state) is { HasCumbersome: true } cumbersome && GfMoves.AnyModelHas(state, props, unit.Id, GfNames.Cumbersome))
@@ -79,7 +79,6 @@ public sealed partial class GrimdarkFutureRules
 
     public const string AircraftNote = "Aircraft: may only use Advance actions, even if Shaken";
     public const string ShakenNote = "Shaken: must spend this activation being idle, which stops it being Shaken at the end of the activation";
-    public const string ImmobileNote = "Immobile: may only use Hold actions";
     public const string NoChargeNote = "No Charge: no enemy unit within charge distance";
     public const string DifficultNoChargeNote = "No Charge: moving in or through Difficult terrain limits the move to 6\", which reaches no enemy unit";
 

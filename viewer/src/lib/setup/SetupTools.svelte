@@ -80,7 +80,7 @@
     report(null);
     try {
       // The server rolls and lays the table, balanced across the teams; the draft keeps its size, texture, markers and zones.
-      const answer = await api.randomTable(randomRequest(draft, planet));
+      const answer = await api.randomTable(randomRequest(draft, planet, snap.zones));
       await send(randomEdit(draft, answer));
       if (answer.unplaced.length > 0 || answer.unlisted.length > 0) report(randomSummary(answer));
     } catch (e) { report((e as Error).message); }

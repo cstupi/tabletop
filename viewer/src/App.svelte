@@ -13,6 +13,7 @@
   import { configOf, signInHref } from './lib/hosted/hosted';
   import { refreshSession } from './lib/live/management';
   import { hostedAuth, type Auth } from './lib/shell/auth';
+  import { checkSession } from './lib/shell/sessionCheck';
   import SiteHeader from './lib/shell/SiteHeader.svelte';
   import { hrefOf, parseRoute, tabsOf, type Route } from './lib/shell/route';
 
@@ -43,9 +44,17 @@
     return () => window.removeEventListener('hashchange', onHash);
   });
 
+  // The first check retries a failed refresh with backoff (sessionCheck.ts); the account is fetched once it answers.
+  let checkError: string | null = $state(null);
+  let session: ReturnType<typeof checkSession> | null = null;
   $effect(() => {
-    auth.jwt().catch((e: Error) => { if (auth.access === 'checking') error = e.message; }).finally(() => { access = auth.access; });
-    auth.account().then((a) => { accountName = a.name; }).catch(() => {});
+    const check = checkSession(auth, (c) => {
+      checkError = c.error;
+      access = c.access;
+      if (c.access !== 'checking' && c.access !== 'signed-out') auth.account().then((a) => { accountName = a.name; }).catch(() => {});
+    });
+    session = check;
+    return () => { check.stop(); session = null; };
   });
 
   $effect(() => {
@@ -63,7 +72,9 @@
 <SiteHeader account={accountName} />
 {#if access === 'checking'}
 <main class="viewer"><div class="doc"><div class="inner">
-  {#if error === null}<Loading text="Checking your Tabletop session…" inline />{:else}<p role="alert">{error}</p>{/if}
+  {#if checkError !== null}
+    <p role="alert">{checkError} <button class="quiet" onclick={() => session?.retry()}>Retry</button></p>
+  {:else if error === null}<Loading text="Checking your Tabletop session…" inline />{:else}<p role="alert">{error}</p>{/if}
 </div></div></main>
 {:else if access === 'signed-out'}
 <main class="viewer"><div class="doc"><div class="inner">

@@ -5,8 +5,8 @@ using Tabletop.Geometry;
 namespace Tabletop.Rules.Opr;
 
 /// <summary>
-/// What differs between Grimdark Future 3.5.1 and 3.6.0 (rule-set versions spec → Where the rules live), read from GameInfo.GameRules
-/// as GfOptions.Of reads OptionalRules. One record, an instance per edition (Age of Fantasy 3.6.1 is the 3.6.0 instance over its own content folder); the shared code reads a field where the rules differ.
+/// What differs between Grimdark Future 3.5.1 and 3.6 (3.6.1, the fix of 3.6.0 in the same edition; rule-set versions spec → Where the rules live), read from GameInfo.GameRules
+/// as GfOptions.Of reads OptionalRules. One record, an instance per edition (Age of Fantasy 3.6.1 is the 3.6 instance over its own content folder); the shared code reads a field where the rules differ.
 /// The comments name the rules-diff item each field carries.
 /// </summary>
 public sealed record GfEdition(
@@ -22,6 +22,7 @@ public sealed record GfEdition(
     bool ArtilleryHoldOnly,                                       // S2
     bool HasAssault,                                              // S3
     bool CasterTargetNeedsSight, bool SpendersNeedSight, bool SpendersMeasuredToCasterModel, bool OneCastWindow, // S4
+    bool TargetBeforeSpend,                                       // casting picks the target before the spend and the roll (GfCasting.Casting)
     bool ImpactBeforeCounter, bool CounterReducesImpact, bool CounterOptional, bool CounterLostWhenFatigued, // S5, S11
     bool HasCumbersome,                                           // S6
     bool DefenderChoice,                                          // attack-sequence asks the defender's `attacked` choice (Versatile Defense) before the roll to hit
@@ -36,8 +37,10 @@ public sealed record GfEdition(
     bool StrikeTurnRolls,                                         // Ravage and Regenerative Strength roll at the model's turn to strike, once per round, not Fatigued
     bool AttackRangeRecorded,                                     // determine-attacks records `range_hundredths`, which a morale test after shooting reads ("when shot from over 9\" away")
     bool HasParry,                                                // Parry's roll opens resolve-hits under a melee (GfParry); 3.6 books carry the rule
+    bool ImmobileNotMoved,                                        // Immobile "may not move or be moved" (GfMoves.MayNotBeMoved)
     double SideBattleLong, double SideBattleShort,                // M1
     string? ArtilleryNote,
+    string ImmobileNote,
     string? CumbersomeNote)
 {
     public static GfEdition V351 { get; } = new(
@@ -68,6 +71,7 @@ public sealed record GfEdition(
         ArtilleryHoldOnly: true,
         HasAssault: false,
         CasterTargetNeedsSight: true, SpendersNeedSight: true, SpendersMeasuredToCasterModel: false, OneCastWindow: false,
+        TargetBeforeSpend: false,
         ImpactBeforeCounter: false, CounterReducesImpact: true, CounterOptional: false, CounterLostWhenFatigued: false,
         HasCumbersome: false,
         DefenderChoice: false,
@@ -82,12 +86,14 @@ public sealed record GfEdition(
         StrikeTurnRolls: false,
         AttackRangeRecorded: false,
         HasParry: false,
+        ImmobileNotMoved: false,
         SideBattleLong: 0.75, SideBattleShort: 0.625,
         ArtilleryNote: "Artillery: may only use Hold actions",
+        ImmobileNote: "Immobile: may only use Hold actions",
         CumbersomeNote: null);
 
     public static GfEdition V360 { get; } = new(
-        RuleSets.Gf360.Id, "Grimdark Future v3.6.0", "grimdark-future-3.6",
+        RuleSets.Gf360.Id, "Grimdark Future v3.6.1", "grimdark-future-3.6",
         MeleeHorizontal: 3, MeleeVertical: 3,
         FatiguedSixesTrigger: false,
         MeleeLossByWoundsTaken: true,
@@ -114,6 +120,7 @@ public sealed record GfEdition(
         ArtilleryHoldOnly: false,
         HasAssault: true,
         CasterTargetNeedsSight: false, SpendersNeedSight: false, SpendersMeasuredToCasterModel: true, OneCastWindow: true,
+        TargetBeforeSpend: true,
         ImpactBeforeCounter: true, CounterReducesImpact: false, CounterOptional: true, CounterLostWhenFatigued: true,
         HasCumbersome: true,
         DefenderChoice: true,
@@ -128,11 +135,13 @@ public sealed record GfEdition(
         StrikeTurnRolls: true,
         AttackRangeRecorded: true,
         HasParry: true,
+        ImmobileNotMoved: true,
         SideBattleLong: 2.0 / 3, SideBattleShort: 0.75,
         ArtilleryNote: null,
+        ImmobileNote: "Immobile: may not move or be moved, and may only use Hold actions",
         CumbersomeNote: "Cumbersome: may only use Hold or Advance actions, and can't shoot when moving");
 
-    /// <summary>Age of Fantasy 3.6.1: the Grimdark Future 3.6.0 engine over its own content folder.</summary>
+    /// <summary>Age of Fantasy 3.6.1: the Grimdark Future 3.6 engine over its own content folder.</summary>
     public static GfEdition Aof36 { get; } = V360 with { Id = RuleSets.Aof36.Id, Name = "Age of Fantasy v3.6.1", ContentFolder = "age-of-fantasy-3.6" };
 
     static readonly IReadOnlyDictionary<string, GfEdition> ById = new[] { V351, V360, Aof36 }.ToDictionary(e => e.Id);

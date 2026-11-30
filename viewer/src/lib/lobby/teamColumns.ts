@@ -6,7 +6,7 @@
 
 import type { GameInfo, LeaveTeam, Participant, PickTeam } from '../protocol/wire.generated';
 import { armySeats, type ArmySeat } from './lobbyView';
-import { mine } from './seats';
+import { mine, sameHolder } from './seats';
 import { watch } from './lobbyEdits';
 
 export type ColumnState = 'ready' | 'needsPlayer' | 'needsArmy' | 'watching';
@@ -98,12 +98,12 @@ export function moves(game: GameInfo, participantId: string | null, creator: boo
   if (row === undefined || rows.length === 0 || (!creator && rows.every((s) => s.id !== rowId))) return [];
   const out: ColumnMove[] = [];
   for (const t of byOrdinal(game)) {
-    if (row.teamId === t.id || game.participants.some((p) => p.teamId === t.id && p.accountId === row.accountId)) continue;
+    if (row.teamId === t.id || game.participants.some((p) => p.teamId === t.id && sameHolder(p, row))) continue;
     out.push({ teamId: t.id, text: `Move to Team ${t.ordinal}`, edit: pickTeam(t.id, rowId) });
   }
   if (row.teamId !== undefined) {
     const at = row.teamId;
-    const several = row.accountId === rows[0]!.accountId && rows.filter((s) => s.teamId !== undefined).length > 1;
+    const several = sameHolder(row, rows[0]!) && rows.filter((s) => s.teamId !== undefined).length > 1;
     const ordinal = game.teams.find((t) => t.id === at)?.ordinal;
     out.push(several ? { teamId: null, text: `Leave Team ${ordinal}`, edit: { kind: 'leave_team', teamId: at } } : { teamId: null, text: WATCH, edit: pickTeam(null, rowId) });
   }

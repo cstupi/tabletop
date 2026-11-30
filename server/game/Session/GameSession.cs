@@ -91,10 +91,11 @@ public sealed partial class GameSession
 
     public Guid? TeamOf(Guid participantId) => Info.Participants.FirstOrDefault(p => p.Id == participantId)?.TeamId;
 
-    /// <summary>Every participant row of the connection's account: one per team it plays (self-play), or its one teamless row. The connection
-    /// carries the account's oldest row, which the lobby edits never delete while the account keeps another (DropSeatAsync).</summary>
+    /// <summary>Every participant row of the connection's account that has not left: one per team it plays (self-play), or its one teamless row.
+    /// The connection carries the account's oldest row, which the lobby edits never delete while the account keeps another (DropSeatAsync);
+    /// a left row still names the account, so one seat left keeps the account's others.</summary>
     public IReadOnlyList<Participant> SeatsOf(ISessionClient client) =>
-        Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId) is { } me ? Info.Participants.Where(p => p.AccountId == me.AccountId).ToList() : [];
+        Info.Participants.FirstOrDefault(p => p.Id == client.ParticipantId) is { } me ? Info.Participants.Where(p => p.SameHolder(me) && !p.Left).ToList() : [];
     public IReadOnlySet<Guid> TeamsOf(ISessionClient client) => SeatsOf(client).Where(p => p.TeamId is not null).Select(p => p.TeamId!.Value).ToHashSet();
 
     /// <summary>
@@ -157,8 +158,13 @@ public sealed partial class GameSession
         if (_watchers.Remove(client)) return;
         if (!_clients.Remove(client)) return;
         if (_clients.All(c => c.ParticipantId != client.ParticipantId)) { _presence.Remove(client.ParticipantId); await BroadcastAsync(new PresenceEnded(client.ParticipantId)); }
-        // The client's Leave deletes the row through management, then closes the socket: the lobby the others draw drops the player now.
-        if (Info.Status is GameStatus.Lobby or GameStatus.Setup && !Faulted) await RefreshInfoAsync();
+        // The client's Leave deletes the row through management (marks it left from play on), then closes the socket: the others see it now,
+        // and the account's other sockets stop acting for it.
+        if (Info.Status is GameStatus.Lobby or GameStatus.Setup or GameStatus.Playing && !Faulted)
+        {
+            try { await RefreshInfoAsync(); }
+            catch (Exception ex) { _log.LogWarning(ex, "Game {GameId}: the participant rows could not be read when a socket closed", GameId); }
+        }
     }));
 
     /// <summary>Teardown that raced the drain it was tearing down: the work is already done by definition.</summary>

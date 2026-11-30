@@ -17,13 +17,20 @@ public sealed partial class GameSession
         if (Play is { } state && state.Projection.Units.TryGetValue(query.ObserverUnitId, out var observer) && state.Projection.Units.TryGetValue(query.TargetUnitId, out var target))
         {
             var (watching, watched) = (OnTable(state, observer), OnTable(state, target));
+            // Sight queries fire on hover: a rules failure answers empty lists rather than closing the socket on every reconnect.
             if (watching.Count > 0 && watched.Count > 0)
-            {
-                var sight = Sight.From(state, observer.Id);
-                lines = watching.SelectMany(f => watched.Select(t => sight.Line(f, t))).OfType<SightLine>().ToList();
-                if (Engine?.Properties is { } properties)
-                    (canShoot, ranges) = (state.Rules.Shooters(state, properties, observer.Id, target.Id), state.Rules.ShotRanges(state, properties, observer.Id, target.Id));
-            }
+                try
+                {
+                    var sight = Sight.From(state, observer.Id);
+                    lines = watching.SelectMany(f => watched.Select(t => sight.Line(f, t))).OfType<SightLine>().ToList();
+                    if (Engine?.Properties is { } properties)
+                        (canShoot, ranges) = (state.Rules.Shooters(state, properties, observer.Id, target.Id), state.Rules.ShotRanges(state, properties, observer.Id, target.Id));
+                }
+                catch (Exception ex)
+                {
+                    _log.LogError(ex, "Game {GameId}: the sight query {Observer} → {Target} failed", GameId, observer.Id, target.Id);
+                    (lines, canShoot, ranges) = ([], [], []);
+                }
         }
         await from.SendAsync(new SightAnswer(query.QueryId, lines, canShoot, ranges));
     }

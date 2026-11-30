@@ -21,7 +21,7 @@ public class ZonesInPlayTests : IDisposable
     public async Task The_board_in_play_keeps_the_zones()
     {
         var game = Samples.Game; var board = Samples.Board;            // each read mints fresh ids: read once
-        _http.Answer(HttpStatusCode.OK, new SessionResponse("a.jwt.z", new AccountRow(game.Participants[0].AccountId, "Clay")));
+        _http.Answer(HttpStatusCode.OK, new SessionResponse("a.jwt.z", new AccountRow(game.Participants[0].AccountId!.Value, "Clay")));
         await _s.LoginWithPasswordAsync("c@example.com", "pw");
         await _s.ConnectAsync(game.Id);
         _sockets.Last.Deliver(new Welcome(Samples.P1, game));
@@ -36,7 +36,7 @@ public class ZonesInPlayTests : IDisposable
     public async Task The_welcomes_zone_legs_are_kept()
     {
         var game = Samples.Game;
-        _http.Answer(HttpStatusCode.OK, new SessionResponse("a.jwt.z", new AccountRow(game.Participants[0].AccountId, "Clay")));
+        _http.Answer(HttpStatusCode.OK, new SessionResponse("a.jwt.z", new AccountRow(game.Participants[0].AccountId!.Value, "Clay")));
         await _s.LoginWithPasswordAsync("c@example.com", "pw");
         Assert.Equal(Tabletop.Geometry.ZoneLegs.Default, _s.Zones);
         await _s.ConnectAsync(game.Id);

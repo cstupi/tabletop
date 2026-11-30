@@ -1,6 +1,8 @@
 using Tabletop.Management.Content.Assets;
 using Tabletop.Management.Http;
 using Tabletop.Management.Identity;
+using Tabletop.Content;
+using Tabletop.Protocol;
 
 namespace Tabletop.Management.Tests.Contracts;
 
@@ -35,25 +37,6 @@ public abstract partial class RepositoryContract
     }
 
     [Fact]
-    public async Task Account_hosted_games_are_the_games_it_created_and_joined_games_the_others_it_plays_in()
-    {
-        var hash = await NewProperties();
-        var (me, other) = (await NewAccount("Me"), await NewAccount("Other"));
-        var mine = (await Games.Create(me, GameRequest(hash)))!.Id;
-        var left = (await Games.Create(me, GameRequest(hash)))!.Id;
-        await Games.Join(left, other);
-        Assert.True(await Games.Leave(left, me));
-        var joined = (await Games.Create(other, GameRequest(hash)))!.Id;
-        await Games.Join(joined, me);
-        var untouched = (await Games.Create(other, GameRequest(hash)))!.Id;
-
-        Assert.Equal(new HashSet<Guid> { mine, left }, (await Accounts.HostedGameIds(me)).ToHashSet());
-        Assert.Equal([joined], await Accounts.JoinedGameIds(me));
-        Assert.Equal(new HashSet<Guid> { joined, untouched }, (await Accounts.HostedGameIds(other)).ToHashSet());
-        Assert.Equal([left], await Accounts.JoinedGameIds(other));
-    }
-
-    [Fact]
     public async Task Account_delete_cascades_its_content_and_participant_rows_and_leaves_others_alone()
     {
         var hash = await NewProperties();
@@ -79,21 +62,74 @@ public abstract partial class RepositoryContract
         Assert.Empty(await Folders.List(me));
         Assert.Null(await Armies.Get(me, army.Id));
         Assert.Null(await Layouts.Get(me, layout.Id));
-        Assert.Equal([other], (await Games.Get(theirs))!.Participants.Select(p => p.AccountId));
+        Assert.Equal([other], (await Games.Get(theirs))!.Participants.Select(p => p.AccountId!.Value));   // a lobby seat with no army goes, as /leave
         Assert.NotNull(await Accounts.Get(other));
         Assert.NotNull(await Assets.Get(other, theirAsset.Id));
     }
 
     [Fact]
-    public async Task Account_delete_is_refused_while_a_game_names_it_as_creator()
+    public async Task Account_delete_keeps_its_seats_in_play_by_name_without_the_account_and_marked_left()
     {
         var hash = await NewProperties();
-        var me = await NewAccount("Me");
-        var game = (await Games.Create(me, GameRequest(hash)))!.Id;
-        await Assert.ThrowsAnyAsync<Exception>(() => Accounts.Delete(me));
-        Assert.NotNull(await Accounts.Get(me));
-        Assert.True(await Games.Delete(game));
+        var (me, other) = (await NewAccount("Me"), await NewAccount("Other"));
+        var playing = (await Games.Create(other, GameRequest(hash)))!.Id;
+        await Games.Join(playing, me);
+        await SeedTeam(playing, other, 1);
+        await SeedTeam(playing, me, 2);
+        await FreezeArmy(playing, other, ArmySnapshot.Of(SmallArmy("Theirs"), Guid.CreateVersion7()));
+        await FreezeArmy(playing, me, ArmySnapshot.Of(SmallArmy("Mine"), Guid.CreateVersion7()));
+        var seat = (await Games.Get(playing))!.Participants.Single(p => p.AccountId == me).Id;
+        await SeedGameEvent(playing, 1);
+
         await Accounts.Delete(me);
+
         Assert.Null(await Accounts.Get(me));
+        var game = (await Games.Get(playing))!;
+        var kept = Assert.Single(game.Participants, p => p.Id == seat);
+        Assert.Equal((null, "Me"), (kept.AccountId, kept.Name));                        // the name is frozen on the seat, the account link cleared
+        Assert.Equal(GameStatus.Lobby, game.Status);                                     // the other player is still in: the game goes on
+        Assert.Equal(1, await GameEventCount(playing));
+        Assert.True(await Games.IsParticipant(playing, other));
+        var summary = (await Games.List(new Keyset(50, null), other)).Single(g => g.Id == playing);
+        Assert.Equal(1, summary.Participants);                                            // the seat counts as left
+        Assert.Equal(["Other"], summary.ParticipantNames);
+    }
+
+    [Fact]
+    public async Task Account_delete_passes_its_games_to_the_earliest_joined_other_participant_and_deletes_the_ones_it_has_alone()
+    {
+        var hash = await NewProperties();
+        var (me, b, c) = (await NewAccount("Me"), await NewAccount("B"), await NewAccount("C"));
+        var alone = (await Games.Create(me, GameRequest(hash)))!.Id;
+        await SeedTeam(alone, me, 1);
+        await FreezeArmy(alone, me, ArmySnapshot.Of(SmallArmy(), Guid.CreateVersion7()));   // self-play: no other participant
+        await SeedGameEvent(alone, 1);
+        var shared = (await Games.Create(me, GameRequest(hash)))!.Id;
+        await Games.Join(shared, b);
+        await Games.Join(shared, c);
+        var left = (await Games.Create(me, GameRequest(hash)))!.Id;
+        await Games.Join(left, c);
+        Assert.True(await Games.Leave(left, me));                                        // created_by me, no participant row of mine
+        var outlived = (await Games.Create(me, GameRequest(hash)))!.Id;
+        await Games.Join(outlived, b);
+        await SeedTeam(outlived, b, 1);
+        await FreezeArmy(outlived, b, ArmySnapshot.Of(SmallArmy(), Guid.CreateVersion7()));
+        Assert.True(await Games.Leave(outlived, b));                                     // b's seat stays, left; I am the one still in
+        var abandoned = (await Games.Create(b, GameRequest(hash)))!.Id;
+        await Games.Join(abandoned, me);
+        Assert.True(await Games.Leave(abandoned, b));                                    // I am its last participant
+
+        await Accounts.Delete(me);
+
+        Assert.Null(await Games.Get(alone));
+        Assert.Equal(0, await GameEventCount(alone));
+        Assert.True(await Games.IsCreator(shared, b));
+        Assert.Equal(GameStatus.Lobby, (await Games.Get(shared))!.Status);
+        Assert.True(await Games.IsCreator(left, c));
+        var kept = (await Games.Get(outlived))!;
+        Assert.True(await Games.IsCreator(outlived, b));                                 // a left seat is still another participant
+        Assert.Equal(GameStatus.Ended, kept.Status);                                     // nobody is left in it
+        Assert.Equal(GameStatus.Ended, (await Games.Get(abandoned))!.Status);
+        Assert.DoesNotContain((await Games.Get(abandoned))!.Participants, p => p.AccountId is null);   // a lobby seat with no army goes
     }
 }

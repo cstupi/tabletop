@@ -8,6 +8,38 @@ namespace Tabletop.Sim.Suite;
 /// <summary>The special group's 3.6.0 melee and command games (3.6.0 pp.13–15).</summary>
 static partial class SpecialGames
 {
+    // ---- special-immobile-charged@3.6 --------------------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Immobile. Blue unit 1 (two Tough(6) Immobile models in a row along y 6 from (10, 6), a Blade each) holds. Red unit 1 (one Tough(6) model
+    /// from (10, 16), a Blade) charges it and lands above its first model, so the second stands out of base contact; both strike back.
+    /// </summary>
+    static TestGame ImmobileCharged36()
+    {
+        const string name = "special-immobile-charged";
+        var script = Plays((ask, _) => AskPicks.Activate(ask, "Red unit 1", "Charge") ?? AskPicks.Activate(ask, "Blue unit 1", "Hold"),
+            ("charge_target", (ask, p) => AskPicks.Pieces(ask, p, "Blue unit 1")),
+            ("move", Scripts36.Charging(new Dictionary<string, Point2> { ["Red unit 1"] = new(10, 6 + Scripts36.Touch) })));
+        return Game(name, new ScenarioBuilder(name, 1).RoundCap(1).Table(36, 24).Scripted(script)
+                .Army("Red", 1, 1, modelRules: [new(1, "Tough", 6)], weapons: [Blade("Blade", 1)], unitStats: Stats(4, 4), anchors: new Dictionary<int, Point2> { [1] = new(10, 16) })
+                .Army("Blue", 1, 2, modelRules: [new(1, "Immobile"), new(1, "Tough", 6)], weapons: [Blade("Blade", 1)], unitStats: Stats(4, 4),
+                    anchors: new Dictionary<int, Point2> { [1] = new(10, 6) })
+                .Build(),
+            ["Immobile"],
+            [
+                Exact("3.6.1 p.14 Immobile: \"May not move or be moved, and may only use Hold actions\" (charged, it makes no 3\" close-in and is never moved)", ["Immobile"], run =>
+                {
+                    var q = LogQueries.Of(run);
+                    var bunker = q.UnitNamed("Blue unit 1");
+                    if (!q.FramesOf("melee").Any(f => f.Context.TargetUnitIds.Contains(bunker))) return "Blue unit 1 was never charged";
+                    if (Moves(run).FirstOrDefault(m => m.Unit == "Blue unit 1") is { } asked) return $"Blue unit 1 was asked to move up to {asked.Region.Allowance}\"";
+                    var moved = q.Moves.FirstOrDefault(m => m.Move.From is OnTable && m.Move.To is OnTable && run.Final.Models[m.Move.ModelId].UnitId == bunker);
+                    return moved.Move is null ? null : $"a Blue unit 1 model moved at seq {moved.Seq}";
+                }),
+            ],
+            new Dictionary<string, Func<IReadOnlyList<GameEvent>, bool>> { ["Immobile"] = log => log.Any(e => e.Payload is StepCompleted { Step: "defender-closes", Answer: null }) });
+    }
+
     // ---- special-charge-into-spears@3.6 ------------------------------------------------------------------------------------------------
 
     /// <summary>

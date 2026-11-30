@@ -16,12 +16,12 @@ public class ContentFoldersTests
 
     [Fact]
     public void The_3_6_set_hash_is_pinned() =>
-        Assert.Equal("sha256:5482cf1008c974a046e359e8f9c8ca3c3ef8bcd1ef7b50e769f6da969158c5fd",
+        Assert.Equal("sha256:aeb3f8a1e6a36d00aae140355c35cefb52d1465b00a24ef7b601ac3a063908f8",
             PropertiesJson.Hash(PropertiesSeeder.EmbeddedDocuments(GameModules.Shipped.ContentAssemblies).Single(d => d.GameRules == RuleSets.Gf360.Id)));
 
     [Fact]
     public void The_aof_3_6_set_hash_is_pinned() =>
-        Assert.Equal("sha256:87c1eb72976b4f197ef3bcba69cadb43b6933c13d0b4c7b99583df9d39c00cea",
+        Assert.Equal("sha256:acb3e021b83df89f4ab5235a2ab6ab9c2595bbc5bc9d738ec995b9c5758d9a8d",
             PropertiesJson.Hash(PropertiesSeeder.EmbeddedDocuments(GameModules.Shipped.ContentAssemblies).Single(d => d.GameRules == RuleSets.Aof36.Id)));
 
     [Fact]
@@ -30,7 +30,7 @@ public class ContentFoldersTests
         var docs = PropertiesSeeder.EmbeddedDocuments(GameModules.Shipped.ContentAssemblies);
         Assert.Equal([RuleSets.Aof36.Id, RuleSets.Gf351.Id, RuleSets.Gf360.Id], docs.Select(d => d.GameRules).Order(StringComparer.Ordinal));
         Assert.Equal("Grimdark Future v3.5.1", docs.Single(d => d.GameRules == RuleSets.Gf351.Id).Name);
-        Assert.Equal("Grimdark Future v3.6.0", docs.Single(d => d.GameRules == RuleSets.Gf360.Id).Name);
+        Assert.Equal("Grimdark Future v3.6.1", docs.Single(d => d.GameRules == RuleSets.Gf360.Id).Name);
         Assert.Equal("Age of Fantasy v3.6.1", docs.Single(d => d.GameRules == RuleSets.Aof36.Id).Name);
         Assert.Equal(["grimdark-future-3.5.1", "grimdark-future-3.6", "age-of-fantasy-3.6"], new[] { GfEdition.V351.ContentFolder, GfEdition.V360.ContentFolder, GfEdition.Aof36.ContentFolder });
         Assert.Equal(RuleSets.Aof36.Id, PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, "age-of-fantasy-3.6", PropertiesSeeder.GeneratedPartName)!.GameRules);

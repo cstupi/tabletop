@@ -23,8 +23,8 @@ public class GameSessionTests
     static readonly GameServerOptions Options = new() { DbConnection = "", StytchProjectId = "p", StytchJwksUrl = "u" };
     static GameServerOptions CappedOptions(long events) => new() { DbConnection = "", StytchProjectId = "p", StytchJwksUrl = "u", MaxEventsPerGame = events };
 
-    // Rows are never touched on the playing path, so the session tests pass none; Tasks 10-12 test the row paths against Postgres.
-    static SessionServices Services(IEventLog log, IRulesEngineFactory engines) => new(null!, log, engines, Options, NullLoggerFactory.Instance);
+    // The playing path reads the rows only when a socket closes; these sessions' game has no row, so the read changes nothing.
+    static SessionServices Services(IEventLog log, IRulesEngineFactory engines) => new(new InMemorySeeder().GameRows, log, engines, Options, NullLoggerFactory.Instance);
 
     static async Task<(GameSession Session, InMemoryEventLog Log, RecordingClient Clay, RecordingClient Opponent, RecordingClient Watcher)> PlayingAsync(IRulesEngineFactory? engines = null, GameStatus status = GameStatus.Playing)
     {
