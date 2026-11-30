@@ -41,10 +41,12 @@ public static partial class SuiteCatalog
             // Terrifying Fury from unit 1 at target unit 1 in round 1 (its test fixed to fail: Shaken and Fatigued), then Brutal Massacre from unit 2,
             // whose 6" reaches target unit 1 alone.
             ["05ICj2EFntjZAPD9"] = new(Bonus: 6, Targets: To(("Fiery Protection", Own), ("War Boon", Own))),
-            // Giant Shadow, then Nightmare Spirit, at target unit 1 in round 1: Tough(3) models, so Nightmare Spirit's fixed six failed blocks leave 1 of 3
-            // and its Morale Test meets the -1. Cleansing Spirit at target unit 2, untouched in round 1, so Blast meets 3 models.
-            ["0EXXlzFwAk3q1n5e"] = new(Bonus: 6, First: ["Giant Shadow", "Nightmare Spirit"], TargetTough: 3,
-                Targets: To(("Giant Shadow", _ => [T(1)]), ("Nightmare Spirit", _ => [T(1)]), ("Cleansing Spirit", _ => [T(2)]),
+            // Giant Shadow, then Nightmare Spirit, at target unit 1 in round 1: Tough(2) models, so Nightmare Spirit's four fixed failed blocks leave 1 of 3
+            // and its Morale Test (fixed to pass) meets the -1. Cleansing Spirit (unit 3) then meets target unit 1 at half or less; in round 2 Nightmare
+            // Spirit's two fixed failures destroy it, so Cleansing Spirit falls to target unit 2, untouched: over half, and Blast meets 3 models. Dark Forest
+            // Spirit's one fixed failure ×3 outruns a Tough(2) model.
+            ["0EXXlzFwAk3q1n5e"] = new(Bonus: 6, First: ["Giant Shadow", "Nightmare Spirit"], TargetTough: 2,
+                Targets: To(("Giant Shadow", _ => [T(1)]), ("Nightmare Spirit", _ => [T(1)]), ("Cleansing Spirit", _ => [T(1), T(2)]),
                     ("Shortling Courage", Own), ("Luck of the Ancients", Own))),
             // Tough(2) targets: Rune of Lightning's three fixed failed blocks on one model kill it with a wound to spare.
             ["8siLk9I6-H8lk78b"] = new(Bonus: 6, TargetTough: 2,
@@ -66,7 +68,12 @@ public static partial class SuiteCatalog
                 Targets: To(("Breath of Change", caster => [caster]), ("Change Boon", Own))),
             ["CuyCCyZTIHo5rc0Z"] = new(Bonus: 6, Targets: To(("Combat Ecstasy", Enemies), ("Lust Boon", Own), ("Blissful Dance", Own))),
             // Aura of Pestilence at target unit 1, which Rushes after unit 1's activation.
-            ["EiBIYQlLB0-9V8W8"] = new(Bonus: 6, Targets: To(("Aura of Pestilence", _ => [T(1)]), ("Blessed Virus", Own), ("Plague Boon", Own))),
+            // Rapid Putrefaction (unit 2) at target unit 1 of Tough(1) models: its round-1 blocks fixed to 6s (3 of 3 left), Rot Wave's (unit 4) to two
+            // failures (1 of 3 left, its Morale Test fixed to pass), so Rapid Putrefaction's round-2 cast meets the unit at half or less. Plague
+            // Malediction's three fixed failures outrun its Tough(1) model.
+            ["EiBIYQlLB0-9V8W8"] = new(Bonus: 6, TargetTough: 1,
+                Targets: To(("Aura of Pestilence", _ => [T(1)]), ("Rapid Putrefaction (Giant Tribes Plague Disciples)", Enemies), ("Rot Wave", _ => [T(1)]),
+                    ("Blessed Virus", Own), ("Plague Boon", Own))),
         };
 
         // Declared before Dice: static initializers run in textual order.
@@ -80,8 +87,10 @@ public static partial class SuiteCatalog
                 PassAof1(Wardens, 5, 1), BlocksAof1(Wardens, 6, 1, 2, 6, 6, 6, 6)],
             // Terrifying Fury's first test fails and its second passes (SpellMorale), its caster passing its second cast.
             ["05ICj2EFntjZAPD9"] = [.. SpellMorale, PassAof1(WarGiants, 1, 1), PassAof1(WarGiants, 3, 1), PassAof1(WarGiants, 5, 1)],
-            // Nightmare Spirit's first blocks: six failures. Dark Forest Spirit's first blocks: one failure.
-            ["0EXXlzFwAk3q1n5e"] = [BlocksAof1(Halflings, 2, 1, 1, 1, 1, 1, 1, 6, 6, 6), BlocksAof1(Halflings, 5, 1, 6),
+            // Nightmare Spirit's first blocks: four failures, its second two; target unit 1's first Morale Test a 6. Dark Forest Spirit's first blocks:
+            // one failure.
+            ["0EXXlzFwAk3q1n5e"] = [BlocksAof1(Halflings, 2, 1, 1, 1, 1, 6, 6, 6, 6, 6), BlocksAtAof1(Halflings, 2, 1, 1, 1, 6, 6, 6, 6, 6, 6, 6),
+                PassAof1(Halflings, 2, 1), PassAof1(Halflings, 3, 1), MoraleAof1(1, 6), BlocksAof1(Halflings, 5, 1, 6),
                 PassAof1(Halflings, 4, 1), PassAof1(Halflings, 6, 1)],
             ["8siLk9I6-H8lk78b"] = [BlocksAof1(Havoc, 6, 1, 1, 1), PassAof1(Havoc, 1, 1), PassAof1(Havoc, 3, 1), PassAof1(Havoc, 5, 1)],
             ["AQSDPFVL1DiNNnSU"] = [PassAof1(Orcs, 2, 1), PassAof1(Orcs, 1, 1), PassAof1(Orcs, 4, 1), PassAof1(Orcs, 5, 1)],
@@ -95,7 +104,10 @@ public static partial class SuiteCatalog
             // Beautiful Pain passes every cast: 16 Obliterate blocks.
             ["CuyCCyZTIHo5rc0Z"] = [PassAof1(Lust, 4, 1), PassAof1(Lust, 4, 2), PassAof1(Lust, 4, 3), PassAof1(Lust, 1, 1), PassAof1(Lust, 3, 1),
                 PassAof1(Lust, 5, 1), BlocksAof1(Lust, 6, 1, 2, 6, 6, 6, 6)],
-            ["EiBIYQlLB0-9V8W8"] = [PassAof1(PlagueGiants, 3, 1), PassAof1(PlagueGiants, 5, 1)],
+            // Rapid Putrefaction's first blocks: two 6s; Rot Wave's: two failures; target unit 1's first Morale Test a 6; Plague Malediction's first
+            // blocks: three failures.
+            ["EiBIYQlLB0-9V8W8"] = [BlocksAof1(PlagueGiants, 2, 6, 6), BlocksAof1(PlagueGiants, 4, 1, 1, 6, 6), MoraleAof1(1, 6), BlocksAof1(PlagueGiants, 6, 1, 1, 1),
+                PassAof1(PlagueGiants, 2, 1), PassAof1(PlagueGiants, 3, 1), PassAof1(PlagueGiants, 5, 1)],
         };
 
         public static readonly Dictionary<string, IReadOnlyList<GameCheck>> Checks = new(StringComparer.Ordinal)
@@ -191,7 +203,7 @@ public static partial class SuiteCatalog
                 GrantsAof1("Blessed Virus", "Blessed Virus", "Pick up to two friendly units within 12\", which get Rapid Rush once (next time the effect would apply).", true, 2),
                 HitsAof1("Rot Wave", "Rot Wave", "Pick one enemy unit within 18\" in line of sight, which takes 4 hits.", 4, 0),
                 GrantsAof1("Plague Boon", "Plague Boon", "Pick up to three friendly units within 18\", which get Enhanced Plaguebound once (next time the effect would apply).", true, 3),
-                HitsAof1("Plague Malediction", "Plague Malediction", "Pick one enemy model within 24\" in line of sight, which takes 3 hits with AP(4). This effect is resolved as if the target was a unit of [1].", 3, 4),
+                HitsAof1("Plague Malediction", "Plague Malediction", "Pick one enemy model within 24\" in line of sight, which takes 3 hits with AP(4). This effect is resolved as if the target was a unit of [1].", 3, 4, UnitOfOneAof1),
             ],
         };
     }

@@ -66,7 +66,7 @@ public static partial class SuiteCatalog
                 var multiplier = blast == 0 ? 1 : Math.Min(blast, c.Model is null ? q.Living(c.Target, c.Hit.Seq) : 1);
                 if (c.Hit.Value("hit_multiplier") != multiplier) return $"hit multiplier {c.Hit.Value("hit_multiplier")}, expected {multiplier}";
                 var dice = c.Blocks.Sum(r => r.Dice.Count);
-                if (dice != hits * multiplier && AssignsAof1(q, c).All(s => s.Value("wounds_left") == 0)) return $"{dice} blocks rolled for {hits * multiplier} hits";
+                if (dice != hits * multiplier) return $"{dice} blocks rolled for {hits * multiplier} hits";
                 foreach (var r in c.Blocks)
                 {
                     var expectedAp = ap + rules.Sum(x => x.ExtraAp?.Invoke(q, c, r) ?? 0);
@@ -142,6 +142,7 @@ public static partial class SuiteCatalog
     static WeaponRuleAof1 DecimateAof1 => new("Decimate", "When attacking units with more than half of their total size or Tough value (for single-model units), the target must re-roll unmodified Defense results of 6.")
     {
         Rerolls = (q, c, d) => d.Raw == 6 && OverHalfSizeAof1(q, c),
+        Need = [("at a unit over half its models", OverHalfSizeAof1), ("at a unit at half its models or less", (q, c) => !OverHalfSizeAof1(q, c))],
     };
 
     static WeaponRuleAof1 DestructiveAof1 => new("Destructive", "When attacking units with more than half of their total size or Tough value (for single-model units), those hits get AP(+1).")
@@ -155,10 +156,10 @@ public static partial class SuiteCatalog
         ExtraAp = (_, _, r) => r.Roll.Threshold is >= 2 and <= 3 ? 2 : 0,
     };
 
-    static WeaponRuleAof1 DeadlyAof1 => new("Deadly", "Assign each wound to one model, and multiply it by X. Hits from Deadly must be resolved first, and these wounds don't carry over to other models if the original target is killed.")
+    static WeaponRuleAof1 DeadlyAof1 => new("Deadly", "Assign each wound to one model, and multiply it by X. Hits from Deadly must be resolved first, and these wounds don’t carry over to other models if the original target is killed.")
     {
         Deadly = 3,
-        Need = [("with a wound dealt", (q, c) => WoundsTotalAof1(q, c) > 0)],
+        Need = [("with a multiplied wound outrunning its model, none carried", (q, c) => AssignsAof1(q, c).Any(a => a.Value("wound_multiplier") == 3 && a.Value("wounds_dealt") < 3 * a.Value("wounds_total")))],
     };
 
     /// <summary>Smash on a spell of that range: 6s re-rolled from over half the range, none at or under; a case each side.</summary>
@@ -235,7 +236,7 @@ public static partial class SuiteCatalog
     /// that does not 12" (Rush "up to 12”"), and the move spends the grant; at least one move under it.
     /// </summary>
     static GameCheck DifficultAof1(string entry, string text) =>
-        Exact($"count_as_terrain ({entry}: \"{text}\"; 3.6.0 p.12: \"all models in the unit may not move more than 6” for that movement\")", [entry], q =>
+        Exact($"count_as_terrain ({entry}: \"{text}\"; AoF p.12: \"all models in the unit may not move more than 6” for that movement\")", [entry], q =>
         {
             var moves = q.Asks.Where(a => a.Ask.Question == "move" && a.Frame is { Sequence: "advance" or "rush" or "charge" } && a.Ask.Legal is MoveRegion)
                 .GroupBy(a => a.Frame!.Id).Select(g => g.First())
@@ -275,5 +276,11 @@ public static partial class SuiteCatalog
     static DiceFix PassAof1(string army, int k, int ordinal) => new("casting", ordinal, [6], new RollKey(Actor: SpellGames.UnitName(army, k)));
 
     /// <summary>Unit k's first block roll (its first resolved cast's first target's) set to the faces, one per die.</summary>
-    static DiceFix BlocksAof1(string army, int k, params int[] faces) => new("defense", 0, faces, new RollKey(Actor: SpellGames.UnitName(army, k)));
+    static DiceFix BlocksAof1(string army, int k, params int[] faces) => BlocksAtAof1(army, k, 0, faces);
+
+    /// <summary>Unit k's ordinal-th block roll (counted from zero) set to the faces, one per die.</summary>
+    static DiceFix BlocksAtAof1(string army, int k, int ordinal, params int[] faces) => new("defense", ordinal, faces, new RollKey(Actor: SpellGames.UnitName(army, k)));
+
+    /// <summary>Target unit j's first Morale Test die set to the face.</summary>
+    static DiceFix MoraleAof1(int j, int face) => new("morale", 0, [face], new RollKey(Actor: SpellGames.UnitName(SpellGames.TargetArmy, j)));
 }
