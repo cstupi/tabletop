@@ -72,6 +72,7 @@ export class MoveWorkers implements MoveWork {
   readonly #make: () => FacadeWorker;
   readonly #count: number;
   #frames: FacadeWorker | null = null;
+  #disposed = false;
   #walkers: FacadeWorker[] = [];
   #busy: boolean[] = [];
   readonly #asks = new Map<string, Ask>();
@@ -83,9 +84,9 @@ export class MoveWorkers implements MoveWork {
   onChanged(listener: () => void): () => void { this.#listeners.add(listener); return () => { this.#listeners.delete(listener); }; }
   #changed(): void { for (const l of this.#listeners) l(); }
 
-  /** Starts the workers' runtimes now (each loads on its first message). */
+  /** Starts the workers' runtimes now (each loads on its first message); nothing once disposed. */
   start(): void {
-    if (this.#frames !== null) return;
+    if (this.#frames !== null || this.#disposed) return;
     this.#frames = this.#make();
     this.#walkers = Array.from({ length: this.#count }, () => this.#make());
     this.#busy = this.#walkers.map(() => false);
@@ -94,7 +95,7 @@ export class MoveWorkers implements MoveWork {
   }
 
   open(key: string, legal: MoveRegion, p: Projection): void {
-    if (this.#asks.get(key)?.legal === legal) return;
+    if (this.#disposed || this.#asks.get(key)?.legal === legal) return;
     this.start();
     const ask: Ask = { legal, p, areas: new Map(), wanted: [...legal.modelIds], latest: null, asked: null, pending: null, failed: false };
     this.#asks.set(key, ask);
@@ -203,6 +204,7 @@ export class MoveWorkers implements MoveWork {
 
   /** Every worker stopped (the page is gone). */
   dispose(): void {
+    this.#disposed = true;
     for (const w of [...(this.#frames === null ? [] : [this.#frames]), ...this.#walkers]) w.terminate();
     this.#frames = null; this.#walkers = []; this.#asks.clear(); this.#listeners.clear();
   }

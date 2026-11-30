@@ -24,8 +24,8 @@
   import UnitCard from '../play/UnitCard.svelte';
   import ReplayBar from './ReplayBar.svelte';
   import { replayCaption, replayTicks } from './replayBarView';
-  import { ReplayPlayer } from './replayPlayer';
-  import { ReplayTimeline } from './replayTimeline';
+  import { followReplay } from './replayFollow';
+  import type { ReplayPlayer } from './replayPlayer';
   import { replayCardOf, replayHeaderOf, terrainNamer, unitSelection } from './replayView';
   import { parseCatalog } from '../setup/catalog';
   import { isVehicle, KeptPathCache } from '../play/movePaths';
@@ -61,26 +61,11 @@
     return untrack(() => open(url, id));
   });
 
-  /** The watch socket and, from its first board, the timeline over its log. Returns the teardown. */
+  /** The watch socket and, from its first board, the timeline over its log (replayFollow.ts). Returns the teardown. */
   function open(url: string, id: string): () => void {
     const connection: GameConnection = connectGame({ url, gameId: id, jwt: () => auth.jwt() });
-    let built: { board: object; player: ReplayPlayer; stop: () => void } | null = null;
-    const stopState = connection.subscribe((s) => {
-      snap = s;
-      if (s.board !== null && s.game !== null && built?.board !== s.board) {
-        // A first board, or a reconnect's: rebuild and return to the position it left.
-        const at = built?.player.timeline.position ?? 0;
-        built?.player.pause();
-        built?.stop();
-        const timeline = new ReplayTimeline(s.board, s.game, () => connection.state.log);
-        const next = new ReplayPlayer(timeline, () => connection.state.game?.status === 'ended');
-        timeline.seek(at);
-        built = { board: s.board, player: next, stop: next.subscribe(() => { version++; }) };
-        player = next;
-      }
-      version++;
-    });
-    return () => { stopState(); built?.player.pause(); built?.stop(); connection.close(); player = null; };
+    const stop = followReplay(connection, (p) => { player = p; }, (s) => { snap = s; version++; });
+    return () => { stop(); connection.close(); };
   }
 
   $effect(() => {
