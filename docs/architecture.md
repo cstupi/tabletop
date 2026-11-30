@@ -86,11 +86,13 @@ The table state is one record with two owners, and the same three consume it: ma
 it as a user's saved layout, the game server writes it as a game's setup draft and snapshot, and
 the client draws and edits it.
 
-The rule-set catalog is the one list of what can be played: `RuleSets` holds each `GameSystem` (id, name, Army Forge list
-code, slug and id) and each `RuleSet` (id, game system, edition, sim label). The servers, the sim and the generator read
-it; the Godot client, the viewer and the web app hold no rule-set list and read the same facts from the API
-(`gameSystem`, `edition`, `displayName`, `served` on properties, games, Welcome and armies), so a new rule set needs no
-client release. An army plays a rule set when its game system and edition both match the rule set's.
+The rule-set catalog is the one list of what can be played: `RuleSets` holds each `GameSystem` (id, which is also its
+Army Forge slug, name, Army Forge list code and id, the rule set its imports take) and each `RuleSet` (id, game system,
+edition). The servers, the sim and the generator read it; the Godot client, the viewer and the web app hold no rule-set
+list and read the facts from the API (`ruleSetFacts` on properties, games and Welcome; `displayName` on armies), so a new
+rule set needs no client release. An army plays a rule set when its game system and edition both match the rule set's;
+`RuleSets.Breach` is the one decision, which the game server refuses with and `GET /v1/armies?gameRules=` gives the clients
+as each army's `disabledReason`.
 
 The rules engine — pipelines, scheduler, the property sets, modifier system — is **not** in `libs/`. The game server is
 three assemblies with a compile-enforced direction, engine ← rules modules ← host:

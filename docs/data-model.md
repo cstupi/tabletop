@@ -357,10 +357,10 @@ import from the list's Army Forge code (`RuleSets.ByListCode`: `gf`, `aof`). It 
 editions import as `grimdark-future`, and `ARMY.edition` tells them apart. Nothing reads it to interpret an army, which is
 self-contained.
 
-**`ARMY.edition` is the edition of the list** (`'3.5'` or `'3.6'`, `ArmyEditions`), stamped at import from the rule set its game
-system serves (`RuleSets.Served`); the TTS payload carries none. An army plays a rule set when `(game_system, edition)` equals the
+**`ARMY.edition` is the edition of the list** (`ArmyEditions`; unchecked in the database), stamped at import from the rule set its game
+system imports as (`GameSystem.ImportsAs`); the TTS payload carries none. An army plays a rule set when `(game_system, edition)` equals the
 rule set's `(GameSystem, Edition)` (`RuleSets.Of(game_rules)`): `PickArmy` and `EndSetup` refuse any other army
-(`ArmyLimits.RuleSetBreach`: "the game plays {system} {edition}; this army is {system} {edition}"), because unit ids, costs and
+(`RuleSets.Breach`: "{army system} {edition} list; this game plays {system} {edition}"), because unit ids, costs and
 options differ between game systems and editions. `ARMYSNAPSHOT` carries both with the rest of the copy.
 
 **`upgrades` and `list_entry` are both gone.** An upgrade's effect is already applied by import

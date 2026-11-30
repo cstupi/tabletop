@@ -86,32 +86,33 @@ The owner chose 1, AoF first, shaped so StarCraft fits later.
 `RuleSets.cs` becomes the one declaration of game systems and rule sets, read by the servers, sim and generator:
 
 ```csharp
-public sealed record ArmyForgeSystem(string ListCode, string Slug, int Id);    // "gf", "grimdark-future", 2
-public sealed record GameSystem(string Id, string Name, ArmyForgeSystem? ArmyForge);
-public sealed record RuleSet(string Id, string GameSystem, string Edition, string Label);
-// RuleSets.DisplayName(ruleSet) => "{system name} {edition}"
+public sealed record ArmyForgeSystem(string ListCode, int Id);                 // "gf", 2; the Army Forge slug is GameSystem.Id
+public sealed record GameSystem(string Id, string Name, ArmyForgeSystem ArmyForge, string ImportsAs);   // ImportsAs: a rule-set id
+public sealed record RuleSet(string Id, string GameSystem, string Edition);
+public sealed record RuleSetFacts(string Id, string GameSystem, string Edition, string DisplayName);
 
 public static class RuleSets
 {
-    public static readonly GameSystem GrimdarkFuture = new("grimdark-future", "Grimdark Future", new("gf", "grimdark-future", 2));
-    public static readonly GameSystem AgeOfFantasy  = new("age-of-fantasy", "Age of Fantasy", new("aof", "age-of-fantasy", 4));
-    public static readonly RuleSet Gf351 = new("grimdark-future", "grimdark-future", "3.5", "3.5");
-    public static readonly RuleSet Gf360 = new("grimdark-future-3.6", "grimdark-future", "3.6", "3.6");
-    public static readonly RuleSet Aof36 = new("age-of-fantasy-3.6", "age-of-fantasy", "3.6", "aof-3.6");
+    public static readonly GameSystem GrimdarkFuture = new("grimdark-future", "Grimdark Future", new("gf", 2), Ids.Gf360);
+    public static readonly GameSystem AgeOfFantasy  = new("age-of-fantasy", "Age of Fantasy", new("aof", 4), Ids.Aof36);
+    public static readonly RuleSet Gf351 = new("grimdark-future", "grimdark-future", "3.5");
+    public static readonly RuleSet Gf360 = new("grimdark-future-3.6", "grimdark-future", "3.6");
+    public static readonly RuleSet Aof36 = new("age-of-fantasy-3.6", "age-of-fantasy", "3.6");
     public static RuleSet Default => Gf360;
     public static IReadOnlyList<GameSystem> Systems { get; }
     public static IReadOnlyList<RuleSet> All { get; }
     public static RuleSet Of(string ruleSetId);                     // throws on an unknown id
-    public static RuleSet? Served(string gameSystem);               // the rule set an import of that system takes today
     public static GameSystem? ByListCode(string armyForgeListCode); // "gf" | "aof"
+    public static RuleSetFacts? Facts(string ruleSetId);            // null outside All
+    public static string DisplayName(string gameSystem, string edition);   // "{system name} {edition}"
+    public static string? Breach(string armySystem, string armyEdition, RuleSet game);   // why the army cannot play the game; null when it can
 }
 ```
 
 - Ids already stored keep their values: `grimdark-future` and `grimdark-future-3.6` in `game.game_rules`,
   `properties.game_rules`; `grimdark-future` in `army.game_system`.
-- `Label` is the sim suite-id segment (`army:3.6:<uid>`, `army:aof-3.6:<uid>`), so existing suite ids keep working; it is
-  never shown to players. Players see `RuleSets.DisplayName(ruleSet)`: "Grimdark Future 3.5", "Grimdark Future 3.6",
-  "Age of Fantasy 3.6".
+- Players see `RuleSets.DisplayName`: "Grimdark Future 3.5", "Grimdark Future 3.6", "Age of Fantasy 3.6". The sim's suite ids
+  keep their segments (`army:3.5:<uid>`, `army:3.6:<uid>`, `army:aof-3.6:<uid>`) from a map in `sim/Suite` (`SuiteCatalog.EditionLabel`).
 - A rule set's display name stays its core document's `name` ("Age of Fantasy v3.6.1").
 - `ArmyEditions` keeps "3.5" and "3.6" as values; an edition is read only together with a game system.
 
@@ -130,7 +131,8 @@ public interface IGameModule
   to a `GrimdarkFutureRules` over a `GfEdition` (`V351`, `V360`, and a new `Aof36`).
 - `GameModules` (host): built from the module list in `Program.cs`; `Resolve(ruleSetId)` replaces
   `GameRulesRegistry.Resolve`. Startup fails unless every `RuleSets.All` id has exactly one module and every module id is
-  in `RuleSets.All`.
+  in `RuleSets.All`. `SessionServices.Modules` is a required parameter: the host passes its registered `GameModules`, tests and
+  the sim pass `GameModules.Shipped`.
 - `PropertiesSeeder` reads embedded documents from each module's `Content` assembly instead of its own. Logical names
   become `<assembly>.Content.<folder>.<file>`; the seeder keeps matching on the `.Content.<folder>.<file>` suffix. Seeding,
   `CurrentProperties`, `EffectAliases` and repinning are unchanged.
@@ -139,39 +141,47 @@ public interface IGameModule
 
 ### Armies and editions
 
-- An army plays a rule set when `army.game_system == ruleSet.GameSystem` and `army.edition == ruleSet.Edition`.
-  `ArmyLimits.EditionBreach` becomes a rule-set breach with the text "the game plays {system name} {edition}; this army
-  is {system name} {edition}". The lobby's "unpick armies of another edition" uses the same test.
-- Import: `RuleSets.ByListCode(list.GameSystem)` gives the system; `RuleSets.Served(system)` gives the rule set and so the
-  edition and the catalog (`kinds.For(ruleSet.Id)`). `aof` lists become `game_system = 'age-of-fantasy'`.
+- An army plays a rule set when `army.game_system == ruleSet.GameSystem` and `army.edition == ruleSet.Edition`. One
+  function decides it: `RuleSets.Breach(armySystem, armyEdition, game)` answers null, or the player-facing reason
+  "{army display name} list; this game plays {game display name}", plus "; re-import it from Army Forge" when the army is of
+  the game's system and its edition is not that system's `ImportsAs` rule set's. The game server calls it from the host
+  (`GameSession`: `PickArmy`, the waiting-for-players `PickArmy`, `EndSetup`, and the lobby's unpick of armies that do not
+  play a new rule set); management calls it for `GET /v1/armies?gameRules=`. The engine holds no compatibility code.
+- Import: `RuleSets.ByListCode(list.GameSystem)` gives the system; its `ImportsAs` gives the rule set and so the edition and
+  the catalog (`kinds.For(ruleSet.Id)`). `aof` lists become `game_system = 'age-of-fantasy'`.
 - Existing armies imported from `aof` lists carry `grimdark-future` and their units hold AoF data resolved against GF
   books; nothing stored distinguishes them. They stay as they are; the owner re-imports an AoF list to play it as AoF.
 - Reserve-unit files are renamed from edition keys (`army-book-units.3.5.json`, `.3.6.json`) to rule-set keys:
   `army-book-units.grimdark-future.json`, `.grimdark-future-3.6.json`, `.age-of-fantasy-3.6.json`.
   `ArmyBookReserves.RequireFiles(IEnumerable<RuleSet>)` replaces the `ArmyEditions` call at `server/management/Program.cs:70`
-  and requires one file per rule set whose game system has an Army Forge source.
-- `army.edition` already allows '3.5' and '3.6', and `game_system` is unconstrained. Migration `039_text_only_spells.sql` drops
+  and requires one file per rule set (every game system has an Army Forge source).
+- `army.game_system` and `army.edition` are unconstrained: migration `040_army_edition_unchecked.sql` drops
+  `army_edition_check`, so a rule set of a new edition needs no migration; the import's catalog lookup validates the pair. Migration `039_text_only_spells.sql` drops
   `catalog_entry_played_check`: generated books carry text-only spells (`played: false`), which `PropertySet.SpellsOf` leaves out. `docs/data-model.md:349-351` and the `Army` doc comment
   (`libs/Tabletop.Content/Army.cs:41`) change from "the GameRules identifier" to the game-system id; `docs/schema.md` gains
   the column's description.
 
 ### The API carries rule-set facts
 
-- `GET /v1/properties` (`PropertiesSummary`) adds `gameSystem`, `edition`, `displayName`, and `served` (true for the rule
-  set an import of its game system takes today).
-- `GameSummary` (today only `RuleSet`, the set's name) adds `gameRules`, `gameSystem`, `edition`, `displayName`;
-  `GameInfo` (Welcome) adds `gameSystem`, `edition`, `displayName` beside `GameRules` and `RuleSet`.
-- `ArmySummary` adds `displayName` ("Grimdark Future 3.6", from its system and edition).
-- The Godot client (`TeamColumns`, `LobbyView`, `HomeView`, `ManagementDtos`), the viewer (`EDITION_OF`,
-  `armyOptions`, `editionOf`, `teamColumns`) and the web app (`SYSTEMS`) read these fields and drop their own maps and
-  version regexes. Army options in a lobby compare `(gameSystem, edition)` from the army against the game's. A mismatched
-  army is disabled with "{army displayName} list; this game plays {game displayName}"; when the army is of
-  the game's system and its `(gameSystem, edition)` is not that system's served rule set, the reason adds "; re-import it from Army Forge". The
-  edition-specific strings (`client/src/Core/LobbyView.cs:36`, viewer `lobbyView.ts` `REIMPORT_REASON`,
-  `NO_LONGER_SERVED_REASON`) go.
+- One facts record, `RuleSetFacts(Id, GameSystem, Edition, DisplayName)` from `RuleSets.Facts(id)`, rides as a nested
+  `ruleSetFacts` object (null for an id outside the catalog). Each carrier computes it from the rule-set id it already holds,
+  in a get-only property, so no caller sets or forgets it: `GameInfo.RuleSetFacts` (Welcome, `GET /v1/games/{id}`),
+  `GameSummary.RuleSetFacts` (beside `gameRules`), `PropertiesSummary.RuleSetFacts`. A deserialized `GameInfo` recomputes it
+  from its own catalog; the wire's copy is never read.
+- `GET /v1/properties` (`PropertiesSummary`) also carries `default` and `imports` (its rule set is its game system's
+  `ImportsAs`), both computed.
+- `ArmySummary` and `Army` carry `displayName` ("Grimdark Future 3.6", computed from system and edition). `GET /v1/armies`
+  takes an optional `gameRules` (422 for an id outside the catalog) and then sets each army's `disabledReason`
+  (`RuleSets.Breach`; null when it plays that rule set).
+- The clients decide nothing: the Godot client (`LobbyView.ArmyOptions`, `TeamColumnsPanel`, `WaitingPanel`) and the viewer
+  (`armyOptions`, `TeamColumns.svelte`, `WaitingPanel.svelte`, `LobbyPage`, `SetupTools`) list armies through
+  `GET /v1/armies?gameRules=<the game's>`, show `disabledReason`, and order the playable first. Where players see a game's
+  rules (Godot `HeaderView.RuleSetLine`, `HomeView`, `TeamColumns`; viewer `ruleSetText`, `homeView`, `teamColumns`), they
+  show the facts' `displayName`, falling back to the set's name only when the facts are null. The web app shows
+  `displayName` on army cards.
 - The web app's army icon stays a presentation map keyed by `gameSystem` (`age-of-fantasy` → fantasy), defaulting to the
   grimdark icon for any other system.
-- `TabletopProtocol` version: the added fields are optional on read, so the protocol version does not change.
+- `TabletopProtocol` version: `ruleSetFacts` is added and computed, so the protocol version does not change.
 
 ### Army books generator (`scripts/ArmyBooks`)
 
@@ -203,7 +213,7 @@ public interface IGameModule
 
 ### Sim and tests
 
-- Sim defaults read `RuleSets.Default`; suite ids use `RuleSet.Label`; `ScenarioCompiler`'s static `CoreProperties`
+- Sim defaults read `RuleSets.Default`; suite ids use `SuiteCatalog.EditionLabel`; `ScenarioCompiler`'s static `CoreProperties`
   (`:57`, fixed to `Gf351`) and the snapshot's `GameSystem` (`:132`) read the scenario's rule set; `SuiteRunner` and
   `HandPlacement` resolve through `GameModules` / `GfEdition.Of`.
 - The lifecycle (`dotnet run --project sim -- lifecycle`) gains an AoF shape: import an `aof` fixture list, create a game

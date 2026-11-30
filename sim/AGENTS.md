@@ -91,7 +91,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 
 ## The rules suite
 
-- A `TestGame` is a `Scenario` plus its group (`core`, `special`, `army:<label>:<book uid>`, `spells:<label>:<book uid>`, the label the rule set's `Label`), `Covers` (catalog entry
+- A `TestGame` is a `Scenario` plus its group (`core`, `special`, `army:<label>:<book uid>`, `spells:<label>:<book uid>`, the label the rule set's `SuiteCatalog.EditionLabel`), `Covers` (catalog entry
   names), `Dice` (`DiceFix`) and `Checks`. `SuiteCatalog.All` holds every game, one partial file per group.
 - The runner judges every game by `Checks.Ended()`, `Checks.Invariants()` and `Checks.FiredAll()`, then its own checks. A check returns
   null or the reason; its name quotes the rule and page. A check with `Entries` is an exact check, reported against those entries'
@@ -128,7 +128,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   scenario compiles against that edition's core set and its armies' snapshots carry the edition. `Editions: [Gf351, Gf360]` runs it
   twice (`SuiteCatalog.Expand`), the 3.6 run named `<name>@3.6`, the 3.5.1 one keeping the bare name; a game under 3.6 alone is
   `<name>@3.6` too. A core or special game under 3.6 also runs under Age of Fantasy 3.6 (`<name>@aof-3.6`: the core rules are identical),
-  but for the names in `SuiteCatalog.GrimdarkOnly`. The run's name and group segment is the rule set's `Label` (`3.5`, `3.6`, `aof-3.6`). Groups `army:<label>:<uid>` and `spells:<label>:<uid>` (`SuiteCatalog.ArmyGroup`, `SpellsGroup`); `--only <name>` selects the 3.5.1 run, `--only <name>@3.6` the 3.6 one, `--only <name>@aof-3.6` the AoF one, a group all. Core and special games whose checks quote no rule the 3.6 set changes run both (`.BothEditions()` in their catalog list); the rest are 3.5.1-only. Army and spell games are single-edition (`Expand` throws on more than one: the books' uids differ per edition), and `BookOf` takes the three-part group only.
+  but for the names in `SuiteCatalog.GrimdarkOnly`. The run's name and group segment is the rule set's `SuiteCatalog.EditionLabel` (`3.5`, `3.6`, `aof-3.6`). Groups `army:<label>:<uid>` and `spells:<label>:<uid>` (`SuiteCatalog.ArmyGroup`, `SpellsGroup`); `--only <name>` selects the 3.5.1 run, `--only <name>@3.6` the 3.6 one, `--only <name>@aof-3.6` the AoF one, a group all. Core and special games whose checks quote no rule the 3.6 set changes run both (`.BothEditions()` in their catalog list); the rest are 3.5.1-only. Army and spell games are single-edition (`Expand` throws on more than one: the books' uids differ per edition), and `BookOf` takes the three-part group only.
 - `--seed N` plays every selected game on seed N instead of its scenario's own (`SuiteOptions.Seed`; the policy, the hand placement and the
   server's dice all follow it), and each failing game's replay line carries it. Without it every game keeps its own seed. A full run on
   seeds 1–5 (`suite --seed 1` … `--seed 5`, about 4.5 min with all five in parallel, each with its own `--out`) is the robustness check.
@@ -215,7 +215,7 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
   (the default): `Lifecycle/Armies/3.6/<uid>.json`, three units of each book at their default loadout, cut from the 3.6 Army Forge dump:
   book 0 Daemons of War (Blood Warriors, Blood Hounds, Blood Beast Riders), then Human Defense Force, Battle Brothers and Orc Marauders.
   3.5: book 0 is management's Army Forge fixture (embedded from `tests/Tabletop.Management.Tests/Fixtures/`), cut to three units; books
-  1..3 are `Lifecycle/Armies/<uid>.json`. Age of Fantasy 3.6: `Lifecycle/Armies/aof-3.6/<uid>.json` (embedded as `lifecycle-army-aof-3.6-<uid>`, the rule set's `Label`), Dwarves and Orcs, about 750 points each of unjoined units at their default loadout, cut from the AoF 3.6 Army Forge dump. The `ambusher` shape adds Ambush to book 0's riders (`LifecycleArmy.AmbushUnit(ruleSet)`, Grimdark Future only). A
+  1..3 are `Lifecycle/Armies/<uid>.json`. Age of Fantasy 3.6: `Lifecycle/Armies/aof-3.6/<uid>.json` (embedded as `lifecycle-army-aof-3.6-<uid>`, the rule set's `SuiteCatalog.EditionLabel`), Dwarves and Orcs, about 750 points each of unjoined units at their default loadout, cut from the AoF 3.6 Army Forge dump. The `ambusher` shape adds Ambush to book 0's riders (`LifecycleArmy.AmbushUnit(ruleSet)`, Grimdark Future only). A
   `Seat` names its book, or a whole list (`Seat.List`, `LifecycleArmy.Lists`: `Lifecycle/Armies/3.6/lists/<name>.json`, 1000-point Army
   Forge export bodies imported as they stand, joined Heroes, combined units and upgrades included); `LifecycleArmy.For(seat, …)` gives the
   body and the lobby asserts the import holds `LifecycleArmy.UnitsOf(body)` units besides reserve copies (entries that join no other). Nothing calls Army Forge.

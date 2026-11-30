@@ -109,22 +109,22 @@ It may reference `Tabletop.Engine` and `libs/` only; the host (`server/game/`) r
 
 ## Add a rule set to the OPR module
 
-1. Catalog (`libs/Tabletop.Content/RuleSets.cs`): an id in `RuleSets.Ids`, a `RuleSet(Id, GameSystem, Edition, Label)` field, the field in
-   `All`; a new game system is a `GameSystem` with its `ArmyForgeSystem` (list code, slug, Army Forge id) in `Systems`; the rule set an import of
-   its system takes goes in `ServedBySystem`. The edition is an `ArmyEditions` value; `management.army.edition` is held to `('3.5', '3.6')` by `army_edition_check`
-   (migration 023), so a new edition value also needs a migration that widens that check. `Label` is the sim suite-id segment, unique across `All`.
+1. Catalog (`libs/Tabletop.Content/RuleSets.cs`): an id in `RuleSets.Ids`, a `RuleSet(Id, GameSystem, Edition)` field, the field in
+   `All`; a new game system is a `GameSystem(Id, Name, ArmyForgeSystem(list code, Army Forge id), ImportsAs)` in `Systems` (its `Id` is the
+   Army Forge slug); point the system's `ImportsAs` at the new id when its imports should take it. The edition is an `ArmyEditions` value;
+   `management.army.edition` is unchecked, so no migration.
 2. `GfEdition.cs`: an instance (`with` over the edition it follows: `Id`, `Name` as the core document's `name`, `ContentFolder`), added to `ById`.
 3. `GfRules.cs`: a `GrimdarkFutureRules` instance over it; `OprModule.cs`: the id in `RuleSetIds` and its arm in `Rules`.
 4. Content folder `Content/<ContentFolder>/`: `core.properties.json` and the hand parts (`army-rules.part.json`, `relic-wargear.part.json`),
    each with `gameRules` the new id. The csproj glob embeds them.
 5. `./scripts/army-books fetch --rule-set <id>` and `generate --rule-set <id>` (`scripts/ArmyBooks/AGENTS.md`): the books, the generated part and
-   `server/management/Content/Armies/army-book-units.<id>.json`, which `ArmyBookReserves.RequireFiles` requires at management startup when the
-   game system has an Army Forge source.
+   `server/management/Content/Armies/army-book-units.<id>.json`, which `ArmyBookReserves.RequireFiles` requires at management startup.
 6. Tests: a hash pin in `ContentFoldersTests`; `GameModulesTests` holds every catalogued id played.
-7. Sim: the suite runs games under the rule set by its `Label` (`SuiteCatalog.Expand`; `army:<label>:<uid>`, `spells:<label>:<uid>`);
+7. Sim: the rule set's suite-id segment in `SuiteCatalog.EditionLabel`; the suite runs games under it (`SuiteCatalog.Expand`; `army:<label>:<uid>`, `spells:<label>:<uid>`);
    `Coverage.Gates` decides whether its uncovered entries fail a full run; a lifecycle shape (`LifecycleShapes.All`, `Rules:` the id) with
    `Lifecycle/Armies/<label>/<uid>.json` lists and `LifecycleArmy.Books`.
-8. Clients need no change: the API carries `gameSystem`, `edition`, `displayName` and `served` (`server/management/AGENTS.md`).
+8. Clients need no change: the API carries `ruleSetFacts` on games and properties, and `GET /v1/armies?gameRules=` gives each army's
+   `disabledReason` (`RuleSets.Breach`; `server/management/AGENTS.md`).
 
 ## Add a game module
 
@@ -144,7 +144,7 @@ It may reference `Tabletop.Engine` and `libs/` only; the host (`server/game/`) r
 
 ```bash
 dotnet test tests/Tabletop.GameServer.Tests --filter "FullyQualifiedName~GfAttack"
-./scripts/army-books fetch [--rule-set ID]                 # downloads the served edition's books into .superpowers/armyforge/<game system>/<edition>/ (the only network call)
+./scripts/army-books fetch [--rule-set ID]                 # downloads the rule set's edition's books into .superpowers/armyforge/<game system>/<edition>/ (the only network call)
 ./scripts/army-books generate --rule-set grimdark-future-3.6  # rewrites Content/grimdark-future-3.6/army-books/ and army-book-rules.part.json from the fetched copy of that rule set's edition (--rule-set grimdark-future: 3.5.1; age-of-fantasy-3.6: AoF)
 ```
 
