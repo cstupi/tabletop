@@ -159,6 +159,9 @@ public static class PropertiesJson
             problems.Add(At("closest_target takes no subject, number or values"));
         if (f.Optional && f.Kind != EffectKind.AddHit) problems.Add(At("optional is add_hit only"));
         else if (f.Optional && f.TargetQuantity != TargetQuantity.Attacks) problems.Add(At("optional is add_hit attacks only"));
+        // An attacks row keyed on the opponent's roll (subject opponent) is read only as the holder's choice (RollEffects.OpponentAttackRows).
+        if (f.Kind == EffectKind.AddHit && f.TargetQuantity == TargetQuantity.Attacks && f.Subject == EffectSubject.Opponent && !f.Optional)
+            problems.Add(At("add_hit attacks on the opponent's roll is optional only"));
         if (f.Kind == EffectKind.RemoveSpellTokens && f.Amount is not >= 1) problems.Add(At("remove_spell_tokens needs an amount of 1 or more"));
         if (f.Kind == EffectKind.RemoveSpellTokens && (f.TargetRoll ?? f.TargetEntry ?? f.TargetAction ?? f.TargetCondition) is not null
             || f.Kind == EffectKind.RemoveSpellTokens && (f.TargetStat, f.TargetQuantity, f.TargetResult, f.TargetModifier, f.TargetTerrain) != default)

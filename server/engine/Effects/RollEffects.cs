@@ -110,6 +110,13 @@ public static class RollEffects
         live.Effects(side, EffectKind.CountWounds, new DieContext(roll, die.Raw, die.Modified, die.Success))
             .Where(x => x.Effect.Conditions.Any(c => c.Kind == ConditionKind.RollResult));
 
+    /// <summary>The optional add_hit attacks rows a die showing this face sets off for the side's opponent, acting on the side that rolled it (subject
+    /// opponent: the die is the opponent's roll, so success plays no part). Pure: the caller counts them on the dice as they stand and records the rows
+    /// only when its roller's opponent takes the attacks; PerDie records none of them, as the die fails or the row is optional.</summary>
+    public static IEnumerable<(LiveProperty Source, Effect Effect)> OpponentAttackRows(LiveSet live, Side roller, Die die, string roll) =>
+        live.Effects(roller, EffectKind.AddHit, new DieContext(roll, die.Raw, die.Modified, die.Success))
+            .Where(x => x.Effect is { TargetQuantity: TargetQuantity.Attacks, Optional: true, Subject: EffectSubject.Opponent } && x.Effect.Conditions.Any(c => c.Kind == ConditionKind.RollResult));
+
     /// <summary>
     /// What one die set off, for the log (combat-log spec → Die.Triggered): each roll-result add_hit row as `Rule +N hit(s)` (or attack(s),
     /// or wound(s), which act on any die), and each roll-result grant_property row as the granting rule's name. Pure: it records and spends
