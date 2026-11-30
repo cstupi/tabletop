@@ -17,7 +17,7 @@ public static class GfHooks
             changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.Fatigued, false));
         // p.13 gives tokens "even if they are not on the table" and says nothing of casualties; a dead model's tokens are never spent because ReactionsAt only counts AliveModels.
         foreach (var u in state.Projection.Units.Values)
-            foreach (var c in new[] { GfNames.MovedThisRound, GfAmbush.AmbushedThisRound, GfAmbush.ReDeployed }.Where(u.Conditions.Contains))
+            foreach (var c in new[] { GfNames.MovedThisRound, GfNames.ActivatedAndMoved, GfAmbush.AmbushedThisRound, GfAmbush.ReDeployed }.Where(u.Conditions.Contains))
                 changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, u.Id), c, false));
         // Caster Group's caster and Spell Accumulator's tokens with them (GfSpellSupport).
         changes.AddRange(GfSpellSupport.RoundStartTokens(state));

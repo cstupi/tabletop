@@ -3,11 +3,12 @@ using Tabletop.Engine.Rules;
 
 namespace Tabletop.Rules.Opr;
 
-/// <summary>An OPR game (Grimdark Future, Age of Fantasy). Its game system alone: no rule differs by game yet.</summary>
-public sealed record OprGame(GameSystem System)
+/// <summary>An OPR game (Grimdark Future, Age of Fantasy). Its game system and what the game's army books need of the engine:
+/// `MarksActivationMoves`, a move applied inside the unit's own activation sets GfNames.ActivatedAndMoved (Age of Fantasy's "haven't activated and moved").</summary>
+public sealed record OprGame(GameSystem System, bool MarksActivationMoves)
 {
-    public static OprGame GrimdarkFuture { get; } = new(RuleSets.GrimdarkFuture);
-    public static OprGame AgeOfFantasy { get; } = new(RuleSets.AgeOfFantasy);
+    public static OprGame GrimdarkFuture { get; } = new(RuleSets.GrimdarkFuture, MarksActivationMoves: false);
+    public static OprGame AgeOfFantasy { get; } = new(RuleSets.AgeOfFantasy, MarksActivationMoves: true);
 
     /// <summary>The game of the game's rules.</summary>
     public static OprGame Of(GameState state) => ((IOprRules)state.Rules).Game;

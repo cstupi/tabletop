@@ -331,10 +331,30 @@ public static partial class GfMoves
         if ((flying || rules.EternalFlame) && (capSkipped || exposed.Count > 0)) RecordSkipped(live, rules, useFlying: false);
         if (capSkipped) live.Record(Side.Attacker, GfNames.Strider);
         if (moves.Count > 0) { changes.Add(new ModelsMoved(moves)); changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Moved, true));
-            if (!ctx.Projection.Units[unit].Conditions.Contains(GfNames.MovedThisRound)) changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.MovedThisRound, true)); }
+            if (!ctx.Projection.Units[unit].Conditions.Contains(GfNames.MovedThisRound)) changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.MovedThisRound, true));
+            changes.AddRange(MarkActivationMove(ctx, unit, moves)); }
         // p.11: a model that has taken the test this activation (activated in it, or an earlier segment) owes none for this move; 3.6.0 p.12: the unit, once.
         var testing = rules.IgnoresDangerous ? [] : Untested(ctx, unit, exposed);
         return (changes, (int)Math.Round(used * 10), OwedDice(ctx.State, unit, testing), crossedDifficult && !strider, testing);
+    }
+
+    /// <summary>OprGame.MarksActivationMoves: the unit is the actor of the innermost open activation (its action's frame, or its activation-end window) and a
+    /// model's table position changed or it left a Transport. ApplyMove and a place row (RepositionStep.Place) write it. A move of another unit inside that activation (a spell's, a defender's) is outside its own.</summary>
+    internal static IReadOnlyList<StateChange> MarkActivationMove(StepContext ctx, Guid unit, IReadOnlyList<ModelRelocation> moves)
+    {
+        if (!OprGame.Of(ctx.State).MarksActivationMoves || ctx.Projection.Units[unit].Conditions.Contains(GfNames.ActivatedAndMoved)) return [];
+        var activation = ctx.Frame;
+        while (activation is not null && activation.Frame.Sequence is not (GfNames.HoldSeq or GfNames.AdvanceSeq or GfNames.RushSeq or GfNames.ChargeSeq or GfNames.IdleSeq or GfNames.ActivationEndSeq))
+            activation = activation.Parent;
+        if (activation?.Context.ActorUnitId != unit) return [];
+        // Onto the table from inside a Transport (p.15's disembark) is a move; on the table, a changed X or Y (a turn in place is not).
+        var relocated = moves.Any(m => m.To is OnTable to && ctx.Projection.Models[m.ModelId].Location switch
+        {
+            OnTable from => Math.Abs(to.Placement.Position.X - from.Placement.Position.X) + Math.Abs(to.Placement.Position.Y - from.Placement.Position.Y) > 1e-6,
+            Inside => true,
+            _ => false,
+        });
+        return relocated ? [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.ActivatedAndMoved, true)] : [];
     }
 
     /// <summary>p.7–8: Hold and Advance may shoot; a Rush reaches this step too and is offered only what ValidTargets admits (p.7 "can't shoot", unless Quick Shot). p.10: a Shaken unit spends the activation idle and stops being Shaken.
@@ -454,6 +474,7 @@ public static partial class GfMoves
                     PlacementRegion(models, distance, IsAircraft(ctx, unit)) with { KeepAway = KeptBy(ctx, unit, entry) }, allowPass: true)]);
             var changes = ApplyPlacement(ctx, unit, distance, models, GfAnswers.Moves(ctx.State, placed)).ToList();
             if (changes.Count == 0) return new Complete([]);
+            changes.AddRange(MarkActivationMove(ctx, unit, changes.OfType<ModelsMoved>().SelectMany(m => m.Moves).ToList()));
             live.Read(source);
             changes.AddRange(ctx.Consume(live));
             return new Complete(changes);
