@@ -56,6 +56,7 @@ public partial class TableInput
             case Intent.Lower or Intent.Raise when HoldingTurnable: StepLevel(intent == Intent.Raise); return true;
             case Intent.Lower or Intent.Raise: return false;
             case Intent.Cancel: Cancel(); return true;
+            case Intent.Measure when _drag is not null: return true;                         // not mid-drag: the drag owns the release
             case Intent.Measure: Tool = Tool == TableTool.Measure ? TableTool.Select : TableTool.Measure; if (!_measureHeld) { _tape.Clear(); ShowTape(); } return true;
             case Intent.MeasureMode: ToggleMeasureMode(); return true;
             case Intent.Ping:
@@ -70,9 +71,10 @@ public partial class TableInput
         }
     }
 
-    /// <summary>Esc, innermost first: the drag (its models back where they were picked up, facing as they did), a Shift box, the picked models; the decision box has already taken an Esc it used for assignments unless models are picked; then the selection and the measurement.</summary>
+    /// <summary>Esc, innermost first: an armed menu pick, the drag (its models back where they were picked up, facing as they did), a Shift box, the picked models; the decision box has already taken an Esc it used for assignments unless models are picked; then the selection and the measurement.</summary>
     void Cancel()
     {
+        if (Arming) { Disarm(); return; }
         if (_drag is { } drag)
         {
             foreach (var (id, at) in drag.Grabs) { MoveNode(id, at.Position); Face(id, at.Yaw); }

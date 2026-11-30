@@ -47,7 +47,7 @@ public enum EscPress { Pass, Open, Close }
 /// over message), the open Ask's Cancel (clear targets, reset a move or a deploy, widen a narrowed choice), the table's selection, held
 /// pieces (a drag, a box), picked models and a measurement.</summary>
 public sealed record EscState(bool MenuOpen = false, bool TextFocus = false, bool Overlay = false, bool AskCancel = false, bool Selection = false,
-    bool Holding = false, bool Picks = false, bool Measuring = false);
+    bool Holding = false, bool Picks = false, bool Measuring = false, bool Arming = false);
 
 /// <summary>The game menu (spec → Game menu): ☰, and Esc when nothing else takes Esc.</summary>
 public static class GameMenuView
@@ -67,6 +67,6 @@ public static class GameMenuView
     /// <summary>The open menu closes on Esc; a closed one opens only when the Esc would do nothing else.</summary>
     public static EscPress OnEsc(EscState s) =>
         s.MenuOpen ? EscPress.Close
-        : s.TextFocus || s.Overlay || s.AskCancel || s.Selection || s.Holding || s.Picks || s.Measuring ? EscPress.Pass
+        : s.TextFocus || s.Overlay || s.AskCancel || s.Selection || s.Holding || s.Picks || s.Measuring || s.Arming ? EscPress.Pass
         : EscPress.Open;
 }

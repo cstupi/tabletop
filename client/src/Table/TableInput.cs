@@ -50,7 +50,7 @@ public partial class TableInput : Node
     /// <summary>A drag is armed: past the threshold, models in hand.</summary>
     public bool Holding => _drag is { Armed: true };
     /// <summary>An Esc would take something back here (Cancel): a drag, a Shift box, picked models, the selection or a measurement.</summary>
-    public EscState EscState => new(Selection: Selected is not null, Holding: _drag is not null || _box is not null, Picks: HasPicks, Measuring: _tape.Line is not null);
+    public EscState EscState => new(Selection: Selected is not null, Holding: _drag is not null || _box is not null, Picks: HasPicks, Measuring: _tape.Line is not null, Arming: Arming);
     /// <summary>The held pieces where a drag frame (or Esc) put them, all at once: the decision box gates its ghosts once per frame, not once per model.</summary>
     public event Action<IReadOnlyList<(Guid Id, Point3 At)>>? ModelsDragged;
     public event Action<Guid, Vector2>? PieceRightClicked;
@@ -300,7 +300,7 @@ public partial class TableInput : Node
     void Hover(Node3D? piece)
     {
         var over = piece as PieceNode;
-        Input.SetDefaultCursorShape(over is not null && (Eligible.Contains(over.ModelId) || Eligible.Contains(over.UnitId)) ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
+        if (!Arming) Input.SetDefaultCursorShape(over is not null && (Eligible.Contains(over.ModelId) || Eligible.Contains(over.UnitId)) ? Input.CursorShape.PointingHand : Input.CursorShape.Arrow);
         var marker = (piece as MarkerNode)?.MarkerId;
         if (marker != HoveredMarker) { HoveredMarker = marker; HoveredMarkerChanged?.Invoke(marker); }
         var terrain = (piece as TerrainNode)?.PlacementId;
@@ -331,10 +331,14 @@ public partial class TableInput : Node
         if (node is not null) node.Position = WorldFrame.ToGodot(to);
     }
 
-    /// <summary>The menu's deferred inputs: a PieceId item wants the next piece clicked, a TablePoint item the next point.</summary>
+    /// <summary>The menu's deferred inputs: a PieceId item wants the next piece clicked, a TablePoint item the next point. Armed, the pointer is
+    /// a cross; a click on no piece or Esc disarms a piece pick.</summary>
     Action<Guid>? _pickPiece; Action<Point3>? _pickPoint;
-    public void PickNextPiece(Action<Guid> then) => _pickPiece = then;
-    public void PickNextPoint(Action<Point3> then) => _pickPoint = then;
+    public void PickNextPiece(Action<Guid> then) { _pickPiece = then; _pickPoint = null; Arm(); }
+    public void PickNextPoint(Action<Point3> then) { _pickPoint = then; _pickPiece = null; Arm(); }
+    public bool Arming => _pickPiece is not null || _pickPoint is not null;
+    void Arm() => Input.SetDefaultCursorShape(Arming ? Input.CursorShape.Cross : Input.CursorShape.Arrow);
+    void Disarm() { _pickPiece = null; _pickPoint = null; Arm(); }
     /// <summary>
     /// Deployment placement's own point pick, separate from the menu's one-shot slot so neither can take the other's click: it
     /// stands until its owner clears it. A menu pick armed meanwhile takes the next click first, and the placement the one after.
@@ -350,8 +354,8 @@ public partial class TableInput : Node
     void OnLeftDown(Vector2 screen, bool shift)
     {
         var (point, piece) = Pick(screen);
-        if (_pickPoint is { } wantPoint) { _pickPoint = null; wantPoint(OnPlane(screen, 0) ?? point); return; }   // a point pick is the table surface, never a box top
-        if (_pickPiece is { } wantPiece && piece is not null) { _pickPiece = null; wantPiece(IdOf(piece)); return; }
+        if (_pickPoint is { } wantPoint) { Disarm(); wantPoint(OnPlane(screen, 0) ?? point); return; }   // a point pick is the table surface, never a box top
+        if (_pickPiece is { } wantPiece) { Disarm(); if (piece is not null) wantPiece(IdOf(piece)); return; }   // a click on no piece only disarms it
         if (PlacementPoint is { } place) { place(OnPlane(screen, 0) ?? point); return; }
         if (Measuring) { _measureDown = screen; Measure(point, piece); return; }
         var answers = piece is PieceNode eligible && (Eligible.Contains(eligible.ModelId) || Eligible.Contains(eligible.UnitId));
@@ -457,7 +461,7 @@ public partial class TableInput : Node
     async Task OnLeftUp()
     {
         if (_box is not null) { EndBox(GetViewport().GetMousePosition()); return; }
-        if (Measuring)                                                   // the M tool: "two clicks or a drag" (client shell -> Input and presence)
+        if (Measuring && _drag is null)                                 // the M tool: "two clicks or a drag" (client shell -> Input and presence)
         {
             var screen = GetViewport().GetMousePosition(); var (to, hit) = Pick(screen);
             if (!_measureHeld && _tape.Following && screen.DistanceTo(_measureDown) >= DragThreshold) Measure(to, hit);   // a press that travelled is a drag
