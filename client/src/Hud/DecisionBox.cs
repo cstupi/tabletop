@@ -35,6 +35,8 @@ public partial class DecisionBox : PanelContainer
     readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Reserve };
     HudRect? _slot; bool _fitQueued;
     Guid? _renderedAsk, _answering, _lastCommand, _refusalAsk; string? _refusal, _refusalDetail; readonly SealedReveals _reveals = new();
+    /// <summary>The Asks this box has drawn: an activation drawn again keeps to the selected unit (DecisionView.Narrowed).</summary>
+    readonly HashSet<Guid> _drawn = [];
     /// <summary>The command the box sent last: its refusal shows in the box's refusal line, so the screen does not toast it too.</summary>
     public Guid? LastCommand => _lastCommand;
     /// <summary>The set-aside facts the drawn Ask was drawn with (SetAsideView.DrawnKey): facts that arrive after it draw it again.</summary>
@@ -326,7 +328,7 @@ public partial class DecisionBox : PanelContainer
             groups.End();
             Rekey();                                                        // Pass follows the tiles shown, narrowed or not
         }
-        if (DecisionView.Narrowed(options, p0, _input.Selected?.PieceId) is { } kept) { narrowed = true; Show(kept, DecisionView.Number(kept)); }   // drawn again with a unit selected: its keys stay
+        if (DecisionView.Narrowed(mine.Ask, p0, _input.Selected?.PieceId, !_drawn.Add(mine.Ask.Id)) is { } kept) { narrowed = true; Show(kept, DecisionView.Number(kept)); }   // drawn again with a unit selected: its keys stay
         else Show(all, full);
         _onNumber = option => Send(mine.Ask, new Chosen(option));
         _input.Eligible = DecisionView.ClickAnswers(options, mine.Ask, p0, game);
@@ -337,8 +339,7 @@ public partial class DecisionBox : PanelContainer
         _onUnit = unit =>
         {
             if (_s.Projection is not { } p) return;
-            var hits = DecisionView.ChoicesOf(options, p, unit);
-            if (hits.Count == 0) { if (narrowed) { narrowed = false; Show(all, full); } return; }
+            if (DecisionView.Narrowed(mine.Ask, p, unit, drawnBefore: true) is not { } hits) { if (narrowed) { narrowed = false; Show(all, full); } return; }
             narrowed = true; Show(hits, DecisionView.Number(hits));
         };
         _onCancel = () => { if (!narrowed) return false; narrowed = false; Show(all, full); return true; };

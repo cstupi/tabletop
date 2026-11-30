@@ -9,7 +9,7 @@ import { P1, P2, TEAM1, TEAM2, askOf, boardOf, gameOf, newId, option, sample, sl
 
 type Deferred = { id: string; resolve: (o: SendOutcome) => void; reject: (e: unknown) => void };
 
-function rig(over: { game?: GameInfo; board?: Board; maxWounds?: Record<string, number>; rules?: RuleTexts; participantId?: string } = {}) {
+function rig(over: { game?: GameInfo; board?: Board; maxWounds?: Record<string, number>; rules?: RuleTexts; participantId?: string; selected?: () => string | null } = {}) {
   const s = sample();
   const game = over.game ?? s.game;
   const applier = new Applier(over.board ?? s.board, game);
@@ -34,6 +34,7 @@ function rig(over: { game?: GameInfo; board?: Board; maxWounds?: Record<string, 
       pending.push({ id: `m${sent.length}`, resolve, reject });
     }),
     onRefused: (l) => { listeners.add(l); return () => { listeners.delete(l); }; },
+    ...(over.selected !== undefined ? { selected: over.selected } : {}),
   });
   const refusedFrame = (i: number, detail: string): Refused => ({ kind: 'refused', messageId: pending[i]!.id, reason: 'illegal', detail });
   const r = {
@@ -150,6 +151,38 @@ describe('the decision box controller', () => {
     r.box.unit(r.s.squad.id);
     r.box.number(2);
     expect(answerOf(r.sent[0]!)).toEqual({ kind: 'chosen', optionId: 'h' });
+  });
+
+  it('a click on a unit keeps every option of an Ask that is not an activation: a strike back keeps Don\'t', () => {
+    let selected: string | null = null;
+    const r = rig({ selected: () => selected });
+    const ask = askOf(opts(option('strike', 'Strike back', [r.s.squad.id]), option('pass', 'Don\'t')), { question: 'strike_back' });
+    r.apply(open(ask));
+    r.box.render();
+    selected = r.s.squad.id;
+    r.box.unit(r.s.squad.id);
+    r.box.render();
+    expect(r.labels().slice(0, 2)).toEqual(['1. Strike back', '2. Don\'t']);
+  });
+
+  it('a new activation opens on every unit though the unit that acted last is still selected; one drawn again keeps to it', () => {
+    let selected: string | null = null;
+    const r = rig({ selected: () => selected });
+    const first = askOf(opts(option('a', 'Advance', [r.s.squad.id]), option('s', 'Strike', [r.s.rivals.id])));
+    const [opened] = r.apply(open(first)) as unknown as { seq: number }[];
+    r.box.render();
+    selected = r.s.squad.id;
+    r.box.unit(r.s.squad.id);
+    r.box.number(1);
+    r.apply({ kind: 'ask_answered', askId: first.id, teamId: TEAM1, outsideLegalSet: false }, { kind: 'ask_closed', askId: first.id, answers: [] });
+    const next = askOf(opts(option('h', 'Hold', [r.s.squad.id]), option('r', 'Rush', [r.s.rivals.id])));
+    r.apply(open(next));
+    r.box.render();
+    expect(r.labels().slice(0, 2)).toEqual(['1. Hold', '2. Rush']);
+    r.apply({ kind: 'undone', toSeq: opened!.seq });                      // the undo reopens the first activation with the unit still selected
+    r.box.render();
+    expect(r.labels()[0]).toBe('1. Advance');
+    expect(r.labels()).not.toContain('Strike');
   });
 
   it('hovering an option lights its pieces and darkens the rest of the glow', () => {

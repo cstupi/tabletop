@@ -6,6 +6,7 @@
 import type { Projection } from '../live/apply';
 import type { Ask, AskOption, GameInfo, MoveRegion, Options } from '../protocol/wire.generated';
 import { mine as myAsk, type AskMode } from './askView';
+import { ACTIVATIONS } from './decisionCard';
 import { DEPLOY_QUESTIONS } from './deployView';
 import type { Names } from './names';
 import { teamOf } from './sheetFocus';
@@ -65,10 +66,11 @@ export function choicesOf(options: Options, p: Projection, unitId: string): AskO
 }
 
 /** DecisionView.Narrowed: what an activation's card first shows, the selected unit's choices when it has any, else null for every unit's.
- * An Ask drawn again (an undo reopens it, a refusal) keeps to the selection. */
-export function narrowed(options: Options, p: Projection, selected: string | null): AskOption[] | null {
-  if (selected === null) return null;
-  const hits = choicesOf(options, p, selected);
+ * Only an Ask drawn again (an undo reopens it, a refusal) keeps to the selection: a new one opens on every unit's, though the unit that
+ * acted last is still selected. Any other Ask is never narrowed: null, every option shown (a strike back's "Don't" names no unit). */
+export function narrowed(ask: Ask, p: Projection, selected: string | null, drawnBefore: boolean): AskOption[] | null {
+  if (selected === null || !drawnBefore || !ACTIVATIONS.has(ask.question) || ask.legal.kind !== 'options') return null;
+  const hits = choicesOf(ask.legal, p, selected);
   return hits.length > 0 ? hits : null;
 }
 

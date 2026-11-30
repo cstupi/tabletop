@@ -89,12 +89,20 @@ describe('DecisionView', () => {
     expect(choicesOf(options, a.projection, newId())).toEqual([]);
   });
 
-  it('an activation drawn with a unit selected starts narrowed to it (DecisionView.Narrowed)', () => {
+  it('an activation drawn again with a unit selected starts narrowed to it (DecisionView.Narrowed)', () => {
     const a = projectionOf(s.game, s.board);
     const options = { kind: 'options', choices: [option('x', 'Other: Hold', [newId()]), option('a', 'Advance', [s.squad.id]), option('m', 'Charge', [s.model.id])] } as const;
-    expect(narrowedTo(options, a.projection, s.squad.id)?.map((c) => c.id)).toEqual(['a', 'm']);
-    expect(narrowedTo(options, a.projection, null)).toBeNull();
-    expect(narrowedTo(options, a.projection, newId())).toBeNull();
+    const activation = ask('activate', options);
+    expect(narrowedTo(activation, a.projection, s.squad.id, true)?.map((c) => c.id)).toEqual(['a', 'm']);
+    expect(narrowedTo(activation, a.projection, null, true)).toBeNull();
+    expect(narrowedTo(activation, a.projection, newId(), true)).toBeNull();
+    expect(narrowedTo(activation, a.projection, s.squad.id, false)).toBeNull();   // a new Ask: every unit's, though the unit that acted last is selected
+  });
+
+  it('any other Ask shows every option with a unit selected: a strike back keeps Don\'t, which names no unit', () => {
+    const a = projectionOf(s.game, s.board);
+    const strikeBack = ask('strike_back', { kind: 'options', choices: [option('strike', 'Strike back', [s.squad.id]), option('pass', 'Don\'t')] });
+    expect(narrowedTo(strikeBack, a.projection, s.squad.id, true)).toBeNull();
   });
 
   it('an option names one unit by its id or its models\' ids', () => {
