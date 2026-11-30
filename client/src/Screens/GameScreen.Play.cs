@@ -67,7 +67,7 @@ public partial class GameScreen
         _menu.PickPieceRequested += Input.PickNextPiece; _menu.PickPointRequested += Input.PickNextPoint;
         _onItem = item => Input.Locks.Chosen(item);                                       // Unlock and Lock are local
         _menu.ItemChosen += _onItem;
-        // A watcher changes nothing (Session.IsWatching): no piece, team or roster menu. Leave game is the game menu's and Home's.
+        // A watcher changes nothing (Session.IsWatching): no piece, team or roster menu. Giving up a seat is Home's ▸ Leave.
         _onPieceRight = (id, at) => { if (MenuCtx() is { } ctx) _menu?.Open(Menus.Piece(ctx, id, Godot.Input.IsKeyPressed(Key.Shift)), at); };
         Input.PieceRightClicked += _onPieceRight;
 
@@ -269,19 +269,6 @@ public partial class GameScreen
         _hover = null; _violations = null; _sight = null; _targets = null; _fx = null; _sounds = null; _tableLayer = null; _undo = null; _menu = null;
         _replay = null; _roster = null; _banner = null; _markers = null; _floating = null; _rings = null; _modelMarks = null;
         _onPieceRight = null; _onItem = null;
-    }
-
-    /// <summary>Leave gives the seat up for good, unlike Home, which keeps it: asked once, Esc cancels.</summary>
-    void ConfirmLeave()
-    {
-        var d = new ConfirmationDialog
-        {
-            Title = "Leave this game?", OkButtonText = "Leave", CancelButtonText = "Stay",
-            DialogText = "Leaving gives up your seat in this game. Home closes the game and keeps your seat.", DialogAutowrap = true,
-        };
-        d.Confirmed += () => Guarded.Run(_session.LeaveAsync, Toast);
-        d.VisibilityChanged += () => { if (!d.Visible) d.QueueFree(); };
-        AddChild(d); d.PopupCentered(new Vector2I(380, 0));
     }
 
     /// <summary>The team menu, from the header's team names (spec → Layout): what the team panel's right-click opened.</summary>
