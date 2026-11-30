@@ -11,15 +11,13 @@ public static class GfShooting
     public static Sequence Shooting() => new(GfNames.Shooting, [new DeclareTargetsStep().Labelled("Pick targets"), new GfAttack.AttackStartStep(), new FireGroupsStep().Labelled("Fire"), new GfMoves.PointWindowStep(GfNames.AfterShooting, "after-shooting")]);
 
     /// <summary>
-    /// One group per ranged weapon type over the living models (p.8), in GfGroups' order. A Limited weapon already fired is left out
-    /// (p.14 "may only be used once per game"). Asked from inside a shooting frame, only `sequence_started` events ahead of that frame's
-    /// own count, so the groups this frame fired do not shrink the list `fire-groups` indexes; asked from outside one, every start counts.
+    /// One group per ranged weapon type over the living models (p.8), in GfGroups' order. A Limited weapon an attack-sequence used before this shooting
+    /// frame (outside one, ever) is left out (p.14 "may only be used once per game"; GfAttack.FiredLimited: a carrier that could not shoot, or a group
+    /// with no attacks, used nothing), so the groups this frame fires do not shrink the list `fire-groups` records.
     /// </summary>
     public static IReadOnlyList<WeaponGroup> Groups(GameState state, PropertySet props, Guid unit, Guid? shootingFrame)
     {
-        var log = EventApplier.EffectiveLog(state.Applier.Log).ToList();
-        var start = shootingFrame is { } frame ? log.FindIndex(e => e.Payload is SequenceStarted s && s.FrameId == frame) : -1;
-        var used = log.Take(start < 0 ? log.Count : start).Where(e => e.Payload is SequenceStarted).SelectMany(e => ((SequenceStarted)e.Payload).Context.WeaponIds).ToHashSet();
+        var used = GfAttack.FiredLimited(state, shootingFrame);
         return GfGroups.Of(state, Lookup.AliveModels(state, unit).SelectMany(m => state.Projection.Models[m].Slot.Weapons).Where(w => w.Stats.ContainsKey(GfNames.Range))
             .Where(w => !(w.Properties.Any(p => p.Name == "Limited") && used.Contains(w.Id)))
             .Where(w => !w.Properties.Any(p => GfNames.IsStrafing(p.Name))));   // Strafing (3.6.0 Crossing Strike): "This weapon may only be used in this way" (GfRuleHits.CrossingStep)
@@ -112,7 +110,9 @@ public static class GfShooting
     /// p.8: a unit's weapons are fired simultaneously, so every group's attack counts and the defending unit's model count are settled
     /// on this frame before the first group is pushed, and a later group is neither shortened, nor capped lower, nor left blocking a
     /// joined hero on its own Defense by an earlier group's casualties. Two phases over
-    /// `attacks_0`: record, then push one `attack-sequence` at a time, groups in GfGroups' order (Takedown, Deadly, the rest).
+    /// `attacks_0`: record, then push one `attack-sequence` at a time, groups in GfGroups' order (Takedown, Deadly, the rest). The pushes read
+    /// the group list the recording run froze (GfGroups.Freeze, with each part's target), so a model a Hazardous 1 kills between groups
+    /// neither drops nor shifts a later one.
     ///
     /// A group's attacks are recorded per Quality value as `attacks_&lt;i&gt;_q&lt;n&gt;`, since p.4 tests each against *"the model's Quality
     /// value"* and a joined hero brings its own, with `attacks_&lt;i&gt;` kept as the group's total for a reader that wants one number.
@@ -122,34 +122,57 @@ public static class GfShooting
     /// </summary>
     sealed class FireGroupsStep : IStep
     {
+        const string TargetPrefix = "group_target_";
         public string Name => "fire-groups";
         public StepOutcome Run(StepContext ctx)
         {
             var unit = ctx.Frame.Context.ActorUnitId!.Value;
             if (Declared(ctx) is not { } assigned) return new Complete([]);
-            // Each group fires as one attack per carrier signature (GfGroups.Split), at the target declared for its name.
-            var groups = GfGroups.Split(ctx.State, ctx.Properties, GfShooting.Groups(ctx.State, ctx.Properties, unit, ctx.Frame.Id).Where(g => assigned.Targets.ContainsKey(g.Name)));
-            if (groups.Count == 0) return new Complete([]);                                   // nothing was assigned a target: also the guard that bounds the recording phase
             if (!ctx.Frame.Values.ContainsKey("attacks_0"))
             {
+                var groups = Live(ctx, unit, assigned);
+                if (groups.Count == 0) return new Complete([]);                               // nothing was assigned a target: also the guard that bounds the recording phase
                 var settled = new Dictionary<string, int>();
                 var spent = new List<StateChange>();
                 foreach (var (g, i) in groups.Select((g, i) => (g, i)))
                 {
+                    var target = assigned.Targets[g.Name];
                     GfAttack.ListRuleWeapons(ctx, g.WeaponIds);
-                    var byQuality = GfAttack.AttacksAgainst(ctx, unit, assigned.Targets[g.Name], g.WeaponIds, AttackKind.Shooting, ctx.Frame.Context.Action);
-                    if (ctx.Frame.Context.Action == GfNames.Rush) spent.AddRange(SpendQuickShot(ctx, unit, assigned.Targets[g.Name], g.WeaponIds));
+                    var byQuality = GfAttack.AttacksAgainst(ctx, unit, target, g.WeaponIds, AttackKind.Shooting, ctx.Frame.Context.Action);
+                    if (ctx.Frame.Context.Action == GfNames.Rush) spent.AddRange(SpendQuickShot(ctx, unit, target, g.WeaponIds));
                     settled[$"attacks_{i}"] = byQuality.Sum(x => x.Attacks);
                     foreach (var (quality, attacks) in byQuality) settled[$"attacks_{i}_q{quality}"] = attacks;
-                    settled[$"defender_models_{i}"] = Lookup.LivingModels(ctx.State, assigned.Targets[g.Name]).Count;   // p.13's Blast cap and p.14's Hero sunset, frozen with the counts
-                    GfAttack.WriteCover(settled, GfAttack.InCoverAgainst(ctx, unit, assigned.Targets[g.Name], g.WeaponIds), $"_{i}");   // p.11's majority, frozen with them
+                    settled[$"defender_models_{i}"] = Lookup.LivingModels(ctx.State, target).Count;   // p.13's Blast cap and p.14's Hero sunset, frozen with the counts
+                    GfAttack.WriteCover(settled, GfAttack.InCoverAgainst(ctx, unit, target, g.WeaponIds), $"_{i}");   // p.11's majority, frozen with them
+                    settled[$"{TargetPrefix}{i}_{target:N}"] = 1;
                 }
+                GfGroups.Freeze(settled, groups);                                                 // the parts with their targets, frozen with them
                 return new Complete(spent.Distinct().ToList(), settled, Repeat: true);
             }
+            var fired = Frozen(ctx.Frame.Values) ?? [.. Live(ctx, unit, assigned).Select(g => (g.WeaponIds, assigned.Targets[g.Name]))];   // a frame recorded before the frozen list
+            if (fired.Count == 0) return new Complete([]);
             var pushed = ctx.History.Children.Count;
-            if (pushed < groups.Count && (pushed == 0 || ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned))
-                return new Push(GfNames.AttackSequence, new SequenceContext(unit, [assigned.Targets[groups[pushed].Name]], groups[pushed].WeaponIds, ctx.Frame.Context.Action));
+            if (pushed < fired.Count && (pushed == 0 || ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned))
+                return new Push(GfNames.AttackSequence, new SequenceContext(unit, [fired[pushed].Target], fired[pushed].Weapons, ctx.Frame.Context.Action));
             return new Complete(GfAttack.SpendAttackStart(ctx, unit, assigned.Targets.Values.Distinct().ToList(), AttackKind.Shooting));
+        }
+
+        /// <summary>Each declared group as it fires, one attack per carrier signature (GfGroups.Split), at the target declared for its name: over the
+        /// living models and the weapons the declare Ask offered.</summary>
+        static IReadOnlyList<WeaponGroup> Live(StepContext ctx, Guid unit, Assigned assigned)
+        {
+            var offered = (FrameReader.Recorded(ctx.State, ctx.Frame.Id, "declare_targets")?.Legal as Assignment)?.Items.SelectMany(i => i.Pieces).ToHashSet() ?? [];
+            return GfGroups.Split(ctx.State, ctx.Properties, GfShooting.Groups(ctx.State, ctx.Properties, unit, ctx.Frame.Id).Where(g => assigned.Targets.ContainsKey(g.Name))
+                .Select(g => g with { WeaponIds = [.. g.WeaponIds.Where(offered.Contains)] }).Where(g => g.WeaponIds.Count > 0));
+        }
+
+        /// <summary>The parts and targets the recording run froze (GfGroups.Freeze, `group_target_&lt;i&gt;_&lt;unit&gt;`); null for a frame recorded before them.</summary>
+        static IReadOnlyList<(IReadOnlyList<Guid> Weapons, Guid Target)>? Frozen(IReadOnlyDictionary<string, int> values)
+        {
+            if (GfGroups.Frozen(values) is not { } parts) return null;
+            var targets = values.Keys.Where(k => k.StartsWith(TargetPrefix, StringComparison.Ordinal)).Select(k => k[TargetPrefix.Length..].Split('_'))
+                .ToDictionary(x => int.Parse(x[0]), x => Guid.ParseExact(x[1], "N"));
+            return [.. parts.Select((weapons, i) => (weapons, targets[i]))];
         }
     }
 }

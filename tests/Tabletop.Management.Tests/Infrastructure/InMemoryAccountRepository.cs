@@ -1,4 +1,5 @@
 using Tabletop.Management.Identity;
+using Tabletop.Protocol;
 
 namespace Tabletop.Management.Tests;
 
@@ -43,21 +44,25 @@ public sealed class InMemoryAccountRepository(InMemoryRows rows) : IAccountRepos
             .Concat(rows.Assets.Values.Where(a => a.Owner == accountId && a.ThumbnailKey is not null).Select(a => a.ThumbnailKey!).Distinct()).ToList());
     }
 
-    public Task<IReadOnlyList<Guid>> HostedGameIds(Guid accountId)
-    {
-        lock (rows.Gate) return Task.FromResult<IReadOnlyList<Guid>>(rows.Games.Where(g => g.Value.CreatedBy == accountId).Select(g => g.Key).ToList());
-    }
-
-    public Task<IReadOnlyList<Guid>> JoinedGameIds(Guid accountId)
-    {
-        lock (rows.Gate)
-            return Task.FromResult<IReadOnlyList<Guid>>(rows.Participants
-                .Where(p => p.AccountId == accountId && rows.Games.TryGetValue(p.GameId, out var g) && g.CreatedBy != accountId).Select(p => p.GameId).Distinct().ToList());
-    }
-
     public Task Delete(Guid accountId)
     {
-        lock (rows.Gate) if (rows.Accounts.ContainsKey(accountId)) rows.RemoveAccount(accountId);
+        lock (rows.Gate)
+        {
+            if (!rows.Accounts.TryGetValue(accountId, out var account)) return Task.CompletedTask;
+            var touched = rows.Games.Keys.Where(g => rows.Games[g].CreatedBy == accountId || rows.Participants.Any(p => p.GameId == g && p.AccountId == accountId)).ToList();
+            foreach (var (id, game) in rows.Games.Where(g => g.Value.CreatedBy == accountId).ToList())
+            {
+                var heir = rows.Participants.Where(p => p.GameId == id && p.AccountId is { } a && a != accountId).OrderBy(p => p.Left).ThenBy(p => p.Id).FirstOrDefault();
+                if (heir is not null) { game.CreatedBy = heir.AccountId!.Value; continue; }
+                rows.GameEvents.RemoveAll(e => e.GameId == id);
+                rows.RemoveGame(id);
+            }
+            foreach (var p in rows.Participants.Where(p => p.AccountId == accountId && p.Snapshot is not null)) { p.Name = account.Name; p.Left = true; }
+            rows.Participants.RemoveAll(p => p.AccountId == accountId && p.Snapshot is null);
+            foreach (var g in touched)
+                if (rows.Games.TryGetValue(g, out var game) && !rows.Participants.Any(p => p.GameId == g && !p.Left)) { game.Status = GameStatus.Ended; game.EndedAt ??= DateTimeOffset.UtcNow; }
+            rows.RemoveAccount(accountId);
+        }
         return Task.CompletedTask;
     }
 }

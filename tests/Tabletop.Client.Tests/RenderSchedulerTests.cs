@@ -79,7 +79,7 @@ public class RenderSchedulerTests
         {
             var s = new Session(new ManagementClient(new HttpClient(http), new Uri("http://localhost:5100")), sockets, new SessionStore(Path.Combine(dir, "s.bin")),
                 ClientSettings.Default, _ => { }, _d, _ => TimeSpan.Zero);
-            http.Answer(HttpStatusCode.OK, new SessionResponse("a.b.c", new AccountRow(Samples.Game.Participants[0].AccountId, "Clay")));
+            http.Answer(HttpStatusCode.OK, new SessionResponse("a.b.c", new AccountRow(Samples.Game.Participants[0].AccountId!.Value, "Clay")));
             await s.LoginWithPasswordAsync("c@example.com", "pw");
             var game = Samples.Game;
             await s.ConnectAsync(game.Id);

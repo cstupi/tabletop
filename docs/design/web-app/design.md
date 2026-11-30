@@ -1325,14 +1325,14 @@ Which fields each screen writes:
 | Folder tree | `folder.name`, `folder.parent_id`; `asset_folder` |
 | Army list | `army` and its whole subtree, inserted by import and deleted whole |
 | Army editor | `army.name`; `model_slot.asset_id`, `base_shape`, `base_a`, `base_b`, `height` |
-| Account page | `account.name`; `DELETE /v1/account` deletes the account, its content and its hosted games |
+| Account page | `account.name`; `DELETE /v1/account` deletes the account and its content; its seats in play stay, and the games it created pass to another participant or go |
 
 Two properties of the data model shape the UI. **The army holds its own copy of every value.**
 Nothing is fetched later and nothing refers back out, and a game snapshots what it needs when it
-loads, so editing an army cannot disturb a match in progress. **Deletion is total.** Deleting an
-account destroys its armies, assets, blobs, folders and layouts, plus every game it hosted, for
-everyone in it, and leaves every game it joined. The account page states that collateral in those
-words and gates it on typing the display name.
+loads, so editing an army cannot disturb a match in progress. **Deleting an account keeps its games.**
+It destroys its armies, assets, blobs, folders and layouts; its seats in games keep its name and army; a game it created passes to
+another player in it, or is deleted when no other player is in it. The account page states that in those words and gates it on
+typing the display name.
 
 ### Browser-resident state
 

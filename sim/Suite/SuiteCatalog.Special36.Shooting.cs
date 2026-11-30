@@ -181,7 +181,7 @@ static partial class SpecialGames
                 .Build(),
             ["Artillery", "Immobile", "Limited", "Unstoppable"],
             [
-                Exact("3.6.0 p.13 Artillery: may use any action (\"When this model uses Hold actions\"); 3.6.0 p.14 Immobile: \"may only use Hold actions\"", ["Artillery", "Immobile"], run =>
+                Exact("3.6.0 p.13 Artillery: may use any action (\"When this model uses Hold actions\"); 3.6.1 p.14 Immobile: \"may only use Hold actions\"", ["Artillery", "Immobile"], run =>
                     Each(ActivateOptions(run).Where(o => o.Unit is "Red unit 1" or "Red unit 2" && !Shaken(run, o.Unit, o.At)), "an activation of the emplacement", o =>
                         o.Unit == "Red unit 2" ? (o.Actions.SequenceEqual(["Hold"]) ? null : $"Red unit 2 offered {string.Join(",", o.Actions)}")
                         : o.Actions.Contains("Advance") ? null : $"the Artillery was offered {string.Join(",", o.Actions)}", need: 2)

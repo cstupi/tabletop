@@ -16,7 +16,7 @@ public sealed class SequenceInterpreter(IGameRules rules, PropertySet properties
         var frames = FrameReader.Read(state);
         if (frames.Count == 0) return [];
         var top = frames[^1];
-        var sequence = rules.Sequence(top.Frame.Sequence);
+        var sequence = rules.SequenceOf(state, top.Frame);
         if (top.Position >= sequence.Steps.Count) return [new SequenceFinished(top.Id)];
         if (top.History.Waiting) return [];
         var actorTeam = ActorTeam(state, top);

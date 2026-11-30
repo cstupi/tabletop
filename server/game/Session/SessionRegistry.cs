@@ -1,5 +1,8 @@
 namespace Tabletop.GameServer.Session;
 
+/// <summary>The registry is draining: the server is stopping, so the socket closes 1001 and the client reconnects to the next one.</summary>
+public sealed class ShuttingDownException() : InvalidOperationException("shutting down");
+
 /// <summary>Which games are in memory. Get-or-hydrate is serialised per game, so two sockets arriving together hydrate once and a slow
 /// hydration (a long log, a slow database) holds up only its own game's sockets (security review M5).</summary>
 public sealed class SessionRegistry(SessionServices services)
@@ -44,7 +47,7 @@ public sealed class SessionRegistry(SessionServices services)
     public async Task<GameSession> GetOrHydrateAsync(Guid gameId, CancellationToken ct)
     {
         using var _ = await EnterAsync(gameId, ct);
-        if (Draining) throw new InvalidOperationException("shutting down");
+        if (Draining) throw new ShuttingDownException();
         GameSession? existing;
         lock (_live) _live.TryGetValue(gameId, out existing);
         if (existing is not null)
@@ -60,7 +63,7 @@ public sealed class SessionRegistry(SessionServices services)
             if (!Draining) { _live[gameId] = session; return session; }
         }
         await session.DrainAsync("shutting down");
-        throw new InvalidOperationException("shutting down");
+        throw new ShuttingDownException();
     }
 
     /// <summary>When the last socket goes, the game leaves memory; the next socket hydrates it again. Nothing is lost: the log and the rows hold everything.

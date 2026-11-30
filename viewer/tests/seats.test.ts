@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acting, playingAs, teamsOf } from '../src/lib/lobby/seats';
+import { acting, mine, playingAs, teamsOf } from '../src/lib/lobby/seats';
 import { waiting as headerWaiting } from '../src/lib/play/headerView';
 import { Names } from '../src/lib/play/names';
 import type { EventPayload, GameInfo } from '../src/lib/protocol/wire.generated';
@@ -21,6 +21,18 @@ function withAsk(game: GameInfo, ...teams: Array<[string, boolean]>) {
 }
 
 describe('Seats', () => {
+  it('seats whose accounts were deleted are no one else\'s and not each other\'s', () => {
+    const third = newId();
+    const game = gameOf({}, [
+      { id: P1, accountId: ACCOUNT, name: 'Clay', teamId: TEAM1 }, { id: SECOND, name: 'Gone', teamId: TEAM2 }, { id: third, name: 'Also gone', teamId: TEAM1 },
+    ]);
+    expect(mine(game, P1).map((p) => p.id)).toEqual([P1]);
+    expect(mine(game, SECOND).map((p) => p.id)).toEqual([SECOND]);
+    expect(new Names(game, null, P1).other(SECOND)).toBe('Gone');
+    expect(new Names(game, null, SECOND).other(P1)).toBe('Clay');
+    expect(new Names(game, null, SECOND).other(third)).toBe('Also gone');
+  });
+
   it('an account on both teams holds both and acts for the team an ask waits on', () => {
     const game = bothSides();
     expect(teamsOf(game, SECOND)).toEqual([TEAM1, TEAM2]);

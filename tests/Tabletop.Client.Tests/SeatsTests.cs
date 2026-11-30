@@ -37,6 +37,18 @@ public class SeatsTests
     }
 
     [Fact]
+    public void Seats_whose_accounts_were_deleted_are_no_one_elses_and_not_each_others()
+    {
+        var game = Samples.Game with { Participants =
+            [new Participant(Samples.P1, Account, "Clay", Samples.Team1, null), new Participant(Second, null, "Gone", Samples.Team2, null), new Participant(Guid.CreateVersion7(), null, "Also gone", Samples.Team1, null)] };
+        Assert.Equal([Samples.P1], Seats.Mine(game, Samples.P1).Select(p => p.Id));
+        Assert.Equal([Second], Seats.Mine(game, Second).Select(p => p.Id));
+        Assert.Equal("Gone", new Names(game, null, Samples.P1).Other(Second));
+        Assert.Equal("Clay", new Names(game, null, Second).Other(Samples.P1));
+        Assert.Equal("Also gone", new Names(game, null, Second).Other(game.Participants[2].Id));
+    }
+
+    [Fact]
     public void Between_turns_an_account_on_both_teams_stays_with_the_team_that_last_had_the_turn()
     {
         var applier = new EventApplier(Samples.Board, BothSides);

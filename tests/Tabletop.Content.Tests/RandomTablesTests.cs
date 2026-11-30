@@ -92,6 +92,22 @@ public class RandomTablesTests
         Assert.True(neutrals > 0);
     }
 
+    [Fact]
+    public void Side_battle_pieces_lie_on_the_sides_of_the_given_legs()
+    {
+        var zones = Zones("side-battle");
+        var legs = new ZoneLegs(2.0 / 3, 0.75);
+        var anchors = TableSides.Anchors(Opr, zones, legs);
+        var sides = 0;
+        foreach (var (planet, seed) in Cases(10))
+        {
+            var t = RandomTables.Lay(planet, Opr, zones, seed, RepoCatalog.Terrain, legs);
+            Assert.All(t.Pieces.Where(p => p.Team is not null), p => Assert.Equal(p.Team, TableSides.SideOf(anchors, p.Placement.Position.Horizontal)));
+            sides += t.Pieces.Count(p => p.Team is not null && TableSides.SideOf(TableSides.Anchors(Opr, zones), p.Placement.Position.Horizontal) != p.Team);
+        }
+        Assert.True(sides > 0, "no piece lies between the two editions' dividing lines");
+    }
+
     [Theory] [InlineData(3)] [InlineData(4)]
     public void Three_and_four_teams_get_equal_counts_per_signature(int teams)
     {

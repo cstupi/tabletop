@@ -77,7 +77,7 @@ Index: `index.md`. Spec: `2026-10-29-gf-3-6-0-rules-diff.md` → Special rules. 
 
 ### Task S7/S17: Wording-only rule texts in the 3.6 core — **Sonnet** (data)
 
-Replace `ruleText` in `C36` for Fear, Ambush, Bane, Furious, Relentless, Surge, Rending, Strider, Takedown, Thrust, Tough with the 3.6.0 p.13–15 sentences (effects unchanged; S17 lists them; the text comes from `v3.6.0/pages/p13–p15.md` once phase 4 lands, else the PDF).
+Replace `ruleText` in `C36` for Fear, Ambush, Bane, Furious, Relentless, Surge, Rending, Strider, Takedown, Thrust, Tough with the 3.6.0 p.13–15 sentences (effects unchanged; S17 lists them; the text comes from `v3.6.1/pages/p13–p15.md` once phase 4 lands, else the PDF).
 - Test: `tests/Tabletop.GameServer.Tests/Core36TextTests.cs` (new): `Every_3_6_core_entry_text_is_the_3_6_0_books` — for the entries above and every other special rule, `ruleText` equals the sentence in the skill page (read the page files; a small normaliser for quotes and hyphens). This test also pins S1, S2, S4, S5, S8–S16's texts, so it lands **last** in group F or is written with `[Fact(Skip=…)]` per entry until each task lands — decision: land it last, after every other F task.
 - Steps → commit `"3.6.0 S17: rule texts"`.
 

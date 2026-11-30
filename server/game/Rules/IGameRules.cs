@@ -30,6 +30,8 @@ public interface IGameRules
 
     // Added by the interpreter plan. Sequences and steps: the step lists are per-ruleset C# (architecture.md → Where data stops).
     Sequence Sequence(string name);
+    /// <summary>The steps a frame on the stack runs: Sequence(frame.Sequence), unless the ruleset holds an open frame to the step order its log recorded.</summary>
+    Sequence SequenceOf(GameState state, Frame frame) => Sequence(frame.Sequence);
     /// <summary>The sequence an action row starts; null when the action has none (an out-of-set name accepted under warn/silent).</summary>
     string? ActionSequence(string actionName);
     // Per roll: the dice convention and the threshold derivation, a function (action sequences → constraints 2–4).

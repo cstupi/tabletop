@@ -33,6 +33,16 @@ public class TableSidesTests
     }
 
     [Fact]
+    public void Side_battle_anchors_follow_the_given_legs()
+    {
+        var a = TableSides.Anchors(Opr, Zones("side-battle"), new ZoneLegs(2.0 / 3, 0.75));    // 3.6.0 p.21: 48" and 36"
+        Assert.Equal(16, a[1].X, 9); Assert.Equal(12, a[1].Y, 9);
+        Assert.Equal(56, a[2].X, 9); Assert.Equal(36, a[2].Y, 9);
+        var d = TableSides.Anchors(Opr, Zones("side-battle"));
+        Assert.Equal(new Point2(18, 10), d[1]);
+    }
+
+    [Fact]
     public void The_centre_line_is_a_tie()
     {
         var a = TableSides.Anchors(Opr, Zones("frontline"));

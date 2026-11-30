@@ -96,7 +96,7 @@
     const stops = [
       prediction.subscribe(() => { predictionTick++; }),
       conn.onEvents((events) => prediction.events(events)),
-      conn.subscribe((s) => { if (s.phase === 'closed' || s.board === null) prediction.reset(); }),
+      conn.subscribe((s) => { if (s.phase !== 'connected' || s.board === null) prediction.reset(); }),
     ];
     return () => { for (const stop of stops) stop(); prediction.reset(); };
   });
@@ -184,7 +184,9 @@
   });
 
   $effect(() => {
-    loadGeometry().then((g) => { geometry = g; moveWork?.start(); }).catch(() => { /* zones stay undrawn */ });
+    let live = true;
+    loadGeometry().then((g) => { if (!live) return; geometry = g; moveWork?.start(); }).catch(() => { /* zones stay undrawn */ });
+    return () => { live = false; };
   });
 
   // The rule texts come once per property set, from playing on; a failure caches nothing and the next game frame tries again.

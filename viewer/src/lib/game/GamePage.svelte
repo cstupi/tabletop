@@ -1,6 +1,7 @@
 <!-- viewer/src/lib/game/GamePage.svelte -->
 <!-- One game over one GameConnection: a header strip (back to the games, the name and status, Leave, setup's End setup), then the lobby,
-     setup, or (from playing) the board, by the game's status. -->
+     setup, or (from playing) the board, by the game's status. A reconnect keeps that page mounted on the last state, inert, until the
+     connection has caught up (heldConnection.ts). -->
 <script lang="ts">
   import { apiOf } from '../api/client';
   import { connectGame, type ConnectionState, type GameConnection } from '../connection/gameConnection';
@@ -13,6 +14,7 @@
   import Confirm, { type Question } from './Confirm.svelte';
   import { headerOf, waitText } from './header';
   import Loading from '../components/Loading.svelte';
+  import { holdThroughReconnect } from './heldConnection';
   import { sendEdit } from './send';
   import Icon from '../../../../web/src/lib/components/Icon.svelte';
 
@@ -21,15 +23,18 @@
   const api = apiOf(() => auth.jwt());
   let connection: GameConnection | null = $state.raw(null);
   let snap = $state.raw<ConnectionState | null>(null);
+  /** The page shows the last state while the connection catches up again (heldConnection.ts): inert, and remounted on a new generation. */
+  let holding = $state(false);
+  let generation = $state(0);
   let view: View | null = $state.raw(null);
   let asking: Question | null = $state(null);
   let problem: string | null = $state(null);
 
   $effect(() => {
     const id = gameId;
-    const conn = connectGame({ url: socketUrl, gameId: id, jwt: () => auth.jwt() });
+    const conn = holdThroughReconnect(connectGame({ url: socketUrl, gameId: id, jwt: () => auth.jwt() }));
     connection = conn;
-    const stop = conn.subscribe((s) => { snap = s; });
+    const stop = conn.subscribe((s) => { snap = s; holding = conn.holding; generation = conn.generation; });
     return () => { stop(); conn.close(); connection = null; snap = null; };
   });
 
@@ -61,7 +66,7 @@
     <span class="push"></span>
     {#if strip.waiting !== null}<span class="waiting">{strip.waiting}</span>{/if}
     {#if strip.canLeave}<button class="small" onclick={leave}>Leave game</button>{/if}
-    {#if strip.primary !== null}<button class="primary small" onclick={primary}>{strip.primary.label}</button>{/if}
+    {#if strip.primary !== null}<button class="primary small" disabled={holding} onclick={primary}>{strip.primary.label}</button>{/if}
   </header>
   {#if snap?.closeReason && snap.phase !== 'connected' && snap.closeReason !== strip.connection}<p role="alert" class="strip-alert">{snap.closeReason}</p>{/if}
   {#if problem !== null}<p role="alert" class="strip-alert">{problem} <button class="quiet" onclick={() => (problem = null)}>Dismiss</button></p>{/if}
@@ -72,13 +77,17 @@
       <a class="button primary" href="#/games">Back to the games</a>
     </div></div>
   {:else if connection !== null && snap !== null && snap.game !== null}
-    {#if status === 'lobby'}
-      <LobbyPage {connection} {snap} {api} />
-    {:else if status === 'setup'}
-      <SetupPage {connection} {snap} {api} bind:view {creator} />
-    {:else}
-      <PlayPage {connection} {api} bind:view />
-    {/if}
+    <div class="page" class:holding inert={holding}>
+      {#key generation}
+        {#if status === 'lobby'}
+          <LobbyPage {connection} {snap} {api} />
+        {:else if status === 'setup'}
+          <SetupPage {connection} {snap} {api} bind:view {creator} />
+        {:else}
+          <PlayPage {connection} {api} bind:view />
+        {/if}
+      {/key}
+    </div>
   {:else}
     <Loading text={waitText(snap)} />
   {/if}
@@ -99,6 +108,9 @@
   .push { flex: 1; }
   .waiting { color: var(--dim); font-size: .95rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .strip-alert { flex: none; margin: 0; }
+  .page { display: flex; flex-direction: column; }
+  .page > :global(*) { flex: 1; min-height: 0; }
+  .page.holding { opacity: 0.6; }
   .center { display: grid; place-items: center; padding: var(--space-4); }
   .center .panel { max-width: 30rem; width: 100%; }
 </style>

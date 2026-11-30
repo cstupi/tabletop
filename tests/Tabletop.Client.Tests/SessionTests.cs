@@ -17,7 +17,7 @@ public class SessionTests : IDisposable
     // Read the sample game once: it is an expression-bodied property that mints fresh Guids for the game id
     // and the account id on every access, so two reads are two different games.
     static readonly GameInfo Game = Samples.Game;
-    static readonly AccountRow Clay = new(Game.Participants[0].AccountId, "Clay");
+    static readonly AccountRow Clay = new(Game.Participants[0].AccountId!.Value, "Clay");
     // Three dot-separated segments, because SessionStore.Read refuses anything that is not JWT-shaped (Task 2).
     const string Jwt1 = "a.jwt-1.z";
 
@@ -257,6 +257,21 @@ public class SessionTests : IDisposable
         Assert.Equal(Session.MaxServerFailures, _sockets.Created.Count);
         Assert.Null(_s.GameId);
         Assert.Equal("The game server failed (cannot load this game).", _s.LastCloseReason);
+    }
+
+    /// <summary>1001 before Welcome is the server stopping mid-hydration (a deploy): it reconnects and never counts toward an unloadable game.</summary>
+    [Fact]
+    public async Task A_server_shutting_down_before_welcome_keeps_reconnecting()
+    {
+        await LoggedIn();
+        await _s.ConnectAsync(Game.Id);
+        for (var i = 1; i <= Session.MaxServerFailures; i++)
+        {
+            _sockets.Last.Drop(1001, "shutting down");
+            await _sockets.ConnectedAsync(i + 1);
+            Assert.Equal(SessionPhase.Reconnecting, _s.Phase);
+        }
+        Assert.Equal(Game.Id, _s.GameId);
     }
 
     [Fact]

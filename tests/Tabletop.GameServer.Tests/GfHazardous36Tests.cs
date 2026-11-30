@@ -90,8 +90,9 @@ public class GfHazardous36Tests
         sim.Append([new SpellTokensSet(caster, 6)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Overload|{caster}"));
+        if (rules == RuleSets.Gf360) sim.Answer(Samples.Team1, new SelectedPieces([target.Id]));   // 3.6.0 p.13: the target before the spend
         sim.Answer(Samples.Team1, new Passed());
-        sim.Answer(Samples.Team1, new SelectedPieces([target.Id]));
+        if (rules != RuleSets.Gf360) sim.Answer(Samples.Team1, new SelectedPieces([target.Id]));
         Assert.Equal(1, sim.Steps("score-hits").Single().Values!["self_wounds"]);
         if (!onCaster) { Assert.Equal("remove_casualties", sim.AskFor(Samples.Team1).Question); return; }
         Assert.Null(sim.AskForOrNull(Samples.Team1));

@@ -58,11 +58,11 @@ public static partial class SuiteCatalog
             Game(Books36.SoulSnatcherCults, "soul-snatcher-cults-grounded-precision", Play.Shoots, ["Grounded Precision"], Both("Grounded Precision"), [],
                 [Modifier("Grounded Precision", "hit", 1, "\"If most models in this unit are within 1\" of terrain, this model gets +1 to hit rolls when attacking.\"")], board: Ruins).In36(),
             Game(Books36.HumanInquisition, "human-inquisition-hit-and-run", Play.Shoots, ["Hit & Run"], Both("Hit & Run"), [],
-                [Reposition("Hit & Run", 3, "\"Once per round, this model may move by up to 3\" after shooting or being in melee.\"")]).In36(),
+                [Reposition("Hit & Run", 3, "\"Once per round, this model may move by up to 3\" after shooting or being in melee.\"")], holdByImmobile: false).In36(),
             Game(Books36.DaemonsOfLust, "daemons-of-lust-hit-and-run-fighter", Play.Charges, ["Hit & Run Fighter"], All3("Hit & Run Fighter"), [Fix("hit", 6)],
                 [Reposition("Hit & Run Fighter", 3, "\"Once per round, this model may move by up to 3\" after being in melee.\"")]).In36(),
             Game(Books36.InfectedColonies, "infected-colonies-hit-and-run-shooter", Play.Shoots, ["Hit & Run Shooter"], Both("Hit & Run Shooter"), [],
-                [Reposition("Hit & Run Shooter", 3, "\"Once per round, this model may move by up to 3\" after shooting.\"")]).In36(),
+                [Reposition("Hit & Run Shooter", 3, "\"Once per round, this model may move by up to 3\" after shooting.\"")], holdByImmobile: false).In36(),
 
             // Increased Shooting Range: a 12" rifle, so every shot that lands beyond 12" is one the +6" reached; an opponent unit stands beyond 18" and the rule
             // side shoots it first whenever it is legal (Overreach); the Mark plays MarkReach, a shooter each side of 18" from the marked unit.

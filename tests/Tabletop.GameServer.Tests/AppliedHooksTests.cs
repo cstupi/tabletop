@@ -104,9 +104,8 @@ public class AppliedHooksTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Missile", "24\"", 1, P("Limited")), Gun("Rifle", "24\"", 1));
         var b = Unit("B", "4+", "4+", [], 1, []);
-        var sim = Sim.Gf(State([a], [b], x1: -6, x2: 6), 4, 6);
-        var fired = Guid.CreateVersion7();
-        sim.Append([new SequenceStarted(fired, GfNames.AttackSequence, new SequenceContext(a.Id, [], [a.Models[0].Weapons[0].Id], GfNames.Hold)), new SequenceFinished(fired)]);
+        var sim = Sim.Gf(State([a], [b], x1: -6, x2: 6), 4, 6, 4, 6);                                  // each hit blocked on a 6
+        sim.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [b.Id], [a.Models[0].Weapons[0].Id], GfNames.Hold));   // the Missile attacks
         sim.Start(GfNames.Shooting, new SequenceContext(a.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.Equal(["Limited"], Applied(sim, "declare-targets"));

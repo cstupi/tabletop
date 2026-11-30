@@ -1,20 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connectGame, MAX_SERVER_FAILURES, SendError, type ConnectionState, type GameConnection } from '../src/lib/connection/gameConnection';
-import type { SocketLike } from '../src/lib/feed/liveFeed';
+import { FakeSocket } from './fakeSocket';
 import type { Command, Edit, GameEvent, Refused, SocketMessage } from '../src/lib/protocol/wire.generated';
 import { loadFixture } from './fixture';
-
-class FakeSocket implements SocketLike {
-  readonly sent: string[] = [];
-  readonly #handlers = new Map<string, (event: never) => void>();
-  closed = false;
-  send(data: string) { this.sent.push(data); }
-  close() { this.closed = true; }
-  addEventListener(type: string, handler: (event: never) => void) { this.#handlers.set(type, handler); }
-  fire(type: string, event: unknown = {}) { this.#handlers.get(type)?.(event as never); }
-  deliver(message: unknown) { this.fire('message', { data: JSON.stringify(message) }); }
-  frames(): Array<Record<string, unknown>> { return this.sent.map((s) => JSON.parse(s) as Record<string, unknown>); }
-}
 
 const fixture = loadFixture('skirmish');
 const welcome = fixture.frames[0]!;
@@ -280,6 +268,18 @@ describe('GameConnection', () => {
     expect(h.conn.state.closeReason).toBe('The game server failed (cannot load this game).');
     await vi.advanceTimersByTimeAsync(60000);
     expect(h.sockets).toHaveLength(MAX_SERVER_FAILURES);
+  });
+
+  it('1001 before any welcome (the server stopping mid-hydration) keeps reconnecting and counts no server failure', async () => {
+    const h = harness();
+    let socket = await open(h);
+    for (let i = 0; i <= MAX_SERVER_FAILURES; i++) {
+      socket.fire('close', { code: 1001, reason: 'shutting down' });
+      expect(h.conn.state.phase).toBe('reconnecting');
+      await vi.advanceTimersByTimeAsync(10000);
+      socket = h.sockets.at(-1)!;
+    }
+    expect(h.sockets).toHaveLength(MAX_SERVER_FAILURES + 2);
   });
 
   it('a welcome resets the count of server failures', async () => {

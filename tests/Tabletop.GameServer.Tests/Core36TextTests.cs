@@ -36,9 +36,9 @@ public partial class Core36TextTests
     static Dictionary<string, string> Pages()
     {
         var dir = Path.GetDirectoryName(typeof(Core36TextTests).Assembly.Location)!;
-        while (dir != null && !Directory.Exists(Path.Combine(dir, ".claude/skills/licensed/skills/grimdark-future-rules/v3.6.0/pages"))) dir = Path.GetDirectoryName(dir);
+        while (dir != null && !Directory.Exists(Path.Combine(dir, ".claude/skills/licensed/skills/grimdark-future-rules/v3.6.1/pages"))) dir = Path.GetDirectoryName(dir);
         Assert.NotNull(dir);
-        var pagesDir = Path.Combine(dir, ".claude/skills/licensed/skills/grimdark-future-rules/v3.6.0/pages");
+        var pagesDir = Path.Combine(dir, ".claude/skills/licensed/skills/grimdark-future-rules/v3.6.1/pages");
         var lines = new[] { "p13.md", "p14.md", "p15.md" }.SelectMany(f => File.ReadAllLines(Path.Combine(pagesDir, f))).Where(l => !l.StartsWith("# ")).ToList();
         var result = new Dictionary<string, string>();
         string? name = null;

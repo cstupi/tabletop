@@ -52,7 +52,7 @@ public static partial class SuiteCatalog
                 [NoPenalty("Unstoppable when Shooting", By("Unstoppable when Shooting", when: When.Shooting), "\"This model gets Unstoppable on its weapons when shooting.\": " + UnstoppableH)],
                 enemy: [.. Each(2, "Stealth"), R(1, "Tough", 3), R(2, "Tough", 3)]).In36(),
             Game(Books36.RebelGuerrillas, "rebel-guerrillas-enhanced-guerrilla", Play.Shoots, ["Enhanced Guerrilla"], Each(2, "Guerrilla", "Enhanced Guerrilla"), [],
-                [Reposition("Enhanced Guerrilla", 6, "\"they may move by up to 6\" from Guerrilla (instead of only 3\")\"")]).In36(),
+                [Reposition("Enhanced Guerrilla", 6, "\"they may move by up to 6\" from Guerrilla (instead of only 3\")\"")], holdByImmobile: false).In36(),
 
             // Buffs and Marks: the carrier's unit takes every use offered (a Buff on its own unit).
             // Twelve attacks a model at a Tough(6) unit that lasts: the melee the grant is spent in rolls many defense dice, so a 6 to re-roll comes up.

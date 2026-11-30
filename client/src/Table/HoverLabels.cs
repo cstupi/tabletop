@@ -22,6 +22,7 @@ public partial class HoverLabels : Node3D
     readonly CanvasLayer _overHud = new() { Layer = 20 };
     readonly CanvasLayer _layer = new(); readonly Label _shift = new() { Text = "Shift: pick models", Visible = false };
     Guid? _hovered, _marker, _terrain;
+    List<PieceNode> _named = [];   // the hovered unit's models: the label follows them through a glide
     Action<Guid?>? _onHover, _onMarker, _onTerrain, _onModel; Action? _onChanged, _onSelection, _onTheme; Action<RenderCause>? _onFrame;
 
     public void Bind(Session session, TableView view, TableInput input)
@@ -59,6 +60,7 @@ public partial class HoverLabels : Node3D
         var shown = TerrainLabel.HoverShown(_input.HeldModels.Count > 0, _input.Proposing.Count > 0, Input.IsKeyPressed(Key.Alt));
         if (shown != _terrainAllowed) { _terrainAllowed = shown; DrawTerrain(); }
         if (_terrainPanel.Visible) PlaceTerrainPanel();
+        if (_name.Visible && NameOver(_named) is { } at && at != _name.Position) _name.Position = at;
     }
 
     /// <summary>TerrainLabel.HoverShown as last read: the panel keeps off held models and a placement's ghosts unless Alt is held.</summary>
@@ -73,10 +75,11 @@ public partial class HoverLabels : Node3D
     }
 
     /// <summary>Where a unit's name label stands: over its models' centre, 1.2" above the tallest; null with none on the table.</summary>
-    Vector3? NameAt(Guid unit)
+    Vector3? NameAt(Guid unit) => NameOver(_view.Pieces.OfType<PieceNode>().Where(n => n.UnitId == unit && !n.IsQueuedForDeletion()).ToList());
+
+    static Vector3? NameOver(List<PieceNode> nodes)
     {
-        var nodes = _view.Pieces.OfType<PieceNode>().Where(n => n.UnitId == unit && !n.IsQueuedForDeletion()).ToList();
-        if (nodes.Count == 0) return null;
+        if (nodes.Count == 0 || nodes.Any(n => !IsInstanceValid(n) || n.IsQueuedForDeletion())) return null;
         var centre = nodes.Aggregate(Vector3.Zero, (a, n) => a + n.GlobalPosition) / nodes.Count;
         return new Vector3(centre.X, nodes.Max(n => n.Bounds.End.Y) + 1.2f, centre.Z);
     }
@@ -95,7 +98,7 @@ public partial class HoverLabels : Node3D
 
     void Draw()
     {
-        _name.Visible = false; _line.Mesh = null;
+        _name.Visible = false; _line.Mesh = null; _named = [];
         DrawLock(); DrawTerrain();
         if (_hovered is not { } unit || _s.Projection is not { } p || _s.Game is not { } game) return;
         if (HoverView.Of(p, game, new Names(game, p), unit, MySelectedUnit(p, game), _s.MaxWounds, _input.HoveredModel) is not { } info) return;
@@ -107,7 +110,7 @@ public partial class HoverLabels : Node3D
             + (info.Model is { } model ? $"\n{model}" : "");                // the model under the pointer, when it is not like the rest
         _name.Modulate = Palette.Team(info.TeamOrdinal);
         _name.Position = at;
-        _name.Visible = true;
+        _name.Visible = true; _named = nodes;
         if (info.From is { } from && info.To is { } to)
             _line.Mesh = LineMesh.Of([(WorldFrame.ToGodot(from) + Vector3.Up * 0.15f, WorldFrame.ToGodot(to) + Vector3.Up * 0.15f, Colors.White)]);
     }
