@@ -14,7 +14,7 @@ public class SessionFeedbackTests : IDisposable
     readonly FakeSocketFactory _sockets = new();
     readonly Session _s;
     static readonly GameInfo Game = Samples.Game;
-    static readonly AccountRow Clay = new(Game.Participants[0].AccountId, "Player-1a2b");
+    static readonly AccountRow Clay = new(Game.Participants[0].AccountId!.Value, "Player-1a2b");
 
     public SessionFeedbackTests()
     {

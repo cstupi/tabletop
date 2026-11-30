@@ -29,10 +29,10 @@ public class AccountTests : IClassFixture<ManagementFactory>
     }
 
     [Fact]
-    public async Task Deletion_removes_content_blobs_the_games_it_hosted_and_the_stytch_user_and_leaves_the_games_it_joined()
+    public async Task Deletion_removes_content_blobs_and_the_stytch_user_keeps_seats_in_play_and_passes_on_the_games_it_created()
     {
         var rows = _f.Rows;
-        rows.SeedProperties("sha256:d", "GF", "grimdark-future");
+        rows.SeedProperties("sha256:del", "GF", "grimdark-future");
         var (meId, otherId) = (Guid.CreateVersion7(), Guid.CreateVersion7());
         var me = await _f.AuthenticatedClient(meId, "Me"); var other = await _f.AuthenticatedClient(otherId, "Other");
         _f.Stytch.Users["me@example.com"] = new FakeStytch.User { Email = "me@example.com", ExternalId = meId.ToString() };
@@ -41,19 +41,18 @@ public class AccountTests : IClassFixture<ManagementFactory>
         var created = await me.PostJson<CreateAssetResponse>("/v1/assets", new CreateAssetRequest("m", AssetKind.Miniature, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(glb)), glb.Length, "model/gltf-binary", 1, new(0, 0, 0), Tabletop.Geometry.Base.Circle(1.26)));
         using (var http = _f.Blobs.Client()) await http.PutAsync(created.UploadUrl, new ByteArrayContent(glb) { Headers = { ContentType = new("model/gltf-binary") } });
         await me.PostJson<ConfirmResponse>($"/v1/assets/{created.Asset.Id}/confirm", new { });
-        await me.PostJson<Army>("/v1/armies/import", new ImportRequest("c2-6YsWRH3py"));
+        var army = await me.PostJson<Army>("/v1/armies/import", new ImportRequest("c2-6YsWRH3py"));
         await me.PostJson<FolderDto>("/v1/folders", new FolderRequest("F", null));
         await me.PostJson<TableState>("/v1/layouts", LayoutTests.Sample());
-        var mine = await me.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Mine", "sha256:d", SchedulerShape.PlayerTurn, Enforcement.Warn, false));
-        var left = await me.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Left", "sha256:d", SchedulerShape.PlayerTurn, Enforcement.Warn, false));
-        await other.PostJson<GameInfo>($"/v1/games/{left.Id}/join", new { });                        // so the game outlives my leaving
-        Assert.Equal(HttpStatusCode.NoContent, (await me.PostAsync($"/v1/games/{left.Id}/leave", null)).StatusCode);   // created_by me, no participant row of mine
-        var theirs = await other.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Theirs", "sha256:d", SchedulerShape.PlayerTurn, Enforcement.Warn, false));
+        var mine = await me.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Mine", "sha256:del", SchedulerShape.PlayerTurn, Enforcement.Warn, false));
+        var passed = await me.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Passed", "sha256:del", SchedulerShape.PlayerTurn, Enforcement.Warn, false));
+        await other.PostJson<GameInfo>($"/v1/games/{passed.Id}/join", new { });
+        var theirs = await other.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Theirs", "sha256:del", SchedulerShape.PlayerTurn, Enforcement.Warn, false));
         await me.PostJson<GameInfo>($"/v1/games/{theirs.Id}/join", new { });
-        var untouched = await other.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Untouched", "sha256:d", SchedulerShape.PlayerTurn, Enforcement.Warn, false));
-        var abandoned = await other.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Abandoned", "sha256:d", SchedulerShape.PlayerTurn, Enforcement.Warn, false));
-        await me.PostJson<GameInfo>($"/v1/games/{abandoned.Id}/join", new { });
-        Assert.Equal(HttpStatusCode.NoContent, (await other.PostAsync($"/v1/games/{abandoned.Id}/leave", null)).StatusCode);   // I am its last participant
+        rows.SeedTeam(theirs.Id, otherId, 1);
+        rows.SeedTeam(theirs.Id, meId, 2);
+        rows.FreezeArmy(theirs.Id, otherId, ArmySnapshot.Of(army, Guid.CreateVersion7()));
+        rows.FreezeArmy(theirs.Id, meId, ArmySnapshot.Of(army, Guid.CreateVersion7()));
         rows.SeedGameEvent(mine.Id, 1);
         rows.SeedGameEvent(theirs.Id, 1);
 
@@ -67,21 +66,46 @@ public class AccountTests : IClassFixture<ManagementFactory>
             Assert.DoesNotContain(rows.Armies.Values, a => a.Owner == meId);
             Assert.DoesNotContain(rows.Folders.Values, f => f.Owner == meId);
             Assert.DoesNotContain(rows.Layouts.Values, l => l.Owner == meId);
-            Assert.Empty(rows.Games.Keys.Intersect([mine.Id, left.Id]));
+            Assert.DoesNotContain(mine.Id, rows.Games.Keys);                                  // no other participant
             Assert.DoesNotContain(rows.GameEvents, e => e.GameId == mine.Id);
-            Assert.Contains(theirs.Id, rows.Games.Keys);
+            Assert.Equal(otherId, rows.Games[passed.Id].CreatedBy);
             Assert.Contains(rows.GameEvents, e => e.GameId == theirs.Id);
-            Assert.Equal([otherId], rows.Participants.Where(p => p.GameId == theirs.Id).Select(p => p.AccountId));
-            Assert.Equal(GameStatus.Lobby, rows.Games[theirs.Id].Status);
+            var seat = Assert.Single(rows.Participants, p => p.GameId == theirs.Id && p.AccountId is null);
+            Assert.True(seat is { Left: true, Name: "Me", Snapshot: not null });
             Assert.DoesNotContain(rows.Participants, p => p.AccountId == meId);
-            Assert.Equal(GameStatus.Ended, rows.Games[abandoned.Id].Status);   // the last leave ends it, as /leave does
-            Assert.Contains(untouched.Id, rows.Games.Keys);
-            Assert.True(rows.Accounts.ContainsKey(otherId));
         }
+        var game = await other.GetJson<GameInfo>($"/v1/games/{theirs.Id}");
+        Assert.Contains(game.Participants, p => p is { AccountId: null, Name: "Me" });
         Assert.Null(await _f.Blobs.Size(IBlobStore.Key(meId, created.Asset.Hash)));
         Assert.Contains(meId.ToString(), _f.Stytch.Deleted);
         var unauth = await me.GetAsync("/v1/account");
         Assert.Equal(HttpStatusCode.Unauthorized, unauth.StatusCode);
         Assert.Equal("application/problem+json", unauth.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task A_failed_stytch_delete_deletes_nothing_and_a_missing_stytch_user_does_not_stop_the_delete()
+    {
+        _f.Rows.SeedProperties("sha256:del-stytch", "GF", "grimdark-future");
+        var meId = Guid.CreateVersion7();
+        var me = await _f.AuthenticatedClient(meId, "Me");
+        _f.Stytch.Users["stytch-fail@example.com"] = new FakeStytch.User { Email = "stytch-fail@example.com", ExternalId = meId.ToString() };
+        var mine = await me.PostJson<GameInfo>("/v1/games", new CreateGameRequest("Mine", "sha256:del-stytch", SchedulerShape.PlayerTurn, Enforcement.Warn, false));
+
+        _f.Stytch.Break = ($"/v1/users/{meId}", 503, "<html>Bad Gateway</html>");
+        Assert.Equal(HttpStatusCode.BadGateway, (await me.DeleteAsync("/v1/account")).StatusCode);
+        lock (_f.Rows.Gate)
+        {
+            Assert.True(_f.Rows.Accounts.ContainsKey(meId));
+            Assert.Contains(mine.Id, _f.Rows.Games.Keys);
+        }
+
+        _f.Stytch.Users.Remove("stytch-fail@example.com");                                   // already gone at Stytch: 404
+        Assert.Equal(HttpStatusCode.NoContent, (await me.DeleteAsync("/v1/account")).StatusCode);
+        lock (_f.Rows.Gate)
+        {
+            Assert.False(_f.Rows.Accounts.ContainsKey(meId));
+            Assert.DoesNotContain(mine.Id, _f.Rows.Games.Keys);
+        }
     }
 }

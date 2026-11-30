@@ -19,7 +19,8 @@ public sealed class InMemoryGameRows(IPropertiesStore properties) : IGameRows
         public IReadOnlyDictionary<string, string> OptionalRules { get; init; } = new Dictionary<string, string>();
     }
     public sealed record TeamRow(Guid Id, Guid GameId, int Ordinal);
-    public sealed record ParticipantRow(Guid Id, Guid GameId, Guid? TeamId, Guid AccountId, Guid? ArmyId, ArmySnapshot? ArmySnapshot);
+    /// <summary>AccountId null: the account was deleted, and Name holds its name (null while the account is linked).</summary>
+    public sealed record ParticipantRow(Guid Id, Guid GameId, Guid? TeamId, Guid? AccountId, Guid? ArmyId, ArmySnapshot? ArmySnapshot, string? Name = null);
     /// <summary>A table_state: a game's draft (GameId set) or a saved layout (OwnerId set).</summary>
     public sealed record TableRow(Guid? GameId, Guid? OwnerId, TableState Table);
 
@@ -73,7 +74,7 @@ public sealed class InMemoryGameRows(IPropertiesStore properties) : IGameRows
         {
             if (_participants.ContainsKey(participant.Id)) throw Duplicate("participant", participant.Id);
             if (!_games.ContainsKey(participant.GameId)) throw MissingKey("game", participant.GameId);
-            if (!_accounts.ContainsKey(participant.AccountId)) throw MissingKey("account", participant.AccountId);
+            if (participant.AccountId is not { } account || !_accounts.ContainsKey(account)) throw MissingKey("account", participant.AccountId ?? Guid.Empty);
             if (participant.TeamId is { } t && !_teams.ContainsKey(t)) throw MissingKey("team", t);
             // unique nulls not distinct (game_id, account_id, team_id): an account holds one row per team, and at most one with none.
             if (_participants.Values.Any(p => p.GameId == participant.GameId && p.AccountId == participant.AccountId && p.TeamId == participant.TeamId))
@@ -117,6 +118,26 @@ public sealed class InMemoryGameRows(IPropertiesStore properties) : IGameRows
             foreach (var p in _participants.Values.Where(p => p.GameId == gameId && p.AccountId == accountId).ToList()) _participants.Remove(p.Id);
     }
 
+    /// <summary>Management's account delete, for an account that created no game here: its seats with an army in play keep its name and lose
+    /// the account, its other seats go, and so do its armies (a seat's pick set null), its saved layouts and the account row.</summary>
+    public void RemoveAccount(Guid accountId)
+    {
+        lock (_gate)
+        {
+            if (_games.Values.Any(g => g.CreatedBy == accountId)) throw new InvalidOperationException($"foreign key violation: game.created_by names account {accountId}");
+            var name = _accounts[accountId];
+            foreach (var p in _participants.Values.Where(p => p.AccountId == accountId).ToList())
+                if (p.ArmySnapshot is null) _participants.Remove(p.Id); else _participants[p.Id] = p with { AccountId = null, Name = name };
+            foreach (var a in _armies.Where(a => a.Value.OwnerId == accountId).Select(a => a.Key).ToList())
+            {
+                _armies.Remove(a);
+                foreach (var p in _participants.Values.Where(p => p.ArmyId == a).ToList()) _participants[p.Id] = p with { ArmyId = null };
+            }
+            foreach (var t in _tables.Values.Where(t => t.OwnerId == accountId).ToList()) _tables.Remove(t.Table.Id);
+            _accounts.Remove(accountId);
+        }
+    }
+
     /// <summary>Deletes the game and what cascades from it: teams, participants, its table_state tree.</summary>
     public void DeleteGame(Guid gameId)
     {
@@ -149,7 +170,7 @@ public sealed class InMemoryGameRows(IPropertiesStore properties) : IGameRows
             if (!_games.TryGetValue(gameId, out var g)) return Task.FromResult<GameInfo?>(null);
             var teams = _teams.Values.Where(t => t.GameId == gameId).OrderBy(t => t.Ordinal).Select(t => new Team(t.Id, t.Ordinal)).ToList();
             var participants = _participants.Values.Where(p => p.GameId == gameId).OrderBy(p => p.Id)
-                .Select(p => new Participant(p.Id, p.AccountId, _accounts[p.AccountId], p.TeamId, p.ArmyId, (p.ArmyId is { } a && _armies.TryGetValue(a, out var owned) ? owned.Army.Name : null) ?? p.ArmySnapshot?.Name)).ToList();
+                .Select(p => new Participant(p.Id, p.AccountId, p.AccountId is { } account ? _accounts[account] : p.Name!, p.TeamId, p.ArmyId, (p.ArmyId is { } a && _armies.TryGetValue(a, out var owned) ? owned.Army.Name : null) ?? p.ArmySnapshot?.Name)).ToList();
             return Task.FromResult<GameInfo?>(new GameInfo(g.Id, g.Name, g.Status, g.CreatedBy, g.GameRules, g.PropertiesHash, g.SchedulerShape, g.Enforcement,
                 g.WaitsBetweenSteps, g.RngSeed, teams, participants) { OptionalRules = new Dictionary<string, string>(g.OptionalRules), RuleSet = RuleSetName(g.PropertiesHash) });
         }

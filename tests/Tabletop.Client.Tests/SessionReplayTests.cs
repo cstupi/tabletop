@@ -13,7 +13,7 @@ public class SessionReplayTests : IDisposable
     readonly FakeSocketFactory _sockets = new();
     readonly Session _s;
     static readonly GameInfo Game = Samples.Game with { Status = GameStatus.Ended };
-    static readonly AccountRow Clay = new(Game.Participants[0].AccountId, "Clay");
+    static readonly AccountRow Clay = new(Game.Participants[0].AccountId!.Value, "Clay");
 
     public SessionReplayTests()
     {

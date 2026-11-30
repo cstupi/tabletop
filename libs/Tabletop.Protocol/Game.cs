@@ -17,8 +17,12 @@ public sealed record Team(Guid Id, int Ordinal);
 
 /// <summary>A seat: one team and one army (game-flow spec → Participants). TeamId is null until the participant picks one; a participant with no
 /// team is never Asked. ArmyId is the lobby pick; ArmyName its name (the snapshot's once play begins), null with no army or where the rows
-/// do not carry it.</summary>
-public sealed record Participant(Guid Id, Guid AccountId, string Name, Guid? TeamId, Guid? ArmyId, string? ArmyName = null);
+/// do not carry it. AccountId is null on a seat whose account was deleted: the seat keeps its name and army, and counts as left.</summary>
+public sealed record Participant(Guid Id, Guid? AccountId, string Name, Guid? TeamId, Guid? ArmyId, string? ArmyName = null)
+{
+    /// <summary>One holder: the same seat, or two seats of one account. A seat with no account is held with no other seat, another such seat included.</summary>
+    public bool SameHolder(Participant other) => Id == other.Id || AccountId is { } a && a == other.AccountId;
+}
 
 /// <summary>
 /// Teams, participants and configuration: what a lobby connect receives.

@@ -68,15 +68,15 @@ public class LifecycleScenarioTests
     {
         var (info, board, recorder) = Served();
         var compiled = LifecycleScenario.From("two-players", 1, info, board, recorder, false, None, 5);
-        var sessions = compiled.Info.Participants.ToDictionary(p => p.AccountId, p => new MintedSession($"jwt-{p.Name}", p.AccountId));
+        var sessions = compiled.Info.Participants.ToDictionary(p => p.AccountId!.Value, p => new MintedSession($"jwt-{p.Name}", p.AccountId!.Value));
         var refreshed = new List<Guid>();
         var credentials = LifecycleScenario.Credentials(compiled, sessions, (account, _) =>
         {
             refreshed.Add(account);
             return Task.FromResult(sessions[account]);
         });
-        Assert.Equal(compiled.Info.Participants.Select(p => p.AccountId), credentials.Sessions.Select(s => s.AccountId));
+        Assert.Equal(compiled.Info.Participants.Select(p => p.AccountId!.Value), credentials.Sessions.Select(s => s.AccountId));
         credentials.Refresh!(2, CancellationToken.None);
-        Assert.Equal([compiled.Info.Participants[2].AccountId], refreshed);
+        Assert.Equal([compiled.Info.Participants[2].AccountId!.Value], refreshed);
     }
 }

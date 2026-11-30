@@ -97,4 +97,6 @@ public sealed class InMemorySeeder : IRowSeeder
     }
 
     public Task<GameProgress?> ProgressOfAsync(Guid gameId) => Task.FromResult(GameRows.ProgressOf(gameId));
+
+    public Task RemoveAccountAsync(Guid accountId) { GameRows.RemoveAccount(accountId); return Task.CompletedTask; }
 }

@@ -43,7 +43,8 @@ public sealed class InMemoryRows
         public required Guid Sharer; public required Guid Recipient; public string? Folder; public string State = "open";
         public DateTimeOffset CreatedAt = DateTimeOffset.UtcNow; public DateTimeOffset? DecidedAt; public List<Guid> AssetIds = [];
     }
-    public sealed class ParticipantRow { public Guid Id; public Guid GameId; public Guid AccountId; public Guid? TeamId; public Guid? ArmyId; public ArmySnapshot? Snapshot; public bool Left; }
+    /// <summary>AccountId null: the account was deleted, and Name holds its name (null while the account is linked).</summary>
+    public sealed class ParticipantRow { public Guid Id; public Guid GameId; public Guid? AccountId; public string? Name; public Guid? TeamId; public Guid? ArmyId; public ArmySnapshot? Snapshot; public bool Left; }
     public sealed record TeamRow(Guid Id, Guid GameId, int Ordinal);
 
     public readonly object Gate = new();
@@ -233,16 +234,21 @@ public sealed class InMemoryRows
         GameTables.Remove(id);
     }
 
-    /// <summary>delete from account: cascades what hangs below it; refused while a game names it as creator.</summary>
+    /// <summary>The name a participant row shows: its account's, or the one frozen on it when the account was deleted.</summary>
+    public string NameOf(ParticipantRow p) => p.AccountId is { } a ? Accounts[a].Name : p.Name!;
+
+    /// <summary>delete from account: cascades what hangs below it and clears participant.account_id; refused while a game names it as creator,
+    /// or while one of its participant rows is not yet named and left (participant_account_removed_check).</summary>
     public void RemoveAccount(Guid id)
     {
         if (Games.Values.Any(g => g.CreatedBy == id)) throw new InvalidOperationException($"foreign key violation: game.created_by names account {id}");
+        if (Participants.Any(p => p.AccountId == id && (!p.Left || p.Name is null))) throw new InvalidOperationException($"check violation: a seat of account {id} is not named and left");
         foreach (var a in Assets.Where(a => a.Value.Owner == id).Select(a => a.Key).ToList()) RemoveAsset(a);
         foreach (var k in Blobs.Keys.Where(k => k.Owner == id).ToList()) Blobs.Remove(k);
         foreach (var f in Folders.Where(f => f.Value.Owner == id).Select(f => f.Key).ToList()) if (Folders.ContainsKey(f)) RemoveFolder(f);
         foreach (var a in Armies.Where(a => a.Value.Owner == id).Select(a => a.Key).ToList()) RemoveArmy(a);
         foreach (var l in Layouts.Where(l => l.Value.Owner == id).Select(l => l.Key).ToList()) Layouts.Remove(l);
-        Participants.RemoveAll(p => p.AccountId == id);
+        foreach (var p in Participants.Where(p => p.AccountId == id)) p.AccountId = null;
         foreach (var o in Offers.Where(o => o.Value.Sharer == id || o.Value.Recipient == id).Select(o => o.Key).ToList()) Offers.Remove(o);
         Blocks.RemoveWhere(b => b.Recipient == id || b.Sharer == id);
         Accounts.Remove(id);

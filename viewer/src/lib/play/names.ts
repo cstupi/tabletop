@@ -3,6 +3,7 @@
 
 import type { Projection } from '../live/apply';
 import type { GameInfo, Team, Weapon } from '../protocol/wire.generated';
+import { sameHolder } from '../lobby/seats';
 
 export class Names {
   readonly #game: GameInfo;
@@ -24,9 +25,9 @@ export class Names {
   /** The participant's name when it is another player than the reader (another account), else null. */
   other(id: string | null | undefined): string | null {
     if (id === null || id === undefined) return null;
-    const mine = this.#me === null ? undefined : this.#game.participants.find((p) => p.id === this.#me)?.accountId;
+    const mine = this.#me === null ? undefined : this.#game.participants.find((p) => p.id === this.#me);
     const row = this.#game.participants.find((p) => p.id === id);
-    return mine !== undefined && row?.accountId === mine ? null : this.participant(id);
+    return mine !== undefined && row !== undefined && sameHolder(row, mine) ? null : this.participant(id);
   }
 
   /** The game's teams by ordinal. */

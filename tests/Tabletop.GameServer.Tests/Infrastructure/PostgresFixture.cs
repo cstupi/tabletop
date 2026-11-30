@@ -196,6 +196,13 @@ public sealed class PostgresFixture : IAsyncLifetime, IRowSeeder
         return new GameProgress(r.GetInt32(0), r.IsDBNull(1) ? null : r.GetInt32(1), r.GetFieldValue<Guid[]>(2), r.IsDBNull(3) ? null : r.GetFieldValue<int[]>(3));
     }
 
+    public async Task RemoveAccountAsync(Guid accountId)
+    {
+        await Exec("delete from management.participant where account_id = $1 and army_snapshot is null", accountId);
+        await Exec("update management.participant p set name = a.name, left_at = coalesce(p.left_at, now()) from management.account a where a.id = p.account_id and a.id = $1", accountId);
+        await Exec("delete from management.account where id = $1", accountId);
+    }
+
     public Task InitializeAsync() => Task.CompletedTask;
 
     public async Task DisposeAsync()

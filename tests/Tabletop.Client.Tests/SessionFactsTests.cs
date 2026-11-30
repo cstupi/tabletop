@@ -12,7 +12,7 @@ public class SessionFactsTests : IDisposable
     readonly FakeSocketFactory _sockets = new();
     readonly Session _s;
     static readonly GameInfo Game = Samples.Game;                       // read once: the property mints new ids per read
-    static readonly AccountRow Clay = new(Game.Participants[0].AccountId, "Clay");
+    static readonly AccountRow Clay = new(Game.Participants[0].AccountId!.Value, "Clay");
     static readonly RuleTextDto Tough = new("Tough", "model", true, "Must take X wounds to be killed.");
     static readonly Guid Target = Guid.Parse("0198b7ac-0031-7000-8000-000000000031");
 

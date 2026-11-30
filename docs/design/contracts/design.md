@@ -1013,9 +1013,9 @@ Five properties of this SQL are load-bearing.
 - **`blob`'s primary key is `(owner_id, hash)`**, which makes per-user dedup a property of the schema
   rather than a rule in code.
 - **`game.game_event` has no foreign key across the schema boundary.** One shared `game_id` and no
-  joins. Account deletion is a multi-step operation in application code, because deleting a game it
-  hosted reaches upward through `game.created_by` and then back down into the game schema, and
-  each game it joined is left as `/leave` leaves it.
+  joins. Account deletion is a multi-step operation in application code, in one transaction: a game it
+  created passes to another participant through `game.created_by`, or is deleted with its log when it has
+  none, and its seats with an army in play stay, named and left, with `participant.account_id` cleared.
 - **The check constraints encode the same closed sets the C# encodes**, twice, with nothing linking
   them. `('solid','area')` in SQL and `enum VolumeKind { Solid, Area }` in C# are two spellings of
   one decision. Only the wire round-trip test and the naming policy keep them aligned.
