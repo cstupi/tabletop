@@ -34,11 +34,11 @@ public static partial class SuiteCatalog
 
             /// <summary>
             /// Unit 1 at y 29.26, 22" edge to edge in front of opponent unit 1 (y 6, 32mm bases) and about 22.8" from opponent unit 2, 6" to the side;
-            /// after its sideways Advance to x 13 about 22.2" from both. Opponent unit 3, where a game has it, stands about 17" from unit 1 wherever it is.
+            /// after its sideways Advance to x 13 about 22.2" from both. Opponent unit 3, where a game has it, stands about 19" from unit 1 wherever it is.
             /// Units 2 and 3 stand over 24" from every opponent.
             /// </summary>
             internal static readonly IReadOnlyDictionary<int, Point2> Shot = new Dictionary<int, Point2> { [1] = new(10, 29.26), [2] = new(32, 34), [3] = new(26, 34) },
-                ShotEnemy = new Dictionary<int, Point2> { [1] = new(10, 6), [2] = new(16, 6), [3] = new(13, 11) };
+                ShotEnemy = new Dictionary<int, Point2> { [1] = new(10, 6), [2] = new(16, 6), [3] = new(11.5, 9.06) };
 
             /// <summary>The anchors of the first units.</summary>
             internal static IReadOnlyDictionary<int, Point2> Units(IReadOnlyDictionary<int, Point2> anchors, int units) =>
@@ -71,12 +71,14 @@ public static partial class SuiteCatalog
             static Guid Holder(LogQueries log, string entry) =>
                 log.Final.Units.Values.Single(u => u.Definition.Models.Any(m => m.Properties.Any(p => p.Name == entry))).Id;
 
-            /// <summary>Where the holder stood at seq in that round: before its activation, after one with no move of its models, or after one that moved them.</summary>
+            /// <summary>Where the holder stood at seq in that round: before its activation, after one with no move of its models during it, or after one that moved them.</summary>
             static (int Round, Stand Stand) StandOf(LogQueries log, Guid holder, int round, long seq)
             {
                 var act = log.Activations.LastOrDefault(a => a.Unit == holder && a.Round == round && a.Seq < seq);
                 if (act is null) return (round, Stand.Before);
-                var moved = log.Moves.Any(m => m.Seq >= act.Seq && m.Seq < seq && log.Final.Models[m.Move.ModelId].UnitId == holder && Relocated(m.Move));
+                // "during their activation": the holder's own activation runs until the next one is recorded; a move after it (a melee's close-in) does not count.
+                var end = Math.Min(seq, log.Activations.FirstOrDefault(a => a.Seq > act.Seq)?.Seq ?? long.MaxValue);
+                var moved = log.Moves.Any(m => m.Seq >= act.Seq && m.Seq < end && log.Final.Models[m.Move.ModelId].UnitId == holder && Relocated(m.Move));
                 return (round, moved ? Stand.AfterMove : Stand.AfterStill);
             }
 
@@ -89,7 +91,8 @@ public static partial class SuiteCatalog
             /// activated and moved this round), and each of the four needed occasions must be among them.
             /// </summary>
             internal static GameCheck Standing(string holderEntry, string entry, string quote, bool always,
-                Func<SuiteGameRun, LogQueries, Guid, IEnumerable<(int Round, long Seq, Func<bool, string?> Verdict)>> occasions) =>
+                Func<SuiteGameRun, LogQueries, Guid, IEnumerable<(int Round, long Seq, Func<bool, string?> Verdict)>> occasions,
+                Func<SuiteGameRun, LogQueries, Guid, IEnumerable<string>>? more = null) =>
                 GameCheck.Each($"{entry}: {quote}", run =>
                 {
                     var log = LogQueries.Of(run);
@@ -98,19 +101,22 @@ public static partial class SuiteCatalog
                     var missing = Needed.Where(n => !judged.Any(j => j.Class == n)).Select(n => $"no occasion {Show(n)}");
                     var failed = judged.Select(j => (j.Class, Reason: j.Verdict(always || j.Class.Stand != Stand.AfterMove)))
                         .Where(j => j.Reason is not null).GroupBy(j => $"{Show(j.Class)}: {j.Reason}").Select(g => $"{g.Count()} occasions {g.Key}");
-                    return [.. missing, .. failed];
+                    return [.. missing, .. failed, .. more?.Invoke(run, log, holder) ?? []];
                 }, [entry]);
 
-            /// <summary>The attack-sequence frame a step ran under, when it is an attack at the unit made shooting (or, with melee, in a melee).</summary>
-            static Tabletop.Sim.Suite.LoggedFrame? AttackAt(Tabletop.Sim.Suite.LoggedStep s, Guid holder, bool melee) =>
-                s.Frame.Nearest("attack-sequence") is { } a && a.Context.TargetUnitIds.Contains(holder)
-                && (melee ? a.Nearest("melee") is not null : a.Nearest("shooting") is not null) ? a : null;
+            internal enum Kind { Shooting, Melee, Spell }
+
+            /// <summary>The attack frame a step ran under, when it is an attack at the unit of that kind: an attack-sequence made shooting or in a melee,
+            /// or a spell's hits (spell-hits). ArmyGames has its own LoggedStep and LoggedFrame, so LogQueries' are named in full.</summary>
+            static Tabletop.Sim.Suite.LoggedFrame? AttackAt(Tabletop.Sim.Suite.LoggedStep s, Guid holder, Kind kind) =>
+                (kind == Kind.Spell ? s.Frame.Nearest("spell-hits") : s.Frame.Nearest("attack-sequence")) is { } a && a.Context.TargetUnitIds.Contains(holder)
+                && kind switch { Kind.Melee => a.Nearest("melee") is not null, Kind.Shooting => a.Nearest("shooting") is not null, _ => true } ? a : null;
 
             /// <summary>A modify_roll on the rolls of attacks at the holder: when it acts, each such roll of the kind carries the source once at the amount; else none does. The base never acts beside its Enhanced rule.</summary>
-            internal static GameCheck Modifier(string holderEntry, string entry, string source, string roll, int amount, string quote, bool always, string? replaced = null, bool melee = false) =>
+            internal static GameCheck Modifier(string holderEntry, string entry, string source, string roll, int amount, string quote, bool always, string? replaced = null, Kind kind = Kind.Shooting) =>
                 Standing(holderEntry, entry, $"{quote}: {roll} {amount:+0;-0}", always, (_, log, holder) =>
                     from r in log.Rolls(roll)
-                    where AttackAt(r.Step, holder, melee) is not null
+                    where AttackAt(r.Step, holder, kind) is not null
                     let mine = r.Roll.Modifiers.Where(m => m.Source == source).ToList()
                     let base_ = replaced is null ? 0 : r.Roll.Modifiers.Count(m => m.Source == replaced)
                     select (r.Frame.Round, r.Step.Seq, (Func<bool, string?>)(acts =>
@@ -132,7 +138,8 @@ public static partial class SuiteCatalog
 
             /// <summary>
             /// Versatile Defense: on each shooting attack at the holder, when the rule acts its choose_effect Ask is asked and the effect picked is on
-            /// the attack's rolls (+1 on its defense rolls, or -1 on its hit rolls); else nothing is asked and neither modifier is on them.
+            /// the attack's rolls (+1 on its defense rolls, or -1 on its hit rolls); else nothing is asked and neither modifier is on them. Each effect
+            /// is picked at least once.
             /// </summary>
             internal static GameCheck Versatile(string entry, string quote) =>
                 Standing(entry, entry, quote, false, (_, log, holder) =>
@@ -151,18 +158,21 @@ public static partial class SuiteCatalog
                         : picked is null ? "no effect picked"
                         : picked.EndsWith("+1 to Defense", StringComparison.Ordinal) ? hits.Count == 0 && blocks.All(r => r.Roll.Modifiers.Single(m => m.Source == entry).Amount == 1)
                             && steps.SelectMany(s => s.Rolls("defense")).All(blocks.Contains) ? null : $"+1 to Defense picked, on {hits.Count} hit and {blocks.Count} of {steps.SelectMany(s => s.Rolls("defense")).Count()} defense rolls"
-                        : blocks.Count == 0 && hits.Count > 0 && hits.All(r => r.Roll.Modifiers.Single(m => m.Source == entry).Amount == -1) ? null : $"-1 to hit picked, on {hits.Count} hit and {blocks.Count} defense rolls")));
+                        : blocks.Count == 0 && hits.Count > 0 && hits.All(r => r.Roll.Modifiers.Single(m => m.Source == entry).Amount == -1) ? null : $"-1 to hit picked, on {hits.Count} hit and {blocks.Count} defense rolls")),
+                    (_, log, _) => new[] { "+1 to Defense", "-1 to hit" }.Where(e => !log.AsksOf("choose_effect").Any(x => x.ChosenOption?.Id.EndsWith(e, StringComparison.Ordinal) == true))
+                        .Select(e => $"no attack picked {e}"));
 
             /// <summary>
-            /// Angelic Blessing: each deal-wounds of a shooting attack at the holder rolls, when the rule acts, one die per wound the block dealt at
-            /// the threshold, each ignored on that number or more; else no die.
+            /// Angelic Blessing: each deal-wounds of an attack of the kind at the holder (shooting, or a spell's hits) rolls, when the rule acts, one
+            /// die per wound the block dealt at the threshold, each ignored on that number or more; else no die.
             /// </summary>
-            internal static GameCheck Ignores(string holderEntry, string entry, string roll, int threshold, string quote, bool always, string? replaced = null) =>
+            internal static GameCheck Ignores(string holderEntry, string entry, string roll, int threshold, string quote, bool always, string? replaced = null,
+                Kind kind = Kind.Shooting) =>
                 Standing(holderEntry, entry, $"{quote}: {threshold}+", always, (_, log, holder) =>
                     from frame in log.Frames
                     let assign = frame.Steps.FirstOrDefault(s => s.Name == "assign")
-                    where assign is not null && frame.Parent is { } parent && AttackAt(assign, holder, false) is not null
-                    let block = frame.Parent!.Steps.LastOrDefault(s => s.Name == "roll-to-block" && s.Seq < assign.Seq)
+                    where assign is not null && frame.Parent is not null && AttackAt(assign, holder, kind) is not null
+                    let block = frame.Parent.Steps.LastOrDefault(s => s.Name == "roll-to-block" && s.Seq < assign.Seq)
                     let incoming = block is null ? 0 : block.Rolls("defense").Sum(r => r.Dice.Count(d => !d.Success)) + block.Value("extra_wounds")
                     where incoming > 0
                     let rolls = frame.Steps.Where(s => s.Name == "assign").SelectMany(s => s.Rolls(roll)).ToList()
@@ -178,21 +188,27 @@ public static partial class SuiteCatalog
 
             /// <summary>
             /// A shooting range cut: each activation of an opponent standing between the cut range and the gun's range from the holder (edge to edge)
-            /// is an occasion: when the rule acts the shooter makes no attack at it, and when it does not, it does. (An opponent within the cut range
-            /// shoots it either way, so the rule fires.)
+            /// is an occasion: when the rule acts the shooter makes no attack at it, and when it does not, it does. Each activation of an opponent
+            /// within the cut range, but over the gun's range less twice the cut, is an occasion too: it shoots the holder whether the rule acts or not,
+            /// so a cut of more than the rule's (or two cuts at once) fails, and the rule fires. A game needs an occasion of that kind each round.
             /// </summary>
             internal static GameCheck Range(string holderEntry, string entry, int gun, int cut, string quote, bool always) =>
-                Standing(holderEntry, entry, $"{quote} ({gun}\" guns, shot from between {gun - cut}\" and {gun}\")", always, (run, log, holder) =>
+                Standing(holderEntry, entry, $"{quote} ({gun}\" guns: not shot from over {gun - cut}\" while it acts, shot from over {gun - 2 * cut}\" within it)", always, (run, log, holder) =>
                     from act in log.Activations
                     where log.UnitName(act.Unit).StartsWith("Opponents unit ", StringComparison.Ordinal)
                     let next = log.Activations.FirstOrDefault(x => x.Seq > act.Seq)?.Seq ?? long.MaxValue
                     let shots = log.FramesOf("attack-sequence").Count(f => f.Seq > act.Seq && f.Seq < next && f.Context.ActorUnitId == act.Unit
                         && f.Context.TargetUnitIds.Contains(holder) && f.Nearest("shooting") is not null)
                     let apart = Apart(run, log, act.Seq, act.Unit, holder)
-                    where apart > gun - cut && apart <= gun
+                    where apart > gun - 2 * cut && apart <= gun
                     select (act.Round, act.Seq, (Func<bool, string?>)(acts =>
-                        acts ? shots == 0 ? null : $"shot from {apart:0.##}\""
-                        : shots > 0 ? null : $"not shot from {apart:0.##}\"")));
+                        apart <= gun - cut ? shots > 0 ? null : $"not shot from {apart:0.##}\", within the cut range"
+                        : acts ? shots == 0 ? null : $"shot from {apart:0.##}\""
+                        : shots > 0 ? null : $"not shot from {apart:0.##}\"")),
+                    (run, log, holder) => Enumerable.Range(1, 3).Where(round => !log.Activations.Any(a => a.Round == round
+                            && log.UnitName(a.Unit).StartsWith("Opponents unit ", StringComparison.Ordinal)
+                            && Apart(run, log, a.Seq, a.Unit, holder) is var d && d > gun - 2 * cut && d <= gun - cut))
+                        .Select(round => $"no opponent within the cut range in round {round}"));
 
             /// <summary>A charge cut: each charge at the holder allows the charge's 12" less the cut when the rule acts, else 12".</summary>
             internal static GameCheck Charge(string holderEntry, string entry, int cut, string quote, bool always) =>
