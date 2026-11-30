@@ -36,7 +36,7 @@ public class ClausesActivateSchedulingTests
     static readonly PropertySet Core = TestProperties.Core36;
     static readonly GrimdarkFutureRules Rules = GrimdarkFutureRules.V360;
 
-    static GameState Game(IReadOnlyList<Unit> mine, IReadOnlyList<Unit> theirs) => State(mine, theirs).Under(RuleSets.Gf360);
+    static GameState Game(IReadOnlyList<Unit> mine, IReadOnlyList<Unit> theirs) => State(mine, theirs).Under(RuleSets.Gf360.Id);
 
     static void Apply(GameState s, params EventPayload[] events)
     {

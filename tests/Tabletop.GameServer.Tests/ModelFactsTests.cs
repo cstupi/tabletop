@@ -41,7 +41,7 @@ public class ModelFactsTests
     {
         var observers = Unit("Observers", "4+", "4+", [], 2, [], Rifle, Melee("Blade", 1));
         var targets = Unit("Targets", "4+", "4+", [], 2, [P("Shadowborn")]);
-        return (State([observers], [targets], x1: -5, x2: 5).Under(RuleSets.Gf360), observers, targets);
+        return (State([observers], [targets], x1: -5, x2: 5).Under(RuleSets.Gf360.Id), observers, targets);
     }
 
     [Fact]

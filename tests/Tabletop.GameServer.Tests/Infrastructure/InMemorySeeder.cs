@@ -31,7 +31,7 @@ public sealed class InMemorySeeder : IRowSeeder
         return Task.FromResult(id);
     }
 
-    public Task<string> SeedPropertiesAsync() => SeedPropertiesAsync(RuleSets.Gf351, "GF test");
+    public Task<string> SeedPropertiesAsync() => SeedPropertiesAsync(RuleSets.Gf351.Id, "GF test");
 
     /// <summary>A bare properties row (no catalog) for the game rules given: the lobby reads only its game rules.</summary>
     public Task<string> SeedPropertiesAsync(string gameRules, string name)

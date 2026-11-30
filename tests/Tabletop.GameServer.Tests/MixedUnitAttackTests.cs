@@ -108,7 +108,7 @@ public class MixedUnitAttackTests
         // attack still holds Mischievous.
         var squad = Joined(Unit("Squad", "4+", "4+", [], 3, [P("Mischievous"), P("Enhanced Mischievous")], Melee("Claws", 1)), [], Melee("Sword", 1));
         var target = Unit("T", "4+", "4+", [], 1, []);
-        var s = State([squad], [target]).Under(RuleSets.Gf360);
+        var s = State([squad], [target]).Under(RuleSets.Gf360.Id);
         var troops = squad.Models.Skip(1).Select(m => m.Id).ToList();
         var claws = squad.Models.Skip(1).SelectMany(m => m.Weapons).Select(w => w.Id).ToList();
         var live = LiveProperties.Settle(new Interaction(s, TestProperties.Core36, Party.Of(s, squad.Id, troops, claws), Party.Whole(s, target.Id), AttackKind.Melee, GfNames.Charge, 1, []));
@@ -157,7 +157,7 @@ public class MixedUnitAttackTests
         // "For each token all models with this rule in this unit get AP(+1) on their weapons". The squad has the rule, the joined Captain does not.
         var squad = Joined(Unit("Squad", "4+", "4+", [], 3, [P(rule)], Melee("CCW", 1)), []);
         var target = Unit("T", "4+", "4+", [], 1, []);
-        var s = State([squad], [target]).Under(RuleSets.Gf360);
+        var s = State([squad], [target]).Under(RuleSets.Gf360.Id);
         var props = TestProperties.Core36;
         Apply(s, GfMarkers.Place(props.Entry(rule)!, s.Projection.Units[squad.Id], squad.Id, 2));
         int? Ap(IEnumerable<ModelSlot> models)
@@ -175,7 +175,7 @@ public class MixedUnitAttackTests
     {
         var squad = Joined(Unit("Squad", "4+", "4+", [], 3, [], Melee("CCW", 1)), [P("Precision Frenzy")]);
         var target = Unit("T", "4+", "4+", [], 1, []);
-        var s = State([squad], [target]).Under(RuleSets.Gf360);
+        var s = State([squad], [target]).Under(RuleSets.Gf360.Id);
         var props = TestProperties.Core36;
         Apply(s, GfMarkers.Place(props.Entry("Precision Frenzy")!, s.Projection.Units[squad.Id], squad.Id, 1));
         int Hit(IEnumerable<ModelSlot> models)
@@ -190,8 +190,8 @@ public class MixedUnitAttackTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void A_takedown_judges_the_defenders_rules_for_the_picked_model_alone(string rules)
     {
         // 3.6.0 p.15 Takedown: "resolved as if it was a unit of [1]"; the book's example: a Hero with Stealth in a unit without it gives the attacker -1 to hit.

@@ -38,13 +38,13 @@ public class GfAssault36Tests
     {
         var raiders = Raiders();
         var target = Target();
-        var shot = Shoot(RuleSets.Gf360, raiders, target);
+        var shot = Shoot(RuleSets.Gf360.Id, raiders, target);
         Assert.True(Attacked(shot, raiders.Id, Pistol(raiders)));
         Assert.Single(shot.Steps("roll-to-hit"));
 
         raiders = Raiders();
         target = Target();
-        var melee = Fight(RuleSets.Gf360, raiders, target, -3);
+        var melee = Fight(RuleSets.Gf360.Id, raiders, target, -3);
         Assert.True(Attacked(melee, raiders.Id, Pistol(raiders)));
         Assert.Equal(1, melee.Steps("determine-attacks").First().Values!["eligible_models"]);
         Assert.DoesNotContain(melee.Steps("determine-attacks").First().Values!.Keys, k => k.StartsWith("aim_"));   // no shooting aims: p.9 reach decides who strikes
@@ -71,11 +71,11 @@ public class GfAssault36Tests
     {
         var raiders = Raiders();
         var target = Target();
-        Assert.True(Attacked(Shoot(RuleSets.Gf351, raiders, target), raiders.Id, Pistol(raiders)));
+        Assert.True(Attacked(Shoot(RuleSets.Gf351.Id, raiders, target), raiders.Id, Pistol(raiders)));
 
         raiders = Raiders();
         target = Target();
-        var melee = Fight(RuleSets.Gf351, raiders, target, -3);                                         // 0.48" edge to edge: within 3.5.1's 2" reach
+        var melee = Fight(RuleSets.Gf351.Id, raiders, target, -3);                                         // 0.48" edge to edge: within 3.5.1's 2" reach
         Assert.False(Attacked(melee, raiders.Id, Pistol(raiders)));
     }
 }

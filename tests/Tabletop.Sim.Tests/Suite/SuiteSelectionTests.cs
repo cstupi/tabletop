@@ -35,14 +35,14 @@ public class SuiteSelectionTests
     {
         var games = SuiteCatalog.Expand(
         [
-            SuiteFixtures.Game(name: "volley", group: "core") with { Editions = [RuleSets.Gf351, RuleSets.Gf360] },
+            SuiteFixtures.Game(name: "volley", group: "core") with { Editions = [RuleSets.Gf351.Id, RuleSets.Gf360.Id] },
             SuiteFixtures.Game(name: "brawl", group: "core"),
-            SuiteFixtures.Game(name: "orc-rules", group: SuiteCatalog.ArmyGroup(RuleSets.Gf351, "orc")),
-            SuiteFixtures.Game(name: "orc-rules", group: SuiteCatalog.ArmyGroup(RuleSets.Gf360, "orc")) with { Edition = RuleSets.Gf360 },
+            SuiteFixtures.Game(name: "orc-rules", group: SuiteCatalog.ArmyGroup(RuleSets.Gf351.Id, "orc")),
+            SuiteFixtures.Game(name: "orc-rules", group: SuiteCatalog.ArmyGroup(RuleSets.Gf360.Id, "orc")) with { Edition = RuleSets.Gf360.Id },
         ]);
 
         Assert.Equal(["volley", "volley@3.6", "brawl", "orc-rules", "orc-rules@3.6"], games.Select(g => g.Name));
-        Assert.Equal([RuleSets.Gf351, RuleSets.Gf360, RuleSets.Gf351, RuleSets.Gf351, RuleSets.Gf360], games.Select(g => g.Edition));
+        Assert.Equal([RuleSets.Gf351.Id, RuleSets.Gf360.Id, RuleSets.Gf351.Id, RuleSets.Gf351.Id, RuleSets.Gf360.Id], games.Select(g => g.Edition));
         Assert.All(games, g => Assert.Equal(g.Edition, g.Scenario.Rules));                  // the run compiles against its edition
         Assert.Equal(["core", "core", "core", "army:3.5:orc", "army:3.6:orc"], games.Select(g => g.Group));
         Assert.Equal("orc", SuiteCatalog.BookOf(games[4].Group));
@@ -57,10 +57,10 @@ public class SuiteSelectionTests
     [Fact]
     public void An_army_or_spell_game_with_more_than_one_edition_is_refused()
     {
-        var both = new[] { RuleSets.Gf351, RuleSets.Gf360 };
-        var army = Assert.Throws<InvalidOperationException>(() => SuiteCatalog.Expand([SuiteFixtures.Game(name: "orc-rules", group: SuiteCatalog.ArmyGroup(RuleSets.Gf351, "orc")) with { Editions = both }]));
+        var both = new[] { RuleSets.Gf351.Id, RuleSets.Gf360.Id };
+        var army = Assert.Throws<InvalidOperationException>(() => SuiteCatalog.Expand([SuiteFixtures.Game(name: "orc-rules", group: SuiteCatalog.ArmyGroup(RuleSets.Gf351.Id, "orc")) with { Editions = both }]));
         Assert.Contains("orc-rules", army.Message);
-        Assert.Throws<InvalidOperationException>(() => SuiteCatalog.Expand([SuiteFixtures.Game(name: "orc-spells", group: SuiteCatalog.SpellsGroup(RuleSets.Gf351, "orc")) with { Editions = both }]));
+        Assert.Throws<InvalidOperationException>(() => SuiteCatalog.Expand([SuiteFixtures.Game(name: "orc-spells", group: SuiteCatalog.SpellsGroup(RuleSets.Gf351.Id, "orc")) with { Editions = both }]));
     }
 
     [Fact]
@@ -74,8 +74,8 @@ public class SuiteSelectionTests
     [Fact]
     public void A_game_under_3_6_alone_is_named_at_3_6()
     {
-        var game = Assert.Single(SuiteCatalog.Expand([SuiteFixtures.Game(name: "c1", group: "core") with { Edition = RuleSets.Gf360 }]));
-        Assert.Equal(("c1@3.6", RuleSets.Gf360, RuleSets.Gf360), (game.Name, game.Edition, game.Scenario.Rules));
+        var game = Assert.Single(SuiteCatalog.Expand([SuiteFixtures.Game(name: "c1", group: "core") with { Edition = RuleSets.Gf360.Id }]));
+        Assert.Equal(("c1@3.6", RuleSets.Gf360.Id, RuleSets.Gf360.Id), (game.Name, game.Edition, game.Scenario.Rules));
     }
 
     [Fact]

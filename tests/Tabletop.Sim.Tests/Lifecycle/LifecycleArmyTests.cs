@@ -97,7 +97,7 @@ public class LifecycleArmyTests
     {
         var whole = LifecycleShapes.All.Where(s => s.Whole).ToList();
         Assert.Equal(["goblins-vs-disciples", "hdf-vs-ratmen", "self-play-ratmen-hdf"], whole.Select(s => s.Name));
-        Assert.All(whole, s => Assert.Equal(Tabletop.Content.RuleSets.Gf360, s.Rules));
+        Assert.All(whole, s => Assert.Equal(Tabletop.Content.RuleSets.Gf360.Id, s.Rules));
         Assert.Equal(LifecycleArmy.Lists.Order(), whole.Where(s => s.Accounts.Count == 2).SelectMany(s => s.Seats).Select(s => s.List!).Order());
         var self = whole.Single(s => s.Accounts.Count == 1);
         Assert.Equal(["ratmen-clans", "hdf-artillery-blob"], self.Seats.Select(s => s.List));

@@ -352,7 +352,7 @@ self-contained. Both Grimdark Future editions import as `grimdark-future` and th
 
 **`ARMY.edition` is the Grimdark Future edition of the list** (`'3.5'` or `'3.6'`, `ArmyEditions`), stamped at import from the
 edition Army Forge serves; the TTS payload carries none. It is what the lobby compares against the game's rule set
-(`RuleSets.EditionOf(game_rules)`): `PickArmy` and `EndSetup` refuse an army of the other edition, because unit ids, costs and
+(`RuleSets.Of(game_rules).Edition`): `PickArmy` and `EndSetup` refuse an army of the other edition, because unit ids, costs and
 options differ between editions. `ARMYSNAPSHOT` carries it with the rest of the copy.
 
 **`upgrades` and `list_entry` are both gone.** An upgrade's effect is already applied by import

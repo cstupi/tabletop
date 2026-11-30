@@ -16,7 +16,7 @@ public sealed record SuiteGameResult(string Name, string Group, bool Passed, IRe
     IReadOnlyList<string>? Pinned = null, IReadOnlyList<string>? Stale = null, double? DurationSeconds = null)
 {
     /// <summary>The game-rules id the game ran under (TestGame.Edition).</summary>
-    public string Edition { get; init; } = RuleSets.Gf351;
+    public string Edition { get; init; } = RuleSets.Gf351.Id;
 
     /// <summary>The failures with each pinned defect's lines marked, the defect ids when every failure is pinned, and the pins nothing matched.</summary>
     public static (IReadOnlyList<string> Failures, IReadOnlyList<string>? Known, IReadOnlyList<string>? Stale) Attribute(

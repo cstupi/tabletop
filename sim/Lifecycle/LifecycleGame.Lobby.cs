@@ -17,7 +17,7 @@ public sealed partial class LifecycleGame
         var first = sets.FirstOrDefault(s => s.GameRules == shape.Rules);
         Check(first is not null, "GET /v1/properties lists no grimdark-future set");
         Check(first!.ContentHash == CurrentHash, $"GET /v1/properties lists {first.ContentHash} ({first.Name}) first, not the game server's set {CurrentHash}");
-        if (shape.Rules == RuleSets.Default) Check(first.Default, $"GET /v1/properties does not mark {first.Name} the default set");
+        if (shape.Rules == RuleSets.Default.Id) Check(first.Default, $"GET /v1/properties does not mark {first.Name} the default set");
         _hash = first.ContentHash;
         var rules = await Creator.RulesAsync(_hash, ct);
         foreach (var (entry, kind) in SetHolds)

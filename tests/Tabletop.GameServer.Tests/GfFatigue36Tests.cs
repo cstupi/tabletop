@@ -17,8 +17,8 @@ public class GfFatigue36Tests
         new(charger.Id, [target.Id], charger.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Charge);
 
     [Theory]
-    [InlineData(RuleSets.Gf351, true)]
-    [InlineData(RuleSets.Gf360, false)]
+    [InlineData(RuleSets.Ids.Gf351, true)]
+    [InlineData(RuleSets.Ids.Gf360, false)]
     public void A_fatigued_rending_six_gives_no_ap_under_3_6(string rules, bool rends)
     {
         var charger = Unit("Charger", "4+", "2+", [], 1, [], Melee("Sword", 1));
@@ -38,8 +38,8 @@ public class GfFatigue36Tests
     /// <summary>p.10 (both editions): Shaken units "may strike back counting as Fatigued", so the 3.6 clause reaches a Shaken strike-back.
     /// Brutal Fighter ("When in melee, unmodified results of 6 to hit deal 1 extra hit") rather than Furious, which acts only when charging.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 1)]
-    [InlineData(RuleSets.Gf360, 0)]
+    [InlineData(RuleSets.Ids.Gf351, 1)]
+    [InlineData(RuleSets.Ids.Gf360, 0)]
     public void A_shaken_unit_striking_back_counts_as_fatigued_so_its_brutal_fighter_six_adds_no_hit_under_3_6(string rules, int extra)
     {
         var charger = Unit("Charger", "4+", "6+", [], 1, [], Melee("Sword", 1));
@@ -54,8 +54,8 @@ public class GfFatigue36Tests
 
     /// <summary>Predator Fighter: "For each unmodified roll of 6 to hit in melee, this model may roll +1 attack with that weapon."</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 2)]
-    [InlineData(RuleSets.Gf360, 1)]
+    [InlineData(RuleSets.Ids.Gf351, 2)]
+    [InlineData(RuleSets.Ids.Gf360, 1)]
     public void A_fatigued_predator_fighter_six_rolls_no_extra_attack_under_3_6(string rules, int pools)
     {
         var charger = Unit("Charger", "4+", "6+", [], 1, [], Melee("Sword", 1));

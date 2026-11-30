@@ -39,7 +39,7 @@ public class SpellWeaponRange36Tests
     {
         var wizard = InBook(Unit("Wizard", "4+", "4+", [], 2, [P(GfNames.Caster, 3)]), book);
         var target = Unit("T", "4+", "4+", targetRules, 1, []);
-        var sim = new Sim(State([wizard], [target], x1: -20, x2: 20).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Props, new ScriptedDice(dice));
+        var sim = new Sim(State([wizard], [target], x1: -20, x2: 20).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props, new ScriptedDice(dice));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         Put(sim, wizard.Models[0].Id, 0, -20); Put(sim, wizard.Models[1].Id, mateX, -20); Put(sim, target.Models[0].Id, centres, -20);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
@@ -89,7 +89,7 @@ public class SpellWeaponRange36Tests
     public void A_weapons_pierce_and_smash_read_the_weapons_range(double range, int ap, int smashRows)
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1, P("AP", 1), P("Pierce"), P("Smash"))); var b = Unit("B", "4+", "4+", [], 1, []);
-        var live = Shot(State([a], [b]).Under(RuleSets.Gf360), a, b, range);
+        var live = Shot(State([a], [b]).Under(RuleSets.Gf360.Id), a, b, range);
         Assert.Equal(ap, live.Parameter(Side.Attacker, "AP"));
         Assert.Equal(smashRows, live.Effects(Side.Defender, EffectKind.ForceReroll, new DieContext(GfNames.DefenseRoll, 6, 6, true)).Count(x => x.Source.Entry.Name == "Smash"));
     }

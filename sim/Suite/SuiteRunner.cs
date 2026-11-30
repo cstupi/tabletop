@@ -31,7 +31,7 @@ public sealed record SuiteOptions(IReadOnlyList<string> Only, DriverKind Driver,
 public sealed class SuiteRunner(IReadOnlyList<TestGame>? games = null, SuiteSocket? socket = null)
 {
     /// <summary>Per shipped set: the wrappers scripts/ArmyBooks generated (the generated part's entries with effects), which coverage counts by pattern.</summary>
-    static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> Generated = RuleSets.All.ToDictionary(id => id, id => (IReadOnlySet<string>)(
+    static readonly IReadOnlyDictionary<string, IReadOnlySet<string>> Generated = RuleSets.All.Select(r => r.Id).ToDictionary(id => id, id => (IReadOnlySet<string>)(
         PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.Of(id).ContentFolder, PropertiesSeeder.GeneratedPartName)?.Entries.Where(e => e.Effects.Count > 0).Select(e => e.Name).ToHashSet(StringComparer.Ordinal)
         ?? new HashSet<string>()));
 
@@ -78,7 +78,7 @@ public sealed class SuiteRunner(IReadOnlyList<TestGame>? games = null, SuiteSock
     /// every entry of each set, so it fails on an uncovered entry of either; a limited run lists only what its games cover.
     /// </summary>
     public static IReadOnlyList<CoverageEntry> CoverageOf(IReadOnlyList<SuiteGameRun> runs, bool fullRun, IReadOnlySet<string> passed) =>
-        [.. RuleSets.All.SelectMany(edition => Coverage.Of(ScenarioCompiler.CorePropertiesOf(edition), runs.Where(r => r.Game.Edition == edition),
+        [.. RuleSets.All.Select(r => r.Id).SelectMany(edition => Coverage.Of(ScenarioCompiler.CorePropertiesOf(edition), runs.Where(r => r.Game.Edition == edition),
             fullRun, Generated[edition], passed))];
 
     /// <summary>A fresh session for a kept game's spectator account (SuiteGameResult.Spectator).</summary>

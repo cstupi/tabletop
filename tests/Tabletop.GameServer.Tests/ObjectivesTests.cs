@@ -106,8 +106,8 @@ public class ObjectivesTests
 
     /// <summary>Spawn / Split 3.6: "Units placed via Spawn can’t seize or contest objectives on the round they are placed." 3.5.1's texts carry no such clause.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, true)]
-    [InlineData(RuleSets.Gf360, false)]
+    [InlineData(RuleSets.Ids.Gf351, true)]
+    [InlineData(RuleSets.Ids.Gf360, false)]
     public void A_unit_placed_by_spawn_this_round_contests_only_under_3_5_1(string rules, bool contests)
     {
         var s = Game().Under(rules);

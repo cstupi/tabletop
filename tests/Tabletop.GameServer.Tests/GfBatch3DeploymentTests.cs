@@ -79,13 +79,13 @@ public class GfBatch3DeploymentTests
         Assert.Empty(GrimdarkFutureRules.Instance.MaySetAside(h.State, TestProperties.Core));                        // "before deployment" only
     }
 
-    public static TheoryData<string> BothEditions => new() { RuleSets.Gf351, RuleSets.Gf360 };
+    public static TheoryData<string> BothEditions => new() { RuleSets.Gf351.Id, RuleSets.Gf360.Id };
 
     [Theory]
     [MemberData(nameof(BothEditions))]
     public void SetAsideRules_name_the_rule_each_unit_carries_as_the_book_prints_it_with_its_text(string edition)
     {
-        var props = edition == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        var props = edition == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         var a = TestArmies.Build("A", 6, 1, unitRules: [(1, Ambush, null), (2, Scout, null)],
             modelRules: [(3, GfAmbush.Infiltrate, null), (4, GfAmbush.Infiltrate + " Aura", null), (5, GfAmbush.SurpriseAttack, 2)]);
         var h = new SchedulerHarness([a, TestArmies.Build("B", 1, 1)], enforcement: Enforcement.Strict, rules: GrimdarkFutureRules.Instance);

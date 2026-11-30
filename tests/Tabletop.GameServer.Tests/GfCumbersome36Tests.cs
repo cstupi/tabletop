@@ -20,15 +20,15 @@ public class GfCumbersome36Tests
         new OnTable(new Placement(((OnTable)m.Location).Placement.Position with { X = ((OnTable)m.Location).Placement.Position.X + dx }, new Yaw(0))))).ToList());
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void Cumbersome_offers_hold_and_advance_only_with_its_note(string rulesId)
     {
         var tank = Tank();
         var state = State([tank], [Unit("Enemy", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(rulesId);   // within charge distance
-        PropertySet core = rulesId == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        PropertySet core = rulesId == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         var (actions, note) = GrimdarkFutureRules.ActivationChoices(state, core, state.Projection.Units[tank.Id], Rows);
-        if (rulesId == RuleSets.Gf360)
+        if (rulesId == RuleSets.Gf360.Id)
         {
             Assert.Equal(["Hold", "Advance"], actions);
             Assert.Equal("Cumbersome: may only use Hold or Advance actions, and can't shoot when moving", note);
@@ -41,8 +41,8 @@ public class GfCumbersome36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, true)]
-    [InlineData(RuleSets.Gf360, false)]
+    [InlineData(RuleSets.Ids.Gf351, true)]
+    [InlineData(RuleSets.Ids.Gf360, false)]
     public void A_cumbersome_unit_that_advanced_does_not_shoot_and_one_that_held_does(string rulesId, bool shootsAfterMoving)
     {
         var tank = Tank();

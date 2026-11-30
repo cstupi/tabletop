@@ -167,7 +167,7 @@ public class InMemorySocketRowsTests : SocketRowsContract
     public InMemorySocketRowsTests() => Rows = new InMemorySocketRows(_db);
     protected override IRowSeeder Seeder => _db;
     protected override IEventLog Log => _db.Log;
-    protected override Task SeedCorePropertiesAsync() { foreach (var rules in RuleSets.All) _db.Properties.Add(ScenarioCompiler.CorePropertiesOf(rules)); return Task.CompletedTask; }
+    protected override Task SeedCorePropertiesAsync() { foreach (var rules in RuleSets.All.Select(r => r.Id)) _db.Properties.Add(ScenarioCompiler.CorePropertiesOf(rules)); return Task.CompletedTask; }
 }
 
 [Collection("Postgres")]
@@ -179,7 +179,7 @@ public class PostgresSocketRowsTests(PostgresFixture pg) : SocketRowsContract, I
     protected override IEventLog Log => new PostgresEventLog(pg.Db);
     protected override async Task SeedCorePropertiesAsync()
     {
-        foreach (var rules in RuleSets.All) await new PostgresPropertiesStore(pg.Db).SeedAsync(ScenarioCompiler.CoreDocuments[rules], CancellationToken.None);
+        foreach (var rules in RuleSets.All.Select(r => r.Id)) await new PostgresPropertiesStore(pg.Db).SeedAsync(ScenarioCompiler.CoreDocuments[rules], CancellationToken.None);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;

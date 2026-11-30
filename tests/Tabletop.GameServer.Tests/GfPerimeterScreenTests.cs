@@ -40,16 +40,16 @@ public class GfPerimeterScreenTests
     };
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 1, true)]
-    [InlineData(RuleSets.Gf351, 2, true)]
-    [InlineData(RuleSets.Gf351, 5, true)]
-    [InlineData(RuleSets.Gf351, 2, false)]
-    [InlineData(RuleSets.Gf360, 1, true)]
-    [InlineData(RuleSets.Gf360, 2, true)]
-    [InlineData(RuleSets.Gf360, 5, true)]
-    [InlineData(RuleSets.Gf360, 1, false)]
-    [InlineData(RuleSets.Gf360, 2, false)]
-    [InlineData(RuleSets.Gf360, 5, false)]
+    [InlineData(RuleSets.Ids.Gf351, 1, true)]
+    [InlineData(RuleSets.Ids.Gf351, 2, true)]
+    [InlineData(RuleSets.Ids.Gf351, 5, true)]
+    [InlineData(RuleSets.Ids.Gf351, 2, false)]
+    [InlineData(RuleSets.Ids.Gf360, 1, true)]
+    [InlineData(RuleSets.Ids.Gf360, 2, true)]
+    [InlineData(RuleSets.Ids.Gf360, 5, true)]
+    [InlineData(RuleSets.Ids.Gf360, 1, false)]
+    [InlineData(RuleSets.Ids.Gf360, 2, false)]
+    [InlineData(RuleSets.Ids.Gf360, 5, false)]
     public void Only_the_model_with_a_line_past_another_units_perimeter_shoots(string rules, int screenModels, bool friendlyScreen)
     {
         var shooter = Tall(Unit("Shooters", "4+", "4+", [], 4, [], Gun("Rifle", "36\"", 1)), 1.5, 1.26);

@@ -26,7 +26,7 @@ public class GfMoveOnceGrantTests
     /// <summary>Every once row of the shipped spell as a grant on the unit, the shape the casting's effects step writes.</summary>
     static void Grant(Sim sim, Guid unit)
     {
-        var props = sim.State.Info.GameRules == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        var props = sim.State.Info.GameRules == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         sim.Append([.. props.Entry(ShockSpeed)!.Effects.Where(e => e.Duration == EffectDuration.Once)
             .Select(e => (StateChange)new GrantAdded(unit, new Grant(Guid.CreateVersion7(), e.Id, ShockSpeed, unit, 1)))]);
     }
@@ -66,8 +66,8 @@ public class GfMoveOnceGrantTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void Shock_speed_cast_at_a_stop_holds_for_the_rest_of_the_advance_and_is_spent_at_its_end(string rules)
     {
         var wizard = InBook(Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 6), P("Slow")]), Book);
@@ -90,8 +90,8 @@ public class GfMoveOnceGrantTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void A_grant_held_before_the_advance_lasts_every_segment_and_not_into_the_next_move(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, []);
@@ -114,8 +114,8 @@ public class GfMoveOnceGrantTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void A_rush_gets_four_more_inches_across_its_segments(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, []);
@@ -132,8 +132,8 @@ public class GfMoveOnceGrantTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void A_charge_gets_four_more_inches_across_its_segments(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, []); var b = Unit("B", "4+", "4+", [], 1, []);

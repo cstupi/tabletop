@@ -38,16 +38,16 @@ public class GfChargeReachTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 2.5, true)]
-    [InlineData(RuleSets.Gf360, 2.5, true)]
-    [InlineData(RuleSets.Gf351, 3.5, true)]                                                             // 4" vertically
-    [InlineData(RuleSets.Gf360, 3.5, false)]                                                            // 3" vertically
-    [InlineData(RuleSets.Gf351, 5, false)]
-    [InlineData(RuleSets.Gf360, 5, false)]
+    [InlineData(RuleSets.Ids.Gf351, 2.5, true)]
+    [InlineData(RuleSets.Ids.Gf360, 2.5, true)]
+    [InlineData(RuleSets.Ids.Gf351, 3.5, true)]                                                             // 4" vertically
+    [InlineData(RuleSets.Ids.Gf360, 3.5, false)]                                                            // 3" vertically
+    [InlineData(RuleSets.Ids.Gf351, 5, false)]
+    [InlineData(RuleSets.Ids.Gf360, 5, false)]
     public void A_target_is_offered_only_when_a_landing_in_base_contact_is_within_the_vertical_strike_reach(string rules, double height, bool offered)
     {
         var sim = Scene(rules, height, out var charger, out var target);
-        var props = rules == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        var props = rules == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         Assert.Equal(offered, GfMelee.ChargeTargets(sim.State, props, charger.Id).Contains(target.Id));
     }
 
@@ -107,7 +107,7 @@ public class GfChargeReachTests
     public void A_charge_whose_only_target_model_is_beyond_the_vertical_reach_is_not_judged_for_contact()
     {
         // The region built by hand: the target is not offered (ChargeTargets), so no Ask names it.
-        var sim = Scene(RuleSets.Gf360, 3.5, out var charger, out var target);
+        var sim = Scene(RuleSets.Gf360.Id, 3.5, out var charger, out var target);
         var region = new MoveRegion([charger.Models[0].Id], 12, [], [], 6, ContactWith: [target.Models[0].Id], ContactGrace: GfNames.ChargeContactGrace, ContactVertical: 3);
         var beside = new Destinations([At(sim, charger.Models[0].Id, 26.44, 24)]);
         Assert.Null(GfMoves.ChargeContactBreach(sim.State, region, beside));
@@ -116,8 +116,8 @@ public class GfChargeReachTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 3.5)]
-    [InlineData(RuleSets.Gf360, 2.5)]
+    [InlineData(RuleSets.Ids.Gf351, 3.5)]
+    [InlineData(RuleSets.Ids.Gf360, 2.5)]
     public void A_target_on_a_pillar_within_the_vertical_reach_is_charged_into_contact_and_fought(string rules, double height)
     {
         var sim = Scene(rules, height, out var charger, out var target);

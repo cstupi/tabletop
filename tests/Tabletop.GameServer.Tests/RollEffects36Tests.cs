@@ -24,7 +24,7 @@ public class RollEffects36Tests
 
     static RollPlan HitPlan(string rulesId, Tabletop.Content.Unit shooter, Tabletop.Content.Unit target, string action = "Hold")
     {
-        var properties = rulesId == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        var properties = rulesId == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         var state = State([shooter], [target]);
         var weapons = shooter.Models.SelectMany(m => m.Weapons.Select(w => w.Id));
         var live = LiveProperties.Settle(new Interaction(state, properties, Party.Of(state, shooter.Id, shooter.Models.Select(m => m.Id), weapons),
@@ -33,8 +33,8 @@ public class RollEffects36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 0)]
-    [InlineData(RuleSets.Gf360, -1)]
+    [InlineData(RuleSets.Ids.Gf351, 0)]
+    [InlineData(RuleSets.Ids.Gf360, -1)]
     public void Unstoppable_ignores_stealth_but_keeps_its_own_units_minus_one_under_3_6(string rulesId, int expected)
     {
         var shooter = Unit("S", "4+", "4+", [], 1, [P("Bad Shot")], Gun("Beam", "24\"", 1, P("Unstoppable")));
@@ -53,11 +53,11 @@ public class RollEffects36Tests
         PropertiesJson.ToSet(document with { Entries = [.. document.Entries, ClumsyBarrel] }, Guid.CreateVersion7);
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 0)]
-    [InlineData(RuleSets.Gf360, -1)]
+    [InlineData(RuleSets.Ids.Gf351, 0)]
+    [InlineData(RuleSets.Ids.Gf360, -1)]
     public void Unstoppable_keeps_a_penalty_from_its_own_weapon_rule_under_3_6(string rulesId, int expected)
     {
-        var properties = WithClumsyBarrel(rulesId == RuleSets.Gf360 ? TestProperties.CoreDocument36 : TestProperties.CoreDocument);
+        var properties = WithClumsyBarrel(rulesId == RuleSets.Gf360.Id ? TestProperties.CoreDocument36 : TestProperties.CoreDocument);
         var shooter = Unit("S", "4+", "4+", [], 1, [], Gun("Beam", "24\"", 1, P("Clumsy Barrel"), P("Unstoppable")));
         var target = Unit("T", "4+", "4+", [], 2, [P("Stealth")]);
         var state = State([shooter], [target]);
@@ -71,13 +71,13 @@ public class RollEffects36Tests
 
     /// <summary>A Precision Debuff's once row granted to the shooter: an enemy's pick is not the shooter's rule; one its own side placed is.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, true, 0)]
-    [InlineData(RuleSets.Gf360, true, 0)]
-    [InlineData(RuleSets.Gf351, false, 0)]
-    [InlineData(RuleSets.Gf360, false, -1)]
+    [InlineData(RuleSets.Ids.Gf351, true, 0)]
+    [InlineData(RuleSets.Ids.Gf360, true, 0)]
+    [InlineData(RuleSets.Ids.Gf351, false, 0)]
+    [InlineData(RuleSets.Ids.Gf360, false, -1)]
     public void Unstoppable_ignores_an_enemys_precision_debuff_and_keeps_its_own_sides_under_3_6(string rulesId, bool enemyCaster, int expected)
     {
-        var properties = rulesId == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+        var properties = rulesId == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
         var a = Unit("A", "4+", "4+", [], 1, [], Gun("Beam", "24\"", 1, P("Unstoppable")));
         var b = Unit("B", "4+", "4+", [], 1, []);
         var state = State([a], [b]);
@@ -119,8 +119,8 @@ public class RollEffects36Tests
 
     /// <summary>3.6.0 p.13 Aircraft: "units targeting them get -12" range and -1 to hit rolls." 3.5.1 takes the range only.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 0)]
-    [InlineData(RuleSets.Gf360, -1)]
+    [InlineData(RuleSets.Ids.Gf351, 0)]
+    [InlineData(RuleSets.Ids.Gf360, -1)]
     public void Shooting_at_an_aircraft_is_minus_one_to_hit_under_3_6_and_unmodified_under_3_5_1(string rulesId, int expected)
     {
         var shooter = Unit("S", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1));

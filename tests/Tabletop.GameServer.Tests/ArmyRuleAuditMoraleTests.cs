@@ -20,8 +20,8 @@ public class ArmyRuleAuditMoraleTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, true)]
-    [InlineData(RuleSets.Gf360, false)]
+    [InlineData(RuleSets.Ids.Gf351, true)]
+    [InlineData(RuleSets.Ids.Gf360, false)]
     public void A_spells_morale_test_gets_the_banner_only_under_3_5_1(string rules, bool on)
     {
         var (sim, b) = Table(rules);
@@ -30,8 +30,8 @@ public class ArmyRuleAuditMoraleTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void A_morale_test_after_shooting_gets_the_banner(string rules)
     {
         var (sim, b) = Table(rules);

@@ -14,7 +14,7 @@ public sealed record CoverageEntry(string Name, string Kind, IReadOnlyList<strin
     CoverageState State = CoverageState.Own)
 {
     /// <summary>The game-rules id of the set the entry is from (PropertySet.GameRules): each shipped set is covered on its own.</summary>
-    public string Edition { get; init; } = RuleSets.Gf351;
+    public string Edition { get; init; } = RuleSets.Gf351.Id;
 
     /// <summary>The set's name (PropertySet.Name): the viewer shows it, never the id.</summary>
     public string RuleSet { get; init; } = "";

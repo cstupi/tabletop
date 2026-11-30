@@ -136,33 +136,33 @@ public class Batch4ActivationTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void Instinctive_in_charge_distance_may_charge_or_shoot_but_not_rush(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Instinctive")], Gun("Gun", "48\"", 1));
         var state = State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(rules);
-        var props = rules == RuleSets.Gf360 ? TestProperties.Core36 : Core;
+        var props = rules == RuleSets.Gf360.Id ? TestProperties.Core36 : Core;
         var (actions, note) = GrimdarkFutureRules.ActivationChoices(state, props, state.Projection.Units[a.Id], ["Hold", "Advance", "Rush", "Charge"]);
         Assert.Equal(["Hold", "Advance", "Charge"], actions);
         Assert.Equal(GrimdarkFutureRules.InstinctiveNote, note);
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void Instinctive_with_only_a_charge_open_must_charge(string rules)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Instinctive")], Melee("Blade", 1));
         var state = State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(rules);
-        var props = rules == RuleSets.Gf360 ? TestProperties.Core36 : Core;
+        var props = rules == RuleSets.Gf360.Id ? TestProperties.Core36 : Core;
         var (actions, _) = GrimdarkFutureRules.ActivationChoices(state, props, state.Projection.Units[a.Id], ["Hold", "Advance", "Rush", "Charge"]);
         Assert.Equal(["Charge"], actions);
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void Instinctive_holds_for_a_unit_a_model_without_it_has_joined_and_adds_one_to_its_carriers_hits_only(string rules)
     {
         // A joined Hero carries its own rules on its own slot: the mob's models still hold Instinctive ("When this model is activated").
@@ -171,7 +171,7 @@ public class Batch4ActivationTests
         var a = mob with { Models = [.. mob.Models.Take(2), hero] };
         var e = Unit("E", "4+", "4+", [], 1, []);
         var state = State([a], [e]).Under(rules);
-        var props = rules == RuleSets.Gf360 ? TestProperties.Core36 : Core;
+        var props = rules == RuleSets.Gf360.Id ? TestProperties.Core36 : Core;
         var (actions, note) = GrimdarkFutureRules.ActivationChoices(state, props, state.Projection.Units[a.Id], ["Hold", "Advance", "Rush", "Charge"]);
         Assert.Equal(["Hold", "Advance"], actions);
         Assert.Equal(GrimdarkFutureRules.InstinctiveNote, note);

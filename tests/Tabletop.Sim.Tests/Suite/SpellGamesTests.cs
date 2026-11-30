@@ -28,7 +28,7 @@ public class SpellGamesTests
     /// <summary>The games with exact checks: the ones whose dice fixes and log readings the socket run must reproduce.</summary>
     public static TheoryData<string> ExactGameNames() => [.. Spells.Where(g => g.Checks.Any(c => c.Entries is not null)).Select(g => g.Name)];
 
-    public static TheoryData<string> Editions() => [.. RuleSets.All];
+    public static TheoryData<string> Editions() => [.. RuleSets.All.Select(r => r.Id)];
 
     static PropertySet SetOf(string rules) => ScenarioCompiler.CorePropertiesOf(rules);
     static IReadOnlyList<TestGame> BookGamesOf(string rules) => BookGames.Where(g => g.Edition == rules).ToList();
@@ -59,11 +59,11 @@ public class SpellGamesTests
     [Fact]
     public void Shifting_Form_is_played_and_cast_in_its_books_3_6_game()
     {
-        var set = SetOf(RuleSets.Gf360);
+        var set = SetOf(RuleSets.Gf360.Id);
         var book = set.Books["04z57ua0bwth37zh"];
         Assert.True(set.Entry("Shifting Form")!.Played);
         Assert.Contains("Shifting Form", book.Spells);
-        var game = BookGamesOf(RuleSets.Gf360).Single(g => g.Group == SuiteCatalog.SpellsGroup(RuleSets.Gf360, book.Uid));
+        var game = BookGamesOf(RuleSets.Gf360.Id).Single(g => g.Group == SuiteCatalog.SpellsGroup(RuleSets.Gf360.Id, book.Uid));
         Assert.Contains("Shifting Form", game.Covers);
         Assert.Equal(game.Covers.Count, game.Scenario.Armies[0].Units);
         Assert.Equal($"{SpellGames.NamePrefix}daemons-of-change@3.6", game.Name);
@@ -159,7 +159,7 @@ public class SpellGamesSocketTests(PostgresFixture pg) : IDisposable
     public async Task The_game_passes_over_the_socket(string name)
     {
         await new PostgresPropertiesStore(pg.Db).SeedAsync(
-            ScenarioCompiler.CoreDocuments[RuleSets.Gf351], Ct);
+            ScenarioCompiler.CoreDocuments[RuleSets.Gf351.Id], Ct);
         var socket = new TestPool(pg).Socket(() => new FactoryConnector(_factory));
         var game = SuiteCatalog.All.Single(g => g.Name == name);
         var report = await new SuiteRunner([game], socket).RunAsync(new SuiteOptions([name], DriverKind.Socket, false, TempDir()), null, Ct);

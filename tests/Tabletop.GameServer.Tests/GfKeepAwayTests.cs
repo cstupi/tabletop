@@ -87,8 +87,8 @@ public class GfKeepAwayTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, false)]
-    [InlineData(RuleSets.Gf360, true)]
+    [InlineData(RuleSets.Ids.Gf351, false)]
+    [InlineData(RuleSets.Ids.Gf360, true)]
     public void The_scout_pick_carries_9_inches_from_non_scout_enemy_units_under_3_6(string rulesId, bool carried)
     {
         var h = new SchedulerHarness([TestArmies.Build("A", 2, 1, unitRules: [(2, Scout, null)]), TestArmies.Build("B", 2, 1, unitRules: [(2, Scout, null)])],
@@ -111,8 +111,8 @@ public class GfKeepAwayTests
     /// <summary>p.14 Scout "fully within 12” of their deployment zone", 3.6.0 p.15 "fully within 9”": the Scouts phase's pick carries the reach for each
     /// Scout, and the reach it carries is the one the placement is judged by (ZoneBreach). A holds y 36–48; a model's base is 1.26" across.</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351, 12.0)]
-    [InlineData(RuleSets.Gf360, 9.0)]
+    [InlineData(RuleSets.Ids.Gf351, 12.0)]
+    [InlineData(RuleSets.Ids.Gf360, 9.0)]
     public void The_scout_pick_carries_its_reach_from_the_deployment_zone(string rulesId, double reach)
     {
         var h = new SchedulerHarness([TestArmies.Build("A", 2, 1, unitRules: [(2, Scout, null)]), TestArmies.Build("B", 1, 1)],
@@ -132,8 +132,8 @@ public class GfKeepAwayTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, null)]
-    [InlineData(RuleSets.Gf360, 9.0)]
+    [InlineData(RuleSets.Ids.Gf351, null)]
+    [InlineData(RuleSets.Ids.Gf360, 9.0)]
     public void A_reinforcement_copy_keeps_9_inches_from_enemy_units_under_3_6(string rules, double? over)
     {
         var rats = Unit("Rats", "4+", "4+", [P("Reinforcement")], 2, []);
@@ -144,9 +144,9 @@ public class GfKeepAwayTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Vanguard", false)]
-    [InlineData(RuleSets.Gf360, "Vanguard", true)]
-    [InlineData(RuleSets.Gf360, "Fanatic", true)]
+    [InlineData(RuleSets.Ids.Gf351, "Vanguard", false)]
+    [InlineData(RuleSets.Ids.Gf360, "Vanguard", true)]
+    [InlineData(RuleSets.Ids.Gf360, "Fanatic", true)]
     public void The_vanguard_placement_Ask_carries_9_inches_from_non_vanguard_enemy_units_under_3_6(string rules, string rule, bool carried)
     {
         var f = Unit("F", "4+", "4+", [], 1, [P(rule)]);

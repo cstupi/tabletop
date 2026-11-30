@@ -37,7 +37,7 @@ public class LobbyEditionTests
     [Fact]
     public async Task Changing_the_set_to_another_edition_swaps_the_rules_and_resends_the_option_catalog()
     {
-        var v360 = await db.SeedPropertiesAsync(RuleSets.Gf360, "Grimdark Future v3.6.0");
+        var v360 = await db.SeedPropertiesAsync(RuleSets.Gf360.Id, "Grimdark Future v3.6.0");
         var (f, g, creator, other) = await LobbyAsync();
         await using var _ = creator; await using var __ = other; using var ___ = f;
         await using var watcher = await TestClient.OpenAsync(f, watch: true);
@@ -50,7 +50,7 @@ public class LobbyEditionTests
         var game = frames.FindIndex(m => m is GameInfoMessage);
         Assert.True(options >= 0 && game > options, string.Join(", ", frames.Select(m => m.GetType().Name)));
         var info = ((GameInfoMessage)frames[game]).Game;
-        Assert.Equal((RuleSets.Gf360, v360), (info.GameRules, info.PropertiesHash));
+        Assert.Equal((RuleSets.Gf360.Id, v360), (info.GameRules, info.PropertiesHash));
         var bundle = (RulesOptionsMessage)frames[options];
         Assert.Equal(Json(GrimdarkFutureRules.V360.OptionCatalog), Json(bundle.Options));
         Assert.Equal(new Tabletop.Geometry.ZoneLegs(2.0 / 3, 0.75), bundle.Zones);   // the new edition's legs and words ride with the catalog
@@ -70,7 +70,7 @@ public class LobbyEditionTests
     [Fact]
     public async Task Changing_the_edition_drops_armies_of_the_other_edition()
     {
-        var v360 = await db.SeedPropertiesAsync(RuleSets.Gf360, "Grimdark Future v3.6.0");
+        var v360 = await db.SeedPropertiesAsync(RuleSets.Gf360.Id, "Grimdark Future v3.6.0");
         Army? old = null, current = null;
         var (f, g, creator, other) = await LobbyAsync(seeded =>
         {
@@ -91,13 +91,13 @@ public class LobbyEditionTests
     [Fact]
     public async Task A_set_change_within_the_same_edition_sends_no_option_catalog()
     {
-        var other351 = await db.SeedPropertiesAsync(RuleSets.Gf351, "Grimdark Future v3.5.1 (b)");
+        var other351 = await db.SeedPropertiesAsync(RuleSets.Gf351.Id, "Grimdark Future v3.5.1 (b)");
         var (f, g, creator, other) = await LobbyAsync();
         await using var _ = creator; await using var __ = other; using var ___ = f;
 
         await creator.SendAsync(Edit(Configure(other351)));
         var info = (await other.ExpectAsync<GameInfoMessage>()).Game;
-        Assert.Equal((RuleSets.Gf351, other351), (info.GameRules, info.PropertiesHash));
+        Assert.Equal((RuleSets.Gf351.Id, other351), (info.GameRules, info.PropertiesHash));
         Assert.DoesNotContain(await DrainAsync(other), m => m is RulesOptionsMessage);
     }
 
@@ -110,13 +110,13 @@ public class LobbyEditionTests
 
         await creator.SendAsync(Edit(Configure(unknown)));
         Assert.Equal(RefusalReason.Unknown, (await creator.ExpectAsync<Refused>()).Reason);
-        Assert.Equal((RuleSets.Gf351, g.PropertiesHash), (db.GameRows.Game(g.GameId)!.GameRules, db.GameRows.Game(g.GameId)!.PropertiesHash));
+        Assert.Equal((RuleSets.Gf351.Id, g.PropertiesHash), (db.GameRows.Game(g.GameId)!.GameRules, db.GameRows.Game(g.GameId)!.PropertiesHash));
     }
 
     [Fact]
     public async Task Options_are_checked_against_the_new_editions_catalog()
     {
-        var v360 = await db.SeedPropertiesAsync(RuleSets.Gf360, "Grimdark Future v3.6.0");
+        var v360 = await db.SeedPropertiesAsync(RuleSets.Gf360.Id, "Grimdark Future v3.6.0");
         var (f, g, creator, other) = await LobbyAsync();
         await using var _ = creator; await using var __ = other; using var ___ = f;
 
@@ -124,7 +124,7 @@ public class LobbyEditionTests
         var refused = await creator.ExpectAsync<Refused>();
         Assert.Equal((RefusalReason.Unknown, "unknown option no_such_option"), (refused.Reason, refused.Detail));
         var row = db.GameRows.Game(g.GameId)!;
-        Assert.Equal((RuleSets.Gf351, g.PropertiesHash), (row.GameRules, row.PropertiesHash));        // nothing written
+        Assert.Equal((RuleSets.Gf351.Id, g.PropertiesHash), (row.GameRules, row.PropertiesHash));        // nothing written
         Assert.DoesNotContain(await DrainAsync(other), m => m is GameInfoMessage or RulesOptionsMessage);       // no GameInfo, no catalog
         await using var late = await TestClient.OpenAsync(f);
         Assert.Equal(Json(GrimdarkFutureRules.V351.OptionCatalog), Json((await late.ConnectAsync(g.Participants[1].AccountId, g.GameId)).Options));
@@ -149,7 +149,7 @@ public class LobbyEditionTests
         await creator.SendAsync(Edit(new PickArmy(v35!.Id)));
         Assert.Equal(v35.Id, (await other.ExpectAsync<GameInfoMessage>()).Game.Participants.Single(p => p.Id == g.Participants[0].ParticipantId).ArmyId);
 
-        var v360 = await db.SeedPropertiesAsync(RuleSets.Gf360, "Grimdark Future v3.6.0");
+        var v360 = await db.SeedPropertiesAsync(RuleSets.Gf360.Id, "Grimdark Future v3.6.0");
         await creator.SendAsync(Edit(Configure(v360)));
         await other.ExpectAsync<GameInfoMessage>();
         await creator.SendAsync(Edit(new PickArmy(v35.Id)));

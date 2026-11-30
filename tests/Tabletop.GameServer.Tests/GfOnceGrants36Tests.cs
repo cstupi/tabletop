@@ -27,7 +27,7 @@ public class GfOnceGrants36Tests
     static readonly PropertySet Props = TestProperties.WithSpells(Thrust, Mark, Aim, Steady);
 
     static Sim Game(string rules, GameState state, params int[] dice) =>
-        new(state.Under(rules), rules == RuleSets.Gf360 ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351, Props, new ScriptedDice(dice));
+        new(state.Under(rules), rules == RuleSets.Gf360.Id ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351, Props, new ScriptedDice(dice));
 
     /// <summary>Every once row of the spell as a grant on the unit, the shape the effects step writes.</summary>
     static IReadOnlyList<Guid> Grant(Sim sim, Guid unit, string spell, Guid caster)
@@ -44,8 +44,8 @@ public class GfOnceGrants36Tests
     static IReadOnlyList<Guid> Removed(Sim sim, string step) => sim.Steps(step).SelectMany(s => s.Changes.OfType<GrantRemoved>()).Select(g => g.GrantId).ToList();
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void A_two_row_once_grant_read_at_roll_to_hit_still_gives_its_ap_at_roll_to_block_and_goes_at_attack_end(string rules)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var target = Unit("T", "4+", "4+", [], 1, []);
@@ -64,8 +64,8 @@ public class GfOnceGrants36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void A_bane_grant_read_for_its_reroll_still_suppresses_regeneration_at_assign(string rules)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var troll = Unit("Troll", "4+", "6+", [], 1, [P("Regeneration"), P("Tough", 6)]);
@@ -80,8 +80,8 @@ public class GfOnceGrants36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void A_once_morale_modifier_is_spent_by_the_morale_test_itself(string rules)
     {
         var unit = Unit("U", "4+", "4+", [], 2, []);
@@ -94,8 +94,8 @@ public class GfOnceGrants36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void Two_fired_groups_give_the_second_group_nothing_from_a_once_grant_the_first_used(string rules)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1), Gun("Pistol", "12\"", 1)); var target = Unit("T", "4+", "6+", [], 1, [P("Tough", 6)]);
@@ -115,7 +115,7 @@ public class GfOnceGrants36Tests
     public void Release_held_reads_from_the_frames_start_and_a_frame_the_log_never_started_releases_nothing()
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)); var target = Unit("T", "4+", "4+", [], 1, []);
-        var sim = Game(RuleSets.Gf360, State([shooter], [target], x1: -4, x2: 4), 3);
+        var sim = Game(RuleSets.Gf360.Id, State([shooter], [target], x1: -4, x2: 4), 3);
         var grants = Grant(sim, shooter.Id, "Test Aim", shooter.Id);
         var context = new SequenceContext(shooter.Id, [target.Id], [], GfNames.Hold);
         var started = Guid.CreateVersion7();

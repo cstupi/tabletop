@@ -18,7 +18,7 @@ namespace Tabletop.GameServer.Tests;
 /// </summary>
 public class GfMoveThroughUnitsTests
 {
-    public static TheoryData<string> Editions => [RuleSets.Gf360, RuleSets.Gf351];
+    public static TheoryData<string> Editions => [RuleSets.Gf360.Id, RuleSets.Gf351.Id];
 
     /// <summary>A's one model at (2, -10); F, a friendly unit, with models at (5, -13) and (5, -7): 4.74" between their bases. E, the enemy, with
     /// models at (14, -10) (behind F) and (2, -1).</summary>

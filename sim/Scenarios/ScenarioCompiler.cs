@@ -55,7 +55,7 @@ public static class ScenarioCompiler
         Cache.GetOrAdd(rulesId, id => PropertiesJson.ToSet(CoreDocuments[id], Guid.CreateVersion7));
 
     /// <summary>The Grimdark Future 3.5.1 set; every existing game stays on it.</summary>
-    public static PropertySet CoreProperties { get; } = CorePropertiesOf(RuleSets.Gf351);
+    public static PropertySet CoreProperties { get; } = CorePropertiesOf(RuleSets.Gf351.Id);
 
     public static CompiledScenario Compile(Scenario s)
     {
@@ -84,7 +84,7 @@ public static class ScenarioCompiler
                 Guid.CreateVersion7(), m.Kind, m.Position, new Yaw(0), m.Diameter, m.Label, VisualRef.OfBuiltin("objective"))).ToList(),
             s.ZoneShapes.Select((shape, i) => new DeploymentZone(Guid.CreateVersion7(), shape, i + 1)).ToList());
 
-        var armies = s.Armies.Select((a, i) => new ArmyInPlay(participants[i].Id, BuildArmy(a, RuleSets.EditionOf(s.Rules)))).ToList();
+        var armies = s.Armies.Select((a, i) => new ArmyInPlay(participants[i].Id, BuildArmy(a, RuleSets.Of(s.Rules).Edition))).ToList();
 
         // The properties the engine is handed and the hash the game row names must be one set (hydration loads by hash).
         var props = CorePropertiesOf(s.Rules);
@@ -130,6 +130,6 @@ public static class ScenarioCompiler
             {
                 Reserve = new UnitReserve(r.Property, r.OfModel is { } m ? units[r.OfUnit - 1].Models[m - 1].Id : units[r.OfUnit - 1].Id),
             };
-        return new ArmySnapshot(Guid.CreateVersion7(), a.Name, RuleSets.Gf351, units) { Edition = edition };
+        return new ArmySnapshot(Guid.CreateVersion7(), a.Name, RuleSets.GrimdarkFuture.Id, units) { Edition = edition };
     }
 }

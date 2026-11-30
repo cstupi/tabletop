@@ -78,9 +78,9 @@ public class DevArmyImportTests(ManagementFactory f) : IClassFixture<ManagementF
     {
         lock (_dev.Rows.Gate)
         {
-            _dev.Rows.SeedProperties("sha256:kinds-35", "3.5 kinds", RuleSets.Gf351);
+            _dev.Rows.SeedProperties("sha256:kinds-35", "3.5 kinds", RuleSets.Gf351.Id);
             _dev.Rows.SeedCatalogEntry("sha256:kinds-35", "Unique Hero", "unit", false, "x");
-            _dev.Rows.SeedProperties("sha256:kinds-36", "3.6 kinds", RuleSets.Gf360);
+            _dev.Rows.SeedProperties("sha256:kinds-36", "3.6 kinds", RuleSets.Gf360.Id);
             _dev.Rows.SeedCatalogEntry("sha256:kinds-36", "Unique Hero", "model", false, "x");
         }
         var c = await _dev.AuthenticatedClient(Guid.CreateVersion7());

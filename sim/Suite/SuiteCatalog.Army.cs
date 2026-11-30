@@ -225,7 +225,7 @@ public static partial class SuiteCatalog
                 .Army("Opponents", enemyUnits, enemyModels ?? (volley ? 5 : 3), modelRules: Still(enemy, enemyUnits, enemyHolds), unitStats: enemyStats, armyBook: enemyBook,
                     weapons: enemyGuns ? [Gun(enemyAttacks, enemyWeapon ?? [], enemyRange), Blade(1)] : [Blade(enemyBlade)], setAside: enemySetAside, anchors: enemyAnchors,
                     models: enemyCarriers);
-            return new TestGame(name, ArmyGroup(RuleSets.Gf351, book.Uid), (board ?? (x => x))(builder).Build(), covers, [RollOff, .. dice], checks);
+            return new TestGame(name, ArmyGroup(RuleSets.Gf351.Id, book.Uid), (board ?? (x => x))(builder).Build(), covers, [RollOff, .. dice], checks);
         }
 
         /// <summary>

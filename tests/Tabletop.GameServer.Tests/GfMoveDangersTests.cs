@@ -43,7 +43,7 @@ public class GfMoveDangersTests
     [InlineData(GfNames.Charge, true)]
     public void Under_3_5_1_dangerous_terrain_is_dangerous_at_any_length_and_ruins_only_on_a_rush_or_charge(string action, bool ruins)
     {
-        var region = Opened(RuleSets.Gf351, action);
+        var region = Opened(RuleSets.Gf351.Id, action);
         Assert.Equal(ruins ? [Id(Pit), Id(Ruin)] : [Id(Pit)], region.DangerousVolumeIds!);
         Assert.Null(region.UnstableVolumeIds);
         Assert.Null(region.UnstableOver);
@@ -55,15 +55,15 @@ public class GfMoveDangersTests
     [InlineData(GfNames.Charge)]
     public void Under_3_6_unstable_terrain_is_dangerous_to_a_move_over_six_inches_whatever_the_action(string action)
     {
-        var region = Opened(RuleSets.Gf360, action);
+        var region = Opened(RuleSets.Gf360.Id, action);
         Assert.Equal([Id(Pit)], region.DangerousVolumeIds!);
         Assert.Equal([Id(Ruin)], region.UnstableVolumeIds!);
         Assert.Equal(6, region.UnstableOver);
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void A_flying_unit_is_told_of_no_dangerous_terrain_and_a_strider_is(string rules)
     {
         var flying = Opened(rules, GfNames.Rush, P("Flying"));
@@ -79,7 +79,7 @@ public class GfMoveDangersTests
     public void A_table_with_no_dangerous_terrain_names_none()
     {
         var mover = Unit("A", "4+", "4+", [], 1, []);
-        var sim = Sim.Gf(RuleSets.Gf360, State([mover], [Unit("B", "4+", "4+", [], 1, [])], x1: -12, x2: 20), Fours);
+        var sim = Sim.Gf(RuleSets.Gf360.Id, State([mover], [Unit("B", "4+", "4+", [], 1, [])], x1: -12, x2: 20), Fours);
         sim.Start(GfNames.RushSeq, new SequenceContext(mover.Id, [], [], GfNames.Rush));
         var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         Assert.Null(region.DangerousVolumeIds);
@@ -96,7 +96,7 @@ public class GfMoveDangersTests
     {
         // A Fast caster's Advance (8"): 4" to a stop, then the rest. 3.6.0 p.12 "moves over 6”" is the whole movement.
         var wizard = Unit("Wizard", "4+", "4+", [P("Fast")], 1, [P("Caster", 3)]);
-        var state = State([wizard], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20, terrain: [Ruin]).Under(RuleSets.Gf360);
+        var state = State([wizard], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20, terrain: [Ruin]).Under(RuleSets.Gf360.Id);
         var sim = new Sim(state, GrimdarkFutureRules.V360, TestProperties.WithSpells(Ward), new ScriptedDice(4));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(wizard.Id, [], [], GfNames.Advance));

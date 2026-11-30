@@ -35,8 +35,8 @@ public class GfDangerous36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 1, 3)]
-    [InlineData(RuleSets.Gf360, 5, 7)]
+    [InlineData(RuleSets.Ids.Gf351, 1, 3)]
+    [InlineData(RuleSets.Ids.Gf360, 5, 7)]
     public void One_model_crossing_dangerous_ground_rolls_the_whole_units_remaining_wounds_under_3_6(string rules, int fiveSingles, int threeToughWounded)
     {
         var five = Unit("A", "4+", "4+", [], 5, []);
@@ -50,8 +50,8 @@ public class GfDangerous36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, new[] { 1, 1 })]
-    [InlineData(RuleSets.Gf360, new[] { 5 })]
+    [InlineData(RuleSets.Ids.Gf351, new[] { 1, 1 })]
+    [InlineData(RuleSets.Ids.Gf360, new[] { 5 })]
     public void The_unit_tests_once_per_activation_under_3_6(string rules, int[] dice)
     {
         // Model 1 is activated in a patch at x -12; model 3 (y -15.5) crosses a 1" patch at x -4 on the move. No other model touches either.
@@ -59,12 +59,12 @@ public class GfDangerous36Tests
         var sim = Rushing(rules, unit, [Patch(-12, -20), Patch(-4, -15.5, 1, 1)]);
         Assert.Equal(dice, sim.Steps("test").Select(s => s.Rolls.Single().Dice.Count).ToArray());
         Assert.All(sim.Emitted.OfType<SequenceStarted>().Where(s => s.Sequence.StartsWith(GfNames.DangerousTerrain)),
-            s => Assert.Equal(rules == RuleSets.Gf360 ? GfNames.DangerousTerrain36 : GfNames.DangerousTerrain, s.Sequence));
+            s => Assert.Equal(rules == RuleSets.Gf360.Id ? GfNames.DangerousTerrain36 : GfNames.DangerousTerrain, s.Sequence));
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, 4)]
-    [InlineData(RuleSets.Gf360, 3)]
+    [InlineData(RuleSets.Ids.Gf351, 4)]
+    [InlineData(RuleSets.Ids.Gf360, 3)]
     public void A_destroyed_transports_passengers_test_as_a_unit_under_3_6(string rules, int dice)
     {
         // 3.6.0 p.15: "When a transport is destroyed, units inside must take a Dangerous Terrain Test". Two Tough(2) riders, one with a wound taken.
@@ -76,6 +76,6 @@ public class GfDangerous36Tests
             new WoundsSet(riders.Models[0].Id, 1)]);
         sim.Start(GfNames.TransportDestroyedSeq, new SequenceContext(riders.Id, [], [], null));
         Assert.Equal(dice, sim.Steps("test").Single().Rolls.Single().Dice.Count);
-        Assert.Contains(sim.Emitted.OfType<SequenceStarted>(), s => s.Sequence == (rules == RuleSets.Gf360 ? GfNames.DangerousTerrain36 : GfNames.DangerousTerrain));
+        Assert.Contains(sim.Emitted.OfType<SequenceStarted>(), s => s.Sequence == (rules == RuleSets.Gf360.Id ? GfNames.DangerousTerrain36 : GfNames.DangerousTerrain));
     }
 }

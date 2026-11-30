@@ -13,7 +13,7 @@ public static partial class SuiteCatalog
 {
     private static IEnumerable<TestGame> Spells36()
     {
-        var set = ScenarioCompiler.CorePropertiesOf(RuleSets.Gf360);
+        var set = ScenarioCompiler.CorePropertiesOf(RuleSets.Gf360.Id);
         return SpellGames.Books(set).Select(book => SpellGames.Game(book, seed: 1, set, SpellTables36.Setups.GetValueOrDefault(book.Uid),
             SpellTables36.Dice.GetValueOrDefault(book.Uid), SpellTables36.Checks.GetValueOrDefault(book.Uid)))
             .Concat(Repeated36Games(set));

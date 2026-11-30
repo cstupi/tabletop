@@ -29,8 +29,8 @@ public partial class NoPageCitationsTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void The_option_catalog_cites_no_page(string rulesId)
     {
         var catalog = GameModules.Shipped.Resolve(rulesId).OptionCatalog;

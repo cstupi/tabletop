@@ -58,7 +58,8 @@ public static class ArmyEndpoints
         {
             var list = await read();
             if (!ArmyForgeImport.GameRules.ContainsKey(list.GameSystem ?? "")) return Problems.Unprocessable($"Only Grimdark Future and Age of Fantasy lists import; this list is '{Printable(list.GameSystem)}'.");
-            army = ArmyForgeImport.ToArmy(list, source, await kinds.For(RuleSets.RulesIdOf(edition)), edition);
+            var ruleSet = RuleSets.For(RuleSets.GrimdarkFuture.Id, edition) ?? throw new ArgumentException($"No rule set for edition '{edition}'.", nameof(edition));
+            army = ArmyForgeImport.ToArmy(list, source, await kinds.For(ruleSet.Id), edition);
         }
         catch (ArmyForgeException e)
         {

@@ -11,7 +11,7 @@ namespace Tabletop.Rules.Opr;
 public sealed partial class GrimdarkFutureRules : IGameRules
 {
     /// <summary>The 3.5.1 id, which every game created before 3.6.0 holds.</summary>
-    public const string RulesId = Tabletop.Content.RuleSets.Gf351;
+    public const string RulesId = Tabletop.Content.RuleSets.Ids.Gf351;
     public static GrimdarkFutureRules V351 { get; } = new(GfEdition.V351);
     public static GrimdarkFutureRules V360 { get; } = new(GfEdition.V360);
     public static GrimdarkFutureRules Instance => V351;

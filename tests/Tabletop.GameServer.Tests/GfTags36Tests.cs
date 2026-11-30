@@ -35,19 +35,19 @@ public class GfTags36Tests
     static readonly PropertySet Props36 = With(TestProperties.CoreDocument36);
     static readonly PropertySet Props351 = With(TestProperties.CoreDocument);
 
-    static Sim Sim36(GameState state, params int[] dice) => new(state.Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Props36, new ScriptedDice(dice));
+    static Sim Sim36(GameState state, params int[] dice) => new(state.Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props36, new ScriptedDice(dice));
 
     [Theory]
-    [InlineData(RuleSets.Gf360, "Test Tag", 3, -1, 2)]          // one token acts and goes
-    [InlineData(RuleSets.Gf360, "Test Spent Tag", 2, 0, 2)]     // "friendly units may remove markers … when attacking": a rule's hits remove none (ArmyRuleAuditFinishSpotterTests)
-    [InlineData(RuleSets.Gf351, "Test Spent Tag", 2, 0, 2)]
+    [InlineData(RuleSets.Ids.Gf360, "Test Tag", 3, -1, 2)]          // one token acts and goes
+    [InlineData(RuleSets.Ids.Gf360, "Test Spent Tag", 2, 0, 2)]     // "friendly units may remove markers … when attacking": a rule's hits remove none (ArmyRuleAuditFinishSpotterTests)
+    [InlineData(RuleSets.Ids.Gf351, "Test Spent Tag", 2, 0, 2)]
     public void One_token_acts_on_an_attack_and_goes_alone_while_spent_markers_act_only_when_removed(string rules, string tag, int placed, int ap, int left)
     {
         var s = Unit("S", "4+", "4+", [], 1, []); var e = Unit("E", "4+", "4+", [], 1, []);
         var state = State([s], [e]);
-        var sim = rules == RuleSets.Gf360 ? Sim36(state, Enumerable.Repeat(1, 20).ToArray())
+        var sim = rules == RuleSets.Gf360.Id ? Sim36(state, Enumerable.Repeat(1, 20).ToArray())
             : new Sim(state, GrimdarkFutureRules.V351, Props351, new ScriptedDice(Enumerable.Repeat(1, 20).ToArray()));
-        var props = rules == RuleSets.Gf360 ? Props36 : Props351;
+        var props = rules == RuleSets.Gf360.Id ? Props36 : Props351;
         sim.Append([.. GfMarkers.Place(props.Entry(tag)!, sim.Unit(e.Id), s.Id, placed)]);
         sim.Start(GfNames.RuleHitsSeq, new SequenceContext(s.Id, [e.Id], [], "Test|1"));
         var block = Assert.Single(sim.Emitted.OfType<StepCompleted>().SelectMany(c => c.Rolls), r => r.Roll == GfNames.DefenseRoll);

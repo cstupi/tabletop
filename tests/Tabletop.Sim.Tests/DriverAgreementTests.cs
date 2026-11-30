@@ -35,7 +35,7 @@ public class DriverAgreementTests
     /// </summary>
     (ISocketRows Seeder, SocketCredentials Credentials) Prepare(CompiledScenario c)
     {
-        foreach (var rules in RuleSets.All) db.Properties.Add(ScenarioCompiler.CorePropertiesOf(rules));
+        foreach (var rules in RuleSets.All.Select(r => r.Id)) db.Properties.Add(ScenarioCompiler.CorePropertiesOf(rules));
         return (new InMemorySocketRows(db), Credentials(c));
     }
 

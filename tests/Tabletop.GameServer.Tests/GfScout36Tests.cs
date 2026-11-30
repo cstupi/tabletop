@@ -43,8 +43,8 @@ public class GfScout36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, null)]
-    [InlineData(RuleSets.Gf360, "beyond 9\" of its deployment zone: Scouts deploy fully within 9\" of it")]
+    [InlineData(RuleSets.Ids.Gf351, null)]
+    [InlineData(RuleSets.Ids.Gf360, "beyond 9\" of its deployment zone: Scouts deploy fully within 9\" of it")]
     public void A_scout_deploys_within_nine_inches_of_its_zone_under_3_6(string rulesId, string? refused)
     {
         var (h, scout) = ScoutPicked(enemyScout: false);
@@ -55,8 +55,8 @@ public class GfScout36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, null)]
-    [InlineData(RuleSets.Gf360, ScoutDistanceRule)]
+    [InlineData(RuleSets.Ids.Gf351, null)]
+    [InlineData(RuleSets.Ids.Gf360, ScoutDistanceRule)]
     public void A_scout_within_nine_of_a_non_scout_enemy_is_scout_distance(string rulesId, string? rule)
     {
         var (h, scout) = ScoutPicked(enemyScout: false);
@@ -68,21 +68,21 @@ public class GfScout36Tests
     public void The_scout_clearance_is_over_nine_inches_base_to_base()
     {
         var (h, scout) = ScoutPicked(enemyScout: false);
-        Assert.Equal(ScoutDistanceRule, Breach(h, RuleSets.Gf360, scout, 10, 30.2)?.Rule);  // centres 10.2" apart, bases 1.26" across: 8.94" between them
-        Assert.Null(Breach(h, RuleSets.Gf360, scout, 10, 30.4));                             // 9.14"
+        Assert.Equal(ScoutDistanceRule, Breach(h, RuleSets.Gf360.Id, scout, 10, 30.2)?.Rule);  // centres 10.2" apart, bases 1.26" across: 8.94" between them
+        Assert.Null(Breach(h, RuleSets.Gf360.Id, scout, 10, 30.4));                             // 9.14"
     }
 
     [Fact]
     public void An_enemy_with_a_scout_aura_does_not_count()
     {
         var (h, scout) = ScoutPicked(enemyScout: false, enemyAura: true);
-        Assert.Null(Breach(h, RuleSets.Gf360, scout, 10, 28));
+        Assert.Null(Breach(h, RuleSets.Gf360.Id, scout, 10, 28));
     }
 
     [Fact]
     public void An_enemy_scout_does_not_count()
     {
         var (h, scout) = ScoutPicked(enemyScout: true);
-        Assert.Null(Breach(h, RuleSets.Gf360, scout, 10, 28));
+        Assert.Null(Breach(h, RuleSets.Gf360.Id, scout, 10, 28));
     }
 }

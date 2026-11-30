@@ -41,7 +41,7 @@ public sealed record GfEdition(
     string? CumbersomeNote)
 {
     public static GfEdition V351 { get; } = new(
-        RuleSets.Gf351, "Grimdark Future v3.5.1", "grimdark-future-3.5.1",
+        RuleSets.Gf351.Id, "Grimdark Future v3.5.1", "grimdark-future-3.5.1",
         MeleeHorizontal: GfNames.MeleeHorizontal, MeleeVertical: GfNames.MeleeVertical,
         FatiguedSixesTrigger: true,
         MeleeLossByWoundsTaken: false,
@@ -87,7 +87,7 @@ public sealed record GfEdition(
         CumbersomeNote: null);
 
     public static GfEdition V360 { get; } = new(
-        RuleSets.Gf360, "Grimdark Future v3.6.0", "grimdark-future-3.6",
+        RuleSets.Gf360.Id, "Grimdark Future v3.6.0", "grimdark-future-3.6",
         MeleeHorizontal: 3, MeleeVertical: 3,
         FatiguedSixesTrigger: false,
         MeleeLossByWoundsTaken: true,
@@ -137,5 +137,5 @@ public sealed record GfEdition(
     public static ZoneLegs ZoneLegsOf(GfEdition edition) => new(edition.SideBattleLong, edition.SideBattleShort);
 
     public static GfEdition Of(string rulesId) =>
-        rulesId == RuleSets.Gf360 ? V360 : rulesId == RuleSets.Gf351 ? V351 : throw new UnknownGameRulesException(rulesId);
+        rulesId == RuleSets.Gf360.Id ? V360 : rulesId == RuleSets.Gf351.Id ? V351 : throw new UnknownGameRulesException(rulesId);
 }

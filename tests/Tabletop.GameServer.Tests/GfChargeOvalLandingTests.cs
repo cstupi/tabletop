@@ -45,7 +45,7 @@ public class GfChargeOvalLandingTests
     public static TheoryData<string, double> Drops()
     {
         var data = new TheoryData<string, double>();
-        foreach (var rules in new[] { RuleSets.Gf351, RuleSets.Gf360 })
+        foreach (var rules in new[] { RuleSets.Gf351.Id, RuleSets.Gf360.Id })
             foreach (var shortBy in new[] { 0.0, 0.2, 0.45, 1.5 })
                 data.Add(rules, shortBy);
         return data;

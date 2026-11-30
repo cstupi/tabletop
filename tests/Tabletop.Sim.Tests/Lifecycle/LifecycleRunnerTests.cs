@@ -83,13 +83,13 @@ public class LifecycleRunnerTests
     {
         var shape = LifecycleShapes.Select(["two-players-3.5"])[0];
         var two = LifecycleShapes.Select(["two-players"])[0];
-        Assert.Equal(Tabletop.Content.RuleSets.Gf351, shape.Rules);
+        Assert.Equal(Tabletop.Content.RuleSets.Gf351.Id, shape.Rules);
         Assert.Equal(Tabletop.Content.ArmyEditions.V35, shape.Edition);
         Assert.Equal(two.Seats, shape.Seats);
-        Assert.Equal(Tabletop.Content.RuleSets.Default, two.Rules);
+        Assert.Equal(Tabletop.Content.RuleSets.Default.Id, two.Rules);
         Assert.All(LifecycleShapes.All.Where(s => s.Name != "two-players-3.5"), s =>
         {
-            Assert.Equal(Tabletop.Content.RuleSets.Gf360, s.Rules);
+            Assert.Equal(Tabletop.Content.RuleSets.Gf360.Id, s.Rules);
             Assert.Equal(Tabletop.Content.ArmyEditions.V36, s.Edition);
             Assert.All(s.Seats, seat => Assert.Equal(3, LifecycleArmy.List(seat.Book, edition: s.Edition)["units"]!.AsArray().Count));
         });

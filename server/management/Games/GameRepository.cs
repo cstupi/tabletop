@@ -34,7 +34,7 @@ public sealed class GameRepository(Database db) : IGameRepository
                 select distinct on (game_rules, name) content_hash as ContentHash, name as Name, game_rules as GameRules, seeded_at
                 from properties order by game_rules, name, seeded_at desc) latest
             order by seeded_at desc
-            """)).Select(p => new PropertiesSummary(p.ContentHash, p.Name, p.GameRules, p.GameRules == RuleSets.Default)).ToList();
+            """)).Select(p => new PropertiesSummary(p.ContentHash, p.Name, p.GameRules, p.GameRules == RuleSets.Default.Id)).ToList();
     }
 
     /// <summary>Every catalog entry of a pinned set, by name; null when no set has this hash.</summary>

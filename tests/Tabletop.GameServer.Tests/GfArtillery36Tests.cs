@@ -26,7 +26,7 @@ public class GfArtillery36Tests
     public void Artillery_may_advance_under_3_6_and_has_no_note()
     {
         var gun = Unit("Gun", "4+", "4+", [P(GfNames.Artillery)], 1, []);
-        var state = State([gun], [Unit("Enemy", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(RuleSets.Gf360);   // within charge distance
+        var state = State([gun], [Unit("Enemy", "4+", "4+", [], 1, [])], x1: -4, x2: 4).Under(RuleSets.Gf360.Id);   // within charge distance
         var (actions, note) = GrimdarkFutureRules.ActivationChoices(state, Core, state.Projection.Units[gun.Id], Rows);
         Assert.Equal(Rows, actions);
         Assert.Null(note);
@@ -37,7 +37,7 @@ public class GfArtillery36Tests
     {
         var gun = Unit("Gun", "4+", "4+", [P(GfNames.Artillery)], 1, []);
         var target = Unit("Target", "4+", "4+", [], 1, []);
-        var s = State([gun], [target]).Under(RuleSets.Gf360);
+        var s = State([gun], [target]).Under(RuleSets.Gf360.Id);
         Assert.Equal(0, HitMod(s, gun.Id, target.Id, GfNames.Advance, 13));
         Assert.Equal(1, HitMod(s, gun.Id, target.Id, GfNames.Hold, 13));
         Assert.Equal(0, HitMod(s, gun.Id, target.Id, GfNames.Hold, 10));
@@ -49,7 +49,7 @@ public class GfArtillery36Tests
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, []);
         var gun = Unit("Gun", "4+", "4+", [P(GfNames.Artillery)], 1, []);
-        var s = State([shooter], [gun]).Under(RuleSets.Gf360);
+        var s = State([shooter], [gun]).Under(RuleSets.Gf360.Id);
         Assert.Equal(-1, HitMod(s, shooter.Id, gun.Id, GfNames.Hold, 13));
         Assert.Equal(0, HitMod(s, shooter.Id, gun.Id, GfNames.Hold, 12));
         s.Applier.Apply(new GameEvent(s.Projection.LastSeq + 1, null, new ConditionSet(new Subject(SubjectKind.Unit, gun.Id), GfNames.MovedThisRound, true), null));

@@ -37,7 +37,7 @@ public static class Generation
         if (problems.Count == 0)
         {
             built = BookWriter.Build(books, rulesId);
-            if (rulesId != RuleSets.RulesIdOf("3.5"))
+            if (rulesId != RuleSets.Gf351.Id)
             {
                 var (live, demoted) = BookWriter.DemoteUndefinedGrants(built, core, hand);
                 built = live;

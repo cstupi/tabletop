@@ -28,7 +28,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
                 .GroupBy(p => (p.Value.GameRules, p.Value.Name))
                 .Select(g => g.MaxBy(p => p.Value.SeededAt))
                 .OrderByDescending(p => p.Value.SeededAt)
-                .Select(p => new PropertiesSummary(p.Key, p.Value.Name, p.Value.GameRules, p.Value.GameRules == RuleSets.Default)).ToList());
+                .Select(p => new PropertiesSummary(p.Key, p.Value.Name, p.Value.GameRules, p.Value.GameRules == RuleSets.Default.Id)).ToList());
     }
 
     public Task<IReadOnlyList<CatalogRuleText>?> RuleTexts(string hash)

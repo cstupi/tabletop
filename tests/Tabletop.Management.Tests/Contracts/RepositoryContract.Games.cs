@@ -194,8 +194,8 @@ public abstract partial class RepositoryContract
     [Fact]
     public async Task Properties_flag_the_default_rule_set()
     {
-        var old = await NewProperties(RuleSets.Gf351);
-        var current = await NewProperties(RuleSets.Default);
+        var old = await NewProperties(RuleSets.Gf351.Id);
+        var current = await NewProperties(RuleSets.Default.Id);
         var listed = (await Games.ListProperties()).ToDictionary(p => p.ContentHash);
         Assert.False(listed[old].Default);
         Assert.True(listed[current].Default);

@@ -37,7 +37,7 @@ public class ArmyGamesTests
     public void The_army_games_cover_every_army_book_rule_once_each_under_a_shipped_book()
     {
         var part = PropertiesJson.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "server/rules/opr/Content/grimdark-future-3.5.1/army-rules.part.json")));
-        var army351 = Army.Where(g => g.Edition == RuleSets.Gf351).ToList();   // the 3.5.1 hand part's games; the 3.6 games are its own set's
+        var army351 = Army.Where(g => g.Edition == RuleSets.Gf351.Id).ToList();   // the 3.5.1 hand part's games; the 3.6 games are its own set's
         var covered = army351.SelectMany(g => g.Covers).ToList();
         var generated = PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V351.ContentFolder, PropertiesSeeder.GeneratedPartName)!.Entries.Where(e => e.Effects.Count > 0).Select(e => e.Name).ToHashSet();
         Assert.Equal(part.Entries.Select(e => e.Name).Order(), covered.Where(c => !generated.Contains(c)).Order());
@@ -64,7 +64,7 @@ public class ArmyGamesTests
     [Fact]
     public void The_3_6_army_games_cover_every_played_3_6_army_book_rule_under_a_3_6_book()
     {
-        var army36 = Army.Where(g => g.Edition == RuleSets.Gf360).ToList();
+        var army36 = Army.Where(g => g.Edition == RuleSets.Gf360.Id).ToList();
         var covered = army36.SelectMany(g => g.Covers).ToHashSet();
         var part = PropertiesJson.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "server/rules/opr/Content/grimdark-future-3.6/army-rules.part.json")));
         var books = Directory.GetFiles(Path.Combine(RepoRoot(), "server/rules/opr/Content/grimdark-future-3.6/army-books"), "*.book.json")
@@ -436,7 +436,7 @@ public class ArmyGamesSocketTests(PostgresFixture pg) : IDisposable
     [Fact]
     public async Task Every_army_game_gives_its_in_process_verdict_over_the_socket()
     {
-        await new PostgresPropertiesStore(pg.Db).SeedAsync(ScenarioCompiler.CoreDocuments[RuleSets.Gf351], Ct);
+        await new PostgresPropertiesStore(pg.Db).SeedAsync(ScenarioCompiler.CoreDocuments[RuleSets.Gf351.Id], Ct);
         var socket = new TestPool(pg).Socket(() => new FactoryConnector(_factory));
         var army = SuiteCatalog.All.Where(g => g.Group.StartsWith(SuiteCatalog.ArmyPrefix)).ToList();
         var report = await new SuiteRunner(army, socket).RunAsync(new SuiteOptions([.. army.Select(g => g.Name)], DriverKind.Socket, false, TempDir()), null, Ct);

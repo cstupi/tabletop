@@ -16,7 +16,7 @@ namespace Tabletop.GameServer.Tests;
 /// </summary>
 public class ArmyRuleAuditFinishSpotterTests
 {
-    static PropertySet Props(string rules) => rules == RuleSets.Gf360 ? TestProperties.Core36 : TestProperties.Core;
+    static PropertySet Props(string rules) => rules == RuleSets.Gf360.Id ? TestProperties.Core36 : TestProperties.Core;
 
     /// <summary>A joined Hero firing a Rifle with other stats than the squad's: the Rifle group resolves as two attacks (GfGroups.Split).</summary>
     static (Sim Sim, Unit A, Unit B) Shooting(string rules, string entry, int tokens, params int[] dice)
@@ -34,9 +34,9 @@ public class ArmyRuleAuditFinishSpotterTests
     static int Left(Sim sim, Unit b, string entry) => sim.Unit(b.Id).Grants.Count(g => g.EntryName == entry);
 
     [Theory]
-    [InlineData(RuleSets.Gf360, "2", 2, 1)]
-    [InlineData(RuleSets.Gf360, "0", 0, 3)]
-    [InlineData(RuleSets.Gf351, "3", 3, 0)]
+    [InlineData(RuleSets.Ids.Gf360, "2", 2, 1)]
+    [InlineData(RuleSets.Ids.Gf360, "0", 0, 3)]
+    [InlineData(RuleSets.Ids.Gf351, "3", 3, 0)]
     public void Precision_spotter_asks_once_for_a_split_group_and_every_part_gets_the_removed_count(string rules, string answer, int bonus, int left)
     {
         var (sim, _, b) = Shooting(rules, "Precision Spotter", 3);
@@ -52,9 +52,9 @@ public class ArmyRuleAuditFinishSpotterTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf360, "1", -1, 1)]
-    [InlineData(RuleSets.Gf360, "0", 0, 2)]
-    [InlineData(RuleSets.Gf351, "2", -2, 0)]
+    [InlineData(RuleSets.Ids.Gf360, "1", -1, 1)]
+    [InlineData(RuleSets.Ids.Gf360, "0", 0, 2)]
+    [InlineData(RuleSets.Ids.Gf351, "2", -2, 0)]
     public void Piercing_spotter_gives_ap_equal_to_the_removed_tokens_on_every_block(string rules, string answer, int ap, int left)
     {
         var (sim, _, b) = Shooting(rules, "Piercing Spotter", 2);
@@ -69,7 +69,7 @@ public class ArmyRuleAuditFinishSpotterTests
     [Fact]
     public void A_target_without_the_attacking_teams_tokens_asks_nothing()
     {
-        var (sim, _, _) = Shooting(RuleSets.Gf360, "Precision Spotter", 0);
+        var (sim, _, _) = Shooting(RuleSets.Gf360.Id, "Precision Spotter", 0);
         Assert.Equal(0, Asked(sim));
         Assert.Equal(2, sim.Steps("roll-to-hit").Count);
     }
@@ -79,7 +79,7 @@ public class ArmyRuleAuditFinishSpotterTests
     {
         var c = Unit("C", "4+", "4+", [], 2, [], Melee("Claws", 1));
         var d = Unit("D", "4+", "4+", [], 3, [], Melee("Spear", 1));
-        var sim = Sim.Gf(RuleSets.Gf351, State([c], [d], x1: 0, x2: 1.3), Enumerable.Repeat(4, 60).ToArray());
+        var sim = Sim.Gf(RuleSets.Gf351.Id, State([c], [d], x1: 0, x2: 1.3), Enumerable.Repeat(4, 60).ToArray());
         sim.Append([.. GfMarkers.Place(TestProperties.Core.Entry("Precision Spotter")!, sim.Unit(d.Id), c.Id, 2)]);
         sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], GfMelee.MeleeWeapons(sim.State, c.Id), GfNames.Charge));
         Assert.Equal(GfChoice.RemoveTokens, sim.AskFor(Samples.Team1).Question);

@@ -140,7 +140,7 @@ public sealed partial class GameSession
         if (newRules != Rules)
         {
             Rules = newRules;   // the row is on the new set: the session follows it before anything else can fail
-            var edition = RuleSets.EditionOf(newId);
+            var edition = RuleSets.Of(newId).Edition;
             foreach (var p in Info.Participants.Where(p => p.ArmyId is not null))
                 if (await rows.ReadArmyAsync(p.ArmyId!.Value, ct) is { } owned && owned.Army.Edition != edition)
                     await rows.SetParticipantArmyAsync(p.Id, null, ct);

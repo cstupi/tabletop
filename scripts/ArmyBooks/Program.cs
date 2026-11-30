@@ -47,7 +47,7 @@ switch (args.FirstOrDefault())
     case "generate":
     {
         var edition = Arg("--edition", "3.6");
-        var rulesId = RuleSets.RulesIdOf(edition);
+        var rulesId = (RuleSets.For(RuleSets.GrimdarkFuture.Id, edition) ?? throw new ArgumentException($"No rule set for edition '{edition}'.")).Id;
         var folder = edition == "3.5" ? "grimdark-future-3.5.1" : "grimdark-future-3.6";
         var dir = Path.Combine(dump, edition);
         var content = Path.Combine(repo.FullName, "server", "rules", "opr", "Content", folder);

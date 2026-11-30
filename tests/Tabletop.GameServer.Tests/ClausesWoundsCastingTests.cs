@@ -72,7 +72,7 @@ public class ClausesWoundsCastingTests
     }, Guid.CreateVersion7);
 
     static Sim Game(IReadOnlyList<Unit> mine, IReadOnlyList<Unit> theirs, params int[] dice) =>
-        new(State(mine, theirs, x1: -10, x2: 10).Under(RuleSets.Gf360), GrimdarkFutureRules.V360, Book, new ScriptedDice(dice.Length == 0 ? [4] : dice));
+        new(State(mine, theirs, x1: -10, x2: 10).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Book, new ScriptedDice(dice.Length == 0 ? [4] : dice));
 
     static void Put(Sim sim, Guid model, double x, double y) =>
         sim.Append([new ModelsMoved([new ModelRelocation(model, sim.Model(model).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))))])]);

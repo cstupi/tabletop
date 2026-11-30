@@ -64,9 +64,9 @@ public class ScenarioTests
     public void The_properties_hash_is_the_embedded_3_6_core_set_and_the_rules_are_grimdark_future_3_6()
     {
         var c = ScenarioCompiler.Compile(ScenarioCatalog.Get("skirmish"));
-        var set = ScenarioCompiler.CorePropertiesOf(RuleSets.Gf360);
+        var set = ScenarioCompiler.CorePropertiesOf(RuleSets.Gf360.Id);
         Assert.Equal(set.ContentHash, c.Info.PropertiesHash);
-        Assert.Equal(RuleSets.Gf360, c.Info.GameRules);
+        Assert.Equal(RuleSets.Gf360.Id, c.Info.GameRules);
         Assert.Contains("Hold", set.Actions.Select(a => a.Name));
     }
 

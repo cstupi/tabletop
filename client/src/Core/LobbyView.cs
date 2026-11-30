@@ -42,7 +42,7 @@ public static class LobbyView
     /// ship disables nothing.</summary>
     public static IReadOnlyList<ArmyOption> ArmyOptions(string gameRules, IReadOnlyList<ArmySummary> armies)
     {
-        var edition = RuleSets.All.Contains(gameRules) ? RuleSets.EditionOf(gameRules) : null;
+        var edition = RuleSets.Find(gameRules)?.Edition;
         return armies.Select(a => new ArmyOption(a, edition is null || a.Edition == edition ? null : a.Edition == ArmyEditions.V35 ? ReimportReason : NoLongerServedReason))
             .OrderBy(o => o.Enabled ? 0 : 1).ToList();
     }

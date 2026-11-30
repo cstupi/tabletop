@@ -29,10 +29,10 @@ public class GfVanguard36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Fanatic", null)]
-    [InlineData(RuleSets.Gf360, "Fanatic", GfNames.VanguardDistanceRule)]
-    [InlineData(RuleSets.Gf351, "Vanguard", null)]
-    [InlineData(RuleSets.Gf360, "Vanguard", GfNames.VanguardDistanceRule)]
+    [InlineData(RuleSets.Ids.Gf351, "Fanatic", null)]
+    [InlineData(RuleSets.Ids.Gf360, "Fanatic", GfNames.VanguardDistanceRule)]
+    [InlineData(RuleSets.Ids.Gf351, "Vanguard", null)]
+    [InlineData(RuleSets.Ids.Gf360, "Vanguard", GfNames.VanguardDistanceRule)]
     public void A_placement_within_nine_inches_of_an_enemy_breaks_the_3_6_rule(string rules, string rule, string? breach)
     {
         Assert.Equal(breach, Breach(rules, rule, 8));      // 10" between centres: 8.74" edge to edge
@@ -42,7 +42,7 @@ public class GfVanguard36Tests
     [Fact]
     public void An_enemy_vanguard_unit_is_no_bar()
     {
-        Assert.Null(Breach(RuleSets.Gf360, "Fanatic", 8, [P("Vanguard")]));
-        Assert.Equal(GfNames.VanguardDistanceRule, Breach(RuleSets.Gf360, "Vanguard", 8, [P("Fanatic")]));
+        Assert.Null(Breach(RuleSets.Gf360.Id, "Fanatic", 8, [P("Vanguard")]));
+        Assert.Equal(GfNames.VanguardDistanceRule, Breach(RuleSets.Gf360.Id, "Vanguard", 8, [P("Fanatic")]));
     }
 }

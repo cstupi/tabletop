@@ -73,7 +73,7 @@ public sealed record TestGame(string Name, string Group, Scenario Scenario, IRea
 
     /// <summary>The game-rules id this game runs under (RuleSets): 3.5.1 unless the game names one (In36, BothEditions, a book's edition).
     /// SuiteCatalog.Expand sets the scenario's rules to it, and the runner compiles under it.</summary>
-    public string Edition { get; init; } = RuleSets.Gf351;
+    public string Edition { get; init; } = RuleSets.Gf351.Id;
 
     /// <summary>The editions the game runs under, once each (SuiteCatalog.Expand); null is Edition alone.</summary>
     public IReadOnlyList<string>? Editions { get; init; }

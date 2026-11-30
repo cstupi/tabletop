@@ -62,7 +62,7 @@ public static class RuleWriter
 
         var defined = core.Entries.Concat(hand.Entries).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
         // Under 3.6 a wrapper whose base is text-only (played false) is text-only too: its grant could never act (as BookWriter.DemoteUndefinedGrants for spells).
-        var unplayed = rulesId == RuleSets.RulesIdOf("3.5") ? [] : core.Entries.Concat(hand.Entries).Where(e => e.Played == false).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
+        var unplayed = rulesId == RuleSets.Gf351.Id ? [] : core.Entries.Concat(hand.Entries).Where(e => e.Played == false).Select(e => e.Name).ToHashSet(StringComparer.Ordinal);
         var scope = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var (name, isRule) in ordered.SelectMany(NamesInScope)) scope[name] = scope.GetValueOrDefault(name) || isRule;
         var entries = new List<EntryDocument>();

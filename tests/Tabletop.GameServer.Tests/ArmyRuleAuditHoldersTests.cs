@@ -26,8 +26,8 @@ public class ArmyRuleAuditHoldersTests
     // ---- 1. Unpredictable Shooter: "roll one die and apply one effect to all models with this rule" ----------------------------------------
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void Unpredictable_shooter_rolls_when_a_joined_hero_lacks_it_and_its_face_reaches_the_holders_weapons_only(string rules)
     {
         var a = Joined(Unit("A", "4+", "4+", [], 3, [P("Unpredictable Shooter")], Gun("Rifle", "24\"", 1)), [], Gun("Pistol", "24\"", 3));
@@ -41,8 +41,8 @@ public class ArmyRuleAuditHoldersTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351)]
-    [InlineData(RuleSets.Gf360)]
+    [InlineData(RuleSets.Ids.Gf351)]
+    [InlineData(RuleSets.Ids.Gf360)]
     public void Unpredictable_shooter_rolls_for_a_joined_hero_holding_it_in_a_unit_without_it(string rules)
     {
         var a = Joined(Unit("A", "4+", "4+", [], 3, [], Gun("Rifle", "24\"", 1)), [P("Unpredictable Shooter")], Gun("Pistol", "24\"", 3));
@@ -79,14 +79,14 @@ public class ArmyRuleAuditHoldersTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Versatile Attack")]
-    [InlineData(RuleSets.Gf351, "Versatile Reach")]
-    [InlineData(RuleSets.Gf351, "Watchborn")]
-    [InlineData(RuleSets.Gf360, "Versatile Expert")]
-    [InlineData(RuleSets.Gf360, "Versatile Reach")]
-    [InlineData(RuleSets.Gf360, "Versatile Warrior")]
-    [InlineData(RuleSets.Gf360, "Watchborn")]
-    [InlineData(RuleSets.Gf360, "Speed Feat")]
+    [InlineData(RuleSets.Ids.Gf351, "Versatile Attack")]
+    [InlineData(RuleSets.Ids.Gf351, "Versatile Reach")]
+    [InlineData(RuleSets.Ids.Gf351, "Watchborn")]
+    [InlineData(RuleSets.Ids.Gf360, "Versatile Expert")]
+    [InlineData(RuleSets.Ids.Gf360, "Versatile Reach")]
+    [InlineData(RuleSets.Ids.Gf360, "Versatile Warrior")]
+    [InlineData(RuleSets.Ids.Gf360, "Watchborn")]
+    [InlineData(RuleSets.Ids.Gf360, "Speed Feat")]
     public void A_pick_one_effect_rule_is_offered_when_a_joined_hero_lacks_it(string rules, string rule)
     {
         var a = Joined(Unit("A", "4+", "4+", [], 3, [P(rule)], Gun("Rifle", "24\"", 1)), [], Gun("Pistol", "24\"", 1));
@@ -94,8 +94,8 @@ public class ArmyRuleAuditHoldersTests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351, "Versatile Attack")]
-    [InlineData(RuleSets.Gf360, "Versatile Expert")]
+    [InlineData(RuleSets.Ids.Gf351, "Versatile Attack")]
+    [InlineData(RuleSets.Ids.Gf360, "Versatile Expert")]
     public void A_pick_one_effect_rule_is_offered_for_a_joined_hero_holding_it(string rules, string rule)
     {
         var a = Joined(Unit("A", "4+", "4+", [], 3, [], Gun("Rifle", "24\"", 1)), [P(rule)], Gun("Pistol", "24\"", 1));
@@ -107,7 +107,7 @@ public class ArmyRuleAuditHoldersTests
     {
         // 3.5.1 Speed Feat: "when this unit moves and all its models have this rule".
         var a = Joined(Unit("A", "4+", "4+", [], 3, [P("Speed Feat")], Gun("Rifle", "24\"", 1)), [], Gun("Pistol", "24\"", 1));
-        Assert.DoesNotContain(Offered(Activating(RuleSets.Gf351, a)), o => o.Id.StartsWith("Speed Feat"));
+        Assert.DoesNotContain(Offered(Activating(RuleSets.Gf351.Id, a)), o => o.Id.StartsWith("Speed Feat"));
     }
 
     // ---- 5. Crossing Attack: "when this model moves through enemy units, pick one of them and roll X dice" ----------------------------------

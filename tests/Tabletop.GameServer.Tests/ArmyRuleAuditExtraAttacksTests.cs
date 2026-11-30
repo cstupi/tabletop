@@ -13,14 +13,14 @@ namespace Tabletop.GameServer.Tests;
 public class ArmyRuleAuditExtraAttacksTests
 {
     [Theory]
-    [InlineData(RuleSets.Gf360, new[] { "Bloodborn" }, "Bloodborn")]
-    [InlineData(RuleSets.Gf360, new[] { "Clan Warrior" }, "Clan Warrior")]
-    [InlineData(RuleSets.Gf360, new[] { "Bloodborn", "Enhanced Bloodborn" }, "Enhanced Bloodborn")]
-    [InlineData(RuleSets.Gf360, new[] { "Clan Warrior", "Enhanced Clan Warrior" }, "Enhanced Clan Warrior")]
-    [InlineData(RuleSets.Gf351, new[] { "Bloodborn" }, "Bloodborn")]
-    [InlineData(RuleSets.Gf351, new[] { "Clan Warrior" }, "Clan Warrior")]
-    [InlineData(RuleSets.Gf351, new[] { "Primal" }, "Primal")]
-    [InlineData(RuleSets.Gf351, new[] { "Predator Shooter" }, "Predator Shooter")]
+    [InlineData(RuleSets.Ids.Gf360, new[] { "Bloodborn" }, "Bloodborn")]
+    [InlineData(RuleSets.Ids.Gf360, new[] { "Clan Warrior" }, "Clan Warrior")]
+    [InlineData(RuleSets.Ids.Gf360, new[] { "Bloodborn", "Enhanced Bloodborn" }, "Enhanced Bloodborn")]
+    [InlineData(RuleSets.Ids.Gf360, new[] { "Clan Warrior", "Enhanced Clan Warrior" }, "Enhanced Clan Warrior")]
+    [InlineData(RuleSets.Ids.Gf351, new[] { "Bloodborn" }, "Bloodborn")]
+    [InlineData(RuleSets.Ids.Gf351, new[] { "Clan Warrior" }, "Clan Warrior")]
+    [InlineData(RuleSets.Ids.Gf351, new[] { "Primal" }, "Primal")]
+    [InlineData(RuleSets.Ids.Gf351, new[] { "Predator Shooter" }, "Predator Shooter")]
     public void The_extra_attack_is_asked_and_no_rolls_none(string rules, string[] held, string named)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, held.Select(h => P(h)).ToArray(), Gun("Rifle", "24\"", 2));

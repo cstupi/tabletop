@@ -25,7 +25,7 @@ internal sealed class ClausesDeploy36
     {
         IGameRules rules = real ? GrimdarkFutureRules.V360 : FakeRules.Gf();
         var game = TestGames.Build(armies, enforcement: enforcement, rules: rules, markers: markers);
-        var state = new GameState(game.State.Info with { GameRules = RuleSets.Gf360 }, game.State.Board, game.State.Applier, rules);
+        var state = new GameState(game.State.Info with { GameRules = RuleSets.Gf360.Id }, game.State.Board, game.State.Applier, rules);
         Sim = new Sim(state, rules, TestProperties.Core36, Source, new AlternatingActivationScheduler(TestProperties.Core36));
         Teams = game.Teams;
     }
@@ -252,7 +252,7 @@ public class ClausesDeployAmbushTests
         var bus = Armies.Unit("Bus", "4+", "4+", [Armies.P(Ambush)], 1, [Armies.P("Transport", 6), Armies.P("Tough", 6)]);
         var troops = Armies.Unit("Troops", "4+", "4+", [Armies.P(Ambush)], 1, []);
         var blue = Armies.Unit("Blue", "4+", "4+", [], 1, []);
-        var s = Armies.State([bus, troops], [blue]).Under(RuleSets.Gf360);
+        var s = Armies.State([bus, troops], [blue]).Under(RuleSets.Gf360.Id);
         void Apply(params EventPayload[] events) { foreach (var e in events) s.Applier.Apply(new GameEvent(s.Projection.LastSeq + 1, null, e, null)); }
         var objective = s.Board.Table.Markers[0];
         var ask = new Ask(Guid.CreateVersion7(), AskQuestions.DeployAmbusher, "Deploy an Ambusher or pass", [Protocol.Tests.Samples.Team1], new PieceSelection([bus.Id], 1, 1), true, false, null, null);

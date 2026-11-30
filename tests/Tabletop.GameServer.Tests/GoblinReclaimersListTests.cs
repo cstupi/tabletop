@@ -25,7 +25,7 @@ public class GoblinReclaimersListTests
         };
         var a = mob with { Models = models };
         var e = Unit("E", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1));
-        return (State([a], [e], x1: -4, x2: 4).Under(RuleSets.Gf360), a, e);
+        return (State([a], [e], x1: -4, x2: 4).Under(RuleSets.Gf360.Id), a, e);
     }
 
     static LiveSet Shot(GameState s, Unit from, Unit at, Weapon w) =>

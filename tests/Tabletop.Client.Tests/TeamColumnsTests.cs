@@ -13,7 +13,7 @@ public class TeamColumnsTests
     static readonly Guid Army = Guid.CreateVersion7();
 
     /// <summary>Ann (the creator) and Ben on Team 1, Ann with an army; Cid on Team 2 with one; Team 3 empty; Dee teamless.</summary>
-    static GameInfo Game => new(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn, false, 0,
+    static GameInfo Game => new(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360.Id, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn, false, 0,
         [new Team(T2, 2), new Team(T1, 1), new Team(T3, 3)],
         [new Participant(Ann, AnnAcct, "Ann", T1, Army, "Iron Legion"), new Participant(Ben, BenAcct, "Ben", T1, null),
          new Participant(Cid, CidAcct, "Cid", T2, Guid.CreateVersion7(), "Orc Marauders"), new Participant(Dee, DeeAcct, "Dee", null, null)]);
@@ -68,7 +68,7 @@ public class TeamColumnsTests
     [Fact]
     public void One_account_joins_a_second_team_and_picks_an_army_on_each_row()
     {
-        var solo = new GameInfo(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn,
+        var solo = new GameInfo(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360.Id, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn,
             false, 0, [new Team(T1, 1), new Team(T2, 2)], [new Participant(Ann, AnnAcct, "Ann", T1, null)]);
         Assert.Equal(new ColumnJoin("Join", new PickTeam(T2), null), TeamColumns.Of(solo, Ann, isCreator: true)[1].Join);
         var second = Guid.CreateVersion7();

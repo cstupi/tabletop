@@ -19,7 +19,7 @@ public class ArmyRuleAuditStateTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [], Melee("Claws", 2));
         var b = Unit("B", "4+", "4+", [], 1, [P("Dodge")], Melee("Spear", 1));
-        var s = State([a], [b], x1: 0, x2: 1.3).Under(RuleSets.Gf360);
+        var s = State([a], [b], x1: 0, x2: 1.3).Under(RuleSets.Gf360.Id);
         if (condition != "") Set(s, b.Id, condition);
         var live = LiveProperties.Settle(GfAttack.AttackInteraction(s, TestProperties.Core36, null, a.Id, b.Id, [a.Models[0].Weapons[0].Id], AttackKind.Melee, GfNames.Charge));
         return live.Effects(Side.Attacker, EffectKind.ModifyRoll).Count(x => x.Source.Entry.Name == "Dodge");

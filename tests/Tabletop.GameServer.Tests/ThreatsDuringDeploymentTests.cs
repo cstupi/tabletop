@@ -32,7 +32,7 @@ public class ThreatsDuringDeploymentTests
     static async Task<(GameSession Session, GameState State, TestGames.Built Game)> DeployingAsync(bool oneAccount)
     {
         var game = TestGames.Build([Army("A"), Army("B")], rules: GrimdarkFutureRules.V360);
-        var state = game.State.Under(RuleSets.Gf360);
+        var state = game.State.Under(RuleSets.Gf360.Id);
         if (oneAccount)
         {
             var account = state.Info.Participants[0].AccountId;

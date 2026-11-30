@@ -34,7 +34,7 @@ public class SpecialGamesTests
         var rules = TestProperties.RulebookDocument.Entries.Select(e => e.Name).Order().ToList();
         Assert.Equal(33, rules.Count);
         var relics = PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V351.ContentFolder, "relic-wargear.part.json")!.Entries.Select(e => e.Name).ToHashSet();
-        var games = Games.Where(g => g.Edition == RuleSets.Gf351).ToList();
+        var games = Games.Where(g => g.Edition == RuleSets.Gf351.Id).ToList();
         Assert.Equal(rules.Concat(relics).Order(), games.SelectMany(g => g.Covers).Distinct().Order().ToList());
         // A defect exhibit covers nothing; a relic game (p.36) covers its relics alone.
         Assert.All(games.Where(g => g.Known.Count == 0 && g.Covers.Count > 0 && !g.Covers.All(relics.Contains)), g => Assert.InRange(g.Covers.Count, 3, 5));
@@ -45,7 +45,7 @@ public class SpecialGamesTests
     {
         var rules = PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V360.ContentFolder, "core.properties.json")!.Entries.Select(e => e.Name).ToList();
         var relics = PropertiesSeeder.EmbeddedPart(GameModules.Shipped.ContentAssemblies, GfEdition.V360.ContentFolder, "relic-wargear.part.json")!.Entries.Select(e => e.Name);
-        Assert.Equal(rules.Concat(relics).Distinct().Order(), Games.Where(g => g.Edition == RuleSets.Gf360).SelectMany(g => g.Covers).Distinct().Order().ToList());
+        Assert.Equal(rules.Concat(relics).Distinct().Order(), Games.Where(g => g.Edition == RuleSets.Gf360.Id).SelectMany(g => g.Covers).Distinct().Order().ToList());
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class SpecialGamesSocketTests(PostgresFixture pg) : IDisposable
     [Fact]
     public async Task The_special_games_pass_over_the_socket_but_for_their_known_defects()
     {
-        await new PostgresPropertiesStore(pg.Db).SeedAsync(ScenarioCompiler.CoreDocuments[RuleSets.Gf351], Ct);
+        await new PostgresPropertiesStore(pg.Db).SeedAsync(ScenarioCompiler.CoreDocuments[RuleSets.Gf351.Id], Ct);
         var socket = new TestPool(pg).Socket(() => new FactoryConnector(_factory));
 
         var report = await new SuiteRunner(SpecialGamesTests.Games, socket).RunAsync(new SuiteOptions([SuiteCatalog.SpecialGroup], DriverKind.Socket, false, TempDir()), null, Ct);

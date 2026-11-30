@@ -28,7 +28,7 @@ public sealed class GameModules
     }
 
     /// <summary>The modules that ship: OPR over RuleSets.All.</summary>
-    public static GameModules Shipped { get; } = new([new OprModule()], RuleSets.All);
+    public static GameModules Shipped { get; } = new([new OprModule()], RuleSets.All.Select(r => r.Id));
 
     /// <summary>The assemblies embedding the modules' content, for PropertiesSeeder.</summary>
     public IReadOnlyList<Assembly> ContentAssemblies { get; }

@@ -161,7 +161,7 @@ public static class SpellGames
     public const string ResolvedCheck36 = "resolved on a legal cast (3.6.0 p.13: \"Pick a target and roll one die, and on 4+ resolve the spell's effect\"; 3.6.0 p.5: \"a roll of 1 always counts as a fail\")";
 
     /// <summary>The resolved check's name under a set's game rules: its quotes are that edition's.</summary>
-    public static string ResolvedCheckOf(string rulesId) => rulesId == Tabletop.Content.RuleSets.Gf360 ? ResolvedCheck36 : ResolvedCheck;
+    public static string ResolvedCheckOf(string rulesId) => rulesId == Tabletop.Content.RuleSets.Gf360.Id ? ResolvedCheck36 : ResolvedCheck;
 
     /// <summary>
     /// Every spell of the book resolved at least once on a cast whose die was not an unmodified 1, so its coverage never rests on a cast

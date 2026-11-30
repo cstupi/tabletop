@@ -25,7 +25,7 @@ public class GeneratedOutputTests
         var core = PropertiesJson.Parse(File.ReadAllText(Path.Combine(content, "core.properties.json")));
         var hand = PropertiesJson.Parse(File.ReadAllText(Path.Combine(content, "army-rules.part.json")));
 
-        var g = Generation.Run(Path.GetDirectoryName(dump)!, core, hand, RuleSets.RulesIdOf("3.5"));
+        var g = Generation.Run(Path.GetDirectoryName(dump)!, core, hand, RuleSets.Gf351.Id);
 
         Assert.Empty(g.Problems);
         Assert.Equal(48, g.Books.Count);
