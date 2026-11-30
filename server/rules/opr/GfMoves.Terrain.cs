@@ -19,9 +19,12 @@ public static partial class GfMoves
     /// Hero and its unit may ignore all terrain effects": difficult terrain's cap and the dangerous terrain test, moving or activated, as Flying's
     /// "ignore terrain effects" reads them; moving through impassable terrain is no terrain effect (Flying names it apart: "may move through units
     /// and terrain, and ignore terrain effects"), and cover, a benefit the banner "may" ignore, is kept.
+    /// AoF Traversal: "May move through friendly and enemy units": the models only, when every model of the unit in play holds it (Traverses).
     /// </summary>
-    public sealed record TerrainRules(bool Aircraft, bool Flying, bool Strider, bool EternalFlame = false)
+    public sealed record TerrainRules(bool Aircraft, bool Flying, bool Strider, bool EternalFlame = false, bool Traversal = false)
     {
+        /// <summary>No other model is gone round: Aircraft, Flying and Traversal. The landing's overlap and 1" separation are still judged (ContactBreach).</summary>
+        public bool PassesModels => Aircraft || Flying || Traversal;
         /// <summary>No volume is swept or listed at all: Aircraft.</summary>
         public bool IgnoresAllTerrain => Aircraft;
         /// <summary>No impassable volume is swept: Aircraft and Flying. Where a Flying model ends is still judged (LandsInImpassable).</summary>
@@ -33,9 +36,34 @@ public static partial class GfMoves
         public double? DifficultCap => IgnoresDifficult ? null : GfNames.DifficultCap;
     }
 
-    /// <summary>The unit's terrain rules, read from its live set (Flying, Strider and the banner can be granted) and its Aircraft.</summary>
-    public static TerrainRules TerrainFor(StepContext ctx, Guid unit, LiveSet live) =>
-        new(IsAircraft(ctx, unit), live.Has(Side.Attacker, GfNames.Flying), live.Has(Side.Attacker, GfNames.Strider), live.Has(Side.Attacker, GfNames.EternalFlame));
+    /// <summary>The unit's terrain rules, read from its live set (Flying, Strider and the banner can be granted), its Aircraft and its Traversal over
+    /// `movers` (the move's models; the unit's alive models when null).</summary>
+    public static TerrainRules TerrainFor(StepContext ctx, Guid unit, LiveSet live, IReadOnlyList<Guid>? movers = null) =>
+        new(IsAircraft(ctx, unit), live.Has(Side.Attacker, GfNames.Flying), live.Has(Side.Attacker, GfNames.Strider), live.Has(Side.Attacker, GfNames.EternalFlame),
+            Traverses(ctx.State, ctx.Properties, unit, movers));
+
+    /// <summary>AoF Traversal, "a move all of whose models hold Traversal": every one of `movers` (the unit's alive models when null) holds it, its own,
+    /// the unit's or granted, each read on a party of that one model as SlowestDistance reads it. False in a game whose set has no Traversal entry.</summary>
+    public static bool Traverses(GameState state, PropertySet props, Guid unit, IReadOnlyList<Guid>? movers = null)
+    {
+        if (props.Entry(GfNames.Traversal) is null) return false;
+        var models = movers ?? Lookup.AliveModels(state, unit);
+        var terrain = Battlefield.TerrainUnder(state, unit);
+        return models.Count > 0 && models.All(m =>
+            LiveProperties.Settle(new Interaction(state, props, Party.Of(state, unit, [m], []), null, null, null, null, terrain)).Has(Side.Attacker, GfNames.Traversal));
+    }
+
+    /// <summary>The standing models a Traversal move's path is judged against for Traversed; null when the move passes models by Flying or Aircraft, or
+    /// does not traverse.</summary>
+    static Others? Traversing(GameState state, TerrainRules rules, IReadOnlySet<Guid> moving) =>
+        rules.Traversal && !rules.Aircraft && !rules.Flying ? Others.Except(state, moving) : null;
+
+    /// <summary>AoF Traversal is applied by a model's path that, judged against the standing models as a unit without it would be (Route), goes through a
+    /// unit or within the separation of one.</summary>
+    static bool Traversed(GameState state, Guid unit, PlacedModel start, Point2 to, double allowance, IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> difficult,
+        double? cap, IReadOnlyList<WorldVolume> steep, Others others, double? separation, IReadOnlyList<Guid>? bases) =>
+        Movement.Check(start, to, allowance, walls, difficult, cap, state.Board.Table.Size, others.Models, Battlefield.Terrain(state), steep: steep,
+            units: others.For(unit, separation, bases)) is { } round && (round.CrossesModels || round.NearModels);
 
     /// <summary>
     /// The difficult ground a charge offer holds the unit to, as its charge move would (GfMelee.ChargeTargets): the Difficult volumes, the Steep ones,
@@ -99,7 +127,7 @@ public static partial class GfMoves
         var rules = TerrainFor(ctx, unit, Lone(ctx, unit, null));
         var (impassable, difficult, steep) = RegionVolumes(ctx.State, rules);
         return new MoveRegion(Lookup.AliveModels(ctx.State, unit), allowance, impassable, difficult, rules.DifficultCap,
-            Separation: rules.Aircraft ? null : GfNames.Separation, PassesModels: rules.PassesImpassable, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep);
+            Separation: rules.Aircraft ? null : GfNames.Separation, PassesModels: rules.PassesModels, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep);
     }
 
     /// <summary>
@@ -124,17 +152,22 @@ public static partial class GfMoves
         var steep = Declared(terrain, TerrainDeclarations.Steep);
         var moves = new List<ModelRelocation>();
         // Round the other models as ForcedMoveRegion's Ask is judged (Route: p.7, each other unit's perimeter grown by its Separation).
-        var standing = rules.PassesImpassable ? Others.None : Others.Except(ctx.State, proposed.Select(m => m.ModelId).ToHashSet());
+        var standing = rules.PassesModels ? Others.None : Others.Except(ctx.State, proposed.Select(m => m.ModelId).ToHashSet());
         var units = standing.For(unit, rules.Aircraft ? null : GfNames.Separation, null);
+        var traversing = Traversing(ctx.State, rules, proposed.Select(m => m.ModelId).ToHashSet());
+        var traversed = false;
         foreach (var m in proposed.Where(m => m.To is OnTable && ctx.Projection.Models.TryGetValue(m.ModelId, out var mm) && mm.UnitId == unit))
         {
             if (Battlefield.Placed(ctx.State, m.ModelId) is not { } start) continue;
             var settled = Battlefield.Settle(ctx.State, m.ModelId, ((OnTable)m.To).Placement);
             var check = Movement.Check(start, settled.Position.Horizontal, allowance, impassable, difficult, rules.DifficultCap, ctx.State.Board.Table.Size,
                 standing.Models, Battlefield.Terrain(ctx.State), steep: steep, units: units);
-            if (check.WithinAllowance && !check.CrossesImpassable && !check.LeavesTable && !LandsInImpassable(ctx.State, m.ModelId, settled, landing))
-                moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
+            if (!check.WithinAllowance || check.CrossesImpassable || check.LeavesTable || LandsInImpassable(ctx.State, m.ModelId, settled, landing)) continue;
+            moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
+            traversed |= traversing is not null && !traversed && Traversed(ctx.State, unit, start, settled.Position.Horizontal, allowance, impassable, difficult,
+                rules.DifficultCap, steep, traversing, rules.Aircraft ? null : GfNames.Separation, null);
         }
+        if (traversed) ctx.Applied.Add(GfNames.Traversal);
         return (moves.Count == 0 ? [] : [new ModelsMoved(moves)], new Dictionary<string, int>());
     }
 

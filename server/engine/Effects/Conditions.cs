@@ -39,7 +39,7 @@ public static class Conditions
             case ConditionKind.ActorState:
             {
                 var unit = ix.State.Projection.Units[ix.Of(side).UnitId];
-                var present = c.Values.Any(v => unit.Conditions.Contains(v) || (source.ModelId is { } m && ix.Of(side).ModelIds.Contains(m) && ix.State.Projection.Models[m].Conditions.Contains(v)));
+                var present = c.Values.Any(v => unit.Conditions.Contains(v) || (side == Side.Attacker && ix.AttackerConditions?.Contains(v) == true) || (source.ModelId is { } m && ix.Of(side).ModelIds.Contains(m) && ix.State.Projection.Models[m].Conditions.Contains(v)));
                 return c.Comparison == Comparison.Neq ? !present : present;
             }
             // The terrain list describes the defender, or the lone party when there is no defender (a resolve check, a move, a hazard roll).
