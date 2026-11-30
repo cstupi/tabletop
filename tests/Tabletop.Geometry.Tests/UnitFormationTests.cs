@@ -54,4 +54,23 @@ public class UnitFormationTests
         Assert.True(after < before && before > 0);
         Assert.Equal(0, Coherency.Shortfall([unit[0].Start, unit[1].Start], 1, 3, 9));
     }
+
+    /// <summary>
+    /// A move to rest with a 1" allowance, nine 25 mm models as a whole-list lifecycle game left Glade Guardians: the largest chain is three
+    /// models, and the nearest-first landing for the first straggler joins it to a straggler beside it, making a second chain of three that
+    /// the unit is then measured from, so the unit ends no closer to coherency (GfMoves.CoherencyBreach refused the answer). Closer's landing
+    /// is one that lowers Coherency.Shortfall, or there is none.
+    /// </summary>
+    [Fact]
+    public void The_closing_landing_lowers_the_shortfall_even_where_it_makes_a_rival_chain()
+    {
+        (double X, double Y)[] at = [(17.833, 27.688), (18.775, 28.428), (17.227, 32.295), (12.087, 30.772), (15.266, 27.801), (12.247, 33.539),
+            (10.701, 31.288), (13.816, 30.701), (6.436, 27.758)];
+        var unit = at.Select(p => (Guid.NewGuid(), Fx.Model(p.X, p.Y, diameter: 25 / 25.4))).ToList();
+        var before = Coherency.Shortfall(unit.Select(u => u.Item2).ToList(), 1, 3, 9);
+        Assert.True(UnitFormation.CanClose(unit, [], Terms(1)));
+        var (id, to) = UnitFormation.Closer(unit, [], Terms(1))!.Value;
+        var after = unit.Select(u => u.Item1 == id ? Fx.Model(to.X, to.Y, diameter: 25 / 25.4) : u.Item2).ToList();
+        Assert.True(Coherency.Shortfall(after, 1, 3, 9) < before, $"{before} before, {Coherency.Shortfall(after, 1, 3, 9)} after");
+    }
 }
