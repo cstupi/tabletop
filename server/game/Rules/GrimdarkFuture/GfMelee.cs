@@ -79,8 +79,8 @@ public static class GfMelee
     /// <summary>
     /// p.9: "Sum the Attack value from the weapons of all models that can strike ... how many attacks the unit has in total for this
     /// melee." Two phases, as `fire-groups`: the first run records every group's attacks per Quality value (`attacks_&lt;i&gt;_q&lt;n&gt;`, with
-    /// `attacks_&lt;i&gt;` the total) and the defending unit's living models (`defender_models_&lt;i&gt;`, p.14's Hero clause) and repeats; the
-    /// repeat pushes the groups, and determine-attacks reads the recorded counts, so an earlier group's casualties do not shorten a
+    /// `attacks_&lt;i&gt;` the total) and the defending unit's living models (`defender_models_&lt;i&gt;`, p.14's Hero clause) and the group list
+    /// (GfGroups.Freeze) and repeats; the repeat pushes the frozen groups, so a model a Hazardous 1 kills drops or shifts none, and determine-attacks reads the recorded counts, so an earlier group's casualties do not shorten a
     /// later one. `values` rides both completions.
     /// </summary>
     static StepOutcome Strike(StepContext ctx, string step, IReadOnlyList<WeaponGroup> groups, Guid attacker, Guid target, string? action, IReadOnlyList<StateChange>? onDone = null, IReadOnlyDictionary<string, int>? values = null)
@@ -89,7 +89,9 @@ public static class GfMelee
         {
             var recorded = ctx.Frame.Frame.Steps[^1].Values!;
             var declined = recorded.GetValueOrDefault(TakedownStrikeDeclinedKey) == 1;
-            return EachGroup(ctx, [.. groups.Where(g => !(declined && IsTakedownStrike(ctx.State, g)) && !recorded.ContainsKey(LimitedSavedKey + g.Name))], attacker, target, action, onDone, values);
+            // A step recorded before the frozen list reads the groups again from the living models.
+            var frozen = GfGroups.Frozen(recorded) ?? [.. groups.Where(g => !(declined && IsTakedownStrike(ctx.State, g)) && !recorded.ContainsKey(LimitedSavedKey + g.Name)).Select(g => g.WeaponIds)];
+            return EachGroup(ctx, frozen, attacker, target, action, onDone, values);
         }
         if (groups.Count == 0) return new Complete(onDone ?? [], values);
         var settled = values is null ? new Dictionary<string, int>() : new Dictionary<string, int>(values);
@@ -132,6 +134,7 @@ public static class GfMelee
             foreach (var (quality, attacks) in byQuality) settled[$"attacks_{i}_q{quality}"] = attacks;
             settled[$"defender_models_{i}"] = defenderModels;
         }
+        GfGroups.Freeze(settled, groups);
         return new Complete([], settled, Repeat: true);
     }
 
@@ -157,12 +160,12 @@ public static class GfMelee
     /// Pushes one attack-sequence per group in turn (the pushed count is the number of children, so the step is stateless and replayable),
     /// then completes with `onDone`. A target that no model survives ends the run: later groups have nothing to strike.
     /// </summary>
-    static StepOutcome EachGroup(StepContext ctx, IReadOnlyList<WeaponGroup> groups, Guid attacker, Guid target, string? action, IReadOnlyList<StateChange>? onDone, IReadOnlyDictionary<string, int>? values)
+    static StepOutcome EachGroup(StepContext ctx, IReadOnlyList<IReadOnlyList<Guid>> groups, Guid attacker, Guid target, string? action, IReadOnlyList<StateChange>? onDone, IReadOnlyDictionary<string, int>? values)
     {
         var pushed = ctx.History.Children.Count;
         if (pushed > 0 && !(ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned)) return new OpenAsks([]);
         if (pushed < groups.Count && (pushed == 0 || Lookup.LivingModels(ctx.State, target).Count > 0))
-            return new Push(GfNames.AttackSequence, new SequenceContext(attacker, [target], groups[pushed].WeaponIds, action));
+            return new Push(GfNames.AttackSequence, new SequenceContext(attacker, [target], groups[pushed], action));
         return new Complete(onDone ?? [], values);
     }
     static IReadOnlyList<StateChange> Fatigue(Guid unit) => [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Fatigued, true)];

@@ -398,8 +398,9 @@ assigned only a unit on its own list. `GfShooting.Declared` drops any aim off th
 answer leaves out holds fire (p.8: models "may" shoot); `fire-groups` fires only the groups with a target. `fire-groups` reads that `Assigned` answer back off `Frame.Frame.Steps[0].Answer`, records
 every group's attack counts and the defending unit's model count as `Values["attacks_<i>"]`, one
 `Values["attacks_<i>_q<n>"]` per Quality value that group's models bring, and
-`Values["defender_models_<i>"]`, `Values["in_cover_<i>"]` with `cover_models_<i>`, `cover_of_<i>` and `cover_indirect_<i>`, before it pushes anything, pushes
-one `attack-sequence` per group part with `Takedown` groups first (p.14), and completes when the last has
+`Values["defender_models_<i>"]`, `Values["in_cover_<i>"]` with `cover_models_<i>`, `cover_of_<i>` and `cover_indirect_<i>`, and the parts themselves
+(`group_<i>_<weapon>`, `GfGroups.Freeze`, with `group_target_<i>_<unit>`) before it pushes anything, pushes
+one `attack-sequence` per recorded part (p.8 "all weapons are fired simultaneously": a model a Hazardous 1 kills drops or shifts no later part) with `Takedown` groups first (p.14), and completes when the last has
 finished. A group's parts (`GfGroups.Split`, also melee's striking steps) split its weapons by carrier signature: the
 carrier's model rules, less unit-kind and *"This model and its unit"* ones, pick entries (a Buff, Mark or Debuff acts
 through its grants) and rules acting on the unit only through markers (unless any model may carry them), and the
@@ -409,7 +410,8 @@ its own hits and the squad's `all` rules (Good Shot, Piercing Charge) hold for t
 declared for the group's name, and the `_<i>` keys index the parts.
 
 `GfShooting.Groups` is one `WeaponGroup(Name, WeaponIds, Takedown)` per ranged weapon **type** across
-living models, excluding `Limited` weapons already used this game. A type carrying `Takedown` is the
+living models, excluding `Limited` weapons already used this game (`GfAttack.FiredLimited`: an attack-sequence before this shooting frame
+recorded the weapon as attacking). A type carrying `Takedown` is the
 exception: it splits into one group per model, each holding that model's own weapon, named
 `"{type} ({i})"` when the type sits on more than one model. `ValidTargets` is the enemy
 units with a model still in play that `EligibleModels` admits. A unit inside a container is
