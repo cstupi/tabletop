@@ -20,7 +20,7 @@ export const words = (name: string): string => (name.length === 0 ? name : name[
 
 /** client/src/Core/Bookkeeping.cs: conditions the server keeps so a rule can later read what a unit did this activation or round. The unit
  * card lists them; the roster leaves them out. */
-export const BOOKKEEPING: ReadonlySet<string> = new Set(['moved', 'moved this round', 'ambushed this round', 're-deployed', 'instinctive']);
+export const BOOKKEEPING: ReadonlySet<string> = new Set(['moved', 'moved this round', 'activated and moved this round', 'ambushed this round', 're-deployed', 'instinctive']);
 export const shownCondition = (condition: string): boolean => !BOOKKEEPING.has(condition);
 
 /** Bookkeeping.OnCard: the conditions the unit card lists; `moved this round` goes while `moved` says the same. */

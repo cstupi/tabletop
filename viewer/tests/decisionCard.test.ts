@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { barOf, doing, groupsOf, headOf, keyCap, quietOf, unitPips, word } from '../src/lib/play/decisionCard';
+import { CLOSEST_TAG, barOf, closestOf, doing, groupsOf, headOf, keyCap, quietOf, targetText, unitPips, word } from '../src/lib/play/decisionCard';
 import { decisionOf } from '../src/lib/play/decisionView';
 import { read } from '../src/lib/play/moveRuler';
 import { Names } from '../src/lib/play/names';
-import type { AskOption, MoveRegion } from '../src/lib/protocol/wire.generated';
+import { onCard, shownCondition } from '../src/lib/play/rosterReserve';
+import type { Assignment, AskOption, MoveRegion, PieceSelection } from '../src/lib/protocol/wire.generated';
 import { FRAME, TEAM1, TEAM2, askOf, option, projectionOf, sample, unitOf } from './play';
 
 const s = sample();
@@ -113,5 +114,31 @@ describe('DecisionCard', () => {
   it('key caps and words', () => {
     expect([keyCap(3), keyCap(10), keyCap(0)]).toEqual(['3', '0', '']);
     expect([word('Red unit 1: Hold'), word('Red unit 1')]).toEqual(['Hold', 'Red unit 1']);
+  });
+
+  const near = 'near-unit', far = 'far-unit';
+  it('a target the ask lists as closest is tagged', () => {
+    const legal: Assignment = { kind: 'assignment', items: [], targets: [near, far], maxDistinctTargets: 2, closest: [near] };
+    const closest = closestOf(askOf(legal));
+    expect(targetText('Near', near, closest)).toBe(`Near · ${CLOSEST_TAG}`);
+    expect(targetText('Near', near, closest)).toBe('Near · closest');
+    expect(targetText('Far', far, closest)).toBe('Far');
+  });
+
+  it('a charge target is tagged the same way', () => {
+    const legal: PieceSelection = { kind: 'pieces', eligible: [near, far], min: 1, max: 1, closest: [near] };
+    const closest = closestOf(askOf(legal, { question: 'charge_target' }));
+    expect([targetText('Near', near, closest), targetText('Far', far, closest)]).toEqual(['Near · closest', 'Far']);
+  });
+
+  it('an ask with no closest list tags nothing', () => {
+    const none: PieceSelection = { kind: 'pieces', eligible: [near], min: 1, max: 1 };
+    const empty: PieceSelection = { ...none, closest: [] };
+    for (const l of [none, empty]) expect(targetText('Near', near, closestOf(askOf(l)))).toBe('Near');
+  });
+
+  it('activated and moved is bookkeeping', () => {
+    expect(shownCondition('activated and moved this round')).toBe(false);
+    expect(onCard(['activated and moved this round', 'shaken']).filter(shownCondition)).toEqual(['shaken']);
   });
 });

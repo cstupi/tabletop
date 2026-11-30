@@ -14,7 +14,7 @@ import type {
 import { confirmLabel, mine as myAsk, spendableBy, answeredBy, type AskView } from './askView';
 import { actionsOf, numberActions, type CardAction } from './cardActions';
 import { CasualtyPick } from './casualtyPick';
-import { groupsOf, headOf, keyCap, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
+import { closestOf, groupsOf, headOf, keyCap, targetText, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
 import { clickAnswers, narrowed, othersPiece, decisionOf, number as numberChoices, unitNamed, type Numbered } from './decisionView';
 import { midDeploy, offTable, pickable, type MidDeploy } from './deployView';
 import { drawnKey, setAsideChipOf, setAsideCommand, type SetAsideChip } from './setAsideView';
@@ -602,6 +602,15 @@ export class DecisionBox {
           ordinal: game?.teams.find((t) => t.id === team)?.ordinal ?? 0, disabled: false, pieces: [id],
           ...(chip !== null ? { chip } : {}), ...(aside !== null ? { aside: { id: `aside:${id}`, tip: st.setAsideRules.get(id)?.text ?? '' } } : {}) }, () => toggle(id)]);
       }
+      // A unit on the table (a charge's target, a spell's): a row beside the glowing unit, so the card is never an empty box.
+      if (shelved.length === 0) {
+        const closest = closestOf(ask);
+        for (const id of eligible.filter((u) => p.units.has(u))) {
+          const team = names.teamOfUnit(id);
+          items.push([{ kind: 'row', id: `pick:${id}`, label: targetText(names.piece(id), id, closest), key: '', pips: unitPips(p, id, this.#host.state().maxWounds),
+            ordinal: game?.teams.find((t) => t.id === team)?.ordinal ?? 0, disabled: false, pieces: [id] }, () => toggle(id)]);
+        }
+      }
       if (sel.max > 1) items.push([{ ...button('done', 'Done', undefined, true, 'ready'), ...dim(picked.length < sel.min || picked.length > sel.max, `${picked.length} of ${sel.min === sel.max ? sel.min : `${sel.min}–${sel.max}`}`) }, done]);
       this.#segment(items);
     };
@@ -636,7 +645,7 @@ export class DecisionBox {
         const team = target === undefined ? null : names.teamOfUnit(target);
         const ordinal = this.#host.state().game?.teams.find((x) => x.id === team)?.ordinal ?? 0;
         return [{ kind: 'chip', id: `chip:${g.id}`, label: TargetAssignment.chip(g), pressed: t.picked.has(g.id),
-          target: target === undefined ? null : { name: names.unit(target), ordinal } } as Control,
+          target: target === undefined ? null : { name: targetText(names.unit(target), target, closestOf(ask)), ordinal } } as Control,
           () => { t.pickOnly(g.id); show(); }] as const;
       });
       items.push([{ ...button('fire', 'Fire', undefined, true, 'shoot'), ...dim(t.answer() === null, 'No target') }, fire]);
