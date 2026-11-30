@@ -11,24 +11,12 @@ public class ArmyRulesAof36Tests
     /// <summary>The re-authored entries (the spec's A to D) still holding their Grimdark Future text: each is authored against its AoF text by Tasks 2.9 and 2.10.</summary>
     static readonly string[] AwaitingTheirAofText = [
         "Changebound", "Enhanced Changebound", "Enhanced Ferocious", "Enhanced Havocbound", "Enhanced Hold the Line", "Enhanced Shadowborn",
-        "Enhanced Sturdy", "Enhanced Warbound", "Ferocious", "Fragment", "Guarded", "Havocbound", "Hold the Line", "Melee Shrouding", "Mind Control",
-        "Obliterate", "Ranged Shrouding", "Reap", "Screened", "Shadowborn", "Sturdy", "Unpredictable", "Unpredictable Fighter",
-        "Unpredictable Shooter", "Versatile Defense", "Versatile Expert", "Versatile Warrior", "Warbound"
+        "Enhanced Sturdy", "Enhanced Warbound", "Ferocious", "Guarded", "Havocbound", "Hold the Line", "Melee Shrouding",
+        "Ranged Shrouding", "Screened", "Shadowborn", "Sturdy", "Versatile Defense", "Versatile Warrior", "Warbound"
     ];
 
     /// <summary>The hand entries no AoF book describes or carries: Task 2.9 removes them.</summary>
-    static readonly string[] NotYetRemoved = [
-        "Ambush Beacon", "Ambushing Piercing Shot", "Anti-Cover", "Anti-Cover Aura", "Anti-Cover when Shooting", "Anti-Cover when Shooting Aura",
-        "Anti-Regen", "Bad Shot", "Bane in Melee Buff", "Battleborn", "Bloodborn", "Clan Warrior", "Counter in Melee Buff", "Darkborn", "Dash",
-        "Defensive Growth", "Devout", "Enhanced Bloodborn", "Enhanced Clan Warrior", "Enhanced Darkborn", "Enhanced Devout", "Enhanced Guardian",
-        "Enhanced Guerrilla", "Enhanced Hive Bond", "Enhanced Infected", "Enhanced Knightborn", "Enhanced Machine-Fog", "Enhanced Rapid Blink",
-        "Enhanced Scrapper", "Enhanced Self-Repair", "Enhanced Targeting Visor", "Enhanced Watchborn", "Enhanced Wolfborn", "Entrenched", "Fanatic",
-        "Grounded Evasion", "Grounded Precision", "Guardian", "Guerrilla", "Hive Bond", "Honor Code", "Increased Shooting Range Buff", "Infected",
-        "Infiltrating Precision Strike", "Inquisitorial Agent", "Knightborn", "Machine-Fog", "Martial Prowess", "Piercing Debuff", "Piercing Growth",
-        "Piercing Shooting Mark", "Precision Fighter", "Predator Shooter", "Primeborn", "Rapid Ambush", "Rapid Blink", "Scrapper", "Self-Destruct",
-        "Self-Repair", "Shred in Melee", "Shred when Shooting", "Speed Buff", "Takedown Shot", "Targeting Visor", "Thrust in Melee Buff",
-        "Unstoppable when Shooting", "Watchborn", "Wolfborn"
-    ];
+    static readonly string[] NotYetRemoved = [];
 
     static string? Up(string relative)
     {

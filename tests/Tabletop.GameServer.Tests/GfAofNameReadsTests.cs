@@ -19,7 +19,7 @@ namespace Tabletop.GameServer.Tests;
 /// the beginning of the round, roll one die. On a 4+, it stops being Shaken." Enhanced Vale Oath: "they stops being Shaken on rolls of 3+ from Vale Oath
 /// (instead of only on 4+)". Drakesworn: "After this model is deployed, it may be placed anywhere fully within 9” of its position, over 9” away from
 /// non-Vanguard enemy units." Brace in Melee: "This model gets Brace(1) on its weapons in melee." Takedown when Shooting: "This model gets Takedown on
-/// its weapons when shooting." The entries are built here, played, over the shipped AoF set.
+/// its weapons when shooting." The shipped AoF set holds the first three; the Brace and Takedown entries and a test spell are built here, played.
 /// </summary>
 public class GfAofNameReadsTests
 {
@@ -31,20 +31,14 @@ public class GfAofNameReadsTests
     static EntryDocument Model(string name, Aggregation aggregation, string text, params EffectDocument[] rows) =>
         new(name, CatalogKind.Model, false, aggregation, null, null, text, null, rows, Played: true);
 
-    const string RallyText = "If a unit where most models have this rule is Shaken at the beginning of the round, roll one die. On a 4+, it stops being Shaken.";
     const string OathSpell = "Test Oath";   // a pick entry whose once row grants Enhanced Vale Oath, as a Buff's does
 
     static PropertySet Props(Aggregation grantAggregation = Aggregation.Any)
     {
-        var fanatic = AofDocument.Entries.Single(e => e.Name == GfNames.Fanatic);
         EntryDocument[] added =
         [
-            Model("Unmovable", Aggregation.Majority, RallyText),
-            Model("Vale Oath", Aggregation.Majority, RallyText),
-            Model("Enhanced Vale Oath", Aggregation.Majority, "If a unit where most models have this rule is Shaken at the beginning of the round, they stops being Shaken on rolls of 3+ from Vale Oath (instead of only on 4+)."),
             new(OathSpell, CatalogKind.Model, false, Aggregation.None, null, null, "Test.", new SpellTargeting(TargetSide.Friendly, TargetGrain.Unit, 1, 12, LineOfSight: false),
                 [GrantRow("Enhanced Vale Oath", null, EffectDuration.Once, When(ConditionKind.AtPoint, GfNames.BeforeAttacking))]),
-            Model("Drakesworn", Aggregation.None, fanatic.RuleText, [.. fanatic.Effects]) with { Aggregation = fanatic.Aggregation },
             Model("Brace in Melee", grantAggregation, "This model gets Brace(1) on its weapons in melee.", GrantRow(GfNames.Brace, 1, EffectDuration.Interaction, When(ConditionKind.AttackKind, "melee"))),
             Model("Takedown when Shooting", Aggregation.Any, "This model gets Takedown on its weapons when shooting.", GrantRow(GfNames.Takedown, null, EffectDuration.Interaction, When(ConditionKind.AttackKind, "shooting"))),
         ];
