@@ -81,6 +81,20 @@ public partial class GfAofHandPartTests
         Assert.False(Live(sim, a, b, AttackKind.Shooting).Has(Side.Attacker, granted));
     }
 
+    /// <summary>"This model gets Brace(1) on its weapons in melee.": the Impact roll it shortens lists Brace in Melee beside Brace.</summary>
+    [Fact]
+    public void Brace_in_Melee_takes_an_impact_die_and_is_listed()
+    {
+        var riders = Unit("Riders", "4+", "4+", [], 1, [P("Impact", 3), P("Tough", 3)], Melee("Lance", 1));
+        var spears = Unit("Spears", "4+", "4+", [], 5, [P("Brace in Melee")], Melee("Spear", 1));
+        var sim = Sim.Aof(State([riders], [spears], x1: -3, x2: 0), [.. Enumerable.Repeat(1, 40)]);
+        sim.Start(GfNames.Melee, new SequenceContext(riders.Id, [spears.Id], [.. riders.Models.SelectMany(m => m.Weapons).Select(w => w.Id)], GfNames.Charge));
+        var impact = sim.Steps("impact").First();
+        Assert.Equal(2, impact.Rolls.Sum(r => r.Dice.Count));
+        Assert.Contains("Brace in Melee", impact.Applied ?? []);
+        Assert.Contains(GfNames.Brace, impact.Applied ?? []);
+    }
+
     [Fact]
     public void Piercing_Fighter_gives_AP_1_in_melee_and_Takedown_when_Shooting_grants_Takedown_shooting()
     {

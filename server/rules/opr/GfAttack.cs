@@ -109,6 +109,11 @@ public static partial class GfAttack
             .Any(x => x.Weapon.Properties.Any(p => p.Name == GfNames.Takedown)
                 || props is not null && kind is { } k && x.Model.Slot.Properties.Any(p => GrantsTakedown(props, p.Name, k)));
 
+    /// <summary>The played rules of the weapons' carriers that grant them Takedown for the attack's kind, by name, each once.</summary>
+    public static IReadOnlyList<string> TakedownGrantors(GameState state, IReadOnlyList<Guid> weapons, PropertySet props, AttackKind kind) =>
+        [.. state.Projection.Models.Values.Where(m => m.Slot.Weapons.Any(w => weapons.Contains(w.Id)))
+            .SelectMany(m => m.Slot.Properties).Select(p => p.Name).Where(n => GrantsTakedown(props, n, kind)).Distinct()];
+
     /// <summary>A played entry with a self grant_property Takedown row whose conditions are all attack_kind and name this kind.</summary>
     static bool GrantsTakedown(PropertySet props, string entry, AttackKind kind) =>
         props.Entry(entry) is { Played: true, Targeting: null } e && e.Effects.Any(f => f is { Kind: EffectKind.GrantProperty, Subject: EffectSubject.Self, TargetEntry: GfNames.Takedown }

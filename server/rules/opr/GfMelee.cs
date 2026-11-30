@@ -396,7 +396,7 @@ public static class GfMelee
             var impacts = RollEffects.OwnRolls(live, Side.Attacker, c => c.Kind == EffectKind.AddHit);   // Impact's conditions (charging, not fatigued) were judged in pass one's read
             if (impacts.Count == 0) return new Complete([], new Dictionary<string, int> { ["hits"] = 0 });
             var counterModels = !edition.CounterReducesImpact ? 0 : Lookup.LivingModels(ctx.State, defender).Count(m => ctx.Projection.Models[m].Slot.Weapons.Any(w => w.Properties.Any(p => p.Name == "Counter")));
-            var brace = edition.ImpactBeforeCounter ? Brace(ctx, charger, defender) : 0;
+            var (brace, braces) = edition.ImpactBeforeCounter ? Brace(ctx, charger, defender) : (0, null);
             // Heavy Impact: "Counts as having Impact(X) with hits that have AP(1)": its models' dice roll as their own pool, so only their hits get
             // AP(1) (roll-to-block, HeavyImpactHits). The reductions come off the other dice first.
             var heavy = impacts.Where(x => live.GrantorOf(x.Source) == GfNames.HeavyImpact).ToList();
@@ -406,7 +406,7 @@ public static class GfMelee
             var dice = Math.Max(0, total - counterModels - brace);
             heavyDice = Math.Min(heavyDice, dice); plainDice = dice - heavyDice;
             if (counterModels > 0) ctx.Applied.Add("Counter");
-            if (brace > 0 && total > 0) ctx.Applied.Add(GfNames.Brace);
+            if (brace > 0 && total > 0) braces!.Record();
             Tabletop.Engine.Dice.RollPlan Plan(string name, Effect roll) => new(name, roll.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>());
             var hits = 0;
             if (plainDice > 0) hits += Tabletop.Engine.Dice.RollOutcome.Successes(ctx.Roll(Plan(impacts.Except(heavy).First().Source.Entry.Name, impacts.Except(heavy).First().Roll), plainDice));
@@ -416,16 +416,21 @@ public static class GfMelee
 
         /// <summary>Brace: "Enemies charging this unit get -X total Impact rolls, unless this unit is Fatigued." X read off the defender's melee weapons, one
         /// instance per weapon type, and off a rule granting it (AoF Brace in Melee: "This model gets Brace(1) on its weapons in melee"), one instance per
-        /// granting rule; a Shaken unit counts as Fatigued (3.6.0 p.10).</summary>
-        static int Brace(StepContext ctx, Guid charger, Guid defender)
+        /// granting rule; a Shaken unit counts as Fatigued (3.6.0 p.10). Record lists Brace, and each rule that granted it, in the step's Applied.</summary>
+        static (int X, BraceSources? Sources) Brace(StepContext ctx, Guid charger, Guid defender)
         {
-            if (ctx.Projection.Units[defender].Conditions is var c && (c.Contains(GfNames.Fatigued) || c.Contains(GfNames.Shaken))) return 0;
+            if (ctx.Projection.Units[defender].Conditions is var c && (c.Contains(GfNames.Fatigued) || c.Contains(GfNames.Shaken))) return (0, null);
             var ix = GfAttack.AttackInteraction(ctx, charger, defender, [], AttackKind.Melee, GfNames.Charge)
                 with { Defender = Party.Of(ctx.State, defender, Lookup.LivingModels(ctx.State, defender), MeleeWeapons(ctx.State, defender)) };
-            var live = LiveProperties.Settle(ix);
+            var live = ctx.Settle(ix);
             var braces = live.On(Side.Defender).Where(p => p.Entry.Name == GfNames.Brace).ToList();
-            return Math.Max(0, ParameterSum.Of(braces.Where(p => live.GrantorOf(p) is null).Select(p => p.Parameter)
-                .Concat(braces.Where(p => live.GrantorOf(p) is not null).GroupBy(p => live.GrantorOf(p)).Select(g => g.First().Parameter))));
+            return (Math.Max(0, ParameterSum.Of(braces.Where(p => live.GrantorOf(p) is null).Select(p => p.Parameter)
+                .Concat(braces.Where(p => live.GrantorOf(p) is not null).GroupBy(p => live.GrantorOf(p)).Select(g => g.First().Parameter)))), new BraceSources(live, braces));
+        }
+
+        sealed record BraceSources(LiveSet Live, IReadOnlyList<LiveProperty> Braces)
+        {
+            public void Record() { foreach (var p in Braces) Live.Record(p); }
         }
     }
 

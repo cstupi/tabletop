@@ -78,8 +78,14 @@ public static partial class GfAttack
         public string Name => "pick-target-model";
         public StepOutcome Run(StepContext ctx)
         {
-            if (ctx.History.LastClosed() is not null) return new Complete([]);
             var (weapons, target) = (ctx.Frame.Context.WeaponIds, ctx.Frame.Context.TargetUnitIds[0]);
+            if (ctx.History.LastClosed() is { } closed)
+            {
+                // A model picked under a rule granting Takedown (AoF Takedown when Shooting) is that rule acting.
+                if (GfAnswers.Pieces(closed.Single, closed.Ask).Count == 1)
+                    foreach (var entry in TakedownGrantors(ctx.State, weapons, ctx.Properties, KindOf(ctx))) ctx.Applied.Add(entry);
+                return new Complete([]);
+            }
             if (!IsTakedownGroup(ctx.State, weapons, ctx.Properties, KindOf(ctx))) return new Complete([]);
             var models = Lookup.AliveModels(ctx.State, target);
             if (models.Count < 2) return new Complete([]);   // one model to choose from: the ordinary allocation reaches it anyway
