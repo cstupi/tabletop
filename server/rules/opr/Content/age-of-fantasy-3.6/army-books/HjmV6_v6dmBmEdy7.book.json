@@ -153,8 +153,27 @@
         "count": 3,
         "range": 18
       },
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "self",
+          "ordinal": 10,
+          "kind": "grant_property",
+          "targetEntry": "AP",
+          "amount": 1,
+          "amountFromParameter": false,
+          "duration": "once",
+          "conditions": [
+            {
+              "kind": "attack_kind",
+              "comparison": "eq",
+              "values": [
+                "melee"
+              ]
+            }
+          ],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Blood Hex",

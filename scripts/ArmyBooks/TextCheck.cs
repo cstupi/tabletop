@@ -26,11 +26,12 @@ public static partial class TextCheck
         return problems;
     }
 
-    /// <summary>Each rule the generation names ("AP(1)") that the printed text does not: the spell is then written text-only (SpellTranslator.Untranslated).</summary>
+    /// <summary>Each rule the generation names ("AP(1)") that the printed text does not, reading "AP(+1)" in the text as the generation's AP(1): the spell is then written text-only (SpellTranslator.Untranslated).</summary>
     public static IReadOnlyList<string> UnprintedRules(AfSpell spell)
     {
         var e = spell.Generation.Effect;
         return new[] { "weaponRule1", "weaponRule2", "weaponRule", "unitRule" }.Select(e.Rule).OfType<(string Name, int? Rating)>()
-            .Select(r => r.Rating is { } n ? $"{r.Name}({n})" : r.Name).Where(named => !spell.Effect.Contains(named, StringComparison.Ordinal)).ToList();
+            .Select(r => r.Rating is { } n ? (Named: $"{r.Name}({n})", Plus: $"{r.Name}(+{n})") : (Named: r.Name, Plus: r.Name))
+            .Where(r => !spell.Effect.Contains(r.Named, StringComparison.Ordinal) && !spell.Effect.Contains(r.Plus, StringComparison.Ordinal)).Select(r => r.Named).ToList();
     }
 }

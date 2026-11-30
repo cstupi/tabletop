@@ -78,8 +78,18 @@
         "range": 18,
         "lineOfSight": true
       },
-      "effects": [],
-      "played": false
+      "effects": [
+        {
+          "subject": "opponent",
+          "ordinal": 10,
+          "kind": "grant_property",
+          "targetEntry": "Surge",
+          "amountFromParameter": false,
+          "duration": "once",
+          "conditions": [],
+          "children": []
+        }
+      ]
     },
     {
       "name": "Wrath of the Huntress",

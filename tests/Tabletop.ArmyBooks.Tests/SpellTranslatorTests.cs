@@ -216,6 +216,33 @@ public class SpellTranslatorTests
         Assert.Contains("effect id 'notAnEffect0' is not in the translation table", Assert.ThrowsAny<Exception>(() => SpellTranslator.Translate(b, unknown)).Message);
     }
 
+    static EntryDocument Aof(string uid, string name)
+    {
+        var b = ArmyForgeJson.ReadBook(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "untranslated", "books", uid + ".json")));
+        return SpellTranslator.Translate(b, b.Spells.Single(s => s.Name.Trim() == name));
+    }
+
+    [Fact]
+    public void A_Mark_with_no_attack_type_grants_with_no_attack_kind_condition()
+    {
+        foreach (var (uid, name, rule) in new[] { ("FF4UemWHh60T1VRq", "Curse of the Huntress", "Surge"), ("Lo39Hss3bevFj44V", "Ancestral Guidance", "Indirect") })
+        {
+            var entry = Aof(uid, name);
+            var row = entry.Effects.Single();
+            Assert.Equal((true, EffectKind.GrantProperty, rule, EffectDuration.Once, EffectSubject.Opponent), (entry.Played != false, row.Kind, row.TargetEntry, row.Duration, row.Subject));
+            Assert.DoesNotContain(row.Conditions, c => c.Kind == ConditionKind.AttackKind);
+        }
+    }
+
+    [Fact]
+    public void AP_plus_N_in_the_text_is_the_generations_AP_N()
+    {
+        var entry = Aof("jZ02AVPLx_S48Mnb", "Elemental Form");
+        var row = entry.Effects.Single();
+        Assert.Equal((true, EffectKind.GrantProperty, "AP", 1, EffectSubject.Self), (entry.Played != false, row.Kind, row.TargetEntry, row.Amount, row.Subject));
+        Assert.Equal(["melee"], row.Conditions.Single(c => c.Kind == ConditionKind.AttackKind).Values);
+    }
+
     public static IEnumerable<EntryDocument> AllTranslated() =>
         Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Fixtures", "books")).Order(StringComparer.Ordinal)
             .Select(f => ArmyForgeJson.ReadBook(File.ReadAllText(f))).SelectMany(b => b.Spells.Select(s => SpellTranslator.Translate(b, s)));
