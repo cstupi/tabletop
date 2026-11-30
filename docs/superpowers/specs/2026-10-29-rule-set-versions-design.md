@@ -210,7 +210,7 @@ Recommendation: refuse, and offer re-import.
 
 One skill, two references: `.claude/skills/licensed/skills/grimdark-future-rules/` keeps its name, `SKILL.md` gains a
 first step "Which edition: the game's `game_rules` (`grimdark-future` = 3.5.1, `grimdark-future-3.6` = 3.6.0)", and the
-pages move to `v3.5.1/pages/p01–p71.md` and `v3.6.0/pages/p01–p74.md`, each with its own page index and special-rules
+pages move to `v3.5.1/pages/p01–p71.md` and `v3.6.1/pages/p01–p74.md`, each with its own page index and special-rules
 list (3.6.0: Assault, Cumbersome, Shred, Spell Amplifier added; terrain types on pp.11–12; modules renumbered). One skill
 keeps one trigger and one method; two folders keep the page numbers apart. Citations: existing bare `p.N` means 3.5.1;
 new citations name the edition (`3.6.0 p.9`).
@@ -223,7 +223,7 @@ new citations name the edition (`3.6.0 p.9`).
 | 2 | Armies: `army.edition` migration with the rule-name backfill, import stamping, `ArmySnapshot.Edition`, edition shown on army pages and in the lobby | S |
 | 3 | Edition plumbing: id `grimdark-future-3.6`, registry, `GfEdition.Of(state)`, two `GrimdarkFutureRules` instances, per-edition content folders (3.5.1 hash unchanged), seeder/ArmyBooks/ScenarioCompiler by folder; 3.6 content a copy of 3.5.1 under the new id | M |
 | 4 | Game choice: `PropertiesSummary.Default`, create-dialog default in client and viewer, lobby rule-set picker, session re-resolves rules and resends options, `GameSummary.RuleSet`, headers | M |
-| 5 | Skill: `v3.5.1/` move, `v3.6.0/pages` transcribed (74 pages, deployment diagrams and mission cards), SKILL.md edition step and index | M |
+| 5 | Skill: `v3.5.1/` move, `v3.6.1/pages` transcribed (74 pages, deployment diagrams and mission cards), SKILL.md edition step and index | M |
 | 6 | 3.6.0 core and special rules in the 3.6 set and `GfEdition`: C1, C2, C3, S1, S2, S3, S5, S6, S8, S11, S12, S13, S14, S15, S16 (S each); C4 dangerous test, C5 and the terrain flags with `Steep` in geometry, S4 casting, S9 Flying, S10 Hero aura (M each); M1 Side Battle (S). Armies of the other edition refused from here | L |
 | 7 | Suite per edition: `TestGame.Edition`, coverage per set, run-twice for unchanged core/special games, 3.6 copies of the changed ones | M |
 | 8 | 3.6 army books: generator `--edition`, generated part and books, the 3.6 hand part (renames, 154 changed, 132 new), units file per edition, `army:3.6:<uid>` and `spells:3.6:<uid>` suite games batch by batch | L |
