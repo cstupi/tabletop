@@ -45,6 +45,17 @@ public static partial class SuiteCatalog
                 carriers: [new ScenarioModel(2, 1, [R(2, "Quick Shot Mark")])], units: 2, enemyUnits: 1) with { Pattern = "Mark" },
         ];
 
+        /// <summary>
+        /// The pattern games under AoF 3.6.1, each on an AoF book that prints its wrapper (Stealth Aura: Ratmen; Stealth Buff: Deep-Sea Elves; Quick
+        /// Shot Mark: Daemons of Lust); the Debuff pattern's game, pattern-debuff-defense, is a kept game (KeptAof). AoF generates no Debuff wrapper.
+        /// </summary>
+        static readonly (string Name, string Uid)[] PatternRowsAof =
+        [
+            ("pattern-aura-stealth", BooksAof.Ratmen.Uid), ("pattern-buff-stealth", BooksAof.DeepSeaElves.Uid), ("pattern-mark-quick-shot", BooksAof.DaemonsOfLust.Uid),
+        ];
+
+        public static IReadOnlyList<TestGame> PatternsAof => [.. PatternRowsAof.Select(KeptOnAof)];
+
         /// <summary>The first model of unit 1 carries the rule.</summary>
         static ScenarioModel Carrier(string rule) => new(1, 1, [R(1, rule)]);
 

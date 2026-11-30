@@ -31,8 +31,13 @@ public class SpellGamesTests
     /// <summary>Every shipped rule set: SpellGames writes a game per book with a played spell for each.</summary>
     public static TheoryData<string> Editions() => [.. RuleSets.All.Select(r => r.Id)];
 
-    /// <summary>The rule sets with spell tables (exact checks per effect kind): Grimdark Future's. Age of Fantasy's belong to the AoF rules spec.</summary>
-    public static TheoryData<string> TabledEditions() => [.. RuleSets.All.Where(r => r.GameSystem == RuleSets.GrimdarkFuture.Id).Select(r => r.Id)];
+    /// <summary>The rule sets with spell tables (exact checks per effect kind): Grimdark Future's, and Age of Fantasy's once every AoF book's game has
+    /// its table (SpellTablesAof1–4), so no AoF spell task edits this row.</summary>
+    public static TheoryData<string> TabledEditions() =>
+    [
+        .. RuleSets.All.Where(r => r.GameSystem == RuleSets.GrimdarkFuture.Id).Select(r => r.Id),
+        .. BookGamesOf(RuleSets.Aof36.Id).All(g => g.Checks.Any(c => c.Entries is not null)) ? [RuleSets.Aof36.Id] : Array.Empty<string>(),
+    ];
 
     static PropertySet SetOf(string rules) => ScenarioCompiler.CorePropertiesOf(rules);
     static IReadOnlyList<TestGame> BookGamesOf(string rules) => BookGames.Where(g => g.Edition == rules).ToList();
@@ -67,6 +72,17 @@ public class SpellGamesTests
         Assert.NotEmpty(books);
         Assert.Equal(books.Select(b => $"spells:aof-3.6:{b.Uid}"), BookGamesOf(RuleSets.Aof36.Id).Select(g => g.Group));
         Assert.All(BookGamesOf(RuleSets.Aof36.Id), g => Assert.EndsWith("@aof-3.6", g.Name));
+    }
+
+    /// <summary>An AoF book's game is either untabled (no exact check yet) or checks every spell it casts exactly (SpellTablesAof1–4).</summary>
+    [Fact]
+    public void An_AoF_book_game_with_a_table_checks_every_spell_it_casts()
+    {
+        Assert.All(BookGamesOf(RuleSets.Aof36.Id).Where(g => g.Checks.Any(c => c.Entries is not null)), g =>
+        {
+            var exact = g.Checks.SelectMany(c => c.Entries ?? []).ToHashSet();
+            Assert.DoesNotContain(g.Covers, s => !exact.Contains(s));
+        });
     }
 
     /// <summary>No Grimdark Future spell is text-only (SpellsPlayedTests): Shifting Form, translated to remove_spell_tokens, is played and cast in its book's game.</summary>

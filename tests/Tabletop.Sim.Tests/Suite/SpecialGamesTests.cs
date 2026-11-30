@@ -47,6 +47,29 @@ public class SpecialGamesTests
         Assert.Equal(rules.Concat(relics).Distinct().Order(), Games.Where(g => g.Edition == RuleSets.Gf360.Id).SelectMany(g => g.Covers).Distinct().Order().ToList());
     }
 
+    /// <summary>
+    /// Every AoF core entry and relic is covered by an AoF core or special game that checks it exactly: the 3.6 games' AoF twins, and SpecialAof's own
+    /// for the entries AoF adds (Command Groups, Brace, Parry) and those whose 3.6 games have no twin (the gunline's and the casting games' rules).
+    /// </summary>
+    [Fact]
+    public void The_AoF_core_and_special_games_check_every_AoF_core_rule_and_the_relic_wargear_exactly()
+    {
+        var rules = OprModule.Part(RuleSets.Aof36.Id, "core.properties.json")!.Entries.Select(e => e.Name);
+        var relics = OprModule.Part(RuleSets.Aof36.Id, "relic-wargear.part.json")!.Entries.Select(e => e.Name);
+        var aof = SuiteCatalog.All.Where(g => g.Edition == RuleSets.Aof36.Id && g.Group is SuiteCatalog.CoreGroup or SuiteCatalog.SpecialGroup).ToList();
+        Assert.DoesNotContain(rules.Concat(relics), e => !aof.Any(g => g.Covers.Contains(e) && g.Checks.Any(c => c.Entries?.Contains(e) == true)));
+    }
+
+    [Fact]
+    public void The_AoF_only_special_games_quote_the_AoF_rulebook()
+    {
+        string[] names = ["special-command-group@aof-3.6", "special-brace-and-parry@aof-3.6", "special-long-range-gunline@aof-3.6",
+            "special-command-squad@aof-3.6", "special-cast-mid-move@aof-3.6", "special-shred-and-amplifier@aof-3.6"];
+        Assert.All(names, n => Assert.All(Assert.Single(Games, g => g.Name == n).Checks.Where(c => c.Entries is not null), c =>
+            Assert.Matches(@"(^|: )AoF p\.1[345] ", c.Name)));
+        Assert.DoesNotContain(Games, g => g.Name == "special-aircraft-overhead@aof-3.6");
+    }
+
     [Fact]
     public void Every_exact_check_is_about_entries_its_game_covers()
     {

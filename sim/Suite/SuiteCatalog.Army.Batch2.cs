@@ -140,10 +140,12 @@ public static partial class SuiteCatalog
                 [TestThen("Fatigue Debuff", DebuffText + "must take a morale test. If failed, it becomes fatigued.\"", condition: "fatigued")], grants: false),
             Pick(LustDaemons, "wormhole-daemons-of-lust-mind-control", Play.Shoots, "Mind Control",
                 [TestThen("Mind Control", DebuffText + "must take a morale test. If failed you may move it by up to 6\" in a straight line\"", move: 6)], grants: false),
-            // Tough(3) models shot every round; the script heals the most wounded model in reach.
+            // Tough(3) models shot every round; the script heals the most wounded model in reach. The first volley's twelve hit dice are fixed to two
+            // hits and their blocks to two failures, so a model is wounded before the rule's next activation whatever the seed.
             Pick(Orcs, "orc-marauders-mend", Play.Shot, "Mend",
                 [Healed("Mend", "\"pick one friendly model within 3\" with Tough, and remove D3 wounds from it\": p.4, a D3 is \"a D6 and halve the result, rounding up\"")],
-                rules: [R(1, "Tough", 3)], carrier: [R(1, "Tough", 3)], enemyAttacks: 4, length: null, more: MostWounded("Mend"), grants: false),
+                rules: [R(1, "Tough", 3)], carrier: [R(1, "Tough", 3)], enemyAttacks: 4, length: null, more: MostWounded("Mend"), grants: false,
+                dice: [Fix("hit", 6, 6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1), Fix("defense", 1, 1)]),
             Pick(Saurians, "saurian-starhost-breath-attack", Play.Charges, "Breath Attack",
                 [HitsPerSuccess("Breath Attack", 1, 2, 1, "\"roll one die. On a 2+ one enemy unit within 6\" in line of sight takes 1 hit with Blast(3) and AP(1)\"", ap: 1)], grants: false),
             Pick(ChangeDaemons, "wormhole-daemons-of-change-storm-of-change", Play.Charges, "Storm of Change",
