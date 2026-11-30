@@ -31,6 +31,8 @@ public class GameModulesTests
         Assert.Contains("no-such-rules", uncatalogued.Message);
         var twice = Assert.Throws<InvalidOperationException>(() => new GameModules([new OprModule(), new Playing(RuleSets.Gf360)], RuleSets.All));
         Assert.Contains(RuleSets.Gf360.Id, twice.Message);
+        var foreign = Assert.Throws<InvalidOperationException>(() => new GameModules([new Playing(RuleSets.Gf360, GameModules.Shipped.Documents)], [RuleSets.Gf360]));
+        Assert.Contains($"'{RuleSets.Gf351.Id}'", foreign.Message);
     }
 
     [Fact]
@@ -43,7 +45,7 @@ public class GameModulesTests
     [Fact]
     public void Seeded_hashes_match_the_pins()
     {
-        var docs = PropertiesSeeder.EmbeddedDocuments(GameModules.Shipped.ContentAssemblies);
+        var docs = GameModules.Shipped.Documents;
         Assert.Equal("sha256:c43d9fb4898fbe174847a458a77b167e6bd561b1f8cff1634654d899eefa457b",
             PropertiesJson.Hash(docs.Single(d => d.GameRules == RuleSets.Gf351.Id)));
         Assert.Equal("sha256:aeb3f8a1e6a36d00aae140355c35cefb52d1465b00a24ef7b601ac3a063908f8",
@@ -54,11 +56,11 @@ public class GameModulesTests
 
     static readonly RuleSet Unknown = new("no-such-rules", RuleSets.GrimdarkFuture.Id, ArmyEditions.V36);
 
-    /// <summary>A module playing one rule set, for the registry's catalog checks.</summary>
-    sealed class Playing(RuleSet ruleSet) : IGameModule
+    /// <summary>A module playing one rule set with the given documents, for the registry's catalog checks.</summary>
+    sealed class Playing(RuleSet ruleSet, IReadOnlyList<PropertySetDocument>? documents = null) : IGameModule
     {
         public IReadOnlyList<RuleSet> RuleSets => [ruleSet];
         public IGameRules Rules(string ruleSetId) => throw new UnknownGameRulesException(ruleSetId);
-        public System.Reflection.Assembly Content => typeof(Playing).Assembly;
+        public IReadOnlyList<PropertySetDocument> Documents() => documents ?? [];
     }
 }

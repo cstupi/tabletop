@@ -36,7 +36,7 @@ builder.Services.AddSingleton<IPropertiesStore, PostgresPropertiesStore>();
 builder.Services.AddSingleton<CurrentProperties>();
 builder.Services.AddSingleton(GameModules.Shipped);
 builder.Services.AddSingleton(sp => new PropertiesSeeder(sp.GetRequiredService<IPropertiesStore>(), sp.GetRequiredService<ILogger<PropertiesSeeder>>(),
-    sp.GetRequiredService<GameModules>().ContentAssemblies, sp.GetRequiredService<CurrentProperties>()));
+    sp.GetRequiredService<GameModules>().Documents, sp.GetRequiredService<CurrentProperties>()));
 builder.Services.AddSingleton<SessionServices>();
 builder.Services.AddSingleton<SessionRegistry>();
 builder.Services.AddSingleton<ConnectionHandshake>();

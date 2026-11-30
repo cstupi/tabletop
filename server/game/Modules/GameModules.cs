@@ -1,6 +1,6 @@
-using System.Reflection;
 using Tabletop.Content;
 using Tabletop.Engine.Modules;
+using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
 using Tabletop.Rules.Opr;
 
@@ -24,14 +24,15 @@ public sealed class GameModules
             }
         if (known.FirstOrDefault(r => !_byId.ContainsKey(r.Id)) is { } unplayed)
             throw new InvalidOperationException($"No game module plays '{unplayed.Id}'.");
-        ContentAssemblies = list.Select(m => m.Content).Distinct().ToList();
+        Documents = list.SelectMany(m => m.Documents().Select(d => m.RuleSets.Any(r => r.Id == d.GameRules) ? d
+            : throw new InvalidOperationException($"A game module's document names '{d.GameRules}', which is not one of its rule sets."))).ToList();
     }
 
     /// <summary>The modules that ship: OPR over RuleSets.All.</summary>
     public static GameModules Shipped { get; } = new([new OprModule()], RuleSets.All);
 
-    /// <summary>The assemblies embedding the modules' content, for PropertiesSeeder.</summary>
-    public IReadOnlyList<Assembly> ContentAssemblies { get; }
+    /// <summary>Every module's documents, for PropertiesSeeder.</summary>
+    public IReadOnlyList<PropertySetDocument> Documents { get; }
 
     public IGameRules Resolve(string ruleSetId) =>
         _byId.TryGetValue(ruleSetId, out var m) ? m.Rules(ruleSetId) : throw new UnknownGameRulesException(ruleSetId);

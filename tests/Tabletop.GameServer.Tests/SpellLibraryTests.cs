@@ -19,7 +19,7 @@ public class SpellLibraryTests
     [Fact]
     public void The_embedded_sets_are_three_composed_documents_one_per_rule_set()
     {
-        var docs = PropertiesSeeder.EmbeddedDocuments(GameModules.Shipped.ContentAssemblies);
+        var docs = GameModules.Shipped.Documents;
         Assert.Equal(["Age of Fantasy v3.6.1", "Grimdark Future v3.5.1", "Grimdark Future v3.6.1"], docs.Select(d => d.Name).Order(StringComparer.Ordinal));
         Assert.All(docs, doc => Assert.Empty(PropertiesJson.Validate(doc)));
         var v351 = Assert.Single(docs, d => d.GameRules == "grimdark-future");

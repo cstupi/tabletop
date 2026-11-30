@@ -176,9 +176,9 @@ public class PropertiesStoreTests(PostgresFixture pg)
     [Fact]
     public async Task The_embedded_documents_seed_at_startup()
     {
-        var docs = PropertiesSeeder.EmbeddedDocuments(GameModules.Shipped.ContentAssemblies);
+        var docs = GameModules.Shipped.Documents;
         Assert.Equal(RuleSets.All.Count, docs.Count);   // one set per rule set: GF 3.5.1, GF 3.6.0, AoF 3.6
-        var hashes = await new PropertiesSeeder(_store, Microsoft.Extensions.Logging.Abstractions.NullLogger<PropertiesSeeder>.Instance, GameModules.Shipped.ContentAssemblies).SeedEmbeddedAsync(CancellationToken.None);
+        var hashes = await new PropertiesSeeder(_store, Microsoft.Extensions.Logging.Abstractions.NullLogger<PropertiesSeeder>.Instance, GameModules.Shipped.Documents).SeedEmbeddedAsync(CancellationToken.None);
         Assert.Equal(docs.Select(PropertiesJson.Hash), hashes);
         foreach (var hash in hashes) Assert.NotNull(await _store.LoadAsync(hash, CancellationToken.None));
     }

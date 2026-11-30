@@ -46,7 +46,7 @@ public static class ScenarioCompiler
     // Declared first: static initializers run in textual order and CoreProperties reads it.
     /// <summary>The embedded core documents, by rules id.</summary>
     public static IReadOnlyDictionary<string, PropertySetDocument> CoreDocuments { get; } =
-        PropertiesSeeder.EmbeddedDocuments(GameModules.Shipped.ContentAssemblies).ToDictionary(d => d.GameRules);
+        GameModules.Shipped.Documents.ToDictionary(d => d.GameRules);
 
     static readonly ConcurrentDictionary<string, PropertySet> Cache = new();
 
