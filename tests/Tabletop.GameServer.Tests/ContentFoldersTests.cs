@@ -14,6 +14,11 @@ public class ContentFoldersTests
             PropertiesJson.Hash(PropertiesSeeder.EmbeddedDocuments().Single(d => d.GameRules == RuleSets.Gf351)));
 
     [Fact]
+    public void The_3_6_set_hash_is_pinned() =>
+        Assert.Equal("sha256:5482cf1008c974a046e359e8f9c8ca3c3ef8bcd1ef7b50e769f6da969158c5fd",
+            PropertiesJson.Hash(PropertiesSeeder.EmbeddedDocuments().Single(d => d.GameRules == RuleSets.Gf360)));
+
+    [Fact]
     public void Two_editions_are_embedded_each_in_its_folder()
     {
         var docs = PropertiesSeeder.EmbeddedDocuments();
