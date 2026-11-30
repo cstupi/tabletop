@@ -14,7 +14,7 @@ import type {
 import { confirmLabel, mine as myAsk, spendableBy, answeredBy, type AskView } from './askView';
 import { actionsOf, numberActions, type CardAction } from './cardActions';
 import { CasualtyPick } from './casualtyPick';
-import { groupsOf, headOf, keyCap, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
+import { closestOf, groupsOf, headOf, keyCap, targetText, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
 import { clickAnswers, narrowed, othersPiece, decisionOf, number as numberChoices, unitNamed, type Numbered } from './decisionView';
 import { midDeploy, offTable, pickable, type MidDeploy } from './deployView';
 import { drawnKey, setAsideChipOf, setAsideCommand, type SetAsideChip } from './setAsideView';
@@ -39,6 +39,8 @@ export type Control =
   | { readonly kind: 'spin'; readonly id: string; readonly label: string; readonly max: number; readonly value: number; readonly pips?: string }
   | { readonly kind: 'group'; readonly id: string; readonly group: OptionGroup; readonly tiles: readonly TileControl[] }
   | { readonly kind: 'row'; readonly id: string; readonly label: string; readonly key: string; readonly pips: string | null; readonly ordinal: number; readonly disabled: boolean; readonly pieces: readonly string[];
+      /** A line of the card, not a button: nothing to press (declare_targets' closest units). */
+      readonly plain?: boolean;
       /** During deployment: the rule that lets the unit be held off the table (setAsideView), and the Set aside beside it: its control id and the rule's text. */
       readonly chip?: SetAsideChip; readonly aside?: { readonly id: string; readonly tip: string } }
   | { readonly kind: 'bar'; readonly id: string; readonly bar: AllowanceBar | null }
@@ -590,17 +592,24 @@ export class DecisionBox {
     const refresh = () => {
       const items: Array<readonly [Control, (() => void)?]> = sel.max > 1
         ? [[{ kind: 'label', text: `${picked.length} of ${sel.min === sel.max ? sel.min : `${sel.min}–${sel.max}`}` }]] : [];
-      const st = this.#host.state(), game = st.game;
+      const st = this.#host.state();
       for (const id of shelved) {
         const key = this.#numbered.find((n) => n.optionId === id)?.key ?? 0;
-        const team = names.teamOfUnit(id);
         const chip = setAsideChipOf(p, id, st.setAsideRules);
         // The roster menu's Set aside beside a unit the server names (SetAsideView), so the unit is held from here too.
         const aside = isWatching(st) ? null : setAsideCommand(p, id, st.maySetAside);
         if (aside !== null) this.#actions.set(`aside:${id}`, () => { void this.#sendAside(aside); });
         items.push([{ kind: 'row', id: `pick:${id}`, label: names.piece(id), key: keyCap(key), pips: p.units.has(id) ? unitPips(p, id, st.maxWounds) : null,
-          ordinal: game?.teams.find((t) => t.id === team)?.ordinal ?? 0, disabled: false, pieces: [id],
+          ordinal: this.#ordinalOf(id, names), disabled: false, pieces: [id],
           ...(chip !== null ? { chip } : {}), ...(aside !== null ? { aside: { id: `aside:${id}`, tip: st.setAsideRules.get(id)?.text ?? '' } } : {}) }, () => toggle(id)]);
+      }
+      // A unit on the table (a charge's target, a spell's): a row beside the glowing unit, so the card is never an empty box.
+      if (shelved.length === 0) {
+        const closest = closestOf(ask);
+        for (const id of eligible.filter((u) => p.units.has(u))) {
+          items.push([{ kind: 'row', id: `pick:${id}`, label: targetText(names.piece(id), id, closest), key: '', pips: unitPips(p, id, st.maxWounds),
+            ordinal: this.#ordinalOf(id, names), disabled: false, pieces: [id] }, () => toggle(id)]);
+        }
       }
       if (sel.max > 1) items.push([{ ...button('done', 'Done', undefined, true, 'ready'), ...dim(picked.length < sel.min || picked.length > sel.max, `${picked.length} of ${sel.min === sel.max ? sel.min : `${sel.min}–${sel.max}`}`) }, done]);
       this.#segment(items);
@@ -620,6 +629,12 @@ export class DecisionBox {
     refresh();
   }
 
+  /** The ordinal of the team a unit is on, 0 when unknown (a row's band colour). */
+  #ordinalOf(unit: string, names: Names): number {
+    const team = names.teamOfUnit(unit);
+    return this.#host.state().game?.teams.find((t) => t.id === team)?.ordinal ?? 0;
+  }
+
   /**
    * declare_targets: weapon groups as chips, all picked to start (p.8: one group per weapon type). A click on an enemy aims every picked
    * group that can shoot it (p.8); a chip picks its group alone. Enter fires once a group has a target (an unaimed group holds fire),
@@ -636,9 +651,15 @@ export class DecisionBox {
         const team = target === undefined ? null : names.teamOfUnit(target);
         const ordinal = this.#host.state().game?.teams.find((x) => x.id === team)?.ordinal ?? 0;
         return [{ kind: 'chip', id: `chip:${g.id}`, label: TargetAssignment.chip(g), pressed: t.picked.has(g.id),
-          target: target === undefined ? null : { name: names.unit(target), ordinal } } as Control,
+          target: target === undefined ? null : { name: targetText(names.unit(target), target, closestOf(ask)), ordinal } } as Control,
           () => { t.pickOnly(g.id); show(); }] as const;
       });
+      // The acting unit's closest valid targets, named before any aim; a Ask that lists none draws nothing here.
+      const st = this.#host.state(), p = st.projection;
+      for (const id of closestOf(ask)) {
+        items.push([{ kind: 'row', id: `closest:${id}`, label: targetText(names.unit(id), id, closestOf(ask)), key: '', plain: true,
+          pips: p !== null && p.units.has(id) ? unitPips(p, id, st.maxWounds) : null, ordinal: this.#ordinalOf(id, names), disabled: false, pieces: [id] }]);
+      }
       items.push([{ ...button('fire', 'Fire', undefined, true, 'shoot'), ...dim(t.answer() === null, 'No target') }, fire]);
       items.push([{ ...button('clear', 'Clear', undefined, false, 'remove'), ...dim(!t.canClear, 'No target') }, () => { clear(); }]);
       this.#eligible = new Set(t.candidates); this.glow(t.candidates);       // only units a picked group can shoot; two targets taken (p.8): nothing else glows

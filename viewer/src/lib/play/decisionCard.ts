@@ -36,6 +36,14 @@ export const ACTIVATIONS: ReadonlySet<string> = new Set(['activate', 'act_or_end
 const DEPLOYS: ReadonlySet<string> = new Set(['deploy', 'deploy_scouts', 'deploy_ambusher', 'deploy_reinforcement']);
 const SHORT_TITLE = 36;
 
+/** client/src/Core/DecisionCard.ClosestTag: the tag after a target's name when the Ask lists it as the acting unit's closest valid target. */
+export const CLOSEST_TAG = 'closest';
+/** The targets an Ask lists as closest (a charge's pieces, a shot's assignment); empty for any other. */
+export const closestOf = (ask: Ask): readonly string[] =>
+  ask.legal.kind === 'pieces' || ask.legal.kind === 'assignment' ? ask.legal.closest ?? [] : [];
+/** A target's row text: its name, then `· closest` when the Ask lists it. */
+export const targetText = (name: string, id: string, closest: readonly string[]): string => (closest.includes(id) ? `${name} · ${CLOSEST_TAG}` : name);
+
 export const inches = (d: number): string => `${Number((Math.round(d * 10) / 10).toFixed(1))}"`;
 /** A number key's cap: 1 to 9, the tenth 0, none for 0 (no key). */
 export const keyCap = (key: number): string => (key === 10 ? '0' : key > 0 ? String(key) : '');
