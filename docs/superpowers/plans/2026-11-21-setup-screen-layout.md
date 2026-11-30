@@ -85,7 +85,7 @@ decision and are unit-tested; the nodes in `client/src/Panels` draw them. `GameS
 - `SetupRail`: one toggle button per tool with its icon, tooltip `Name`, badge; `Pressed(SetupTool)`.
 - `SetupToolPanel`: heading (icon, `SetupTools.Title`, the tool's heading actions), body: Terrain fills, others scroll.
 - `SetupTopBar`: team chips (click: Teams tool, setup only), to-do `MenuButton`, action (`Variation.Primary`) or wait line, ☰.
-- `GameMenu`: backdrop and a card of Resume, Options, Leave game, Home; `_Input` Esc per `GameMenuView.OnEsc`.
+- `GameMenu`: backdrop and a card of Resume, Options, Leave game, Exit game; `_Input` Esc per `GameMenuView.OnEsc`.
 - `KeyHintBar`: `Variation.Quiet` band of `HudBits.KeyCaps` and words; hidden while text has focus.
 
 - [ ] `dotnet build`, `dotnet test tests/Tabletop.Client.Tests`, `./scripts/check-client`. Commit.
