@@ -13,12 +13,14 @@ public sealed record Seat(int Account, int Team, int Book = 0, string? List = nu
 /// One game the lifecycle suite plays from creation to deletion. Account 0 creates it. Seats are taken in order, each by
 /// the seat's own account, on an empty team or one other accounts hold (PickTeam). Late is
 /// a seat left empty when setup ends and taken while deployment waits for players. Ambush: account 0's army carries Ambush on its
-/// riders (LifecycleArmy.AmbushUnit), set aside before deployment. LobbyOnly: no play; the leave and delete of a lobby game. Rules: the game-rules id the game is created on, 3.6.0 unless
-/// the shape names 3.5.1.
+/// riders (LifecycleArmy.AmbushUnit), set aside before deployment. LobbyOnly: no play; the leave and delete of a lobby game. Rules: the game-rules id the game is created on, RuleSets.Default
+/// unless the shape names another.
 /// </summary>
 public sealed record LifecycleShape(string Name, string Summary, Enforcement Enforcement, IReadOnlyList<Seat> Seats,
-    Seat? Late = null, bool Ambush = false, bool LobbyOnly = false, string Rules = RuleSets.Ids.Gf360)
+    Seat? Late = null, bool Ambush = false, bool LobbyOnly = false, string? Rules = null)
 {
+    public string Rules { get; init; } = Rules ?? RuleSets.Default.Id;
+
     /// <summary>The army edition the shape's rule set takes; its armies are imported stamped with it.</summary>
     public string Edition => RuleSets.Of(Rules).Edition;
     public int Teams => Seats.Append(Late).OfType<Seat>().Select(s => s.Team).DefaultIfEmpty(2).Max();

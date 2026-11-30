@@ -28,8 +28,11 @@ public class SpellGamesTests
     /// <summary>The games with exact checks: the ones whose dice fixes and log readings the socket run must reproduce.</summary>
     public static TheoryData<string> ExactGameNames() => [.. Spells.Where(g => g.Checks.Any(c => c.Entries is not null)).Select(g => g.Name)];
 
-    /// <summary>The rule sets SpellGames writes games for: Grimdark Future's. Age of Fantasy's books have none yet.</summary>
-    public static TheoryData<string> Editions() => [.. RuleSets.All.Where(r => r.GameSystem == RuleSets.GrimdarkFuture.Id).Select(r => r.Id)];
+    /// <summary>Every shipped rule set: SpellGames writes a game per book with a played spell for each.</summary>
+    public static TheoryData<string> Editions() => [.. RuleSets.All.Select(r => r.Id)];
+
+    /// <summary>The rule sets with spell tables (exact checks per effect kind): Grimdark Future's. Age of Fantasy's belong to the AoF rules spec.</summary>
+    public static TheoryData<string> TabledEditions() => [.. RuleSets.All.Where(r => r.GameSystem == RuleSets.GrimdarkFuture.Id).Select(r => r.Id)];
 
     static PropertySet SetOf(string rules) => ScenarioCompiler.CorePropertiesOf(rules);
     static IReadOnlyList<TestGame> BookGamesOf(string rules) => BookGames.Where(g => g.Edition == rules).ToList();
@@ -54,6 +57,16 @@ public class SpellGamesTests
         var set = SetOf(rules);
         var spells = set.Entries.Where(e => e.Kind == CatalogKind.Spell && e.Played).Select(e => e.Name).Order().ToList();
         Assert.Equal(spells, Spells.Where(g => g.Edition == rules).SelectMany(g => g.Covers).Distinct().Order().ToList());
+    }
+
+    [Fact]
+    public void Aof_spells_games_exist()
+    {
+        var set = SetOf(RuleSets.Aof36.Id);
+        var books = SpellGames.Books(set);
+        Assert.NotEmpty(books);
+        Assert.Equal(books.Select(b => $"spells:aof-3.6:{b.Uid}"), BookGamesOf(RuleSets.Aof36.Id).Select(g => g.Group));
+        Assert.All(BookGamesOf(RuleSets.Aof36.Id), g => Assert.EndsWith("@aof-3.6", g.Name));
     }
 
     /// <summary>No spell is text-only (SpellsPlayedTests): Shifting Form, translated to remove_spell_tokens, is played and cast in its book's game.</summary>
@@ -94,7 +107,7 @@ public class SpellGamesTests
     }
 
     [Theory]
-    [MemberData(nameof(Editions))]
+    [MemberData(nameof(TabledEditions))]
     public void Every_effect_kind_the_spells_use_has_an_exact_check_on_a_spell_that_uses_it(string rules)
     {
         var set = SetOf(rules);

@@ -40,7 +40,7 @@ internal static partial class CoreGames
                 var terrain = log.Run.Final.Board.Table.Terrain.SelectMany(t => t.Volumes).ToList();
                 var mine = terrain.Single(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Dangerous)).Id;
                 var ruin = terrain.Single(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.DangerousOnRushCharge)).Id;
-                var v36 = log.Run.Game.Edition == RuleSets.Gf360.Id;
+                var v36 = RuleSets.Of(log.Run.Game.Edition).Edition == ArmyEditions.V36;
                 var asks = log.Events.Select(e => e.Payload).OfType<AskOpened>().Select(o => o.Ask)
                     .Where(a => a.Legal is MoveRegion && log.Frame(a.FrameId)?.Sequence is "advance" or "rush").ToList();
                 var seen = asks.Select(a => log.Frame(a.FrameId)!.Sequence).ToHashSet();

@@ -84,7 +84,7 @@ public static class ScenarioCompiler
                 Guid.CreateVersion7(), m.Kind, m.Position, new Yaw(0), m.Diameter, m.Label, VisualRef.OfBuiltin("objective"))).ToList(),
             s.ZoneShapes.Select((shape, i) => new DeploymentZone(Guid.CreateVersion7(), shape, i + 1)).ToList());
 
-        var armies = s.Armies.Select((a, i) => new ArmyInPlay(participants[i].Id, BuildArmy(a, RuleSets.Of(s.Rules).Edition))).ToList();
+        var armies = s.Armies.Select((a, i) => new ArmyInPlay(participants[i].Id, BuildArmy(a, RuleSets.Of(s.Rules)))).ToList();
 
         // The properties the engine is handed and the hash the game row names must be one set (hydration loads by hash).
         var props = CorePropertiesOf(s.Rules);
@@ -102,7 +102,7 @@ public static class ScenarioCompiler
             snapshot, recorder.Id);
     }
 
-    private static ArmySnapshot BuildArmy(ScenarioArmy a, string edition)
+    private static ArmySnapshot BuildArmy(ScenarioArmy a, RuleSet ruleSet)
     {
         var units = new List<Unit>();
         for (var u = 1; u <= a.Units; u++)
@@ -130,6 +130,6 @@ public static class ScenarioCompiler
             {
                 Reserve = new UnitReserve(r.Property, r.OfModel is { } m ? units[r.OfUnit - 1].Models[m - 1].Id : units[r.OfUnit - 1].Id),
             };
-        return new ArmySnapshot(Guid.CreateVersion7(), a.Name, RuleSets.GrimdarkFuture.Id, units) { Edition = edition };
+        return new ArmySnapshot(Guid.CreateVersion7(), a.Name, ruleSet.GameSystem, units) { Edition = ruleSet.Edition };
     }
 }

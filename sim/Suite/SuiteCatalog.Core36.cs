@@ -329,7 +329,7 @@ internal static partial class CoreGames
             .Army("Blue", 5, 3, weapons: [Rifle(), HandWeapon()])
             .Build();
         // (short leg, long leg) as each edition's diagram draws them.
-        static (double Short, double Long) Legs(string rules) => rules == RuleSets.Gf360.Id ? (36, 48) : (30, 54);
+        static (double Short, double Long) Legs(string rules) => RuleSets.Of(rules).Edition == ArmyEditions.V36 ? (36, 48) : (30, 54);
         static Point2[] Triangle(string rules, bool red)
         {
             var (s, l) = Legs(rules);

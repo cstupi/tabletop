@@ -165,16 +165,16 @@ public static class HandPlacement
             .Where(m => m.Location is OnTable && scenario.TeamOfParticipant.GetValueOrDefault(projection.Units[m.UnitId].ParticipantId) != teamId)
             .Select(m => (new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement), GfAmbush.Kept(projection.Units[m.UnitId].Definition, reach))).ToList();
 
-    /// <summary>The game's edition's Scout clearance (3.6.0 p.15 9"; 0 under 3.5.1); 0 for a game that is not Grimdark Future.</summary>
+    /// <summary>The game's edition's Scout clearance (3.6.0 p.15 9"; 0 under 3.5.1); 3.5.1's for a game on no shipped rule set.</summary>
     private static GfEdition Edition(CompiledScenario scenario) =>
-        scenario.Info.GameRules is RuleSets.Ids.Gf351 or RuleSets.Ids.Gf360 ? GfEdition.Of(scenario.Info.GameRules) : GfEdition.V351;
+        RuleSets.Find(scenario.Info.GameRules) is null ? GfEdition.V351 : GfEdition.Of(scenario.Info.GameRules);
 
     private static IReadOnlyList<PlacedModel> ReinforcementEnemies(Projection projection, CompiledScenario scenario, Guid teamId) =>
         projection.Models.Values.Where(m => m.Location is OnTable && scenario.TeamOfParticipant.GetValueOrDefault(projection.Units[m.UnitId].ParticipantId) != teamId)
             .Select(m => new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement)).ToList();
 
     private static double ScoutClearance(CompiledScenario scenario) =>
-        scenario.Info.GameRules is RuleSets.Ids.Gf351 or RuleSets.Ids.Gf360 ? GfEdition.Of(scenario.Info.GameRules).ScoutClearance : 0;
+        RuleSets.Find(scenario.Info.GameRules) is null ? 0 : GfEdition.Of(scenario.Info.GameRules).ScoutClearance;
 
     /// <summary>Each model on the table of an enemy unit that is not itself a Scout, with the clearance a 3.6 Scout keeps from it.</summary>
     private static IReadOnlyList<(PlacedModel Body, double Kept)> ScoutEnemies(Projection projection, CompiledScenario scenario, Guid teamId, double clearance) =>
