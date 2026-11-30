@@ -194,4 +194,4 @@ networks:
     name: ${TABLETOP_GATEWAY_NETWORK:-gateway_default}
 
 volumes:
-  postgres18-data:     # Postgres 18 (PGDATA /var/lib/postgresql/18/docker); the 17 volume postgres-data stays until removed by hand (scripts/postgres/upgrade-18)
+  postgres18-data:     # Postgres 18 (PGDATA /var/lib/postgresql/18/docker)

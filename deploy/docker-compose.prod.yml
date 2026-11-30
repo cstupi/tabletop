@@ -142,5 +142,5 @@ networks:
         - subnet: 172.31.250.0/24       # fixed, so TABLETOP_TRUSTED_PROXIES can name its gateway
 
 volumes:
-  postgres18-data:     # Postgres 18 (PGDATA /var/lib/postgresql/18/docker); the 17 volume postgres-data stays until removed by hand (scripts/postgres/upgrade-18)
+  postgres18-data:     # Postgres 18 (PGDATA /var/lib/postgresql/18/docker)
   minio-data:
