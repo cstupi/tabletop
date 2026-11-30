@@ -94,24 +94,27 @@ public static partial class SuiteCatalog
     }
 
     /// <summary>"takes N hits [with AP(X)]": no die rolled for them, N hits at no multiplier, N blocks, every block at AP(X) (none when X is 0).</summary>
-    static Func<LogQueries, SpellHitAof3, string?> PlainHitsAof3(int hits, int ap) => (_, h) =>
+    static Func<LogQueries, SpellHitAof3, string?> PlainHitsAof3(int hits, int ap) => PlainHitsAof3(hits, (_, _, _) => ap);
+
+    /// <summary>PlainHitsAof3 with each block's AP given by the target and block (a rule whose AP(+X) acts on a condition: Purge, Destructive).</summary>
+    static Func<LogQueries, SpellHitAof3, string?> PlainHitsAof3(int hits, Func<LogQueries, SpellHitAof3, LoggedRoll, int> ap) => (q, h) =>
         h.Hit.AllRolls.Count > 0 ? $"the hits rolled {h.Hit.AllRolls.Count} rolls; the text rolls none"
         : h.Hit.Value("hits") != hits || h.Hit.Value("hit_multiplier") != 1 ? $"hits {h.Hit.Value("hits")} x{h.Hit.Value("hit_multiplier")}, not {hits}"
         : h.BlockDice != hits ? $"{h.BlockDice} blocks rolled for {hits} hits"
-        : h.Blocks.FirstOrDefault(r => ApOfAof3(r) != -ap) is { } off ? $"a block not at AP({ap}): {LogQueries.Show(off)}" : null;
+        : h.Blocks.FirstOrDefault(r => ApOfAof3(r) != -ap(q, h, r)) is { } off ? $"a block not at AP({ap(q, h, off)}): {LogQueries.Show(off)}" : null;
 
     /// <summary>
-    /// Hits whose rule re-rolls unmodified Defense results of the faces: the hits as PlainHitsAof3 (no AP), and each block re-rolls exactly the dice
-    /// whose face as rolled is one of them, once each.
+    /// Hits whose rule re-rolls some unmodified Defense results: the hits as PlainHitsAof3 (no AP), and each block re-rolls exactly the dice that, as first
+    /// rolled, are the ones the rule names (Lacerate: a 6; Fragment: a successful 4-6), once each.
     /// </summary>
-    static Func<LogQueries, SpellHitAof3, string?> RerollsAof3(int hits, int[] faces) => (q, h) => PlainHitsAof3(hits, 0)(q, h) ?? h.Blocks.Select(b =>
+    static Func<LogQueries, SpellHitAof3, string?> RerollsAof3(int hits, Func<Die, bool> named) => (q, h) => PlainHitsAof3(hits, 0)(q, h) ?? h.Blocks.Select(b =>
     {
         var replaced = b.Rerolls.SelectMany(r => r.Replaced).ToList();
         var asRolled = b.Dice.Select((d, i) => replaced.FirstOrDefault(r => r.Index == i)?.Old ?? d).ToList();
-        var expected = asRolled.Select((d, i) => (d, i)).Where(x => faces.Contains(x.d.Raw)).Select(x => x.i).ToList();
+        var expected = asRolled.Select((d, i) => (d, i)).Where(x => named(x.d)).Select(x => x.i).ToList();
         var rerolled = replaced.Select(r => r.Index).Order().ToList();
         return expected.SequenceEqual(rerolled) ? null
-            : $"re-rolled [{string.Join(",", rerolled)}] of [{string.Join(" ", asRolled.Select(d => d.Raw))}] as rolled, not the {string.Join("/", faces)}s";
+            : $"re-rolled [{string.Join(",", rerolled)}] of [{string.Join(" ", asRolled.Select(d => d.Raw))}] as rolled ({string.Join(" ", asRolled.Select(d => d.Success ? "pass" : "fail"))}), not the ones the rule names";
     }).FirstOrDefault(f => f is not null);
 
     /// <summary>Every resolved cast's picks within its text (PickedAof3).</summary>
@@ -169,14 +172,8 @@ public static partial class SuiteCatalog
     static string? BrutalMassacreAof3(LogQueries q)
     {
         bool Purged(SpellHitAof3 h) => q.HasCondition(h.Target, "shaken", h.Hit.Seq) || q.HasCondition(h.Target, "fatigued", h.Hit.Seq);
-        return HitsAof3(q, "Brutal Massacre", 1, 6, (q, h) =>
-        {
-            var ap = Purged(h) ? 3 : 1;
-            return h.Hit.AllRolls.Count > 0 ? "the hits rolled dice; the text rolls none"
-                : h.Hit.Value("hits") != 3 ? $"hits {h.Hit.Value("hits")}, not 3"
-                : h.BlockDice != 3 ? $"{h.BlockDice} blocks rolled for 3 hits"
-                : h.Blocks.FirstOrDefault(r => ApOfAof3(r) != -ap) is { } off ? $"a block at a target {(ap == 3 ? "Shaken or Fatigued" : "neither Shaken nor Fatigued")} not at AP({ap}): {LogQueries.Show(off)}" : null;
-        }, all => all.Any(Purged) && all.Any(h => !Purged(h)) ? null : $"{all.Count(Purged)} of {all.Count} targets Shaken or Fatigued; both must occur");
+        return HitsAof3(q, "Brutal Massacre", 1, 6, PlainHitsAof3(3, (_, h, _) => Purged(h) ? 3 : 1),
+            all => all.Any(Purged) && all.Any(h => !Purged(h)) ? null : $"{all.Count(Purged)} of {all.Count} targets Shaken or Fatigued; both must occur");
     }
 
     /// <summary>
@@ -212,14 +209,26 @@ public static partial class SuiteCatalog
     /// more than 4 of its 8 wounds left as it blocks (OverHalf8), at none otherwise; at least one block of each (Maze Vines' fixed first blocks leave target
     /// unit 1 with 4, and its second cast passes).
     /// </summary>
-    static string? MazeVinesAof3(LogQueries q) => HitsAof3(q, "Maze Vines", 1, 18, (q, h) =>
-        h.Hit.AllRolls.Count > 0 ? "the hits rolled dice; the text rolls none"
-        : h.Hit.Value("hits") != 4 ? $"hits {h.Hit.Value("hits")}, not 4"
-        : h.BlockDice != 4 ? $"{h.BlockDice} blocks rolled for 4 hits"
-        : h.Blocks.FirstOrDefault(b => ApOfAof3(b) != (OverHalf8(q, h.Frame, b) ? -1 : 0)) is { } off
-            ? $"a block at a target {(OverHalf8(q, h.Frame, off) ? "over" : "at or under")} half its Tough(8): {LogQueries.Show(off)}" : null,
+    static string? MazeVinesAof3(LogQueries q) => HitsAof3(q, "Maze Vines", 1, 18, PlainHitsAof3(4, (q, h, b) => OverHalf8(q, h.Frame, b) ? 1 : 0),
         all => all.Any(h => h.Blocks.Any(b => OverHalf8(q, h.Frame, b))) && all.Any(h => h.Blocks.Any(b => !OverHalf8(q, h.Frame, b))) ? null
             : "no block at a target over half its Tough(8), or none at half or less");
+
+    /// <summary>
+    /// Hunting Roar: the picks within its text (enemy, one, 18"), and the target's next Morale Test after the grant (target unit 1's, at half or less
+    /// after Destructive Flame's fixed blocks) is rolled with -1 from Hunting Roar, and that test spends the grant ("once (next time the effect would
+    /// apply)"), as TechSickness reads a 3.6 modify_roll grant.
+    /// </summary>
+    static string? HuntingRoarAof3(LogQueries q)
+    {
+        if (PicksAof3(q, "Hunting Roar", friendly: false, 1, 18) is { } bad) return bad;
+        if (FirstGrant(q, "Hunting Roar") is not var (at, grant)) return "Hunting Roar never granted";
+        var test = q.FramesOf("morale-test").FirstOrDefault(f => f.Seq > at.Seq && f.Context.ActorUnitId == grant.UnitId);
+        if (test is null) return "the target never took a Morale Test after the grant";
+        var mods = test.Steps.SelectMany(s => s.Rolls("morale")).SelectMany(r => r.Roll.Modifiers).Where(m => m.Source == "Hunting Roar").ToList();
+        if (mods.Count != 1 || mods[0].Amount != -1) return $"the test's Hunting Roar modifiers: [{string.Join(", ", mods.Select(m => m.Amount))}]";
+        var end = q.Frames.FirstOrDefault(f => f.Seq > test.Seq && !f.Under(test))?.Seq ?? long.MaxValue;
+        return HeldAof3(q, grant.UnitId, "Hunting Roar", end) ? "the test that used the grant did not remove it" : null;
+    }
 
     /// <summary>"takes N hits [with AP(X)]" (PlainHitsAof3), and the caster's fixed first block roll is this spell's, its failures dealt as wounds (FixedBlockAof3).</summary>
     static Func<LogQueries, string?> PlainAof3(string spell, int most, double range, int hits, int ap, string caster, int failures) => q =>

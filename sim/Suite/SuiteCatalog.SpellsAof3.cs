@@ -15,6 +15,12 @@ public static partial class SuiteCatalog
     {
         public static readonly Dictionary<string, SpellSetup> Setups = new(StringComparer.Ordinal)
         {
+            // Hunting Roar (unit 1) at target unit 1 in round 1, then Destructive Flame (unit 2, within 18" of target unit 1): Tough(3) targets, so its
+            // fixed six failed blocks kill two of target unit 1's three models and the Morale Test that follows (AoF p.10: "half or less") is the
+            // test Hunting Roar's -1 acts on. Tough(3) keeps Disintegrate acting ("Tough(3) or higher").
+            [BooksAof.Beastmen.Uid] = new(First: ["Hunting Roar", "Destructive Flame"], TargetTough: 3),
+            // Great Trampling's Fragment acts on "Defense 4+ to Defense 6+": the targets are at Defense 5+, so a raw 4 is a failed block it leaves alone.
+            [BooksAof.Ogres.Uid] = new(TargetDefense: 5),
             // Explosive Concoction's Puncture acts on "Defense 2+ to Defense 3+": the targets are at Defense 3+.
             [BooksAof.DuchiesOfVinci.Uid] = new(TargetDefense: 3),
             // Shifting Form at targets that are Caster(2), so each target model holds 2 tokens from round 1. Breath of Change on its caster's own unit
@@ -40,7 +46,7 @@ public static partial class SuiteCatalog
 
         /// <summary>
         /// The first block roll of a plain-hits spell's caster (PlainAof3), set to faces whose 1s are its failures: every other face a 6, which blocks at
-        /// any AP the spell prints against Defense 4+ (3+ for Duchies of Vinci).
+        /// any AP the spell prints against Defense 4+ (3+ for Duchies of Vinci; at Ogres' 5+ an unmodified 6 always counts as a success, AoF p.5).
         /// </summary>
         static DiceFix FirstBlocks(string army, int unit, params int[] faces) => new("defense", 0, faces, new RollKey(Actor: SpellGames.UnitName(army, unit)));
 
@@ -49,8 +55,8 @@ public static partial class SuiteCatalog
             // Thunder Strike (unit 2), Angelic Storm (unit 4), Lightning Bolt (unit 6).
             [BooksAof.KingdomOfAngels.Uid] = [FirstBlocks("Kingdom of Angels", 2, 1, 6), FirstBlocks("Kingdom of Angels", 4, 1, 1, 6, 6),
                 FirstBlocks("Kingdom of Angels", 6, 1, 1, 6, 6, 6, 6)],
-            // Flock Attack's caster (unit 4) rolls a 6 on its first hit die, which Surge turns into an extra hit. Destructive Flame (unit 6).
-            [BooksAof.Beastmen.Uid] = [new DiceFix("hit", 0, [6], new RollKey(Actor: "Beastmen unit 4")), FirstBlocks("Beastmen", 6, 1, 1, 1, 6, 6, 6, 6, 6, 6)],
+            // Flock Attack's caster (unit 5) rolls a 6 on its first hit die, which Surge turns into an extra hit. Destructive Flame (unit 2): six failures.
+            [BooksAof.Beastmen.Uid] = [new DiceFix("hit", 0, [6], new RollKey(Actor: "Beastmen unit 5")), FirstBlocks("Beastmen", 2, 1, 1, 1, 1, 1, 1, 6, 6, 6)],
             // Terrifying Fury (unit 1): round 1's test fails, leaving target unit 1 Shaken and Fatigued for Brutal Massacre (unit 2, at target unit 1
             // within 6"), and its second cast passes, so round 2's test meets target unit 2 and passes. Headtaker Strike (unit 4).
             [BooksAof.WarDisciples.Uid] = [.. SpellMoraleAof3, new DiceFix("casting", 1, [6], new RollKey(Actor: "War Disciples unit 1")),
@@ -94,8 +100,8 @@ public static partial class SuiteCatalog
             ],
             [BooksAof.Beastmen.Uid] =
             [
-                Exact("modify_roll morale (Hunting Roar: \"Pick one enemy unit within 18\\\" in line of sight, which gets -1 to Morale Test rolls once (next time the effect would apply).\")",
-                    ["Hunting Roar"], q => GrantedAof3(q, "Hunting Roar", friendly: false, 1, 18)),
+                Exact("modify_roll morale (Hunting Roar: \"Pick one enemy unit within 18\\\" in line of sight, which gets -1 to Morale Test rolls once (next time the effect would apply).\"; AoF p.10: \"At the end of an activation in which a unit takes wounds that leave it with half or less of its starting size\")",
+                    ["Hunting Roar"], HuntingRoarAof3),
                 Exact("add_hit Disintegrate on a model (Ancestral Wrath: \"Pick one enemy model within 24\\\" in line of sight, which takes 2 hits with Disintegrate. This effect is resolved as if the target was a unit of [1].\"; Disintegrate: \"when attacking units where most models have Tough(3) or higher, this weapon gets AP(+2).\")",
                     ["Ancestral Wrath"], q => ModelHitsAof3(q, "Ancestral Wrath", 24, 2, 2)),
                 Exact("grant_property Enhanced Bestial (Surge of Power: \"Pick up to two friendly units within 12\\\", which get Enhanced Bestial once (next time the effect would apply).\")",
@@ -105,7 +111,7 @@ public static partial class SuiteCatalog
                 Exact("grant_property Regeneration (Spirit Mantle: \"Pick up to three friendly units within 18\\\", which get Regeneration once (next time the effect would apply).\")",
                     ["Spirit Mantle"], q => GrantedAof3(q, "Spirit Mantle", friendly: true, 3, 18)),
                 Exact("add_hit (Destructive Flame: \"Pick one enemy unit within 18\\\" in line of sight, which takes 9 hits.\"; AoF p.8: \"all failed rolls cause one wound each to the target\")",
-                    ["Destructive Flame"], PlainAof3("Destructive Flame", 1, 18, 9, 0, "Beastmen unit 6", 3)),
+                    ["Destructive Flame"], PlainAof3("Destructive Flame", 1, 18, 9, 0, "Beastmen unit 2", 6)),
             ],
             [BooksAof.WarDisciples.Uid] =
             [
@@ -174,7 +180,7 @@ public static partial class SuiteCatalog
                 // Lacerate's re-roll is decided on the blocks as first rolled, so no dice fix shows it: the check judges every block on the faces the
                 // seed rolls, and GfAofSpellRerollsTests shows a fixed 6 re-rolled.
                 Exact("add_hit Lacerate (Sky Blaze: \"Pick one enemy unit within 12\\\" in line of sight, which takes 3 hits with Lacerate.\"; Lacerate: \"When attacking, the target must re-roll unmodified Defense results of 6.\")",
-                    ["Sky Blaze"], q => HitsAof3(q, "Sky Blaze", 1, 12, RerollsAof3(3, [6]))),
+                    ["Sky Blaze"], q => HitsAof3(q, "Sky Blaze", 1, 12, RerollsAof3(3, d => d.Raw == 6))),
                 Exact("grant_property Bane when Shooting (Breath of Change: \"Pick up to two friendly units within 12\\\", which get Bane when Shooting once (next time the effect would apply).\"; AoF p.13: \"Effects from multiple instances of the same special rule or spell don’t stack\")",
                     ["Breath of Change"], q => PicksAof3(q, "Breath of Change", friendly: true, 2, 12) ?? BreathOfChange(q)),
                 Exact("add_hit AP (Power Bolt: \"Pick one enemy unit within 12\\\" in line of sight, which takes 4 hits with AP(2).\"; AoF p.8: \"all failed rolls cause one wound each to the target\")",
@@ -223,7 +229,7 @@ public static partial class SuiteCatalog
                 Exact("grant_property Spell Resistance (Battle Guts: \"Pick up to two friendly units within 12\\\", which get Spell Resistance once (next time the effect would apply).\")",
                     ["Battle Guts"], q => GrantedAof3(q, "Battle Guts", friendly: true, 2, 12)),
                 Exact("add_hit Fragment (Great Trampling: \"Pick one enemy unit within 12\\\" in line of sight, which takes 4 hits with Fragment.\"; Fragment: \"When attacking units where most models have Defense 4+ to Defense 6+, the target must re-roll successful unmodified Defense results of 4-6.\")",
-                    ["Great Trampling"], q => HitsAof3(q, "Great Trampling", 1, 12, RerollsAof3(4, [4, 5, 6]), ARerollAof3)),
+                    ["Great Trampling"], q => HitsAof3(q, "Great Trampling", 1, 12, RerollsAof3(4, d => d.Raw >= 4 && d.Success), ARerollAof3)),
                 Exact("grant_property Enhanced Destroyer (Gorging Feast: \"Pick up to three friendly units within 18\\\", which get Enhanced Destroyer once (next time the effect would apply).\")",
                     ["Gorging Feast"], q => GrantedAof3(q, "Gorging Feast", friendly: true, 3, 18)),
                 Exact("add_hit AP (Ice Maw: \"Pick one enemy unit within 18\\\" in line of sight, which takes 6 hits with AP(2).\"; AoF p.8: \"all failed rolls cause one wound each to the target\")",
