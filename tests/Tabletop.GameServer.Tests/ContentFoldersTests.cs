@@ -5,84 +5,37 @@ using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 
+/// <summary>The OPR content folders as embedded; the composed sets' hashes are pinned in GameModulesTests.</summary>
 public class ContentFoldersTests
 {
-    const string Prefix360 = "Tabletop.Rules.Opr.Content.grimdark-future-3.6.";
-
     [Fact]
-    public void The_3_5_1_set_hash_is_pinned() =>
-        Assert.Equal("sha256:c43d9fb4898fbe174847a458a77b167e6bd561b1f8cff1634654d899eefa457b",
-            PropertiesJson.Hash(GameModules.Shipped.Documents.Single(d => d.GameRules == RuleSets.Gf351.Id)));
-
-    [Fact]
-    public void The_3_6_set_hash_is_pinned() =>
-        Assert.Equal("sha256:aeb3f8a1e6a36d00aae140355c35cefb52d1465b00a24ef7b601ac3a063908f8",
-            PropertiesJson.Hash(GameModules.Shipped.Documents.Single(d => d.GameRules == RuleSets.Gf360.Id)));
-
-    [Fact]
-    public void The_aof_3_6_set_hash_is_pinned() =>
-        Assert.Equal("sha256:acb3e021b83df89f4ab5235a2ab6ab9c2595bbc5bc9d738ec995b9c5758d9a8d",
-            PropertiesJson.Hash(GameModules.Shipped.Documents.Single(d => d.GameRules == RuleSets.Aof36.Id)));
-
-    [Fact]
-    public void Three_rule_sets_are_embedded_each_in_its_folder()
+    public void Each_rule_set_composes_one_document_and_reads_its_parts()
     {
         var docs = GameModules.Shipped.Documents;
-        Assert.Equal([RuleSets.Aof36.Id, RuleSets.Gf351.Id, RuleSets.Gf360.Id], docs.Select(d => d.GameRules).Order(StringComparer.Ordinal));
-        Assert.Equal("Grimdark Future v3.5.1", docs.Single(d => d.GameRules == RuleSets.Gf351.Id).Name);
-        Assert.Equal("Grimdark Future v3.6.1", docs.Single(d => d.GameRules == RuleSets.Gf360.Id).Name);
-        Assert.Equal("Age of Fantasy v3.6.1", docs.Single(d => d.GameRules == RuleSets.Aof36.Id).Name);
-        Assert.Equal(RuleSets.Aof36.Id, OprModule.Part(RuleSets.Aof36.Id, PropertiesSeeder.GeneratedPartName)!.GameRules);
-        Assert.Equal(RuleSets.Gf351.Id, OprModule.Part(RuleSets.Gf351.Id, PropertiesSeeder.GeneratedPartName)!.GameRules);
-        Assert.Equal(RuleSets.Gf360.Id, OprModule.Part(RuleSets.Gf360.Id, PropertiesSeeder.GeneratedPartName)!.GameRules);
+        Assert.Equal(["Grimdark Future v3.5.1", "Grimdark Future v3.6.1", "Age of Fantasy v3.6.1"],
+            new[] { RuleSets.Gf351, RuleSets.Gf360, RuleSets.Aof36 }.Select(r => docs.Single(d => d.GameRules == r.Id).Name));
+        Assert.All(RuleSets.All, r => Assert.Equal(r.Id, OprModule.Part(r.Id, PropertiesSeeder.GeneratedPartName)!.GameRules));
         Assert.Null(OprModule.Part(RuleSets.Gf360.Id, "no-such.part.json"));
     }
 
-    [Fact]
-    public void Resources_are_named_by_folder_and_file()
-    {
-        var names = typeof(OprModule).Assembly.GetManifestResourceNames().Where(n => n.StartsWith("Tabletop.Rules.Opr.Content.")).ToList();
-        foreach (var folder in new[] { "grimdark-future-3.5.1", "grimdark-future-3.6", "age-of-fantasy-3.6" })
-        {
-            foreach (var file in new[] { "core.properties.json", "army-rules.part.json", "relic-wargear.part.json", "army-book-rules.part.json" })
-                Assert.Contains($"Tabletop.Rules.Opr.Content.{folder}.{file}", names);
-            Assert.Equal(folder switch { "grimdark-future-3.6" => 49, "age-of-fantasy-3.6" => 41, _ => 48 }, names.Count(n => n.StartsWith($"Tabletop.Rules.Opr.Content.{folder}.army-books.") && n.EndsWith(".book.json")));
-        }
-    }
-
-    [Fact]
-    public void Every_3_6_file_names_the_3_6_id()
+    /// <summary>A folder holds core, the three parts and its books, every file naming its rule set and every versioned book of its edition.</summary>
+    [Theory]
+    [InlineData("grimdark-future-3.5.1", "grimdark-future", 52, 48)]
+    [InlineData("grimdark-future-3.6", "grimdark-future-3.6", 53, 49)]
+    [InlineData("age-of-fantasy-3.6", "age-of-fantasy-3.6", 45, 41)]
+    public void A_folder_holds_its_rule_sets_files(string folder, string ruleSet, int files, int books)
     {
         var asm = typeof(OprModule).Assembly;
         string Read(string n) { using var s = asm.GetManifestResourceStream(n)!; using var r = new StreamReader(s); return r.ReadToEnd(); }
-        var names = asm.GetManifestResourceNames().Where(n => n.StartsWith(Prefix360)).ToList();
-        Assert.Equal(53, names.Count);
-        Assert.All(names, n => Assert.Equal(RuleSets.Gf360.Id,
-            n.EndsWith(".book.json") ? PropertiesJson.ParseBook(Read(n)).GameRules : PropertiesJson.Parse(Read(n)).GameRules));
-    }
-
-    [Fact]
-    public void Every_aof_file_names_the_aof_id_and_its_books_are_3_6()
-    {
-        var asm = typeof(OprModule).Assembly;
-        string Read(string n) { using var s = asm.GetManifestResourceStream(n)!; using var r = new StreamReader(s); return r.ReadToEnd(); }
-        var names = asm.GetManifestResourceNames().Where(n => n.StartsWith("Tabletop.Rules.Opr.Content.age-of-fantasy-3.6.")).ToList();
-        Assert.Equal(45, names.Count);
-        Assert.All(names.Where(n => !n.EndsWith(".book.json")), n => Assert.Equal(RuleSets.Aof36.Id, PropertiesJson.Parse(Read(n)).GameRules));
-        Assert.All(names.Where(n => n.EndsWith(".book.json")).Select(n => PropertiesJson.ParseBook(Read(n))), b =>
-        {
-            Assert.Equal(RuleSets.Aof36.Id, b.GameRules);
-            Assert.StartsWith("3.6", b.Version);
-        });
-    }
-
-    [Fact]
-    public void The_3_6_books_are_3_6_0()
-    {
-        var asm = typeof(OprModule).Assembly;
-        var books = asm.GetManifestResourceNames().Where(n => n.StartsWith(Prefix360) && n.EndsWith(".book.json"))
-            .Select(n => { using var st = asm.GetManifestResourceStream(n)!; using var r = new StreamReader(st); return PropertiesJson.ParseBook(r.ReadToEnd()); }).ToList();
-        Assert.Equal(49, books.Count);
-        Assert.All(books, b => Assert.StartsWith("3.6", b.Version));
+        var prefix = $"Tabletop.Rules.Opr.Content.{folder}.";
+        var names = asm.GetManifestResourceNames().Where(n => n.StartsWith(prefix)).ToList();
+        Assert.Equal(files, names.Count);
+        foreach (var file in new[] { "core.properties.json", "army-rules.part.json", "relic-wargear.part.json", "army-book-rules.part.json" })
+            Assert.Contains(prefix + file, names);
+        var bookDocs = names.Where(n => n.StartsWith(prefix + "army-books.") && n.EndsWith(".book.json")).Select(n => PropertiesJson.ParseBook(Read(n))).ToList();
+        Assert.Equal(books, bookDocs.Count);
+        Assert.All(bookDocs, b => Assert.Equal(ruleSet, b.GameRules));
+        Assert.All(bookDocs.Where(b => b.Version is not null), b => Assert.StartsWith(RuleSets.Of(ruleSet).Edition, b.Version));   // a 3.5 book may carry none
+        Assert.All(names.Where(n => !n.EndsWith(".book.json")), n => Assert.Equal(ruleSet, PropertiesJson.Parse(Read(n)).GameRules));
     }
 }
