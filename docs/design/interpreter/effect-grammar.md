@@ -1,6 +1,6 @@
 # The effect grammar
 
-What each of the twenty effect kinds does in code, what each of the thirteen predicates reads, which
+What each of the twenty effect kinds does in code, what each of the fourteen predicates reads, which
 pass a kind belongs to, and the worked rows; [grants.md](grants.md) covers how a grant is written,
 held and released. [design.md](design.md) states
 the two-pass decision and its motivation. Everything here lives in `server/engine/Effects/` and may
@@ -82,7 +82,7 @@ charged*. Under 3.5.1 `Artillery` needs no movement condition because it *may on
 (p.13) it may move: its opponent row carries `actor_state` with subject **self** `neq moved this round`, the condition's
 subject read relative to the holder, so the -1 acted on the shooter tests the Artillery unit's own state; its self row's `action_taken eq Hold` reads the shooter's action.
 
-## The thirteen predicates
+## The fourteen predicates
 
 The set is closed. An effect carries a flat list of them and all must hold. Grimdark Future's
 properties contain no *or* and no *not*. `Rush/Charge` looks like an *or* and is set membership
@@ -104,8 +104,9 @@ because a single predicate still has to test a state's absence. `actor_state` is
 | `AtPoint` | `Interaction.Point` | **no** | membership over the named points (`activation-start`, `before-attacking`, `after-shooting`, `after-melee`, `attack-start`, `activation-end`, `after-deploy`, `attacked`); always true on a granted row, since the grant is that use |
 | `WeaponRange` | `Interaction.RangeInches` and the source instance's `WeaponId`; `Interaction.SpellReach` for a source with no weapon | **no** | `RangeInches × 100` compared with `number × range`, the weapon's range as the live set leaves it (`StatReader.PeekWeaponRange`; printed in pass one, where there is no live set). A source with no weapon compares `SpellReach.Distance × 100` with `number × SpellReach.Range`: a spell's hits, whose printed range is the weapon's range and whose distance is the caster model's to the target as the spell's range is measured. False with no weapon and no reach, no range on the weapon or no range in the interaction |
 | `RemainingSize` | `Lookup.RemainingSize` on the named side | yes | `remaining × 100` compared with `number × starting`: models still in play against the definition's count, or for a single model the named rule's parameter (1 without it) less its wounds, 0 on the shelf, against that parameter |
+| `ClosestTarget` | `Interaction.ClosestTarget` and `Interaction.Defender` | **no** | no subject, number or values; true when the flag is set and the interaction has a defender, false when it has none (a lone roll) or the flag is unset: the defender is the attacker's closest valid target (`GfTargets`) |
 
-`Validate` refuses a subject on the five relational predicates, `Range`, `RoundNumber`, `UsageCount`,
+`Validate` refuses a subject, number or value on `ClosestTarget`, and a subject on the five relational predicates, `Range`, `RoundNumber`, `UsageCount`,
 `AtPoint` and `WeaponRange`, and requires one, with exactly one value, on `HoldsProperty`, `MostModels` and `RemainingSize`;
 `WeaponRange` and `RemainingSize` need a number. A range test is about
 both parties, so a subject would have no meaning.
@@ -192,7 +193,7 @@ marker on a `roll` effect's child, read by the step that selects the roll.
 | 12 | `SuppressModifiers` | one | `Settle` records the `TargetModifier` class in `LiveSet.SuppressedModifiers` | `Unstoppable`, and `Blast` for cover |
 | 13 | `CountAsTerrain` | two | `GfMoves` reads the `TargetTerrain` row: `difficult` caps the holder's next move at 6", `dangerous` runs the `dangerous-terrain` test at its next activation, an idle one included | spells granting either terrain type |
 | 14 | `TakeTest` | two | `GfCasting`'s `effects` step pushes `spell-test`, which pushes `morale-test` for the target with p.10's consequence; the row's children apply when the test fails | morale-test spells |
-| 15 | `SetCondition` | two | `spell-test`'s `consequence` sets `TargetCondition` on the target's unit; at an `at_point`, the rule's rows are a choice: `GfHooks.ReactionsAt` offers the rule once and `choose-effect` sets the row picked (the unit's chosen conditions clear as its next activation starts), read by the rule's `actor_state` rows | *Terrifying Fury* (`fatigued`); Versatile Attack, Speed Feat |
+| 15 | `SetCondition` | two | a roll's child with `onFail` acts on a failed die instead of a success (`Validate` holds `onFail` to a roll's `set_condition` child); `spell-test`'s `consequence` sets `TargetCondition` on the target's unit; at an `at_point`, the rule's rows are a choice: `GfHooks.ReactionsAt` offers the rule once and `choose-effect` sets the row picked (the unit's chosen conditions clear as its next activation starts), read by the rule's `actor_state` rows | *Terrifying Fury* (`fatigued`); Versatile Attack, Speed Feat |
 | 16 | `Move` | two | `spell-test`'s `consequence` opens a `move` Ask to the caster's team over the target's alive models, `Amount` inches under that unit's own move rules, which may pass; at an `at_point`, `GfHooks.ReactionsAt` offers it and `reposition` moves the holder; with `AmountDice` (`d3`, `d3+1`) `reposition` rolls the distance once chosen and moves the holding models | *Deep Hypnosis*; `Hit & Run Fighter`, `Harassing`, `Guerrilla`; 3.6.0 `Rapid Blink`, `Wolfborn`, Bounding, Dash |
 | 17 | `Place` | two | `GfHooks.ReactionsAt` offers it at its `at_point` and `reposition` places the holder, `Amount` inches or `AmountDice` (`d3`, or `d3+1`: a D3 plus one per die) | `Teleport`, `Rapid Blink`, `Wolfborn`, Bounding, Dash |
 | 18 | `RemoveWounds` | two | a pick entry's use row: `pick-rule`'s `rule-effects` takes `Amount` or `AmountDice` (`d3`) wounds off the picked model | `Mend` |

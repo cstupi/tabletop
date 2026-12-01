@@ -181,7 +181,7 @@ p.50 (the token economy's edges and the free-for-all roll-off).
 
 **Sibling documents in this folder.**
 
-- [The effect grammar](effect-grammar.md): twenty kinds, thirteen predicates, the two passes in
+- [The effect grammar](effect-grammar.md): twenty kinds, fourteen predicates, the two passes in
   detail, and the worked rows.
 - [The grants store](grants.md): once, marker, `spent_marker` and `one_marker` grants, release at an
   attack's end, pick targeting.

@@ -38,7 +38,7 @@ tables. These are those tables, with `book` and `book_spell` for the army books 
 
 A content-addressed document was the alternative, and it is what `blob` already does for asset
 bytes. It was rejected for the reason this section opens with: the effect grammar is **closed**
-— twenty effect kinds, thirteen predicate kinds, four stat kinds — so it is exactly the structure
+— twenty effect kinds, fourteen predicate kinds, four stat kinds — so it is exactly the structure
 a database can enforce, and putting it in `jsonb` would be the magic-string move at the one
 place the enforcement is cheapest.
 

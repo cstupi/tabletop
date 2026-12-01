@@ -2,6 +2,37 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-11-30, Age of Fantasy 3.6.1 plays its own rules
+
+Age of Fantasy (`age-of-fantasy-3.6`) plays its own core document, hand part and spells instead of Grimdark Future 3.6's; specs
+`2026-11-29-aof-3-6-1-rules-diff.md` and `2026-11-29-aof-3-6-1-rules-diff-army-books.md`.
+
+Rulings (the specs' six):
+- Transport in AoF plays by Grimdark Future p.15, the only OPR 3.6.1 text for it; four AoF books field Transports.
+- Blast's text in twelve AoF books (4") contradicts AoF p.13; the core entry holds p.13.
+- "The closest valid target" is judged for the unit, not per model: p.8's valid target for shooting, p.9's for a charge, p.5's unit-to-unit distance; units tied for closest are all the closest.
+- "Haven't activated and moved during their activation this round" is false once any model was relocated by a move applied while the unit's own activation was open. A Hold's turn in place, a move outside the activation (the 3" move of a charged unit, a consolidation after another unit's charge, a spell's move) and a deployment do not count.
+- Sergeant's core entry holds p.13's text ("AP(+1) on its weapons when attacking"); the books print a shorter one with the same effect.
+- Retreating Strike's "ends its move ... after being in melee" is judged once, when the `after-melee` window closes, on where the unit then stands; a unit that did not move is judged where it stands.
+
+Other rulings:
+- Aircraft is read as the name plus the rule set's entry (`GfMoves.IsAircraft`); an AoF unit carrying the name plays as a normal unit.
+- Retreating Strike is a melee step of its own (`retreating-strike`, `OprGame.RetreatingStrike`), so Grimdark Future logs do not move.
+- Generated attacks (Bloodthirsty Fighter) are pushed from `attack-end`, are part of the melee, ask no defender choice and need a living holder.
+- A roll whose step also decided is split into roll then gated repeat for three AoF paths (Reckless Piercing, Bloodthirsty Fighter's offer, Retreating Strike's wounds), so a re-roll or edit of those dice counts.
+- Traversal is read for every move of the unit; Ethereal and "grounded when activated" clear at the turn's end.
+- A Feat's answer is `use_<unit>_<entry>`; the defender's Feat is asked when it strikes, the charger's at melee-start; a Shaken unit is not asked Reckless Piercing.
+- Guarded, Sturdy and Hold the Line carry only the `actor_state` condition; Versatile Defense's melee rows drop the Charge condition ("is attacked").
+- Both clients list each closest unit under the weapon groups as `<name> · closest` on declare_targets (and tag the aimed chip and charge_target's rows); nothing shows when the Ask carries no closest units.
+- Spawn and Split gains from upgrades stay unimported.
+
+- **Engine.** `OprGame.MarksActivationMoves` and `RetreatingStrike`; the `closest_target` predicate and `Effect.OnFail` (migration `041_closest_target.sql`); `GfTargets`; Feats and optional rolls at a point; generated attacks.
+- **Content.** AoF's core document (pp.13-15, Command Groups, Transport), its hand part and the generated books and spells.
+- **Suite.** AoF games for every played entry (`army:aof-3.6:<uid>`, `spells:aof-3.6:<uid>`, `SuiteCatalog.SpecialAof.cs`); all three rule sets are coverage-gated; five suite games hold on seeds 1-5.
+- **Import fix.** A rule gained as an upgrade (Sergeant, Musician, Banner) reaches one model each, in every rule set; an army imported earlier gains them on a re-import.
+- **`UnitFormation.Closer`** returns only landings that lower the coherency shortfall, so the server never demands a "move closer together" it then refuses.
+- **Limited.** A Limited weapon whose target an earlier group of the same shooting destroyed is spent: the weapons are recorded as used (`limited_<i>_<weapon>`) when the attack counts settle, in Grimdark Future logs too.
+
 ## 2026-11-13, v0.1.42, clause tests, importer check, whole-list games
 
 Clause-by-clause tests written from the 3.6.0 rule texts (`tests/Tabletop.GameServer.Tests/Clauses*Tests.cs`) and the engine
