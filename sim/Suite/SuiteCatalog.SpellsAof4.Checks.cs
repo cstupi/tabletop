@@ -15,7 +15,7 @@ public static partial class SuiteCatalog
     /// A weapon rule a spell's hits carry, as the hit dice, block rolls and wounds show it. ExtraAp: AP it adds on a case. Rerolls: whether a block die,
     /// as rolled, must be re-rolled; without one no block die is re-rolled. PerOne: extra wounds per failed unmodified 1 to block. Surge: an extra hit
     /// per unmodified 6 to hit. SelfPerOne: wounds on the caster per unmodified 1 to hit. Blast, Deadly: their X. Block: a further check of each block
-    /// roll. Need: cases the game must show, each named.
+    /// roll. Unjudged: a case the rule cannot place on either side of its line, left out. Need: cases the game must show, each named.
     /// </summary>
     sealed record WeaponRuleAof4(string Name, string Text)
     {
@@ -27,6 +27,7 @@ public static partial class SuiteCatalog
         public int Blast { get; init; }
         public int Deadly { get; init; }
         public Func<LogQueries, HitCaseAof4, LoggedRoll, string?>? Block { get; init; }
+        public Func<LogQueries, HitCaseAof4, bool>? Unjudged { get; init; }
         public IReadOnlyList<(string What, Func<LogQueries, HitCaseAof4, bool> Seen)> Need { get; init; } = [];
     }
 
@@ -73,7 +74,7 @@ public static partial class SuiteCatalog
                     if (!cases.Any(c => seen(q, c))) return $"no {spell} case {what}";
             var surge = rules.Any(r => r.Surge);
             var selfPerOne = rules.Sum(r => r.SelfPerOne);
-            return LogQueries.Each(cases, $"{spell} target", c =>
+            return LogQueries.Each(cases.Where(c => !rules.Any(r => r.Unjudged?.Invoke(q, c) == true)), $"{spell} target", c =>
             {
                 var total = hits;
                 if (rolled)
@@ -99,7 +100,7 @@ public static partial class SuiteCatalog
                 var multiplier = blast == 0 ? 1 : Math.Min(blast, c.Model is null ? q.Living(c.Target, c.Hit.Seq) : 1);
                 if ((!rolled || blast > 0) && c.Hit.Value("hit_multiplier") != multiplier) return $"hit multiplier {c.Hit.Value("hit_multiplier")}, expected {multiplier}";
                 var dice = c.Blocks.Sum(r => r.Dice.Count);
-                if (dice != total * multiplier && AssignsAof4(q, c).All(s => s.Value("wounds_left") == 0)) return $"{dice} blocks rolled for {total * multiplier} hits";
+                if (dice != total * multiplier) return $"{dice} blocks rolled for {total * multiplier} hits";
                 foreach (var r in c.Blocks)
                 {
                     var expectedAp = ap + rules.Sum(x => x.ExtraAp?.Invoke(q, c, r) ?? 0);
@@ -121,6 +122,7 @@ public static partial class SuiteCatalog
                     if (deadly > 0 && a.Value("wound_multiplier") != deadly) return $"a wound multiplied by {a.Value("wound_multiplier")}, not {deadly}";
                     if ((deadly > 0 || c.Model is not null) && a.Value("wounds_carried") != 0) return $"{a.Value("wounds_carried")} wounds carried over to another model";
                 }
+                if (deadly > 0 && TookAof4(q, c).Count > now.Count(d => !d.Success)) return $"Deadly's wounds on {TookAof4(q, c).Count} models from {now.Count(d => !d.Success)} failed blocks";
                 if (c.Model is { } model && TookAof4(q, c) is var took && took.Any(t => t != model.ToString("N")))
                     return $"wounds on {took.Count} models, not the picked one alone";
                 return null;
@@ -197,10 +199,14 @@ public static partial class SuiteCatalog
         Need = rolled ? [("with a 1 to hit", (q, c) => c.Hit.Rolls("hit").Any(r => r.Raw(1) > 0))] : [],
     };
 
-    static WeaponRuleAof4 DeadlyAof4 => new("Deadly", "Assign each wound to one model, and multiply it by X. Hits from Deadly must be resolved first, and these wounds don’t carry over to other models if the original target is killed.")
+    /// <summary>Deadly(3); with `kills`, the game needs a failed block's 3 wounds to kill a Tough(2) model with one to spare.</summary>
+    static WeaponRuleAof4 DeadlyAof4(bool kills) => new("Deadly", "Assign each wound to one model, and multiply it by X. Hits from Deadly must be resolved first, and these wounds don’t carry over to other models if the original target is killed.")
     {
         Deadly = 3,
-        Need = [("with a wound dealt", (q, c) => WoundsTotalAof4(q, c) > 0)],
+        // A failed block's 3 wounds on a Tough(2) model kill it with one to spare, which no other model takes (one model wounded per failed block).
+        Need = !kills ? [("with a wound dealt", (q, c) => WoundsTotalAof4(q, c) > 0)] : [("killing a model with wounds to spare", (q, c) => AssignsAof4(q, c).Any(a => a.Value("wound_multiplier") == 3
+            && (a.Step.Values ?? new Dictionary<string, int>()).Keys.Any(k => k.StartsWith("killed_", StringComparison.Ordinal)))
+            && AssignsAof4(q, c).Select(a => a.Value("wounds_dealt")).DefaultIfEmpty(0).Max() < 3 * c.Blocks.SelectMany(r => r.Dice).Count(d => !d.Success))],
     };
 
     /// <summary>
@@ -210,6 +216,7 @@ public static partial class SuiteCatalog
     static WeaponRuleAof4 SmashAof4(double range) => new("Smash", "When attacking units over half of this weapon's range away, the target must re-roll unmodified Defense results of 6.")
     {
         Rerolls = (q, c, d) => d.Raw == 6 && OverHalfRange(q, c.Hits, range) == true,
+        Unjudged = (q, c) => OverHalfRange(q, c.Hits, range) is null,
         Need = [($"from over {range / 2}\"", (q, c) => OverHalfRange(q, c.Hits, range) == true), ($"from {range / 2}\" or under", (q, c) => OverHalfRange(q, c.Hits, range) == false)],
     };
 
@@ -220,6 +227,7 @@ public static partial class SuiteCatalog
     static WeaponRuleAof4 PierceAof4(double range) => new("Pierce", "Ignores all positive Defense modifiers on the target, and when attacking units over half of this weapon's range away, this weapon gets AP(+1).")
     {
         ExtraAp = (q, c, _) => OverHalfRange(q, c.Hits, range) == true ? 1 : 0,
+        Unjudged = (q, c) => OverHalfRange(q, c.Hits, range) is null,
         Block = (_, _, r) => r.Roll.Modifiers.FirstOrDefault(m => m.Amount > 0) is { } plus ? $"a block under {plus.Source} +{plus.Amount}"
             : (r.Roll.Ignored ?? []).Any(i => i.By == "Pierce" && i.Amount > 0) ? null : "no positive Defense modifier ignored by Pierce",
         Need = [($"from over {range / 2}\"", (q, c) => OverHalfRange(q, c.Hits, range) == true), ($"from {range / 2}\" or under", (q, c) => OverHalfRange(q, c.Hits, range) == false)],
@@ -237,32 +245,37 @@ public static partial class SuiteCatalog
     /// unit. When `both`, the game shows a fresh target and one already holding it (a grant its target spends at once, as Teleport's, leaves none held).
     /// </summary>
     static GameCheck GrantsAof4(string entry, string text, bool friendly, int count, string kind = "grant_property", bool both = true) =>
-        Exact($"{kind} ({entry}: \"{text}\")", [entry], q =>
-        {
-            var casts = SpellGames.Casts(q, entry).Where(c => c.Passed).ToList();
-            var cases = casts.SelectMany(c => c.Targets.Select(t => (Cast: c, Target: t, Held: Held(q, t, entry, c.Frame.Seq)))).ToList();
-            if (cases.Count == 0) return $"{entry} never resolved";
-            if (both && (cases.All(c => c.Held) || cases.All(c => !c.Held))) return $"{cases.Count(c => c.Held)} of {cases.Count} targets already held {entry}; the script recasts so both happen";
-            return LogQueries.Each(casts, $"{entry} cast", c =>
-                c.Targets.Count < 1 || c.Targets.Count > count ? $"{c.Targets.Count} targets, not 1 to {count}"
-                : c.Grants.FirstOrDefault(g => !c.Targets.Contains(g.UnitId)) is { } stray ? $"a grant on {q.UnitName(stray.UnitId)}, no target"
-                : null) ?? LogQueries.Each(cases, $"{entry} target", c =>
-                {
-                    var side = q.Final.Units[c.Target].ParticipantId == q.Final.Units[c.Cast.Unit].ParticipantId;
-                    if (side != friendly) return $"{(side ? "a friendly" : "an enemy")} unit was a target";
-                    var written = c.Cast.Grants.Where(g => g.UnitId == c.Target && g.Grant.EntryName == entry).ToList();
-                    if (written.Count != (c.Held ? 0 : 1)) return $"{written.Count} grants on a target that {(c.Held ? "already held" : "did not hold")} it";
-                    return written.Any(g => g.Grant.RemainingUses != 1) ? "a grant of more than one use" : null;
-                });
-        });
+        Exact($"{kind} ({entry}: \"{text}\")", [entry], q => GrantsWrittenAof4(q, entry, friendly, count, both));
+
+    /// <summary>GrantsAof4's reading of the casts and the grants they wrote; null when it holds.</summary>
+    static string? GrantsWrittenAof4(LogQueries q, string entry, bool friendly, int count, bool both)
+    {
+        var casts = SpellGames.Casts(q, entry).Where(c => c.Passed).ToList();
+        var cases = casts.SelectMany(c => c.Targets.Select(t => (Cast: c, Target: t, Held: Held(q, t, entry, c.Frame.Seq)))).ToList();
+        if (cases.Count == 0) return $"{entry} never resolved";
+        if (both && (cases.All(c => c.Held) || cases.All(c => !c.Held))) return $"{cases.Count(c => c.Held)} of {cases.Count} targets already held {entry}; the script recasts so both happen";
+        return LogQueries.Each(casts, $"{entry} cast", c =>
+            c.Targets.Count < 1 || c.Targets.Count > count ? $"{c.Targets.Count} targets, not 1 to {count}"
+            : c.Grants.FirstOrDefault(g => !c.Targets.Contains(g.UnitId)) is { } stray ? $"a grant on {q.UnitName(stray.UnitId)}, no target"
+            : null) ?? LogQueries.Each(cases, $"{entry} target", c =>
+            {
+                var side = q.Final.Units[c.Target].ParticipantId == q.Final.Units[c.Cast.Unit].ParticipantId;
+                if (side != friendly) return $"{(side ? "a friendly" : "an enemy")} unit was a target";
+                var written = c.Cast.Grants.Where(g => g.UnitId == c.Target && g.Grant.EntryName == entry).ToList();
+                if (written.Count != (c.Held ? 0 : 1)) return $"{written.Count} grants on a target that {(c.Held ? "already held" : "did not hold")} it";
+                return written.Any(g => g.Grant.RemainingUses != 1) ? "a grant of more than one use" : null;
+            });
+    }
 
     /// <summary>
-    /// A once modify_roll on an enemy's Defense rolls: every block step of a unit holding the spell's grant carries the spell's modifier of `amount` on
-    /// each defense roll, every other carries none, and the attack that read it spends the grant; at least one block under it.
+    /// A once modify_roll on Defense rolls: the casts' targets and grants as GrantsAof4 reads them (a block spends the grant, so no recast meets one held);
+    /// every block step of a unit holding the spell's grant carries the spell's modifier of `amount` on each defense roll, every other carries none,
+    /// and the attack that read it spends the grant; at least one block under it.
     /// </summary>
-    static GameCheck DefenseRollAof4(string entry, string text, int amount) =>
+    static GameCheck DefenseRollAof4(string entry, string text, int amount, bool friendly, int count) =>
         Exact($"modify_roll ({entry}: \"{text}\")", [entry], q =>
         {
+            if (GrantsWrittenAof4(q, entry, friendly, count, both: false) is { } cast) return cast;
             var blocks = q.Steps.Where(s => s.Name == "roll-to-block" && s.Rolls("defense").Any() && s.Frame.Context.TargetUnitIds.Count > 0)
                 .Select(s => (Step: s, Unit: s.Frame.Context.TargetUnitIds[0], Held: Held(q, s.Frame.Context.TargetUnitIds[0], entry, s.Seq))).ToList();
             if (!blocks.Any(b => b.Held)) return $"no block by a unit holding {entry}";
@@ -278,16 +291,41 @@ public static partial class SuiteCatalog
         });
 
     /// <summary>
+    /// A once grant of an Enhanced move rule to units of the book's army, every model of which holds the base rule: the casts' targets and grants as
+    /// GrantsAof4 reads them (the next Advance spends the grant, so no recast meets one held); each Advance of a book unit allows 6" + 2" while it holds
+    /// the grant and 6" + 1" otherwise, and the Advance spends it; at least one Advance of each.
+    /// </summary>
+    static GameCheck BoostedAdvanceAof4(string entry, string text, int count, string rule, string ruleText, string enhanced, string enhancedText) =>
+        Exact($"grant_property {enhanced} ({entry}: \"{text}\"; {enhanced}: \"{enhancedText}\"; {rule}: \"{ruleText}\"; AoF p.7: \"Advance - Moves 6” and can shoot after moving.\")", [entry], q =>
+        {
+            if (GrantsWrittenAof4(q, entry, friendly: true, count, both: false) is { } cast) return cast;
+            var moves = q.Asks.Where(a => a.Ask.Question == "move" && a.Frame is { Sequence: "advance" } && a.Ask.Legal is MoveRegion
+                    && !q.UnitName(a.Frame.Context.ActorUnitId!.Value).StartsWith(SpellGames.TargetArmy, StringComparison.Ordinal))
+                .GroupBy(a => a.Frame!.Id).Select(g => g.First())
+                .Select(a => (Ask: a, Unit: a.Frame!.Context.ActorUnitId!.Value, Held: Held(q, a.Frame!.Context.ActorUnitId!.Value, entry, a.Seq))).ToList();
+            if (!moves.Any(m => m.Held)) return $"no Advance of a unit holding {entry}";
+            if (!moves.Any(m => !m.Held)) return $"no Advance of a unit not holding {entry}";
+            return LogQueries.Each(moves, "Advance", m =>
+            {
+                var allowance = ((MoveRegion)m.Ask.Ask.Legal).Allowance;
+                var expected = m.Held ? 8 : 7;
+                if (Math.Abs(allowance - expected) > 0.001) return $"Advance allowed {allowance}\" {(m.Held ? "holding" : "not holding")} {entry}, expected {expected}\"";
+                var end = q.Frames.Where(f => f.Under(m.Ask.Frame!)).SelectMany(f => f.Steps).Select(s => s.Seq).DefaultIfEmpty(m.Ask.Seq).Max() + 1;
+                return m.Held && Held(q, m.Unit, entry, end) ? $"{entry} still held after the Advance it boosted" : null;
+            });
+        });
+
+    /// <summary>
     /// A once count_as_terrain Difficult on a target that Rushes: every action move of a unit holding the spell's grant allows 6", every Rush of one
     /// that does not 12" (AoF p.7: "Rush - Moves 12” but can’t shoot."), and the move spends the grant; at least one move under it and one Rush without.
     /// </summary>
     static GameCheck DifficultAof4(string entry, string text) =>
-        Exact($"count_as_terrain ({entry}: \"{text}\"; AoF p.12: \"all models in the unit may not move more than 6” for that movement\")", [entry], q =>
+        Exact($"count_as_terrain ({entry}: \"{text}\"; AoF p.12: \"all models in the unit may not move more than 6” for that movement\"; AoF p.7: \"Rush - Moves 12” but can’t shoot.\")", [entry], q =>
         {
             var moves = q.Asks.Where(a => a.Ask.Question == "move" && a.Frame is { Sequence: "advance" or "rush" or "charge" } && a.Ask.Legal is MoveRegion)
                 .GroupBy(a => a.Frame!.Id).Select(g => g.First())
                 .Select(a => (Ask: a, Unit: a.Frame!.Context.ActorUnitId!.Value, Held: Held(q, a.Frame!.Context.ActorUnitId!.Value, entry, a.Seq))).ToList();
-            if (!moves.Any(m => m.Held)) return $"no move of a unit holding {entry}";
+            if (!moves.Any(m => m.Held && m.Ask.Frame!.Sequence is "rush" or "charge")) return $"no Rush or Charge of a unit holding {entry}";
             if (!moves.Any(m => !m.Held && m.Ask.Frame!.Sequence == "rush")) return $"no Rush of a unit not holding {entry}";
             return LogQueries.Each(moves.Where(m => m.Held || m.Ask.Frame!.Sequence == "rush"), "move", m =>
             {

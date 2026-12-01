@@ -44,9 +44,13 @@ public static partial class SuiteCatalog
             ["mdT4HVzHUmxGevc_"] = new(Bonus: 6, TargetModels: 2,
                 First: ["Ethereal Warding", "Irresistible Grief", "Dread Shriek", "Vicious Spirits", "Eat Soul", "Reaping Terror"],
                 Targets: To(("Ethereal Warding", Own), ("Irresistible Grief", Enemies), ("Vicious Spirits", Own), ("Eat Soul", _ => [T(3)]), ("Reaping Terror", _ => [T(3)]))),
-            ["q9BQlBp583ZuuOnQ"] = new(Bonus: 6, Targets: To(("Wolf Resiliance", Own), ("Bat Thirst", Enemies), ("Spider Might", Own))),
+            // The target units Advance and shoot their AP(1) rifles, target unit 1 always at unit 1, which casts Wolf Resiliance on itself every round:
+            // a block of target unit 1's shooting after the cast is under the grant, and spends it.
+            ["q9BQlBp583ZuuOnQ"] = new(Bonus: 6, BlueAction: _ => "Advance", Aim: shooter => shooter == T(1) ? SpellGames.UnitName(Goblins, 1) : null,
+                Targets: To(("Wolf Resiliance", caster => [caster]), ("Bat Thirst", Enemies), ("Spider Might", Own))),
             // Seductive Invocation (unit 5) at target unit 3, which no 6" spell aims at, so its move takes no target from Cursed Strike or Deadly Gaze.
-            ["qABIfXYbYxmA75yL"] = new(Bonus: 6,
+            // Tough(2) targets: Deadly Gaze's one fixed failed block (3 wounds) kills a model with a wound to spare.
+            ["qABIfXYbYxmA75yL"] = new(Bonus: 6, TargetTough: 2,
                 First: ["Cursed Strike", "Dance of Death", "Deadly Gaze", "Vigorous Return", "Seductive Invocation", "Spectral Wind"],
                 Targets: To(("Dance of Death", Own), ("Vigorous Return", Own), ("Seductive Invocation", _ => [T(3)]))),
             // Spirit Vines (18") from unit 1 at x 3 by the default rotation: target unit 1 (about 3") in rounds 1, 3 and 4, unit 2 (about 14") in round 2,
@@ -59,8 +63,9 @@ public static partial class SuiteCatalog
             ["t-sIke2snonFSL6Q"] = new(Bonus: 6, TargetTough: 2, TargetRules: [new(0, "Sturdy"), new(0, "Enhanced Sturdy")],
                 First: ["Storm of Skulls", "Tomb Queen's Vengeance", "Desert Storm"],
                 Targets: To(("Desert Storm", _ => [T(3)]), ("Tomb Queen's Guidance", Own), ("Cursed Arrows", Own), ("Rapid Desiccation", _ => [T(2)]))),
-            // Cracking Bell-Chime first, at target units 1 and 2, which Lightning Blast (unit 3) and Heavenly Strike (unit 4) hit next.
-            ["tOWt5fgqK2nfpoBN"] = new(Bonus: 6, First: ["Cracking Bell-Chime"],
+            // Cracking Bell-Chime first, at target units 1 and 2, which Lightning Blast (unit 3) and Heavenly Strike (unit 4) hit next. Every unit of the
+            // book's army has Scurry, which Magic Skitter-Step's grant boosts on its next Advance.
+            ["tOWt5fgqK2nfpoBN"] = new(Bonus: 6, First: ["Cracking Bell-Chime"], Rules: [new(0, "Scurry")],
                 Targets: To(("Cracking Bell-Chime", Enemies), ("God-Mother's Frenzy", Own), ("Magic Skitter-Step", Own))),
             // Rot Wave's fixed round-1 blocks kill two of target unit 2's three Tough(2) models, so Rapid Putrefaction (unit 2) meets unit 1 whole in
             // round 1 and unit 2 at a third in round 2 (the default rotation).
@@ -68,7 +73,8 @@ public static partial class SuiteCatalog
             ["vJuokTQpJWj3_MrJ"] = PlagueSetup,
             // Caster(2) targets for Shifting Form; Breath of Change on its caster's own unit every round.
             ["yxVDySKYQYRhdEgA"] = new(Bonus: 6, TargetRules: [new(0, "Caster", 2)], Targets: To(("Breath of Change", caster => [caster]), ("Change Boon", Own))),
-            ["zZ3RNHVtFJIZqzzN"] = new(Bonus: 6, Targets: To(("Combat Ecstasy", Enemies), ("Lust Boon", Own), ("Blissful Dance", Own))),
+            // Every unit of the book's army has Lustbound, which Lust Boon's grant boosts on its next Advance.
+            ["zZ3RNHVtFJIZqzzN"] = new(Bonus: 6, Rules: [new(0, "Lustbound")], Targets: To(("Combat Ecstasy", Enemies), ("Lust Boon", Own), ("Blissful Dance", Own))),
         };
 
         // Declared before Dice: static initializers run in textual order.
@@ -94,7 +100,8 @@ public static partial class SuiteCatalog
             // Rot Wave's first blocks: four failures; Rapid Putrefaction passes its second cast.
             ["upWNWC9UIXtQP2o_"] = [PassAof4(Plague, 2, 1), PassAof4(Plague, 3, 1), PassAof4(Plague, 5, 1), BlocksAof4(Plague, 4, 0, 1, 1, 1, 1)],
             ["vJuokTQpJWj3_MrJ"] = [PassAof4(PlagueDaemons, 2, 1), PassAof4(PlagueDaemons, 3, 1), PassAof4(PlagueDaemons, 5, 1), BlocksAof4(PlagueDaemons, 4, 0, 1, 1, 1, 1)],
-            ["yxVDySKYQYRhdEgA"] = [PassAof4(Change, 3, 1), PassAof4(Change, 5, 1)],
+            // Mutating Inferno's first blocks: a failed 1 and two 6s.
+            ["yxVDySKYQYRhdEgA"] = [PassAof4(Change, 3, 1), PassAof4(Change, 5, 1), BlocksAof4(Change, 6, 0, 1, 6, 6)],
             // Beautiful Pain passes every cast: 16 Obliterate blocks. Overpowering Lash's first blocks hold a 1 and a 2 that fail.
             ["zZ3RNHVtFJIZqzzN"] = [PassAof4(Lust, 4, 1), PassAof4(Lust, 4, 2), PassAof4(Lust, 4, 3), PassAof4(Lust, 1, 1), PassAof4(Lust, 3, 1),
                 PassAof4(Lust, 5, 1), BlocksAof4(Lust, 6, 0, 1, 2, 6, 6, 6, 6)],
@@ -124,8 +131,8 @@ public static partial class SuiteCatalog
             ],
             ["q9BQlBp583ZuuOnQ"] =
             [
-                GrantsAof4("Wolf Resiliance", "Pick one friendly unit within 12\", which gets +1 to Defense rolls once (next time the effect would apply).", true, 1, "modify_roll"),
-                HitsAof4("Biting Bat", "Biting Bat", "Pick one enemy unit within 6\", which takes 1 hit with Deadly(3) and Hazardous.", 1, 0, DeadlyAof4, HazardousAof4(rolled: false)),
+                DefenseRollAof4("Wolf Resiliance", "Pick one friendly unit within 12\", which gets +1 to Defense rolls once (next time the effect would apply).", 1, friendly: true, count: 1),
+                HitsAof4("Biting Bat", "Biting Bat", "Pick one enemy unit within 6\", which takes 1 hit with Deadly(3) and Hazardous.", 1, 0, DeadlyAof4(kills: false), HazardousAof4(rolled: false)),
                 GrantsAof4("Bat Thirst", "Pick up to two enemy units within 18\" in line of sight, which friendly units gets Piercing Fighter against once (next time the effect would apply).", false, 2),
                 HitsAof4("Stinging Spider", "Stinging Spider", "Pick one enemy unit within 6\", which takes 6 hits with Bane.", 6, 0, BaneAof4),
                 GrantsAof4("Spider Might", "Pick up to three friendly units within 18\", which get Enhanced Mischievous once (next time the effect would apply).", true, 3),
@@ -136,7 +143,7 @@ public static partial class SuiteCatalog
                 MovedOnFailAof4("Seductive Invocation", "Pick one enemy unit within 18\" in line of sight, which must take a Morale Test. If failed you may move it by up to 6\" in a straight line in any direction. Each unit may only be moved once per round in this way.", 6),
                 HitsAof4("Cursed Strike", "Cursed Strike", "Pick one enemy unit within 6\", which takes 3 hits with Fragment.", 3, 0, FragmentAof4),
                 GrantsAof4("Dance of Death", "Pick up to two friendly units within 12\", which get Teleport once (next time the effect would apply).", true, 2, both: false),
-                HitsAof4("Deadly Gaze", "Deadly Gaze", "Pick one enemy unit within 6\", which takes 2 hits with AP(2) and Deadly(3).", 2, 2, DeadlyAof4),
+                HitsAof4("Deadly Gaze", "Deadly Gaze", "Pick one enemy unit within 6\", which takes 2 hits with AP(2) and Deadly(3).", 2, 2, DeadlyAof4(kills: true)),
                 GrantsAof4("Vigorous Return", "Pick up to three friendly units within 18\", which get Enhanced Cursed Undead once (next time the effect would apply).", true, 3),
                 HitsAof4("Spectral Wind", "Spectral Wind", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with AP(2).", 6, 2),
             ],
@@ -162,9 +169,11 @@ public static partial class SuiteCatalog
             [
                 GrantsAof4("God-Mother's Frenzy", "Pick one friendly unit within 12\", which gets Melee Slayer once (next time the effect would apply).", true, 1),
                 RolledHitsAof4("Lightning Blast", "Lightning Blast", "Pick one enemy model within 18\" in line of sight, which takes 2 hits with Hazardous. Roll as many dice as hits to see if \"on rolls of 1\" effects trigger. This effect is resolved as if the target was a unit of [1].", 2, 0, HazardousAof4(rolled: true)),
-                DefenseRollAof4("Cracking Bell-Chime", "Pick up to two enemy units within 18\" in line of sight, which get -1 to Defense rolls once (next time the effect would apply).", -1),
+                DefenseRollAof4("Cracking Bell-Chime", "Pick up to two enemy units within 18\" in line of sight, which get -1 to Defense rolls once (next time the effect would apply).", -1, friendly: false, count: 2),
                 HitsAof4("Heavenly Strike", "Heavenly Strike", "Pick up to two enemy units within 6\", which take 4 hits with AP(2) each.", 4, 2),
-                GrantsAof4("Magic Skitter-Step", "Pick up to three friendly units within 18\", which get Enhanced Scurry once (next time the effect would apply).", true, 3),
+                BoostedAdvanceAof4("Magic Skitter-Step", "Pick up to three friendly units within 18\", which get Enhanced Scurry once (next time the effect would apply).", 3,
+                    "Scurry", "Moves +1\" when using Advance, and +2\" when using Rush/Charge.", "Enhanced Scurry",
+                    "If this model has Scurry, it moves +2\" on Advance and +4\" on Rush/Charge from Scurry (instead of only +1\" and +2\")."),
                 HitsAof4("Choking Censer-Fog", "Choking Censer-Fog", "Pick one enemy unit within 18\" in line of sight, which takes 9 hits.", 9, 0),
             ],
             ["upWNWC9UIXtQP2o_"] = PlagueChecks("Rapid Putrefaction (Giant Tribes Plague Disciples)", "Pick one enemy unit within 12\" in line of sight, which takes 2 hits with AP(1) and Decimate.", 2, 1),
@@ -182,7 +191,9 @@ public static partial class SuiteCatalog
             [
                 GrantsAof4("Combat Ecstasy", "Pick one enemy unit within 18\" in line of sight, which friendly units gets Quick Shot against once (next time the effect would apply).", false, 1),
                 HitsAof4("Total Seizure", "Total Seizure", "Pick one enemy model within 18\" in line of sight, which takes 2 hits with AP(1). This effect is resolved as if the target was a unit of [1].", 2, 1),
-                GrantsAof4("Lust Boon", "Pick up to two friendly units within 12\", which get Enhanced Lustbound once (next time the effect would apply).", true, 2),
+                BoostedAdvanceAof4("Lust Boon", "Pick up to two friendly units within 12\", which get Enhanced Lustbound once (next time the effect would apply).", 2,
+                    "Lustbound", "Moves +1\" when using Advance, and +2\" when using Rush/Charge.", "Enhanced Lustbound",
+                    "If this model has Lustbound, it moves +2\" on Advance and +4\" on Rush/Charge from Lustbound (instead of only +1\" and +2\")."),
                 HitsAof4("Beautiful Pain", "Beautiful Pain", "Pick one enemy unit within 12\" in line of sight, which takes 4 hits with Obliterate.", 4, 0, ObliterateAof4),
                 GrantsAof4("Blissful Dance", "Pick up to three friendly units within 18\", which get Melee Evasion once (next time the effect would apply).", true, 3),
                 HitsAof4("Overpowering Lash", "Overpowering Lash", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with Shred.", 6, 0, ShredAof4),
