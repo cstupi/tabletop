@@ -21,6 +21,9 @@ public partial class ArmyGamesTests
     static readonly string[] OwnAof =
         ["goblins-mischievous@aof-3.6", "dragon-empire-unpredictable-shooter@aof-3.6", "pattern-aura-stealth@aof-3.6", "pattern-buff-stealth@aof-3.6", "pattern-mark-quick-shot@aof-3.6"];
 
+    /// <summary>Every game of the batches A–G, by name with @aof-3.6.</summary>
+    internal static IEnumerable<string> BatchGamesAof => BatchesAof.SelectMany(b => b.Games);
+
     static IEnumerable<(string Batch, string[] Games, string[] Pending)> BatchesAof =>
     [
         ("A", GamesA, PendingA), ("B", GamesB, PendingB), ("C", GamesC, PendingC), ("E", GamesE, PendingE), ("F", GamesF, PendingF), ("G", GamesG, PendingG),

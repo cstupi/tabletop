@@ -85,7 +85,7 @@ public static partial class SuiteCatalog
         /// </summary>
         static TestGame EnhancedMoveN((string Uid, string Army) book, string name, string baseRule) =>
             Game(book, name, Play.Moves, ["Enhanced " + baseRule], [], [],
-                [RollCount(baseRule, 2, string.Format(EnhancedText, baseRule)), MovedBy(baseRule, 6, string.Format(EnhancedText, baseRule) + ": the models with " + baseRule)],
+                [RollCount(baseRule, 2, string.Format(EnhancedText, baseRule)) with { Entries = ["Enhanced " + baseRule] }, MovedBy(baseRule, 6, string.Format(EnhancedText, baseRule) + ": the models with " + baseRule)],
                 carriers: [new ScenarioModel(1, 1, [R(1, baseRule), R(1, "Enhanced " + baseRule)]), new ScenarioModel(1, 2, [R(1, baseRule)])], units: 1,
                 more: UsePicks(book.Army, 1, baseRule), board: b => b.Seeking(Gathering)).In36();
 

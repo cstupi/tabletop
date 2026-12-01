@@ -62,10 +62,6 @@ public static class Coverage
             .ToList();
     }
 
-    /// <summary>A full run is complete when no counted entry of a gated set is uncovered; a limited run always is.</summary>
-    public static bool Complete(IReadOnlyList<CoverageEntry> coverage) => coverage.All(c => !c.Uncovered || !Gates(c.Edition));
-
-    /// <summary>Whether a full run fails on the set's uncovered entries: every set but Age of Fantasy 3.6, whose uncovered entries are
-    /// reported until the AoF rules spec writes its games.</summary>
-    public static bool Gates(string ruleSetId) => ruleSetId != RuleSets.Aof36.Id;
+    /// <summary>A full run is complete when no counted entry of any set is uncovered; a limited run always is.</summary>
+    public static bool Complete(IReadOnlyList<CoverageEntry> coverage) => coverage.All(c => !c.Uncovered);
 }
