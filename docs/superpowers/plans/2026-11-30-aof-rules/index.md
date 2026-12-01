@@ -79,7 +79,7 @@ dotnet test                                                         # every unit
 for s in 1 2 3 4 5; do dotnet run --project sim -- suite --seed $s --out recordings/seed-$s & done; wait   # PASSED ×5; age-of-fantasy-3.6: 0 uncovered, 0 not automated
 cd viewer && npm run check && npm test
 # with the stack up:
-dotnet test --settings tests/e2e.runsettings --filter "FullyQualifiedName~Migrations"
+dotnet test --settings tests/e2e.runsettings --filter "FullyQualifiedName~Migration"
 dotnet run --project sim -- suite --driver socket --only spells:aof-3.6:VU1EFPa2uODffW8D,army:aof-3.6:qtuyeoRfXKlNflK0
 TABLETOP_SIM_MANAGEMENT=http://127.0.0.1:5173 dotnet run --project sim -- lifecycle --only two-players-aof,whole-lists-aof
 ```
