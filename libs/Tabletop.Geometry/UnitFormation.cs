@@ -164,7 +164,8 @@ public static class UnitFormation
     /// </summary>
     public static bool CanClose(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members, FormationTerms t) => Closer(unit, members, t) is not null;
 
-    /// <summary>The landing CanClose finds: a model outside the chain and where it ends nearer it. Null when there is none.</summary>
+    /// <summary>The landing CanClose finds: a model outside the chain and where it ends nearer it, the unit's Coherency.Shortfall lower for it (a
+    /// landing that joins two stragglers into a rival chain as large as the first can raise it). Null when there is none.</summary>
     public static (Guid Id, Point2 At)? Closer(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members, FormationTerms t)
     {
         IReadOnlyList<PlacedModel> all = [.. unit.Select(u => u.Start), .. members];
@@ -173,6 +174,9 @@ public static class UnitFormation
         if (chain.Count == 0 || t.Allowance <= Tolerance.Distance) return null;
         var others = all.Where((_, i) => outOf.Contains(i)).ToList();
         var paths = new Paths(t);
+        var shortfall = Coherency.Shortfall(all, t.Chain, t.Elevated, t.Spread);
+        bool Lowers(int i, Point2 at) =>
+            Coherency.Shortfall([.. all.Select((m, j) => j == i ? Rest(m, at, t, paths) : m)], t.Chain, t.Elevated, t.Spread) < shortfall - Tolerance.Distance;
         foreach (var i in outOf.Where(i => i < unit.Count))
         {
             var from = unit[i].Start; var here = from.Placement.Position.Horizontal;
@@ -185,7 +189,7 @@ public static class UnitFormation
             {
                 var step = Math.Min(t.Allowance, gap - ContactGap) * share;
                 var at = new Point2(here.X + (to.X - here.X) / line * step, here.Y + (to.Y - here.Y) / line * step);
-                if (Fits(from, at, t, [.. chain, .. others.Where(o => o != from)], paths)) return (unit[i].Id, at);
+                if (Fits(from, at, t, [.. chain, .. others.Where(o => o != from)], paths) && Lowers(i, at)) return (unit[i].Id, at);
             }
         }
         return null;

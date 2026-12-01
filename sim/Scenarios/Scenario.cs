@@ -59,6 +59,9 @@ public sealed record ScenarioArmy(
     /// a model ordinal, the model) holding it.</summary>
     public IReadOnlyList<ScenarioReserve> Reserves { get; init; } = [];
 
+    /// <summary>Unit ordinal to its own unit stats, in place of UnitStats (a target unit at another Defense).</summary>
+    public IReadOnlyDictionary<int, IReadOnlyDictionary<string, string>> UnitStatsOf { get; init; } = new Dictionary<int, IReadOnlyDictionary<string, string>>();
+
     public int SizeOf(int unit) => Sizes.GetValueOrDefault(unit, ModelsPerUnit);
 }
 

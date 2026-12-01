@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Tabletop.Engine.Effects;
 using Tabletop.Engine.Interpreter;
 using Tabletop.Engine.Properties;
@@ -17,7 +18,7 @@ public static class GfHooks
             changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.Fatigued, false));
         // p.13 gives tokens "even if they are not on the table" and says nothing of casualties; a dead model's tokens are never spent because ReactionsAt only counts AliveModels.
         foreach (var u in state.Projection.Units.Values)
-            foreach (var c in new[] { GfNames.MovedThisRound, GfAmbush.AmbushedThisRound, GfAmbush.ReDeployed }.Where(u.Conditions.Contains))
+            foreach (var c in new[] { GfNames.MovedThisRound, GfNames.ActivatedAndMoved, GfAmbush.AmbushedThisRound, GfAmbush.ReDeployed }.Concat(GfNames.RoundConditions).Where(u.Conditions.Contains))
                 changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, u.Id), c, false));
         // Caster Group's caster and Spell Accumulator's tokens with them (GfSpellSupport).
         changes.AddRange(GfSpellSupport.RoundStartTokens(state));
@@ -34,6 +35,11 @@ public static class GfHooks
         changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.Moved)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.Moved, false)));
         // Instinctive's mark is the activation's: "that attack".
         changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.InstinctiveCondition)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.InstinctiveCondition, false)));
+        // AoF Ethereal ("until the end of that activation") and Grounded Speed ("during this activation").
+        changes.AddRange(state.Projection.Models.Values.Where(m => m.Conditions.Contains(GfNames.Ethereal)).Select(m => (StateChange)new ConditionSet(new Subject(SubjectKind.Model, m.Id), GfNames.Ethereal, false)));
+        changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.GroundedWhenActivated)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.GroundedWhenActivated, false)));
+        // "until the end of the activation" (Vinci Tech, Versatile Expert, …): the activation's choice ends with it.
+        changes.AddRange(GfChoice.ClearedAtActivationEnd(state, props));
         // Owner ruling: a granted Flying "applies to the whole move - its per activation": what this activation used and kept is spent now.
         changes.AddRange(GfMoves.FlyingHeldThisActivation(state, turn.AnsweredAtSeq));
         // p.10: "Shaken units must spend their activation being idle and doing nothing, which stops them from being Shaken at the end of their activation."
@@ -48,7 +54,7 @@ public static class GfHooks
     /// <summary>p.10's Shaken clearing for an activation spent idle (or a Shaken Aircraft's Advance, p.13); nothing otherwise.</summary>
     public static IReadOnlyList<StateChange> IdledOffShaken(GameState state, PropertySet props, Tabletop.Engine.Scheduler.Activation act) =>
         state.Projection.Units[act.UnitId].Conditions.Contains(GfNames.Shaken)
-            && (act.Action == Tabletop.Engine.Scheduler.ActivationOption.Idle || (act.Action == GfNames.Advance && Lookup.UnitHas(state, props, act.UnitId, GfNames.Aircraft)))
+            && (act.Action == Tabletop.Engine.Scheduler.ActivationOption.Idle || (act.Action == GfNames.Advance && GfMoves.IsAircraft(state, props, act.UnitId)))
             ? [new ConditionSet(new Subject(SubjectKind.Unit, act.UnitId), GfNames.Shaken, false)]
             : [];
 
@@ -142,6 +148,58 @@ public static class GfHooks
         }
         return reactions;
     }
+
+    /// <summary>
+    /// A rule's optional roll at a point (Reckless Piercing: "When … activated, you may roll one die. On a 2+ … but on a 1 …"): a `roll` row at the point
+    /// whose children are all `set_condition`. The actor's team is asked `use_rule` (Yes or No, a pass is No) once per entry; Yes rolls the row's dice
+    /// against its threshold, and the step's repeat sets the plain children's unit conditions on a success of the dice as they then stand, the `onFail`
+    /// ones on a failure (opr-sequences.md → Dice edits). Each answer rides the frame as
+    /// `use_&lt;unit&gt;_&lt;entry&gt;` (GfAttack.FeatKey) and the step repeats, so the point's window follows. Null when nothing is left to ask.
+    /// A Shaken unit is asked nothing: AoF 3.6.1 p.10 "When activated, Shaken units must spend their activation being idle (can't use any actions, or use
+    /// any active special rules …)", and "you may roll one die" when "activated" is such a rule.
+    /// </summary>
+    public static StepOutcome? OptionalRoll(StepContext ctx, string point)
+    {
+        if (!HasOptionalRoll(ctx.Properties) || ctx.Frame.Context.ActorUnitId is not { } unit || !ctx.Projection.Units.ContainsKey(unit) || Shaken(ctx.State, unit)
+            || Lookup.LivingModels(ctx.State, unit).Count == 0 || ctx.TeamOf(unit) is null) return null;
+        var terrain = Battlefield.TerrainUnder(ctx.State, unit);
+        string Key(string entry) => GfAttack.FeatKey(unit, entry);
+        var rows = HolderParties(ctx.State, ctx.Properties, unit)
+            .SelectMany(p => LiveProperties.Settle(new Interaction(ctx.State, ctx.Properties, p, null, null, ctx.Frame.Context.Action, null, terrain, point)).AtPoint(Side.Attacker, point))
+            .Where(x => IsOptionalRoll(x.Effect))
+            .DistinctBy(x => x.Source.Entry.Name).ToList();
+        // opr-sequences.md → Dice edits: the roll's run records the dice and the repeat sets the conditions from the die as it then stands.
+        if (rows.FirstOrDefault(x => ctx.Frame.Values.GetValueOrDefault(Key(x.Source.Entry.Name)) == Rolled) is { Source: not null } rolled)
+        {
+            var name = rolled.Source.Entry.Name;
+            var stands = ctx.Frame.Frame.Steps.SelectMany(s => s.Rolls).LastOrDefault(r => r.Roll == name);
+            if (stands is null) return new Complete([], new Dictionary<string, int> { [Key(name)] = 1 }, Repeat: true);
+            var success = Tabletop.Engine.Dice.RollOutcome.Successes(stands) > 0;
+            ctx.Applied.Add(name);
+            var changes = rolled.Effect.Children.Where(c => c.OnFail != success && c.TargetCondition is not null)
+                .Select(c => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, unit), c.TargetCondition!, true)).ToList();
+            return new Complete(changes, new Dictionary<string, int> { [Key(name)] = 1 }, Repeat: true);
+        }
+        var pending = rows.FirstOrDefault(x => !ctx.Frame.Values.ContainsKey(Key(x.Source.Entry.Name)));
+        if (pending.Source is null) return null;
+        var (source, row) = pending;
+        var entry = source.Entry.Name;
+        if (ctx.History.LastClosed(GfAttack.UseRule) is not { } use)
+            return new OpenAsks([GfAttack.UseAsk(ctx, unit, entry)]);
+        if (use.Single is not Chosen { OptionId: "yes" }) return new Complete([], new Dictionary<string, int> { [Key(entry)] = 0 }, Repeat: true);
+        GfAttack.RawRoll(ctx, entry, row);
+        return new Complete([], new Dictionary<string, int> { [Key(entry)] = Rolled }, Repeat: true);
+    }
+
+    static bool IsOptionalRoll(Effect e) => e is { Kind: EffectKind.Roll, Children.Count: > 0 } && e.Children.All(c => c.Kind == EffectKind.SetCondition);
+
+    /// <summary>The set has a row of OptionalRoll's shape, so no point window of a set without one settles a unit for it. Cached per set.</summary>
+    static bool HasOptionalRoll(PropertySet props) => OptionalRollSets.GetValue(props, p => new StrongBox<bool>(p.AllEffects().Any(IsOptionalRoll))).Value!;
+
+    static readonly ConditionalWeakTable<PropertySet, StrongBox<bool>> OptionalRollSets = new();
+
+    /// <summary>OptionalRoll's `use_&lt;unit&gt;_&lt;entry&gt;` while the die is rolled and its conditions not yet set.</summary>
+    const int Rolled = 2;
 
     /// <summary>
     /// The parties a unit-level trigger is asked over: the whole unit, then, for each played model entry of aggregation all whose text acts on

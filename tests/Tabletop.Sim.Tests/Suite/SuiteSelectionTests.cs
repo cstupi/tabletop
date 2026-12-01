@@ -65,6 +65,22 @@ public class SuiteSelectionTests
     }
 
     [Fact]
+    public void An_AoF_game_is_named_with_its_label_and_has_no_twin()
+    {
+        var games = SuiteCatalog.Expand(
+        [
+            SuiteFixtures.Game(name: "brace", group: "special").InAof(),
+            SuiteFixtures.Game(name: "volley", group: "core").BothEditions().InAof(),
+            SuiteFixtures.Game(name: "kept", group: SuiteCatalog.ArmyGroup(RuleSets.Gf351.Id, "elf")).InAof(),
+        ]);
+
+        Assert.Equal(["brace@aof-3.6", "volley@aof-3.6", "kept@aof-3.6"], games.Select(g => g.Name));
+        Assert.All(games, g => Assert.Equal((RuleSets.Aof36.Id, RuleSets.Aof36.Id), (g.Edition, g.Scenario.Rules)));
+        Assert.Equal(["special", "core", "army:aof-3.6:elf"], games.Select(g => g.Group));
+        Assert.Equal(["brace@aof-3.6"], SuiteCatalog.Select(games, ["brace@aof-3.6"]).Select(g => g.Name));
+    }
+
+    [Fact]
     public void BookOf_takes_a_three_part_group_only()
     {
         Assert.Equal("orc", SuiteCatalog.BookOf("army:3.5:orc"));
@@ -109,7 +125,6 @@ public class SuiteSelectionTests
             Assert.True(twin is not null, $"{g.Name} has no @aof-3.6 twin");
             Assert.Equal((RuleSets.Aof36.Id, g.Group, g.Covers), (twin!.Edition, twin.Group, twin.Covers));
         });
-        Assert.DoesNotContain(all, g => g.Edition == RuleSets.Aof36.Id && g.Group.StartsWith(SuiteCatalog.ArmyPrefix, StringComparison.Ordinal));
     }
 
     [Fact]

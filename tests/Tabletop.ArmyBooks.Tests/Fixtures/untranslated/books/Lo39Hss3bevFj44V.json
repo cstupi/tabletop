@@ -1,0 +1,57 @@
+{
+ "uid": "Lo39Hss3bevFj44V",
+ "name": "Dragon Empire",
+ "spells": [
+  {
+   "id": "mYeaQD3R",
+   "name": "Ancestral Guidance",
+   "type": 2,
+   "effect": "Pick up to two enemy units within 18\" in line of sight, which friendly units Indirect on their weapons against once (next time the effect would apply).",
+   "threshold": 2,
+   "generation": {
+    "effect": {
+     "id": "54xO9EKTj-ix",
+     "parameters": [
+      {
+       "name": "effectDuration",
+       "value": "once (next time the effect would apply)"
+      },
+      {
+       "name": "weaponRule",
+       "value": {
+        "id": "8Ck9GAwUK824",
+        "name": "Indirect"
+       }
+      }
+     ]
+    },
+    "assignment": {
+     "id": "9o9ZgMk8pLf5",
+     "parameters": [
+      {
+       "name": "friendly-enemy",
+       "value": "enemy"
+      },
+      {
+       "name": "target",
+       "value": "unit"
+      },
+      {
+       "name": "inRange",
+       "value": "within 18\""
+      },
+      {
+       "name": "numberText",
+       "value": "up to two"
+      },
+      {
+       "name": "inLoS",
+       "value": "in line of sight"
+      }
+     ]
+    }
+   },
+   "effectSkirmish": ""
+  }
+ ]
+}

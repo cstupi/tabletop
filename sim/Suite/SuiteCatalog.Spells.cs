@@ -17,14 +17,6 @@ public static partial class SuiteCatalog
             SpellTables.Checks.GetValueOrDefault(book.Uid)) with { Known = SpellTables.Known.GetValueOrDefault(book.Uid) ?? [] })
         .Append(EditedCastingDie()).Concat(Spells36()).Concat(SpellsAof36());
 
-    /// <summary>The Age of Fantasy 3.6 spells group (spells:aof-3.6:&lt;uid&gt;): a game per book with a played spell, no exact checks of its own
-    /// until the AoF rules spec writes its tables.</summary>
-    private static IEnumerable<TestGame> SpellsAof36()
-    {
-        var set = ScenarioCompiler.CorePropertiesOf(Tabletop.Content.RuleSets.Aof36.Id);
-        return SpellGames.Books(set).Select(book => SpellGames.Game(book, seed: 1, set));
-    }
-
     public const string EditedCastingDieName = "spells-edited-casting-die";
     public const string EditedCastCheck = "edited casting die (p.13: \"Roll one die, on 4+ resolve the effect\"; p.5: \"a roll of 1 always counts as a fail\")";
 
@@ -113,10 +105,10 @@ public static partial class SuiteCatalog
             ["04z57ua0bwth37zh"] = [Exact(AddHitCheck, ["Mutating Inferno"], MutatingInferno), Exact(RolledHitsCheck, ["Sky Blaze"], SkyBlaze),
                 Exact(GrantCheck, ["Breath of Change"], BreathOfChange)],
             ["hk70l4d471plza00"] = [Exact(RollModifierCheck, ["Tech-Sickness"], TechSickness)],
-            ["3j10zage1lddt6sr"] = [Exact(StatCheck, ["Shock Speed"], ShockSpeed)],
+            ["3j10zage1lddt6sr"] = [Exact(StatCheck, ["Shock Speed"], q => ShockSpeed(q, "Shock Speed"))],
             ["7el7k3hgy5pb9o9i"] = [Exact(ParameterCheck, ["Corrode Weapons"], CorrodeWeapons)],
             ["7o6om21wxlvvy3hq"] = [Exact(TerrainCheck, ["Cursed Stride"], CursedStride)],
-            ["31xjrm9ivdimkjxp"] = [Exact(FatiguedCheck, ["Terrifying Fury"], TerrifyingFury)],
+            ["31xjrm9ivdimkjxp"] = [Exact(FatiguedCheck, ["Terrifying Fury"], q => TerrifyingFury(q, "Terrifying Fury"))],
             ["zz3kp5ry7ks6mxcx"] = [Exact(MoveCheck, ["Deep Hypnosis"], DeepHypnosis)],
         };
 
@@ -179,15 +171,28 @@ public static partial class SuiteCatalog
     static string? FixedHits(LogQueries q, string spell, int count, int failures)
     {
         var hits = SpellHits(q, spell);
-        var first = q.Rolls("defense").FirstOrDefault();
-        if (first is null || !first.Edited) return "the fixed block roll never happened";
-        if (first.Frame.Nearest("spell-hits") is not { } fixedHits || !hits.Any(h => h.Hits == fixedHits)) return $"the game's first block roll is not {spell}'s";
-        if (first.Dice.Count(d => !d.Success) != failures) return $"the fixed blocks {LogQueries.Show(first)} are not {failures} failures";
-        if (Dealt(q, fixedHits) != failures) return $"the fixed blocks dealt {Dealt(q, fixedHits)} wounds, not {failures}";
+        if (FixedBlock(q, spell, null, failures) is { } block) return block;
         return LogQueries.Each(hits, $"{spell} target", h =>
             h.Hit.AllRolls.Count > 0 ? $"the hits rolled {h.Hit.AllRolls.Count} rolls; the text rolls none"
             : h.Hit.Value("hits") != count ? $"hits {h.Hit.Value("hits")}, not {count}"
             : h.Blocks.Sum(r => r.Dice.Count) != count ? $"{h.Blocks.Sum(r => r.Dice.Count)} blocks rolled for {count} hits" : null);
+    }
+
+    /// <summary>
+    /// A fixed block roll, set by the game's dice: the game's first defense roll (caster null), or the named caster unit's first. It is a block of the
+    /// spell's hits, has that many failures as it stands, and its spell-hits frame deals that many wounds (p.9, AoF p.8: "all failed rolls cause one wound
+    /// each").
+    /// </summary>
+    static string? FixedBlock(LogQueries q, string spell, string? caster, int failures)
+    {
+        var whose = caster is null ? "the game's" : $"{caster}'s";
+        var first = caster is null ? q.Rolls("defense").FirstOrDefault()
+            : q.Rolls("defense").FirstOrDefault(r => r.Frame.Context.ActorUnitId is { } a && q.UnitName(a) == caster);
+        if (first is null || !first.Edited) return $"{whose} fixed block roll never happened";
+        var casts = SpellGames.Casts(q, spell).Select(c => c.Frame).ToHashSet();
+        if (first.Frame.Nearest("spell-hits") is not { } hits || hits.Parent is null || !casts.Contains(hits.Parent)) return $"{whose} first block roll is not {spell}'s";
+        if (first.Dice.Count(d => !d.Success) != failures) return $"the fixed blocks {LogQueries.Show(first)} are not {failures} failures";
+        return Dealt(q, hits) == failures ? null : $"the fixed blocks dealt {Dealt(q, hits)} wounds, not {failures}";
     }
 
     /// <summary>
@@ -231,15 +236,21 @@ public static partial class SuiteCatalog
         });
     }
 
-    /// <summary>Whether a unit holds a grant of that spell before a seq: added and not yet removed.</summary>
-    static bool Held(LogQueries q, Guid unit, string spell, long before)
+    /// <summary>Whether a unit holds a grant of that spell before a seq (HeldGrants).</summary>
+    static bool Held(LogQueries q, Guid unit, string spell, long before) => HeldGrants(q, unit, spell, before).Count > 0;
+
+    /// <summary>
+    /// The ids of a spell's grants a unit holds before a seq: added and not yet removed by any event (a step's, a round's or a turn's changes: a grant
+    /// spent as the unit's turn ends, as Flying's, is removed in TurnEnded).
+    /// </summary>
+    static HashSet<Guid> HeldGrants(LogQueries q, Guid unit, string spell, long before)
     {
         var live = new HashSet<Guid>();
-        foreach (var step in q.Steps.TakeWhile(s => s.Seq < before))
-            foreach (var change in step.Step.Changes)
+        foreach (var e in q.Events.TakeWhile(e => e.Seq < before))
+            foreach (var change in LogQueries.ChangesOf(e.Payload))
                 if (change is GrantAdded a && a.UnitId == unit && a.Grant.EntryName == spell) live.Add(a.Grant.Id);
                 else if (change is GrantRemoved r && r.UnitId == unit) live.Remove(r.GrantId);
-        return live.Count > 0;
+        return live;
     }
 
     /// <summary>The first grant of a spell (that passes the filter), with the step that wrote it.</summary>
@@ -259,10 +270,10 @@ public static partial class SuiteCatalog
     }
 
     /// <summary>Shock Speed on another unit of the caster's army: that unit's next action move, an Advance, allows 6 + 2 = 8".</summary>
-    static string? ShockSpeed(LogQueries q)
+    static string? ShockSpeed(LogQueries q, string spell)
     {
-        var casters = SpellGames.Casts(q, "Shock Speed").Select(c => c.Unit).ToHashSet();
-        if (FirstGrant(q, "Shock Speed", g => !casters.Contains(g.UnitId)) is not var (at, grant)) return "Shock Speed never granted to a unit other than its caster's";
+        var casters = SpellGames.Casts(q, spell).Select(c => c.Unit).ToHashSet();
+        if (FirstGrant(q, spell, g => !casters.Contains(g.UnitId)) is not var (at, grant)) return $"{spell} never granted to a unit other than its caster's";
         var ask = q.Asks.FirstOrDefault(a => a.Seq > at.Seq && a.Ask.Question == "move" && a.Ask.Legal is MoveRegion r
             && r.ModelIds.All(m => q.UnitOf(m) == grant.UnitId) && a.Frame?.Sequence is "advance" or "rush" or "charge");
         if (ask is null) return "the unit never moved by an action after the grant";
@@ -319,10 +330,10 @@ public static partial class SuiteCatalog
         tests.Any(t => t.Failed) && tests.Any(t => !t.Failed) ? null : $"{tests.Count(t => t.Failed)} of {tests.Count} tests failed ({string.Join(", ", tests.Select(t => string.Join(" ", t.Frame.Steps.Concat(t.Test.Frame.Steps).SelectMany(x => x.Rolls("morale")).Select(LogQueries.Show))))}); the seed must give both outcomes";
 
     /// <summary>Terrifying Fury: a failed test leaves the target Shaken and fatigued; a passed one makes it neither.</summary>
-    static string? TerrifyingFury(LogQueries q)
+    static string? TerrifyingFury(LogQueries q, string spell)
     {
-        var tests = Tests(q, "Terrifying Fury");
-        return LogQueries.Each(tests, "Terrifying Fury test", t =>
+        var tests = Tests(q, spell);
+        return LogQueries.Each(tests, $"{spell} test", t =>
         {
             bool Sets(LoggedStep s, string condition) => s.Step.Changes.OfType<ConditionSet>().Any(c => c.Subject.Id == t.Target && c.Condition == condition && c.Present);
             var consequence = t.Frame.Steps.Single(s => s.Name == "consequence");

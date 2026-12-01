@@ -322,6 +322,42 @@ describe('the decision box controller', () => {
     expect(answerOf(one.sent[0]!)).toEqual({ kind: 'selected_pieces', pieceIds: [one.s.rivals.id] });
   });
 
+  /** Every model of both units placed on the table, so a pick of them draws the on-table rows, not the deploy rows. */
+  const onTable = (r: ReturnType<typeof rig>) => {
+    const at = (x: number) => ({ kind: 'table', placement: { position: { x, y: 6, z: 0 }, yaw: { degrees: 0 } } }) as const;
+    r.apply({ kind: 'models_moved', moves: [{ modelId: r.s.model.id, from: { kind: 'shelf' }, to: at(6) }, { modelId: r.s.rival.id, from: { kind: 'shelf' }, to: at(20) }] } as EventPayload);
+  };
+  const rows = (r: ReturnType<typeof rig>) => r.panel.controls.filter((c) => c.kind === 'row');
+
+  it('a charge pick of units on the table tags the closest row, with no key cap', () => {
+    const r = rig();
+    onTable(r);
+    r.apply(open(askOf({ kind: 'pieces', eligible: [r.s.squad.id, r.s.rivals.id], min: 1, max: 1, closest: [r.s.rivals.id] }, { question: 'charge_target', allowPass: false })));
+    r.box.render();
+    expect(rows(r).map((c) => c.kind === 'row' && [c.label, c.key, c.ordinal])).toEqual([['Battle Brothers', '', 1], ['Rivals · closest', '', 2]]);
+    const none = rig();
+    onTable(none);
+    none.apply(open(askOf({ kind: 'pieces', eligible: [none.s.rivals.id], min: 1, max: 1 }, { question: 'charge_target', allowPass: false })));
+    none.box.render();
+    expect(rows(none).map((c) => c.kind === 'row' && c.label)).toEqual(['Rivals']);
+  });
+
+  it('declare_targets lists the closest units before any aim, and the aimed chip carries the tag', () => {
+    const r = rig();
+    onTable(r);
+    r.apply(open(askOf({ kind: 'assignment', items: [option('g1', 'Rifles', ['w1'])], targets: [r.s.squad.id, r.s.rivals.id], maxDistinctTargets: 1, closest: [r.s.rivals.id] },
+      { question: 'declare_targets', allowPass: false })));
+    r.box.render();
+    expect(rows(r).map((c) => c.kind === 'row' && [c.label, c.key, c.ordinal, c.plain])).toEqual([['Rivals · closest', '', 2, true]]);
+    r.box.target(r.s.rival.id);
+    expect(r.panel.controls.filter((c) => c.kind === 'chip').map((c) => c.kind === 'chip' && c.target)).toEqual([{ name: 'Rivals · closest', ordinal: 2 }]);
+    const none = rig();
+    onTable(none);
+    none.apply(open(askOf({ kind: 'assignment', items: [option('g1', 'Rifles', ['w1'])], targets: [none.s.rivals.id], maxDistinctTargets: 1 }, { question: 'declare_targets', allowPass: false })));
+    none.box.render();
+    expect(rows(none)).toEqual([]);
+  });
+
   it('a deploy pick lists shelved units as rows with their pips and key caps', () => {
     const r = rig();
     r.apply(open(askOf({ kind: 'pieces', eligible: [r.s.squad.id], min: 1, max: 1 }, { question: 'deploy', prompt: 'Deploy one unit', allowPass: false })));

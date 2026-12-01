@@ -5,7 +5,7 @@ namespace Tabletop.Engine.Effects;
 
 public sealed record DieContext(string Roll, int Raw, int Modified, bool Success);
 
-/// <summary>The thirteen predicates. A subject-bearing predicate tests the side it names relative to the holder; relational ones test the interaction.
+/// <summary>The fourteen predicates. A subject-bearing predicate tests the side it names relative to the holder; relational ones test the interaction.
 /// The live set, when the caller has one, is what weapon_range reads the source weapon's range from.</summary>
 public static class Conditions
 {
@@ -39,7 +39,7 @@ public static class Conditions
             case ConditionKind.ActorState:
             {
                 var unit = ix.State.Projection.Units[ix.Of(side).UnitId];
-                var present = c.Values.Any(v => unit.Conditions.Contains(v) || (source.ModelId is { } m && ix.Of(side).ModelIds.Contains(m) && ix.State.Projection.Models[m].Conditions.Contains(v)));
+                var present = c.Values.Any(v => unit.Conditions.Contains(v) || (side == Side.Attacker && ix.AttackerConditions?.Contains(v) == true) || (source.ModelId is { } m && ix.Of(side).ModelIds.Contains(m) && ix.State.Projection.Models[m].Conditions.Contains(v)));
                 return c.Comparison == Comparison.Neq ? !present : present;
             }
             // The terrain list describes the defender, or the lone party when there is no defender (a resolve check, a move, a hazard roll).
@@ -47,7 +47,9 @@ public static class Conditions
             case ConditionKind.PositionTerrain when side == Side.Attacker && ix.Defender is not null && ix.AttackerTerrain is { } own: return Membership(c, own, true);
             case ConditionKind.PositionTerrain: return Membership(c, ix.DefenderTerrain, ix.Defender is null || side == Side.Defender);
             case ConditionKind.RoundNumber: return c.Compare(ix.Round);
-            case ConditionKind.UsageCount: return c.Compare(Usage(ix, source, c));
+            case ConditionKind.UsageCount:
+                if (c.Values.FirstOrDefault() == "game" && ix.OnceUnused?.Contains(source.Entry.Name) == true) return false;   // a use the interaction did not take
+                return c.Compare(Usage(ix, source, c));
             // A grant row's at_point said when its rule was used; the grant is that use, so wherever the grant is read the point has passed
             // (army-book rules spec → the pick). Any other row holds only at its point.
             case ConditionKind.AtPoint: return source.GrantRow is not null || (ix.Point is { } point && Membership(c, point));
@@ -63,6 +65,8 @@ public static class Conditions
                 var (remaining, starting) = Lookup.RemainingSize(ix.State, ix.Of(side).UnitId, c.Values[0]);
                 return Compare(c.Comparison, remaining * 100.0, (double)share * starting);
             }
+            // "The closest valid target": the caller flags the interaction; a lone roll has no target.
+            case ConditionKind.ClosestTarget: return ix.ClosestTarget && ix.Defender is not null;
             default: return false;
         }
     }

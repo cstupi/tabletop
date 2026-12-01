@@ -1,0 +1,238 @@
+using Tabletop.Protocol;
+
+namespace Tabletop.Sim.Suite;
+
+/// <summary>
+/// The checks of Age of Fantasy 3.6 spell table 2 (SpellTablesAof2): one per spell, each quoting the spell's AoF text and, for a rule its hits
+/// carry or its grant acts by, that rule's text (a core rule by its AoF page). A grant whose rule acts only when the holder attacks, or in a state
+/// the spell game never reaches (Shaken, terrain, over 9"), is checked by the grant each cast writes, as 3.6's Triangulation Bots is.
+/// </summary>
+public static partial class SuiteCatalog
+{
+    public const string ProtectionOfTheHuntressCheckAof2 = "grant_property (Protection of the Huntress: \"Pick one friendly unit within 12\\\", which gets Fortified once (next time the effect would apply).\")";
+    public const string SearingGazeCheckAof2 = "add_hit, grant_property Bane (Searing Gaze: \"Pick one enemy unit within 6\\\", which takes 3 hits with Bane.\"; AoF p.13 Bane: \"Ignores Regeneration, and when attacking, the target must re-roll unmodified Defense results of 6.\")";
+    public const string CurseOfTheHuntressCheckAof2 = "grant_property (Curse of the Huntress: \"Pick up to two enemy units within 18\\\" in line of sight, which friendly units gets Surge on their weapons against once (next time the effect would apply).\")";
+    public const string WrathOfTheHuntressCheckAof2 = "add_hit, grant_property AP (Wrath of the Huntress: \"Pick one enemy unit within 12\\\" in line of sight, which takes 4 hits with AP(2).\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\")";
+    public const string GreatHuntCheckAof2 = "grant_property (Great Hunt: \"Pick up to three friendly units within 18\\\", which get Enhanced Vale Oath once (next time the effect would apply).\")";
+    public const string CleansingLightCheckAof2 = "add_hit, grant_property AP, Obliterate (Cleansing Light: \"Pick one enemy model within 24\\\" in line of sight, which takes 3 hits with AP(3) and Obliterate. This effect is resolved as if the target was a unit of [1].\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\"; Obliterate: \"Ignores Regeneration, and when attacking units where most models have Tough(3) or higher, the target must re-roll successful unmodified Defense results of 4-6.\")";
+    public const string AuraOfHeroismCheckAof2 = "modify_roll (Aura of Heroism: \"Pick one friendly unit within 12\\\", which gets +1 to Morale Test rolls once (next time the effect would apply).\")";
+    public const string SpiritLeechCheckAof2 = "add_hit, grant_property AP (Spirit Leech: \"Pick one enemy model within 18\\\" in line of sight, which takes 2 hits with AP(1). This effect is resolved as if the target was a unit of [1].\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\")";
+    public const string MagicTargetingCheckAof2 = "modify_roll (Magic Targeting: \"Pick up to two enemy units within 18\\\" in line of sight, which friendly units get +1 to hit rolls in melee against once (next time the effect would apply).\")";
+    public const string FireBallCheckAof2 = "add_hit rolled, grant_property Surge (Fire Ball: \"Pick one enemy unit within 12\\\" in line of sight, which takes 4 hits with Surge. Roll as many dice as hits to see if \\\"on rolls of 6\\\" effects trigger.\"; AoF p.15 Surge: \"For each unmodified result of 6 to hit, this weapon deals 1 extra hit\")";
+    public const string ElementalFormCheckAof2 = "grant_property (Elemental Form: \"Pick up to three friendly units within 18\\\", which get AP(+1) on its weapons in melee once (next time the effect would apply).\")";
+    public const string BloodHexCheckAof2 = "add_hit (Blood Hex: \"Pick one enemy unit within 18\\\" in line of sight, which takes 9 hits.\")";
+    public const string DarkIsleSpiritCheckAof2 = "grant_property (Dark Isle Spirit: \"Pick one friendly unit within 12\\\", which gets Enhanced Harassing once (next time the effect would apply).\")";
+    public const string BlackBoltCheckAof2 = "add_hit, grant_property AP, Deadly (Black Bolt: \"Pick one enemy unit within 6\\\", which takes 1 hit with AP(2) and Deadly(3).\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\"; AoF p.14 Deadly(X): \"Assign each wound to one model, and multiply it by X.\")";
+    public const string WorldOfPainCheckAof2 = "grant_property (World of Pain: \"Pick up to two enemy units within 18\\\" in line of sight, which friendly units gets Rapid Charge against once (next time the effect would apply).\")";
+    public const string StormWaveCheckAof2 = "add_hit, grant_property Blast (Storm Wave: \"Pick one enemy unit within 18\\\" in line of sight, which takes 2 hits with Blast(3).\"; AoF p.13 Blast(X): \"after resolving other special rules, each hit is multiplied by X, where X is up to as many hits as models in the target unit.\")";
+    public const string HealingWindsCheckAof2 = "grant_property (Healing Winds: \"Pick up to three friendly units within 18\\\", which get Regeneration once (next time the effect would apply).\")";
+    public const string BladeStormCheckAof2 = "add_hit, grant_property Lacerate (Blade Storm: \"Pick one enemy unit within 24\\\" in line of sight, which takes 6 hits with Lacerate.\"; Lacerate: \"When attacking, the target must re-roll unmodified Defense results of 6.\")";
+    public const string SearingHeatCheckAof2 = "take_test, set_condition (Searing Heat: \"Pick one enemy unit within 18\\\" in line of sight, which must take a morale test. If failed, it becomes Fatigued.\"; AoF p.10: \"If the test is failed, the unit is Shaken.\")";
+    public const string LavaBoltsCheckAof2 = "add_hit, grant_property AP (Lava Bolts: \"Pick one enemy model within 18\\\" in line of sight, which takes 2 hits with AP(1). This effect is resolved as if the target was a unit of [1].\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\")";
+    public const string AuricFuryCheckAof2 = "grant_property (Auric Fury: \"Pick up to two friendly units within 12\\\", which get Hit & Run Fighter once (next time the effect would apply).\")";
+    public const string SuffocatingAshesCheckAof2 = "add_hit (Suffocating Ashes: \"Pick up to two enemy units within 9\\\", which take 4 hits each.\")";
+    public const string SeismicShiftCheckAof2 = "grant_property (Seismic Shift: \"Pick up to three friendly units within 18\\\", which get Grounded Protection once (next time the effect would apply).\")";
+    public const string FireStormCheckAof2 = "add_hit, grant_property Demolish (Fire Storm: \"Pick one enemy unit within 24\\\" in line of sight, which takes 6 hits with Demolish.\"; Demolish: \"Ignores Cover, and when attacking units with most models within 1\\\" of terrain, this weapon gets AP(+1).\")";
+    public const string CombatEcstasyCheckAof2 = "grant_property (Combat Ecstasy: \"Pick one enemy unit within 18\\\" in line of sight, which friendly units gets Quick Shot against once (next time the effect would apply).\")";
+    public const string TotalSeizureCheckAof2 = "add_hit, grant_property AP (Total Seizure: \"Pick one enemy model within 18\\\" in line of sight, which takes 2 hits with AP(1). This effect is resolved as if the target was a unit of [1].\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\")";
+    public const string LustBoonCheckAof2 = "grant_property Enhanced Lustbound (Lust Boon: \"Pick up to two friendly units within 12\\\", which get Enhanced Lustbound once (next time the effect would apply).\"; Enhanced Lustbound: \"If this model has Lustbound, it moves +2\\\" on Advance and +4\\\" on Rush/Charge from Lustbound (instead of only +1\\\" and +2\\\").\"; Lustbound: \"Moves +1\\\" when using Advance, and +2\\\" when using Rush/Charge.\")";
+    public const string BeautifulPainCheckAof2 = "add_hit, grant_property Obliterate (Beautiful Pain: \"Pick one enemy unit within 12\\\" in line of sight, which takes 4 hits with Obliterate.\"; Obliterate: \"Ignores Regeneration, and when attacking units where most models have Tough(3) or higher, the target must re-roll successful unmodified Defense results of 4-6.\")";
+    public const string BlissfulDanceCheckAof2 = "grant_property (Blissful Dance: \"Pick up to three friendly units within 18\\\", which get Melee Evasion once (next time the effect would apply).\")";
+    public const string OverpoweringLashCheckAof2 = "add_hit, grant_property Shred (Overpowering Lash: \"Pick one enemy unit within 18\\\" in line of sight, which takes 6 hits with Shred.\"; AoF p.15 Shred: \"For each unmodified result of 1 to block hits, this weapon deals 1 extra wound.\")";
+    public const string DarkestAbyssCheckAof2 = "modify_roll (Darkest Abyss: \"Pick one enemy unit within 18\\\" in line of sight, which gets -1 to hit rolls when attacking once (next time the effect would apply).\")";
+    public const string SeaStormCheckAof2 = "add_hit, grant_property Blast, Reap (Sea Storm: \"Pick one enemy unit within 18\\\" in line of sight, which takes 1 hit with Blast(3) and Reap.\"; AoF p.13 Blast(X): \"after resolving other special rules, each hit is multiplied by X, where X is up to as many hits as models in the target unit.\"; Reap: \"When attacking units that are Shaken or Fatigued, the target must re-roll successful unmodified Defense results of 4-6.\")";
+    public const string PowerWaveCheckAof2 = "grant_property Enhanced Wave-Step (Power Wave: \"Pick up to two friendly units within 12\\\", which get Enhanced Wave-Step once (next time the effect would apply).\"; Enhanced Wave-Step: \"If this model has Wave-Step, it may move by up to 2D3\\\" from Wave-Step (instead of only D3\\\").\")";
+    public const string CrushingPressureCheckAof2 = "add_hit, grant_property AP (Crushing Pressure: \"Pick up to two enemy units within 6\\\", which take 4 hits with AP(2) each.\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\")";
+    public const string HighTideCheckAof2 = "grant_property (High Tide: \"Pick up to three friendly units within 18\\\", which get Stealth once (next time the effect would apply).\")";
+    public const string ErodeSoulCheckAof2 = "add_hit, grant_property AP (Erode Soul: \"Pick one enemy model within 24\\\" in line of sight, which takes 3 hits with AP(4). This effect is resolved as if the target was a unit of [1].\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\")";
+    public const string SpiritWindCheckAof2 = "grant_property (Spirit Wind: \"Pick one friendly unit within 12\\\", which gets Rapid Rush once (next time the effect would apply).\")";
+    public const string BlazingStarlightCheckAof2 = "add_hit, grant_property Demolish (Blazing Starlight: \"Pick one enemy model within 18\\\" in line of sight, which takes 2 hits with Demolish. This effect is resolved as if the target was a unit of [1].\"; Demolish: \"Ignores Cover, and when attacking units with most models within 1\\\" of terrain, this weapon gets AP(+1).\")";
+    public const string AncestralGuidanceCheckAof2 = "grant_property (Ancestral Guidance: \"Pick up to two enemy units within 18\\\" in line of sight, which friendly units Indirect on their weapons against once (next time the effect would apply).\")";
+    public const string AstralStormCheckAof2 = "add_hit rolled, grant_property Surge (Astral Storm: \"Pick one enemy unit within 12\\\" in line of sight, which takes 4 hits with Surge. Roll as many dice as hits to see if \\\"on rolls of 6\\\" effects trigger.\"; AoF p.15 Surge: \"For each unmodified result of 6 to hit, this weapon deals 1 extra hit\")";
+    public const string JadeClawsCheckAof2 = "grant_property (Jade Claws: \"Pick up to three friendly units within 18\\\", which get Enhanced Royal Warrior once (next time the effect would apply).\")";
+    public const string DragonFireCheckAof2 = "add_hit (Dragon Fire: \"Pick one enemy unit within 18\\\" in line of sight, which takes 9 hits.\")";
+    public const string CursedStrideCheckAof2 = "count_as_terrain (Cursed Stride: \"Pick one enemy unit within 18\\\" in line of sight, which counts as being in Dangerous Terrain once (next time the effect would apply).\"; AoF p.12: \"or activates in it, then the entire unit must take a Dangerous Terrain Test. To take a Dangerous Terrain Test, roll as many dice as the number of wounds it would take to fully destroy the unit\")";
+    public const string ImpalingSpikeCheckAof2 = "add_hit, grant_property AP (Impaling Spike: \"Pick one enemy model within 18\\\" in line of sight, which takes 2 hits with AP(1). This effect is resolved as if the target was a unit of [1].\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\")";
+    public const string DarkShieldingCheckAof2 = "grant_property (Dark Shielding: \"Pick up to two friendly units within 12\\\", which get Fortified once (next time the effect would apply).\")";
+    public const string ThornFieldCheckAof2 = "add_hit, grant_property Scourge (Thorn Field: \"Pick one enemy unit within 12\\\" in line of sight, which takes 4 hits with Scourge.\"; Scourge: \"For each unmodified result of 1 to block hits, enemies count as having taken 2 extra wounds when checking who won melee, or if shooting wounds would trigger Morale Tests.\")";
+    public const string HavocBoostCheckAof2 = "grant_property (Havoc Boost: \"Pick up to three friendly units within 18\\\", which get Enhanced Havocbound once (next time the effect would apply).\")";
+    public const string BarbedChainsCheckAof2 = "add_hit (Barbed Chains: \"Pick one enemy unit within 24\\\" in line of sight, which takes 6 hits.\")";
+    public const string TerrifyingFuryCheckAof2 = "take_test, set_condition (Terrifying Fury: \"Pick one enemy unit within 18\\\" in line of sight, which must take a morale test. If failed, it becomes Fatigued.\"; AoF p.10: \"If the test is failed, the unit is Shaken.\")";
+    public const string BrutalMassacreCheckAof2 = "add_hit, grant_property AP, Purge (Brutal Massacre: \"Pick one enemy unit within 6\\\", which takes 3 hits with AP(1) and Purge.\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\"; Purge: \"When attacking units that are Shaken or Fatigued, this weapon gets AP(+2).\")";
+    public const string FieryProtectionCheckAof2 = "grant_property (Fiery Protection: \"Pick up to two friendly units within 12\\\", which get Melee Evasion once (next time the effect would apply).\")";
+    public const string HeadtakerStrikeCheckAof2 = "add_hit, grant_property AP (Headtaker Strike: \"Pick up to two enemy units within 6\\\", which take 4 hits with AP(2) each.\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\")";
+    public const string WarBoonCheckAof2 = "grant_property (War Boon: \"Pick up to three friendly units within 18\\\", which get Enhanced Warbound once (next time the effect would apply).\")";
+    public const string FlameOfDestructionCheckAof2 = "add_hit, grant_property Blast (Flame of Destruction: \"Pick one enemy unit within 24\\\" in line of sight, which takes 3 hits with Blast(3).\"; AoF p.13 Blast(X): \"after resolving other special rules, each hit is multiplied by X, where X is up to as many hits as models in the target unit.\")";
+    public const string RuneOfSpiteCheckAof2 = "modify_stat (Rune of Spite: \"Pick one enemy unit within 18\\\" in line of sight, which moves -2\\\" when using Advance actions and -4\\\" when using Rush/Charge actions once (next time the effect would apply).\")";
+    public const string RuneOfBreakingCheckAof2 = "add_hit, grant_property AP (Rune of Breaking: \"Pick one enemy model within 18\\\" in line of sight, which takes 2 hits with AP(1). This effect is resolved as if the target was a unit of [1].\"; AoF p.13 AP(X): \"Targets get -X to Defense rolls when blocking hits from weapons with this special rule.\")";
+    public const string RuneOfProtectionCheckAof2 = "grant_property Enhanced Sturdy (Rune of Protection: \"Pick up to two friendly units within 12\\\", which get Enhanced Sturdy once (next time the effect would apply).\"; Enhanced Sturdy: \"If most models in this unit have Sturdy, they always get +1 to Defense rolls from Sturdy (instead of only as long as they haven't activated and moved during their activation).\"; Sturdy: \"If most models in this unit have this rule, as long as they haven't activated and moved during their activation this round, they get +1 to Defense rolls.\")";
+    public const string RuneOfSmitingCheckAof2 = "add_hit, grant_property Blast (Rune of Smiting: \"Pick one enemy unit within 18\\\" in line of sight, which takes 2 hits with Blast(3).\"; AoF p.13 Blast(X): \"after resolving other special rules, each hit is multiplied by X, where X is up to as many hits as models in the target unit.\")";
+    public const string RuneOfBattleCheckAof2 = "grant_property (Rune of Battle: \"Pick up to three friendly units within 18\\\", which get Rapid Charge once (next time the effect would apply).\")";
+    public const string RuneOfCleavingCheckAof2 = "add_hit, grant_property Scourge (Rune of Cleaving: \"Pick one enemy unit within 18\\\" in line of sight, which takes 6 hits with Scourge.\"; Scourge: \"For each unmodified result of 1 to block hits, enemies count as having taken 2 extra wounds when checking who won melee, or if shooting wounds would trigger Morale Tests.\"; AoF p.10: \"takes wounds that leave it with half or less of its starting size\")";
+
+    /// <summary>
+    /// A spell of fixed hits: each resolved cast makes one spell-hits per target (one for a model target), and each case is judged by the shared core
+    /// (JudgeHitsAof: no hit die, the text's hits, Blast's multiplier, one block per hit, every block at the text's AP plus the rules', the re-rolled set,
+    /// one wound per failed block plus Shred's, Deadly's multiplier, a model target's wounds on the picked model alone), then by `extra` (a rule the core
+    /// does not read: Regeneration ignored, Deadly's wounds on a Tough model, Scourge's count); each of needs names a case at least one must be.
+    /// </summary>
+    static string? HitsAof2(LogQueries q, string spell, int hits, int ap = 0, bool model = false, WeaponRuleAof[]? rules = null,
+        Func<LogQueries, HitCaseAof, string?>? extra = null, (Func<HitCaseAof, bool> Is, string What)[]? needs = null)
+    {
+        var casts = SpellGames.Casts(q, spell).Where(c => c.Passed).ToList();
+        var shares = LogQueries.Each(casts, $"{spell} cast", c =>
+        {
+            var frames = q.Children(c.Frame).Count(f => f.Sequence == "spell-hits");
+            var targets = model ? 1 : c.Targets.Count;
+            return frames == targets ? null : $"{frames} spell-hits for {targets} targets";
+        });
+        if (shares is not null) return shares;
+        var cases = HitCasesAof(q, spell);
+        var failure = LogQueries.Each(cases, $"{spell} target", h => JudgeHitsAof(q, h, hits, ap, false, rules ?? []) ?? extra?.Invoke(q, h));
+        return failure ?? (needs ?? []).Where(n => !cases.Any(n.Is)).Select(n => $"no {spell} target {n.What}").FirstOrDefault();
+    }
+
+    /// <summary>Blast(3) as table 2's checks quote it (AoF p.13), its multiplier judged by the core; the needs are the table's own.</summary>
+    static WeaponRuleAof BlastAof2 => BlastAof with { Need = [] };
+
+    /// <summary>A case's wounds rolled no Regeneration die.</summary>
+    static string? NoRegenerationAof2(LogQueries q, HitCaseAof h) =>
+        q.StepsUnder(h.Hits).Any(s => s.Rolls("Regeneration").Any()) ? "a Regeneration roll against its wounds" : null;
+
+    /// <summary>A case whose blocks failed rolled Regeneration against its wounds: the control of a rule that ignores it.</summary>
+    static bool RegeneratedAof2(LogQueries q, HitCaseAof h) => FailedAof(h) > 0 && q.StepsUnder(h.Hits).Any(s => s.Rolls("Regeneration").Any());
+
+    /// <summary>Deadly(3): a failed block puts its wounds on one model, three each, as many as that model has left.</summary>
+    static string? DeadlyAof2(LogQueries q, HitCaseAof h)
+    {
+        var failed = FailedAof(h);
+        if (failed == 0) return null;
+        var sets = q.StepsUnder(h.Hits).SelectMany(s => s.Step.Changes.OfType<WoundsSet>().Select(w => (s.Seq, w))).ToList();
+        var models = sets.Select(x => x.w.ModelId).Distinct().ToList();
+        if (models.Count != 1) return $"{failed} failed blocks put wounds on {models.Count} models";
+        var before = q.WoundsOn(models[0], sets[0].Seq);
+        var after = sets[^1].w.Wounds;
+        var tough = ToughOfAof(q.Final.Models[models[0]].Slot);
+        return after - before == Math.Min(3 * failed, tough - before) ? null : $"{failed} failed blocks took the Tough({tough}) model from {before} to {after} wounds";
+    }
+
+    /// <summary>A case whose failed blocks' Deadly wounds (3 each) are more than its one wounded model had left: it killed the model with wounds to spare.</summary>
+    static bool KilledWithSpareAof2(LogQueries q, HitCaseAof h)
+    {
+        var sets = q.StepsUnder(h.Hits).SelectMany(s => s.Step.Changes.OfType<WoundsSet>().Select(w => (s.Seq, w))).ToList();
+        if (sets.Select(x => x.w.ModelId).Distinct().Count() != 1) return false;
+        var model = sets[0].w.ModelId;
+        var left = ToughOfAof(q.Final.Models[model].Slot) - q.WoundsOn(model, sets[0].Seq);
+        return 3 * FailedAof(h) > left && sets[^1].w.Wounds - q.WoundsOn(model, sets[0].Seq) == left;
+    }
+
+    /// <summary>
+    /// A once grant: each resolved cast picks one to `most` units of the side the text names, and writes `rows` grants (one per effect row) of the
+    /// spell, each of one use, on each target not already holding it, none on a target that does (no spell stacks).
+    /// </summary>
+    static string? GrantOnceAof2(LogQueries q, string spell, bool friendly, int most, int rows = 1) => LogQueries.Each(
+        SpellGames.Casts(q, spell).Where(c => c.Passed), $"{spell} cast", c =>
+        {
+            if (c.Targets.Count < 1 || c.Targets.Count > most) return $"{c.Targets.Count} targets, not 1 to {most}";
+            foreach (var t in c.Targets)
+            {
+                var own = q.Final.Units[t].ParticipantId == q.Final.Units[c.Unit].ParticipantId;
+                if (own != friendly) return $"{q.UnitName(t)} is {(own ? "friendly" : "an enemy")}";
+                var held = Held(q, t, spell, c.Frame.Seq);
+                var written = c.Grants.Where(g => g.UnitId == t && g.Grant.EntryName == spell).ToList();
+                if (written.Count != (held ? 0 : rows)) return $"{written.Count} grants on {q.UnitName(t)}, which {(held ? "already held" : "did not hold")} it";
+                if (written.Any(g => g.Grant.RemainingUses != 1)) return $"a grant on {q.UnitName(t)} of {written.First(g => g.Grant.RemainingUses != 1).Grant.RemainingUses} uses, not once";
+            }
+            return null;
+        });
+
+    /// <summary>Whether every grant of the set is removed by a step of the frame.</summary>
+    static bool SpentInAof2(LogQueries q, LoggedFrame frame, IReadOnlySet<Guid> grants) =>
+        grants.All(g => q.StepsUnder(frame).SelectMany(s => s.Step.Changes).OfType<GrantRemoved>().Any(r => r.GrantId == g));
+
+    /// <summary>The first move Ask of each of the unit's action moves (advance, rush, charge) after a seq, with its frame.</summary>
+    static LoggedAsk? NextActionMoveAof2(LogQueries q, Guid unit, long after) =>
+        q.Asks.FirstOrDefault(a => a.Seq > after && a.Ask.Question == "move" && a.Ask.Legal is MoveRegion r && r.ModelIds.All(m => q.UnitOf(m) == unit)
+            && a.Frame?.Sequence is "advance" or "rush" or "charge");
+
+    /// <summary>
+    /// Rune of Spite: each written grant's target moves next by an action whose first move allows its p.7 distance less 2" (Advance) or 4"
+    /// (Rush, Charge), and that move spends the three grants; at least one such move.
+    /// </summary>
+    static string? RuneOfSpiteAof2(LogQueries q) => GrantOnceAof2(q, "Rune of Spite", friendly: false, most: 1, rows: 3) ?? LogQueries.Each(
+        SpellGames.Casts(q, "Rune of Spite").Where(c => c.Passed && c.Grants.Count > 0)
+            .Select(c => (Unit: c.Grants[0].UnitId, Grants: c.Grants.Select(g => g.Grant.Id).ToHashSet(), Ask: NextActionMoveAof2(q, c.Grants[0].UnitId, c.Frame.Seq)))
+            .Where(x => x.Ask is not null),
+        "action move after a Rune of Spite grant", x =>
+        {
+            var (base_, cut) = x.Ask!.Frame!.Sequence == "advance" ? (6, 2) : (12, 4);
+            var allowance = ((MoveRegion)x.Ask.Ask.Legal).Allowance;
+            if (Math.Abs(allowance - (base_ - cut)) > 0.001) return $"{x.Ask.Frame.Sequence} allows {allowance}\", not {base_ - cut}\"";
+            return SpentInAof2(q, x.Ask.Frame, x.Grants) ? null : $"the {x.Ask.Frame.Sequence} did not spend the grants";
+        });
+
+    /// <summary>
+    /// Lust Boon on units with Lustbound: each first move of an Advance allows 6 + 2 = 8" while the unit holds the grant and 6 + 1 = 7" without,
+    /// and an Advance begun holding it spends it; at least one of each.
+    /// </summary>
+    static string? LustBoonAof2(LogQueries q)
+    {
+        var grants = GrantOnceAof2(q, "Lust Boon", friendly: true, most: 2);
+        if (grants is not null) return grants;
+        var army = q.Final.Units[SpellGames.Casts(q, "Lust Boon")[0].Unit].ParticipantId;
+        var moves = q.FramesOf("advance").Where(f => q.Final.Units[f.Context.ActorUnitId!.Value].ParticipantId == army)
+            .Select(f => q.Asks.FirstOrDefault(a => a.Frame == f && a.Ask.Question == "move" && a.Ask.Legal is MoveRegion)).OfType<LoggedAsk>()
+            .Select(a => (Ask: a, Held: HeldGrants(q, a.Frame!.Context.ActorUnitId!.Value, "Lust Boon", a.Seq))).ToList();
+        if (!moves.Any(m => m.Held.Count > 0)) return "no Advance begun holding Lust Boon";
+        if (!moves.Any(m => m.Held.Count == 0)) return "no Advance begun without Lust Boon";
+        return LogQueries.Each(moves, "Advance", m =>
+        {
+            var allowance = ((MoveRegion)m.Ask.Ask.Legal).Allowance;
+            var expected = m.Held.Count > 0 ? 8 : 7;
+            if (Math.Abs(allowance - expected) > 0.001) return $"an Advance {(m.Held.Count > 0 ? "holding" : "without")} Lust Boon allows {allowance}\", not {expected}\"";
+            return m.Held.Count == 0 || SpentInAof2(q, m.Ask.Frame!, m.Held) ? null : "an Advance begun holding Lust Boon did not spend it";
+        });
+    }
+
+    /// <summary>
+    /// Darkest Abyss: each written grant's target, at its next hit roll, rolls at -1 from the spell and spends the grant there; at least one.
+    /// </summary>
+    static string? DarkestAbyssAof2(LogQueries q) => GrantOnceAof2(q, "Darkest Abyss", friendly: false, most: 1) ?? LogQueries.Each(
+        SpellGames.Casts(q, "Darkest Abyss").Where(c => c.Passed && c.Grants.Count > 0)
+            .Select(c => (Grant: c.Grants[0], Hit: q.Steps.FirstOrDefault(s => s.Seq > c.Frame.Seq && s.Rolls("hit").Any() && s.Frame.Context.ActorUnitId == c.Grants[0].UnitId)))
+            .Where(x => x.Hit is not null),
+        "hit roll after a Darkest Abyss grant", x =>
+        {
+            var mods = x.Hit!.Rolls("hit").SelectMany(r => r.Roll.Modifiers).Where(m => m.Source == "Darkest Abyss").Select(m => m.Amount).ToList();
+            if (mods.Count == 0 || mods.Any(m => m != -1)) return $"the next hit roll's Darkest Abyss modifiers: [{string.Join(", ", mods)}]";
+            return q.SpentBy(x.Hit).OfType<GrantRemoved>().Any(r => r.GrantId == x.Grant.Grant.Id) ? null : "the attack that used the grant did not remove it";
+        });
+
+    /// <summary>
+    /// Rune of Protection on units with Sturdy, which every activation Advances: each block they roll carries Enhanced Sturdy's +1 (and not Sturdy's)
+    /// while the unit holds the grant, Sturdy's +1 while it has not activated and moved this round, else neither; a block holding the grant spends
+    /// it; at least one block holding it, and one holding it after its unit moved (target unit 2 shoots the caster, unit 1, after it Advanced and cast).
+    /// </summary>
+    static string? RuneOfProtectionAof2(LogQueries q)
+    {
+        var grants = GrantOnceAof2(q, "Rune of Protection", friendly: true, most: 2);
+        if (grants is not null) return grants;
+        var army = q.Final.Units[SpellGames.Casts(q, "Rune of Protection")[0].Unit].ParticipantId;
+        var blocks = q.Rolls("defense").Where(r => r.Frame.Context.TargetUnitIds.FirstOrDefault() is var t && q.Final.Units.TryGetValue(t, out var u) && u.ParticipantId == army)
+            .Select(r =>
+            {
+                var unit = r.Frame.Context.TargetUnitIds[0];
+                return (Roll: r, Held: HeldGrants(q, unit, "Rune of Protection", r.Step.Seq), Moved: q.HasCondition(unit, "activated and moved this round", r.Step.Seq));
+            }).ToList();
+        if (!blocks.Any(b => b.Held.Count > 0)) return "no block by a unit holding Rune of Protection";
+        if (!blocks.Any(b => b.Held.Count > 0 && b.Moved)) return "no block by a unit holding Rune of Protection after it moved";
+        return LogQueries.Each(blocks, "block by a Rune of Protection unit", b =>
+        {
+            var sturdy = b.Roll.Roll.Modifiers.Where(m => m.Source is "Sturdy" or "Enhanced Sturdy").Select(m => $"{m.Source} {m.Amount:+0;-0}").ToList();
+            string[] expected = b.Held.Count > 0 ? ["Enhanced Sturdy +1"] : b.Moved ? [] : ["Sturdy +1"];
+            if (!sturdy.SequenceEqual(expected))
+                return $"a block {(b.Held.Count > 0 ? "holding" : "without")} the grant, {(b.Moved ? "after" : "before")} moving: [{string.Join(", ", sturdy)}]";
+            return b.Held.Count == 0 || b.Held.All(g => q.SpentBy(b.Roll.Step).OfType<GrantRemoved>().Any(r => r.GrantId == g)) ? null : "a block holding the grant did not spend it";
+        });
+    }
+}

@@ -23,6 +23,9 @@ public sealed record AllowanceBar(double Used, double Allowance, double? Minimum
 /// <summary>An open Ask waiting on a team, as a quiet band: whose it is and what it does. Mine: a team this client holds.</summary>
 public sealed record QuietBand(Guid TeamId, int Ordinal, string Team, string Doing, bool Mine);
 
+/// <summary>A target unit as a plain row of the card: its id and its text, the name and any tag.</summary>
+public sealed record TargetRow(Guid UnitId, string Text);
+
 /// <summary>One team's answer to a sealed Ask, as its band and a chip.</summary>
 public sealed record RevealChip(int Ordinal, string Team, string Choice);
 
@@ -148,6 +151,24 @@ public static class DecisionCard
             .Select(x => new QuietBand(x.Team, game.Teams.FirstOrDefault(t => t.Id == x.Team)?.Ordinal ?? 0, n.Team(x.Team), x.Doing, mine.Contains(x.Team)))
             .OrderByDescending(b => b.Mine).ToList();
     }
+
+    /// <summary>The tag after a target's name when the Ask lists it as the acting unit's closest valid target.</summary>
+    public const string ClosestTag = "closest";
+
+    /// <summary>The targets an Ask lists as closest (a charge's pieces, a shot's assignment); empty for any other.</summary>
+    public static IReadOnlyList<Guid> Closest(Ask ask) => ask.Legal switch
+    {
+        PieceSelection s => s.Closest ?? [],
+        Assignment a => a.Closest ?? [],
+        _ => [],
+    };
+
+    /// <summary>A target's row text: its name, then <c>· closest</c> when the Ask lists it.</summary>
+    public static string TargetText(Ask ask, Guid unit, string name) => Closest(ask).Contains(unit) ? $"{name} · {ClosestTag}" : name;
+
+    /// <summary>declare_targets' rows under the weapon-group chips: each closest unit, in the Ask's order, named and tagged.</summary>
+    public static IReadOnlyList<TargetRow> ClosestRows(Ask ask, Names n) =>
+        ask.Legal is Assignment ? Closest(ask).Select(u => new TargetRow(u, TargetText(ask, u, n.Unit(u)))).ToList() : [];
 
     /// <summary>The waiting band's and header's lead: "Waiting for Team 2".</summary>
     public static string WaitingFor(string team) => $"Waiting for {team}";

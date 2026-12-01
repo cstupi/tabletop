@@ -33,17 +33,17 @@ public static partial class GfAttack
             else if (kind == AttackKind.Shooting) WriteCover(values, CoverOf(ctx.State, live, ix.Defender.UnitId, eligible));
             else values["in_cover"] = 0;
             foreach (var (quality, attacks) in byQuality) values[$"attacks_q{quality}"] = attacks;
+            if (Pushed(ctx.Frame, GeneratedKey) == 1) values[GeneratedKey] = 1;
             if (OprCore.Of(ctx.State).AttackRangeRecorded && ix.RangeInches is { } range) values[RangeKey] = (int)Math.Round(range * 100);
             if (kind == AttackKind.Shooting)
                 foreach (var (shooter, target, point) in Aims(ctx.State, live, ix.Attacker.UnitId, ix.Defender.UnitId, eligible, ctx.Frame.Context.WeaponIds))
                     values[$"aim_{shooter}_{target}"] = point;
-            if (values["attacks"] > 0) foreach (var w in LimitedUsed(ctx.State, eligible, ctx.Frame.Context.WeaponIds)) values[LimitedKey + w.ToString("N")] = 1;
+            // p.8 simultaneous: a group whose attacks were settled uses the Limited weapons its models had then, though an earlier group destroyed the target.
+            var limited = LimitedOf(ctx.State, eligible, ctx.Frame.Context.WeaponIds);
+            if (settled is not null) limited = PushedLimited(ctx.Frame).Union(limited);
+            if (values["attacks"] > 0) foreach (var w in limited) values[LimitedKey + w.ToString("N")] = 1;
             return values["attacks"] == 0 ? new Finish([.. ctx.Consume(live), .. Closing(ctx)], values) : new Complete(ctx.Consume(live), values);
         }
-
-        /// <summary>p.14 Limited "may only be used once per game": a Limited weapon of the group is used when its model is eligible and the group attacks.</summary>
-        static IEnumerable<Guid> LimitedUsed(Tabletop.Engine.Rules.GameState state, IReadOnlyList<Guid> eligible, IReadOnlyList<Guid> weapons) =>
-            eligible.SelectMany(m => state.Projection.Models[m].Slot.Weapons).Where(w => weapons.Contains(w.Id) && w.Properties.Any(p => p.Name == "Limited")).Select(w => w.Id);
     }
 
     /// <summary>determine-attacks' `limited_&lt;weapon&gt;` value: that Limited weapon attacked in this attack-sequence (FiredLimited).</summary>
@@ -62,6 +62,15 @@ public static partial class GfAttack
     static IReadOnlyList<(int Quality, int Attacks)> PushedByQuality(FrameView frame) =>
         Recording(frame) is { } values ? ByQuality(values, $"attacks_{frame.Parent!.History.Children.Count - 1}_q") : [];
 
+    /// <summary>The Limited weapons the pusher settled for this child (WriteLimited); empty when it recorded none.</summary>
+    static IEnumerable<Guid> PushedLimited(FrameView frame)
+    {
+        if (Recording(frame) is not { } values) yield break;
+        var prefix = $"{LimitedKey}{frame.Parent!.History.Children.Count - 1}_";
+        foreach (var key in values.Keys)
+            if (key.StartsWith(prefix, StringComparison.Ordinal) && Guid.TryParseExact(key[prefix.Length..], "N", out var w)) yield return w;
+    }
+
     static IReadOnlyDictionary<string, int>? Recording(FrameView frame) =>
         frame.Parent is { History.Children.Count: > 0 } parent && parent.Frame.Steps is [.., var last] && last.Values is { } values && values.ContainsKey(StepRepeat.Key) ? values : null;
 
@@ -77,9 +86,15 @@ public static partial class GfAttack
         public string Name => "pick-target-model";
         public StepOutcome Run(StepContext ctx)
         {
-            if (ctx.History.LastClosed() is not null) return new Complete([]);
             var (weapons, target) = (ctx.Frame.Context.WeaponIds, ctx.Frame.Context.TargetUnitIds[0]);
-            if (!IsTakedownGroup(ctx.State, weapons)) return new Complete([]);
+            if (ctx.History.LastClosed() is { } closed)
+            {
+                // A model picked under a rule granting Takedown (AoF Takedown when Shooting) is that rule acting.
+                if (GfAnswers.Pieces(closed.Single, closed.Ask).Count == 1)
+                    foreach (var entry in TakedownGrantors(ctx.State, weapons, ctx.Properties, KindOf(ctx))) ctx.Applied.Add(entry);
+                return new Complete([]);
+            }
+            if (!IsTakedownGroup(ctx.State, weapons, ctx.Properties, KindOf(ctx))) return new Complete([]);
             var models = Lookup.AliveModels(ctx.State, target);
             if (models.Count < 2) return new Complete([]);   // one model to choose from: the ordinary allocation reaches it anyway
             var reachable = Pickable(ctx, weapons, target, models);

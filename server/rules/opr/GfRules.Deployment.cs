@@ -96,7 +96,7 @@ public sealed partial class GrimdarkFutureRules
     }
 
     /// <summary>
-    /// 3.6 Fanatic and Vanguard: "After this model is deployed, it may be placed anywhere fully within 9" of its position, over 9" away from non-Vanguard
+    /// 3.6 Fanatic and Vanguard (AoF Drakesworn): "After this model is deployed, it may be placed anywhere fully within 9" of its position, over 9" away from non-Vanguard
     /// enemy units" (OprCore.VanguardClearance; 3.5.1's text has no distance). The rule's placement is its `reposition` frame's move Ask: a landing
     /// with any base within the clearance of a model of an enemy unit that does not carry Vanguard (GfAmbush.Carries: the rule or its Aura) is refused,
     /// measured base to base (p.5).
@@ -105,7 +105,7 @@ public sealed partial class GrimdarkFutureRules
     {
         var clearance = OprCore.Of(state).VanguardClearance;
         if (clearance <= 0 || ask.FrameId is not { } id || state.Projection.Stack.FirstOrDefault(f => f.Id == id) is not { Sequence: GfNames.RepositionSeq } frame
-            || frame.Context.Action is not (GfNames.Fanatic or GfNames.Vanguard)) return null;
+            || !GfNames.IsAfterDeployPlacement(frame.Context.Action)) return null;
         var p = state.Projection;
         var moves = GfAnswers.Moves(state, region, answer);
         var moving = moves.Select(m => m.ModelId).ToHashSet();

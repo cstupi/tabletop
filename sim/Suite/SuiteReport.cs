@@ -89,9 +89,7 @@ public sealed record SuiteReport(Guid RunId, IReadOnlyList<SuiteGameResult> Game
             var byPattern = counted.Count(c => c.State == CoverageState.Pattern && !c.Uncovered);
             var textOnly = set.Where(c => !c.Counts).Select(c => c.Name).ToList();
             yield return $"coverage {edition} ({counted.Count - uncovered}/{counted.Count} covered, {byPattern} by pattern, {silent} covered but not fired; {textOnly.Count} not automated)";
-            // A set coverage does not gate lists its uncovered entries on one line; with problemsOnly they are no problem of their own.
-            var gated = Tabletop.Sim.Suite.Coverage.Gates(set.Key);
-            foreach (var c in counted.Where(c => !problemsOnly || (c.Uncovered ? gated : !c.Fired || c.Exact.Any(x => !x.Passed))))
+            foreach (var c in counted.Where(c => !problemsOnly || c.Uncovered || !c.Fired || c.Exact.Any(x => !x.Passed)))
             {
                 var state = c.Uncovered ? "UNCOVERED"
                     : c.State == CoverageState.Pattern ? c.Fired ? "covered by pattern" : "PATTERN NOT PASSED"
@@ -100,9 +98,6 @@ public sealed record SuiteReport(Guid RunId, IReadOnlyList<SuiteGameResult> Game
                     + string.Concat(c.Exact.Where(x => !x.Passed).Select(x => $"  FAIL {x.Game}: {x.Check}"));
                 yield return $"  {edition}  {c.Kind,-5}  {c.Name}  {state}{(c.Uncovered ? "" : $"  ({string.Join(", ", c.Games)})")}{exact}";
             }
-            var reported = counted.Where(c => c.Uncovered).Select(c => c.Name).ToList();
-            if (!gated && reported.Count > 0)
-                yield return $"uncovered (reported, not gated): {set.Key} ({reported.Count}): {string.Join(", ", reported)}";
             if (textOnly.Count > 0 && !problemsOnly) yield return $"not automated ({textOnly.Count}): {string.Join(", ", textOnly)}";
         }
     }

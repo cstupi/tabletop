@@ -27,9 +27,8 @@ public static class GfParry
             return new Complete([], new Dictionary<string, int> { ["parried"] = Tabletop.Engine.Dice.RollOutcome.Successes(record) });
         }
 
-        /// <summary>A resolve-hits frame is the melee's when the melee pushed it (Impact) or pushed the attack-sequence that did.</summary>
-        static bool InMelee(FrameView parent) =>
-            parent.Frame.Sequence == GfNames.Melee || (parent.Frame.Sequence == GfNames.AttackSequence && parent.Parent?.Frame.Sequence == GfNames.Melee);
+        /// <summary>A resolve-hits frame is the melee's when the melee pushed it (Impact) or pushed the attack-sequence that did, or the attack that generated it.</summary>
+        static bool InMelee(FrameView parent) => GfAttack.UnderMelee(parent);
 
         /// <summary>"X dice per model with this rule in it": each living model's highest Parry(X) among its melee weapons, as the live set leaves it.</summary>
         static int DiceCount(StepContext ctx, Guid attacker, Guid defender)

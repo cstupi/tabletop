@@ -54,9 +54,9 @@ public static partial class SuiteCatalog
         ];
 
         /// <summary>
-        /// Jackals unit 1, models 1 and 2 carrying Mind Control, holding at y 15 against two opponent units at y 11 (AnchoredH) on a 26" table. Model 1's use
-        /// picks Opponents unit 1, whose test is fixed to fail (a 1); its team moves the unit. Model 2's use, in the same activation, finds unit 1 moved and is
-        /// left unit 2 (the policy picks).
+        /// Jackals unit 1, models 1 and 2 carrying Mind Control, holding at (8, 15) on a 26" table, Opponents unit 1 at (16, 11) and unit 2 at (2, 6): a move
+        /// of unit 1 toward the Jackals (the policy's goal) never stands between them and unit 2. Model 1's use picks Opponents unit 1, whose test is fixed to
+        /// fail (a 1); its team moves the unit. Model 2's use, in the same activation, finds unit 1 moved and is left unit 2 (the policy picks).
         /// </summary>
         static TestGame MindControlN()
         {
@@ -66,7 +66,7 @@ public static partial class SuiteCatalog
                 carriers: [new ScenarioModel(1, 1, [R(1, entry)]), new ScenarioModel(1, 2, [R(1, entry)])], units: 1, enemyUnits: 2, length: 26, holdByImmobile: false,
                 more: s => s.Match(AskQuestions.React, (ask, _) => AskPicks.Option(ask, c => c.Id.StartsWith(entry + "|", StringComparison.Ordinal)))
                     .Match("rule_target", (ask, p) => ask.Prompt.StartsWith(entry + ":", StringComparison.Ordinal) ? AskPicks.Pieces(ask, p, "Opponents unit 1") : null));
-            return AnchoredH(game, 15, 11).In36();
+            return AnchorAt(AnchorAt(AnchorAt(game, 0, 1, new(8, 15)), 1, 1, new(16, 11)), 1, 2, new(2, 6)).In36();
         }
 
         /// <summary>A Tag on models 1 and 2 of unit 1 (X 1 each), two units shooting the one opponent unit (five Tough(3) models) from y 15 at y 11.</summary>
@@ -85,7 +85,7 @@ public static partial class SuiteCatalog
         /// </summary>
         static TestGame EnhancedMoveN((string Uid, string Army) book, string name, string baseRule) =>
             Game(book, name, Play.Moves, ["Enhanced " + baseRule], [], [],
-                [RollCount(baseRule, 2, string.Format(EnhancedText, baseRule)), MovedBy(baseRule, 6, string.Format(EnhancedText, baseRule) + ": the models with " + baseRule)],
+                [RollCount(baseRule, 2, string.Format(EnhancedText, baseRule)) with { Entries = ["Enhanced " + baseRule] }, MovedBy(baseRule, 6, string.Format(EnhancedText, baseRule) + ": the models with " + baseRule)],
                 carriers: [new ScenarioModel(1, 1, [R(1, baseRule), R(1, "Enhanced " + baseRule)]), new ScenarioModel(1, 2, [R(1, baseRule)])], units: 1,
                 more: UsePicks(book.Army, 1, baseRule), board: b => b.Seeking(Gathering)).In36();
 

@@ -28,6 +28,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `RunLoop` asks the driver for open Asks, answers each, drains events, and ends in a `RunOutcome`: `Ended`, `RoundLimit`, `Stuck`, `Failed` or `Paused`.
 - `AnswerPolicy` picks uniformly over exactly the legal set the server sent, one case per `LegalSet` shape. It never narrows the set.
   The one Ask it does not draw is `game_over` (warn's End or Continue after round 4), which it answers End, so a `warn` run finishes.
+- A unit that starts a move (not a charge) out of coherency is regrouped first (`AnswerPolicy.Regrouped`, the server's `UnitFormation.Regroup`,
+  else `Closer`), a move that also offers a transport included.
 - `AnswerPolicy` reads a `MoveRegion` as the server judges it: once any model's sampled path enters a difficult volume, every model
   sampled further than `DifficultCap` is sampled again within it (p.11); a disembark is sampled until the base is fully within
   `ExitWithin` of the container and fully on the table; a move is judged along its path with `Movement.Check`, as the server
@@ -77,6 +79,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   a Hero in a unit, a lone caster.
 - `ScenarioArmy.Reserves` (builder `reserves:`) marks a unit as an import's reserve unit (`ScenarioReserve`: the rule, and the unit or model
   holding it); it stays on the shelf until its rule places it. `HandPlacement` places a Reinforcement copy within 12" of a table edge (3.6: 9", over 9" from enemy models; `OprCore.ReinforcementEdgeReach`, `ReinforcementClearance`).
+- `HandPlacement.Grid` lays a unit in rows of up to five, each axis stepped by the widest base's extent there plus 0.5" (an oval's length
+  runs along its facing), with fewer columns where five would spread past p.7's 9" edge to edge.
 - `HandPlacement` anchors an Ambusher over its distance from enemy models (`GfAmbush`), and under 3.6 a Scout in its zone over 9" from
   models of non-Scout enemy units (`OprCore.ScoutClearance` of `GrimdarkFutureRules.Of(CompiledScenario.Info.GameRules)`).
 - `Scenario.OptionalRules` (builder `Options`) is the game's optional-rules map, in `GameInfo` and the socket seeder's row.
@@ -127,8 +131,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   book's game, `SpellGames.Game` over a set; the scenario's own `Rules` does not choose it): the
   scenario compiles against that edition's core set and its armies' snapshots carry the edition. `Editions: [Gf351, Gf360]` runs it
   twice (`SuiteCatalog.Expand`), the 3.6 run named `<name>@3.6`, the 3.5.1 one keeping the bare name; a game under 3.6 alone is
-  `<name>@3.6` too. A core or special game under 3.6 also runs under Age of Fantasy 3.6 (`<name>@aof-3.6`: the core rules are identical),
-  but for the names in `SuiteCatalog.GrimdarkOnly`. The run's name and group segment is the rule set's `SuiteCatalog.EditionLabel` (`3.5`, `3.6`, `aof-3.6`). Groups `army:<label>:<uid>` and `spells:<label>:<uid>` (`SuiteCatalog.ArmyGroup`, `SpellsGroup`); `--only <name>` selects the 3.5.1 run, `--only <name>@3.6` the 3.6 one, `--only <name>@aof-3.6` the AoF one, a group all. Core and special games whose checks quote no rule the 3.6 set changes run both (`.BothEditions()` in their catalog list); the rest are 3.5.1-only. Army and spell games are single-edition (`Expand` throws on more than one: the books' uids differ per edition), and `BookOf` takes the three-part group only.
+  `<name>@3.6` too. A core or special game under 3.6 also runs under Age of Fantasy 3.6 (`<name>@aof-3.6`: the two cores read the same rules in these games),
+  but for the names in `SuiteCatalog.GrimdarkOnly` (a Grimdark Future book's spell, Aircraft, Bad Shot: content the AoF set does not hold). The run's name and group segment is the rule set's `SuiteCatalog.EditionLabel` (`3.5`, `3.6`, `aof-3.6`). Groups `army:<label>:<uid>` and `spells:<label>:<uid>` (`SuiteCatalog.ArmyGroup`, `SpellsGroup`); `--only <name>` selects the 3.5.1 run, `--only <name>@3.6` the 3.6 one, `--only <name>@aof-3.6` the AoF one, a group all. Core and special games whose checks quote no rule the 3.6 set changes run both (`.BothEditions()` in their catalog list); the rest are 3.5.1-only. Army and spell games are single-edition (`Expand` throws on more than one: the books' uids differ per edition), and `BookOf` takes the three-part group only.
 - `--seed N` plays every selected game on seed N instead of its scenario's own (`SuiteOptions.Seed`; the policy, the hand placement and the
   server's dice all follow it), and each failing game's replay line carries it. Without it every game keeps its own seed. A full run on
   seeds 1–5 (`suite --seed 1` … `--seed 5`, about 4.5 min with all five in parallel, each with its own `--out`) is the robustness check.
@@ -139,14 +143,25 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   its edition's text. A `SpellSetup`'s `Rules` and `TargetRules` add rules to every model of the book's army or the targets (Caster for a spell that takes tokens, Wolfborn for one that boosts it). `TargetModels`, `TargetTough`, `TargetDefense` and `Anchored` shape the targets and deploy every unit on its lane. `SuiteCatalog.RepeatedSpellGames36` (Decimate, Destructive, Smash, Pierce, Scourge) are no book's game: six units on fixed lanes cast one spell, each aimed at a set target (`Aimed`) so casts land on both sides of the rule's line (half the target's size, half the spell's range), with fixed casts and blocks (`Passes`, `Blocks`) where the check needs one; they cover nothing. `army:3.6:<uid>` (`SuiteCatalog.Army36.cs`): a 3.5.1 game whose rule 3.6 keeps word for word (quote and case changes included; `Requote36` gives its check names the 3.6 text) plays again on the 3.6 book
   that prints it (`Kept36`, `Books36`), a renamed rule gets its game under the 3.6 name, and `SuiteCatalog.Army36<batch>.cs` cover
   the rules 3.6 rewrites.
-- `spells:aof-3.6:<uid>`: `SpellGames.Books(set)` over the AoF 3.6 set (`SuiteCatalog.SpellsAof36`), one game per book with a played spell,
-  with no exact checks of their own: AoF spell tables and army games belong to the AoF rules spec.
+- `spells:aof-3.6:<uid>`: `SpellGames.Books(set)` over the AoF 3.6 set (`SuiteCatalog.SpellsAof36`, `SuiteCatalog.SpellsAof.cs`), one game per book
+  with a played spell, its setup, dice and checks from `SpellTablesAof`, which merges four tables of ten books each (`SpellTablesAof1`–`4` in
+  `SuiteCatalog.SpellsAof1.cs`–`SpellsAof4.cs`; a book in two throws). A book's game with any exact check has one for every spell it casts
+  (`SpellGamesTests`). The tables share one set of check helpers (`SuiteCatalog.SpellsAof.Checks.cs`: hits and weapon rules; `SuiteCatalog.SpellsAof.Grants.cs`: grants, roll modifiers, moves and dice keys; the 3.6 helpers `ShiftingForm`, `ShockSpeed`, `TerrifyingFury`, `SmitingRune`, `FixedBlock` and `Held` take the spell's name). `SuiteCatalog.RepeatedSpellGamesAof` (`SuiteCatalog.SpellsAof.Repeated.cs`) are no book's game: every unit of a book casts one spell (6 to 12 casters, `RepeatedAof`, each aimed at one target unit, every cast keyed to pass but the Reap games'), sized so the face a re-roll acts on (a 6, a successful 4-6) is missing in under one run in a million, the check needing it on the side where the rule acts and showing the rule absent on the other: a target of another Defense or Tough (`SpellSetup.TargetDefenseOf`, `TargetToughOf`; `ScenarioArmy.UnitStatsOf`, builder `unitStatsOf:`), a block from at or under half the range, a unit at half or less; Reap's Fatigued target charges each round. To add one: a `RepeatedAof` call with the book uid, the spell, a name in `RepeatedSpellGamesAof`, its check (`Needing(rule, ...)` adds the face cases), the aim per caster and the setup; state the dice count and the chance of a missing face in its comment; run it on seeds 1–5.
+- `army:aof-3.6:<uid>` (`SuiteCatalog.ArmyAof.cs`, books in `BooksAof.cs`): a 3.6 army game whose covered rules the AoF hand part keeps word for
+  word plays again on an AoF book that prints them (`KeptAof`; `RequoteAof` gives the check names AoF's wording for the rules AoF rewords only;
+  `RenameAof` shortens a name that leaves no room for `@aof-3.6`), the pattern games replay on AoF books carrying a wrapper of each pattern
+  (`PatternsAof`), and the re-authored and new rules have their games in the batches `SuiteCatalog.ArmyAofA.cs`, `B`, `C`, `E`, `F`, `G`, each game
+  `.InAof()`. `ArmyGamesTests.Aof.cs` asserts the catalog: every AoF army game is a kept, own or batch game, and no played AoF entry is left without
+  a game (the `Pending<X>` lists are empty).
+- `.InAof()` (`SuiteCatalog`): the game runs under Age of Fantasy 3.6.1 alone, named `<name>@aof-3.6`, with no Grimdark twin.
+  `SuiteCatalog.SpecialAof.cs` holds the AoF-only special games, each check citing `AoF p.N`: `special-command-group` (Sergeant, Musician,
+  Banner), `special-brace-and-parry`, and the AoF games of the 3.6 ones `GrimdarkOnly` keeps from a twin (the gunline without Bad Shot, the casting
+  games casting a Dragon Empire spell).
 - `SuiteCatalog.Core36.cs` and `SuiteCatalog.Special36*.cs` hold the 3.6-only games, one per rule whose 3.6.0 text changed or is new: a game declared `.In36()` (`Scripts36`, `Edition = RuleSets.Gf360`) runs under 3.6.0 alone as `<name>@3.6`, its checks quoting `3.6.0 p.N`; `core-side-battle` there runs both (`.BothEditions()`).
-- The 3.6.0 game files are `SuiteCatalog.Core36.cs`, `Special36*.cs`, `Spells36.cs`, `Army36.cs` and the army batches `Army36A.cs`, `Army36B.cs`, `Army36C.cs`, `Army36F.cs`, `Army36G.cs`, `Army36H.cs`/`Army36H2.cs`, `Army36I.cs`/`Army36I2.cs`, `Army36J.cs`/`Army36J2.cs`, `Army36K.cs`, `Army36L.cs`, `Army36M.cs`, `Army36N.cs`, `Army36P.cs` (a trailing `2` splits a batch; `Books36.cs` holds the 3.6 book table); `SuiteCatalog.All` reads them all. A `special` game carries three to five rules (rules-suite spec); the bound holds for 3.5.1 games only, a 3.6.0 game covers as many entries as its rule needs. A game cannot show a refused placement (the run loop reads a refusal as Stuck), so `GfScout36Tests` proves Scout's refusals. A `DiceFix` lands after the roll it names, so Bane's re-rolls inside roll-to-block and Shred's `Applied` are decided on faces as rolled.
+- The 3.6.0 game files are `SuiteCatalog.Core36.cs`, `Special36*.cs`, `Spells36.cs`, `Army36.cs` and the army batches `Army36A.cs`, `Army36B.cs`, `Army36C.cs`, `Army36F.cs`, `Army36G.cs`, `Army36H.cs`/`Army36H2.cs`, `Army36I.cs`/`Army36I2.cs`, `Army36J.cs`/`Army36J2.cs`, `Army36K.cs`, `Army36L.cs`, `Army36M.cs`, `Army36N.cs`, `Army36P.cs` (a trailing `2` splits a batch; `Books36.cs` holds the 3.6 book table); `SuiteCatalog.All` reads them all. A `special` game carries three to five rules (rules-suite spec); the bound holds for 3.5.1 games only, a 3.6.0 game covers as many entries as its rule needs. A game cannot show a refused placement (the run loop reads a refusal as Stuck), so `GfScout36Tests` proves Scout's refusals. A `DiceFix` lands after the roll it names, so a forced re-roll inside roll-to-block (Bane, Lacerate, Smash, Decimate, Obliterate, Fragment, Reap) is decided on the faces as first rolled, and so is Shred's `Applied` record; Shred's wounds follow the faces as they stand, so a keyed 1 deals its extra wound. A check that needs a re-rolled face is held by a repeated game (`Repeated36`, `SuiteCatalog.SpellsAof.Repeated.cs`): enough dice that the face is missing in under one run in a million.
 - Coverage: per shipped set (`SuiteRunner.CoverageOf`), every entry of each set with the games of its edition that cover it, whether it fired in all of them, and its exact checks. A
-  run fails on a covered entry that did not fire; a full run also fails on an uncovered one of a gated set (`Coverage.Gates`), an `--only` run never does.
-  Age of Fantasy 3.6 is not gated until the AoF rules spec lands: its uncovered entries are listed on one line,
-  `uncovered (reported, not gated): age-of-fantasy-3.6 (N): ...`. A text-only
+  run fails on a covered entry that did not fire; a full run also fails on an uncovered one of any set (`Coverage.Complete`: all three rule
+  sets, Age of Fantasy 3.6 included, are gated), an `--only` run never does. A text-only
   entry (`played: false`, generated) is listed as not automated and never counted. A generated wrapper (an entry with effects in
   `army-book-rules.part.json`) is covered by pattern: by the games whose `Pattern` is its name's last word, when
   they passed and its base is covered and fired.
@@ -174,6 +189,17 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   `GET /runs/{id}/recordings/{game}`, `POST /runs/{id}/games/{game}/spectate` (a fresh session for the kept game's spectator).
   The viewer's Tests page drives it. A kept run writes its report files and recordings to `<serve --out>/<run id>/`; an unkept
   run writes nothing.
+
+### Adding an AoF army game (batch tasks)
+
+1. Write the game in the batch's file (`ArmyGames.ArmyAof<X>`), one `Game(...)`/`Carried(...)` on `BooksAof.<Book>` per rule, `.InAof()`, every
+   check quoting the AoF text (`.superpowers/armyforge/age-of-fantasy/3.6/books/*.json`, `specialRules[].description`); helpers beside it, in
+   `SuiteCatalog.ArmyAof<X>.Checks.cs` once the file would pass 400 lines.
+2. In `tests/Tabletop.Sim.Tests/Suite/ArmyGamesTests.Aof<X>.cs`, add the game's name (with `@aof-3.6`) to `Games<X>` and remove the entries it
+   covers from `Pending<X>`.
+3. `dotnet run --project sim -- suite --only <name>@aof-3.6 --seed N` for N = 1..5, then `dotnet test tests/Tabletop.Sim.Tests`.
+
+An AoF spell table (`SpellTablesAof<n>`) keys each entry by the AoF book uid and is checked with `suite --only spells:aof-3.6:<uid>` on seeds 1–5.
 
 ### Writing a suite game that holds
 
@@ -209,15 +235,20 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
 - Spec `docs/superpowers/specs/2026-10-20-lifecycle-suite-design.md`. Every step goes through management's `/v1` (`ManagementApi`) or
   the game socket (`ClientSocket` outside play, `SocketDriver` in it); nothing is written to Postgres, so it needs no database connection.
 - Shapes (`LifecycleShapes.All`): `two-players`, `two-players-3.5`, `two-players-aof`, `self-play`, `team-game`, `late-joiner`, `ambusher`, `four-teams`,
-  `goblins-vs-disciples`, `hdf-vs-ratmen`, `self-play-ratmen-hdf`, `leave-and-delete`.
+  `goblins-vs-disciples`, `hdf-vs-ratmen`, `self-play-ratmen-hdf`, `whole-lists-aof`, `leave-and-delete`.
   Account 0 creates; `lifecycle-player-0..7` take seats, `lifecycle-spectator` joins every played game and is the driver's recorder. Never deleted.
 - Armies come from `POST /v1/dev/armies/import` (dev mode only) with the body `LifecycleArmy.List(book, ambush, ruleSet)` builds, its books by the shape's rule set (`LifecycleArmy.Books(ruleSet)`). 3.6
   (the default): `Lifecycle/Armies/3.6/<uid>.json`, three units of each book at their default loadout, cut from the 3.6 Army Forge dump:
   book 0 Daemons of War (Blood Warriors, Blood Hounds, Blood Beast Riders), then Human Defense Force, Battle Brothers and Orc Marauders.
   3.5: book 0 is management's Army Forge fixture (embedded from `tests/Tabletop.Management.Tests/Fixtures/`), cut to three units; books
   1..3 are `Lifecycle/Armies/<uid>.json`. Age of Fantasy 3.6: `Lifecycle/Armies/aof-3.6/<uid>.json` (embedded as `lifecycle-army-aof-3.6-<uid>`, the rule set's `SuiteCatalog.EditionLabel`), Dwarves and Orcs, about 750 points each of unjoined units at their default loadout, cut from the AoF 3.6 Army Forge dump. The `ambusher` shape adds Ambush to book 0's riders (`LifecycleArmy.AmbushUnit(ruleSet)`, Grimdark Future only). A
-  `Seat` names its book, or a whole list (`Seat.List`, `LifecycleArmy.Lists`: `Lifecycle/Armies/3.6/lists/<name>.json`, 1000-point Army
-  Forge export bodies imported as they stand, joined Heroes, combined units and upgrades included); `LifecycleArmy.For(seat, …)` gives the
+  `Seat` names its book, or a whole list of the shape's rule set (`Seat.List`; `LifecycleArmy.Lists(ruleSet)` and `List(ruleSet, name)`:
+  `Lifecycle/Armies/<label>/lists/<name>.json`, the label `SuiteCatalog.EditionLabel`, embedded as `lifecycle-list-<label>-<name>`; 1000-point
+  Army Forge export bodies imported as they stand, joined Heroes, combined units and upgrades included). Grimdark Future 3.6: `goblin-reclaimers`,
+  `war-disciples`, `hdf-artillery-blob`, `ratmen-clans`. Age of Fantasy 3.6: `vinci-wagons` (Duchies of Vinci: Vinci Leader joined to Militia
+  with Sergeant, Musician and Banner, a Vinci Scholar with Caster(2), a Support Wagon with Transport(11); Vinci Tech on every unit) and `wood-elf-host` (Wood Elves: Glade
+  Leader joined to Glade Defenders with Sergeant, Musician and Banner, combined Glade Guardians, an Eternal Elder with Caster(2), Glade
+  Scouts; Wild Veil on every unit), composed by hand from the AoF 3.6.1 Army Forge dump in the export's shape (Adding a real Army Forge list). `LifecycleArmy.For(seat, …)` gives the
   body and the lobby asserts the import holds `LifecycleArmy.UnitsOf(body)` units besides reserve copies (entries that join no other). Nothing calls Army Forge.
 - A shape with a whole-list seat is `Whole`: after EndSetup every unit the creator socket's `ModelFacts.MaySetAside` names is set aside
   (Scout, Ambush, an Ambush Aura), it is played by `LifecyclePlayer` (the uniform policy over each Ask's legal set, taking a charge or a shot
@@ -230,7 +261,8 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
   answered by question) is printed as the shape finishes. `TABLETOP_SIM_LIFECYCLE_SEED` sets the policy's and placement's seed (default 1).
 - `LifecycleShape.Rules` (default `Gf360`) is the game-rules id the game is created on and `Edition` the army edition it takes; the import
   body carries `edition`, and the lobby step asserts a `Gf360` game's set is the default. `two-players-3.5` is `two-players` on `Gf351`
-  with the 3.5 lists, the one shape that keeps 3.5.1 covered; `two-players-aof` is `two-players` on `Aof36`, Dwarves against Orcs. The lobby asserts the import's and `GET /v1/armies`' (game system, edition) are the rule set's.
+  with the 3.5 lists, the one shape that keeps 3.5.1 covered; `two-players-aof` is `two-players` on `Aof36`, Dwarves against Orcs, and
+  `whole-lists-aof` the whole `vinci-wagons` against `wood-elf-host` on `Aof36`. The lobby asserts the import's and `GET /v1/armies`' (game system, edition) are the rule set's.
 - After play every shape is read by `FreeForAllChecks` (`Suite/`; p.50 and p.6): the roll-off ranks every team, deployment and each
   round's turns go round the order one unit a turn, every model stands in its team's zone at round one, round one follows the deployment
   order and later rounds who finished activating first, every team on the table takes turns, and `game_ended` names the teams holding the
@@ -245,11 +277,17 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
 
 ### Adding a real Army Forge list as a lifecycle shape
 
-1. Save the list's Army Forge export body (the JSON management's import reads; fetched by hand, never by a test) as
-   `sim/Lifecycle/Armies/3.6/lists/<name>.json`; the `lists/*.json` glob in `Tabletop.Sim.csproj` embeds it.
-2. Add `<name>` to `LifecycleArmy.Lists`, and an `InlineData` (entries, units that join no other) to
+1. Save the list's Army Forge export body (the JSON management's import reads, `GET https://army-forge.onepagerules.com/api/tts?id=<list id>`
+   of a saved list; fetched by hand, never by a test) as `sim/Lifecycle/Armies/<label>/lists/<name>.json`, `<label>` the rule set's
+   `SuiteCatalog.EditionLabel` (`3.6`, `aof-3.6`); each folder's `lists/*.json` glob in `Tabletop.Sim.csproj` embeds it. Army Forge saves a
+   list only to a signed-in account: without one, compose the body from the Army Forge book dump (`.superpowers/armyforge/<system>/<edition>/books/`)
+   in the shape of the committed exports: per entry the book unit (no `product`), `armyId`, `selectionId`, `combined`, `joinToUnit`, each
+   `selectedUpgrades` row (`instanceId`, the section and option as the book has them, without `options` and `product`) and the `loadout` the selections give (a
+   replaced weapon's count down, the option's weapons and items added; a rule gain such as Sergeant stays in `selectedUpgrades`); `listPoints`
+   the units' and options' costs. `LifecycleAofListImportTests` (management) runs such a body through `ArmyForgeImport`.
+2. Add `<name>` to the rule set's list in `LifecycleArmy.Lists`, and an `InlineData` (rule set, entries, units that join no other) to
    `LifecycleArmyTests.A_whole_list_is_the_army_forge_export_with_joined_entries_counted_once`.
-3. Add a shape seating it: `new Seat(account, team, List: "<name>")`, a name of at most 21 characters (the game name's 64). `Whole` follows.
+3. Add a shape seating it: `new Seat(account, team, List: "<name>")` with the shape's `Rules`, a name of at most 21 characters (the game name's 64). `Whole` follows.
 4. `dotnet run --project sim -- lifecycle --only <shape>` against the stack (`TABLETOP_SIM_MANAGEMENT=http://127.0.0.1:5173` on WSL), on
    `TABLETOP_SIM_LIFECYCLE_SEED` 1..3. A refusal, stall or warning names the game, Ask and frames; that is the server's finding, not the script's.
 

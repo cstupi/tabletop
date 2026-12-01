@@ -9,7 +9,7 @@ namespace Tabletop.Rules.Opr;
 public sealed partial class GrimdarkFutureRules
 {
     /// <summary>
-    /// Once a round, before the Ambushers: one `rally` sequence per Shaken unit holding Steadfast, Battleborn or Honor Code ("If a unit … is Shaken at the
+    /// Once a round, before the Ambushers: one `rally` sequence per Shaken unit holding one of GfNames.RallyRules ("If a unit … is Shaken at the
     /// beginning of the round, roll one die. On a 4+, it stops being Shaken"). Started together, they run before anything else of the round.
     /// </summary>
     public HookResult RoundBoundaryStep(GameState state, PropertySet props, int round, IReadOnlyList<Guid> order)

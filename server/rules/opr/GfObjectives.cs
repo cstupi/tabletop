@@ -37,7 +37,7 @@ public static class GfObjectives
     {
         var arrived = ArrivedByAmbushThisRound(state);
         var placedByTeam = state.Info.Teams.ToDictionary(t => t.Id, t => TeamUnits.Of(state, t.Id)
-            .Where(u => !u.Conditions.Contains(GfNames.Shaken) && !arrived.Contains(u.Id) && !Lookup.UnitHas(state, props, u.Id, GfNames.Aircraft))
+            .Where(u => !u.Conditions.Contains(GfNames.Shaken) && !arrived.Contains(u.Id) && !GfMoves.IsAircraft(state, props, u.Id))
             .SelectMany(u => Lookup.LivingModels(state, u.Id))
             .Select(m => Battlefield.Placed(state, m)).Where(p => p.HasValue).Select(p => p!.Value).ToList());
         var changes = new List<StateChange>();

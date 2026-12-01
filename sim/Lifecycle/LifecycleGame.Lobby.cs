@@ -7,9 +7,11 @@ namespace Tabletop.Sim.Lifecycle;
 public sealed partial class LifecycleGame
 {
     /// <summary>The army-book rules and a spell every current set of the game system holds (lifecycle suite spec → The set): name and kind.
-    /// The spell is one of the shape's books' (Death Bolt: Human Defense Force; Bone Strike: Orcs).</summary>
-    static (string Name, string Kind)[] SetHolds(string ruleSet) =>
-        [("Fanatic", "model"), ("Ambush", "unit"), (RuleSets.Of(ruleSet).GameSystem == RuleSets.AgeOfFantasy.Id ? "Bone Strike" : "Death Bolt", "spell")];
+    /// The spell is one of the shape's books' (Death Bolt: Human Defense Force; Bone Strike: Orcs). Age of Fantasy names Grimdark Future's
+    /// Fanatic Drakesworn.</summary>
+    public static (string Name, string Kind)[] SetHolds(string ruleSet) => RuleSets.Of(ruleSet).GameSystem == RuleSets.AgeOfFantasy.Id
+        ? [("Drakesworn", "model"), ("Ambush", "unit"), ("Bone Strike", "spell")]
+        : [("Fanatic", "model"), ("Ambush", "unit"), ("Death Bolt", "spell")];
 
     /// <summary>The client's create dialog: the first set of the game rules, then the create; the game is in the lobby on that set.</summary>
     async Task CreateAsync(CancellationToken ct)

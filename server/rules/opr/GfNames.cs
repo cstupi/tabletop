@@ -9,6 +9,16 @@ public static class GfNames
     public const string Shaken = "shaken", Fatigued = "fatigued", Moved = "moved";
     /// <summary>A unit that moved since the round began (Entrenched, Mobile Artillery: "hasn't moved during the round"); cleared as a round starts.</summary>
     public const string MovedThisRound = "moved this round";
+    /// <summary>Age of Fantasy's "haven't activated and moved during their activation this round" (Guarded, Hold the Line): a model of the unit was relocated by a move
+    /// applied inside the unit's own activation (OprGame.MarksActivationMoves, GfMoves.MarkActivationMove); cleared as a round starts.</summary>
+    public const string ActivatedAndMoved = "activated and moved this round";
+    /// <summary>Unit conditions a rule's roll sets "until the end of the round" (Reckless Piercing's success and its failure); cleared as a round starts.</summary>
+    public static readonly IReadOnlyList<string> RoundConditions = ["reckless piercing", "reckless piercing failed"];
+    /// <summary>Rules whose choice at a unit's activation lasts "until the end of the activation" (Vinci Tech, Versatile Warrior, Versatile Expert,
+    /// Versatile Reach, Versatile Attack, Watchborn, and the Enhanced forms that choose the same effects): their choice rows' conditions clear at the
+    /// activation's end (GfChoice.ClearedAtActivationEnd). 3.5.1 Versatile Defense ("lasts until the units' next activation") is not one.</summary>
+    public static readonly IReadOnlyList<string> ActivationEndChoices =
+        ["Vinci Tech", "Enhanced Vinci Tech", "Versatile Warrior", "Versatile Expert", "Versatile Reach", "Versatile Attack", "Watchborn", "Enhanced Watchborn"];
     public const string BeforeAttacking = "before-attacking";
     /// <summary>Army-book rules spec → the pick: the sequence a Buff, Mark, Debuff or before-attacking active pushes, its Ask's question and its steps.</summary>
     public const string PickRuleSeq = "pick-rule", RuleTarget = "rule_target", RuleRollStep = "rule-roll", RuleTargetStep = "rule-target", RuleEffectsStep = "rule-effects";
@@ -26,9 +36,15 @@ public static class GfNames
     public const string RuleHitsSeq = "rule-hits", RuleWoundsSeq = "rule-wounds", StrikeRollsSeq = "strike-rolls";
     /// <summary>Army-book rules spec, batch 6: the round-start roll that may end Shaken, and the rule read off a model's ignored wounds.</summary>
     public const string RallySeq = "rally", RegenerativeStrength = "Regenerative Strength";
+    /// <summary>"If a unit where all models have this rule is Shaken at the beginning of the round, roll one die. On a 4+, it stops being Shaken." Age of
+    /// Fantasy's Unmovable and Vale Oath print the same sentence ("most models").</summary>
+    public static readonly string[] RallyRules = ["Steadfast", "Battleborn", "Honor Code", "Unmovable", "Vale Oath"];
+    /// <summary>A rule's Enhanced form (Enhanced Vale Oath: "they stops being Shaken on rolls of 3+ from Vale Oath (instead of only on 4+)").</summary>
+    public static string EnhancedOf(string rule) => "Enhanced " + rule;
     /// <summary>Army-book rules spec, batch 8: the rules the grammar additions leave to the ruleset.</summary>
     public const string HeavyImpact = "Heavy Impact", NoRetreat = "No Retreat";
     public const string Deathstrike = "Deathstrike", Retaliate = "Retaliate", SelfDestruct = "Self-Destruct", Ravage = "Ravage", CrossingAttack = "Crossing Attack", Strafing = "Strafing";
+    public const string RetreatingStrike = "Retreating Strike";
     /// <summary>3.6.0 book rules the C# half reads by name. Crossing Strike (3.5 Strafing) and Unique Hero ("Counts as having Hero") are read beside the 3.5 name
     /// under either edition, as no 3.5 book carries the 3.6 one; Counter in Melee gives a model's weapons Counter (GfMelee.StrikesFirst).</summary>
     public const string CrossingStrike = "Crossing Strike", CounterInMelee = "Counter in Melee", UniqueHero = "Unique Hero";
@@ -88,7 +104,9 @@ public static class GfNames
     /// <summary>IGameRules.AnswerBreach rule name for a Fanatic or Vanguard placement within 9" of a non-Vanguard enemy unit (3.6.0 books: "over 9" away from
     /// non-Vanguard enemy units").</summary>
     public const string VanguardDistanceRule = "vanguard_distance";
-    public const string Fanatic = "Fanatic", Vanguard = "Vanguard";
+    public const string Fanatic = "Fanatic", Vanguard = "Vanguard", Drakesworn = "Drakesworn";
+    /// <summary>The rules whose after-deploy placement keeps "over 9” away from non-Vanguard enemy units": Fanatic, Vanguard, and Age of Fantasy's Drakesworn (the same text).</summary>
+    public static bool IsAfterDeployPlacement(string? name) => name is Fanatic or Vanguard or Drakesworn;
     /// <summary>IGameRules.AnswerBreach rule name for a deploy answer naming a unit already inside a Transport (p.15: it deploys with the Transport).</summary>
     public const string DeployInsideRule = "deploy_inside";
     /// <summary>IGameRules.AnswerBreach rule name for a pass to the activate Ask (p.7: "Players must activate one unit that has not been activated yet").</summary>
@@ -107,6 +125,11 @@ public static class GfNames
     public static bool IsStrafing(string name) => name is Strafing or CrossingStrike;
     /// <summary>p.13 Flying and p.14 Strider: the movement rules a move reads from the unit's live set (GfMoves.TerrainFor).</summary>
     public const string Flying = "Flying", Strider = "Strider";
+    /// <summary>AoF Traversal: "May move through friendly and enemy units." A move all of whose models hold it passes models (GfMoves.TerrainFor).</summary>
+    public const string Traversal = "Traversal";
+    /// <summary>AoF Ethereal's model condition, set by its place row's set_condition child; AoF Grounded Speed's unit condition, set by activation-terrain
+    /// when most living models are within 1" of terrain. Both cleared at the activation's end (GfHooks.OnTurnEnded).</summary>
+    public const string Ethereal = "ethereal", GroundedWhenActivated = "grounded when activated";
     /// <summary>p.36 Relic Wargear, Mystic Banners: "The Hero and its unit may ignore all terrain effects." Read with Flying and Strider (GfMoves.TerrainFor).</summary>
     public const string EternalFlame = "Banner of Eternal Flame";
     /// <summary>The Values key prefix a step writes for a granted Flying it used and kept (GfMoves.ConsumeKeepingFlying): "flying_held_{unit:N}_{grant:N}".</summary>

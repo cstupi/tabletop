@@ -15,7 +15,7 @@ using static Tabletop.Sim.Tests.Suite.SuiteFixtures;
 namespace Tabletop.Sim.Tests.Suite;
 
 /// <summary>The army group: what it covers, its exact checks over hand-built logs, and every game played in process.</summary>
-public class ArmyGamesTests
+public partial class ArmyGamesTests
 {
     static IReadOnlyList<TestGame> Army => [.. SuiteCatalog.All.Where(g => g.Group.StartsWith(SuiteCatalog.ArmyPrefix))];
 

@@ -62,9 +62,11 @@ public sealed record Options(IReadOnlyList<AskOption> Choices) : LegalSet;
 /// ZoneReach, at a deploy question, is how far from the placing team's deployment zone each eligible unit is placed, keyed by the unit: every
 /// base fully within that many inches of the zone (OPR p.14 Scout 12", 3.6.0 p.15 9"; 0 is fully within the zone). A unit it does not name, or
 /// null, is held to no reach the Ask states.
+/// Closest, at a charge target question, is the eligible units that are the acting unit's closest valid target, sent when one of its rules reads
+/// "the closest valid target"; null otherwise.
 /// </summary>
 public sealed record PieceSelection(IReadOnlyList<Guid> Eligible, int Min, int Max, IReadOnlyDictionary<Guid, KeepAway>? KeepAway = null,
-    IReadOnlyDictionary<Guid, double>? ZoneReach = null) : LegalSet;
+    IReadOnlyDictionary<Guid, double>? ZoneReach = null, IReadOnlyList<Guid>? Closest = null) : LegalSet;
 /// <summary>Distribute Amount over Targets, exactly (wound assignment, casualty removal): the counts sum to Amount, and at most
 /// MaxTargets targets get a count above zero (null: any number).</summary>
 public sealed record Allocation(IReadOnlyList<Guid> Targets, int Amount, int? MaxTargets = null) : LegalSet;
@@ -73,9 +75,10 @@ public sealed record Allocation(IReadOnlyList<Guid> Targets, int Amount, int? Ma
 /// p.8: up to two); an item the answer leaves out takes none (a weapon group that holds fire, p.8: models "may" shoot).
 /// Targets is every target some item may take. TargetsByItem, when non-null, is the targets each item may take, keyed by item id
 /// (a weapon group to the units it can legally shoot); an item it does not name takes none. Null lets every item take any of Targets.
+/// Closest is the targets that are the acting unit's closest valid target, sent when one of its rules reads "the closest valid target"; null otherwise.
 /// </summary>
 public sealed record Assignment(IReadOnlyList<AskOption> Items, IReadOnlyList<Guid> Targets, int MaxDistinctTargets,
-    IReadOnlyDictionary<string, IReadOnlyList<Guid>>? TargetsByItem = null) : LegalSet
+    IReadOnlyDictionary<string, IReadOnlyList<Guid>>? TargetsByItem = null, IReadOnlyList<Guid>? Closest = null) : LegalSet
 {
     /// <summary>The targets one item may take.</summary>
     public IReadOnlyList<Guid> TargetsOf(string itemId) =>

@@ -42,14 +42,15 @@ public sealed class ScenarioBuilder(string name, ulong seed)
         IReadOnlyList<ScenarioWeapon>? weapons = null, IReadOnlyDictionary<string, string>? unitStats = null, string? armyBook = null,
         IReadOnlyList<int>? setAside = null, IReadOnlyList<ScenarioModel>? models = null, IReadOnlyDictionary<int, int>? passengers = null,
         IReadOnlyDictionary<int, int>? sizes = null, IReadOnlyDictionary<int, Point2>? anchors = null, IReadOnlyList<(int Unit, string Condition)>? conditions = null,
-        IReadOnlyList<ScenarioReserve>? reserves = null, IReadOnlyList<int>? setAsideAtLastAsk = null, int? team = null)
+        IReadOnlyList<ScenarioReserve>? reserves = null, IReadOnlyList<int>? setAsideAtLastAsk = null, int? team = null,
+        IReadOnlyDictionary<int, IReadOnlyDictionary<string, string>>? unitStatsOf = null)
     {
         _armies.Add(new ScenarioArmy(armyName, units, modelsPerUnit, unitRules ?? [], modelRules ?? [],
             weapons ?? [new ScenarioWeapon("Rifle", new Dictionary<string, string> { ["Range"] = "24\"", ["Attacks"] = "1" }, [])],
             unitStats ?? new Dictionary<string, string> { ["Quality"] = "4+", ["Defense"] = "4+" }, armyBook)
         { SetAside = setAside ?? [], Models = models ?? [], Passengers = passengers ?? new Dictionary<int, int>(),
           Sizes = sizes ?? new Dictionary<int, int>(), Anchors = anchors ?? new Dictionary<int, Point2>(), Conditions = conditions ?? [], Reserves = reserves ?? [],
-          SetAsideAtLastAsk = setAsideAtLastAsk ?? [], Team = team });
+          SetAsideAtLastAsk = setAsideAtLastAsk ?? [], Team = team, UnitStatsOf = unitStatsOf ?? new Dictionary<int, IReadOnlyDictionary<string, string>>() });
         return this;
     }
 
@@ -75,8 +76,8 @@ public sealed class ScenarioBuilder(string name, ulong seed)
                 throw new InvalidOperationException($"scenario '{name}': army '{a.Name}' sets aside unit {bad}; its units are 1..{a.Units}");
             if (a.Passengers.SelectMany(kv => new[] { kv.Key, kv.Value }).Where(u => u < 1 || u > a.Units).Select(u => (int?)u).FirstOrDefault() is { } stray)
                 throw new InvalidOperationException($"scenario '{name}': army '{a.Name}' names passenger unit {stray}; its units are 1..{a.Units}");
-            if (a.Sizes.Keys.Concat(a.Anchors.Keys).Where(u => u < 1 || u > a.Units).Select(u => (int?)u).FirstOrDefault() is { } unsized)
-                throw new InvalidOperationException($"scenario '{name}': army '{a.Name}' sizes or anchors unit {unsized}; its units are 1..{a.Units}");
+            if (a.Sizes.Keys.Concat(a.Anchors.Keys).Concat(a.UnitStatsOf.Keys).Where(u => u < 1 || u > a.Units).Select(u => (int?)u).FirstOrDefault() is { } unsized)
+                throw new InvalidOperationException($"scenario '{name}': army '{a.Name}' sizes, anchors or gives stats to unit {unsized}; its units are 1..{a.Units}");
             if (a.Models.FirstOrDefault(m => m.Unit < 1 || m.Unit > a.Units || m.Model < 1 || m.Model > a.SizeOf(m.Unit)) is { } model)
                 throw new InvalidOperationException($"scenario '{name}': army '{a.Name}' has no model {model.Unit}.{model.Model}");
         }

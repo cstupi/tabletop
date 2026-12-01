@@ -8,16 +8,16 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Rules.Opr;
 
-public static class GfMelee
+public static partial class GfMelee
 {
     /// <summary>Outline labels: p.9 ("must pick one valid target"; Charge moves; the target's models "must move by up to 3”"; The melee sequence).</summary>
     public static Sequence Charge() => new(GfNames.ChargeSeq, [new GfMoves.ActivationTerrainStep(), new GfMoves.PointWindowStep(GfNames.ActivationStart, "activation-start"), new ChargeTargetStep().Labelled("Pick target"), new GfMoves.MoveStep(GfNames.Charge, ignoreSeparation: true).Labelled("Charge move"), new GfRuleHits.CrossingStep(), new DefenderClosesStep().Labelled("Target moves"), new FightStep().Labelled("Melee")]);
     /// <summary>Outline labels: p.9 ("Once all charging models have attacked"; Return strikes) and p.10 (Melee resolution; Consolidation moves). The Counter, Impact and Unwieldy strikes and the after-melee window are internal.
     /// 3.5.1 resolves Counter before Impact; 3.6.0 p.14 rolls Impact "before either unit attacks" (OprCore.ImpactBeforeCounter). 3.5.1 Ravage rolls after each side's
-    /// strikes are chosen (GfRuleHits.RavageStep); 3.6 Ravage and Regenerative Strength roll before each side strikes (OprCore.StrikeTurnRolls, GfStrikeRolls36).</summary>
-    public static Sequence Melee(OprCore e) => new(GfNames.Melee, [new MeleeStartStep(), .. e.ImpactBeforeCounter ? (IStep[])[new ImpactStep(e), new CounterStep(e)] : [new CounterStep(e), new ImpactStep(e)], .. e.StrikeTurnRolls
+    /// strikes are chosen (GfRuleHits.RavageStep); 3.6 Ravage and Regenerative Strength roll before each side strikes (OprCore.StrikeTurnRolls, GfStrikeRolls36). Retreating Strike closes it under OprGame.RetreatingStrike.</summary>
+    public static Sequence Melee(OprCore e, OprGame g) => new(GfNames.Melee, [new MeleeStartStep(), .. e.ImpactBeforeCounter ? (IStep[])[new ImpactStep(e), new CounterStep(e)] : [new CounterStep(e), new ImpactStep(e)], .. e.StrikeTurnRolls
         ? (IStep[])[new GfStrikeRolls36.StrikeTurnStep("charger-strike-rolls", charger: true), new ChargerAttacksStep().Labelled("Charger attacks"), new StrikeChoiceStep(), new GfStrikeRolls36.StrikeTurnStep("defender-strike-rolls", charger: false), new StrikeBackStep(e).Labelled("Strike back")]
-        : [new GfRuleHits.RavageStep("charger-ravage", charger: true), new ChargerAttacksStep().Labelled("Charger attacks"), new StrikeBackStep(e).Labelled("Strike back"), new GfRuleHits.RavageStep("defender-ravage", charger: false)], new UnwieldyStep(), new GfRuleHits.SelfDestructStep(), new CompareStep().Labelled("Melee resolution"), new ConsolidateStep().Labelled("Consolidation"), new GfMoves.PointWindowStep(GfNames.AfterMelee, "after-melee")]);
+        : [new GfRuleHits.RavageStep("charger-ravage", charger: true), new ChargerAttacksStep().Labelled("Charger attacks"), new StrikeBackStep(e).Labelled("Strike back"), new GfRuleHits.RavageStep("defender-ravage", charger: false)], new UnwieldyStep(), new GfRuleHits.SelfDestructStep(), new CompareStep().Labelled("Melee resolution"), new ConsolidateStep().Labelled("Consolidation"), new GfMoves.PointWindowStep(GfNames.AfterMelee, "after-melee"), .. g.RetreatingStrike ? (IStep[])[new GfRetreatingStrike.Step()] : []]);
 
     /// <summary>The unit's melee weapons. A Limited weapon fired before the melee under way (or, outside one, ever) is left out (p.14 "may only be used once
     /// per game"), so the list is the same on each run of a melee step.</summary>
@@ -130,7 +130,8 @@ public static class GfMelee
         foreach (var (g, i) in groups.Select((g, i) => (g, i)))
         {
             GfAttack.ListRuleWeapons(ctx, g.WeaponIds);
-            var byQuality = GfAttack.AttacksAgainst(ctx, attacker, target, g.WeaponIds, AttackKind.Melee, action);
+            var byQuality = GfAttack.AttacksAgainst(ctx, attacker, target, g.WeaponIds, AttackKind.Melee, action, out var limited);
+            GfAttack.WriteLimited(settled, i, limited);
             settled[$"attacks_{i}"] = byQuality.Sum(x => x.Attacks);
             foreach (var (quality, attacks) in byQuality) settled[$"attacks_{i}_q{quality}"] = attacks;
             settled[$"defender_models_{i}"] = defenderModels;
@@ -211,83 +212,6 @@ public static class GfMelee
         return GfAttack.CountedWounds(log, log.FindIndex(e => e.Payload is SequenceStarted s && s.FrameId == ctx.Frame.Id), shootingAndSpells: false);
     }
 
-    /// <summary>
-    /// The enemy units this unit could charge: p.7 "Units may only take a Charge action if at least one model is within charge distance of the
-    /// target unit (including any additional movement from special rules)". Read by ActionsFor to offer Charge at all, and by charge-target.
-    /// p.13: Aircraft "can't be charged", so an Aircraft unit is never a target. A charging model reaches a target model only at a landing in base
-    /// contact within p.9's vertical strike reach of it (Movement.ContactInReach, OprCore.MeleeVertical; owner ruling: "The fight cant happen if no
-    /// one can strike so the charge should be rejected if nothing would reach the 3" threshold."), the landing resting where a move sent at the
-    /// target's level settles it. The path goes round the other models as the charge's move is judged (p.7 "may never move through other models or
-    /// units ... even if they are using a Charge action"): every unit but the charger and the target as its perimeter, those two as their bases;
-    /// none for a Flying charger.
-    /// </summary>
-    /// <summary>The charge distance at a target: the charger's own, and what the target's rules take from it ("Enemies get -3\" movement to a min. of 6\" when trying
-    /// to charge units where all models have this rule").</summary>
-    public static double ChargeDistance(GameState state, PropertySet props, Guid unit, Guid target) =>
-        GfMoves.SlowestDistance(state, unit, GfNames.Charge, p => new Interaction(state, props, p, Party.Whole(state, target), AttackKind.Melee, GfNames.Charge, null, []));
-
-    /// <remarks>`difficult` false leaves the difficult cap out (3.5.1 p.11, 3.6.0 p.12: "If any model in a unit moves in or through Difficult terrain at any
-    /// point of its move, then all models in the unit may not move more than 6” for that movement"), which ActivationChoices reads to say why no unit is
-    /// offered. With it, a charger that does not ignore difficult terrain (GfMoves.ReachTerrain: Strider, Flying, the Banner of Eternal Flame) reaches
-    /// a target past 6" only on a path round the difficult and steep ground, and a unit that counts as in difficult terrain, or has a model standing in it (GfMoves.StandsIn), reaches no farther than 6",
-    /// as the charge move holds it.</remarks>
-    public static IReadOnlyList<Guid> ChargeTargets(GameState state, PropertySet props, Guid unit, bool difficult = true)
-    {
-        var live = LiveProperties.Settle(new Interaction(state, props, Party.Whole(state, unit), null, AttackKind.Melee, GfNames.Charge, null, []));
-        // p.13 Flying "may move through units and terrain": a Flying charger's reach is not blocked by impassable terrain.
-        var impassable = live.Has(Side.Attacker, "Flying") ? [] : Battlefield.Terrain(state).Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable)).ToList();
-        var slow = difficult ? GfMoves.ReachTerrain(state, props, unit, live) : ((IReadOnlyList<WorldVolume> Difficult, IReadOnlyList<WorldVolume> Steep, double? Cap, bool InDifficult)?)null;
-        var team = Teams.Of(state, unit);
-        // p.15: "Units may use Charge actions to disembark". An occupant has no position, so its reach is the exit radius from
-        // the container it is inside — anything it could be placed fully within 6" of is a unit it could then be in contact with.
-        var inside = Lookup.ContainerOf(state, unit);
-        var own = Lookup.LivingModels(state, unit);
-        var terrain = Battlefield.Terrain(state);
-        var vertical = OprCore.Of(state).MeleeVertical;
-        bool? standsIn = null;
-        var standing = live.Has(Side.Attacker, "Flying") ? GfMoves.Others.None
-            : GfMoves.Others.Except(state, state.Projection.Models.Values.Where(m => m.UnitId == unit).Select(m => m.Id).ToHashSet());
-        return state.Projection.Units.Values.Where(u => Teams.Of(state, u.Id) != team && !Lookup.UnitHas(state, props, u.Id, GfNames.Aircraft)).Select(u => u.Id).Where(t =>
-        {
-            var enemies = Lookup.LivingModels(state, t);
-            var distance = ChargeDistance(state, props, unit, t);
-            // A unit counted as in difficult terrain, or with a model standing in it (which moves in it as soon as it moves, capping the whole unit; a charge
-            // whose other models leave it behind in coherency past the cap is the move's to find, not the offer's), reaches no farther than the cap.
-            if (slow is { InDifficult: true } || (slow is { Cap: not null } terms && (standsIn ??= GfMoves.StandsIn(state, unit, terms.Difficult)))) distance = Math.Min(distance, GfNames.DifficultCap);
-            // p.9: "within charge distance of one model from the target unit, and has a clear path to reach it", and "charge moves don't have to be in a
-            // straight line": a path to base contact round every impassable volume (Movement.ContactDistance). The straight distance is a floor on the
-            // path, and cheap: search only the pairs already within it.
-            if (inside is { } container) return enemies.Any(e => Battlefield.Distance(state, container, e) <= GfNames.ExitWithin);
-            return own.Any(m => enemies.Any(e => Battlefield.Placed(state, m) is { } from && Battlefield.Placed(state, e) is { } to
-                && Battlefield.Distance(state, m, e) <= distance
-                && Movement.ContactInReach(from, to, distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep,
-                    standing.Models, standing.For(unit, null, [t]))));
-        }).ToList();
-    }
-
-    sealed class ChargeTargetStep : IStep
-    {
-        public string Name => "charge-target";
-        public StepOutcome Run(StepContext ctx)
-        {
-            if (ctx.History.LastClosed() is { } answered)
-            {
-                var picked = GfAnswers.Pieces(answered.Single, answered.Ask);
-                if (picked.Count == 0) return new Finish([]);   // an answer that names no offered unit is no target
-                var range = Battlefield.UnitDistance(ctx.State, Charger(ctx), picked[0]) ?? 0;
-                return new Complete([], new Dictionary<string, int> { [GfNames.ChargeRangeKey] = (int)Math.Round(range * 100) });
-            }
-            var unit = Charger(ctx);
-            var team = ctx.ActorTeam;
-            var targets = ChargeTargets(ctx.State, ctx.Properties, unit);
-            // Instinctive: "it must immediately attack the closest valid target".
-            if (ctx.Projection.Units[unit].Conditions.Contains(GfNames.InstinctiveCondition)) targets = GrimdarkFutureRules.Closest(ctx.State, unit, targets);
-            // p.7: "if being within charge distance becomes impossible (due to killed models, special rules, etc.)" after the action was taken.
-            if (targets.Count == 0) return new Finish([]);
-            return new OpenAsks([ctx.Ask("charge_target", "Charge which unit?", team!.Value, new PieceSelection(targets, 1, 1))]);
-        }
-    }
-
     /// <summary>p.9: the target's models not in base contact move up to 3" into contact — their models, their Ask; none for a unit that may not be moved (GfMoves.MayNotBeMoved).</summary>
     sealed class DefenderClosesStep : IStep
     {
@@ -322,6 +246,8 @@ public static class GfMelee
         {
             var (charger, defender) = (Charger(ctx), Defender(ctx));
             var values = new Dictionary<string, int> { ["charger_before"] = ctx.Projection.Units[charger].WoundsThisActivation, ["defender_before"] = ctx.Projection.Units[defender].WoundsThisActivation };
+            // The charger's Feats; the defender's are asked when it chooses to strike (counter, strike-choice).
+            if (GfAttack.AskFeats(ctx, [(charger, [defender])], AttackKind.Melee, values) is { } ask) return ask;
             GfAttack.RollAttackStart(ctx, charger, [defender], AttackKind.Melee, values);
             GfAttack.RollAttackStart(ctx, defender, [charger], AttackKind.Melee, values);
             return new Complete([], values);
@@ -359,8 +285,10 @@ public static class GfMelee
             if (edition.StrikeTurnRolls && !Recorded(ctx, Name) && ctx.History.Children is [.., var rolled] && !(rolled.Finished || rolled.Abandoned)) return new OpenAsks([]);
             // p.13: Counter moves the weapon's strike first; the defender's fatigue is set once, at the end of strike-back. A granted Counter-Attack
             // is spent when the strike is done and recorded here, because strike-back then reads it from the frame.
-            var live = DefenderLive(ctx);
             var values = new Dictionary<string, int> { [StruckKey] = 1 };
+            // "Once per game, when this unit attacks": the defender's Feats, asked before its first strike; Strike records the answers before it pushes.
+            if (!Recorded(ctx, Name) && GfAttack.AskFeats(ctx, [(defender, [Charger(ctx)])], AttackKind.Melee, values) is { } ask) return ask;
+            var live = DefenderLive(ctx);
             if (!Recorded(ctx, Name) && MeleeWeapons(ctx.State, Defender(ctx), w => w.Properties.Any(p => p.Name == "Counter")).Count > 0) ctx.Applied.Add("Counter");
             if (live.Use(Side.Attacker, GfNames.CounterAttack)) values[CounterAttackKey] = 1;
             if (live.On(Side.Attacker).Any(p => p.Entry.Name == GfNames.CounterInMelee && p.ModelId is null)) values[CounterInMeleeKey] = 1;   // granted to the unit
@@ -385,7 +313,7 @@ public static class GfMelee
             var impacts = RollEffects.OwnRolls(live, Side.Attacker, c => c.Kind == EffectKind.AddHit);   // Impact's conditions (charging, not fatigued) were judged in pass one's read
             if (impacts.Count == 0) return new Complete([], new Dictionary<string, int> { ["hits"] = 0 });
             var counterModels = !edition.CounterReducesImpact ? 0 : Lookup.LivingModels(ctx.State, defender).Count(m => ctx.Projection.Models[m].Slot.Weapons.Any(w => w.Properties.Any(p => p.Name == "Counter")));
-            var brace = edition.ImpactBeforeCounter ? Brace(ctx, charger, defender) : 0;
+            var (brace, braces) = edition.ImpactBeforeCounter ? Brace(ctx, charger, defender) : (0, null);
             // Heavy Impact: "Counts as having Impact(X) with hits that have AP(1)": its models' dice roll as their own pool, so only their hits get
             // AP(1) (roll-to-block, HeavyImpactHits). The reductions come off the other dice first.
             var heavy = impacts.Where(x => live.GrantorOf(x.Source) == GfNames.HeavyImpact).ToList();
@@ -395,7 +323,7 @@ public static class GfMelee
             var dice = Math.Max(0, total - counterModels - brace);
             heavyDice = Math.Min(heavyDice, dice); plainDice = dice - heavyDice;
             if (counterModels > 0) ctx.Applied.Add("Counter");
-            if (brace > 0 && total > 0) ctx.Applied.Add(GfNames.Brace);
+            if (brace > 0 && total > 0) braces!.Record();
             Tabletop.Engine.Dice.RollPlan Plan(string name, Effect roll) => new(name, roll.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>());
             var hits = 0;
             if (plainDice > 0) hits += Tabletop.Engine.Dice.RollOutcome.Successes(ctx.Roll(Plan(impacts.Except(heavy).First().Source.Entry.Name, impacts.Except(heavy).First().Roll), plainDice));
@@ -404,13 +332,22 @@ public static class GfMelee
         }
 
         /// <summary>Brace: "Enemies charging this unit get -X total Impact rolls, unless this unit is Fatigued." X read off the defender's melee weapons, one
-        /// instance per weapon type; a Shaken unit counts as Fatigued (3.6.0 p.10).</summary>
-        static int Brace(StepContext ctx, Guid charger, Guid defender)
+        /// instance per weapon type, and off a rule granting it (AoF Brace in Melee: "This model gets Brace(1) on its weapons in melee"), one instance per
+        /// granting rule; a Shaken unit counts as Fatigued (3.6.0 p.10). Record lists Brace, and each rule that granted it, in the step's Applied.</summary>
+        static (int X, BraceSources? Sources) Brace(StepContext ctx, Guid charger, Guid defender)
         {
-            if (ctx.Projection.Units[defender].Conditions is var c && (c.Contains(GfNames.Fatigued) || c.Contains(GfNames.Shaken))) return 0;
+            if (ctx.Projection.Units[defender].Conditions is var c && (c.Contains(GfNames.Fatigued) || c.Contains(GfNames.Shaken))) return (0, null);
             var ix = GfAttack.AttackInteraction(ctx, charger, defender, [], AttackKind.Melee, GfNames.Charge)
                 with { Defender = Party.Of(ctx.State, defender, Lookup.LivingModels(ctx.State, defender), MeleeWeapons(ctx.State, defender)) };
-            return Math.Max(0, LiveProperties.Settle(ix).Parameter(Side.Defender, GfNames.Brace) ?? 0);
+            var live = ctx.Settle(ix);
+            var braces = live.On(Side.Defender).Where(p => p.Entry.Name == GfNames.Brace).ToList();
+            return (Math.Max(0, ParameterSum.Of(braces.Where(p => live.GrantorOf(p) is null).Select(p => p.Parameter)
+                .Concat(braces.Where(p => live.GrantorOf(p) is not null).GroupBy(p => live.GrantorOf(p)).Select(g => g.First().Parameter)))), new BraceSources(live, braces));
+        }
+
+        sealed record BraceSources(LiveSet Live, IReadOnlyList<LiveProperty> Braces)
+        {
+            public void Record() { foreach (var p in Braces) Live.Record(p); }
         }
     }
 
@@ -471,8 +408,11 @@ public static class GfMelee
             var first = StrikesFirst(ctx);
             static Complete Chosen(bool strike) => new([], new Dictionary<string, int> { [StrikeBackChosenKey] = strike ? 1 : 0 });
             if (Lookup.LivingModels(ctx.State, defender).Count == 0 || Lookup.LivingModels(ctx.State, charger).Count == 0 || MeleeWeapons(ctx.State, defender, w => !first(w)).Count == 0) return Chosen(false);
-            if (ctx.History.LastClosed("strike_back") is { } closed) return Chosen(closed.Single is Chosen { OptionId: "strike" });
-            return new OpenAsks([StrikeBackAsk(ctx, defender)]);
+            if (ctx.History.LastClosed("strike_back") is not { } closed) return new OpenAsks([StrikeBackAsk(ctx, defender)]);
+            if (closed.Single is not Chosen { OptionId: "strike" }) return Chosen(false);
+            // "Once per game, when this unit attacks": the defender's Feats, asked once it chose to strike back.
+            var values = new Dictionary<string, int> { [StrikeBackChosenKey] = 1 };
+            return GfAttack.AskFeats(ctx, [(defender, [charger])], AttackKind.Melee, values) ?? new Complete([], values);
         }
     }
 

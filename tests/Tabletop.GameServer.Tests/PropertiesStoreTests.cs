@@ -335,4 +335,29 @@ public class PropertiesStoreTests(PostgresFixture pg)
         }
         finally { await pg.DeletePropertiesAsync(hash); }
     }
+
+    [Fact]
+    public async Task The_aof_grammar_round_trips()
+    {
+        var name = "GrammarAof " + Guid.CreateVersion7().ToString("N")[24..32];
+        EffectDocument Row(EffectKind kind, string? condition = null, bool onFail = false, ConditionDocument[]? when = null, params EffectDocument[] children) =>
+            new(EffectSubject.Self, 10, kind, kind == EffectKind.ModifyRoll ? "hit" : null, null, null, null, null, null, null, 1, false, kind == EffectKind.Roll ? 2 : null, null, null,
+                EffectDuration.Interaction, when ?? [], children, TargetCondition: condition, OnFail: onFail);
+        var doc = new PropertySetDocument(name, "grammaraof-" + name, [], [], ["hit"],
+        [
+            new EntryDocument("Near", CatalogKind.Unit, false, null, null, null, "Near.", null,
+                [Row(EffectKind.ModifyRoll, when: [new ConditionDocument(ConditionKind.ClosestTarget, null, Comparison.Eq, null, [])])]),
+            new EntryDocument("Gamble", CatalogKind.Unit, false, null, null, null, "Gamble.", null,
+                [Row(EffectKind.Roll, children: [Row(EffectKind.SetCondition, "won"), Row(EffectKind.SetCondition, "lost", onFail: true)])]),
+        ]);
+        var hash = PropertiesJson.Hash(doc);
+        try
+        {
+            Assert.True(await _store.SeedAsync(doc, CancellationToken.None));
+            var set = (await _store.LoadAsync(hash, CancellationToken.None))!;
+            Assert.Equal(ConditionKind.ClosestTarget, set.Entry("Near")!.Effects.Single().Conditions.Single().Kind);
+            Assert.Equal([("won", false), ("lost", true)], set.Entry("Gamble")!.Effects.Single().Children.Select(c => (c.TargetCondition!, c.OnFail)));
+        }
+        finally { await pg.DeletePropertiesAsync(hash); }
+    }
 }

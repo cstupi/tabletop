@@ -19,12 +19,13 @@ export function reserveOf(p: Projection, u: UnitInPlay): string | null {
 export const words = (name: string): string => (name.length === 0 ? name : name[0]!.toUpperCase() + name.slice(1).replaceAll('-', ' '));
 
 /** client/src/Core/Bookkeeping.cs: conditions the server keeps so a rule can later read what a unit did this activation or round. The unit
- * card lists them; the roster leaves them out. */
-export const BOOKKEEPING: ReadonlySet<string> = new Set(['moved', 'moved this round', 'ambushed this round', 're-deployed', 'instinctive']);
+ * card lists them (`onCard` drops `activated and moved this round` and, beside `moved`, `moved this round`); the roster leaves them all out. */
+export const BOOKKEEPING: ReadonlySet<string> = new Set(['moved', 'moved this round', 'activated and moved this round', 'ambushed this round', 're-deployed', 'instinctive']);
 export const shownCondition = (condition: string): boolean => !BOOKKEEPING.has(condition);
 
-/** Bookkeeping.OnCard: the conditions the unit card lists; `moved this round` goes while `moved` says the same. */
+/** Bookkeeping.OnCard: the conditions the unit card lists: `moved this round` goes while `moved` says the same; `activated and moved this round`
+ * never shows. */
 export const onCard = (conditions: Iterable<string>): string[] => {
-  const all = [...conditions];
+  const all = [...conditions].filter((c) => c !== 'activated and moved this round');
   return all.includes('moved') ? all.filter((c) => c !== 'moved this round') : all;
 };

@@ -53,7 +53,7 @@ public static partial class GfAttack
         if (actor is not { } a) return new Interaction(state, properties, Party.Whole(state, target), null, kind, action, null, Battlefield.TerrainUnder(state, target));
         var models = weapons.Count > 0 ? state.Projection.Models.Values.Where(m => m.Slot.Weapons.Any(w => weapons.Contains(w.Id))).Select(m => m.Id).ToList() : Lookup.LivingModels(state, a);
         return new Interaction(state, properties, Party.Of(state, a, models, weapons), Party.Whole(state, target), kind, action, ChargeRange(frame) ?? Battlefield.UnitDistance(state, a, target), Battlefield.TerrainUnder(state, target),
-            Faces: FacesFor(frame, a, target), SpellRules: spellRules, AttackerTerrain: Battlefield.TerrainUnder(state, a));
+            Faces: FacesFor(frame, a, target), SpellRules: spellRules, AttackerTerrain: Battlefield.TerrainUnder(state, a), OnceUnused: OnceUnused(state, properties, frame, a, target)) { ClosestTarget = GfTargets.IsClosest(frame, a, target) };
     }
 
     /// <summary>"Charges enemies over 9" away", "charged from over 9" away": in the melee of a Charge, the distance the charge-target step recorded
@@ -67,7 +67,7 @@ public static partial class GfAttack
 
     /// <summary>p.8's steps; under OprCore.DefenderChoice the defender's `attacked` choice follows determine-attacks (GfChoice.DefenderChoiceStep); the
     /// attacking team's removal of Spotter tokens (GfChoice.SpotterTokensStep) comes before the hit roll.</summary>
-    public static Sequence AttackSequence(OprCore e) => new(GfNames.AttackSequence, [new DetermineAttacksStep(), .. e.DefenderChoice ? [new GfChoice.DefenderChoiceStep()] : (IStep[])[], new PickTargetModelStep(), new GfChoice.SpotterTokensStep(), new RollToHitStep(), new ScoreHitsStep(), new PushStep("resolve", GfNames.ResolveHits), new SelfWoundsStep(), new AttackEndStep()]);
+    public static Sequence AttackSequence(OprCore e) => new(GfNames.AttackSequence, [new DetermineAttacksStep(), .. e.DefenderChoice ? [new GfChoice.DefenderChoiceStep()] : (IStep[])[], new PickTargetModelStep(), new GfChoice.SpotterTokensStep(), new RollToHitStep(), new ScoreHitsStep(), new PushStep("resolve", GfNames.ResolveHits), new SelfWoundsStep(), new AttackEndStep(generates: true)]);
 
     /// <summary>The block and the wounds; under OprCore.HasParry the Parry roll opens it (GfParry.ParryStep).</summary>
     public static Sequence ResolveHits(OprCore e) => new(GfNames.ResolveHits, [.. e.HasParry ? [new GfParry.ParryStep()] : (IStep[])[], new RollToBlockStep(), new PushStep("deal", GfNames.DealWounds)]);
@@ -101,9 +101,24 @@ public static partial class GfAttack
                 ctx.Applied.Add(w.Name);
     }
 
-    /// <summary>p.14 Takedown is a weapon property, so a group carries it when one of its weapons does. GfGroups reads this for WeaponGroup.Takedown, and splits such a group so each holds one model's weapon.</summary>
-    public static bool IsTakedownGroup(GameState state, IReadOnlyList<Guid> weapons) =>
-        state.Projection.Models.Values.SelectMany(m => m.Slot.Weapons).Where(w => weapons.Contains(w.Id)).Any(w => w.Properties.Any(p => p.Name == GfNames.Takedown));
+    /// <summary>p.14 Takedown is a weapon property, so a group carries it when one of its weapons does, or when a carrier holds a played rule granting it
+    /// for the attack's kind (AoF Takedown when Shooting: "This model gets Takedown on its weapons when shooting"). GfGroups reads this for
+    /// WeaponGroup.Takedown, and splits such a group so each holds one model's weapon.</summary>
+    public static bool IsTakedownGroup(GameState state, IReadOnlyList<Guid> weapons, PropertySet? props = null, AttackKind? kind = null) =>
+        state.Projection.Models.Values.SelectMany(m => m.Slot.Weapons.Where(w => weapons.Contains(w.Id)).Select(w => (Model: m, Weapon: w)))
+            .Any(x => x.Weapon.Properties.Any(p => p.Name == GfNames.Takedown)
+                || props is not null && kind is { } k && x.Model.Slot.Properties.Any(p => GrantsTakedown(props, p.Name, k)));
+
+    /// <summary>The played rules of the weapons' carriers that grant them Takedown for the attack's kind, by name, each once.</summary>
+    public static IReadOnlyList<string> TakedownGrantors(GameState state, IReadOnlyList<Guid> weapons, PropertySet props, AttackKind kind) =>
+        [.. state.Projection.Models.Values.Where(m => m.Slot.Weapons.Any(w => weapons.Contains(w.Id)))
+            .SelectMany(m => m.Slot.Properties).Select(p => p.Name).Where(n => GrantsTakedown(props, n, kind)).Distinct()];
+
+    /// <summary>A played entry with a self grant_property Takedown row whose conditions are all attack_kind and name this kind.</summary>
+    static bool GrantsTakedown(PropertySet props, string entry, AttackKind kind) =>
+        props.Entry(entry) is { Played: true, Targeting: null } e && e.Effects.Any(f => f is { Kind: EffectKind.GrantProperty, Subject: EffectSubject.Self, TargetEntry: GfNames.Takedown }
+            && f.Conditions.All(c => c.Kind == ConditionKind.AttackKind && c.Comparison == Comparison.Eq
+                && c.Values.Contains(kind switch { AttackKind.Shooting => "shooting", AttackKind.Melee => "melee", _ => "spell" })));
 
     /// <summary>The attack kind of the frame's group: a weapon-less group under a spell-hits frame is a spell's hits (spell library → `spell`); a
     /// weapon-less group elsewhere is Impact's, which is melee; an attack-sequence the melee sequence pushed is melee, whatever its weapons
@@ -122,14 +137,15 @@ public static partial class GfAttack
     public static AttackKind KindOf(GameState state, IReadOnlyList<Guid> weapons) =>
         state.Projection.Models.Values.SelectMany(m => m.Slot.Weapons).FirstOrDefault(w => weapons.Contains(w.Id))?.Stats.ContainsKey(GfNames.Range) == true ? AttackKind.Shooting : AttackKind.Melee;
 
-    /// <summary>The attack-sequence frame was pushed by a melee: a melee frame was open when it started. Walks the effective log's frame stack.</summary>
+    /// <summary>The attack-sequence frame was pushed by a melee, or generated by an attack the melee pushed: the nearest open frame below its
+    /// attack-sequences when it started is a melee. Walks the effective log's frame stack.</summary>
     public static bool StartedInMelee(GameState state, Guid frameId)
     {
         var open = new List<(Guid Id, string Sequence)>();
         foreach (var e in EventApplier.EffectiveLog(state.Applier.Log))
             switch (e.Payload)
             {
-                case SequenceStarted s when s.FrameId == frameId: return open.Count > 0 && open[^1].Sequence == GfNames.Melee;
+                case SequenceStarted s when s.FrameId == frameId: return open.LastOrDefault(x => x.Sequence != GfNames.AttackSequence).Sequence == GfNames.Melee;
                 case SequenceStarted s: open.Add((s.FrameId, s.Sequence)); break;
                 case SequenceFinished f: open.RemoveAll(x => x.Id == f.FrameId); break;
                 case SequenceAbandoned a when open.FindIndex(x => x.Id == a.FrameId) is var i and >= 0: open.RemoveRange(i, open.Count - i); break;
@@ -190,11 +206,12 @@ public static partial class GfAttack
     public static IReadOnlyList<StateChange> Closing(StepContext ctx) =>
         [.. ReleaseHeld(ctx), .. ctx.Frame.Context.TargetUnitIds is [var defender, ..] && ctx.Projection.Units.ContainsKey(defender) ? GfChoice.ClearedAtPoint(ctx.State, ctx.Properties, defender, GfNames.Attacked) : []];
 
-    /// <summary>Closes `attack-sequence`, `spell-hits` and `rule-hits` (Closing). A frame that finishes early closes in the finishing step.</summary>
-    public sealed class AttackEndStep : IStep
+    /// <summary>Closes `attack-sequence`, `spell-hits` and `rule-hits` (Closing). A frame that finishes early closes in the finishing step. The
+    /// attack-sequence's (`generates`) first pushes the attacks its block roll generated (GfAttack.Generated.cs).</summary>
+    public sealed class AttackEndStep(bool generates = false) : IStep
     {
         public string Name => "attack-end";
-        public StepOutcome Run(StepContext ctx) => new Complete(Closing(ctx));
+        public StepOutcome Run(StepContext ctx) => (generates ? Generated(ctx) : null) ?? new Complete(Closing(ctx));
     }
 
     /// <summary>Pushes a child once and completes when it has finished. Values pass through the frame stack, not through this step.</summary>

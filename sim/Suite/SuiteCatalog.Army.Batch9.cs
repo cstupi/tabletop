@@ -81,7 +81,7 @@ public static partial class SuiteCatalog
                 carriers: [new ScenarioModel(1, 1, [R(1, "Takedown Shot")], Weapons: [Gun(1, [], 60), TakedownWeapon("Takedown Shot", 60), Blade(1)])], units: 1, more: TakedownShotTogether),
             Game(Ratmen, "ratmen-clans-takedown-strike", Play.Charges, ["Takedown Strike"], [], [],
                 [OnceAtTwoPlus("Takedown Strike", "\"Once per game, when it's this model's turn to attack in melee, it may make one attack at Quality 2+\"")],
-                carriers: [new ScenarioModel(1, 1, [R(1, "Takedown Strike")], Weapons: [Blade(1), TakedownWeapon("Takedown Strike", null)])], units: 1, more: TakedownStrikeUsed),
+                carriers: [new ScenarioModel(1, 1, [R(1, "Takedown Strike")], Weapons: [Blade(1), TakedownWeapon("Takedown Strike", null)])], units: 1, models: 1, more: TakedownStrikeUsed),
             Game(Robots, "robot-legions-spawn", Play.Shoots, ["Spawn"], [], [],
                 [Places("Spawn", "\"Once per game, when this model is activated, you may place a new unit of X fully within 6\" of it\"")],
                 carriers: [new ScenarioModel(1, 1, [R(1, "Spawn")])], units: 2, sizes: new Dictionary<int, int> { [1] = 1, [2] = 3 }, reserves: [new ScenarioReserve(2, "Spawn", 1, 1)],

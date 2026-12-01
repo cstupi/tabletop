@@ -49,7 +49,8 @@ public enum CapKind { ModelsInTargetUnit }
 public enum EffectDuration { Interaction, Once, Marker, SpentMarker, OneMarker }
 
 /// <summary>One effect row with its conditions and nested children (a roll's per-success effect, a hit's granted rule). Optional: an add_hit's extra
-/// attacks the roller's team may decline ("may"), written only when true.</summary>
+/// attacks the roller's team may decline ("may"), written only when true. OnFail: a roll's set_condition child that acts on a failure instead of a
+/// success, written only when true.</summary>
 public sealed record Effect(
     Guid Id, EffectSubject Subject, int Ordinal, EffectKind Kind,
     string? TargetRoll, StatRef? TargetStat, string? TargetEntry, string? TargetAction,
@@ -57,13 +58,14 @@ public sealed record Effect(
     int? Amount, bool AmountFromParameter, int? Threshold, CapKind? CapKind, string? Replacement, EffectDuration Duration,
     IReadOnlyList<EffectCondition> Conditions, IReadOnlyList<Effect> Children,
     TargetTerrain? TargetTerrain = null, string? TargetCondition = null, string? AmountDice = null, int? Floor = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Optional = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Optional = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool OnFail = false)
 {
     /// <summary>The signed amount: when it comes from the parameter, Amount is the sign (schema.md → amount is signed).</summary>
     public int EffectiveAmount(int? parameter) => AmountFromParameter ? Math.Sign(Amount ?? 1) * (parameter ?? 0) : Amount ?? 1;
 }
 
-public enum ConditionKind { ActionTaken, AttackKind, Range, RollResult, ActorState, PositionTerrain, RoundNumber, UsageCount, HoldsProperty, MostModels, AtPoint, WeaponRange, RemainingSize }
+public enum ConditionKind { ActionTaken, AttackKind, Range, RollResult, ActorState, PositionTerrain, RoundNumber, UsageCount, HoldsProperty, MostModels, AtPoint, WeaponRange, RemainingSize, ClosestTarget }
 public enum Comparison { Eq, Neq, Gte, Lte, Gt, Lt }
 
 /// <summary>A predicate. Relational kinds take no subject; Values is a set (membership, not or).</summary>
@@ -109,6 +111,23 @@ public sealed class PropertySet(string contentHash, string name, string gameRule
     public StatDefinition? Stat(StatLevel level, string name) => Stats.FirstOrDefault(s => s.Level == level && s.Name == name);
     public ActionDefinition Action(string name) => Actions.FirstOrDefault(a => a.Name == name) ?? throw new KeyNotFoundException($"No action '{name}' in {ContentHash}.");
     public bool HasRoll(string name) => Rolls.Any(r => r.Name == name);
+
+    /// <summary>Some named entry, or an entry one of them grants by grant_property (through any depth of grants), has a condition of this kind on a row or a child.</summary>
+    public bool Reads(ConditionKind kind, IEnumerable<string> entryNames)
+    {
+        var seen = new HashSet<string>();
+        var queue = new Queue<string>(entryNames);
+        while (queue.TryDequeue(out var name))
+        {
+            if (!seen.Add(name) || Entry(name) is not { } entry) continue;
+            foreach (var f in entry.Effects.SelectMany(Flatten))
+            {
+                if (f.Conditions.Any(c => c.Kind == kind)) return true;
+                if (f.Kind == EffectKind.GrantProperty && f.TargetEntry is { } granted) queue.Enqueue(granted);
+            }
+        }
+        return false;
+    }
     public IEnumerable<Effect> AllEffects() => Entries.SelectMany(e => e.Effects).SelectMany(Flatten);
     /// <summary>An effect row by id, children included: what a grant names. An id of another set of the same game rules resolves through
     /// its alias (EffectAliases), so a grant minted before the game moved to this set still acts.</summary>

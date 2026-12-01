@@ -211,6 +211,10 @@ public static partial class GfMoves
             // Instinctive's mark is written as the activation starts, when "it is able to shoot/charge an enemy unit" is read.
             if (ctx.Frame.Value("dangerous_dice") == 0 && ctx.Frame.Value("activation_marked") == 0)
             {
+                // AoF Grounded Speed: "If most models in this unit are within 1” of terrain when activated": written first, on its own, so the
+                // activation's other reads (Instinctive's charge reach) see it.
+                if (!ctx.Projection.Units[unit].Conditions.Contains(GfNames.GroundedWhenActivated) && GroundedWhenActivated(ctx.State, ctx.Properties, unit))
+                    return new Complete([new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.GroundedWhenActivated, true)], Repeat: true);
                 var marks = GfChoice.Cleared(ctx.State, ctx.Properties, unit).ToList();
                 if (GrimdarkFutureRules.InstinctiveAttack(ctx.State, ctx.Properties, ctx.Projection.Units[unit]) is not null)
                     marks.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.InstinctiveCondition, true));
@@ -261,7 +265,11 @@ public static partial class GfMoves
     /// idle requirement to stop being Shaken." The move is the move step's: 30" on the allowance, no terrain volumes and no cap, no dangerous terrain
     /// test, and one segment, so each model's move is one straight line. Advance only is ActionsFor's; "can't be charged" is GfMelee.ChargeTargets'.
     /// </summary>
-    public static bool IsAircraft(StepContext ctx, Guid unit) => Lookup.UnitHas(ctx.State, ctx.Properties, unit, GfNames.Aircraft);
+    public static bool IsAircraft(StepContext ctx, Guid unit) => IsAircraft(ctx.State, ctx.Properties, unit);
+
+    /// <summary>The unit carries Aircraft and the set has the entry: a set without it (Age of Fantasy, spec S4) plays the name as no rule.</summary>
+    public static bool IsAircraft(GameState state, PropertySet props, Guid unit) =>
+        props.Entry(GfNames.Aircraft) is not null && Lookup.UnitHas(state, props, unit, GfNames.Aircraft);
 
     /// <summary>The destinations settled onto the surface, the moved condition, the segment's distance in tenths, the dangerous-terrain dice the models that moved in or
     /// through a Dangerous volume owe (p.11; a DangerousOnRushCharge volume too when the action is a Rush or a Charge, p.12; under 3.6.0 p.12 Unstable,
@@ -274,8 +282,8 @@ public static partial class GfMoves
     public static (List<StateChange> Changes, int SegmentTenths, int DangerousDice, bool EnteredDifficult, IReadOnlyList<Guid> Tested) ApplyMove(StepContext ctx, Guid unit, LiveSet live, double allowance, IReadOnlyList<ModelRelocation> proposed, string? action, double? remaining = null, double usedBefore = 0,
         MoveRegion? region = null)
     {
-        // p.13: an Aircraft ignores all terrain when moving, so no volume is swept for it.
-        var rules = TerrainFor(ctx, unit, live);
+        // p.13: an Aircraft ignores all terrain when moving, so no volume is swept for it. Traversal is read over the Ask's movers.
+        var rules = TerrainFor(ctx, unit, live, region?.ModelIds);
         var aircraft = rules.Aircraft;
         var terrain = SweptTerrain(ctx.State, rules);
         var changes = new List<StateChange>(); var used = 0.0; var moves = new List<ModelRelocation>(); var exposed = new List<Guid>(); var crossedDifficult = false;
@@ -293,8 +301,11 @@ public static partial class GfMoves
         // ground when that fits. p.13: Flying and Aircraft pass through models and impassable terrain, so their path is the straight line.
         var walls = rules.PassesImpassable ? [] : impassable;
         var moving = proposed.Select(m => m.ModelId).ToHashSet();
-        var standing = rules.PassesImpassable ? Others.None : Others.Except(ctx.State, moving);
-        var units = standing.For(unit, region?.Separation, region is null ? null : TargetUnits(ctx.State, region));
+        var standing = rules.PassesModels ? Others.None : Others.Except(ctx.State, moving);
+        var bases = region is null ? null : TargetUnits(ctx.State, region);
+        var units = standing.For(unit, region?.Separation, bases);
+        var traversing = Traversing(ctx.State, rules, moving);
+        var traversed = false;
         foreach (var m in proposed)
         {
             // p.15: embarking costs no measured distance and sweeps no path — "only one model needs to reach the Transport for
@@ -321,8 +332,11 @@ public static partial class GfMoves
             // p.11 is "moves in or through", which the landing position alone does not answer: the volumes the base touches along its path.
             if (Movement.VolumesOnPath(start, path.Path, byDistance ? DangerousFor36(terrain, usedBefore + path.Distance) : dangerous).Count > 0) exposed.Add(m.ModelId);
             crossedDifficult |= Movement.VolumesOnPath(start, path.Path, [.. difficult, .. Movement.SteepEntering(start, steep)]).Count > 0;
+            traversed |= traversing is not null && !traversed && Traversed(ctx.State, unit, start, settled.Position.Horizontal, remaining ?? allowance, walls, difficult,
+                strider ? null : GfNames.DifficultCap, steep, traversing, region?.Separation, bases);
             moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
         }
+        if (traversed) ctx.Applied.Add(GfNames.Traversal);
         if (aircraft && moves.Any(m => m.From is OnTable && m.To is OnTable)) ctx.Applied.Add(GfNames.Aircraft);
         if (flying && moves.Count > 0) live.Spend(Side.Attacker, GfNames.Flying);   // used by any applied move, whatever it crosses; a granted one is kept to the activation's end (ConsumeKeepingFlying)
         // Applied, recorded without spending: Flying when it skipped a dangerous test (p.13) or a difficult cap that would have bound, Strider when it
@@ -331,10 +345,30 @@ public static partial class GfMoves
         if ((flying || rules.EternalFlame) && (capSkipped || exposed.Count > 0)) RecordSkipped(live, rules, useFlying: false);
         if (capSkipped) live.Record(Side.Attacker, GfNames.Strider);
         if (moves.Count > 0) { changes.Add(new ModelsMoved(moves)); changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Moved, true));
-            if (!ctx.Projection.Units[unit].Conditions.Contains(GfNames.MovedThisRound)) changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.MovedThisRound, true)); }
+            if (!ctx.Projection.Units[unit].Conditions.Contains(GfNames.MovedThisRound)) changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.MovedThisRound, true));
+            changes.AddRange(MarkActivationMove(ctx, unit, moves)); }
         // p.11: a model that has taken the test this activation (activated in it, or an earlier segment) owes none for this move; 3.6.0 p.12: the unit, once.
         var testing = rules.IgnoresDangerous ? [] : Untested(ctx, unit, exposed);
         return (changes, (int)Math.Round(used * 10), OwedDice(ctx.State, unit, testing), crossedDifficult && !strider, testing);
+    }
+
+    /// <summary>OprGame.MarksActivationMoves: the unit is the actor of the innermost open activation (its action's frame, or its activation-end window) and a
+    /// model's table position changed or it left a Transport. ApplyMove and a place row (RepositionStep.Place) write it. A move of another unit inside that activation (a spell's, a defender's) is outside its own.</summary>
+    internal static IReadOnlyList<StateChange> MarkActivationMove(StepContext ctx, Guid unit, IReadOnlyList<ModelRelocation> moves)
+    {
+        if (!OprGame.Of(ctx.State).MarksActivationMoves || ctx.Projection.Units[unit].Conditions.Contains(GfNames.ActivatedAndMoved)) return [];
+        var activation = ctx.Frame;
+        while (activation is not null && activation.Frame.Sequence is not (GfNames.HoldSeq or GfNames.AdvanceSeq or GfNames.RushSeq or GfNames.ChargeSeq or GfNames.IdleSeq or GfNames.ActivationEndSeq))
+            activation = activation.Parent;
+        if (activation?.Context.ActorUnitId != unit) return [];
+        // Onto the table from inside a Transport (p.15's disembark) is a move; on the table, a changed X or Y (a turn in place is not).
+        var relocated = moves.Any(m => m.To is OnTable to && ctx.Projection.Models[m.ModelId].Location switch
+        {
+            OnTable from => Math.Abs(to.Placement.Position.X - from.Placement.Position.X) + Math.Abs(to.Placement.Position.Y - from.Placement.Position.Y) > 1e-6,
+            Inside => true,
+            _ => false,
+        });
+        return relocated ? [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.ActivatedAndMoved, true)] : [];
     }
 
     /// <summary>p.7–8: Hold and Advance may shoot; a Rush reaches this step too and is offered only what ValidTargets admits (p.7 "can't shoot", unless Quick Shot). p.10: a Shaken unit spends the activation idle and stops being Shaken.
@@ -395,139 +429,7 @@ public static partial class GfMoves
     {
         public string Name => name;
         /// <summary>A use taken here reopens the window with a fresh history, as the casting window does, so a unit holding several rules at the point is
-        /// offered each; a rule's own usage_count keeps it from being offered again.</summary>
-        public StepOutcome Run(StepContext ctx) => Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
-    }
-
-    public static Sequence Reposition() => new(GfNames.RepositionSeq, [new RepositionStep()]);
-
-    /// <summary>
-    /// A move a rule offered at a point (army-rule hooks spec). The context names the unit and, as its Action, the rule — which is how usage_count counts
-    /// this use. The row is re-read from the live set with every condition but at_point and usage_count judged, since this frame's own start is now a use.
-    /// Phases: ask (answered Passed ends the step and consumes nothing), apply and consume a grant (Repeat), then the dangerous terrain test (Push).
-    /// The dice are checked before the row is re-read: the apply spent a granted instance, so nothing is offered on the repeat.
-    /// </summary>
-    public sealed class RepositionStep : IStep
-    {
-        public string Name => "reposition";
-        public StepOutcome Run(StepContext ctx)
-        {
-            var unit = ctx.Frame.Context.ActorUnitId!.Value; var entry = ctx.Frame.Context.Action!;
-            if (ctx.Frame.Value("dangerous_dice") > 0) return ctx.History.Children.Count == 0 ? new Push(DangerousSeq(ctx.State), new SequenceContext(unit, [], [], entry)) : new Complete([]);
-            if (MayNotBeMoved(ctx.State, ctx.Properties, unit)) return new Finish([]);
-            var live = Lone(ctx, unit, ActionOf(ctx.Frame));
-            if (Offered(live, entry) is not var (source, row)) return new Finish([]);
-            if (row.Kind == EffectKind.Place) return Place(ctx, unit, entry, live, source, row);
-            if (row.AmountDice is not null && ctx.Frame.Value("distance_tenths") == 0) return RollDistance(ctx, entry, source, row);
-            // "move all models with this rule in it by up to D3"": a rolled move takes the holding models (the whole unit when the rule is granted).
-            var allowance = row.AmountDice is null ? row.EffectiveAmount(null) : Distance(ctx.Frame, entry, row);
-            var movers = row.AmountDice is null ? Lookup.AliveModels(ctx.State, unit) : Holders(ctx, unit, entry);
-            if (ctx.History.LastClosed("move") is not { } closed)
-            {
-                var rules = TerrainFor(ctx, unit, live);
-                var (impassable, difficult, steep) = RegionVolumes(ctx.State, rules);
-                var (dangerous, unstable, unstableOver) = RegionDangers(ctx.State, rules, null);
-                return new OpenAsks([ctx.Ask("move", $"{entry}: move up to {allowance:0.#}\"", ctx.ActorTeam!.Value,
-                    new MoveRegion(movers, allowance, impassable, difficult, rules.DifficultCap, Separation: rules.Aircraft ? null : GfNames.Separation, PassesModels: rules.PassesImpassable, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep,
-                        DangerousVolumeIds: dangerous, UnstableVolumeIds: unstable, UnstableOver: unstableOver, KeepAway: KeptBy(ctx, unit, entry)), allowPass: true)]);   // the cap ApplyMove holds the move to
-            }
-            var (changes, _, dice, _, tested) = ApplyMove(ctx, unit, live, allowance, [.. GfAnswers.Moves(ctx.State, closed).Where(m => row.AmountDice is null || movers.Contains(m.ModelId))], null,
-                region: closed.Ask.Legal as MoveRegion);
-            if (changes.Count == 0) return new Complete([]);                  // declined, or every landing refused: the grant waits for the next point
-            live.Read(source);
-            var (spent, held) = ConsumeKeepingFlying(live);
-            changes.AddRange(spent);
-            held["dangerous_dice"] = dice;
-            MarkTested(ctx.State, unit, held, tested);
-            return new Complete(changes, held, Repeat: dice > 0);
-        }
-
-        /// <summary>Phase 0: roll the distance when the row has dice (p.4's D3: a D6 halved, rounded up), recorded in tenths on the frame; then ask; then apply.
-        /// A declined offer or a landing refused everywhere consumes nothing: a grant is spent only by the placement it makes (the dice are rolled once chosen, never at the offer).</summary>
-        static StepOutcome Place(StepContext ctx, Guid unit, string entry, LiveSet live, LiveProperty source, Effect row)
-        {
-            if (row.AmountDice is not null && ctx.Frame.Value("distance_tenths") == 0) return RollDistance(ctx, entry, source, row);
-            var distance = row.AmountDice is null ? row.EffectiveAmount(null) : Distance(ctx.Frame, entry, row);
-            var models = Holders(ctx, unit, entry);
-            if (ctx.History.LastClosed("move") is not { } placed)
-                return new OpenAsks([ctx.Ask("move", $"{entry}: place anywhere fully within {distance:0.#}\"", ctx.ActorTeam!.Value,
-                    PlacementRegion(models, distance, IsAircraft(ctx, unit)) with { KeepAway = KeptBy(ctx, unit, entry) }, allowPass: true)]);
-            var changes = ApplyPlacement(ctx, unit, distance, models, GfAnswers.Moves(ctx.State, placed)).ToList();
-            if (changes.Count == 0) return new Complete([]);
-            live.Read(source);
-            changes.AddRange(ctx.Consume(live));
-            return new Complete(changes);
-        }
-
-        /// <summary>The roll of a rolled distance, recorded in tenths on the frame, then the step repeats to ask. The count is the row's plus the instance's
-        /// parameter: Enhanced Wolfborn's `modify_parameter Wolfborn +1` rolls 2D3.</summary>
-        static StepOutcome RollDistance(StepContext ctx, string entry, LiveProperty source, Effect row)
-        {
-            // RollPlan wants a roll name's convention; a bare D6 pool has none of its own, so it borrows the hit roll's (a plain d6, no threshold).
-            var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(entry, null, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), DiceCount(source, row));
-            return new Complete([], new Dictionary<string, int> { ["distance_tenths"] = (int)Math.Round(Inches(record, row) * 10) }, Repeat: true);
-        }
-
-        /// <summary>A rolled distance's dice: the row's count plus the instance's parameter.</summary>
-        internal static int DiceCount(LiveProperty source, Effect row) => row.EffectiveAmount(null) + (source.Parameter ?? 0);
-
-        /// <summary>The unit's models carrying the rule, or the whole unit when none does (the rule held by a grant).</summary>
-        static IReadOnlyList<Guid> Holders(StepContext ctx, Guid unit, string entry)
-        {
-            var holders = Lookup.AliveModels(ctx.State, unit).Where(m => ctx.Projection.Models[m].Slot.Properties.Any(p => p.Name == entry)).ToList();
-            return holders.Count > 0 ? holders : Lookup.AliveModels(ctx.State, unit).ToList();
-        }
-
-        /// <summary>p.4's D3, a D6 halved and rounded up, per die; "D3+1" (Bounding, Dash) adds one per die.</summary>
-        static double Inches(RollRecord record, Effect row) => record.Dice.Sum(d => (d.Raw + 1) / 2) + (row.AmountDice == "d3+1" ? record.Dice.Count : 0);
-
-        /// <summary>The distance the frame's roll for the entry gives as its dice now stand, so an edit after the roll moves the placement's reach.
-        /// `distance_tenths` is the same figure as rolled.</summary>
-        static double Distance(FrameView frame, string entry, Effect row) =>
-            Inches(frame.Frame.Steps.SelectMany(s => s.Rolls).Last(r => r.Roll == entry), row);
-
-        /// <summary>A placement has no path (PassesModels); its landing is judged by move_overlap, by move_separation and against impassable terrain,
-        /// except an Aircraft's, p.13: "Aircraft ignore all units and terrain when moving and stopping".</summary>
-        /// <summary>3.6 Fanatic and Vanguard's "over 9” away from non-Vanguard enemy units" on the rule's move Ask (GrimdarkFutureRules.VanguardBreach judges it).</summary>
-        static KeepAway? KeptBy(StepContext ctx, Guid unit, string entry) => entry is GfNames.Fanatic or GfNames.Vanguard ? GfKeepAway.Vanguard(ctx.State, unit) : null;
-
-        internal static MoveRegion PlacementRegion(IReadOnlyList<Guid> models, double distance, bool aircraft) =>
-            new(models, distance, [], [], null, Separation: aircraft ? null : GfNames.Separation, PassesModels: true, IgnoresTerrain: aircraft);
-
-        /// <summary>The first move or place row of the rule whose conditions other than at_point and usage_count hold.</summary>
-        internal static (LiveProperty Source, Effect Row)? Offered(LiveSet live, string entry) =>
-            live.On(Side.Attacker).Where(p => p.Entry.Name == entry)
-                .SelectMany(p => p.Effects.Where(e => e.Kind is EffectKind.Move or EffectKind.Place).Select(e => (p, e)))
-                .Where(x => x.e.Conditions.Where(c => c.Kind is not ConditionKind.AtPoint and not ConditionKind.UsageCount).All(c => Conditions.Holds(live.Interaction, x.p.Holder, c, x.p, null, live)))
-                .Select(x => ((LiveProperty, Effect)?)(x.p, x.e)).FirstOrDefault();
-
-        /// <summary>The action of the activation this frame is inside: its nearest ancestor action sequence's context.</summary>
-        static string? ActionOf(FrameView frame)
-        {
-            for (var f = frame.Parent; f is not null; f = f.Parent)
-                if (f.Frame.Sequence is GfNames.HoldSeq or GfNames.AdvanceSeq or GfNames.RushSeq or GfNames.ChargeSeq or GfNames.IdleSeq) return f.Frame.Context.Action;
-            return null;
-        }
-    }
-
-    /// <summary>A placement (army-rule hooks → A placement): each listed model's landing, settled on the surface, is at most `distance` from where it
-    /// stood and its base touches no impassable volume (LandsInImpassable, as PathBreach judges it), unless the unit is an Aircraft (p.13 "Aircraft ignore
-    /// all units and terrain when moving and stopping"). Terrain and models between are not swept. A landing that fails stays where it was. Under strict,
-    /// dispatch also refuses a landing off the table (PathBreach, p.7); p.7's contact clauses are ContactBreach's, as for every move.</summary>
-    public static IReadOnlyList<StateChange> ApplyPlacement(StepContext ctx, Guid unit, double distance, IReadOnlyList<Guid> models, IReadOnlyList<ModelRelocation> proposed)
-    {
-        IReadOnlyList<WorldVolume> impassable = IsAircraft(ctx, unit) ? [] : Declared(Battlefield.Terrain(ctx.State), TerrainDeclarations.Impassable);
-        var moves = new List<ModelRelocation>();
-        foreach (var m in proposed.Where(m => models.Contains(m.ModelId) && m.To is OnTable && ctx.Projection.Models[m.ModelId].Location is OnTable))
-        {
-            var from = ((OnTable)ctx.Projection.Models[m.ModelId].Location).Placement.Position;
-            var settled = Battlefield.Settle(ctx.State, m.ModelId, ((OnTable)m.To).Placement);
-            var to = settled.Position;
-            var displaced = Math.Sqrt((to.X - from.X) * (to.X - from.X) + (to.Y - from.Y) * (to.Y - from.Y));
-            if (displaced > distance + 1e-6) continue;
-            if (LandsInImpassable(ctx.State, m.ModelId, settled, impassable)) continue;
-            moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
-        }
-        return moves.Count == 0 ? [] : [new ModelsMoved(moves)];
+        /// offered each; a rule's own usage_count keeps it from being offered again. A rule's optional roll at the point is asked first (GfHooks.OptionalRoll).</summary>
+        public StepOutcome Run(StepContext ctx) => GfHooks.OptionalRoll(ctx, point) ?? Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
     }
 }

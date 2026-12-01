@@ -20,16 +20,16 @@ public static partial class SuiteCatalog
     public const string IndirectCheck36 = "grant_property Indirect (Triangulation Bots: \"Pick one enemy unit within 18\\\" in line of sight, which friendly units gets Indirect on their weapons against once (next time the effect would apply).\")";
 
     /// <summary>
-    /// Shifting Form at a target army of Caster(2) models: each resolved cast's effects step takes 2 tokens off its target unit, or every token it holds
-    /// when it holds fewer, and touches no model of another unit; at least one target held 2 or more.
+    /// A remove_spell_tokens spell (Shifting Form) at a target army of Caster(2) models: each resolved cast's effects step takes 2 tokens off its target
+    /// unit, or every token it holds when it holds fewer, and touches no model of another unit; at least one target held 2 or more.
     /// </summary>
-    static string? ShiftingForm(LogQueries q)
+    static string? ShiftingForm(LogQueries q, string spell)
     {
-        var cases = SpellGames.Casts(q, "Shifting Form").Where(c => c.Passed).SelectMany(c => c.Frame.Steps.Where(s => s.Name == "effects")
+        var cases = SpellGames.Casts(q, spell).Where(c => c.Passed).SelectMany(c => c.Frame.Steps.Where(s => s.Name == "effects")
             .SelectMany(s => c.Targets.Select(t => (Step: s, Target: t)))).ToList();
         if (!cases.Any(c => q.Final.Units[c.Target].Definition.Models.Sum(m => q.TokensBefore(m.Id, c.Step.Seq)) >= 2))
-            return "no Shifting Form target held 2 spell tokens";
-        return LogQueries.Each(cases, "Shifting Form target", c =>
+            return $"no {spell} target held 2 spell tokens";
+        return LogQueries.Each(cases, $"{spell} target", c =>
         {
             var models = q.Final.Units[c.Target].Definition.Models.Select(m => m.Id).ToHashSet();
             var sets = c.Step.Step.Changes.OfType<SpellTokensSet>().ToList();
@@ -122,33 +122,43 @@ public static partial class SuiteCatalog
     }
 
     /// <summary>
-    /// Smiting Rune: every block step maps Scourge's count as 2 wounds for a die showing 1 and for no other face (`counted_&lt;roll&gt;_&lt;face&gt;_&lt;entry&gt;`), and
-    /// its counted wounds as rolled are 2 per unmodified 1; a spell's hits count as shooting's toward 3.6.0 p.10's test (owner ruling). Target unit 1,
-    /// five single-wound models, takes unit 1's first cast with its blocks set to one 1 and three 6s: the one wound leaves it over half, the 1's 2 counted
-    /// wounds leave it at half or less, and a Morale Test on it follows the caster's activation, before the next one.
+    /// A Scourge spell (Smiting Rune): its block keyed to one 1 and the rest 6s at five single-wound models brings the Morale Test (ScourgeMorale), and every
+    /// block step of its hits counts as Scourge counts (ScourgeCounts).
     /// </summary>
-    static string? SmitingRune(LogQueries q)
+    static string? SmitingRune(LogQueries q, string spell) =>
+        ScourgeMorale(q, spell) ?? ScourgeCounts(SpellHits(q, spell).SelectMany(h => h.Blocks.Select(b => b.Step)), spell);
+
+    /// <summary>
+    /// Scourge counted toward the test of 3.6.0 p.10 and AoF p.10 (owner ruling: a spell's hits count as shooting's): the spell's block keyed to one 1 and the
+    /// rest 6s, at five single-wound models, leaves 4 of 5 (over half), while the 1's 2 counted wounds leave 2 (half or less), so a Morale Test on the
+    /// target follows the caster's activation, before the next one.
+    /// </summary>
+    static string? ScourgeMorale(LogQueries q, string spell)
     {
-        var hits = SpellHits(q, "Smiting Rune");
-        var fixedHits = hits.FirstOrDefault(h => h.Blocks.Any(r => r.Edited && r.Raw(1) == 1 && r.Raw(6) == 3));
-        if (fixedHits.Hits is null) return "the fixed block of one 1 and three 6s is not a Smiting Rune block";
-        var target = fixedHits.Hits.Context.TargetUnitIds[0];
-        var root = fixedHits.Hits.Ancestors.Last();
-        var living = q.Living(target, fixedHits.Hits.Steps[^1].Seq + 1);
-        if (living != 4) return $"the fixed block left {living} of 5 models, not 4";
+        var keyed = SpellHits(q, spell).FirstOrDefault(h => h.Blocks.Any(r => r.Edited && r.Raw(1) == 1 && r.Raw(6) == r.Dice.Count - 1));
+        if (keyed.Hits is null) return $"no {spell} block keyed to one 1 and the rest 6s";
+        var target = keyed.Hits.Context.TargetUnitIds[0];
+        var root = keyed.Hits.Ancestors.Last();
+        var living = q.Living(target, keyed.Hits.Steps[^1].Seq + 1);
+        if (living != 4) return $"the keyed block left {living} of 5 models, not 4";
         // p.10's test follows the activation: the first frame of the log's top level after the caster's activation, before the next activation.
         var next = q.Frames.FirstOrDefault(f => f.Parent is null && f.Seq > root.Seq && RootActions.Contains(f.Sequence))?.Seq ?? long.MaxValue;
-        if (!q.FramesOf("morale-test").Any(f => f.Seq > fixedHits.Hits.Seq && f.Seq < next && f.Context.ActorUnitId == target))
-            return "no Morale Test on the target before the next activation";
-        return LogQueries.Each(hits.SelectMany(h => h.Blocks.Select(b => b.Step)).Distinct(), "Smiting Rune block", s =>
-        {
-            var map = (s.Step.Values ?? new Dictionary<string, int>()).Where(kv => kv.Key.StartsWith("counted_", StringComparison.Ordinal) && kv.Key != "counted_wounds")
-                .Select(kv => $"{kv.Key}={kv.Value}").ToList();
-            if (!map.SequenceEqual(["counted_0_1_Scourge=2"])) return $"counts [{string.Join(", ", map)}], not 2 for a 1";
-            var ones = s.Step.Rolls.Where(r => r.Roll == "defense").Sum(r => r.Dice.Count(d => d.Raw == 1));
-            return s.Value("counted_wounds") == 2 * ones ? null : $"counted {s.Value("counted_wounds")} as rolled for {ones} 1s";
-        });
+        return q.FramesOf("morale-test").Any(f => f.Seq > keyed.Hits.Seq && f.Seq < next && f.Context.ActorUnitId == target)
+            ? null : "no Morale Test on the target before the next activation";
     }
+
+    /// <summary>
+    /// Scourge's count on block steps: each maps it as 2 wounds for a die showing 1 and for no other face (`counted_&lt;roll&gt;_&lt;face&gt;_&lt;entry&gt;`), and
+    /// counts 2 wounds per unmodified 1 as rolled (the step value; a keyed face acts from the steps after it, as the Morale Test shows).
+    /// </summary>
+    static string? ScourgeCounts(IEnumerable<LoggedStep> steps, string spell) => LogQueries.Each(steps.Distinct(), $"{spell} block", s =>
+    {
+        var map = (s.Step.Values ?? new Dictionary<string, int>()).Where(kv => kv.Key.StartsWith("counted_", StringComparison.Ordinal) && kv.Key != "counted_wounds")
+            .Select(kv => $"{kv.Key}={kv.Value}").ToList();
+        if (!map.SequenceEqual(["counted_0_1_Scourge=2"])) return $"counts [{string.Join(", ", map)}], not 2 for a 1";
+        var ones = s.Step.Rolls.Where(r => r.Roll == "defense").Sum(r => r.Dice.Count(d => d.Raw == 1));
+        return s.Value("counted_wounds") == 2 * ones ? null : $"counted {s.Value("counted_wounds")} as rolled for {ones} 1s";
+    });
 
     /// <summary>
     /// Light Fragments from six casters at single-model Tough(8) targets: every block at a target over half is at AP(1), at one at or under half (target

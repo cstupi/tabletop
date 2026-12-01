@@ -65,6 +65,13 @@
             </div>
           {:else if control.kind === 'row'}
             <div class="pick-line">
+              {#if control.plain}
+                <div class="tile row" style:--team={colour(control.ordinal)}>
+                  <span class="team-icon"><DecisionIcon name="army" size={20} /></span>
+                  <span class="word">{control.label}</span>
+                  {#if control.pips !== null}<span class="pips">{control.pips}</span>{/if}
+                </div>
+              {:else}
               <button type="button" class="tile row" tabindex="-1" disabled={control.disabled} onmousedown={noFocus} style:--team={colour(control.ordinal)}
                 onclick={() => box.press(control.id)} onpointerenter={() => box.hover(control.id)} onpointerleave={() => box.hover(null)}>
                 <span class="team-icon"><DecisionIcon name="army" size={20} /></span>
@@ -74,6 +81,7 @@
                 {#if control.pips !== null}<span class="pips">{control.pips}</span>{/if}
                 {#if control.key !== ''}<kbd>{control.key}</kbd>{/if}
               </button>
+              {/if}
               {#if control.aside}
                 <button type="button" class="aside-btn flat" tabindex="-1" title={control.aside.tip} onmousedown={noFocus} onclick={() => box.press(control.aside!.id)}>
                   <HudIcon name="wait" size={14} />Set aside

@@ -64,6 +64,19 @@ public class AskTests
     }
 
     [Fact]
+    public void The_target_asks_carry_the_closest_units_and_leave_them_off_the_wire_when_absent()
+    {
+        Guid near = Guid.CreateVersion7(), far = Guid.CreateVersion7();
+        var items = new[] { new AskOption("Rifles", "Rifles", []) };
+        Assert.DoesNotContain("closest", WireJson.Serialize<LegalSet>(new Assignment(items, [near, far], 2)));
+        Assert.DoesNotContain("closest", WireJson.Serialize<LegalSet>(new PieceSelection([near, far], 1, 1)));
+        var assignment = Assert.IsType<Assignment>(WireJson.Deserialize<LegalSet>(WireJson.Serialize<LegalSet>(new Assignment(items, [near, far], 2, null, [near]))));
+        Assert.Equal([near], assignment.Closest!);
+        var selection = Assert.IsType<PieceSelection>(WireJson.Deserialize<LegalSet>(WireJson.Serialize<LegalSet>(new PieceSelection([near, far], 1, 1, Closest: [near, far]))));
+        Assert.Equal([near, far], selection.Closest!);
+    }
+
+    [Fact]
     public void A_piece_selection_is_answered_at_either_grain()
     {
         // Unit ids for deploy and a charge target; model ids for a model-grain spell and for a Takedown's

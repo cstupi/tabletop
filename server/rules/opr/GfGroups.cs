@@ -18,15 +18,21 @@ public static class GfGroups
     /// "Takedown attacks must be resolved before other weapons" and p.13 says "Hits from Deadly must be resolved first"; both say
     /// first, so Takedown leads on p.14's "before other weapons", then Deadly, then the rest, each by name.
     /// </summary>
-    public static IReadOnlyList<WeaponGroup> Of(GameState state, IEnumerable<Weapon> weapons)
+    public static IReadOnlyList<WeaponGroup> Of(GameState state, IEnumerable<Weapon> weapons) => Of(state, null, null, weapons);
+
+    /// <summary>Of, reading a Takedown a carrier's rule grants for the attack kind (GfAttack.IsTakedownGroup).</summary>
+    public static IReadOnlyList<WeaponGroup> Of(GameState state, PropertySet? props, AttackKind? kind, IEnumerable<Weapon> weapons)
     {
         var groups = new List<(WeaponGroup Group, bool Deadly)>();
         foreach (var g in weapons.GroupBy(w => w.Name))
         {
             var ids = g.Select(w => w.Id).ToList();
             var deadly = g.Any(w => w.Properties.Any(p => p.Name == "Deadly"));
-            if (!GfAttack.IsTakedownGroup(state, ids)) { groups.Add((new WeaponGroup(g.Key, ids, false), deadly)); continue; }
-            groups.AddRange(ids.Select((id, i) => (new WeaponGroup(ids.Count == 1 ? g.Key : $"{g.Key} ({i + 1})", [id], true), deadly)));
+            // A Takedown weapon is a group of its own ("This model may pick"); a rule granting it reaches only its holder's weapons.
+            var takedown = ids.Where(id => GfAttack.IsTakedownGroup(state, [id], props, kind)).ToList();
+            var rest = ids.Except(takedown).ToList();
+            groups.AddRange(takedown.Select((id, i) => (new WeaponGroup(ids.Count == 1 ? g.Key : $"{g.Key} ({i + 1})", [id], true), deadly)));
+            if (rest.Count > 0) groups.Add((new WeaponGroup(g.Key, rest, false), deadly));
         }
         return groups.OrderByDescending(x => x.Group.Takedown).ThenByDescending(x => x.Deadly).ThenBy(x => x.Group.Name, StringComparer.Ordinal).Select(x => x.Group).ToList();
     }
