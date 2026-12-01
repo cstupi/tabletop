@@ -4,7 +4,7 @@ namespace Tabletop.Sim.Suite;
 
 /// <summary>
 /// Age of Fantasy 3.6 spell table 1: Eternal Wardens, Giant Tribes War Disciples, Halflings, Havoc Dwarves, Orcs, Sky-City Dwarves, Saurians, Change
-/// Disciples, Daemons of Lust and Giant Tribes Plague Disciples, one exact check per spell (SuiteCatalog.SpellsAof1.Checks.cs), each quoting its AoF text.
+/// Disciples, Daemons of Lust and Giant Tribes Plague Disciples, one exact check per spell (SuiteCatalog.SpellsAof.Checks.cs), each quoting its AoF text.
 /// </summary>
 public static partial class SuiteCatalog
 {
@@ -83,132 +83,132 @@ public static partial class SuiteCatalog
         public static readonly Dictionary<string, IReadOnlyList<DiceFix>> Dice = new(StringComparer.Ordinal)
         {
             // Thunder Clap passes every cast; the once-grants pass their second; Lightning Bolt's first blocks hold a 1 and a 2 that fail.
-            ["-MrGWaleoZR7pxIn"] = [PassAof1(Wardens, 1, 1), PassAof1(Wardens, 1, 2), PassAof1(Wardens, 1, 3), PassAof1(Wardens, 2, 1), PassAof1(Wardens, 3, 1),
-                PassAof1(Wardens, 5, 1), BlocksAof1(Wardens, 6, 1, 2, 6, 6, 6, 6)],
+            ["-MrGWaleoZR7pxIn"] = [PassAof(Wardens, 1, 1), PassAof(Wardens, 1, 2), PassAof(Wardens, 1, 3), PassAof(Wardens, 2, 1), PassAof(Wardens, 3, 1),
+                PassAof(Wardens, 5, 1), BlocksAof(Wardens, 6, 0, 1, 2, 6, 6, 6, 6)],
             // Terrifying Fury's first test fails and its second passes (SpellMorale), its caster passing its second cast.
-            ["05ICj2EFntjZAPD9"] = [.. SpellMorale, PassAof1(WarGiants, 1, 1), PassAof1(WarGiants, 3, 1), PassAof1(WarGiants, 5, 1)],
+            ["05ICj2EFntjZAPD9"] = [.. SpellMorale, PassAof(WarGiants, 1, 1), PassAof(WarGiants, 3, 1), PassAof(WarGiants, 5, 1)],
             // Nightmare Spirit's first blocks: four failures, its second two; target unit 1's first Morale Test a 6. Dark Forest Spirit's first blocks:
             // one failure.
-            ["0EXXlzFwAk3q1n5e"] = [BlocksAof1(Halflings, 2, 1, 1, 1, 1, 6, 6, 6, 6, 6), BlocksAtAof1(Halflings, 2, 1, 1, 1, 6, 6, 6, 6, 6, 6, 6),
-                PassAof1(Halflings, 2, 1), PassAof1(Halflings, 3, 1), MoraleAof1(1, 6), BlocksAof1(Halflings, 5, 1, 6),
-                PassAof1(Halflings, 4, 1), PassAof1(Halflings, 6, 1)],
-            ["8siLk9I6-H8lk78b"] = [BlocksAof1(Havoc, 6, 1, 1, 1), PassAof1(Havoc, 1, 1), PassAof1(Havoc, 3, 1), PassAof1(Havoc, 5, 1)],
-            ["AQSDPFVL1DiNNnSU"] = [PassAof1(Orcs, 2, 1), PassAof1(Orcs, 1, 1), PassAof1(Orcs, 4, 1), PassAof1(Orcs, 5, 1)],
+            ["0EXXlzFwAk3q1n5e"] = [BlocksAof(Halflings, 2, 0, 1, 1, 1, 1, 6, 6, 6, 6, 6), BlocksAof(Halflings, 2, 1, 1, 1, 6, 6, 6, 6, 6, 6, 6),
+                PassAof(Halflings, 2, 1), PassAof(Halflings, 3, 1), MoraleAof(1, 6), BlocksAof(Halflings, 5, 0, 1, 6),
+                PassAof(Halflings, 4, 1), PassAof(Halflings, 6, 1)],
+            ["8siLk9I6-H8lk78b"] = [BlocksAof(Havoc, 6, 0, 1, 1, 1), PassAof(Havoc, 1, 1), PassAof(Havoc, 3, 1), PassAof(Havoc, 5, 1)],
+            ["AQSDPFVL1DiNNnSU"] = [PassAof(Orcs, 2, 1), PassAof(Orcs, 1, 1), PassAof(Orcs, 4, 1), PassAof(Orcs, 5, 1)],
             // Aether Shock's first blocks: three 6s; Thunder Shock's: two failed 1s. The once-grants and Aether Shock pass their second casts.
-            ["AcDXPPXmWrgHChlS"] = [BlocksAof1(SkyCity, 2, 6, 6, 6), BlocksAof1(SkyCity, 6, 1, 1, 6, 6, 6, 6), PassAof1(SkyCity, 2, 1), PassAof1(SkyCity, 3, 1),
-                PassAof1(SkyCity, 4, 1)],
+            ["AcDXPPXmWrgHChlS"] = [BlocksAof(SkyCity, 2, 0, 6, 6, 6), BlocksAof(SkyCity, 6, 0, 1, 1, 6, 6, 6, 6), PassAof(SkyCity, 2, 1), PassAof(SkyCity, 3, 1),
+                PassAof(SkyCity, 4, 1)],
             // Serpent Egg passes every cast: 36 Bane blocks.
-            ["BubhE1kUpgYbqZvW"] = [PassAof1(Saurians, 6, 1), PassAof1(Saurians, 6, 2), PassAof1(Saurians, 6, 3), PassAof1(Saurians, 1, 1),
-                PassAof1(Saurians, 3, 1), PassAof1(Saurians, 5, 1), BlocksAof1(Saurians, 4, 1, 1, 1, 1)],
-            ["CNOmkR5Q2C7Dc4Nm"] = [PassAof1(Change, 3, 1), PassAof1(Change, 5, 1)],
+            ["BubhE1kUpgYbqZvW"] = [PassAof(Saurians, 6, 1), PassAof(Saurians, 6, 2), PassAof(Saurians, 6, 3), PassAof(Saurians, 1, 1),
+                PassAof(Saurians, 3, 1), PassAof(Saurians, 5, 1), BlocksAof(Saurians, 4, 0, 1, 1, 1, 1)],
+            ["CNOmkR5Q2C7Dc4Nm"] = [PassAof(Change, 3, 1), PassAof(Change, 5, 1)],
             // Beautiful Pain passes every cast: 16 Obliterate blocks.
-            ["CuyCCyZTIHo5rc0Z"] = [PassAof1(Lust, 4, 1), PassAof1(Lust, 4, 2), PassAof1(Lust, 4, 3), PassAof1(Lust, 1, 1), PassAof1(Lust, 3, 1),
-                PassAof1(Lust, 5, 1), BlocksAof1(Lust, 6, 1, 2, 6, 6, 6, 6)],
+            ["CuyCCyZTIHo5rc0Z"] = [PassAof(Lust, 4, 1), PassAof(Lust, 4, 2), PassAof(Lust, 4, 3), PassAof(Lust, 1, 1), PassAof(Lust, 3, 1),
+                PassAof(Lust, 5, 1), BlocksAof(Lust, 6, 0, 1, 2, 6, 6, 6, 6)],
             // Rapid Putrefaction's first blocks: two 6s; Rot Wave's: two failures; target unit 1's first Morale Test a 6; Plague Malediction's first
             // blocks: three failures.
-            ["EiBIYQlLB0-9V8W8"] = [BlocksAof1(PlagueGiants, 2, 6, 6), BlocksAof1(PlagueGiants, 4, 1, 1, 6, 6), MoraleAof1(1, 6), BlocksAof1(PlagueGiants, 6, 1, 1, 1),
-                PassAof1(PlagueGiants, 2, 1), PassAof1(PlagueGiants, 3, 1), PassAof1(PlagueGiants, 5, 1)],
+            ["EiBIYQlLB0-9V8W8"] = [BlocksAof(PlagueGiants, 2, 0, 6, 6), BlocksAof(PlagueGiants, 4, 0, 1, 1, 6, 6), MoraleAof(1, 6), BlocksAof(PlagueGiants, 6, 0, 1, 1, 1),
+                PassAof(PlagueGiants, 2, 1), PassAof(PlagueGiants, 3, 1), PassAof(PlagueGiants, 5, 1)],
         };
 
         public static readonly Dictionary<string, IReadOnlyList<GameCheck>> Checks = new(StringComparer.Ordinal)
         {
             ["-MrGWaleoZR7pxIn"] =
             [
-                GrantsAof1("Warding Cloud", "Warding Cloud", "Pick one friendly unit within 12\", which gets Enhanced Warden once (next time the effect would apply).", true, 1),
-                HitsAof1("Thunder Clap", "Thunder Clap", "Pick one enemy unit within 18\" in line of sight, which takes 2 hits with AP(1) and Smash.", 2, 1, SmashAof1(18)),
-                GrantsAof1("Shock Attack", "Shock Attack", "Pick up to two enemy units within 18\" in line of sight, which friendly units gets Unstoppable on their weapons when shooting against once (next time the effect would apply).", false, 2),
-                HitsAof1("Heavy Storm", "Heavy Storm", "Pick up to two enemy units within 9\", which take 4 hits each.", 4, 0),
-                GrantsAof1("Star Strike", "Star Strike", "Pick up to three friendly units within 18\", which get Unpredictable Fighter once (next time the effect would apply).", true, 3),
-                HitsAof1("Lightning Bolt (Eternal Wardens)", "Lightning Bolt", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with Shred.", 6, 0, ShredAof1),
+                GrantsAof("Warding Cloud", "Pick one friendly unit within 12\", which gets Enhanced Warden once (next time the effect would apply).", true, 1),
+                HitsAof("Thunder Clap", "Thunder Clap", "Pick one enemy unit within 18\" in line of sight, which takes 2 hits with AP(1) and Smash.", 2, 1, SmashAof(18)),
+                GrantsAof("Shock Attack", "Pick up to two enemy units within 18\" in line of sight, which friendly units gets Unstoppable on their weapons when shooting against once (next time the effect would apply).", false, 2),
+                HitsAof("Heavy Storm", "Heavy Storm", "Pick up to two enemy units within 9\", which take 4 hits each.", 4, 0),
+                GrantsAof("Star Strike", "Pick up to three friendly units within 18\", which get Unpredictable Fighter once (next time the effect would apply).", true, 3),
+                HitsAof("Lightning Bolt (Eternal Wardens)", "Lightning Bolt", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with Shred.", 6, 0, ShredAof),
             ],
             ["05ICj2EFntjZAPD9"] =
             [
-                Exact(FatiguedCheckAof1, ["Terrifying Fury"], TerrifyingFury),
-                HitsAof1("Brutal Massacre", "Brutal Massacre", "Pick one enemy unit within 6\", which takes 3 hits with AP(1) and Purge.", 3, 1, PurgeAof1 with
-                    { Need = [("at a Shaken or Fatigued unit", (q, c) => ShakenOrFatiguedAof1(q, c, c.Hit.Seq))] }),
-                GrantsAof1("Fiery Protection", "Fiery Protection", "Pick up to two friendly units within 12\", which get Melee Evasion once (next time the effect would apply).", true, 2),
-                HitsAof1("Headtaker Strike", "Headtaker Strike", "Pick up to two enemy units within 6\", which take 4 hits with AP(2) each.", 4, 2),
-                GrantsAof1("War Boon", "War Boon", "Pick up to three friendly units within 18\", which get Enhanced Warbound once (next time the effect would apply).", true, 3),
-                HitsAof1("Flame of Destruction", "Flame of Destruction", "Pick one enemy unit within 24\" in line of sight, which takes 3 hits with Blast(3).", 3, 0, BlastAof1),
+                Exact(FatiguedCheckAof, ["Terrifying Fury"], q => TerrifyingFury(q, "Terrifying Fury")),
+                HitsAof("Brutal Massacre", "Brutal Massacre", "Pick one enemy unit within 6\", which takes 3 hits with AP(1) and Purge.", 3, 1, PurgeAof with
+                    { Need = [("at a Shaken or Fatigued unit", (q, c) => ShakenOrFatiguedAof(q, c, c.Hit.Seq))] }),
+                GrantsAof("Fiery Protection", "Pick up to two friendly units within 12\", which get Melee Evasion once (next time the effect would apply).", true, 2),
+                HitsAof("Headtaker Strike", "Headtaker Strike", "Pick up to two enemy units within 6\", which take 4 hits with AP(2) each.", 4, 2),
+                GrantsAof("War Boon", "Pick up to three friendly units within 18\", which get Enhanced Warbound once (next time the effect would apply).", true, 3),
+                HitsAof("Flame of Destruction", "Flame of Destruction", "Pick one enemy unit within 24\" in line of sight, which takes 3 hits with Blast(3).", 3, 0, BlastAof),
             ],
             ["0EXXlzFwAk3q1n5e"] =
             [
-                MoraleRollAof1("Giant Shadow", "Pick one enemy unit within 18\" in line of sight, which gets -1 to Morale Test rolls once (next time the effect would apply).", -1),
-                HitsAof1("Cleansing Spirit", "Cleansing Spirit", "Pick one enemy unit within 18\" in line of sight, which takes 1 hit with Blast(3) and Decimate.", 1, 0, BlastAof1, DecimateAof1),
-                GrantsAof1("Shortling Courage", "Shortling Courage", "Pick up to two friendly units within 12\", which get Fearless once (next time the effect would apply).", true, 2),
-                HitsAof1("Dark Forest Spirit", "Dark Forest Spirit", "Pick one enemy unit within 6\", which takes 2 hits with AP(2) and Deadly(3).", 2, 2, DeadlyAof1),
-                GrantsAof1("Luck of the Ancients", "Luck of the Ancients", "Pick up to three friendly units within 18\", which get Enhanced Lucky once (next time the effect would apply).", true, 3),
-                HitsAof1("Nightmare Spirit", "Nightmare Spirit", "Pick one enemy unit within 18\" in line of sight, which takes 9 hits.", 9, 0),
+                MoraleRollAof("Giant Shadow", "Pick one enemy unit within 18\" in line of sight, which gets -1 to Morale Test rolls once (next time the effect would apply).", -1),
+                HitsAof("Cleansing Spirit", "Cleansing Spirit", "Pick one enemy unit within 18\" in line of sight, which takes 1 hit with Blast(3) and Decimate.", 1, 0, BlastAof, DecimateAof),
+                GrantsAof("Shortling Courage", "Pick up to two friendly units within 12\", which get Fearless once (next time the effect would apply).", true, 2),
+                HitsAof("Dark Forest Spirit", "Dark Forest Spirit", "Pick one enemy unit within 6\", which takes 2 hits with AP(2) and Deadly(3).", 2, 2, DeadlyAof(kills: true)),
+                GrantsAof("Luck of the Ancients", "Pick up to three friendly units within 18\", which get Enhanced Lucky once (next time the effect would apply).", true, 3),
+                HitsAof("Nightmare Spirit", "Nightmare Spirit", "Pick one enemy unit within 18\" in line of sight, which takes 9 hits.", 9, 0),
             ],
             ["8siLk9I6-H8lk78b"] =
             [
-                GrantsAof1("Rune of Cracking", "Rune of Cracking", "Pick one enemy unit within 18\" in line of sight, which friendly units gets Relentless against once (next time the effect would apply).", false, 1),
-                HitsAof1("Rune of Insanity", "Rune of Insanity", "Pick one enemy unit within 18\" in line of sight, which takes 1 hit with Blast(3).", 1, 0, BlastAof1),
-                GrantsAof1("Rune of Piercing", "Rune of Piercing", "Pick up to two friendly units within 12\", which get Piercing Marksman once (next time the effect would apply).", true, 2),
-                HitsAof1("Rune of Darkness", "Rune of Darkness", "Pick one enemy unit within 12\" in line of sight, which takes 6 hits with Purge.", 6, 0, PurgeAof1 with
-                    { Need = [("at a unit neither Shaken nor Fatigued", (q, c) => !ShakenOrFatiguedAof1(q, c, c.Hit.Seq))] }),
-                GrantsAof1("Rune of Ashes", "Rune of Ashes", "Pick up to three friendly units within 18\", which get Enhanced Havocbound once (next time the effect would apply).", true, 3),
-                HitsAof1("Rune of Lightning", "Rune of Lightning", "Pick one enemy model within 24\" in line of sight, which takes 3 hits with AP(4). This effect is resolved as if the target was a unit of [1].", 3, 4, UnitOfOneAof1),
+                GrantsAof("Rune of Cracking", "Pick one enemy unit within 18\" in line of sight, which friendly units gets Relentless against once (next time the effect would apply).", false, 1),
+                HitsAof("Rune of Insanity", "Rune of Insanity", "Pick one enemy unit within 18\" in line of sight, which takes 1 hit with Blast(3).", 1, 0, BlastAof),
+                GrantsAof("Rune of Piercing", "Pick up to two friendly units within 12\", which get Piercing Marksman once (next time the effect would apply).", true, 2),
+                HitsAof("Rune of Darkness", "Rune of Darkness", "Pick one enemy unit within 12\" in line of sight, which takes 6 hits with Purge.", 6, 0, PurgeAof with
+                    { Need = [("at a unit neither Shaken nor Fatigued", (q, c) => !ShakenOrFatiguedAof(q, c, c.Hit.Seq))] }),
+                GrantsAof("Rune of Ashes", "Pick up to three friendly units within 18\", which get Enhanced Havocbound once (next time the effect would apply).", true, 3),
+                HitsAof("Rune of Lightning", "Rune of Lightning", "Pick one enemy model within 24\" in line of sight, which takes 3 hits with AP(4). This effect is resolved as if the target was a unit of [1].", 3, 4, UnitOfOneAof),
             ],
             ["AQSDPFVL1DiNNnSU"] =
             [
-                GrantsAof1("Evil Gaze", "Evil Gaze", "Pick one friendly unit within 12\", which gets Counter in Melee once (next time the effect would apply).", true, 1),
-                HitsAof1("Bone Strike", "Bone Strike", "Pick one enemy unit within 6\", which takes 3 hits with Bane.", 3, 0, BaneAof1),
-                GrantsAof1("Magic Fists", "Magic Fists", "Pick up to two enemy units within 18\" in line of sight, which friendly units gets Rending on their weapons in melee against once (next time the effect would apply).", false, 2),
-                HitsAof1("Godly Smash", "Godly Smash", "Pick one enemy unit within 12\" in line of sight, which takes 4 hits with AP(1) and Pierce.", 4, 1, PierceAof1(12)),
-                GrantsAof1("Way-Clan Chant", "Way-Clan Chant", "Pick up to three friendly units within 18\", which get Enhanced Ferocious once (next time the effect would apply).", true, 3),
-                HitsAof1("Iron Burst", "Iron Burst", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with AP(2).", 6, 2),
+                GrantsAof("Evil Gaze", "Pick one friendly unit within 12\", which gets Counter in Melee once (next time the effect would apply).", true, 1),
+                HitsAof("Bone Strike", "Bone Strike", "Pick one enemy unit within 6\", which takes 3 hits with Bane.", 3, 0, BaneAof),
+                GrantsAof("Magic Fists", "Pick up to two enemy units within 18\" in line of sight, which friendly units gets Rending on their weapons in melee against once (next time the effect would apply).", false, 2),
+                HitsAof("Godly Smash", "Godly Smash", "Pick one enemy unit within 12\" in line of sight, which takes 4 hits with AP(1) and Pierce.", 4, 1, PierceAof(12)),
+                GrantsAof("Way-Clan Chant", "Pick up to three friendly units within 18\", which get Enhanced Ferocious once (next time the effect would apply).", true, 3),
+                HitsAof("Iron Burst", "Iron Burst", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with AP(2).", 6, 2),
             ],
             ["AcDXPPXmWrgHChlS"] =
             [
-                TokensAof1("Aether-Cloud Rune", "Pick one enemy unit within 18\" in line of sight, which loses 2 spell tokens. Note that the target may not spend those spell tokens to prevent this effect."),
-                HitsAof1("Aether Shock", "Aether Shock", "Pick one enemy unit within 12\" in line of sight, which takes 3 hits with Destructive.", 3, 0, DestructiveAof1 with
-                    { Need = [("at more than half its models", OverHalfSizeAof1), ("at half its models or less", (q, c) => !OverHalfSizeAof1(q, c))] }),
-                GrantsAof1("Wind Rune", "Wind Rune", "Pick up to two friendly units within 12\", which get Swift once (next time the effect would apply).", true, 2),
-                HitsAof1("Lightning Shock", "Lightning Shock", "Pick up to two enemy units within 6\", which take 4 hits with AP(2) each.", 4, 2),
-                GrantsAof1("Tinkering Rune", "Tinkering Rune", "Pick up to three friendly units within 18\", which get Enhanced Buccaneer once (next time the effect would apply).", true, 3),
-                HitsAof1("Thunder Shock", "Thunder Shock", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with Shred.", 6, 0, ShredAof1),
+                Exact("remove_spell_tokens (Aether-Cloud Rune: \"Pick one enemy unit within 18\\\" in line of sight, which loses 2 spell tokens. Note that the target may not spend those spell tokens to prevent this effect.\")", ["Aether-Cloud Rune"], q => ShiftingForm(q, "Aether-Cloud Rune")),
+                HitsAof("Aether Shock", "Aether Shock", "Pick one enemy unit within 12\" in line of sight, which takes 3 hits with Destructive.", 3, 0, DestructiveAof with
+                    { Need = [("at more than half its models", OverHalfSizeAof), ("at half its models or less", (q, c) => !OverHalfSizeAof(q, c))] }),
+                GrantsAof("Wind Rune", "Pick up to two friendly units within 12\", which get Swift once (next time the effect would apply).", true, 2),
+                HitsAof("Lightning Shock", "Lightning Shock", "Pick up to two enemy units within 6\", which take 4 hits with AP(2) each.", 4, 2),
+                GrantsAof("Tinkering Rune", "Pick up to three friendly units within 18\", which get Enhanced Buccaneer once (next time the effect would apply).", true, 3),
+                HitsAof("Thunder Shock", "Thunder Shock", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with Shred.", 6, 0, ShredAof),
             ],
             ["BubhE1kUpgYbqZvW"] =
             [
-                GrantsAof1("Fateful Guidance", "Fateful Guidance", "Pick one friendly unit within 12\", which gets Steadfast once (next time the effect would apply).", true, 1),
-                HitsAof1("Piranha Swarm", "Piranha Swarm", "Pick one enemy unit within 12\" in line of sight, which takes 2 hits with Puncture.", 2, 0, PunctureAof1),
-                GrantsAof1("Poison Mist", "Poison Mist", "Pick up to two enemy units within 18\" in line of sight, which friendly units gets Shred on their weapons when attacking against once (next time the effect would apply).", false, 2),
-                HitsAof1("Jaguar Pounce", "Jaguar Pounce", "Pick one enemy model within 18\" in line of sight, which takes 4 hits with AP(1). This effect is resolved as if the target was a unit of [1].", 4, 1),
-                GrantsAof1("Primordial Roar", "Primordial Roar", "Pick up to three friendly units within 18\", which get Enhanced Primal once (next time the effect would apply).", true, 3),
-                HitsAof1("Serpent Egg", "Serpent Egg", "Pick one enemy unit within 12\", which takes 9 hits with Bane.", 9, 0, BaneAof1),
+                GrantsAof("Fateful Guidance", "Pick one friendly unit within 12\", which gets Steadfast once (next time the effect would apply).", true, 1),
+                HitsAof("Piranha Swarm", "Piranha Swarm", "Pick one enemy unit within 12\" in line of sight, which takes 2 hits with Puncture.", 2, 0, PunctureAof),
+                GrantsAof("Poison Mist", "Pick up to two enemy units within 18\" in line of sight, which friendly units gets Shred on their weapons when attacking against once (next time the effect would apply).", false, 2),
+                HitsAof("Jaguar Pounce", "Jaguar Pounce", "Pick one enemy model within 18\" in line of sight, which takes 4 hits with AP(1). This effect is resolved as if the target was a unit of [1].", 4, 1),
+                GrantsAof("Primordial Roar", "Pick up to three friendly units within 18\", which get Enhanced Primal once (next time the effect would apply).", true, 3),
+                HitsAof("Serpent Egg", "Serpent Egg", "Pick one enemy unit within 12\", which takes 9 hits with Bane.", 9, 0, BaneAof),
             ],
             ["CNOmkR5Q2C7Dc4Nm"] =
             [
-                Exact(RemoveTokensCheckAof1, ["Shifting Form"], ShiftingForm),
-                HitsAof1("Sky Blaze", "Sky Blaze", "Pick one enemy unit within 12\" in line of sight, which takes 3 hits with Lacerate.", 3, 0, LacerateAof1),
-                Exact(GrantCheckAof1, ["Breath of Change"], BreathOfChange),
-                HitsAof1("Power Bolt", "Power Bolt", "Pick one enemy unit within 12\" in line of sight, which takes 4 hits with AP(2).", 4, 2),
-                GrantsAof1("Change Boon", "Change Boon", "Pick up to three friendly units within 18\", which get Enhanced Changebound once (next time the effect would apply).", true, 3),
-                HitsAof1("Mutating Inferno", "Mutating Inferno", "Pick up to two enemy units within 24\" in line of sight, which take 3 hits each.", 3, 0),
+                Exact(RemoveTokensCheckAof, ["Shifting Form"], q => ShiftingForm(q, "Shifting Form")),
+                HitsAof("Sky Blaze", "Sky Blaze", "Pick one enemy unit within 12\" in line of sight, which takes 3 hits with Lacerate.", 3, 0, LacerateAof),
+                Exact(GrantCheckAof, ["Breath of Change"], BreathOfChange),
+                HitsAof("Power Bolt", "Power Bolt", "Pick one enemy unit within 12\" in line of sight, which takes 4 hits with AP(2).", 4, 2),
+                GrantsAof("Change Boon", "Pick up to three friendly units within 18\", which get Enhanced Changebound once (next time the effect would apply).", true, 3),
+                HitsAof("Mutating Inferno", "Mutating Inferno", "Pick up to two enemy units within 24\" in line of sight, which take 3 hits each.", 3, 0),
             ],
             ["CuyCCyZTIHo5rc0Z"] =
             [
-                GrantsAof1("Combat Ecstasy", "Combat Ecstasy", "Pick one enemy unit within 18\" in line of sight, which friendly units gets Quick Shot against once (next time the effect would apply).", false, 1),
-                HitsAof1("Total Seizure", "Total Seizure", "Pick one enemy model within 18\" in line of sight, which takes 2 hits with AP(1). This effect is resolved as if the target was a unit of [1].", 2, 1),
-                GrantsAof1("Lust Boon", "Lust Boon", "Pick up to two friendly units within 12\", which get Enhanced Lustbound once (next time the effect would apply).", true, 2),
-                HitsAof1("Beautiful Pain", "Beautiful Pain", "Pick one enemy unit within 12\" in line of sight, which takes 4 hits with Obliterate.", 4, 0, ObliterateAof1),
-                GrantsAof1("Blissful Dance", "Blissful Dance", "Pick up to three friendly units within 18\", which get Melee Evasion once (next time the effect would apply).", true, 3),
-                HitsAof1("Overpowering Lash", "Overpowering Lash", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with Shred.", 6, 0, ShredAof1),
+                GrantsAof("Combat Ecstasy", "Pick one enemy unit within 18\" in line of sight, which friendly units gets Quick Shot against once (next time the effect would apply).", false, 1),
+                HitsAof("Total Seizure", "Total Seizure", "Pick one enemy model within 18\" in line of sight, which takes 2 hits with AP(1). This effect is resolved as if the target was a unit of [1].", 2, 1),
+                GrantsAof("Lust Boon", "Pick up to two friendly units within 12\", which get Enhanced Lustbound once (next time the effect would apply).", true, 2),
+                HitsAof("Beautiful Pain", "Beautiful Pain", "Pick one enemy unit within 12\" in line of sight, which takes 4 hits with Obliterate.", 4, 0, ObliterateAof),
+                GrantsAof("Blissful Dance", "Pick up to three friendly units within 18\", which get Melee Evasion once (next time the effect would apply).", true, 3),
+                HitsAof("Overpowering Lash", "Overpowering Lash", "Pick one enemy unit within 18\" in line of sight, which takes 6 hits with Shred.", 6, 0, ShredAof),
             ],
             ["EiBIYQlLB0-9V8W8"] =
             [
-                DifficultAof1("Aura of Pestilence", "Pick one enemy unit within 18\" in line of sight, which counts as being in Difficult Terrain once (next time the effect would apply)."),
-                HitsAof1("Rapid Putrefaction (Giant Tribes Plague Disciples)", "Rapid Putrefaction", "Pick one enemy unit within 12\" in line of sight, which takes 2 hits with AP(1) and Decimate.", 2, 1, DecimateAof1),
-                GrantsAof1("Blessed Virus", "Blessed Virus", "Pick up to two friendly units within 12\", which get Rapid Rush once (next time the effect would apply).", true, 2),
-                HitsAof1("Rot Wave", "Rot Wave", "Pick one enemy unit within 18\" in line of sight, which takes 4 hits.", 4, 0),
-                GrantsAof1("Plague Boon", "Plague Boon", "Pick up to three friendly units within 18\", which get Enhanced Plaguebound once (next time the effect would apply).", true, 3),
-                HitsAof1("Plague Malediction", "Plague Malediction", "Pick one enemy model within 24\" in line of sight, which takes 3 hits with AP(4). This effect is resolved as if the target was a unit of [1].", 3, 4, UnitOfOneAof1),
+                DifficultAof("Aura of Pestilence", "Pick one enemy unit within 18\" in line of sight, which counts as being in Difficult Terrain once (next time the effect would apply)."),
+                HitsAof("Rapid Putrefaction (Giant Tribes Plague Disciples)", "Rapid Putrefaction", "Pick one enemy unit within 12\" in line of sight, which takes 2 hits with AP(1) and Decimate.", 2, 1, DecimateAof),
+                GrantsAof("Blessed Virus", "Pick up to two friendly units within 12\", which get Rapid Rush once (next time the effect would apply).", true, 2),
+                HitsAof("Rot Wave", "Rot Wave", "Pick one enemy unit within 18\" in line of sight, which takes 4 hits.", 4, 0),
+                GrantsAof("Plague Boon", "Pick up to three friendly units within 18\", which get Enhanced Plaguebound once (next time the effect would apply).", true, 3),
+                HitsAof("Plague Malediction", "Plague Malediction", "Pick one enemy model within 24\" in line of sight, which takes 3 hits with AP(4). This effect is resolved as if the target was a unit of [1].", 3, 4, UnitOfOneAof),
             ],
         };
     }
 
-    public const string FatiguedCheckAof1 = "take_test, set_condition (Terrifying Fury: \"Pick one enemy unit within 18\\\" in line of sight, which must take a morale test. If failed, it becomes Fatigued.\")";
-    public const string RemoveTokensCheckAof1 = "remove_spell_tokens (Shifting Form: \"Pick one enemy unit within 18\\\" in line of sight, which loses 2 spell tokens. Note that the target may not spend those spell tokens to prevent this effect.\")";
-    public const string GrantCheckAof1 = "grant_property (Breath of Change: \"Pick up to two friendly units within 12\\\", which get Bane when Shooting once (next time the effect would apply).\")";
+    public const string FatiguedCheckAof = "take_test, set_condition (Terrifying Fury: \"Pick one enemy unit within 18\\\" in line of sight, which must take a morale test. If failed, it becomes Fatigued.\")";
+    public const string RemoveTokensCheckAof = "remove_spell_tokens (Shifting Form: \"Pick one enemy unit within 18\\\" in line of sight, which loses 2 spell tokens. Note that the target may not spend those spell tokens to prevent this effect.\")";
+    public const string GrantCheckAof = "grant_property (Breath of Change: \"Pick up to two friendly units within 12\\\", which get Bane when Shooting once (next time the effect would apply).\")";
 }

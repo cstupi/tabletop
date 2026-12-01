@@ -30,9 +30,16 @@ public static partial class SuiteCatalog
             [DeepSeaElves] = new(First: ["Crushing Pressure", "Sea Storm"], TargetTough: 1, Rules: [new(0, "Wave-Step")],
                 BlueAction: j => j == 3 ? "Advance" : "Rush",
                 Targets: new Dictionary<string, Func<string, IReadOnlyList<string>>> { ["Crushing Pressure"] = TargetUnit(1), ["Darkest Abyss"] = TargetUnit(3) }),
-            // Rune of Cleaving first (unit 1) at five single-wound models a unit, as 3.6's Smiting Rune game, at Defense 2+ so the units last and keep
-            // shooting; Rune of Protection is unit 4. Every unit of the book's army has Sturdy, which Rune of Protection's grant enhances; the targets Advance and shoot every round.
-            [Dwarves] = new(First: ["Rune of Cleaving"], TargetModels: 5, TargetTough: 1, TargetDefense: 2, Rules: [new(0, "Sturdy")], BlueAction: _ => "Advance"),
+            // Rune of Protection (unit 1) on its own unit from round 1, then Rune of Cleaving (unit 2) at five single-wound models a unit, as 3.6's Smiting Rune
+            // game, at Defense 2+ so the units last and keep shooting. Every unit of the book's army has Sturdy, which Rune of Protection's grant enhances;
+            // every spare token on the roll, so no unit has tokens left for a second try at another spell (a try the script does not name);
+            // the targets Advance and shoot every round, target unit 2 at unit 1 (Aim): target unit 1 activates before it whichever side starts a round, so
+            // unit 1 has Advanced and cast before target unit 2 shoots it, and it blocks holding the grant after moving. Units 1 and 3 shoot units 5 and 6.
+            [Dwarves] = new(Bonus: 6, First: ["Rune of Protection", "Rune of Cleaving"], TargetModels: 5, TargetTough: 1, TargetDefense: 2, Rules: [new(0, "Sturdy")], BlueAction: _ => "Advance",
+                Aim: shooter => shooter == SpellGames.UnitName(SpellGames.TargetArmy, 2) ? "Dwarves unit 1" : shooter == SpellGames.UnitName(SpellGames.TargetArmy, 1) ? "Dwarves unit 5" : "Dwarves unit 6"),
+            // Black Bolt ("within 6"", unit 2) reaches target unit 1 alone, of Tough(2) models: its keyed failed block's 3 wounds kill a model with one to spare.
+            // Blade Storm's re-rolled 6 is held by its repeated game (SuiteCatalog.SpellsAof.Repeated.cs).
+            [DarkElves] = new(TargetToughOf: j => j == 1 ? 2 : 6),
             // Terrifying Fury (unit 1) and Brutal Massacre ("within 6"", unit 2) always at target unit 1. Every spare token on the roll, so no unit has tokens
             // left for a second try at another spell (a try the script does not name), and the spell tests are Terrifying Fury's alone.
             [DaemonsOfWar] = new(Bonus: 6, Targets: new Dictionary<string, Func<string, IReadOnlyList<string>>> { ["Terrifying Fury"] = TargetUnit(1), ["Brutal Massacre"] = TargetUnit(1) }),
@@ -71,28 +78,28 @@ public static partial class SuiteCatalog
             // its round 2 cast fails the test there, so Brutal Massacre's round 2 cast meets it Fatigued (AoF p.9 consequence). Headtaker Strike (unit
             // 4) fails blocks.
             [DaemonsOfWar] = [.. MoraleBothAof2("Daemons of War", 1, 6, 1), Cast("Daemons of War", 2, 1), Block("Daemons of War", 4, 1, 1, 6, 6)],
-            // Rune of Cleaving's first blocks (unit 1) one 1 and five 6s: one wound leaves 4 of 5 models, the 1's 2 counted wounds leave 2, so the
-            // target takes a Morale Test. Rune of Protection's caster (unit 4) passes its round 2 cast.
-            [Dwarves] = [Block("Dwarves", 1, 1, 6, 6, 6, 6, 6), Cast("Dwarves", 4, 1)],
+            // Rune of Cleaving's first blocks (unit 2) one 1 and five 6s: one wound leaves 4 of 5 models, the 1's 2 counted wounds leave 2, so the
+            // target takes a Morale Test. Rune of Protection's caster (unit 1) passes its round 2 cast.
+            [Dwarves] = [Block("Dwarves", 2, 1, 6, 6, 6, 6, 6), Cast("Dwarves", 1, 1)],
         };
 
-        static (Func<HitCaseAof2, bool>, string) Failed => (h => FailedAof2(h) > 0, "failed a block");
-        static (Func<HitCaseAof2, bool>, string) Rolled(int face) => (h => h.Blocks.Any(r => r.Roll.Dice.Any(d => d.Raw == face)), $"rolled a {face} to block");
-        static (Func<HitCaseAof2, bool>, string) KeyedOne => (h => h.Blocks.Any(r => r.Edited && r.Dice.Any(d => d.Raw == 1)), "with a keyed 1 to block");
-        static (Func<HitCaseAof2, bool>, string) Regenerated(LogQueries q) => (h => RegeneratedAof2(q, h), "rolled Regeneration against its wounds");
-        static (Func<HitCaseAof2, bool>, string) Affected(LogQueries q) => (h => ShakenOrFatiguedAof2(q, h), "Shaken or Fatigued");
-        static (Func<HitCaseAof2, bool>, string) Unaffected(LogQueries q) => (h => !ShakenOrFatiguedAof2(q, h), "neither Shaken nor Fatigued");
+        static (Func<HitCaseAof, bool>, string) Failed => (h => FailedAof(h) > 0, "failed a block");
+        static (Func<HitCaseAof, bool>, string) KillsWithWoundsToSpare(LogQueries q) => (h => KilledWithSpareAof2(q, h), "killed a model with Deadly's wounds to spare");
+        static (Func<HitCaseAof, bool>, string) KeyedOne => (h => h.Blocks.Any(r => r.Edited && r.Dice.Any(d => d.Raw == 1)), "with a keyed 1 to block");
+        static (Func<HitCaseAof, bool>, string) Regenerated(LogQueries q) => (h => RegeneratedAof2(q, h), "rolled Regeneration against its wounds");
+        static (Func<HitCaseAof, bool>, string) Affected(LogQueries q) => (h => ShakenOrFatiguedAof(q, h), "Shaken or Fatigued");
+        static (Func<HitCaseAof, bool>, string) Unaffected(LogQueries q) => (h => !ShakenOrFatiguedAof(q, h), "neither Shaken nor Fatigued");
 
         public static readonly Dictionary<string, IReadOnlyList<GameCheck>> Checks = new(StringComparer.Ordinal)
         {
             [Chivalrous] =
             [
                 Exact(ProtectionOfTheHuntressCheckAof2, ["Protection of the Huntress"], q => GrantOnceAof2(q, "Protection of the Huntress", friendly: true, most: 1)),
-                Exact(SearingGazeCheckAof2, ["Searing Gaze"], q => HitsAof2(q, "Searing Gaze", 3, rule: BaneAof2, needs: [Failed])),
+                Exact(SearingGazeCheckAof2, ["Searing Gaze"], q => HitsAof2(q, "Searing Gaze", 3, rules: [BaneAof], extra: NoRegenerationAof2, needs: [Failed])),
                 Exact(CurseOfTheHuntressCheckAof2, ["Curse of the Huntress"], q => GrantOnceAof2(q, "Curse of the Huntress", friendly: false, most: 2)),
                 Exact(WrathOfTheHuntressCheckAof2, ["Wrath of the Huntress"], q => HitsAof2(q, "Wrath of the Huntress", 4, ap: 2, needs: [Failed, Regenerated(q)])),
                 Exact(GreatHuntCheckAof2, ["Great Hunt"], q => GrantOnceAof2(q, "Great Hunt", friendly: true, most: 3)),
-                Exact(CleansingLightCheckAof2, ["Cleansing Light"], q => HitsAof2(q, "Cleansing Light", 3, ap: 3, model: true, rule: ObliterateAof2, needs: [Failed])),
+                Exact(CleansingLightCheckAof2, ["Cleansing Light"], q => HitsAof2(q, "Cleansing Light", 3, ap: 3, model: true, rules: [ObliterateAof], extra: NoRegenerationAof2, needs: [Failed])),
             ],
             [GiantTribes] =
             [
@@ -106,15 +113,15 @@ public static partial class SuiteCatalog
             [DarkElves] =
             [
                 Exact(DarkIsleSpiritCheckAof2, ["Dark Isle Spirit"], q => GrantOnceAof2(q, "Dark Isle Spirit", friendly: true, most: 1)),
-                Exact(BlackBoltCheckAof2, ["Black Bolt"], q => HitsAof2(q, "Black Bolt", 1, ap: 2, rule: DeadlyAof2, needs: [Failed])),
+                Exact(BlackBoltCheckAof2, ["Black Bolt"], q => HitsAof2(q, "Black Bolt", 1, ap: 2, rules: [DeadlyAof(kills: false)], extra: DeadlyAof2, needs: [Failed, KillsWithWoundsToSpare(q)])),
                 Exact(WorldOfPainCheckAof2, ["World of Pain"], q => GrantOnceAof2(q, "World of Pain", friendly: false, most: 2)),
-                Exact(StormWaveCheckAof2, ["Storm Wave"], q => HitsAof2(q, "Storm Wave", 2, blast: 3)),
+                Exact(StormWaveCheckAof2, ["Storm Wave"], q => HitsAof2(q, "Storm Wave", 2, rules: [BlastAof2])),
                 Exact(HealingWindsCheckAof2, ["Healing Winds"], q => GrantOnceAof2(q, "Healing Winds", friendly: true, most: 3)),
-                Exact(BladeStormCheckAof2, ["Blade Storm"], q => HitsAof2(q, "Blade Storm", 6, rule: (_, h) => RerollsAof2(h, SixAof2), needs: [Rolled(6)])),
+                Exact(BladeStormCheckAof2, ["Blade Storm"], q => HitsAof2(q, "Blade Storm", 6, rules: [LacerateAof])),
             ],
             [VolcanicDwarves] =
             [
-                Exact(SearingHeatCheckAof2, ["Searing Heat"], q => FatiguedAof2(q, "Searing Heat")),
+                Exact(SearingHeatCheckAof2, ["Searing Heat"], q => TerrifyingFury(q, "Searing Heat")),
                 Exact(LavaBoltsCheckAof2, ["Lava Bolts"], q => HitsAof2(q, "Lava Bolts", 2, ap: 1, model: true)),
                 Exact(AuricFuryCheckAof2, ["Auric Fury"], q => GrantOnceAof2(q, "Auric Fury", friendly: true, most: 2)),
                 Exact(SuffocatingAshesCheckAof2, ["Suffocating Ashes"], q => HitsAof2(q, "Suffocating Ashes", 4, needs: [Failed])),
@@ -127,14 +134,14 @@ public static partial class SuiteCatalog
                 Exact(CombatEcstasyCheckAof2, ["Combat Ecstasy"], q => GrantOnceAof2(q, "Combat Ecstasy", friendly: false, most: 1)),
                 Exact(TotalSeizureCheckAof2, ["Total Seizure"], q => HitsAof2(q, "Total Seizure", 2, ap: 1, model: true, needs: [Failed, Regenerated(q)])),
                 Exact(LustBoonCheckAof2, ["Lust Boon"], LustBoonAof2),
-                Exact(BeautifulPainCheckAof2, ["Beautiful Pain"], q => HitsAof2(q, "Beautiful Pain", 4, rule: ObliterateAof2, needs: [Failed])),
+                Exact(BeautifulPainCheckAof2, ["Beautiful Pain"], q => HitsAof2(q, "Beautiful Pain", 4, rules: [ObliterateAof], extra: NoRegenerationAof2, needs: [Failed])),
                 Exact(BlissfulDanceCheckAof2, ["Blissful Dance"], q => GrantOnceAof2(q, "Blissful Dance", friendly: true, most: 3)),
-                Exact(OverpoweringLashCheckAof2, ["Overpowering Lash"], q => HitsAof2(q, "Overpowering Lash", 6, perOne: 1, needs: [KeyedOne])),
+                Exact(OverpoweringLashCheckAof2, ["Overpowering Lash"], q => HitsAof2(q, "Overpowering Lash", 6, rules: [ShredAof], needs: [KeyedOne])),
             ],
             [DeepSeaElves] =
             [
                 Exact(DarkestAbyssCheckAof2, ["Darkest Abyss"], DarkestAbyssAof2),
-                Exact(SeaStormCheckAof2, ["Sea Storm"], q => HitsAof2(q, "Sea Storm", 1, blast: 3, rule: ReapAof2, needs: [Affected(q), Unaffected(q)])),
+                Exact(SeaStormCheckAof2, ["Sea Storm"], q => HitsAof2(q, "Sea Storm", 1, rules: [BlastAof2, ReapAof with { Need = [] }], needs: [Affected(q), Unaffected(q)])),
                 Exact(PowerWaveCheckAof2, ["Power Wave"], q => GrantOnceAof2(q, "Power Wave", friendly: true, most: 2) ?? BoostedMove(q, "Power Wave", "Wave-Step")),
                 Exact(CrushingPressureCheckAof2, ["Crushing Pressure"], q => HitsAof2(q, "Crushing Pressure", 4, ap: 2, needs: [Failed])),
                 Exact(HighTideCheckAof2, ["High Tide"], q => GrantOnceAof2(q, "High Tide", friendly: true, most: 3)),
@@ -154,27 +161,27 @@ public static partial class SuiteCatalog
                 Exact(CursedStrideCheckAof2, ["Cursed Stride"], CursedStride36),
                 Exact(ImpalingSpikeCheckAof2, ["Impaling Spike"], q => HitsAof2(q, "Impaling Spike", 2, ap: 1, model: true)),
                 Exact(DarkShieldingCheckAof2, ["Dark Shielding"], q => GrantOnceAof2(q, "Dark Shielding", friendly: true, most: 2)),
-                Exact(ThornFieldCheckAof2, ["Thorn Field"], q => HitsAof2(q, "Thorn Field", 4, rule: ScourgeAof2, needs: [KeyedOne])),
+                Exact(ThornFieldCheckAof2, ["Thorn Field"], q => HitsAof2(q, "Thorn Field", 4, extra: (_, h) => ScourgeCounts(h.Blocks.Select(r => r.Step), "Thorn Field"), needs: [KeyedOne])),
                 Exact(HavocBoostCheckAof2, ["Havoc Boost"], q => GrantOnceAof2(q, "Havoc Boost", friendly: true, most: 3)),
                 Exact(BarbedChainsCheckAof2, ["Barbed Chains"], q => HitsAof2(q, "Barbed Chains", 6, needs: [Failed])),
             ],
             [DaemonsOfWar] =
             [
-                Exact(TerrifyingFuryCheckAof2, ["Terrifying Fury"], q => FatiguedAof2(q, "Terrifying Fury")),
-                Exact(BrutalMassacreCheckAof2, ["Brutal Massacre"], q => HitsAof2(q, "Brutal Massacre", 3, ap: null, rule: PurgeAof2, needs: [Affected(q), Unaffected(q)])),
+                Exact(TerrifyingFuryCheckAof2, ["Terrifying Fury"], q => TerrifyingFury(q, "Terrifying Fury")),
+                Exact(BrutalMassacreCheckAof2, ["Brutal Massacre"], q => HitsAof2(q, "Brutal Massacre", 3, ap: 1, rules: [PurgeAof], needs: [Affected(q), Unaffected(q)])),
                 Exact(FieryProtectionCheckAof2, ["Fiery Protection"], q => GrantOnceAof2(q, "Fiery Protection", friendly: true, most: 2)),
                 Exact(HeadtakerStrikeCheckAof2, ["Headtaker Strike"], q => HitsAof2(q, "Headtaker Strike", 4, ap: 2, needs: [Failed])),
                 Exact(WarBoonCheckAof2, ["War Boon"], q => GrantOnceAof2(q, "War Boon", friendly: true, most: 3)),
-                Exact(FlameOfDestructionCheckAof2, ["Flame of Destruction"], q => HitsAof2(q, "Flame of Destruction", 3, blast: 3)),
+                Exact(FlameOfDestructionCheckAof2, ["Flame of Destruction"], q => HitsAof2(q, "Flame of Destruction", 3, rules: [BlastAof2])),
             ],
             [Dwarves] =
             [
                 Exact(RuneOfSpiteCheckAof2, ["Rune of Spite"], RuneOfSpiteAof2),
                 Exact(RuneOfBreakingCheckAof2, ["Rune of Breaking"], q => HitsAof2(q, "Rune of Breaking", 2, ap: 1, model: true)),
                 Exact(RuneOfProtectionCheckAof2, ["Rune of Protection"], RuneOfProtectionAof2),
-                Exact(RuneOfSmitingCheckAof2, ["Rune of Smiting"], q => HitsAof2(q, "Rune of Smiting", 2, blast: 3)),
+                Exact(RuneOfSmitingCheckAof2, ["Rune of Smiting"], q => HitsAof2(q, "Rune of Smiting", 2, rules: [BlastAof2])),
                 Exact(RuneOfBattleCheckAof2, ["Rune of Battle"], q => GrantOnceAof2(q, "Rune of Battle", friendly: true, most: 3)),
-                Exact(RuneOfCleavingCheckAof2, ["Rune of Cleaving"], q => HitsAof2(q, "Rune of Cleaving", 6, rule: ScourgeAof2, needs: [KeyedOne, Failed]) ?? ScourgeMoraleAof2(q, "Rune of Cleaving")),
+                Exact(RuneOfCleavingCheckAof2, ["Rune of Cleaving"], q => HitsAof2(q, "Rune of Cleaving", 6, extra: (_, h) => ScourgeCounts(h.Blocks.Select(r => r.Step), "Rune of Cleaving"), needs: [KeyedOne, Failed]) ?? ScourgeMorale(q, "Rune of Cleaving")),
             ],
         };
     }

@@ -105,12 +105,12 @@ public static partial class SuiteCatalog
         }
 
         /// <summary>Shaken units rallying at round one's start: one die each.</summary>
-        const int RalliersAofE = 36;
+        const int RalliersAofE = 84;
 
         /// <summary>
-        /// Round one alone: the rule's side is 36 one-model units, each holding the entry (and, for an Enhanced entry, the base it rallies by), all Shaken
+        /// Round one alone: the rule's side is 84 one-model units, each holding the entry (and, for an Enhanced entry, the base it rallies by), all Shaken
         /// from the start, so round one's start rolls one rally die for each. The rally decides in the step that rolls its die, so a DiceFix would land after
-        /// the decision: the 36 dice are the server's, and bring up the threshold and the face below it whatever the seed.
+        /// the decision: the 84 dice are the server's, and each of the threshold and the face below it is missing in (5/6)^84 = 2.2e-7 of games.
         /// </summary>
         static TestGame RallyingAofE((string Uid, string Army) book, string entry, string rallyBy, int threshold, string quote)
         {

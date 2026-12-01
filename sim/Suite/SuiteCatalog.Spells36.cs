@@ -68,7 +68,7 @@ public static partial class SuiteCatalog
         // Scourge counted as shooting's toward p.10's test: target 1 is five single-wound models; unit 1 passes its first cast there and its blocks are one 1
         // and three 6s: one wound leaves 4 of 5 (over half), the 1's 2 counted wounds leave 2 (half or less), so the unit tests. The others aim at 2 and 3.
         const string dwarfs = "Dwarf Guilds";
-        yield return Repeated36(set, "fk1mkbp8apvltu0z", "Smiting Rune", ScourgeName36, [Exact(ScourgeCheck36, ["Smiting Rune"], SmitingRune)],
+        yield return Repeated36(set, "fk1mkbp8apvltu0z", "Smiting Rune", ScourgeName36, [Exact(ScourgeCheck36, ["Smiting Rune"], q => SmitingRune(q, "Smiting Rune"))],
             [Passes(dwarfs, 1), Blocks(dwarfs, 1, 1, 6, 6, 6)],
             new SpellSetup(TargetModels: 5, TargetTough: 1, Targets: Aimed("Smiting Rune", 1, 2, 2, 2, 3, 3)));
     }
@@ -151,12 +151,12 @@ public static partial class SuiteCatalog
                 Exact(GrantCheck36, ["Breath of Change"], BreathOfChange)],
             ["dnthspt7c0klhmt8"] = [Exact(RolledHitsCheck36, ["Bio-Horror"], q => RolledHits(q, "Bio-Horror", 6, 0))],
             ["hk70l4d471plza00"] = [Exact(RollModifierCheck36, ["Tech-Sickness"], TechSickness)],
-            ["3j10zage1lddt6sr"] = [Exact(StatCheck36, ["Shock Speed"], ShockSpeed)],
+            ["3j10zage1lddt6sr"] = [Exact(StatCheck36, ["Shock Speed"], q => ShockSpeed(q, "Shock Speed"))],
             ["7el7k3hgy5pb9o9i"] = [Exact(ParameterCheck36, ["Corrode Weapons"], CorrodeWeapons)],
             ["7o6om21wxlvvy3hq"] = [Exact(TerrainCheck36, ["Cursed Stride"], CursedStride36)],
-            ["31xjrm9ivdimkjxp"] = [Exact(FatiguedCheck36, ["Terrifying Fury"], TerrifyingFury)],
+            ["31xjrm9ivdimkjxp"] = [Exact(FatiguedCheck36, ["Terrifying Fury"], q => TerrifyingFury(q, "Terrifying Fury"))],
             ["zz3kp5ry7ks6mxcx"] = [Exact(MoveCheck36, ["Deep Hypnosis"], DeepHypnosis)],
-            ["r6hr29338u4micfw"] = [Exact(RemoveTokensCheck36, ["Shifting Form"], ShiftingForm)],
+            ["r6hr29338u4micfw"] = [Exact(RemoveTokensCheck36, ["Shifting Form"], q => ShiftingForm(q, "Shifting Form"))],
             ["nyh41t82jugcdq8m"] = [Exact(RapidBlinkCheck36, ["Shadow Dance"], q => BoostedMove(q, "Shadow Dance", "Rapid Blink"))],
             ["yxjboa8oma9bbdck"] = [Exact(WolfbornCheck36, ["Righteous Fury"], q => BoostedMove(q, "Righteous Fury", "Wolfborn"))],
             ["4k5amkxoybdiqotm"] = [Exact(IndirectCheck36, ["Triangulation Bots"], q => GrantWritten(q, "Triangulation Bots"))],

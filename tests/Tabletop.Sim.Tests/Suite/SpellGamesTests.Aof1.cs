@@ -16,7 +16,7 @@ public class SpellGamesAof1Tests
     [MemberData(nameof(Books))]
     public void The_books_game_has_one_exact_check_per_spell_it_casts(string uid)
     {
-        var game = SuiteCatalog.All.Single(g => g.Group == SuiteCatalog.SpellsGroup(RuleSets.Aof36.Id, uid));
+        var game = SuiteCatalog.All.Single(g => g.Group == SuiteCatalog.SpellsGroup(RuleSets.Aof36.Id, uid) && !SuiteCatalog.RepeatedSpellGamesAof.Any(n => g.Name == n + "@aof-3.6"));
         var exact = game.Checks.Where(c => c.Entries is { Count: > 0 }).ToList();
         Assert.Equal(6, game.Covers.Count);
         Assert.Equal(game.Covers.Order(), exact.SelectMany(c => c.Entries!).Order());
