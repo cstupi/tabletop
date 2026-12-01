@@ -37,6 +37,8 @@ public static class GfHooks
         // AoF Ethereal ("until the end of that activation") and Grounded Speed ("during this activation").
         changes.AddRange(state.Projection.Models.Values.Where(m => m.Conditions.Contains(GfNames.Ethereal)).Select(m => (StateChange)new ConditionSet(new Subject(SubjectKind.Model, m.Id), GfNames.Ethereal, false)));
         changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.GroundedWhenActivated)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.GroundedWhenActivated, false)));
+        // "until the end of the activation" (Vinci Tech, Versatile Expert, …): the activation's choice ends with it.
+        changes.AddRange(GfChoice.ClearedAtActivationEnd(state, props));
         // Owner ruling: a granted Flying "applies to the whole move - its per activation": what this activation used and kept is spent now.
         changes.AddRange(GfMoves.FlyingHeldThisActivation(state, turn.AnsweredAtSeq));
         // p.10: "Shaken units must spend their activation being idle and doing nothing, which stops them from being Shaken at the end of their activation."

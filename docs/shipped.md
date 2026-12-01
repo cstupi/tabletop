@@ -32,6 +32,7 @@ Other rulings:
 - **Import fix.** A rule gained as an upgrade (Sergeant, Musician, Banner) reaches one model each, in every rule set; an army imported earlier gains them on a re-import.
 - **`UnitFormation.Closer`** returns only landings that lower the coherency shortfall, so the server never demands a "move closer together" it then refuses.
 - **Limited.** A Limited weapon whose target an earlier group of the same shooting destroyed is spent: the weapons are recorded as used (`limited_<i>_<weapon>`) when the attack counts settle, in Grimdark Future logs too.
+- **Activation-end choices.** A choice that lasts "until the end of the activation" (Vinci Tech, Versatile Warrior, Versatile Expert, Versatile Reach, Versatile Attack, Watchborn and their Enhanced forms) clears when the activation ends, in every rule set (`GfNames.ActivationEndChoices`), so a later strike back gets no bonus; Grimdark Future logs gain the clear.
 
 ## 2026-11-13, v0.1.42, clause tests, importer check, whole-list games
 

@@ -155,8 +155,8 @@ Where an Army Forge text leaves a reading open, the one most consistent with the
   text and rows. A *"pick one effect"* rule (Versatile Attack, Watchborn, Versatile Defense, Versatile Reach) and Speed
   Feat's *"you may use this rule"* are `set_condition` rows at `activation-start`: the player picks one, its condition is
   set on the unit, and the effect rows read it; the unit's choice clears as its next activation starts, which is
-  Versatile Defense's *"until the units' next activation"* and outlasts the others' activation only while they cannot act
-  (*"when shooting or charging"*, *"when this unit moves"*). Versatile Defense's choice *"when … deployed"* is not
+  Versatile Defense's *"until the units' next activation"*; a choice whose text says *"until the end of the activation"*
+  (Versatile Attack, Watchborn, Versatile Reach) clears at the activation's end (`GfNames.ActivationEndChoices`). Versatile Defense's choice *"when … deployed"* is not
   offered: deployment opens no point. Re-Position Artillery is a pick entry (a friendly model within 6" with Artillery,
   used before attacking as every pick is) whose `move 9` row moves the picked model's unit under its own move rules.
   Coordinate runs after the activation's morale tests: the team may activate another of its units within 12" that has
