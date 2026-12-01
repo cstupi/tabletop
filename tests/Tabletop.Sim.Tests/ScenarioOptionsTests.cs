@@ -25,6 +25,17 @@ public class ScenarioOptionsTests
     }
 
     [Fact]
+    public void A_unit_with_its_own_stats_takes_them_and_the_others_keep_the_armys()
+    {
+        var own = new Dictionary<string, string> { ["Quality"] = "4+", ["Defense"] = "3+" };
+        var compiled = ScenarioCompiler.Compile(new ScenarioBuilder("stats", 1).Army("Red", 1, 1)
+            .Army("Blue", 3, 1, unitStatsOf: new Dictionary<int, IReadOnlyDictionary<string, string>> { [2] = own }).Build());
+        Assert.Equal(["4+", "3+", "4+"], compiled.Board.Armies[1].Snapshot.Units.Select(u => u.Stats["Defense"]));
+        Assert.Throws<InvalidOperationException>(() => new ScenarioBuilder("bad", 1).Army("Red", 1, 1)
+            .Army("Blue", 1, 1, unitStatsOf: new Dictionary<int, IReadOnlyDictionary<string, string>> { [2] = own }).Build());
+    }
+
+    [Fact]
     public void An_anchored_unit_deploys_in_a_row_from_its_anchor()
     {
         var compiled = ScenarioCompiler.Compile(Anchored());

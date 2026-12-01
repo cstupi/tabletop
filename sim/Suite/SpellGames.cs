@@ -12,7 +12,7 @@ namespace Tabletop.Sim.Suite;
 /// units in order starting from unit r in round r, so a grant no attack uses up, which no recast can stack (p.13), still meets a fresh unit). BlueAction: the action each target unit takes, by unit number (default Rush, which never attacks).
 /// Rules, TargetRules: further rules on every model of the book's army or of the target army, beside their Caster and Tough. Aim: the unit a
 /// shooting target unit (BlueAction Advance) shoots, by the shooter's name; null leaves the pick to the policy.
-/// TargetModels, TargetTough, TargetDefense: each target unit's model count, Tough value and Defense (default 4+). Anchored (default on): every unit's first
+/// TargetModels, TargetTough, TargetDefense: each target unit's model count, Tough value and Defense (default 4+). TargetDefenseOf, TargetToughOf: a target unit's own Defense and Tough by its unit number, in place of TargetDefense and TargetTough (a game showing a rule on both sides of a profile line). Anchored (default on): every unit's first
 /// model deploys on its lane's point (a target unit's row of models centred on it), so every caster stands about 4" from a target unit from round 1 and
 /// a spell "within 6"" reaches one whatever the seed's hand placement; off, the units deploy where the seed puts them and walk to their lanes.
 /// </summary>
@@ -27,7 +27,9 @@ public sealed record SpellSetup(
     int TargetTough = 6,
     bool Anchored = true,
     int TargetDefense = 4,
-    Func<string, string?>? Aim = null);
+    Func<string, string?>? Aim = null,
+    Func<int, int>? TargetDefenseOf = null,
+    Func<int, int>? TargetToughOf = null);
 
 /// <summary>
 /// The spell games, generated from the pinned set's books: one game per book that lists spells. The book's army is one single-model
@@ -76,8 +78,9 @@ public static class SpellGames
                 weapons: [HandWeapon], armyBook: book.Uid,
                 anchors: setup?.Anchored ?? true ? units.ToDictionary(k => k, k => new Point2(36.0 * (k - 0.5) / order.Count, 13)) : null)
             .Army(TargetArmy, 3, setup?.TargetModels ?? 3, modelRules: [.. Enumerable.Range(1, 3).SelectMany(u => (setup?.TargetRules ?? []).Select(r => r with { Unit = u })
-                .Prepend(new ScenarioRule(u, "Tough", setup?.TargetTough ?? 6)))], weapons: [ApRifle, HandWeapon],
+                .Prepend(new ScenarioRule(u, "Tough", setup?.TargetToughOf?.Invoke(u) ?? setup?.TargetTough ?? 6)))], weapons: [ApRifle, HandWeapon],
                 unitStats: new Dictionary<string, string> { ["Quality"] = "4+", ["Defense"] = $"{setup?.TargetDefense ?? 4}+" },
+                unitStatsOf: setup?.TargetDefenseOf is { } defenseOf ? Enumerable.Range(1, 3).ToDictionary(j => j, j => (IReadOnlyDictionary<string, string>)new Dictionary<string, string> { ["Quality"] = "4+", ["Defense"] = $"{defenseOf(j)}+" }) : null,
                 anchors: setup?.Anchored ?? true ? Enumerable.Range(1, 3).ToDictionary(j => j, j => new Point2(12.0 * j - 6 - 0.88 * ((setup?.TargetModels ?? 3) - 1), 10)) : null)
             .Seeking((model, view) => Lane(book.Name, order.Count, view.Projection, model))
             .Scripted(Script(book.Name, order, set, setup))

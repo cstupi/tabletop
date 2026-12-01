@@ -122,7 +122,7 @@ public static class ScenarioCompiler
                     weapons.Select(w => new Weapon(Guid.CreateVersion7(), w.Name,
                         w.Stats, w.Rules.Select(r => new PropertyInstance(r.Name, r.Parameter)).ToList())).ToList(), a.ArmyBook);
             }).ToList();
-            units.Add(new Unit(Guid.CreateVersion7(), u, $"{a.Name} unit {u}", a.UnitStats,
+            units.Add(new Unit(Guid.CreateVersion7(), u, $"{a.Name} unit {u}", a.UnitStatsOf.GetValueOrDefault(u) ?? a.UnitStats,
                 a.UnitRules.Where(r => r.Unit == u).Select(r => new PropertyInstance(r.Name, r.Parameter)).ToList(), models));
         }
         foreach (var r in a.Reserves)
