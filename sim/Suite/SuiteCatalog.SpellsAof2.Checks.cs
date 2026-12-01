@@ -173,38 +173,18 @@ public static partial class SuiteCatalog
         if (models.Count != 1) return $"{failed} failed blocks put wounds on {models.Count} models";
         var before = q.WoundsOn(models[0], sets[0].Seq);
         var after = sets[^1].w.Wounds;
-        return after - before == Math.Min(3 * failed, 6 - before) ? null : $"{failed} failed blocks took the model from {before} to {after} wounds";
+        var tough = ToughOfAof(q.Final.Models[models[0]].Slot);
+        return after - before == Math.Min(3 * failed, tough - before) ? null : $"{failed} failed blocks took the Tough({tough}) model from {before} to {after} wounds";
     }
 
-    /// <summary>
-    /// Scourge: every block step maps its count as 2 wounds for a die showing 1 and for no other face (`counted_&lt;roll&gt;_&lt;face&gt;_&lt;entry&gt;`), and
-    /// counts 2 wounds per unmodified 1 as rolled (the step value; a keyed face acts from the steps after it, as the Morale Test shows).
-    /// </summary>
-    static string? ScourgeAof2(LogQueries q, HitCaseAof2 h) => h.Blocks.Select(r => r.Step).Distinct().Select(s =>
+    /// <summary>A case whose failed blocks' Deadly wounds (3 each) are more than its one wounded model had left: it killed the model with wounds to spare.</summary>
+    static bool KilledWithSpareAof2(LogQueries q, HitCaseAof2 h)
     {
-        var map = (s.Step.Values ?? new Dictionary<string, int>()).Where(kv => kv.Key.StartsWith("counted_", StringComparison.Ordinal) && kv.Key != "counted_wounds")
-            .Select(kv => $"{kv.Key}={kv.Value}").ToList();
-        if (!map.SequenceEqual(["counted_0_1_Scourge=2"])) return $"counts [{string.Join(", ", map)}], not 2 for a 1";
-        var ones = s.Step.Rolls.Where(r => r.Roll == "defense").Sum(r => r.Dice.Count(d => d.Raw == 1));
-        return s.Value("counted_wounds") == 2 * ones ? null : $"counted {s.Value("counted_wounds")} for {ones} 1s";
-    }).FirstOrDefault(f => f is not null);
-
-    /// <summary>
-    /// Scourge's Morale Test (AoF p.10: "takes wounds that leave it with half or less of its starting size"): the spell's first cast at five
-    /// single-wound models, its blocks keyed to one 1 and the rest 6s, leaves 4 of 5 (over half), while the 1's 2 counted wounds leave 2 (half or
-    /// less), so a Morale Test on the target follows the caster's activation, before the next one.
-    /// </summary>
-    static string? ScourgeMoraleAof2(LogQueries q, string spell)
-    {
-        var keyed = HitCasesAof2(q, spell).FirstOrDefault(h => h.Blocks.Any(r => r.Edited && r.Raw(1) == 1 && r.Raw(6) == r.Dice.Count - 1));
-        if (keyed is null) return $"no {spell} block keyed to one 1 and the rest 6s";
-        var target = keyed.Hits.Context.TargetUnitIds[0];
-        var living = q.Living(target, keyed.Hits.Steps[^1].Seq + 1);
-        if (living != 4) return $"the keyed blocks left {living} of 5 models, not 4";
-        var root = keyed.Hits.Ancestors.Last();
-        var next = q.Frames.FirstOrDefault(f => f.Parent is null && f.Seq > root.Seq && RootActions.Contains(f.Sequence))?.Seq ?? long.MaxValue;
-        return q.FramesOf("morale-test").Any(f => f.Seq > keyed.Hits.Seq && f.Seq < next && f.Context.ActorUnitId == target)
-            ? null : "no Morale Test on the target before the next activation";
+        var sets = q.StepsUnder(h.Hits).SelectMany(s => s.Step.Changes.OfType<WoundsSet>().Select(w => (s.Seq, w))).ToList();
+        if (sets.Select(x => x.w.ModelId).Distinct().Count() != 1) return false;
+        var model = sets[0].w.ModelId;
+        var left = ToughOfAof(q.Final.Models[model].Slot) - q.WoundsOn(model, sets[0].Seq);
+        return 3 * FailedAof2(h) > left && sets[^1].w.Wounds - q.WoundsOn(model, sets[0].Seq) == left;
     }
 
     /// <summary>Purge on AP(1) hits: every block at a Shaken or Fatigued target at AP(1) + AP(+2), every other at AP(1).</summary>
@@ -237,33 +217,9 @@ public static partial class SuiteCatalog
             return null;
         });
 
-    /// <summary>The ids of the spell's grants a unit holds before a seq.</summary>
-    static HashSet<Guid> HeldGrantsAof2(LogQueries q, Guid unit, string spell, long before)
-    {
-        var live = new HashSet<Guid>();
-        foreach (var step in q.Steps.TakeWhile(s => s.Seq < before))
-            foreach (var change in step.Step.Changes)
-                if (change is GrantAdded a && a.UnitId == unit && a.Grant.EntryName == spell) live.Add(a.Grant.Id);
-                else if (change is GrantRemoved r && r.UnitId == unit) live.Remove(r.GrantId);
-        return live;
-    }
-
     /// <summary>Whether every grant of the set is removed by a step of the frame.</summary>
     static bool SpentInAof2(LogQueries q, LoggedFrame frame, IReadOnlySet<Guid> grants) =>
         grants.All(g => q.StepsUnder(frame).SelectMany(s => s.Step.Changes).OfType<GrantRemoved>().Any(r => r.GrantId == g));
-
-    /// <summary>A take_test spell whose failed test leaves the target Shaken and fatigued, a passed one neither; both outcomes.</summary>
-    static string? FatiguedAof2(LogQueries q, string spell)
-    {
-        var tests = Tests(q, spell);
-        return LogQueries.Each(tests, $"{spell} test", t =>
-        {
-            bool Sets(LoggedStep s, string condition) => s.Step.Changes.OfType<ConditionSet>().Any(c => c.Subject.Id == t.Target && c.Condition == condition && c.Present);
-            var consequence = t.Frame.Steps.Single(s => s.Name == "consequence");
-            return t.Failed && !(Sets(t.Test, "shaken") && Sets(consequence, "fatigued")) ? "a failed test did not leave the target Shaken and fatigued"
-                : !t.Failed && Sets(consequence, "fatigued") ? "a passed test made the target fatigued" : null;
-        }) ?? BothOutcomes(tests);
-    }
 
     /// <summary>The first move Ask of each of the unit's action moves (advance, rush, charge) after a seq, with its frame.</summary>
     static LoggedAsk? NextActionMoveAof2(LogQueries q, Guid unit, long after) =>
@@ -297,7 +253,7 @@ public static partial class SuiteCatalog
         var army = q.Final.Units[SpellGames.Casts(q, "Lust Boon")[0].Unit].ParticipantId;
         var moves = q.FramesOf("advance").Where(f => q.Final.Units[f.Context.ActorUnitId!.Value].ParticipantId == army)
             .Select(f => q.Asks.FirstOrDefault(a => a.Frame == f && a.Ask.Question == "move" && a.Ask.Legal is MoveRegion)).OfType<LoggedAsk>()
-            .Select(a => (Ask: a, Held: HeldGrantsAof2(q, a.Frame!.Context.ActorUnitId!.Value, "Lust Boon", a.Seq))).ToList();
+            .Select(a => (Ask: a, Held: HeldGrants(q, a.Frame!.Context.ActorUnitId!.Value, "Lust Boon", a.Seq))).ToList();
         if (!moves.Any(m => m.Held.Count > 0)) return "no Advance begun holding Lust Boon";
         if (!moves.Any(m => m.Held.Count == 0)) return "no Advance begun without Lust Boon";
         return LogQueries.Each(moves, "Advance", m =>
@@ -326,8 +282,7 @@ public static partial class SuiteCatalog
     /// <summary>
     /// Rune of Protection on units with Sturdy, which every activation Advances: each block they roll carries Enhanced Sturdy's +1 (and not Sturdy's)
     /// while the unit holds the grant, Sturdy's +1 while it has not activated and moved this round, else neither; a block holding the grant spends
-    /// it; at least one block holding it. The targets shoot before most of the book's units activate (they finish activating first, so lead each later
-    /// round), so a block holding the grant after its unit moved is not reached by construction; each one the seed brings is checked.
+    /// it; at least one block holding it, and one holding it after its unit moved (target unit 2 shoots the caster, unit 1, after it Advanced and cast).
     /// </summary>
     static string? RuneOfProtectionAof2(LogQueries q)
     {
@@ -338,9 +293,10 @@ public static partial class SuiteCatalog
             .Select(r =>
             {
                 var unit = r.Frame.Context.TargetUnitIds[0];
-                return (Roll: r, Held: HeldGrantsAof2(q, unit, "Rune of Protection", r.Step.Seq), Moved: q.HasCondition(unit, "activated and moved this round", r.Step.Seq));
+                return (Roll: r, Held: HeldGrants(q, unit, "Rune of Protection", r.Step.Seq), Moved: q.HasCondition(unit, "activated and moved this round", r.Step.Seq));
             }).ToList();
         if (!blocks.Any(b => b.Held.Count > 0)) return "no block by a unit holding Rune of Protection";
+        if (!blocks.Any(b => b.Held.Count > 0 && b.Moved)) return "no block by a unit holding Rune of Protection after it moved";
         return LogQueries.Each(blocks, "block by a Rune of Protection unit", b =>
         {
             var sturdy = b.Roll.Roll.Modifiers.Where(m => m.Source is "Sturdy" or "Enhanced Sturdy").Select(m => $"{m.Source} {m.Amount:+0;-0}").ToList();

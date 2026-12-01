@@ -59,23 +59,9 @@ public static partial class SuiteCatalog
             if (PickedAof3(q, c, friendly, most, range) is { } bad) return bad;
             var granted = c.Grants.Where(g => g.Grant.EntryName == spell).ToList();
             if (granted.Any(g => !c.Targets.Contains(g.UnitId))) return "a grant on a unit the cast did not pick";
-            return c.Targets.Select(t => (Held: HeldAof3(q, t, spell, c.Frame.Seq), Written: granted.Count(g => g.UnitId == t)))
+            return c.Targets.Select(t => (Held: Held(q, t, spell, c.Frame.Seq), Written: granted.Count(g => g.UnitId == t)))
                 .Where(x => x.Written != (x.Held ? 0 : 1)).Select(x => $"{x.Written} grants on a unit that {(x.Held ? "already held" : "did not hold")} it").FirstOrDefault();
         });
-
-    /// <summary>
-    /// Whether a unit holds a grant of that spell before a seq: added and not yet removed by any event (a step's, a round's or a turn's changes: Flying's
-    /// grant is spent as the unit's turn ends).
-    /// </summary>
-    static bool HeldAof3(LogQueries q, Guid unit, string spell, long before)
-    {
-        var live = new HashSet<Guid>();
-        foreach (var e in q.Events.TakeWhile(e => e.Seq < before))
-            foreach (var change in LogQueries.ChangesOf(e.Payload))
-                if (change is GrantAdded a && a.UnitId == unit && a.Grant.EntryName == spell) live.Add(a.Grant.Id);
-                else if (change is GrantRemoved r && r.UnitId == unit) live.Remove(r.GrantId);
-        return live.Count > 0;
-    }
 
     /// <summary>
     /// A hits spell: every resolved cast's picks are within its text (enemy units), each picked unit has its own spell-hits frame and no other unit
@@ -120,9 +106,6 @@ public static partial class SuiteCatalog
     /// <summary>Every resolved cast's picks within its text (PickedAof3).</summary>
     static string? PicksAof3(LogQueries q, string spell, bool friendly, int most, double range) =>
         LogQueries.Each(SpellGames.Casts(q, spell).Where(c => c.Passed), $"{spell} cast", c => PickedAof3(q, c, friendly, most, range));
-
-    /// <summary>Some block of the hits re-rolled a die.</summary>
-    static string? ARerollAof3(IReadOnlyList<SpellHitAof3> hits) => hits.Any(h => h.Blocks.Any(b => b.Rerolls.Count > 0)) ? null : "no block re-rolled a die";
 
     /// <summary>
     /// "Pick one enemy model ..., which takes N hits with AP(X). This effect is resolved as if the target was a unit of [1]": the hits as PlainHitsAof3
@@ -227,42 +210,10 @@ public static partial class SuiteCatalog
         var mods = test.Steps.SelectMany(s => s.Rolls("morale")).SelectMany(r => r.Roll.Modifiers).Where(m => m.Source == "Hunting Roar").ToList();
         if (mods.Count != 1 || mods[0].Amount != -1) return $"the test's Hunting Roar modifiers: [{string.Join(", ", mods.Select(m => m.Amount))}]";
         var end = q.Frames.FirstOrDefault(f => f.Seq > test.Seq && !f.Under(test))?.Seq ?? long.MaxValue;
-        return HeldAof3(q, grant.UnitId, "Hunting Roar", end) ? "the test that used the grant did not remove it" : null;
+        return Held(q, grant.UnitId, "Hunting Roar", end) ? "the test that used the grant did not remove it" : null;
     }
 
-    /// <summary>"takes N hits [with AP(X)]" (PlainHitsAof3), and the caster's fixed first block roll is this spell's, its failures dealt as wounds (FixedBlockAof3).</summary>
+    /// <summary>"takes N hits [with AP(X)]" (PlainHitsAof3), and the caster's fixed first block roll is this spell's, its failures dealt as wounds (FixedBlock).</summary>
     static Func<LogQueries, string?> PlainAof3(string spell, int most, double range, int hits, int ap, string caster, int failures) => q =>
-        HitsAof3(q, spell, most, range, PlainHitsAof3(hits, ap)) ?? FixedBlockAof3(q, spell, caster, failures);
-
-    /// <summary>
-    /// The caster's first block roll, set by the game's dice: a block of this spell's hits, with that many failures as it stands, and its spell-hits frame
-    /// deals that many wounds (AoF p.8: "all failed rolls cause one wound each to the target"), as FixedHits reads a 3.6 spell's first block roll.
-    /// </summary>
-    static string? FixedBlockAof3(LogQueries q, string spell, string caster, int failures)
-    {
-        var first = q.Rolls("defense").FirstOrDefault(r => r.Frame.Context.ActorUnitId is { } a && q.UnitName(a) == caster);
-        if (first is null || !first.Edited) return $"{caster}'s fixed block roll never happened";
-        var casts = SpellGames.Casts(q, spell).Select(c => c.Frame).ToHashSet();
-        if (first.Frame.Nearest("spell-hits") is not { } hits || hits.Parent is null || !casts.Contains(hits.Parent)) return $"{caster}'s first block roll is not {spell}'s";
-        if (first.Dice.Count(d => !d.Success) != failures) return $"the fixed blocks {LogQueries.Show(first)} are not {failures} failures";
-        return Dealt(q, hits) == failures ? null : $"the fixed blocks dealt {Dealt(q, hits)} wounds, not {failures}";
-    }
-
-    /// <summary>
-    /// Combat Possession on another unit of the caster's army: the picks within the text (friendly, up to two, 12"), and that unit's next action move,
-    /// the scripted Advance, allows 6 + 2 = 8".
-    /// </summary>
-    static string? CombatPossessionAof3(LogQueries q)
-    {
-        const string spell = "Combat Possession";
-        if (LogQueries.Each(SpellGames.Casts(q, spell).Where(c => c.Passed), $"{spell} cast", c => PickedAof3(q, c, friendly: true, 2, 12)) is { } bad) return bad;
-        var casters = SpellGames.Casts(q, spell).Select(c => c.Unit).ToHashSet();
-        if (FirstGrant(q, spell, g => !casters.Contains(g.UnitId)) is not var (at, grant)) return $"{spell} never granted to a unit other than its caster's";
-        var ask = q.Asks.FirstOrDefault(a => a.Seq > at.Seq && a.Ask.Question == "move" && a.Ask.Legal is MoveRegion r
-            && r.ModelIds.All(m => q.UnitOf(m) == grant.UnitId) && a.Frame?.Sequence is "advance" or "rush" or "charge");
-        if (ask is null) return "the unit never moved by an action after the grant";
-        if (ask.Frame!.Sequence != "advance") return $"the unit's next move was a {ask.Frame.Sequence}, not the scripted Advance";
-        var allowance = ((MoveRegion)ask.Ask.Legal).Allowance;
-        return Math.Abs(allowance - 8) < 0.001 ? null : $"Advance allowance {allowance}\", expected 8\"";
-    }
+        HitsAof3(q, spell, most, range, PlainHitsAof3(hits, ap)) ?? FixedBlock(q, spell, caster, failures);
 }

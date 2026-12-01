@@ -116,7 +116,7 @@ public static partial class SuiteCatalog
             [BooksAof.WarDisciples.Uid] =
             [
                 Exact("take_test, set_condition (Terrifying Fury: \"Pick one enemy unit within 18\\\" in line of sight, which must take a morale test. If failed, it becomes Fatigued.\"; AoF p.10: \"If the test is failed, the unit is Shaken.\")",
-                    ["Terrifying Fury"], q => PicksAof3(q, "Terrifying Fury", friendly: false, 1, 18) ?? TerrifyingFury(q)),
+                    ["Terrifying Fury"], q => PicksAof3(q, "Terrifying Fury", friendly: false, 1, 18) ?? TerrifyingFury(q, "Terrifying Fury")),
                 Exact("add_hit AP, Purge (Brutal Massacre: \"Pick one enemy unit within 6\\\", which takes 3 hits with AP(1) and Purge.\"; Purge: \"When attacking units that are Shaken or Fatigued, this weapon gets AP(+2).\")",
                     ["Brutal Massacre"], BrutalMassacreAof3),
                 Exact("grant_property Melee Evasion (Fiery Protection: \"Pick up to two friendly units within 12\\\", which get Melee Evasion once (next time the effect would apply).\")",
@@ -176,9 +176,9 @@ public static partial class SuiteCatalog
             [BooksAof.GiantTribesChangeDisciples.Uid] =
             [
                 Exact("remove_spell_tokens (Shifting Form: \"Pick one enemy unit within 18\\\" in line of sight, which loses 2 spell tokens. Note that the target may not spend those spell tokens to prevent this effect.\")",
-                    ["Shifting Form"], q => PicksAof3(q, "Shifting Form", friendly: false, 1, 18) ?? ShiftingForm(q)),
+                    ["Shifting Form"], q => PicksAof3(q, "Shifting Form", friendly: false, 1, 18) ?? ShiftingForm(q, "Shifting Form")),
                 // Lacerate's re-roll is decided on the blocks as first rolled, so no dice fix shows it: the check judges every block on the faces the
-                // seed rolls, and GfAofSpellRerollsTests shows a fixed 6 re-rolled.
+                // seed rolls, and the repeated game spells-change-disciples-lacerate holds a re-rolled 6 (SuiteCatalog.SpellsAof.Repeated.cs).
                 Exact("add_hit Lacerate (Sky Blaze: \"Pick one enemy unit within 12\\\" in line of sight, which takes 3 hits with Lacerate.\"; Lacerate: \"When attacking, the target must re-roll unmodified Defense results of 6.\")",
                     ["Sky Blaze"], q => HitsAof3(q, "Sky Blaze", 1, 12, RerollsAof3(3, d => d.Raw == 6))),
                 Exact("grant_property Bane when Shooting (Breath of Change: \"Pick up to two friendly units within 12\\\", which get Bane when Shooting once (next time the effect would apply).\"; AoF p.13: \"Effects from multiple instances of the same special rule or spell don’t stack\")",
@@ -197,7 +197,7 @@ public static partial class SuiteCatalog
                 Exact("add_hit AP, Deadly (Spectral Light: \"Pick one enemy unit within 6\\\", which takes 1 hit with AP(2) and Deadly(3).\"; Deadly: \"Assign each wound to one model, and multiply it by X.\")",
                     ["Spectral Light"], SpectralLightAof3),
                 Exact("modify_stat (Combat Possession: \"Pick up to two friendly units within 12\\\", which moves +2\\\" when using Advance actions and +4\\\" when using Rush/Charge actions once (next time the effect would apply).\"; AoF p.7: \"Advance - Moves 6”\")",
-                    ["Combat Possession"], CombatPossessionAof3),
+                    ["Combat Possession"], q => PicksAof3(q, "Combat Possession", friendly: true, 2, 12) ?? ShockSpeed(q, "Combat Possession")),
                 Exact("add_hit Destructive (Maze Vines: \"Pick one enemy unit within 18\\\" in line of sight, which takes 4 hits with Destructive.\"; Destructive: \"When attacking units with more than half of their total size or Tough value (for single-model units), those hits get AP(+1).\")",
                     ["Maze Vines"], MazeVinesAof3),
                 Exact("grant_property Enhanced Shadowborn (Labyrinthian Sparkle: \"Pick up to three friendly units within 18\\\", which get Enhanced Shadowborn once (next time the effect would apply).\")",
@@ -229,7 +229,7 @@ public static partial class SuiteCatalog
                 Exact("grant_property Spell Resistance (Battle Guts: \"Pick up to two friendly units within 12\\\", which get Spell Resistance once (next time the effect would apply).\")",
                     ["Battle Guts"], q => GrantedAof3(q, "Battle Guts", friendly: true, 2, 12)),
                 Exact("add_hit Fragment (Great Trampling: \"Pick one enemy unit within 12\\\" in line of sight, which takes 4 hits with Fragment.\"; Fragment: \"When attacking units where most models have Defense 4+ to Defense 6+, the target must re-roll successful unmodified Defense results of 4-6.\")",
-                    ["Great Trampling"], q => HitsAof3(q, "Great Trampling", 1, 12, RerollsAof3(4, d => d.Raw >= 4 && d.Success), ARerollAof3)),
+                    ["Great Trampling"], q => HitsAof3(q, "Great Trampling", 1, 12, RerollsAof3(4, d => d.Raw >= 4 && d.Success))),
                 Exact("grant_property Enhanced Destroyer (Gorging Feast: \"Pick up to three friendly units within 18\\\", which get Enhanced Destroyer once (next time the effect would apply).\")",
                     ["Gorging Feast"], q => GrantedAof3(q, "Gorging Feast", friendly: true, 3, 18)),
                 Exact("add_hit AP (Ice Maw: \"Pick one enemy unit within 18\\\" in line of sight, which takes 6 hits with AP(2).\"; AoF p.8: \"all failed rolls cause one wound each to the target\")",
