@@ -131,8 +131,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   book's game, `SpellGames.Game` over a set; the scenario's own `Rules` does not choose it): the
   scenario compiles against that edition's core set and its armies' snapshots carry the edition. `Editions: [Gf351, Gf360]` runs it
   twice (`SuiteCatalog.Expand`), the 3.6 run named `<name>@3.6`, the 3.5.1 one keeping the bare name; a game under 3.6 alone is
-  `<name>@3.6` too. A core or special game under 3.6 also runs under Age of Fantasy 3.6 (`<name>@aof-3.6`: the core rules are identical),
-  but for the names in `SuiteCatalog.GrimdarkOnly`. The run's name and group segment is the rule set's `SuiteCatalog.EditionLabel` (`3.5`, `3.6`, `aof-3.6`). Groups `army:<label>:<uid>` and `spells:<label>:<uid>` (`SuiteCatalog.ArmyGroup`, `SpellsGroup`); `--only <name>` selects the 3.5.1 run, `--only <name>@3.6` the 3.6 one, `--only <name>@aof-3.6` the AoF one, a group all. Core and special games whose checks quote no rule the 3.6 set changes run both (`.BothEditions()` in their catalog list); the rest are 3.5.1-only. Army and spell games are single-edition (`Expand` throws on more than one: the books' uids differ per edition), and `BookOf` takes the three-part group only.
+  `<name>@3.6` too. A core or special game under 3.6 also runs under Age of Fantasy 3.6 (`<name>@aof-3.6`: the two cores read the same rules in these games),
+  but for the names in `SuiteCatalog.GrimdarkOnly` (a Grimdark Future book's spell, Aircraft, Bad Shot: content the AoF set does not hold). The run's name and group segment is the rule set's `SuiteCatalog.EditionLabel` (`3.5`, `3.6`, `aof-3.6`). Groups `army:<label>:<uid>` and `spells:<label>:<uid>` (`SuiteCatalog.ArmyGroup`, `SpellsGroup`); `--only <name>` selects the 3.5.1 run, `--only <name>@3.6` the 3.6 one, `--only <name>@aof-3.6` the AoF one, a group all. Core and special games whose checks quote no rule the 3.6 set changes run both (`.BothEditions()` in their catalog list); the rest are 3.5.1-only. Army and spell games are single-edition (`Expand` throws on more than one: the books' uids differ per edition), and `BookOf` takes the three-part group only.
 - `--seed N` plays every selected game on seed N instead of its scenario's own (`SuiteOptions.Seed`; the policy, the hand placement and the
   server's dice all follow it), and each failing game's replay line carries it. Without it every game keeps its own seed. A full run on
   seeds 1–5 (`suite --seed 1` … `--seed 5`, about 4.5 min with all five in parallel, each with its own `--out`) is the robustness check.
@@ -151,8 +151,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   word plays again on an AoF book that prints them (`KeptAof`; `RequoteAof` gives the check names AoF's wording for the rules AoF rewords only;
   `RenameAof` shortens a name that leaves no room for `@aof-3.6`), the pattern games replay on AoF books carrying a wrapper of each pattern
   (`PatternsAof`), and the re-authored and new rules have their games in the batches `SuiteCatalog.ArmyAofA.cs`, `B`, `C`, `E`, `F`, `G`, each game
-  `.InAof()`. `ArmyGamesTests.Aof.cs` asserts the catalog: every AoF army game is a kept, own or batch game, and the played AoF entries no game covers
-  are exactly the batches' pending ones.
+  `.InAof()`. `ArmyGamesTests.Aof.cs` asserts the catalog: every AoF army game is a kept, own or batch game, and no played AoF entry is left without
+  a game (the `Pending<X>` lists are empty).
 - `.InAof()` (`SuiteCatalog`): the game runs under Age of Fantasy 3.6.1 alone, named `<name>@aof-3.6`, with no Grimdark twin.
   `SuiteCatalog.SpecialAof.cs` holds the AoF-only special games, each check citing `AoF p.N`: `special-command-group` (Sergeant, Musician,
   Banner), `special-brace-and-parry`, and the AoF games of the 3.6 ones `GrimdarkOnly` keeps from a twin (the gunline without Bad Shot, the casting
@@ -160,9 +160,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `SuiteCatalog.Core36.cs` and `SuiteCatalog.Special36*.cs` hold the 3.6-only games, one per rule whose 3.6.0 text changed or is new: a game declared `.In36()` (`Scripts36`, `Edition = RuleSets.Gf360`) runs under 3.6.0 alone as `<name>@3.6`, its checks quoting `3.6.0 p.N`; `core-side-battle` there runs both (`.BothEditions()`).
 - The 3.6.0 game files are `SuiteCatalog.Core36.cs`, `Special36*.cs`, `Spells36.cs`, `Army36.cs` and the army batches `Army36A.cs`, `Army36B.cs`, `Army36C.cs`, `Army36F.cs`, `Army36G.cs`, `Army36H.cs`/`Army36H2.cs`, `Army36I.cs`/`Army36I2.cs`, `Army36J.cs`/`Army36J2.cs`, `Army36K.cs`, `Army36L.cs`, `Army36M.cs`, `Army36N.cs`, `Army36P.cs` (a trailing `2` splits a batch; `Books36.cs` holds the 3.6 book table); `SuiteCatalog.All` reads them all. A `special` game carries three to five rules (rules-suite spec); the bound holds for 3.5.1 games only, a 3.6.0 game covers as many entries as its rule needs. A game cannot show a refused placement (the run loop reads a refusal as Stuck), so `GfScout36Tests` proves Scout's refusals. A `DiceFix` lands after the roll it names, so Bane's re-rolls inside roll-to-block and Shred's `Applied` are decided on faces as rolled.
 - Coverage: per shipped set (`SuiteRunner.CoverageOf`), every entry of each set with the games of its edition that cover it, whether it fired in all of them, and its exact checks. A
-  run fails on a covered entry that did not fire; a full run also fails on an uncovered one of a gated set (`Coverage.Gates`), an `--only` run never does.
-  Age of Fantasy 3.6 is not gated until its batches land: its uncovered entries are listed on one line,
-  `uncovered (reported, not gated): age-of-fantasy-3.6 (N): ...`. A text-only
+  run fails on a covered entry that did not fire; a full run also fails on an uncovered one of any set (`Coverage.Complete`: all three rule
+  sets, Age of Fantasy 3.6 included, are gated), an `--only` run never does. A text-only
   entry (`played: false`, generated) is listed as not automated and never counted. A generated wrapper (an entry with effects in
   `army-book-rules.part.json`) is covered by pattern: by the games whose `Pattern` is its name's last word, when
   they passed and its base is covered and fired.

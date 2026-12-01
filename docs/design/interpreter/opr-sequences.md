@@ -20,7 +20,7 @@ or, where a step's logic differs, by a per-edition copy (`dangerous-terrain-36`,
 | `idle` | `activation-terrain`, `activation-start` | `GfMoves` | the scheduler, for an Idle activation (p.11: a unit activated in dangerous terrain tests) |
 | `charge` | `activation-terrain`, `charge-target`, `move`, `crossing`, `defender-closes`, `fight` | `GfMelee` | the scheduler |
 | `shooting` | `declare-targets`, `fire-groups` | `GfShooting` | `shoot-or-not` |
-| `melee` | `melee-start`, `counter`, `impact` (3.6.0: `impact`, `counter`), `charger-ravage`, `charger-attacks`, `strike-back`, `defender-ravage` (3.6.0: `charger-strike-rolls`, `charger-attacks`, `strike-choice`, `defender-strike-rolls`, `strike-back`), `unwieldy`, `self-destruct`, `compare`, `consolidate`, `after-melee` | `GfMelee` | `charge`'s `fight` |
+| `melee` | `melee-start`, `counter`, `impact` (3.6.0: `impact`, `counter`), `charger-ravage`, `charger-attacks`, `strike-back`, `defender-ravage` (3.6.0: `charger-strike-rolls`, `charger-attacks`, `strike-choice`, `defender-strike-rolls`, `strike-back`), `unwieldy`, `self-destruct`, `compare`, `consolidate`, `after-melee`, `retreating-strike` (AoF only: `OprGame.RetreatingStrike`) | `GfMelee` | `charge`'s `fight` |
 | `attack-sequence` | `determine-attacks`, `defender-choice` (3.6), `pick-target-model`, `roll-to-hit`, `score-hits`, `resolve`, `self-wounds`, `attack-end` | `GfAttack` | `fire-groups`, `counter`, `charger-attacks`, `strike-back` |
 | `resolve-hits` | `parry` (3.6, `GfParry`), `roll-to-block`, `deal` | `GfAttack` | `attack-sequence`'s `resolve`, `impact`, `spell-hits` |
 | `deal-wounds` | `assign`, `disgorge`, `caster-group`, `destroyed`, `retaliation` | `GfAttack`, `GfContainers`, `GfSpellSupport`, `GfMarkers`, `GfRuleHits` | `resolve-hits`' `deal`, `dangerous-terrain`'s `deal`, `rule-wounds`' `deal` |
@@ -117,7 +117,7 @@ for a strike-back.
 | `score-hits` | Every `hit` roll of the frame as it now stands, through `RollEffects.PerDie`. Writes `Values["extra_hits"]` (`Surge`/`Relentless` per unmodified 6 on a success) and `Values["granted_<entry>_<amount>"]` counts for per-die grants (`Rending`'s 6s), both summed over every pool, and `Values["self_wounds"]` (`Hazardous`'s 1s) with `Values["wounds"]` equal to it. Consumes the per-die grants |
 | `resolve` | `Push(resolve-hits, ...)` |
 | `self-wounds` | `Push(deal-wounds)` at the attacker's own unit, with no actor, when `self_wounds` is above 0 |
-| `attack-end` | `GfAttack.Closing`: `GrantRemoved` for every once grant a step of the frame or its descendants read and held (`held_<unit>_<grant>`) that is still on its unit, and the clearing of every `attacked`-point condition on the defender. `spell-hits` and `rule-hits` close the same way, and a frame that `Finish`es early closes in the finishing step |
+| `attack-end` | First, attacks another attack generated (`GfAttack.Generated`, AoF Bloodthirsty Fighter): when `roll-to-block` recorded `added_attacks`, it records the weapons (`GfGroups.Freeze`), the count and `generated_0` and repeats, and the repeat pushes one attack-sequence of that weapon at the same target; that child's `determine-attacks` writes `generated` = 1, so its own blocks offer none. Then `GfAttack.Closing`: `GrantRemoved` for every once grant a step of the frame or its descendants read and held (`held_<unit>_<grant>`) that is still on its unit, and the clearing of every `attacked`-point condition on the defender. `spell-hits` and `rule-hits` close the same way, and a frame that `Finish`es early closes in the finishing step |
 
 `GfAttack.HitsFrom(parent)` is what `resolve-hits` reads back. It is the successes of the
 parent's `hit` rolls plus its `extra_hits`, times its `hit_multiplier`. When the parent rolled no
@@ -412,7 +412,9 @@ declared for the group's name, and the `_<i>` keys index the parts.
 
 `GfShooting.Groups` is one `WeaponGroup(Name, WeaponIds, Takedown)` per ranged weapon **type** across
 living models, excluding `Limited` weapons already used this game (`GfAttack.FiredLimited`: an attack-sequence before this shooting frame
-recorded the weapon as attacking). A type carrying `Takedown` is the
+recorded the weapon as attacking, `limited_<weapon>` on its `determine-attacks`). `fire-groups` and melee's striking steps record every part's
+Limited weapons when they settle the attack counts, as `limited_<i>_<weapon>` (`GfAttack.WriteLimited`), before any part fires; `determine-attacks`
+reads its child's back (`PushedLimited`), so a Limited weapon whose target an earlier group of the same shooting destroyed is spent. A type carrying `Takedown` is the
 exception: it splits into one group per model, each holding that model's own weapon, named
 `"{type} ({i})"` when the type sits on more than one model. `ValidTargets` is the enemy
 units with a model still in play that `EligibleModels` admits. A unit inside a container is
@@ -506,6 +508,15 @@ then true contact for `defender-closes`. Two containment consequences fall out:
 `melee-start`, plus `Fear(X)` summed over the attacker's models when it attacked (p.13).
 `consolidate` gives the survivor's team a 3-inch `MoveRegion` when one unit was destroyed or
 routed, and otherwise makes the charger fall back 1 inch (p.10).
+
+Under `OprGame.RetreatingStrike` (Age of Fantasy) `retreating-strike` closes the melee after the `after-melee` window (`GfRetreatingStrike`): the
+charger, then the defender, each once per round, when it holds a played Retreating Strike and an enemy unit has a living model within 3" of one
+of its own. The unit's team picks one such unit (`rule_target`, no pass) and `rule-wounds` rolls the X of each living holder at 6+ with no block.
+Grimdark Future's melee has no such step.
+
+A Feat (`GfAttack.IsFeat`: Piercing Feat, Precision Feat) is asked at the attack's start: the shooter at shooting's `attack-start`, the charger at
+`melee-start`, the defender in `counter` or `strike-choice` when it strikes. The Ask is `use_rule` (Yes or No, a pass is No), the answer
+`use_<unit>_<entry>` on the shooting or melee frame, and a Yes acts on every attack of that frame only (`Interaction.OnceUnused`).
 
 Fatigue is a unit condition set by the melee sequence when a unit first attacks in melee in a
 round and cleared at the round boundary by `OnRoundStarted`. It is read twice: by
