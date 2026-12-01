@@ -160,6 +160,19 @@ public class GfAofNameReadsTests
         Assert.DoesNotContain(strike.Emitted.OfType<AskOpened>(), o => o.Ask.Question == "takedown_target");
     }
 
+    /// <summary>One model of a squad holds the rule: only its weapon becomes a Takedown group; the squad's other weapons of that name stay one group.</summary>
+    [Fact]
+    public void A_granted_Takedown_splits_only_the_grantors_weapon()
+    {
+        var props = Props();
+        var a = Unit("A", "4+", "4+", [], 3, [], Gun("Bow", "24\"", 1));
+        a = a with { Models = [a.Models[0] with { Properties = [P("Takedown when Shooting")] }, .. a.Models.Skip(1)] };
+        var state = State([a], [Unit("T", "4+", "4+", [], 3, [])], x1: -6, x2: 6).Under(RuleSets.Aof36Id);
+        var groups = GfShooting.Groups(state, props, a.Id, null);
+        Assert.Equal([("Bow (1)", true, 1), ("Bow", false, 2)], groups.Select(g => (g.Name, g.Takedown, g.WeaponIds.Count)));
+        Assert.Equal([a.Models[0].Weapons[0].Id], groups[0].WeaponIds);
+    }
+
     /// <summary>A pick the granted Takedown offered and the player took lists the rule that granted it beside Takedown.</summary>
     [Fact]
     public void A_pick_a_granted_Takedown_made_lists_its_granting_rule()
