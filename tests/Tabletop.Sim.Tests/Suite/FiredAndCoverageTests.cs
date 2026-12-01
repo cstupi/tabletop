@@ -80,7 +80,7 @@ public class FiredAndCoverageTests
         Assert.Equal(v360.Entries.Count, coverage.Count(c => c.Edition == RuleSets.Gf360.Id));
         Assert.Equal([(RuleSets.Gf351.Id, "a"), (RuleSets.Gf360.Id, "b")],
             coverage.Where(c => c.Name == "Furious" && c.Edition != RuleSets.Aof36.Id).Select(c => (c.Edition, Assert.Single(c.Games))));
-        Assert.True(coverage.Single(c => c.Name == "Furious" && c.Edition == RuleSets.Aof36.Id).Uncovered);   // no game ran under Age of Fantasy: reported, not gated
+        Assert.True(coverage.Single(c => c.Name == "Furious" && c.Edition == RuleSets.Aof36.Id).Uncovered);   // no game ran under Age of Fantasy
         Assert.True(coverage.Single(c => c.Name == "AP" && c.Edition == RuleSets.Gf351.Id).Uncovered);   // a 3.6 game never covers a 3.5.1 entry
         Assert.False(coverage.Single(c => c.Name == "AP" && c.Edition == RuleSets.Gf360.Id).Uncovered);
         Assert.False(Coverage.Complete(coverage));
@@ -93,25 +93,40 @@ public class FiredAndCoverageTests
     }
 
     [Fact]
-    public void Aof_coverage_is_reported_not_gated()
+    public void A_full_run_fails_on_an_uncovered_entry_of_any_set()
     {
-        Assert.True(Coverage.Gates(RuleSets.Gf351.Id));
-        Assert.True(Coverage.Gates(RuleSets.Gf360.Id));
-        Assert.False(Coverage.Gates(RuleSets.Aof36.Id));
-
-        // Every Grimdark Future entry covered and fired; Age of Fantasy's left uncovered.
-        var gf = new[] { RuleSets.Gf351.Id, RuleSets.Gf360.Id }.SelectMany(id => ScenarioCompiler.CorePropertiesOf(id).Entries.Where(e => e.Played)
+        // Every entry of every set covered and fired but one Age of Fantasy entry.
+        var all = RuleSets.All.Select(r => r.Id).SelectMany(id => ScenarioCompiler.CorePropertiesOf(id).Entries.Where(e => e.Played)
             .Select(e => new CoverageEntry(e.Name, "rule", ["g"], true, []) { Edition = id })).ToList();
-        var aof = ScenarioCompiler.CorePropertiesOf(RuleSets.Aof36.Id).Entries.Where(e => e.Played)
-            .Select(e => new CoverageEntry(e.Name, "rule", [], false, []) { Edition = RuleSets.Aof36.Id }).ToList();
-        Assert.True(Coverage.Complete([.. gf, .. aof]));
-        Assert.False(Coverage.Complete([.. gf, gf[0] with { Games = [], Fired = false }]));
+        Assert.True(Coverage.Complete(all));
+        var aof = all.FindIndex(c => c.Edition == RuleSets.Aof36.Id);
+        List<CoverageEntry> one = [.. all];
+        one[aof] = one[aof] with { Games = [], Fired = false };
+        Assert.False(Coverage.Complete(one));
 
-        var report = new SuiteReport(Guid.CreateVersion7(), [], [.. gf, .. aof], true);
-        var problems = report.CoverageLines(problemsOnly: true).ToList();
-        var line = Assert.Single(problems, l => l.StartsWith("uncovered (reported, not gated): age-of-fantasy-3.6", StringComparison.Ordinal));
-        Assert.Contains(aof[0].Name, line);
-        Assert.DoesNotContain(problems, l => l.Contains("UNCOVERED", StringComparison.Ordinal));
+        var problems = new SuiteReport(Guid.CreateVersion7(), [], one, false).CoverageLines(problemsOnly: true).ToList();
+        var line = Assert.Single(problems, l => l.Contains("UNCOVERED", StringComparison.Ordinal));
+        Assert.Contains(one[aof].Name, line);
+        Assert.DoesNotContain(problems, l => l.StartsWith("uncovered", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Every_AoF_entry_is_covered_and_none_is_text_only()
+    {
+        var games = SuiteCatalog.All.Where(g => g.Edition == RuleSets.Aof36.Id).ToList();
+        var runs = games.Select(g => new SuiteGameRun(g, new RunOutcome.RoundLimit(1), [], new EventApplier(Stalemate.Board, Stalemate.Info).Projection, [])).ToList();
+        var coverage = SuiteRunner.CoverageOf(runs, fullRun: true, passed: games.Select(g => g.Name).ToHashSet())
+            .Where(c => c.Edition == RuleSets.Aof36.Id).ToList();
+        Assert.NotEmpty(coverage);
+        Assert.Empty(coverage.Where(c => c.Uncovered).Select(c => c.Name));
+        Assert.Empty(coverage.Where(c => c.State == CoverageState.NotAutomated).Select(c => c.Name));
+
+        // Every spell and every rule of the batches A–G has a check that names it.
+        var exact = games.SelectMany(g => g.Checks).SelectMany(c => c.Entries ?? []).ToHashSet(StringComparer.Ordinal);
+        var batches = ArmyGamesTests.BatchGamesAof.ToHashSet(StringComparer.Ordinal);
+        var spells = coverage.Where(c => c.Kind == "spell").Select(c => c.Name);
+        var rules = games.Where(g => batches.Contains(g.Name)).SelectMany(g => g.Covers);
+        Assert.Empty(spells.Concat(rules).Distinct().Except(exact));
     }
 
     /// <summary>

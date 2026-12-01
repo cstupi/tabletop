@@ -1,5 +1,6 @@
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Tabletop.Sim.Answers;
 using Tabletop.Sim.Scenarios;
 
 namespace Tabletop.Sim.Suite;
@@ -11,14 +12,23 @@ internal static partial class CoreGames
     // 48" by 36": a band of ruins across the middle of the table (y 15–21), Cover and Dangerous when using Rush/Charge.
     const double RuinsSouth = 15, RuinsNorth = 21;
 
-    /// <summary>p.12 "Ruins - Cover + Dangerous when using rush/charge" with p.11's dangerous terrain test: each army must cross the ruins to reach the other.</summary>
+    /// <summary>
+    /// p.12 "Ruins - Cover + Dangerous when using rush/charge" with p.11's dangerous terrain test: each army must cross the ruins to reach the other.
+    /// Red deploys at y 26, 5" north of the band, Blue at y 10, 5" south of it. Red unit 1 Advances into the band (6"), Red unit 2 Rushes through it
+    /// (12"), and any unit offered a Charge takes it: the first charge (10" or less, from either side) crosses the band.
+    /// </summary>
     public static TestGame Ruins()
     {
         const string name = "core-ruins";
+        static AskAnswer? Charge(Ask ask) => AskPicks.Option(ask, o => o.Label.EndsWith(": Charge", StringComparison.Ordinal));
+        var script = AnswerScript.Build()
+            .Match(AskQuestions.Activate, (ask, _) => Charge(ask) ?? AskPicks.Activate(ask, "Red unit 1", "Advance") ?? AskPicks.Activate(ask, "Red unit 2", "Rush"))
+            .Build();
+        static Dictionary<int, Point2> Row(double y) => new() { [1] = new(8, y), [2] = new(22, y), [3] = new(36, y) };
         var scenario = new ScenarioBuilder(name, seed: 1)
-            .RoundCap(4).Table(48, 36)
-            .Army("Red", 3, 3, weapons: [Rifle(), HandWeapon()])
-            .Army("Blue", 3, 3, weapons: [Rifle(), HandWeapon()])
+            .RoundCap(4).Table(48, 36).Scripted(script)
+            .Army("Red", 3, 3, weapons: [Rifle(), HandWeapon()], anchors: Row(RuinsNorth + 5))
+            .Army("Blue", 3, 3, weapons: [Rifle(), HandWeapon()], anchors: Row(RuinsSouth - 5))
             .Terrain("ruins", new Point3(24, (RuinsSouth + RuinsNorth) / 2, 0), volumes:
                 [new Volume(VolumeKind.Area, Footprint.Rect(48, RuinsNorth - RuinsSouth), new Point2(0, 0), new Yaw(0), 0, 4,
                     TerrainDeclarations.Cover | TerrainDeclarations.DangerousOnRushCharge, null)])

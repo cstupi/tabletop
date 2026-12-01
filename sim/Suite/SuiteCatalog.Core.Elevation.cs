@@ -11,6 +11,7 @@ internal static partial class CoreGames
 {
     // 48" by 36": a 3" deck across the middle (y 14–22), a 1.4" square pit in it at (24, 18). Red unit 2 drops into the pit; Red unit 1
     // climbs onto the deck at DeckFrom and Rushes along it to DeckTo, its base over the pit's edge and so over Red unit 2's base in plan.
+    // Red unit 1 deploys at (18, 30), due north of DeckFrom, and Red unit 2 at (28, 30): neither's way passes within 1" of the other.
     static readonly Point2 Pit = new(24, 18), DeckFrom = new(18, 18.6), DeckTo = new(29.5, 18.6);
     const double DeckTop = 3, PitHalf = 0.7;
 
@@ -60,7 +61,7 @@ internal static partial class CoreGames
         var (px0, px1, py0, py1) = (Pit.X - PitHalf, Pit.X + PitHalf, Pit.Y - PitHalf, Pit.Y + PitHalf);
         var scenario = new ScenarioBuilder(name, seed: 1)
             .RoundCap(5).Table(48, 36)
-            .Army("Red", 2, 1, weapons: [])
+            .Army("Red", 2, 1, weapons: [], anchors: new Dictionary<int, Point2> { [1] = new(DeckFrom.X, 30), [2] = new(28, 30) })
             .Army("Blue", 1, 1, weapons: [])
             .Terrain("deck", new Point3(24, 18, 0), volumes: [Block(0, px0, 14, 22), Block(px1, 48, 14, 22), Block(px0, px1, 14, py0), Block(px0, px1, py1, 22)])
             .Scripted(script.Build())
