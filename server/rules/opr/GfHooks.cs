@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Tabletop.Engine.Effects;
 using Tabletop.Engine.Interpreter;
 using Tabletop.Engine.Properties;
@@ -159,13 +160,13 @@ public static class GfHooks
     /// </summary>
     public static StepOutcome? OptionalRoll(StepContext ctx, string point)
     {
-        if (ctx.Frame.Context.ActorUnitId is not { } unit || !ctx.Projection.Units.ContainsKey(unit) || Shaken(ctx.State, unit)
+        if (!HasOptionalRoll(ctx.Properties) || ctx.Frame.Context.ActorUnitId is not { } unit || !ctx.Projection.Units.ContainsKey(unit) || Shaken(ctx.State, unit)
             || Lookup.LivingModels(ctx.State, unit).Count == 0 || ctx.TeamOf(unit) is null) return null;
         var terrain = Battlefield.TerrainUnder(ctx.State, unit);
         string Key(string entry) => GfAttack.FeatKey(unit, entry);
         var rows = HolderParties(ctx.State, ctx.Properties, unit)
             .SelectMany(p => LiveProperties.Settle(new Interaction(ctx.State, ctx.Properties, p, null, null, ctx.Frame.Context.Action, null, terrain, point)).AtPoint(Side.Attacker, point))
-            .Where(x => x.Effect is { Kind: EffectKind.Roll, Children.Count: > 0 } && x.Effect.Children.All(c => c.Kind == EffectKind.SetCondition))
+            .Where(x => IsOptionalRoll(x.Effect))
             .DistinctBy(x => x.Source.Entry.Name).ToList();
         // opr-sequences.md → Dice edits: the roll's run records the dice and the repeat sets the conditions from the die as it then stands.
         if (rows.FirstOrDefault(x => ctx.Frame.Values.GetValueOrDefault(Key(x.Source.Entry.Name)) == Rolled) is { Source: not null } rolled)
@@ -189,6 +190,13 @@ public static class GfHooks
         GfAttack.RawRoll(ctx, entry, row);
         return new Complete([], new Dictionary<string, int> { [Key(entry)] = Rolled }, Repeat: true);
     }
+
+    static bool IsOptionalRoll(Effect e) => e is { Kind: EffectKind.Roll, Children.Count: > 0 } && e.Children.All(c => c.Kind == EffectKind.SetCondition);
+
+    /// <summary>The set has a row of OptionalRoll's shape, so no point window of a set without one settles a unit for it. Cached per set.</summary>
+    static bool HasOptionalRoll(PropertySet props) => OptionalRollSets.GetValue(props, p => new StrongBox<bool>(p.AllEffects().Any(IsOptionalRoll))).Value!;
+
+    static readonly ConditionalWeakTable<PropertySet, StrongBox<bool>> OptionalRollSets = new();
 
     /// <summary>OptionalRoll's `use_&lt;unit&gt;_&lt;entry&gt;` while the die is rolled and its conditions not yet set.</summary>
     const int Rolled = 2;
