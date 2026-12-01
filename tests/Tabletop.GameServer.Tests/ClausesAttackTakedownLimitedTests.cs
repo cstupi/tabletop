@@ -328,4 +328,20 @@ public class ClausesAttackTakedownLimitedTests
         Assert.Equal([a.Models[0].Weapons[0].Id], used);
         Assert.Equal([a.Models[1].Weapons[0].Id], GfShooting.Groups(sim.State, TestProperties.Core36, a.Id, null).Single(g => g.Name == "Missile").WeaponIds);   // still offered to shoot
     }
+    /// <summary>p.8 fires a unit's weapons simultaneously: the Autocannon group destroys the target before the Missile group's attack-sequence runs, and
+    /// the Missile still attacks with the attacks settled before the first group. It was used (p.14 Limited), so it is not offered again.</summary>
+    [Fact]
+    public void A_limited_gun_fired_after_another_group_destroyed_the_target_is_used()
+    {
+        var a = Unit("A", "4+", "4+", [], 1, [], Gun("Autocannon", "24\"", 1), Gun("Missile", "24\"", 1, P("Limited")));
+        var t = Unit("T", "4+", "4+", [], 1, []);
+        var sim = Sim.Gf36(State([a], [t], x1: -6, x2: 6), [6, 1, 6, 1, 6, 1, 6, 1]);
+        Declare(sim, a);
+        sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Autocannon"] = t.Id, ["Missile"] = t.Id }));
+        Drain(sim);
+        Assert.DoesNotContain(sim.State.Projection.Models.Values, m => m.UnitId == t.Id && m.Location is OnTable);
+        Assert.Contains(Attacks(sim), s => s.Context.WeaponIds.Contains(a.Models[0].Weapons[1].Id));
+        Assert.Equal([a.Models[0].Weapons[1].Id], GfAttack.FiredLimited(sim.State, null));
+        Assert.DoesNotContain(GfShooting.Groups(sim.State, TestProperties.Core36, a.Id, null), g => g.Name == "Missile");
+    }
 }

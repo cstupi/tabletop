@@ -38,13 +38,12 @@ public static partial class GfAttack
             if (kind == AttackKind.Shooting)
                 foreach (var (shooter, target, point) in Aims(ctx.State, live, ix.Attacker.UnitId, ix.Defender.UnitId, eligible, ctx.Frame.Context.WeaponIds))
                     values[$"aim_{shooter}_{target}"] = point;
-            if (values["attacks"] > 0) foreach (var w in LimitedUsed(ctx.State, eligible, ctx.Frame.Context.WeaponIds)) values[LimitedKey + w.ToString("N")] = 1;
+            // p.8 simultaneous: a group whose attacks were settled uses the Limited weapons its models had then, though an earlier group destroyed the target.
+            var limited = LimitedOf(ctx.State, eligible, ctx.Frame.Context.WeaponIds);
+            if (settled is not null) limited = PushedLimited(ctx.Frame).Union(limited);
+            if (values["attacks"] > 0) foreach (var w in limited) values[LimitedKey + w.ToString("N")] = 1;
             return values["attacks"] == 0 ? new Finish([.. ctx.Consume(live), .. Closing(ctx)], values) : new Complete(ctx.Consume(live), values);
         }
-
-        /// <summary>p.14 Limited "may only be used once per game": a Limited weapon of the group is used when its model is eligible and the group attacks.</summary>
-        static IEnumerable<Guid> LimitedUsed(Tabletop.Engine.Rules.GameState state, IReadOnlyList<Guid> eligible, IReadOnlyList<Guid> weapons) =>
-            eligible.SelectMany(m => state.Projection.Models[m].Slot.Weapons).Where(w => weapons.Contains(w.Id) && w.Properties.Any(p => p.Name == "Limited")).Select(w => w.Id);
     }
 
     /// <summary>determine-attacks' `limited_&lt;weapon&gt;` value: that Limited weapon attacked in this attack-sequence (FiredLimited).</summary>
@@ -62,6 +61,15 @@ public static partial class GfAttack
     /// <summary>The same read for the per-Quality keys, which are a set rather than one number. Empty when the pusher recorded none.</summary>
     static IReadOnlyList<(int Quality, int Attacks)> PushedByQuality(FrameView frame) =>
         Recording(frame) is { } values ? ByQuality(values, $"attacks_{frame.Parent!.History.Children.Count - 1}_q") : [];
+
+    /// <summary>The Limited weapons the pusher settled for this child (WriteLimited); empty when it recorded none.</summary>
+    static IEnumerable<Guid> PushedLimited(FrameView frame)
+    {
+        if (Recording(frame) is not { } values) yield break;
+        var prefix = $"{LimitedKey}{frame.Parent!.History.Children.Count - 1}_";
+        foreach (var key in values.Keys)
+            if (key.StartsWith(prefix, StringComparison.Ordinal) && Guid.TryParseExact(key[prefix.Length..], "N", out var w)) yield return w;
+    }
 
     static IReadOnlyDictionary<string, int>? Recording(FrameView frame) =>
         frame.Parent is { History.Children.Count: > 0 } parent && parent.Frame.Steps is [.., var last] && last.Values is { } values && values.ContainsKey(StepRepeat.Key) ? values : null;
