@@ -10,7 +10,8 @@ namespace Tabletop.Sim.Suite;
 /// How a book's game is played beyond the defaults. First: spells moved to the front of the casting order. Targets: per spell, the unit
 /// names its casts pick, given the caster's unit name (default: SpellGames.Friends for a friendly spell; for an enemy one the target
 /// units in order starting from unit r in round r, so a grant no attack uses up, which no recast can stack (p.13), still meets a fresh unit). BlueAction: the action each target unit takes, by unit number (default Rush, which never attacks).
-/// Rules, TargetRules: further rules on every model of the book's army or of the target army, beside their Caster and Tough.
+/// Rules, TargetRules: further rules on every model of the book's army or of the target army, beside their Caster and Tough. Aim: the unit a
+/// shooting target unit (BlueAction Advance) shoots, by the shooter's name; null leaves the pick to the policy.
 /// TargetModels, TargetTough, TargetDefense: each target unit's model count, Tough value and Defense (default 4+). Anchored (default on): every unit's first
 /// model deploys on its lane's point (a target unit's row of models centred on it), so every caster stands about 4" from a target unit from round 1 and
 /// a spell "within 6"" reaches one whatever the seed's hand placement; off, the units deploy where the seed puts them and walk to their lanes.
@@ -25,7 +26,8 @@ public sealed record SpellSetup(
     int TargetModels = 3,
     int TargetTough = 6,
     bool Anchored = true,
-    int TargetDefense = 4);
+    int TargetDefense = 4,
+    Func<string, string?>? Aim = null);
 
 /// <summary>
 /// The spell games, generated from the pinned set's books: one game per book that lists spells. The book's army is one single-model
@@ -125,6 +127,8 @@ public static class SpellGames
             .Match(AskQuestions.React, (ask, _) => AskPicks.Labeled(ask, "Cast a spell"))
             // A target unit the setup has shoot always shoots (the server's fixed option id), so no policy choice decides the occasion.
             .Match("shoot_or_not", (ask, _) => ask.Legal is Options o && o.Choices.Any(c => c.Id == "shoot") ? new Chosen("shoot") : null)
+            // Where a shooting target unit aims (Aim: its name to the unit it shoots, null for the policy's pick).
+            .Match("declare_targets", (ask, p) => setup?.Aim is { } aim ? AskPicks.Aimed(ask, p, aim) : null)
             .Match("cast", (ask, p) => SpellOf(p) is { } spell ? AskPicks.Spell(ask, p, spell) : null)
             .Match(AskQuestions.SpendTokens, (ask, p) => ask.Legal is TokenSpend t && Casting(p) is { } unit
                 ? new TokensSpent(t.MaxByModel.ToDictionary(kv => kv.Key, kv => p.Models[kv.Key].UnitId == unit ? Math.Min(kv.Value, setup?.Bonus ?? 2) : 0)) : null)
