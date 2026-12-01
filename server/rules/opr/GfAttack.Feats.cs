@@ -8,9 +8,9 @@ namespace Tabletop.Rules.Opr;
 
 /// <summary>
 /// Feats ("Once per game, when this unit attacks, you may use this rule so that …": Piercing Feat, Precision Feat): an entry whose acting rows (no roll,
-/// no at_point) carry `usage_count lt 1 [game]`. At the attack's start (shooting's attack-start, melee-start for each side) the attacking unit's team is
-/// asked `use_rule` (Yes or No, a pass is No) for each such entry it holds that acts on this attack and that no earlier frame used; the answer rides the
-/// shooting or melee frame as `use_&lt;unit&gt;_&lt;entry&gt;`. Every interaction inside the frame names the Feats it did not take (Interaction.OnceUnused),
+/// no at_point) carry `usage_count lt 1 [game]`. The attacking unit's team is asked `use_rule` (Yes or No, a pass is No) for each such entry it holds
+/// that acts on this attack and that no earlier frame used: the shooter at shooting's attack-start, the charger at melee-start, the defender in counter
+/// before a Counter strike or in strike-choice once it strikes back. The answer rides the shooting or melee frame as `use_&lt;unit&gt;_&lt;entry&gt;`. Every interaction inside the frame names the Feats it did not take (Interaction.OnceUnused),
 /// so a Yes acts on each of the frame's attacks and nothing else does.
 /// </summary>
 public static partial class GfAttack
@@ -78,7 +78,6 @@ public static partial class GfAttack
         return [.. offered];
     }
 
-    /// <summary>The use_rule Asks for each attacking unit's Feats, one at a time; the answers so far go into `values`. Null once every Feat is answered.</summary>
     /// <summary>The use_rule Asks for each attacking unit's Feats, one at a time; every answer in the step's history goes into `values`, read off its own
     /// Ask (the unit its Yes names, the entry its prompt names), so an answer never shifts onto another Feat. A Feat the frame already answered (a
     /// defender asked before its Counter strike) is not asked again. Null once every Feat is answered.</summary>

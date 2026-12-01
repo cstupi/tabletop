@@ -202,7 +202,9 @@ public class GfAofActivatedAndMovedTests
         var at = ((OnTable)sim.Model(a.Models[0].Id).Location).Placement;
         sim.Answer(Samples.Team1, new Destinations([new ModelRelocation(a.Models[0].Id, sim.Model(a.Models[0].Id).Location, new OnTable(at with { Yaw = new Yaw(at.Yaw.Degrees + 90) }))]));
         Drain(sim);
-        Assert.Contains(sim.Emitted.OfType<SequenceStarted>(), s => s.Sequence == GfNames.RepositionSeq);
+        Assert.Contains(Changes(sim.Emitted).OfType<ModelsMoved>(), m => m.Moves.Any(r => r.ModelId == a.Models[0].Id
+            && r.To is OnTable { Placement: var p } && Math.Abs(p.Yaw.Degrees - (at.Yaw.Degrees + 90)) < 1e-6 && Math.Abs(p.Position.X - at.Position.X) < 1e-6));
+        Assert.Equal(at.Yaw.Degrees + 90, ((OnTable)sim.Model(a.Models[0].Id).Location).Placement.Yaw.Degrees, 6);
         Assert.False(Marked(sim, a.Id));
     }
 

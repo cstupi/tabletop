@@ -4,7 +4,7 @@ Sources: `AoF - Advanced Rulebook v3.6.1` (74 pages; cited `AoF p.N`) and the Gr
 (`.claude/skills/licensed/skills/grimdark-future-rules/v3.6.1/pages/`; cited `GF p.N`), extracted page by page and
 compared word by word, pp.4–74. Army books: the Army Forge dumps `.superpowers/armyforge/age-of-fantasy/3.6/` (41 books,
 `versionString` 3.6.1, `common-rules.json`) and `.superpowers/armyforge/grimdark-future/3.6/`. The army-book half (the
-hand part, the 77 text-only entries, the suite batches) is `2026-11-29-aof-3-6-1-rules-diff-army-books.md`. The plan is
+hand part, the generated entries, the suite batches) is `2026-11-29-aof-3-6-1-rules-diff-army-books.md`. The plan is
 `docs/superpowers/plans/2026-11-30-aof-rules/index.md`.
 
 `age-of-fantasy-3.6` plays `OprCore.V36` over AoF content (`2026-11-29-game-modules-design.md`). This spec makes that
@@ -15,13 +15,13 @@ Each item gives both texts, the effect at the table, what carries it, and a mark
 
 ## Where it stands
 
-- `Content/age-of-fantasy-3.6/core.properties.json` and `army-rules.part.json` are Grimdark Future 3.6's with the id
-  changed. The core document holds Aircraft (no AoF rule) and lacks AoF's five core additions; the hand part holds 68
-  entries no AoF book names, and 28 entries whose AoF book text differs from the GF text they carry (17 of them play another
-  rule than the book prints: Guarded gives its +1 "when shot/charged from over 9”/6” away", AoF prints "as long as they haven't
-  activated and moved during their activation this round").
-- 57 AoF rules and 20 AoF spells are text-only (`played: false`).
-- No AoF army or spell game has an exact check; `Coverage.Gates` exempts the set.
+- `Content/age-of-fantasy-3.6/core.properties.json` holds AoF pp.13–15's 37 reference rules, the p.13 Command Groups
+  (Sergeant, Musician, Banner) and Transport; no Aircraft. `CoreAofTextTests` pins each text to the AoF pages.
+- `army-rules.part.json` is AoF's own: 235 entries, each with an AoF book's text byte for byte and its own rows
+  (`ArmyRulesAof36Tests`).
+- Every AoF entry and spell is played (`AofContentTests.Every_AoF_entry_and_spell_is_played`).
+- The suite plays the AoF army and spell games with exact checks (`sim/Suite/SuiteCatalog.ArmyAof*.cs`,
+  `SuiteCatalog.SpellsAof*.cs`).
 
 ## Page map
 
