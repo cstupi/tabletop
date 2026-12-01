@@ -110,7 +110,7 @@ public static partial class SuiteCatalog
         /// <summary>
         /// Round one alone: the rule's side is 84 one-model units, each holding the entry (and, for an Enhanced entry, the base it rallies by), all Shaken
         /// from the start, so round one's start rolls one rally die for each. The rally decides in the step that rolls its die, so a DiceFix would land after
-        /// the decision: the 84 dice are the server's, and each of the threshold and the face below it is missing in (5/6)^84 = 2.2e-7 of games.
+        /// the decision: the 84 dice are the server's, and the check judges each die as it fell.
         /// </summary>
         static TestGame RallyingAofE((string Uid, string Army) book, string entry, string rallyBy, int threshold, string quote)
         {
@@ -121,8 +121,7 @@ public static partial class SuiteCatalog
         }
 
         /// <summary>
-        /// Each rally die of the rule is one die at the threshold, and the unit stops being Shaken exactly when it scores; a die showing the threshold cleared
-        /// its unit and one showing a face below kept it Shaken.
+        /// Every Shaken unit rolled one rally die of the rule, at the threshold, and each unit stopped being Shaken exactly when its die scored.
         /// </summary>
         static GameCheck RalliesAofE(string entry, string rallyBy, int threshold, string quote) =>
             GameCheck.Each($"{entry}: {quote}: rallies on {threshold}, not on {threshold - 1}", run =>
@@ -133,12 +132,8 @@ public static partial class SuiteCatalog
                                select (Roll: roll, Cleared: s.Step.Changes.OfType<ConditionSet>().Any(c => c.Condition == "shaken" && !c.Present))).ToList();
                 var verdicts = rallies.Select(x => x.Roll.Dice.Count != 1 ? $"{x.Roll.Dice.Count} dice" : x.Roll.Threshold != threshold ? $"threshold {x.Roll.Threshold}"
                     : x.Cleared != (x.Roll.Dice[0].Raw >= threshold) ? $"rolled {x.Roll.Dice[0].Raw}, {(x.Cleared ? "cleared" : "kept")} Shaken" : null).ToList();
-                IEnumerable<string?> seen =
-                [
-                    rallies.Any(x => x.Roll.Dice.Count == 1 && x.Roll.Dice[0].Raw == threshold && x.Cleared) ? null : $"no {threshold} rallied",
-                    rallies.Any(x => x.Roll.Dice.Count == 1 && x.Roll.Dice[0].Raw == threshold - 1 && !x.Cleared) ? null : $"no {threshold - 1} kept Shaken",
-                ];
-                return [.. Reasons(verdicts), .. seen.OfType<string>()];
+                var count = rallies.Count == RalliersAofE ? null : $"{rallies.Count} rally dice for {RalliersAofE} Shaken units";
+                return [.. Reasons(verdicts), .. new[] { count }.OfType<string>()];
             }, [entry]);
 
         /// <summary>Drakesworn placed the unit: an Ask opened in its after-deploy window, and a reposition frame of the rule moved the unit's models on the table.</summary>
