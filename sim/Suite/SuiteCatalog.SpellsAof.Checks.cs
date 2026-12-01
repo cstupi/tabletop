@@ -79,62 +79,75 @@ public static partial class SuiteCatalog
             foreach (var rule in rules)
                 foreach (var (what, seen) in rule.Need)
                     if (!cases.Any(c => seen(q, c))) return $"no {spell} case {what}";
-            var surge = rules.Any(r => r.Surge);
-            var selfPerOne = rules.Sum(r => r.SelfPerOne);
-            return LogQueries.Each(cases.Where(c => !rules.Any(r => r.Unjudged?.Invoke(q, c) == true)), $"{spell} target", c =>
-            {
-                var total = hits;
-                if (rolled)
-                {
-                    var rolls = c.Hit.Rolls("hit").ToList();
-                    if (rolls.Count != 1 || rolls[0].Dice.Count != hits) return $"did not roll {hits} dice for {hits} hits: [{string.Join("; ", rolls.Select(LogQueries.Show))}]";
-                    if (rolls[0].Dice.Any(d => !d.Success)) return $"a spell hit die failed: {LogQueries.Show(rolls[0])}";
-                    var sixes = surge ? rolls[0].Raw(6) : 0;
-                    if (c.Score.Value("extra_hits") != sixes) return $"{LogQueries.Show(rolls[0])} gave {c.Score.Value("extra_hits")} extra hits, expected {sixes}";
-                    var self = selfPerOne * rolls[0].Raw(1);
-                    if (c.Score.Value("self_wounds") != self) return $"{LogQueries.Show(rolls[0])} gave {c.Score.Value("self_wounds")} self wounds, expected {self}";
-                    if (WoundsTotalAof(q, c, self: true) != self) return $"{WoundsTotalAof(q, c, self: true)} self wounds dealt, expected {self}";
-                    var caster = q.Final.Units[c.Cast.Unit].Definition.Models.Single().Id.ToString("N");
-                    if (TookAof(q, c, self: true).Any(t => t != caster)) return "a self wound on a model other than the caster";
-                    total += sixes;
-                }
-                else
-                {
-                    if (c.Hit.AllRolls.Count > 0) return $"the hits rolled {c.Hit.AllRolls.Count} rolls; the text rolls none";
-                    if (c.Hit.Value("hits") != hits) return $"hits {c.Hit.Value("hits")}, not {hits}";
-                }
-                var blast = rules.Select(r => r.Blast).DefaultIfEmpty(0).Max();
-                var multiplier = blast == 0 ? 1 : Math.Min(blast, c.Model is null ? q.Living(c.Target, c.Hit.Seq) : 1);
-                if ((!rolled || blast > 0) && c.Hit.Value("hit_multiplier") != multiplier) return $"hit multiplier {c.Hit.Value("hit_multiplier")}, expected {multiplier}";
-                var dice = c.Blocks.Sum(r => r.Dice.Count);
-                if (dice != total * multiplier) return $"{dice} blocks rolled for {total * multiplier} hits";
-                foreach (var r in c.Blocks)
-                {
-                    var expectedAp = ap + rules.Sum(x => x.ExtraAp?.Invoke(q, c, r) ?? 0);
-                    var apNow = -r.Roll.Modifiers.Where(m => m.Source == "AP").Sum(m => m.Amount);
-                    if (apNow != expectedAp) return $"a block at AP({apNow}), expected AP({expectedAp}): {LogQueries.Show(r)}";
-                    var expected = r.Roll.Dice.Select((d, i) => (d, i)).Where(p => rules.Any(x => x.Rerolls?.Invoke(q, c, p.d) == true)).Select(p => p.i).ToList();
-                    var rerolled = r.Rerolls.SelectMany(x => x.Replaced).Select(x => x.Index).Distinct().Order().ToList();
-                    if (!expected.SequenceEqual(rerolled))
-                        return $"re-rolled [{string.Join(",", rerolled)}] of [{string.Join(" ", r.Roll.Dice.Select(d => d.Raw))}] as rolled, expected [{string.Join(",", expected)}]";
-                    foreach (var rule in rules)
-                        if (rule.Block?.Invoke(q, c, r) is { } failure) return failure;
-                }
-                var now = c.Blocks.SelectMany(r => r.Dice).ToList();
-                var wounds = now.Count(d => !d.Success) + rules.Sum(x => x.PerOne) * now.Count(d => !d.Success && d.Raw == 1);
-                if (WoundsTotalAof(q, c) != wounds) return $"{WoundsTotalAof(q, c)} wounds from blocks [{string.Join(" ", now.Select(d => d.Raw))}], expected {wounds}";
-                var deadly = rules.Select(r => r.Deadly).DefaultIfEmpty(0).Max();
-                foreach (var a in AssignsAof(q, c).Where(s => (s.Step.Values ?? new Dictionary<string, int>()).Keys.Any(k => k.StartsWith("took_", StringComparison.Ordinal))))
-                {
-                    if (deadly > 0 && a.Value("wound_multiplier") != deadly) return $"a wound multiplied by {a.Value("wound_multiplier")}, not {deadly}";
-                    if ((deadly > 0 || c.Model is not null) && a.Value("wounds_carried") != 0) return $"{a.Value("wounds_carried")} wounds carried over to another model";
-                }
-                if (deadly > 0 && TookAof(q, c).Count > now.Count(d => !d.Success)) return $"Deadly's wounds on {TookAof(q, c).Count} models from {now.Count(d => !d.Success)} failed blocks";
-                if (c.Model is { } model && TookAof(q, c) is var took && took.Any(t => t != model.ToString("N")))
-                    return $"wounds on {took.Count} models, not the picked one alone";
-                return null;
-            });
+            return LogQueries.Each(cases.Where(c => !rules.Any(r => r.Unjudged?.Invoke(q, c) == true)), $"{spell} target", c => JudgeHitsAof(q, c, hits, ap, rolled, rules));
         });
+
+    /// <summary>
+    /// One case of HitsCoreAof: the hit dice (rolled) or none, the hit count and multiplier, one block per hit, every block's AP and its re-rolled set
+    /// (RerolledAof), the wounds counted from the blocks as they stand, Deadly's multiplier and model bound, and a model-grain cast's picked model. Tables 2
+    /// and 3 judge their cases through it too; null when it holds.
+    /// </summary>
+    static string? JudgeHitsAof(LogQueries q, HitCaseAof c, int hits, int ap, bool rolled, IReadOnlyList<WeaponRuleAof> rules)
+    {
+        var surge = rules.Any(r => r.Surge);
+        var selfPerOne = rules.Sum(r => r.SelfPerOne);
+        var total = hits;
+        if (rolled)
+        {
+            var rolls = c.Hit.Rolls("hit").ToList();
+            if (rolls.Count != 1 || rolls[0].Dice.Count != hits) return $"did not roll {hits} dice for {hits} hits: [{string.Join("; ", rolls.Select(LogQueries.Show))}]";
+            if (rolls[0].Dice.Any(d => !d.Success)) return $"a spell hit die failed: {LogQueries.Show(rolls[0])}";
+            var sixes = surge ? rolls[0].Raw(6) : 0;
+            if (c.Score.Value("extra_hits") != sixes) return $"{LogQueries.Show(rolls[0])} gave {c.Score.Value("extra_hits")} extra hits, expected {sixes}";
+            var self = selfPerOne * rolls[0].Raw(1);
+            if (c.Score.Value("self_wounds") != self) return $"{LogQueries.Show(rolls[0])} gave {c.Score.Value("self_wounds")} self wounds, expected {self}";
+            if (WoundsTotalAof(q, c, self: true) != self) return $"{WoundsTotalAof(q, c, self: true)} self wounds dealt, expected {self}";
+            var caster = q.Final.Units[c.Cast.Unit].Definition.Models.Single().Id.ToString("N");
+            if (TookAof(q, c, self: true).Any(t => t != caster)) return "a self wound on a model other than the caster";
+            total += sixes;
+        }
+        else
+        {
+            if (c.Hit.AllRolls.Count > 0) return $"the hits rolled {c.Hit.AllRolls.Count} rolls; the text rolls none";
+            if (c.Hit.Value("hits") != hits) return $"hits {c.Hit.Value("hits")}, not {hits}";
+        }
+        var blast = rules.Select(r => r.Blast).DefaultIfEmpty(0).Max();
+        var multiplier = blast == 0 ? 1 : Math.Min(blast, c.Model is null ? q.Living(c.Target, c.Hit.Seq) : 1);
+        if ((!rolled || blast > 0) && c.Hit.Value("hit_multiplier") != multiplier) return $"hit multiplier {c.Hit.Value("hit_multiplier")}, expected {multiplier}";
+        var dice = c.Blocks.Sum(r => r.Dice.Count);
+        if (dice != total * multiplier) return $"{dice} blocks rolled for {total * multiplier} hits";
+        foreach (var r in c.Blocks)
+        {
+            var expectedAp = ap + rules.Sum(x => x.ExtraAp?.Invoke(q, c, r) ?? 0);
+            var apNow = -r.Roll.Modifiers.Where(m => m.Source == "AP").Sum(m => m.Amount);
+            if (apNow != expectedAp) return $"a block at AP({apNow}), expected AP({expectedAp}): {LogQueries.Show(r)}";
+            if (RerolledAof(r, d => rules.Any(x => x.Rerolls?.Invoke(q, c, d) == true)) is { } rerolls) return rerolls;
+            foreach (var rule in rules)
+                if (rule.Block?.Invoke(q, c, r) is { } failure) return failure;
+        }
+        var now = c.Blocks.SelectMany(r => r.Dice).ToList();
+        var wounds = now.Count(d => !d.Success) + rules.Sum(x => x.PerOne) * now.Count(d => !d.Success && d.Raw == 1);
+        if (WoundsTotalAof(q, c) != wounds) return $"{WoundsTotalAof(q, c)} wounds from blocks [{string.Join(" ", now.Select(d => d.Raw))}], expected {wounds}";
+        var deadly = rules.Select(r => r.Deadly).DefaultIfEmpty(0).Max();
+        foreach (var a in AssignsAof(q, c).Where(s => (s.Step.Values ?? new Dictionary<string, int>()).Keys.Any(k => k.StartsWith("took_", StringComparison.Ordinal))))
+        {
+            if (deadly > 0 && a.Value("wound_multiplier") != deadly) return $"a wound multiplied by {a.Value("wound_multiplier")}, not {deadly}";
+            if ((deadly > 0 || c.Model is not null) && a.Value("wounds_carried") != 0) return $"{a.Value("wounds_carried")} wounds carried over to another model";
+        }
+        if (deadly > 0 && TookAof(q, c).Count > now.Count(d => !d.Success)) return $"Deadly's wounds on {TookAof(q, c).Count} models from {now.Count(d => !d.Success)} failed blocks";
+        if (c.Model is { } model && TookAof(q, c) is var took && took.Any(t => t != model.ToString("N")))
+            return $"wounds on {took.Count} models, not the picked one alone";
+        return null;
+    }
+
+    /// <summary>A block re-rolled exactly the dice that, as first rolled, the predicate names, and no other; null when it did.</summary>
+    static string? RerolledAof(LoggedRoll r, Func<Die, bool> named)
+    {
+        var expected = r.Roll.Dice.Select((d, i) => (d, i)).Where(p => named(p.d)).Select(p => p.i).ToList();
+        var rerolled = r.Rerolls.SelectMany(x => x.Replaced).Select(x => x.Index).Distinct().Order().ToList();
+        return expected.SequenceEqual(rerolled) ? null
+            : $"re-rolled [{string.Join(",", rerolled)}] of [{string.Join(" ", r.Roll.Dice.Select(d => d.Raw))}] as rolled, expected [{string.Join(",", expected)}]";
+    }
 
     /// <summary>"More than half of their total size": more than half of the target unit's models living as the hits resolve (the targets are multi-model).</summary>
     static bool OverHalfSizeAof(LogQueries q, HitCaseAof c) =>

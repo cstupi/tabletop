@@ -77,7 +77,7 @@ public sealed class ScenarioBuilder(string name, ulong seed)
             if (a.Passengers.SelectMany(kv => new[] { kv.Key, kv.Value }).Where(u => u < 1 || u > a.Units).Select(u => (int?)u).FirstOrDefault() is { } stray)
                 throw new InvalidOperationException($"scenario '{name}': army '{a.Name}' names passenger unit {stray}; its units are 1..{a.Units}");
             if (a.Sizes.Keys.Concat(a.Anchors.Keys).Concat(a.UnitStatsOf.Keys).Where(u => u < 1 || u > a.Units).Select(u => (int?)u).FirstOrDefault() is { } unsized)
-                throw new InvalidOperationException($"scenario '{name}': army '{a.Name}' sizes or anchors unit {unsized}; its units are 1..{a.Units}");
+                throw new InvalidOperationException($"scenario '{name}': army '{a.Name}' sizes, anchors or gives stats to unit {unsized}; its units are 1..{a.Units}");
             if (a.Models.FirstOrDefault(m => m.Unit < 1 || m.Unit > a.Units || m.Model < 1 || m.Model > a.SizeOf(m.Unit)) is { } model)
                 throw new InvalidOperationException($"scenario '{name}': army '{a.Name}' has no model {model.Unit}.{model.Model}");
         }

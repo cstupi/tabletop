@@ -10,19 +10,6 @@ namespace Tabletop.Sim.Suite;
 /// </summary>
 public static partial class SuiteCatalog
 {
-    /// <summary>One target's hits of a resolved cast: the cast, its spell-hits frame, the hit and score-hits steps, and the block rolls under it.</summary>
-    sealed record SpellHitAof3(SpellCast Cast, LoggedFrame Frame, LoggedStep Hit, LoggedStep Score, IReadOnlyList<LoggedRoll> Blocks)
-    {
-        public Guid Target => Frame.Context.TargetUnitIds[0];
-        public int BlockDice => Blocks.Sum(r => r.Dice.Count);
-    }
-
-    /// <summary>Every resolved cast of the spell with the spell-hits frames under it, one per target.</summary>
-    static IReadOnlyList<(SpellCast Cast, IReadOnlyList<SpellHitAof3> Hits)> HitCastsAof3(LogQueries q, string spell) =>
-        [.. SpellGames.Casts(q, spell).Where(c => c.Passed).Select(c => (c, (IReadOnlyList<SpellHitAof3>)[.. q.Children(c.Frame).Where(f => f.Sequence == "spell-hits").Select(h =>
-            new SpellHitAof3(c, h, h.Steps.Single(s => s.Name == "hit"), h.Steps.Single(s => s.Name == "score-hits"),
-                [.. q.Children(h).Where(r => r.Sequence == "resolve-hits").SelectMany(r => r.Steps).Where(s => s.Name == "roll-to-block").SelectMany(s => s.Rolls("defense"))]))]))];
-
     static int ApOfAof3(LoggedRoll block) => block.Roll.Modifiers.Where(m => m.Source == "AP").Sum(m => m.Amount);
 
     /// <summary>Where a model stood before a seq, centre on the table; null off it.</summary>
@@ -65,43 +52,33 @@ public static partial class SuiteCatalog
 
     /// <summary>
     /// A hits spell: every resolved cast's picks are within its text (enemy units), each picked unit has its own spell-hits frame and no other unit
-    /// has one, and every target's hits pass the given check; at least one target. Need, when given, names what the targets as a whole must show.
+    /// has one, and every target's hits (HitCasesAof) pass the given check; at least one target. Need, when given, names what the targets as a whole must show.
     /// </summary>
-    static string? HitsAof3(LogQueries q, string spell, int most, double range, Func<LogQueries, SpellHitAof3, string?> each,
-        Func<IReadOnlyList<SpellHitAof3>, string?>? need = null)
+    static string? HitsAof3(LogQueries q, string spell, int most, double range, Func<LogQueries, HitCaseAof, string?> each,
+        Func<IReadOnlyList<HitCaseAof>, string?>? need = null)
     {
-        var casts = HitCastsAof3(q, spell);
+        var all = HitCasesAof(q, spell);
+        var casts = SpellGames.Casts(q, spell).Where(c => c.Passed).Select(c => (Cast: c, Hits: all.Where(h => h.Cast.Frame == c.Frame).ToList())).ToList();
         var failure = LogQueries.Each(casts, $"{spell} cast", c =>
             PickedAof3(q, c.Cast, friendly: false, most, range)
             ?? (c.Hits.Select(h => h.Target).Order().SequenceEqual(c.Cast.Targets.Select(t => q.Final.Models.ContainsKey(t) ? q.UnitOf(t) : t).Order()) ? null
                 : $"hits on [{string.Join(", ", c.Hits.Select(h => q.UnitName(h.Target)))}] for picks [{string.Join(", ", c.Cast.Targets.Select(q.UnitName))}]")
             ?? LogQueries.Each(c.Hits, $"{spell} target", h => each(q, h)));
-        return failure ?? need?.Invoke([.. casts.SelectMany(c => c.Hits)]);
+        return failure ?? need?.Invoke(all);
     }
 
-    /// <summary>"takes N hits [with AP(X)]": no die rolled for them, N hits at no multiplier, N blocks, every block at AP(X) (none when X is 0).</summary>
-    static Func<LogQueries, SpellHitAof3, string?> PlainHitsAof3(int hits, int ap) => PlainHitsAof3(hits, (_, _, _) => ap);
+    /// <summary>"takes N hits [with AP(X)]": judged by the shared core (JudgeHitsAof) with no rule: no die rolled, N hits at no multiplier, N blocks at AP(X), one wound per failed block.</summary>
+    static Func<LogQueries, HitCaseAof, string?> PlainHitsAof3(int hits, int ap, params WeaponRuleAof[] rules) => (q, h) => JudgeHitsAof(q, h, hits, ap, false, rules);
 
     /// <summary>PlainHitsAof3 with each block's AP given by the target and block (a rule whose AP(+X) acts on a condition: Purge, Destructive).</summary>
-    static Func<LogQueries, SpellHitAof3, string?> PlainHitsAof3(int hits, Func<LogQueries, SpellHitAof3, LoggedRoll, int> ap) => (q, h) =>
-        h.Hit.AllRolls.Count > 0 ? $"the hits rolled {h.Hit.AllRolls.Count} rolls; the text rolls none"
-        : h.Hit.Value("hits") != hits || h.Hit.Value("hit_multiplier") != 1 ? $"hits {h.Hit.Value("hits")} x{h.Hit.Value("hit_multiplier")}, not {hits}"
-        : h.BlockDice != hits ? $"{h.BlockDice} blocks rolled for {hits} hits"
-        : h.Blocks.FirstOrDefault(r => ApOfAof3(r) != -ap(q, h, r)) is { } off ? $"a block not at AP({ap(q, h, off)}): {LogQueries.Show(off)}" : null;
+    static Func<LogQueries, HitCaseAof, string?> PlainHitsAof3(int hits, Func<LogQueries, HitCaseAof, LoggedRoll, int> ap) =>
+        PlainHitsAof3(hits, 0, new WeaponRuleAof("AP", "") { ExtraAp = ap });
 
     /// <summary>
     /// Hits whose rule re-rolls some unmodified Defense results: the hits as PlainHitsAof3 (no AP), and each block re-rolls exactly the dice that, as first
-    /// rolled, are the ones the rule names (Lacerate: a 6; Fragment: a successful 4-6), once each.
+    /// rolled, are the ones the rule names (Lacerate: a 6; Fragment: a successful 4-6), once each (JudgeHitsAof, RerolledAof).
     /// </summary>
-    static Func<LogQueries, SpellHitAof3, string?> RerollsAof3(int hits, Func<Die, bool> named) => (q, h) => PlainHitsAof3(hits, 0)(q, h) ?? h.Blocks.Select(b =>
-    {
-        var replaced = b.Rerolls.SelectMany(r => r.Replaced).ToList();
-        var asRolled = b.Dice.Select((d, i) => replaced.FirstOrDefault(r => r.Index == i)?.Old ?? d).ToList();
-        var expected = asRolled.Select((d, i) => (d, i)).Where(x => named(x.d)).Select(x => x.i).ToList();
-        var rerolled = replaced.Select(r => r.Index).Order().ToList();
-        return expected.SequenceEqual(rerolled) ? null
-            : $"re-rolled [{string.Join(",", rerolled)}] of [{string.Join(" ", asRolled.Select(d => d.Raw))}] as rolled ({string.Join(" ", asRolled.Select(d => d.Success ? "pass" : "fail"))}), not the ones the rule names";
-    }).FirstOrDefault(f => f is not null);
+    static Func<LogQueries, HitCaseAof, string?> RerollsAof3(int hits, Func<Die, bool> named) => PlainHitsAof3(hits, 0, new WeaponRuleAof("re-roll", "") { Rerolls = (_, _, d) => named(d) });
 
     /// <summary>Every resolved cast's picks within its text (PickedAof3).</summary>
     static string? PicksAof3(LogQueries q, string spell, bool friendly, int most, double range) =>
@@ -109,30 +86,19 @@ public static partial class SuiteCatalog
 
     /// <summary>
     /// "Pick one enemy model ..., which takes N hits with AP(X). This effect is resolved as if the target was a unit of [1]": the hits as PlainHitsAof3
-    /// on the picked model's unit, and every wound of them set on the picked model.
+    /// on the picked model's unit, every wound on the picked model and none carried (JudgeHitsAof's model grain).
     /// </summary>
-    static string? ModelHitsAof3(LogQueries q, string spell, double range, int hits, int ap) => HitsAof3(q, spell, 1, range, (q, h) =>
-        PlainHitsAof3(hits, ap)(q, h)
-        ?? (q.StepsUnder(h.Frame).SelectMany(s => s.Step.Changes).OfType<WoundsSet>().FirstOrDefault(w => w.ModelId != h.Cast.Targets[0]) is { } stray
-            ? $"a wound set on {q.ModelName(stray.ModelId)}, not the picked {q.ModelName(h.Cast.Targets[0])}" : null));
+    static string? ModelHitsAof3(LogQueries q, string spell, double range, int hits, int ap) => HitsAof3(q, spell, 1, range,
+        (q, h) => h.Model is null ? "the cast picked no model" : PlainHitsAof3(hits, ap)(q, h));
 
-    /// <summary>
-    /// "takes N hits with Blast(X)": no die rolled, N hits multiplied by X or the target's living models when fewer, as many blocks, no AP; at least one
-    /// target took the whole X.
-    /// </summary>
-    static string? BlastAof3(LogQueries q, string spell, double range, int hits, int x) => HitsAof3(q, spell, 1, range, (q, h) =>
-    {
-        var living = q.Living(h.Target, h.Hit.Seq);
-        var multiplier = Math.Min(x, living);
-        return h.Hit.AllRolls.Count > 0 ? "the hits rolled dice; the text rolls none"
-            : h.Hit.Value("hits") != hits || h.Hit.Value("hit_multiplier") != multiplier ? $"hits {h.Hit.Value("hits")} x{h.Hit.Value("hit_multiplier")} at {living} living models, not {hits} x{multiplier}"
-            : h.BlockDice != hits * multiplier ? $"{h.BlockDice} blocks for {hits} x{multiplier} hits"
-            : h.Blocks.Any(r => ApOfAof3(r) != 0) ? "a block with AP" : null;
-    }, all => all.Any(h => h.Hit.Value("hit_multiplier") == x) ? null : $"no target took the hits x{x}");
+    /// <summary>"takes N hits with Blast(3)": no die rolled, N hits multiplied by 3 or the target's living models when fewer, as many blocks, no AP; at least one target took the whole 3.</summary>
+    static string? BlastAof3(LogQueries q, string spell, double range, int hits, int x) => HitsAof3(q, spell, 1, range, PlainHitsAof3(hits, 0, BlastAof with { Blast = x, Need = [] }),
+        all => all.Any(h => h.Hit.Value("hit_multiplier") == x) ? null : $"no target took the hits x{x}");
 
     /// <summary>
     /// "takes N hits with [AP(A) and] a rule giving AP(+B) to hits of an unmodified 6 to hit. Roll as many dice as hits": N dice, none failing, no extra
-    /// hits, the score step's granted_AP_B the 6s as they stand, N blocks, as many at AP(A+B) as there are 6s and the rest at AP(A); at least one 6.
+    /// hits, the score step's granted_AP_B the 6s as they stand, N blocks, as many at AP(A+B) as there are 6s and the rest at AP(A), one wound per failed
+    /// block; at least one 6. The per-die AP is this rule's own; the wounds are counted as JudgeHitsAof counts them (WoundsTotalAof, FailedAof).
     /// </summary>
     static string? SixesApAof3(LogQueries q, string spell, double range, int hits, int ap, int plus) => HitsAof3(q, spell, 1, range, (q, h) =>
     {
@@ -141,59 +107,53 @@ public static partial class SuiteCatalog
         var sixes = roll.Raw(6);
         if (h.Score.Value("extra_hits") != 0) return $"{h.Score.Value("extra_hits")} extra hits";
         if (h.Score.Value($"granted_AP_{plus}") != sixes) return $"granted_AP_{plus} {h.Score.Value($"granted_AP_{plus}")} for {sixes} sixes in {LogQueries.Show(roll)}";
-        if (h.BlockDice != hits) return $"{h.BlockDice} blocks rolled for {hits} hits";
+        var dice = h.Blocks.Sum(r => r.Dice.Count);
+        if (dice != hits) return $"{dice} blocks rolled for {hits} hits";
         var boosted = h.Blocks.Where(r => ApOfAof3(r) == -(ap + plus)).Sum(r => r.Dice.Count);
         var plain = h.Blocks.Where(r => ApOfAof3(r) == -ap).Sum(r => r.Dice.Count);
-        return boosted == sixes && plain == hits - sixes ? null
-            : $"{boosted} blocks at AP({ap + plus}) and {plain} at AP({ap}) for {sixes} sixes: {string.Join("; ", h.Blocks.Select(LogQueries.Show))}";
+        if (boosted != sixes || plain != hits - sixes)
+            return $"{boosted} blocks at AP({ap + plus}) and {plain} at AP({ap}) for {sixes} sixes: {string.Join("; ", h.Blocks.Select(LogQueries.Show))}";
+        if (h.Blocks.Select(r => RerolledAof(r, _ => false)).FirstOrDefault(f => f is not null) is { } rerolled) return rerolled;
+        return WoundsTotalAof(q, h) == FailedAof(h) ? null : $"{WoundsTotalAof(q, h)} wounds from {FailedAof(h)} failed blocks";
     }, all => all.Any(h => h.Score.Value($"granted_AP_{plus}") > 0) ? null : $"no {spell} die rolled a 6");
 
     /// <summary>
-    /// Brutal Massacre (3 hits, AP(1) and Purge): every block at AP(1), or AP(3) when the target was Shaken or Fatigued as it blocked; at least one block
-    /// of each (Terrifying Fury's failed test leaves target unit 1 both before Brutal Massacre's first cast).
+    /// Brutal Massacre (3 hits, AP(1) and Purge): every block at AP(1), or AP(3) when the target was Shaken or Fatigued as it blocked (PurgeAof); at least
+    /// one target of each (Terrifying Fury's failed test leaves target unit 1 both before Brutal Massacre's first cast).
     /// </summary>
-    static string? BrutalMassacreAof3(LogQueries q)
-    {
-        bool Purged(SpellHitAof3 h) => q.HasCondition(h.Target, "shaken", h.Hit.Seq) || q.HasCondition(h.Target, "fatigued", h.Hit.Seq);
-        return HitsAof3(q, "Brutal Massacre", 1, 6, PlainHitsAof3(3, (_, h, _) => Purged(h) ? 3 : 1),
-            all => all.Any(Purged) && all.Any(h => !Purged(h)) ? null : $"{all.Count(Purged)} of {all.Count} targets Shaken or Fatigued; both must occur");
-    }
+    static string? BrutalMassacreAof3(LogQueries q) => HitsAof3(q, "Brutal Massacre", 1, 6, PlainHitsAof3(3, 1, PurgeAof),
+        all => all.Any(h => ShakenOrFatiguedAof(q, h)) && all.Any(h => !ShakenOrFatiguedAof(q, h)) ? null
+            : $"{all.Count(h => ShakenOrFatiguedAof(q, h))} of {all.Count} targets Shaken or Fatigued; both must occur");
 
     /// <summary>
-    /// Neurotoxin Gas (6 hits, Shred): the hits as PlainHitsAof3, and the wounds to deal are the failed blocks plus one per unmodified 1, the dice as they
-    /// stand (deal-wounds' wounds_total); at least one 1 (its caster's first block die is set to 1).
+    /// Neurotoxin Gas (6 hits, Shred): the hits as PlainHitsAof3, and the wounds to deal are the failed blocks plus one per failed unmodified 1, the dice as
+    /// they stand (ShredAof); at least one 1 (its caster's first block die is set to 1).
     /// </summary>
-    static string? NeurotoxinGasAof3(LogQueries q) => HitsAof3(q, "Neurotoxin Gas", 1, 18, (q, h) =>
-    {
-        if (PlainHitsAof3(6, 0)(q, h) is { } plain) return plain;
-        var failed = h.Blocks.Sum(r => r.Dice.Count(d => !d.Success));
-        var ones = h.Blocks.Sum(r => r.Raw(1));
-        var total = q.Descendants(h.Frame).Where(f => f.Sequence == "deal-wounds").SelectMany(f => f.Steps).FirstOrDefault(s => s.Name == "assign")?.Value("wounds_total") ?? 0;
-        return total == failed + ones ? null : $"{total} wounds to deal for {failed} failed blocks and {ones} 1s";
-    }, all => all.Any(h => h.Blocks.Any(r => r.Raw(1) > 0)) ? null : "no Neurotoxin Gas block rolled a 1");
+    static string? NeurotoxinGasAof3(LogQueries q) => HitsAof3(q, "Neurotoxin Gas", 1, 18, PlainHitsAof3(6, 0, ShredAof),
+        all => all.Any(h => h.Blocks.Any(r => r.Raw(1) > 0)) ? null : "no Neurotoxin Gas block rolled a 1");
 
     /// <summary>
-    /// Spectral Light (1 hit, AP(2) and Deadly(3)): the hit as PlainHitsAof3, and a failed block's wound is multiplied by 3 (assign's wound_multiplier)
-    /// onto one model, which takes 3 wounds or is killed; at least one failed block (its caster's first block die is set to 1).
+    /// Spectral Light (1 hit, AP(2) and Deadly(3)): the hit as PlainHitsAof3 with Deadly(3) (DeadlyAof: each wound ×3 on one model, none carried), and a
+    /// failed block's wound lands on one model, which takes 3 wounds or is killed; at least one failed block (its caster's first block die is set to 1).
     /// </summary>
     static string? SpectralLightAof3(LogQueries q) => HitsAof3(q, "Spectral Light", 1, 6, (q, h) =>
     {
-        if (PlainHitsAof3(1, 2)(q, h) is { } plain) return plain;
-        if (h.Blocks.Sum(r => r.Dice.Count(d => !d.Success)) == 0) return null;
-        var assign = q.Descendants(h.Frame).Where(f => f.Sequence == "deal-wounds").SelectMany(f => f.Steps).Where(s => s.Name == "assign").ToList();
+        if (PlainHitsAof3(1, 2, DeadlyAof(kills: false))(q, h) is { } plain) return plain;
+        if (FailedAof(h) == 0) return null;
+        var assign = AssignsAof(q, h).ToList();
         if (assign.Count != 1 || assign[0].Value("wound_multiplier") != 3) return $"the failed block's wound assigned x{assign.FirstOrDefault()?.Value("wound_multiplier")} in {assign.Count} steps, not x3 once";
         var took = assign[0].Step.Values!.Where(kv => kv.Key.StartsWith("took_", StringComparison.Ordinal)).ToList();
         var killed = assign[0].Step.Values!.Keys.Any(k => k.StartsWith("killed_", StringComparison.Ordinal));
         return took.Count == 1 && (took[0].Value == 3 || killed) ? null : $"wounds taken [{string.Join(", ", took.Select(kv => kv.Value))}] (killed {killed}), not 3 on one model";
-    }, all => all.Any(h => h.Blocks.Any(r => r.Dice.Any(d => !d.Success))) ? null : "no Spectral Light block failed");
+    }, all => all.Any(h => FailedAof(h) > 0) ? null : "no Spectral Light block failed");
 
     /// <summary>
     /// Maze Vines (4 hits, Destructive) at single-model Tough(8) targets: the hits as PlainHitsAof3 but the AP, and every block at AP(1) while the target has
     /// more than 4 of its 8 wounds left as it blocks (OverHalf8), at none otherwise; at least one block of each (Maze Vines' fixed first blocks leave target
     /// unit 1 with 4, and its second cast passes).
     /// </summary>
-    static string? MazeVinesAof3(LogQueries q) => HitsAof3(q, "Maze Vines", 1, 18, PlainHitsAof3(4, (q, h, b) => OverHalf8(q, h.Frame, b) ? 1 : 0),
-        all => all.Any(h => h.Blocks.Any(b => OverHalf8(q, h.Frame, b))) && all.Any(h => h.Blocks.Any(b => !OverHalf8(q, h.Frame, b))) ? null
+    static string? MazeVinesAof3(LogQueries q) => HitsAof3(q, "Maze Vines", 1, 18, PlainHitsAof3(4, (q, h, b) => OverHalf8(q, h.Hits, b) ? 1 : 0),
+        all => all.Any(h => h.Blocks.Any(b => OverHalf8(q, h.Hits, b))) && all.Any(h => h.Blocks.Any(b => !OverHalf8(q, h.Hits, b))) ? null
             : "no block at a target over half its Tough(8), or none at half or less");
 
     /// <summary>
