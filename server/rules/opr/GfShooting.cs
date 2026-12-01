@@ -143,7 +143,8 @@ public static class GfShooting
                 {
                     var target = assigned.Targets[g.Name];
                     GfAttack.ListRuleWeapons(ctx, g.WeaponIds);
-                    var byQuality = GfAttack.AttacksAgainst(ctx, unit, target, g.WeaponIds, AttackKind.Shooting, ctx.Frame.Context.Action);
+                    var byQuality = GfAttack.AttacksAgainst(ctx, unit, target, g.WeaponIds, AttackKind.Shooting, ctx.Frame.Context.Action, out var limited);
+                    GfAttack.WriteLimited(settled, i, limited);
                     if (ctx.Frame.Context.Action == GfNames.Rush) spent.AddRange(SpendQuickShot(ctx, unit, target, g.WeaponIds));
                     settled[$"attacks_{i}"] = byQuality.Sum(x => x.Attacks);
                     foreach (var (quality, attacks) in byQuality) settled[$"attacks_{i}_q{quality}"] = attacks;

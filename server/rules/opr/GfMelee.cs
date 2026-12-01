@@ -130,7 +130,8 @@ public static class GfMelee
         foreach (var (g, i) in groups.Select((g, i) => (g, i)))
         {
             GfAttack.ListRuleWeapons(ctx, g.WeaponIds);
-            var byQuality = GfAttack.AttacksAgainst(ctx, attacker, target, g.WeaponIds, AttackKind.Melee, action);
+            var byQuality = GfAttack.AttacksAgainst(ctx, attacker, target, g.WeaponIds, AttackKind.Melee, action, out var limited);
+            GfAttack.WriteLimited(settled, i, limited);
             settled[$"attacks_{i}"] = byQuality.Sum(x => x.Attacks);
             foreach (var (quality, attacks) in byQuality) settled[$"attacks_{i}_q{quality}"] = attacks;
             settled[$"defender_models_{i}"] = defenderModels;

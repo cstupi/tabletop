@@ -1,4 +1,6 @@
 using Tabletop.Content;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Rules;
 using Tabletop.GameServer.Tests.Infrastructure;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
@@ -327,5 +329,69 @@ public class ClausesAttackTakedownLimitedTests
         var used = GfAttack.FiredLimited(sim.State, null);
         Assert.Equal([a.Models[0].Weapons[0].Id], used);
         Assert.Equal([a.Models[1].Weapons[0].Id], GfShooting.Groups(sim.State, TestProperties.Core36, a.Id, null).Single(g => g.Name == "Missile").WeaponIds);   // still offered to shoot
+    }
+    /// <summary>p.8 fires a unit's weapons simultaneously: the Autocannon group destroys the target before the Missile group's attack-sequence runs, and
+    /// the Missile still attacks with the attacks settled before the first group. It was used (p.14 Limited), so it is not offered again.</summary>
+    [Fact]
+    public void A_limited_gun_fired_after_another_group_destroyed_the_target_is_used()
+    {
+        var a = Unit("A", "4+", "4+", [], 1, [], Gun("Autocannon", "24\"", 1), Gun("Missile", "24\"", 1, P("Limited")));
+        var t = Unit("T", "4+", "4+", [], 1, []);
+        var sim = Sim.Gf36(State([a], [t], x1: -6, x2: 6), [6, 1, 6, 1, 6, 1, 6, 1]);
+        Declare(sim, a);
+        sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Autocannon"] = t.Id, ["Missile"] = t.Id }));
+        Drain(sim);
+        Assert.DoesNotContain(sim.State.Projection.Models.Values, m => m.UnitId == t.Id && m.Location is OnTable);
+        Assert.Contains(Attacks(sim), s => s.Context.WeaponIds.Contains(a.Models[0].Weapons[1].Id));
+        Assert.Equal([a.Models[0].Weapons[1].Id], GfAttack.FiredLimited(sim.State, null));
+        Assert.DoesNotContain(GfShooting.Groups(sim.State, TestProperties.Core36, a.Id, null), g => g.Name == "Missile");
+    }
+    /// <summary>The melee side: melee pushes no later group once its target has no model left (GfMelee.EachGroup), so the Maul never strikes after the
+    /// Knife group kills the one-model target, and its settled `limited_&lt;i&gt;_&lt;weapon&gt;` key marks nothing: it was not used and stays available.</summary>
+    [Fact]
+    public void A_limited_melee_weapon_left_unstruck_after_another_group_destroyed_the_target_stays_available()
+    {
+        var a = Unit("A", "4+", "4+", [], 1, [P("Tough", 9)], Melee("Knife", 1), Melee("Maul", 1, P("Limited")));
+        var t = Unit("T", "4+", "4+", [], 1, []);
+        var maul = a.Models[0].Weapons[1].Id;
+        var sim = Sim.Gf36(State([a], [t], x1: -1.3, x2: 0), [6, 1, 6, 1, 6, 1, 6, 1, 6, 1]);
+        sim.Start(GfNames.Melee, new SequenceContext(a.Id, [t.Id], GfMelee.MeleeWeapons(sim.State, a.Id), GfNames.Charge));
+        Drain(sim);
+        Assert.DoesNotContain(sim.State.Projection.Models.Values, m => m.UnitId == t.Id && m.Location is OnTable);
+        Assert.DoesNotContain(Attacks(sim), s => s.Context.WeaponIds.Contains(maul));
+        Assert.Empty(GfAttack.FiredLimited(sim.State, null));
+        Assert.Contains(maul, GfMelee.MeleeWeapons(sim.State, a.Id));
+    }
+
+    /// <summary>A game paused inside a shooting frame whose fire-groups recorded no `limited_&lt;i&gt;_&lt;weapon&gt;` (a log written before it) hydrates
+    /// and fires on: the log is replayed into a fresh applier, as Hydrator does, with those keys dropped, and the engine runs to rest. The target lives,
+    /// so determine-attacks' live reading records the Missile as used, as the unstripped game does.</summary>
+    [Fact]
+    public void A_shooting_frame_recorded_without_the_settled_limited_keys_hydrates_and_records_the_limited_gun_used()
+    {
+        var a = Unit("A", "4+", "4+", [], 2, []);
+        var longRifle = Gun("Long Rifle", "24\"", 1, P("Takedown"));
+        var missile = Gun("Missile", "24\"", 1, P("Limited"));
+        a = a with { Models = [a.Models[0] with { Weapons = [longRifle] }, a.Models[1] with { Weapons = [missile] }] };
+        var t = Unit("T", "4+", "4+", [], 2, [P("Tough", 9)]);
+        var first = Sim.Gf36(State([a], [t], x1: -6, x2: 6), Enumerable.Repeat(1, 20).ToArray());
+        Declare(first, a);
+        first.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Long Rifle"] = t.Id, ["Missile"] = t.Id }));
+        Assert.Equal("takedown_target", first.AskFor(Samples.Team1).Question);                           // paused inside the first group
+        static bool Settled(string key) => key.StartsWith("limited_", StringComparison.Ordinal) && char.IsDigit(key["limited_".Length]);
+        Assert.Contains(first.Steps("fire-groups").SelectMany(s => s.Values?.Keys ?? []), Settled);
+
+        var applier = new EventApplier(first.State.Board, first.State.Info);
+        foreach (var e in first.State.Applier.Log)
+            applier.Apply(e.Payload is StepCompleted { Step: "fire-groups", Values: { } v } s
+                ? e with { Payload = s with { Values = v.Where(kv => !Settled(kv.Key)).ToDictionary() } } : e);
+        var hydrated = new Sim(new GameState(first.State.Info, first.State.Board, applier, GrimdarkFutureRules.V360), GrimdarkFutureRules.V360, TestProperties.Core36,
+            new ScriptedDice(Enumerable.Repeat(1, 20).ToArray()));
+        hydrated.Run();
+        Assert.Equal("takedown_target", hydrated.AskFor(Samples.Team1).Question);
+        Drain(first);
+        Drain(hydrated);
+        Assert.Equal([missile.Id], GfAttack.FiredLimited(first.State, null));
+        Assert.Equal([missile.Id], GfAttack.FiredLimited(hydrated.State, null));
     }
 }

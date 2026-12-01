@@ -45,7 +45,8 @@ static partial class SpecialGames
     /// <summary>
     /// Furious, Impact, Fear, Thrust, Counter. Blue unit 1 (five spearmen in a row along y 6, Defense 2+, Counter Spears) holds. Red unit 1 and
     /// Red unit 2 (one Tough(6) lancer each: Furious, Impact(2), Fear(2), a Thrust Lance of 2 attacks) charge it in turn, landing above its first
-    /// and fifth model; Blue passes its close-in, strikes first with Counter when asked, and strikes back. Fixed: Red unit 1's Lance [3,2]
+    /// and fifth model; Blue takes its wounds at the row's end (RowEndFirst), so it stays in coherency and may pass its close-in, strikes first with
+    /// Counter when asked, and strikes back. Fixed: Red unit 1's Lance [3,2]
     /// (+1 from Thrust: a raw 3 hits, a raw 2 misses), Red unit 2's [6,6].
     /// </summary>
     static TestGame Charge36()
@@ -54,6 +55,7 @@ static partial class SpecialGames
         var script = Plays((ask, _) => AskPicks.Activate(ask, "Red unit 1", "Charge") ?? AskPicks.Activate(ask, "Red unit 2", "Charge") ?? AskPicks.Activate(ask, "Blue unit 1", "Hold"),
             ("charge_target", (ask, p) => AskPicks.Pieces(ask, p, "Blue unit 1")),
             ("counter", (ask, _) => new Chosen("strike")),
+            ("remove_casualties", RowEndFirst),
             ("move", Scripts36.Charging(new Dictionary<string, Point2> { ["Red unit 1"] = new(10, 6 + Scripts36.Touch), ["Red unit 2"] = new(10 + 4 * 1.76, 6 + Scripts36.Touch) })));
         return Game(name, new ScenarioBuilder(name, 1).RoundCap(1).Table(36, 24).Scripted(script)
                 .Army("Red", 2, 1, modelRules: [.. new[] { 1, 2 }.SelectMany(u => new ScenarioRule[] { new(u, "Furious"), new(u, "Impact", 2), new(u, "Fear", 2), new(u, "Tough", 6) })],
@@ -117,6 +119,18 @@ static partial class SpecialGames
                 new("hit", 0, [3, 2], new RollKey(Actor: "Red unit 1", Weapon: "Lance")),
                 new("hit", 0, [6, 6], new RollKey(Actor: "Red unit 2", Weapon: "Lance")),
             ]);
+    }
+
+    /// <summary>The spearmen's wounds go to the row's end, lowest x first, so a casualty never splits the row out of coherency (the close-in pass
+    /// is legal only for a unit in coherency). Anything else falls to the policy.</summary>
+    static AskAnswer? RowEndFirst(Ask ask, Projection p)
+    {
+        if (ask.Legal is not Allocation { MaxTargets: null } a || a.Targets.Any(t => AskPicks.UnitNameOf(p, t) != "Blue unit 1")) return null;
+        var row = a.Targets.Where(t => p.Models[t].Location is OnTable).OrderBy(t => ((OnTable)p.Models[t].Location).Placement.Position.X).ToList();
+        if (row.Count == 0) return null;
+        var counts = row.Take(a.Amount).ToDictionary(t => t, _ => 1);
+        counts[row[0]] += a.Amount - counts.Count;
+        return new Allocated(counts);
     }
 
     // ---- special-command-squad@3.6 -----------------------------------------------------------------------------------------------------
