@@ -15,7 +15,7 @@ static partial class SpecialGames
     /// activation is answered with a stop before moving and the window with a cast; the next with a 1" stop toward the middle and the window
     /// with a pass; the rest go to the policy. Red wins the roll-off (fixed) and every unit deploys on its anchor, 20" from the enemy. Red's models are
     /// Tough(6), so Blue unit 1's shots before Red unit 2's first activation kill nothing and it is never Shaken into an Idle. No casting roll spends a
-    /// token, so a caster's unit keeps a token to stop with after its cast.
+    /// token, so after a cast another caster can still afford one and the Before-attacking window, which makes a move stoppable, stays on offer.
     /// </summary>
     static TestGame CastMidMove()
     {
@@ -30,7 +30,7 @@ static partial class SpecialGames
         script.Match("cast", (ask, p) => AskPicks.Spell(ask, p, "Shock Speed", "Red unit 1"));
         // No token is spent on a casting roll, so the other casters keep theirs and the move stays stoppable after the cast.
         script.Match(AskQuestions.SpendTokens, (_, _) => new TokensSpent(new Dictionary<Guid, int>()));
-        script.Match("spell_targets",(ask, p) => p.Stack.LastOrDefault(f => f.Sequence == "casting")?.Context.ActorUnitId is { } caster
+        script.Match("spell_targets", (ask, p) => p.Stack.LastOrDefault(f => f.Sequence == "casting")?.Context.ActorUnitId is { } caster
             && AskPicks.UnitNameOf(p, caster) == "Red unit 1" ? AskPicks.Pieces(ask, p, "Red unit 1") : null);
         // After the stop before moving, cast; after the part-way stop, pass, so only the stop carries the move on.
         script.Match("react", (ask, _) => ask.Prompt != "Before attacking" || ask.FrameId is not { } frame ? null
