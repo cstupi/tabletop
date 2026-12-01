@@ -8,9 +8,6 @@ namespace Tabletop.ArmyBooks.Tests;
 /// book describes or carries, and its text is that book's. Skips without the dump (git-ignored).</summary>
 public class ArmyRulesAof36Tests
 {
-    /// <summary>The hand entries no AoF book describes or carries: Task 2.9 removes them.</summary>
-    static readonly string[] NotYetRemoved = [];
-
     static string? Up(string relative)
     {
         for (var d = new DirectoryInfo(Directory.GetCurrentDirectory()); d is not null; d = d.Parent)
@@ -43,6 +40,6 @@ public class ArmyRulesAof36Tests
     {
         var (books, hand, _) = Load();
         var used = books.SelectMany(b => b.SpecialRules ?? []).Select(r => r.Name).Concat(books.SelectMany(b => RuleWriter.NamesInScope(b).Keys)).ToHashSet(StringComparer.Ordinal);
-        Assert.Equal(NotYetRemoved.Order(StringComparer.Ordinal), hand.Entries.Select(e => e.Name).Where(n => !used.Contains(n)).Order(StringComparer.Ordinal));
+        Assert.Empty(hand.Entries.Select(e => e.Name).Where(n => !used.Contains(n)));
     }
 }

@@ -14,6 +14,11 @@ public static class GfNames
     public const string ActivatedAndMoved = "activated and moved this round";
     /// <summary>Unit conditions a rule's roll sets "until the end of the round" (Reckless Piercing's success and its failure); cleared as a round starts.</summary>
     public static readonly IReadOnlyList<string> RoundConditions = ["reckless piercing", "reckless piercing failed"];
+    /// <summary>Rules whose choice at a unit's activation lasts "until the end of the activation" (Vinci Tech, Versatile Warrior, Versatile Expert,
+    /// Versatile Reach, Versatile Attack, Watchborn, and the Enhanced forms that choose the same effects): their choice rows' conditions clear at the
+    /// activation's end (GfChoice.ClearedAtActivationEnd). 3.5.1 Versatile Defense ("lasts until the units' next activation") is not one.</summary>
+    public static readonly IReadOnlyList<string> ActivationEndChoices =
+        ["Vinci Tech", "Enhanced Vinci Tech", "Versatile Warrior", "Versatile Expert", "Versatile Reach", "Versatile Attack", "Watchborn", "Enhanced Watchborn"];
     public const string BeforeAttacking = "before-attacking";
     /// <summary>Army-book rules spec → the pick: the sequence a Buff, Mark, Debuff or before-attacking active pushes, its Ask's question and its steps.</summary>
     public const string PickRuleSeq = "pick-rule", RuleTarget = "rule_target", RuleRollStep = "rule-roll", RuleTargetStep = "rule-target", RuleEffectsStep = "rule-effects";

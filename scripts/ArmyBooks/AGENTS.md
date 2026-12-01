@@ -42,7 +42,7 @@ Writes `server/rules/opr/Content/<folder>/army-books/<uid>.book.json` and `serve
 
 - `age-of-fantasy-3.6` plays the 3.6 core (`OprCore.V36`) under `OprGame.AgeOfFantasy`; its `core.properties.json` is AoF's own (pp.13–15, the Command Groups, Transport on the Grimdark Future text) and its `army-rules.part.json` is AoF's own hand part: each entry carries the AoF dump's text and effects. A name the AoF core defines is not in the hand part.
 - Workflow step 3 for AoF: author the name in `server/rules/opr/Content/age-of-fantasy-3.6/army-rules.part.json` with the dump's text (`.superpowers/armyforge/age-of-fantasy/3.6/`), `generate --rule-set age-of-fantasy-3.6`, `dotnet test tests/Tabletop.ArmyBooks.Tests`, then a game in the suite's AoF batch and `suite --only army:aof-3.6:<uid>` on seeds 1–5 (`server/rules/opr/AGENTS.md` → Author an AoF army-book rule).
-- `ArmyRulesAof36Tests` holds the two facts of `ArmyRules36Tests` over the AoF dump and the AoF hand part; `NotYetRemoved` lists hand entries no AoF book uses (empty).
+- `ArmyRulesAof36Tests` holds the two facts of `ArmyRules36Tests` over the AoF dump and the AoF hand part: every entry's text is an AoF book's, and no entry names a rule no AoF book uses.
 - The generator writes no `text-only spells (untranslated)` line for the AoF dump.
 
 ## Commands

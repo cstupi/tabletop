@@ -99,8 +99,9 @@ public partial class GfAofHandPartTests
         Assert.Equal(Rows(gf, from, to), Rows(aof, "", ""));
     }
 
+    /// <summary>No rows: `rally` reads it by name (GfNames.EnhancedOf), rolling 3+.</summary>
     [Fact]
-    public void Enhanced_Vale_Oath_is_text_only_and_carries_the_rally_text()
+    public void Enhanced_Vale_Oath_is_read_by_name_and_carries_the_rally_text()
     {
         var e = Aof.Entries.Single(x => x.Name == "Enhanced Vale Oath");
         Assert.Equal("If most models in this unit have Vale Oath, they stops being Shaken on rolls of 3+ from Vale Oath (instead of only on 4+).", e.RuleText);

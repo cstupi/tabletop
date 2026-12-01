@@ -9,7 +9,8 @@ namespace Tabletop.Rules.Opr;
 /// <summary>
 /// A rule's choice of effect (army-book rules spec, batch 4: "When this unit is activated, pick one effect: …"). The choice is the rule's
 /// set_condition rows at a point: GfHooks.ReactionsAt offers the rule once, `choose-effect` asks which row and sets its condition on the unit,
-/// and the rule's effect rows read that condition (actor_state). A unit's chosen conditions clear when its next activation starts.
+/// and the rule's effect rows read that condition (actor_state). A unit's chosen conditions clear when its next activation starts; those of the rules
+/// whose choice lasts "until the end of the activation" (GfNames.ActivationEndChoices) clear at the activation's end.
 /// </summary>
 public static class GfChoice
 {
@@ -28,6 +29,15 @@ public static class GfChoice
         if (held.Count == 0) return [];
         var chosen = props.Entries.SelectMany(e => e.Effects).Where(IsChoice).Select(e => e.TargetCondition!).ToHashSet();
         return held.Where(chosen.Contains).Select(c => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, unit), c, false)).ToList();
+    }
+
+    /// <summary>Every unit's conditions chosen through a rule of GfNames.ActivationEndChoices, each cleared: what an activation's end writes.</summary>
+    public static IReadOnlyList<StateChange> ClearedAtActivationEnd(GameState state, PropertySet props)
+    {
+        var chosen = GfNames.ActivationEndChoices.Select(props.Entry).OfType<CatalogEntry>().SelectMany(Choices).ToHashSet();
+        if (chosen.Count == 0) return [];
+        return state.Projection.Units.Values.SelectMany(u => u.Conditions.Where(chosen.Contains)
+            .Select(c => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), c, false))).ToList();
     }
 
     /// <summary>The unit's conditions that a choice at the point sets, each cleared: what an attack's close writes for `attacked`.</summary>

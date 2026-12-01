@@ -3,7 +3,8 @@ using Tabletop.Rules.Opr;
 
 namespace Tabletop.GameServer.Tests;
 
-/// <summary>Age of Fantasy 3.6.1 pp.21-23 draw the deployment styles Grimdark Future 3.6.1 p.21 draws (checked label by label on the 6" grid); the Side Battle legs are the 3.6 edition's.</summary>
+/// <summary>The deployment styles are on pp.21-23 of both Age of Fantasy 3.6.1 and Grimdark Future 3.6.1, drawn alike (checked label by label on the 6" grid);
+/// the styles built are p.21's. The Side Battle legs are the 3.6 edition's.</summary>
 public class GfAofZonesTests
 {
     static readonly TableSize Table = new(72, 48);

@@ -144,7 +144,7 @@ public static partial class SuiteCatalog
     static string? RerolledAof(LoggedRoll r, Func<Die, bool> named)
     {
         var expected = r.Roll.Dice.Select((d, i) => (d, i)).Where(p => named(p.d)).Select(p => p.i).ToList();
-        var rerolled = r.Rerolls.SelectMany(x => x.Replaced).Select(x => x.Index).Distinct().Order().ToList();
+        var rerolled = r.Rerolls.SelectMany(x => x.Replaced).Select(x => x.Index).Order().ToList();
         return expected.SequenceEqual(rerolled) ? null
             : $"re-rolled [{string.Join(",", rerolled)}] of [{string.Join(" ", r.Roll.Dice.Select(d => d.Raw))}] as rolled, expected [{string.Join(",", expected)}]";
     }

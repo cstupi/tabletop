@@ -27,7 +27,7 @@ public static partial class SuiteCatalog
         const string GroundedProtectionF = "\"If a unit where most models have this rule has most of them within 1\" of terrain, when they take wounds roll one die per wound, and on a 5+ it is ignored.\"";
         const string BaneAofF = "AoF p.13 Bane, \"when attacking, the target must re-roll unmodified Defense results of 6\"";
         const string BraceAofF = "AoF p.13 Brace(X), \"Enemies charging this unit get -X total Impact rolls, unless this unit is Fatigued.\"";
-        const string TakedownAofF = "AoF Takedown, \"This model may pick any model in the target unit as its individual target for this weapon's attacks\"";
+        const string TakedownAofF = "AoF p.15 Takedown, \"This model may pick any model in the target unit as its individual target for this weapon's attacks\"";
 
         public static IReadOnlyList<TestGame> ArmyAofF =>
         [

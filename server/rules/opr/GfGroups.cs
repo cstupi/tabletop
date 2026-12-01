@@ -28,8 +28,11 @@ public static class GfGroups
         {
             var ids = g.Select(w => w.Id).ToList();
             var deadly = g.Any(w => w.Properties.Any(p => p.Name == "Deadly"));
-            if (!GfAttack.IsTakedownGroup(state, ids, props, kind)) { groups.Add((new WeaponGroup(g.Key, ids, false), deadly)); continue; }
-            groups.AddRange(ids.Select((id, i) => (new WeaponGroup(ids.Count == 1 ? g.Key : $"{g.Key} ({i + 1})", [id], true), deadly)));
+            // A Takedown weapon is a group of its own ("This model may pick"); a rule granting it reaches only its holder's weapons.
+            var takedown = ids.Where(id => GfAttack.IsTakedownGroup(state, [id], props, kind)).ToList();
+            var rest = ids.Except(takedown).ToList();
+            groups.AddRange(takedown.Select((id, i) => (new WeaponGroup(ids.Count == 1 ? g.Key : $"{g.Key} ({i + 1})", [id], true), deadly)));
+            if (rest.Count > 0) groups.Add((new WeaponGroup(g.Key, rest, false), deadly));
         }
         return groups.OrderByDescending(x => x.Group.Takedown).ThenByDescending(x => x.Deadly).ThenBy(x => x.Group.Name, StringComparer.Ordinal).Select(x => x.Group).ToList();
     }
