@@ -17,8 +17,10 @@ public static partial class SuiteCatalog
 
         public static IReadOnlyList<TestGame> GrantAuras =>
         [
-            Melee(BattleBrothers, "battle-brothers-bane-in-melee-aura", "Bane in Melee Aura",
-                Rerolls("Bane in Melee Aura", Carrying("Bane in Melee Aura", When.Charging), [6], successOnly: false, "\"This model and its unit get Bane in melee.\": p.13 Bane, \"re-roll unmodified Defense results of 6\""), seed: 2),
+            // Six attacks a model at Tough(6) opponents that last (HeavyH), so the defense 6s Bane re-rolls come up whatever the seed.
+            Game(BattleBrothers, "battle-brothers-bane-in-melee-aura", Play.Charges, ["Bane in Melee Aura"], [], [],
+                [Rerolls("Bane in Melee Aura", Carrying("Bane in Melee Aura", When.Charging), [6], successOnly: false, "\"This model and its unit get Bane in melee.\": p.13 Bane, \"re-roll unmodified Defense results of 6\"")],
+                carriers: HeavyH(3, "Bane in Melee Aura"), units: 3, enemy: Tough6H, seed: 2),
             Shooting(BattleBrothers, "battle-brothers-bane-when-shooting-aura", "Bane when Shooting Aura",
                 Rerolls("Bane when Shooting Aura", Carrying("Bane when Shooting Aura", When.Shooting), [6], successOnly: false, "\"This model and its unit get Bane when shooting.\": p.13 Bane, \"re-roll unmodified Defense results of 6\"")),
             Shooting(Dynasty, "eternal-dynasty-ignores-cover-aura", "Ignores Cover Aura",
