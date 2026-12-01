@@ -68,7 +68,7 @@ public static partial class SuiteCatalog
     public const string RuneOfProtectionCheckAof2 = "grant_property Enhanced Sturdy (Rune of Protection: \"Pick up to two friendly units within 12\\\", which get Enhanced Sturdy once (next time the effect would apply).\"; Enhanced Sturdy: \"If most models in this unit have Sturdy, they always get +1 to Defense rolls from Sturdy (instead of only as long as they haven't activated and moved during their activation).\"; Sturdy: \"If most models in this unit have this rule, as long as they haven't activated and moved during their activation this round, they get +1 to Defense rolls.\")";
     public const string RuneOfSmitingCheckAof2 = "add_hit, grant_property Blast (Rune of Smiting: \"Pick one enemy unit within 18\\\" in line of sight, which takes 2 hits with Blast(3).\"; AoF p.13 Blast(X): \"after resolving other special rules, each hit is multiplied by X, where X is up to as many hits as models in the target unit.\")";
     public const string RuneOfBattleCheckAof2 = "grant_property (Rune of Battle: \"Pick up to three friendly units within 18\\\", which get Rapid Charge once (next time the effect would apply).\")";
-    public const string RuneOfCleavingCheckAof2 = "add_hit, grant_property Scourge (Rune of Cleaving: \"Pick one enemy unit within 18\\\" in line of sight, which takes 6 hits with Scourge.\"; Scourge: \"For each unmodified result of 1 to block hits, enemies count as having taken 2 extra wounds when checking who won melee, or if shooting wounds would trigger Morale Tests.\")";
+    public const string RuneOfCleavingCheckAof2 = "add_hit, grant_property Scourge (Rune of Cleaving: \"Pick one enemy unit within 18\\\" in line of sight, which takes 6 hits with Scourge.\"; Scourge: \"For each unmodified result of 1 to block hits, enemies count as having taken 2 extra wounds when checking who won melee, or if shooting wounds would trigger Morale Tests.\"; AoF p.10: \"takes wounds that leave it with half or less of its starting size\")";
 
     /// <summary>One target's share of a resolved cast: its spell-hits frame, the hit step and the block rolls of its resolve-hits.</summary>
     sealed record HitCaseAof2(SpellCast Cast, LoggedFrame Hits, LoggedStep Hit, IReadOnlyList<LoggedRoll> Blocks);
@@ -81,13 +81,21 @@ public static partial class SuiteCatalog
     /// <summary>The block dice of a case that failed, as they stand (the deal steps read them so).</summary>
     static int FailedAof2(HitCaseAof2 h) => h.Blocks.Sum(r => r.Dice.Count(d => !d.Success));
 
+    /// <summary>The deal-wounds assign steps under a case.</summary>
+    static IEnumerable<LoggedStep> AssignsAof2(LogQueries q, HitCaseAof2 h) =>
+        q.Descendants(h.Hits).Where(f => f.Sequence == "deal-wounds").SelectMany(f => f.Steps).Where(s => s.Name == "assign");
+
+    /// <summary>The wounds a case's blocks dealt before any multiplier or Regeneration: the largest wounds_total its assign steps wrote (0 when none did).</summary>
+    static int WoundsTotalAof2(LogQueries q, HitCaseAof2 h) => AssignsAof2(q, h).Select(s => s.Value("wounds_total")).DefaultIfEmpty(0).Max();
+
     /// <summary>
     /// A spell of fixed hits: each resolved cast makes one spell-hits per target (one for a model target), each scoring the text's hits with no hit
     /// die rolled, blocked by hits × min(Blast X, the target's living models) dice (× 1 at a model target), every block at the text's AP (when
-    /// given); at a model target every wound lands on the picked model. The rule check runs on every case; need names a case at least one must be.
+    /// given), its deal-wounds counting one wound per failed block plus perOne per failed unmodified 1 (Shred); at a model target every wound
+    /// lands on the picked model. The rule check runs on every case; each of needs names a case at least one must be.
     /// </summary>
-    static string? HitsAof2(LogQueries q, string spell, int hits, int? ap = 0, int blast = 0, bool model = false,
-        Func<LogQueries, HitCaseAof2, string?>? rule = null, (Func<HitCaseAof2, bool> Is, string What)? need = null)
+    static string? HitsAof2(LogQueries q, string spell, int hits, int? ap = 0, int blast = 0, bool model = false, int perOne = 0,
+        Func<LogQueries, HitCaseAof2, string?>? rule = null, (Func<HitCaseAof2, bool> Is, string What)[]? needs = null)
     {
         var casts = SpellGames.Casts(q, spell).Where(c => c.Passed).ToList();
         var shares = LogQueries.Each(casts, $"{spell} cast", c =>
@@ -106,7 +114,10 @@ public static partial class SuiteCatalog
             var expected = hits * (blast > 0 ? Math.Min(blast, size) : 1);
             var blocks = h.Blocks.Sum(r => r.Dice.Count);
             if (blocks != expected) return $"{blocks} blocks for {hits} hits at {size} models";
-            if (ap is { } x && h.Blocks.FirstOrDefault(r => ApOf(r) != -x) is { } off) return $"a block not at AP({x}): {LogQueries.Show(off)}";
+            if (ap is { } x && h.Blocks.FirstOrDefault(r => ApOfAof2(r) != -x) is { } off) return $"a block not at AP({x}): {LogQueries.Show(off)}";
+            var now = h.Blocks.SelectMany(r => r.Dice).ToList();
+            var wounds = now.Count(d => !d.Success) + perOne * now.Count(d => !d.Success && d.Raw == 1);
+            if (WoundsTotalAof2(q, h) != wounds) return $"{WoundsTotalAof2(q, h)} wounds from blocks [{string.Join(" ", now.Select(d => d.Raw))}], not {wounds}";
             if (model)
             {
                 var hurt = q.StepsUnder(h.Hits).SelectMany(s => s.Step.Changes).OfType<WoundsSet>().Select(w => w.ModelId).Distinct().ToList();
@@ -114,14 +125,17 @@ public static partial class SuiteCatalog
             }
             return rule?.Invoke(q, h);
         });
-        return failure ?? (need is { } n && !cases.Any(n.Is) ? $"no {spell} target {n.What}" : null);
+        return failure ?? (needs ?? []).Where(n => !cases.Any(n.Is)).Select(n => $"no {spell} target {n.What}").FirstOrDefault();
     }
 
-    static int ApOf(LoggedRoll block) => block.Roll.Modifiers.Where(m => m.Source == "AP").Sum(m => m.Amount);
+    static int ApOfAof2(LoggedRoll block) => block.Roll.Modifiers.Where(m => m.Source == "AP").Sum(m => m.Amount);
 
     /// <summary>A case's wounds rolled no Regeneration die.</summary>
     static string? NoRegenerationAof2(LogQueries q, HitCaseAof2 h) =>
         q.StepsUnder(h.Hits).Any(s => s.Rolls("Regeneration").Any()) ? "a Regeneration roll against its wounds" : null;
+
+    /// <summary>A case whose blocks failed rolled Regeneration against its wounds: the control of a rule that ignores it.</summary>
+    static bool RegeneratedAof2(LogQueries q, HitCaseAof2 h) => FailedAof2(h) > 0 && q.StepsUnder(h.Hits).Any(s => s.Rolls("Regeneration").Any());
 
     /// <summary>Each block re-rolled exactly the dice that, as first rolled, the rule names, and no other.</summary>
     static string? RerollsAof2(HitCaseAof2 h, Func<Die, bool> rerolled) => h.Blocks.Select(r =>
@@ -132,8 +146,8 @@ public static partial class SuiteCatalog
             : $"re-rolled [{string.Join(",", actual)}] of [{string.Join(" ", r.Roll.Dice.Select(d => $"{d.Raw}/{d.Modified}"))}], not [{string.Join(",", expected)}]";
     }).FirstOrDefault(f => f is not null);
 
-    static bool Six(Die d) => d.Raw == 6;
-    static bool SuccessfulFourToSix(Die d) => d.Raw >= 4 && d.Success;
+    static bool SixAof2(Die d) => d.Raw == 6;
+    static bool SuccessfulFourToSixAof2(Die d) => d.Raw >= 4 && d.Success;
 
     /// <summary>Whether the case's target unit was Shaken or Fatigued as its blocks were rolled.</summary>
     static bool ShakenOrFatiguedAof2(LogQueries q, HitCaseAof2 h)
@@ -144,10 +158,10 @@ public static partial class SuiteCatalog
     }
 
     /// <summary>Bane: no Regeneration die against its wounds, and every block re-rolls exactly its unmodified 6s.</summary>
-    static string? BaneAof2(LogQueries q, HitCaseAof2 h) => NoRegenerationAof2(q, h) ?? RerollsAof2(h, Six);
+    static string? BaneAof2(LogQueries q, HitCaseAof2 h) => NoRegenerationAof2(q, h) ?? RerollsAof2(h, SixAof2);
 
     /// <summary>Obliterate at Tough(6) targets: no Regeneration die against its wounds, and every block re-rolls exactly its successful unmodified 4-6.</summary>
-    static string? ObliterateAof2(LogQueries q, HitCaseAof2 h) => NoRegenerationAof2(q, h) ?? RerollsAof2(h, SuccessfulFourToSix);
+    static string? ObliterateAof2(LogQueries q, HitCaseAof2 h) => NoRegenerationAof2(q, h) ?? RerollsAof2(h, SuccessfulFourToSixAof2);
 
     /// <summary>Deadly(3): a failed block puts its wounds on one model, three each, as many as that model has left.</summary>
     static string? DeadlyAof2(LogQueries q, HitCaseAof2 h)
@@ -162,14 +176,9 @@ public static partial class SuiteCatalog
         return after - before == Math.Min(3 * failed, 6 - before) ? null : $"{failed} failed blocks took the model from {before} to {after} wounds";
     }
 
-    /// <summary>Shred: each block step deals 1 extra wound per unmodified 1 as first rolled.</summary>
-    static string? ShredAof2(LogQueries q, HitCaseAof2 h) => h.Blocks.Select(r =>
-        r.Step.Value("extra_wounds") == r.Roll.Dice.Count(d => d.Raw == 1) ? null
-            : $"{r.Step.Value("extra_wounds")} extra wounds for [{string.Join(" ", r.Roll.Dice.Select(d => d.Raw))}]").FirstOrDefault(f => f is not null);
-
     /// <summary>
     /// Scourge: every block step maps its count as 2 wounds for a die showing 1 and for no other face (`counted_&lt;roll&gt;_&lt;face&gt;_&lt;entry&gt;`), and
-    /// counts 2 wounds per unmodified 1 as rolled.
+    /// counts 2 wounds per unmodified 1 as rolled (the step value; a keyed face acts from the steps after it, as the Morale Test shows).
     /// </summary>
     static string? ScourgeAof2(LogQueries q, HitCaseAof2 h) => h.Blocks.Select(r => r.Step).Distinct().Select(s =>
     {
@@ -181,20 +190,32 @@ public static partial class SuiteCatalog
     }).FirstOrDefault(f => f is not null);
 
     /// <summary>
-    /// Purge on AP(1) hits: every block at a Shaken or Fatigued target at AP(1) + AP(+2), every other at AP(1). The game holds a Fatigued target by
-    /// construction (a failed Terrifying Fury test); a target neither Shaken nor Fatigued is met when the seed's activation order brings it.
+    /// Scourge's Morale Test (AoF p.10: "takes wounds that leave it with half or less of its starting size"): the spell's first cast at five
+    /// single-wound models, its blocks keyed to one 1 and the rest 6s, leaves 4 of 5 (over half), while the 1's 2 counted wounds leave 2 (half or
+    /// less), so a Morale Test on the target follows the caster's activation, before the next one.
     /// </summary>
+    static string? ScourgeMoraleAof2(LogQueries q, string spell)
+    {
+        var keyed = HitCasesAof2(q, spell).FirstOrDefault(h => h.Blocks.Any(r => r.Edited && r.Raw(1) == 1 && r.Raw(6) == r.Dice.Count - 1));
+        if (keyed is null) return $"no {spell} block keyed to one 1 and the rest 6s";
+        var target = keyed.Hits.Context.TargetUnitIds[0];
+        var living = q.Living(target, keyed.Hits.Steps[^1].Seq + 1);
+        if (living != 4) return $"the keyed blocks left {living} of 5 models, not 4";
+        var root = keyed.Hits.Ancestors.Last();
+        var next = q.Frames.FirstOrDefault(f => f.Parent is null && f.Seq > root.Seq && RootActions.Contains(f.Sequence))?.Seq ?? long.MaxValue;
+        return q.FramesOf("morale-test").Any(f => f.Seq > keyed.Hits.Seq && f.Seq < next && f.Context.ActorUnitId == target)
+            ? null : "no Morale Test on the target before the next activation";
+    }
+
+    /// <summary>Purge on AP(1) hits: every block at a Shaken or Fatigued target at AP(1) + AP(+2), every other at AP(1).</summary>
     static string? PurgeAof2(LogQueries q, HitCaseAof2 h)
     {
         var expected = ShakenOrFatiguedAof2(q, h) ? -3 : -1;
-        return h.Blocks.FirstOrDefault(r => ApOf(r) != expected) is { } off ? $"a block at AP sum {ApOf(off)}, not {expected}: {LogQueries.Show(off)}" : null;
+        return h.Blocks.FirstOrDefault(r => ApOfAof2(r) != expected) is { } off ? $"a block at AP sum {ApOfAof2(off)}, not {expected}: {LogQueries.Show(off)}" : null;
     }
 
-    /// <summary>
-    /// Reap: blocks at a Shaken or Fatigued target re-roll exactly their successful unmodified 4-6, at any other target none. The spell game makes
-    /// a target Fatigued only by its own charge reaching, which the policy's charge move does not always do, so that case is checked when it happens.
-    /// </summary>
-    static string? ReapAof2(LogQueries q, HitCaseAof2 h) => RerollsAof2(h, ShakenOrFatiguedAof2(q, h) ? SuccessfulFourToSix : _ => false);
+    /// <summary>Reap: blocks at a Shaken or Fatigued target re-roll exactly their successful unmodified 4-6, at any other target none.</summary>
+    static string? ReapAof2(LogQueries q, HitCaseAof2 h) => RerollsAof2(h, ShakenOrFatiguedAof2(q, h) ? SuccessfulFourToSixAof2 : _ => false);
 
     /// <summary>
     /// A once grant: each resolved cast picks one to `most` units of the side the text names, and writes `rows` grants (one per effect row) of the
@@ -278,6 +299,7 @@ public static partial class SuiteCatalog
             .Select(f => q.Asks.FirstOrDefault(a => a.Frame == f && a.Ask.Question == "move" && a.Ask.Legal is MoveRegion)).OfType<LoggedAsk>()
             .Select(a => (Ask: a, Held: HeldGrantsAof2(q, a.Frame!.Context.ActorUnitId!.Value, "Lust Boon", a.Seq))).ToList();
         if (!moves.Any(m => m.Held.Count > 0)) return "no Advance begun holding Lust Boon";
+        if (!moves.Any(m => m.Held.Count == 0)) return "no Advance begun without Lust Boon";
         return LogQueries.Each(moves, "Advance", m =>
         {
             var allowance = ((MoveRegion)m.Ask.Ask.Legal).Allowance;
