@@ -127,10 +127,28 @@ public static partial class GfAttack
     /// because p.8 fires a unit's weapons simultaneously, and melee's striking steps before the first strike (p.9). The action is
     /// the pushed child's, since a defender strikes back under none.
     /// </summary>
-    public static IReadOnlyList<(int Quality, int Attacks)> AttacksAgainst(StepContext ctx, Guid attacker, Guid target, IReadOnlyList<Guid> weapons, AttackKind kind, string? action)
+    public static IReadOnlyList<(int Quality, int Attacks)> AttacksAgainst(StepContext ctx, Guid attacker, Guid target, IReadOnlyList<Guid> weapons, AttackKind kind, string? action) =>
+        AttacksAgainst(ctx, attacker, target, weapons, kind, action, out _);
+
+    /// <summary>The same, with the Limited weapons the group uses (p.14): those of its eligible models, when it has attacks.</summary>
+    public static IReadOnlyList<(int Quality, int Attacks)> AttacksAgainst(StepContext ctx, Guid attacker, Guid target, IReadOnlyList<Guid> weapons, AttackKind kind, string? action,
+        out IReadOnlyList<Guid> limited)
     {
         var live = ctx.Settle(AttackInteraction(ctx, attacker, target, weapons, kind, action));
-        return Attacks(ctx, live, EligibleModels(ctx.State, live, attacker, target, weapons, kind), weapons, kind);
+        var eligible = EligibleModels(ctx.State, live, attacker, target, weapons, kind);
+        var byQuality = Attacks(ctx, live, eligible, weapons, kind);
+        limited = byQuality.Sum(x => x.Attacks) > 0 ? [.. LimitedOf(ctx.State, eligible, weapons)] : [];
+        return byQuality;
+    }
+
+    /// <summary>p.14 Limited "may only be used once per game": a Limited weapon of the group is used when its model is eligible and the group attacks.</summary>
+    internal static IEnumerable<Guid> LimitedOf(GameState state, IReadOnlyList<Guid> eligible, IReadOnlyList<Guid> weapons) =>
+        eligible.SelectMany(m => state.Projection.Models[m].Slot.Weapons).Where(w => weapons.Contains(w.Id) && w.Properties.Any(p => p.Name == "Limited")).Select(w => w.Id);
+
+    /// <summary>A pusher's settled Limited weapons of child i: `limited_&lt;i&gt;_&lt;weapon&gt;`, read back by determine-attacks (PushedLimited).</summary>
+    internal static void WriteLimited(IDictionary<string, int> settled, int i, IEnumerable<Guid> limited)
+    {
+        foreach (var w in limited) settled[$"{LimitedKey}{i}_{w:N}"] = 1;
     }
 
     /// <summary>

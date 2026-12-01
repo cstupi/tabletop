@@ -158,7 +158,7 @@ unit with the same `EntryName`, so the grants one spell left are consumed togeth
 attack the grants read are held to the attack's `attack-end`, which releases them ([grants.md](grants.md)). Reading a grant to
 build a legal set consumes nothing.
 
-The twenty kinds, the thirteen predicates, the two-pass code in detail, and the worked rows for
+The twenty kinds, the fourteen predicates, the two-pass code in detail, and the worked rows for
 `AP`, `Stealth`, `Impact`, `Bane`, `Rending`, `Blast` and `Unstoppable` are in
 [the effect grammar](effect-grammar.md).
 

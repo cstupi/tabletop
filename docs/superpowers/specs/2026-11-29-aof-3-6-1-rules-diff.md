@@ -94,9 +94,9 @@ Aircraft and Transport(X). The other 35 are in both.
 
 - GF p.13 Aircraft: *"May only use Advance actions, moving in a straight line, and adding 30” to its total move …"*.
   AoF: no Aircraft rule, and no unit, weapon or upgrade of the 41 books carries it.
-- Carries it: the AoF core document drops the entry. The engine reads Aircraft by name off a unit
-  (`GfNames.Aircraft`), so with no carrier every Aircraft path is unreached; no flag. Suite games that give a unit
-  Aircraft have no AoF twin (`SuiteCatalog.GrimdarkOnly`).
+- Carries it: the AoF core document drops the entry. The engine reads Aircraft as the unit's name plus the rule set's
+  entry (`GfMoves.IsAircraft`), so in AoF no carrier reaches an Aircraft path: a unit given the name plays as a normal
+  unit. Suite games that give a unit Aircraft have no AoF twin (`SuiteCatalog.GrimdarkOnly`).
 
 ### S5. Transport(X) — data (ruling 1)
 

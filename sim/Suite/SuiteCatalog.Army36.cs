@@ -98,8 +98,10 @@ public static partial class SuiteCatalog
                 NoCover("Anti-Cover Aura", Carrying("Anti-Cover Aura", When.Shooting), "\"This model and its unit get Anti-Cover on its weapons when shooting.\""), board: EnemyRuins).In36(),
             Shooting(Books36.DwarfGuilds, "dwarf-guilds-anti-cover-when-shooting-aura", "Anti-Cover when Shooting Aura",
                 NoCover("Anti-Cover when Shooting Aura", Carrying("Anti-Cover when Shooting Aura", When.Shooting), "\"This model and its unit get Anti-Cover on its weapons when shooting.\""), board: EnemyRuins).In36(),
-            // The opponents carry Regeneration, which Anti-Regen leaves unrolled.
-            Game(Books36.DaemonsOfChange, "daemons-of-change-anti-regen", Play.Shoots, ["Anti-Regen"], [], [Fix("defense", 1, 1, 1)],
+            // The opponents carry Regeneration, which Anti-Regen leaves unrolled. The first Rifle hit roll's first die is a 6 and its block's a 1,
+            // so an Anti-Regen hit wounds whatever the seed.
+            Game(Books36.DaemonsOfChange, "daemons-of-change-anti-regen", Play.Shoots, ["Anti-Regen"], [],
+                [new DiceFix("hit", 0, [6], new RollKey(Weapon: "Rifle")), new DiceFix("defense", 0, [1], new RollKey(Weapon: "Rifle"))],
                 [NoRoll("Anti-Regen", With("Anti-Regen"), "Regeneration", "\"This weapon ignores Regeneration.\"")],
                 weapon: [R(0, "Anti-Regen")], units: 2, enemy: [R(1, "Tough", 3), R(2, "Tough", 3), R(1, "Regeneration"), R(2, "Regeneration")]).In36(),
             Morale(Books36.BattleBrothers, "battle-brothers-bravery-aura", "Bravery Aura", [R(1, "Bravery Aura")], 1, "\"This model and its unit get +1 to Morale Test rolls.\"").In36(),
