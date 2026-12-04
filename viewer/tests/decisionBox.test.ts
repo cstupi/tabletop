@@ -9,7 +9,7 @@ import { P1, P2, TEAM1, TEAM2, askOf, boardOf, gameOf, newId, option, sample, sl
 
 type Deferred = { id: string; resolve: (o: SendOutcome) => void; reject: (e: unknown) => void };
 
-function rig(over: { game?: GameInfo; board?: Board; maxWounds?: Record<string, number>; rules?: RuleTexts; participantId?: string; selected?: () => string | null } = {}) {
+function rig(over: { game?: GameInfo; board?: Board; maxWounds?: Record<string, number>; rules?: RuleTexts; rulesOf?: () => RuleTexts; participantId?: string; selected?: () => string | null } = {}) {
   const s = sample();
   const game = over.game ?? s.game;
   const applier = new Applier(over.board ?? s.board, game);
@@ -28,7 +28,7 @@ function rig(over: { game?: GameInfo; board?: Board; maxWounds?: Record<string, 
     state,
     myTeams: () => teamsOf(game, participantId),
     acting: () => acting(applier.projection, teamsOf(game, participantId), applier.log),
-    rules: () => over.rules ?? RuleTexts.empty,
+    rules: over.rulesOf ?? (() => over.rules ?? RuleTexts.empty),
     send: (command) => new Promise<SendOutcome>((resolve, reject) => {
       sent.push(command);
       pending.push({ id: `m${sent.length}`, resolve, reject });
@@ -224,6 +224,37 @@ describe('the decision box controller', () => {
     plain.apply(open(askOf(opts(option('Hex|m', 'Hex (3)')), { question: 'activate' })));
     plain.box.render();
     expect(plain.tile('opt:Hex|m')!.tooltip).toBeUndefined();
+  });
+
+  const buffText = 'Once per activation, before attacking, pick one friendly unit within 12", which gets +1 to hit rolls when shooting once.';
+  const buffRules = RuleTexts.from([{ name: 'Precision Shooter Buff', kind: 'model', takesParameter: false, ruleText: buffText }]);
+
+  it('a before-attacking option naming a rule carries its text as the tooltip', () => {
+    const r = rig({ rules: buffRules });
+    r.apply(open(askOf(opts(option('Precision Shooter Buff|m', 'Precision Shooter Buff (Sgt): pick a target', [r.s.model.id]), option('cast', 'Cast a spell')), { question: 'react' })));
+    r.box.render();
+    expect(r.tile('opt:Precision Shooter Buff|m')!.tooltip).toBe(`Precision Shooter Buff\n${buffText}`);
+    expect(r.tile('opt:cast')!.tooltip).toBeUndefined();
+  });
+
+  it('a card drawn before the rule texts land is drawn again with them', () => {
+    let rules = RuleTexts.empty;
+    const r = rig({ rulesOf: () => rules });
+    r.apply(open(askOf(opts(option('Precision Shooter Buff|m', 'Precision Shooter Buff (Sgt): pick a target', [r.s.model.id])), { question: 'react' })));
+    r.box.render();
+    expect(r.tile('opt:Precision Shooter Buff|m')!.tooltip).toBeUndefined();
+    rules = buffRules;
+    r.box.render();
+    expect(r.tile('opt:Precision Shooter Buff|m')!.tooltip).toBe(`Precision Shooter Buff\n${buffText}`);
+  });
+
+  it('a target pick with a range shows what its spell or rule does', () => {
+    const r = rig({ rules: buffRules });
+    r.apply(open(askOf({ kind: 'pieces', eligible: [r.s.squad.id], min: 1, max: 1, range: { name: 'Precision Shooter Buff', inches: 12, from: r.s.model.id } },
+      { question: 'rule_target', prompt: 'Precision Shooter Buff: pick a target' })));
+    r.box.render();
+    expect(r.panel.controls).toContainEqual({ kind: 'detail', text: buffText });
+    expect(r.labels()).toContain(buffText);
   });
 
   it('token spend offers a box per caster of mine and sends only non-zero spends', () => {

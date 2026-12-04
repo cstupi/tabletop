@@ -41,6 +41,7 @@
   import { midDeploy } from './deployView';
   import { PlacingFocus } from './setAsideView';
   import { KeepAwayCache, keepAwayFor, SHADE, SHADE_WORDS } from './keepAwayArea';
+  import { TargetRangeCache, targetRangeFor } from './targetRangeArea';
   import { ZoneReachCache, zoneReachOrdinal } from './zoneReachArea';
   import { AllThreatCache, ThreatRingCache, pinnedThreat, shownThreats, threatsWanted } from './threatRings';
   import { SightCheck, sightOverlay } from './sightCheck';
@@ -367,9 +368,20 @@
     const ring = ordinal === null ? null : zoneReachCache.of(geometry, p, s.game, mid, s.zones);
     return ring === null || ordinal === null ? null : { rings: [ring], colour: teamColour(ordinal) };
   });
-  // Every layer in one overlay, so their labels are kept apart; the reach's, the keep-away's and the threats' labels place first.
+  // RangeRingNode's target layer: while my team picks a spell's or a Buff's, Mark's or Debuff's target, its range from the model it is measured
+  // from (TargetRangeArea), in my team colour.
+  const targetRangeCache = new TargetRangeCache();
+  const targetLayer = $derived.by((): RingLayer | null => {
+    const p = shown, s = snap;
+    if (geometry === null || p === null || s === null || s.game === null || isWatching(s) || actingTeam === null) return null;
+    const range = targetRangeFor(askMine(p, s.game, actingTeam)?.ask);
+    const ring = range === null ? null : targetRangeCache.of(geometry, p, range);
+    const ordinal = s.game.teams.find((t) => t.id === actingTeam)?.ordinal ?? 1;
+    return ring === null ? null : { rings: [ring], colour: teamColour(ordinal) };
+  });
+  // Every layer in one overlay, so their labels are kept apart; the target's, the reach's, the keep-away's and the threats' labels place first.
   const ringsDrawn = $derived.by((): Overlay | null => {
-    const layers = [reachLayer, keepAwayLayer, ...threatLayers, rangeLayer].filter((l): l is RingLayer => l !== null);
+    const layers = [targetLayer, reachLayer, keepAwayLayer, ...threatLayers, rangeLayer].filter((l): l is RingLayer => l !== null);
     return layers.length === 0 ? null : ringsOverlay(layers, frame.obstacles);
   });
 

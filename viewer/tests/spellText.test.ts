@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { RuleTexts } from '../src/lib/play/ruleTexts';
-import { nameOfOption, ofOption, split, tooltip } from '../src/lib/play/spellText';
+import { nameOfOption, ofOption, ofTarget, ofTile, split, tooltip } from '../src/lib/play/spellText';
+import type { PieceSelection } from '../src/lib/protocol/wire.generated';
 
 const catalog = RuleTexts.from([
   { name: 'Hex', kind: 'spell', takesParameter: false, ruleText: 'Pick one enemy unit within 18", which takes 2 hits.' },
   { name: 'Blast | Ruin (Wizards)', kind: 'spell', takesParameter: false, ruleText: 'Pick up to 3 units.' },
+  { name: 'Precision Shooter Buff', kind: 'model', takesParameter: false, ruleText: 'Once per activation, before attacking, pick one friendly unit within 12", which gets +1 to hit rolls when shooting once.' },
 ]);
 
 describe('SpellText', () => {
@@ -28,5 +30,21 @@ describe('SpellText', () => {
     expect(tooltip(catalog, 'Bolt', 1)).toBe('Bolt\nCasting value 1');
     expect(tooltip(RuleTexts.empty, 'Hex')).toBe('Hex');
     expect(tooltip(catalog, '')).toBeNull();
+  });
+
+  it('a before-attacking option naming a rule tips its text, and the cast option none', () => {
+    const text = 'Once per activation, before attacking, pick one friendly unit within 12", which gets +1 to hit rolls when shooting once.';
+    expect(ofTile(catalog, 'react', 'Precision Shooter Buff|0198d1a0000070008000000000000001', 'Sgt: pick a target')).toBe(`Precision Shooter Buff\n${text}`);
+    expect(ofTile(catalog, 'react', 'cast', 'Cast a spell')).toBeNull();
+    expect(ofTile(catalog, 'react', 'Unknown Rule|m', 'Unknown Rule')).toBeNull();
+    expect(ofTile(catalog, 'cast', 'Hex|m', 'Hex (3)')).toBe('Hex\nCasting value 3\nPick one enemy unit within 18", which takes 2 hits.');
+    expect(ofTile(catalog, 'activate', 'Precision Shooter Buff|m', 'x')).toBeNull();
+  });
+
+  it('a target pick with a range shows what its spell or rule does', () => {
+    const pick: PieceSelection = { kind: 'pieces', eligible: ['u'], min: 1, max: 1, range: { name: 'Hex', inches: 18, from: 'm' } };
+    expect(ofTarget(catalog, pick)).toBe('Pick one enemy unit within 18", which takes 2 hits.');
+    expect(ofTarget(catalog, { ...pick, range: undefined })).toBeNull();
+    expect(ofTarget(RuleTexts.empty, pick)).toBeNull();
   });
 });
