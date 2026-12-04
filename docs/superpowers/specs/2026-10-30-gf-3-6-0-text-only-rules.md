@@ -199,6 +199,14 @@ on its unit, with the other grants of the same entry on that unit (Consume's rul
 a reposition, a casting roll, a move) consumption stays immediate. A grant held and never released (an attack abandoned)
 stays on the unit, as a grant that never applied does.
 
+Amended (Precision Shooter Buff issue, owner ruling): p.8 fires all of a unit's weapons simultaneously, but the engine
+resolves one `attack-sequence` per weapon group (`GfGroups.Split`), so releasing at each `attack-end` gave the +1 to the
+first group only. An `attack-sequence` that is one weapon group of a unit's `shooting` or `melee` strike, or an attack such
+an attack generated, releases nothing at its end; the step that pushed the groups (`fire-groups`, the melee's striking
+steps) releases every grant held under it after the last group. *"Next time the effect would apply"* is the whole shooting
+or strike, for a grant on the target too: *"if a buff is on a unit and the enemy splits fire into it, it consumes the 1 time
+buff but all shots from the enemy will have to roll against that buff."*
+
 ### `optional` on `add_hit` (Predator's "may")
 
 An `add_hit` row on `attacks` may carry `optional: true`. `roll-to-hit` rolls the pool, and when optional rows set off N

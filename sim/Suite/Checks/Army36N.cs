@@ -77,7 +77,7 @@ public static partial class SuiteCatalog
                     var steps = log.StepsUnder(attack).ToList();
                     var rolls = steps.SelectMany(s => s.Rolls(kind)).Where(r => !(r.Roll.Threshold == 6 && r.Roll.Modifiers.Count == 0)).ToList();
                     int Granted(LoggedRoll r) => r.Roll.Modifiers.Where(m => ap ? m.Source == "AP" && m.Via == entry : m.Source == entry).Sum(m => m.Amount);
-                    var removed = steps.SelectMany(s => s.Step.Changes).OfType<GrantRemoved>().Count(r => grants.Contains(r.GrantId));
+                    var removed = steps.Concat(log.GroupRelease(attack) is { } release ? [release] : []).SelectMany(s => s.Step.Changes).OfType<GrantRemoved>().Count(r => grants.Contains(r.GrantId));   // a weapon group's token goes when its shooting ends
                     if (held == 0) { verdicts.Add(rolls.Any(r => Granted(r) != 0) ? "a roll under the entry with no token held" : null); continue; }
                     if (rolls.Count == 0) { verdicts.Add(removed == 0 ? null : $"{removed} tokens spent with no {kind} roll"); continue; }
                     read.Add(held);

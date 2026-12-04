@@ -54,7 +54,7 @@ public static partial class SuiteCatalog
                 if (mods.Any(m => m != (b.Held ? amount : 0))) return $"{entry} modifiers [{string.Join(",", mods)}] on a unit {(b.Held ? "holding" : "not holding")} it";
                 if (!b.Held) return null;
                 var attack = b.Step.Frame.Nearest("attack-sequence", "spell-hits", "rule-hits") ?? b.Step.Frame;
-                var end = q.StepsUnder(attack).Max(s => s.Seq) + 1;
+                var end = Math.Max(q.StepsUnder(attack).Max(s => s.Seq), q.GroupRelease(attack)?.Seq ?? 0) + 1;   // a weapon group's grant goes when its strike ends
                 return Held(q, b.Unit, entry, end) ? $"{entry} still held after the attack that read it" : null;
             });
         });
