@@ -41,6 +41,7 @@ public partial class DecisionBox : PanelContainer
     public Guid? LastCommand => _lastCommand;
     /// <summary>The set-aside facts the drawn Ask was drawn with (SetAsideView.DrawnKey): facts that arrive after it draw it again.</summary>
     string _asideDrawn = "";
+    RuleTexts? _rulesDrawn;                                                 // the rule texts the card was drawn with: tooltips and a target's text read them
     IReadOnlyList<IReadOnlyList<RevealChip>>? _revealed; IReadOnlyList<IReadOnlyList<RevealChip>>? _revealDrawn;
     /// <summary>The card's head as drawn, and the quiet bands' key: a render redraws them only on a change.</summary>
     (CardHead? Head, int Ordinal) _head; string _quietKey = "";
@@ -251,12 +252,13 @@ public partial class DecisionBox : PanelContainer
         Quiet([]);
         _revealed = _reveals.Shown(card: true);                                 // a reveal is about the Ask that closed: never on this card
         var aside = SetAsideView.DrawnKey(_s.MaySetAside, _s.SetAsideRules);
-        if (_renderedAsk == mine.Ask.Id && aside == _asideDrawn)
+        // The rule texts land after the first card of a game is drawn (Session.EnsureRuleTexts): that card is drawn again with them.
+        if (_renderedAsk == mine.Ask.Id && aside == _asideDrawn && ReferenceEquals(_s.Rules, _rulesDrawn))
         {
             if (_noteUnder != _s.PendingUndoTo) AnsweredNote(mine.Ask);    // drawn under an undo's prediction: the log now holds its marker
             return;
         }
-        _asideDrawn = aside;
+        _asideDrawn = aside; _rulesDrawn = _s.Rules;
         var model = DecisionView.Of(p, game, names, _s.MyTeamId);   // only for an Ask not yet drawn: most renders keep the box as it is
         Reset(); _renderedAsk = mine.Ask.Id; _answering = _s.MyTeamId; _note.Text = "";
         _numbered = model.Numbered;

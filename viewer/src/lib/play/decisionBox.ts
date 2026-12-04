@@ -128,6 +128,7 @@ export class DecisionBox {
   #refusal: string | null = null;
   /** The set-aside facts the drawn Ask was drawn with (drawnKey): facts that arrive after it draw it again. */
   #asideDrawn = '';
+  #rulesDrawn: RuleTexts | null = null;                                     // the rule texts the card was drawn with: tooltips and a target's text read them
   /** The server's words in #refusal, for the gate's line that says the same. */
   #refusalDetail: string | null = null;
   #lastToken = 0;
@@ -293,8 +294,10 @@ export class DecisionBox {
     this.#quiet = [];
     this.#revealed = this.#reveals.shown(true);                             // a reveal is about the Ask that closed: never on this card
     const aside = drawnKey(st.maySetAside, st.setAsideRules);
-    if (this.#renderedAsk === mine.ask.id && aside === this.#asideDrawn) return;
-    this.#asideDrawn = aside;
+    // The rule texts land after the first card of a game is drawn (fetchRuleTexts): that card is drawn again with them.
+    const rules = this.#host.rules();
+    if (this.#renderedAsk === mine.ask.id && aside === this.#asideDrawn && rules === this.#rulesDrawn) return;
+    this.#asideDrawn = aside; this.#rulesDrawn = rules;
     this.#reset(); this.#renderedAsk = mine.ask.id; this.#answering = team; this.#note = '';
     this.#head = headOf(mine.ask, p, names);
     this.#numbered = model.numbered;
