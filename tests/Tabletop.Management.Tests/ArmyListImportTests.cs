@@ -52,7 +52,7 @@ public class ArmyListImportTests : IClassFixture<ManagementFactory>
         var json = await c.GetStringAsync($"/v1/armies/{army.Id}");
         var read = System.Text.Json.JsonSerializer.Deserialize<Army>(json, ContentJson.Options)!;
         Assert.Equal(["Infantry Squad", "Company Leader", "Company Leader (Sniper)"], read.Units.Single(u => u.Name == "Infantry Squad").ProductNames);
-        Assert.Equal(["Field Artillery"], read.Units.First(u => u.Name == "Field Artillery").ProductNames);
+        Assert.Equal(["Field Artillery"], read.Units.First(u => u.Name == "Field Artillery #1").ProductNames);
         var units = json[json.IndexOf("\"units\"", StringComparison.Ordinal)..];
         Assert.DoesNotContain("http", units, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("unitProduct", units);
