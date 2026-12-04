@@ -175,7 +175,7 @@ public static class GfPick
             // countFromParameter: 1 to X units, `count` when the carrier has no X.
             var most = entry.Targeting!.CountFromParameter ? Math.Clamp(x ?? entry.Targeting.Count, 1, eligible.Count) : 1;
             var prompt = most > 1 ? $"{entry.Name}: pick up to {most} targets" : dice is null ? $"{entry.Name}: pick a target" : $"{entry.Name}: pick a target ({index + 1} of {count})";
-            return new OpenAsks([ctx.Ask(GfNames.RuleTarget, prompt, ctx.ActorTeam!.Value, new PieceSelection(eligible, 1, most), allowPass: true)]);
+            return new OpenAsks([ctx.Ask(GfNames.RuleTarget, prompt, ctx.ActorTeam!.Value, new PieceSelection(eligible, 1, most, Range: new TargetRange(entry.Name, entry.Targeting.Range, model)), allowPass: true)]);
         }
     }
 

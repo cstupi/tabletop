@@ -39,6 +39,8 @@ public partial class DecisionBox
     {
         var eligible = DeployView.Pickable(p, ask);                                  // a deploy pick: units with a model on the shelf (passengers spec)
         var pick = new PiecePick(sel, eligible);
+        // A spell's or a Buff's, Mark's or Debuff's target: what it does, under the prompt (its range is the ring on the table, RangeRingNode).
+        if (SpellText.OfTarget(_s.Rules, sel) is { } does) Add(new Label { Text = does, ThemeTypeVariation = Variation.Dim, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin });
         var count = new Label { ThemeTypeVariation = Variation.Numerals, Visible = sel.Max > 1 }; Add(count);
         Button? done = null;
         void Done() { if (pick.Answer() is { } answer) Send(ask, answer); }

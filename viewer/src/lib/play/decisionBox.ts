@@ -21,7 +21,7 @@ import { drawnKey, setAsideChipOf, setAsideCommand, type SetAsideChip } from './
 import { Names } from './names';
 import { SealedReveals } from './sealedReveals';
 import { RuleTexts } from './ruleTexts';
-import { ofOption } from './spellText';
+import { ofTarget, ofTile } from './spellText';
 import { TargetAssignment } from './targetAssignment';
 import { isWatching, waitHolds, waitingTeams } from './waiting';
 
@@ -33,7 +33,7 @@ export interface TileControl extends OptionTile { readonly id: string; readonly 
 export type Control =
   | { readonly kind: 'button'; readonly id: string; readonly label: string; readonly disabled: boolean; readonly key?: string; readonly icon?: string;
       readonly primary?: boolean; readonly tooltip?: string; readonly pieces?: readonly string[] }        // pieces: lit while the pointer is on it
-  | { readonly kind: 'note' | 'label' | 'reason'; readonly text: string; readonly id?: string }   // note and reason in warning colour; a reason with no text draws nothing
+  | { readonly kind: 'note' | 'label' | 'reason' | 'detail'; readonly text: string; readonly id?: string }   // note and reason in warning colour; a reason with no text draws nothing; detail dim
   | { readonly kind: 'chip'; readonly id: string; readonly label: string; readonly pressed: boolean; readonly disabled?: boolean;
       readonly target?: { readonly name: string; readonly ordinal: number } | null }
   | { readonly kind: 'spin'; readonly id: string; readonly label: string; readonly max: number; readonly value: number; readonly pips?: string }
@@ -343,7 +343,7 @@ export class DecisionBox {
       if (p === null) return;
       const items: Array<readonly [Control, (() => void)?]> = groupsOf(mine.ask, shown, numbered, p, game, names, st.maxWounds).map((g, i) => {
         const tiles = g.tiles.map((t): TileControl => {
-          const tip = mine.ask.question === 'cast' ? ofOption(this.#host.rules(), t.optionId, t.label) : null;
+          const tip = ofTile(this.#host.rules(), mine.ask.question, t.optionId, t.label);
           this.#actions.set(`opt:${t.optionId}`, send(shown.find((c) => c.id === t.optionId)!));
           return { ...t, id: `opt:${t.optionId}`, disabled: false, ...(tip !== null ? { tooltip: tip } : {}) };
         });
@@ -589,9 +589,12 @@ export class DecisionBox {
     const done = () => { if (picked.length >= sel.min && picked.length <= sel.max) this.#send(ask, { kind: 'selected_pieces', pieceIds: [...picked] }); };
     const eligible = pickable(p, ask);                                       // a deploy pick: units with a model on the shelf (passengers spec)
     const shelved = offTable(p, eligible);
+    const does = ofTarget(this.#host.rules(), sel);
     const refresh = () => {
-      const items: Array<readonly [Control, (() => void)?]> = sel.max > 1
-        ? [[{ kind: 'label', text: `${picked.length} of ${sel.min === sel.max ? sel.min : `${sel.min}–${sel.max}`}` }]] : [];
+      const items: Array<readonly [Control, (() => void)?]> = [];
+      // A spell's or a Buff's, Mark's or Debuff's target: what it does, under the prompt (its range is the ring on the board).
+      if (does !== null) items.push([{ kind: 'detail', text: does }]);
+      if (sel.max > 1) items.push([{ kind: 'label', text: `${picked.length} of ${sel.min === sel.max ? sel.min : `${sel.min}–${sel.max}`}` }]);
       const st = this.#host.state();
       for (const id of shelved) {
         const key = this.#numbered.find((n) => n.optionId === id)?.key ?? 0;

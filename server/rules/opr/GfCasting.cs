@@ -262,9 +262,11 @@ public static partial class GfCasting
             if (ctx.History.LastClosed() is not null) return new Complete([]);
             var (spellName, caster) = Picked(ctx.Frame);
             var spell = ctx.Properties.Entry(spellName)!;
-            var eligible = SpellTargets(ctx, Origin(ctx.State, ctx.Frame) ?? caster, spell);
+            var from = Origin(ctx.State, ctx.Frame) ?? caster;
+            var eligible = SpellTargets(ctx, from, spell);
             if (eligible.Count == 0) return new Finish([]);
-            return new OpenAsks([ctx.Ask("spell_targets", $"{spellName}: pick up to {spell.Targeting!.Count}", ctx.ActorTeam!.Value, new PieceSelection(eligible, 1, Math.Min(spell.Targeting.Count, eligible.Count)))]);
+            return new OpenAsks([ctx.Ask("spell_targets", $"{spellName}: pick up to {spell.Targeting!.Count}", ctx.ActorTeam!.Value,
+                new PieceSelection(eligible, 1, Math.Min(spell.Targeting.Count, eligible.Count), Range: new TargetRange(spellName, spell.Targeting.Range, from)))]);
         }
     }
 

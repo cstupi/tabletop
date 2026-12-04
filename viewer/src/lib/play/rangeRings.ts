@@ -89,11 +89,15 @@ function viewportHeightOf(ctx: CanvasRenderingContext2D): number {
 }
 
 /** The kind's icon in a box ICON wide, its top left at (x, y): a crosshair for shooting and ranges, two crossed blades for a charge, a warning
- *  triangle for a keep-away, a framed band for a zone's reach. */
+ *  triangle for a keep-away, a framed band for a zone's reach, a four-pointed star for a spell's or pick rule's range. */
 function drawIcon(ctx: CanvasRenderingContext2D, icon: RingIcon, x: number, y: number): void {
   const c = ICON / 2;
   ctx.beginPath();
-  if (icon === 'zone') {
+  if (icon === 'cast') {
+    const k = c * 0.3;
+    ctx.moveTo(x + c, y); ctx.lineTo(x + c + k, y + c - k); ctx.lineTo(x + ICON, y + c); ctx.lineTo(x + c + k, y + c + k);
+    ctx.lineTo(x + c, y + ICON); ctx.lineTo(x + c - k, y + c + k); ctx.lineTo(x, y + c); ctx.lineTo(x + c - k, y + c - k); ctx.closePath();
+  } else if (icon === 'zone') {
     ctx.rect(x + 1, y + 1, ICON - 2, ICON - 2);
     ctx.moveTo(x + 1, y + c); ctx.lineTo(x + ICON - 1, y + c);
   } else if (icon === 'warning') {

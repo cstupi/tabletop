@@ -321,7 +321,7 @@ public partial class DecisionBox : PanelContainer
                 {
                     var b = tiles.Take("tile", ChoiceTile);
                     DecisionTiles.Fill(b, tile);
-                    if (mine.Ask.Question == "cast" && SpellText.OfOption(_s.Rules, tile.OptionId, tile.Label) is { } tip) Look.Tip(b, tip);
+                    if (SpellText.OfTile(_s.Rules, mine.Ask.Question, tile.OptionId, tile.Label) is { } tip) Look.Tip(b, tip);
                 }
                 tiles.End();
             }

@@ -115,6 +115,8 @@
             </label>
           {:else if control.kind === 'label'}
             <p class="label">{control.text}</p>
+          {:else if control.kind === 'detail'}
+            <p class="dim reason">{control.text}</p>
           {:else if (control.kind === 'note' || control.kind === 'reason') && control.text !== ''}
             <p class="warn reason">{control.text}</p>
           {/if}

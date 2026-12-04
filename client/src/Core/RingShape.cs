@@ -10,7 +10,12 @@ public sealed record RingLook(float FillAlpha, float LineWidth, string Icon)
     public static readonly RingLook KeepAway = new(0.45f, 3.5f, "warning");
     /// <summary>Where a deploy pick's unit may stand (<see cref="ZoneReachArea"/>): a light fill in the team colour under a thick outline, the zone icon.</summary>
     public static readonly RingLook Reach = new(0.10f, 3.5f, "zone");
-    public static RingLook Of(RingKind kind) => kind switch { RingKind.Charge => Charge, RingKind.Shoot => Shoot, RingKind.KeepAway => KeepAway, RingKind.Reach => Reach, _ => Range };
+    /// <summary>A spell's or pick rule's range while its target is picked (<see cref="TargetRangeArea"/>): a light fill in the team colour, the cast icon.</summary>
+    public static readonly RingLook Spell = new(0.10f, 3f, "cast");
+    public static RingLook Of(RingKind kind) => kind switch
+    {
+        RingKind.Charge => Charge, RingKind.Shoot => Shoot, RingKind.KeepAway => KeepAway, RingKind.Reach => Reach, RingKind.Spell => Spell, _ => Range,
+    };
 }
 
 /// <summary>A ring's outline segments as closed loops, the area they enclose as triangles, and the points along them where a label may stand.
