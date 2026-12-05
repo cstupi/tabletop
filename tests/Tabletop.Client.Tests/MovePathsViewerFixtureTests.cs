@@ -96,7 +96,7 @@ public class MovePathsViewerFixtureTests
                 ["stretches"] = new JsonArray(stretch.Select(t => (JsonNode?)new JsonArray(t.From, t.To)).ToArray()),
                 ["marks"] = PrintsOf(PathMarks.Of(corner, b, stretch, vehicle, start is { } s ? new Yaw(s) : null, end is { } e ? new Yaw(e) : null)),
             });
-        // A vehicle's hairpin then a right angle: the inner track whole on both legs of the hairpin, cut where its legs meet at the right angle.
+        // A vehicle's hairpin then a right angle: each turned on a curve, the hairpin's the tightest its legs leave room for.
         Point2[] hairpin = [new(30, 3), new(30, 14), new(26, 4), new(20, 4)];
         foreach (var (start, end) in new (double?, double?)[] { (0, 90), (null, null) })
             routes.Add(new JsonObject

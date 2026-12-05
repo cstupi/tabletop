@@ -100,33 +100,48 @@ public static class PathMarks
     }
 
     /// <summary>
-    /// A vehicle's two tracks (owner, 2026-12-05: "The treads should follow the vehicle's path"; both treads on every leg): each runs the length
-    /// of every leg at its gauge, a link every TreadPitch along it. On the outside of a bend a track swings round the corner; on the inside it is
-    /// cut where its two legs meet, and on a turn sharper than SharpTurn, or one whose legs are too short to meet on, both legs run whole to the
-    /// corner, crossing as a vehicle's own tracks do. No link turns in place at either end: the ghost shows the facing.
+    /// A vehicle's two tracks (owner, 2026-12-05: "The treads should follow the vehicle's path"; a tracked vehicle's turn print): the hull's centre
+    /// runs the route with each corner turned on a curve of radius the gauge, so the outer track swings round and the inner track all but stops,
+    /// the hull pivoting on it (a corner whose legs are too short for that takes the tightest curve that fits, and the inner track draws nothing
+    /// while it backs round). Each track a link every TreadPitch along it, facing its way along. No link turns in place at either end: the ghost
+    /// shows the facing. No link turns in place at either end: the
+    /// ghost shows the facing.
     /// </summary>
     static IReadOnlyList<PathMark> Treads(IReadOnlyList<Point2> route, Base b, IReadOnlyList<PathStretch> stretches)
     {
-        var legs = new List<(Point2 From, Point2 To, Point2 Dir, double Station)>();
+        var legs = new List<(Point2 From, Point2 To, Point2 Dir, double Length, double Station)>();
         double walked = 0;
         for (var i = 1; i < route.Count; i++)
         {
             var leg = route[i] - route[i - 1];
             if (leg.Length <= 1e-9) continue;
-            legs.Add((route[i - 1], route[i], leg * (1 / leg.Length), walked));
+            legs.Add((route[i - 1], route[i], leg * (1 / leg.Length), leg.Length, walked));
             walked += leg.Length;
         }
         var marks = new List<PathMark>();
         if (legs.Count == 0) return marks;
-        foreach (var lane in Tracks(b.B))
+        var lanes = Tracks(b.B);
+        var gauge = lanes.Max();
+        // Each corner's turn: how far back along each leg it starts, its radius and angle. A leg shared by two corners lends each half of itself.
+        var turns = new List<(double Back, double Radius, double Angle)>();
+        for (var i = 0; i + 1 < legs.Count; i++)
         {
-            var line = Offset(legs, lane);
+            var (dir, next) = (legs[i].Dir, legs[i + 1].Dir);
+            var angle = Math.Atan2(dir.Cross(next), dir.Dot(next));
+            var room = Math.Min(legs[i].Length * (i == 0 ? 1 : 0.5), legs[i + 1].Length * (i + 2 == legs.Count ? 1 : 0.5));
+            var tan = Math.Tan(Math.Abs(angle) / 2);
+            var radius = tan <= 1e-9 ? gauge : Math.Min(gauge, room / tan);
+            turns.Add((radius * tan, radius, angle));
+        }
+        foreach (var lane in lanes)
+        {
+            var line = Line(legs, turns, lane);
             for (var (k, along, at) = (1, 0.0, TreadPitch / 2); k < line.Count; along += (line[k].At - line[k - 1].At).Length, k++)
             {
                 var (from, to) = (line[k - 1], line[k]);
                 var length = (to.At - from.At).Length;
                 if (length <= 1e-9) continue;
-                if (!to.Drawn) { at = along + length + TreadPitch / 2; continue; }   // across the inside of a sharp turn: no links
+                if (!to.Drawn) { at = along + length + TreadPitch / 2; continue; }   // the inner track backing round a tight turn: no links
                 var dir = (to.At - from.At) * (1 / length);
                 for (; at <= along + length + 1e-9; at += TreadPitch)
                 {
@@ -139,47 +154,38 @@ public static class PathMarks
         return marks;
     }
 
-    /// <summary>The route offset by `lane` (+ to the left) as a polyline with the route's station at each point and whether the stretch up to it is
-    /// drawn: each leg's offset, an arc round a corner (a point every eighth of a TreadPitch of it) on the outside of its turn, and on the inside the
-    /// two legs' meeting point when it lies on both and the turn is not sharper than SharpTurn, else both legs whole with nothing drawn between
-    /// them.</summary>
-    /// <summary>A turn sharper than this (120°) keeps both legs of the inner track whole: cut where they meet, they would leave a stub.</summary>
-    const double SharpTurn = 2 * Math.PI / 3;
-
-    static List<(Point2 At, double Station, bool Drawn)> Offset(List<(Point2 From, Point2 To, Point2 Dir, double Station)> legs, double lane)
+    /// <summary>One track's line under the hull's centre path, with the route's station at each point and whether the stretch up to it is drawn:
+    /// each leg's straight at `lane` (+ to the left) from it, and round each corner's turn a point every eighth of a TreadPitch of the hull's turn
+    /// (none for the track the hull pivots on, the inner track of a turn at the gauge or tighter, which stands still or backs round).</summary>
+    static List<(Point2 At, double Station, bool Drawn)> Line(List<(Point2 From, Point2 To, Point2 Dir, double Length, double Station)> legs,
+        List<(double Back, double Radius, double Angle)> turns, double lane)
     {
         static Point2 Left(Point2 d) => new(-d.Y, d.X);
         var line = new List<(Point2 At, double Station, bool Drawn)> { (legs[0].From + Left(legs[0].Dir) * lane, legs[0].Station, true) };
-        var trimmed = 0.0;   // how much of this leg's start the corner before it took
         for (var i = 0; i < legs.Count; i++)
         {
-            var (from, to, dir, station) = legs[i];
-            var length = (to - from).Length;
-            var end = (At: to + Left(dir) * lane, Station: station + length, Drawn: true);
-            if (i == legs.Count - 1) { line.Add(end); break; }
-            var next = legs[i + 1];
-            var turn = Math.Atan2(dir.Cross(next.Dir), dir.Dot(next.Dir));
-            var before = trimmed;
-            trimmed = 0;
-            if (Math.Abs(turn) < 1e-9) continue;
-            line.Add(end);
-            var onto = to + Left(next.Dir) * lane;
-            if (lane * turn < 0)
+            var (_, to, dir, length, station) = legs[i];
+            if (i == legs.Count - 1) { line.Add((to + Left(dir) * lane, station + length, true)); break; }
+            var (back, radius, angle) = turns[i];
+            var corner = station + length;
+            if (Math.Abs(angle) < 1e-9) continue;
+            var start = to - dir * back;
+            line.Add((start + Left(dir) * lane, corner - back, true));
+            var side = Math.Sign(angle);
+            var centre = start + Left(dir) * (radius * side);             // the hull turns about this point
+            var own = radius - lane * side;                                // this track's radius round it: less than nothing backs round
+            if (own <= TrackWidth / 2)
             {
-                var n = Math.Max(1, (int)Math.Ceiling(Math.Abs(turn * lane) / (TreadPitch / 8)));
-                for (var k = 1; k < n; k++) line.Add((to + Left(Turned(dir, turn * k / n)) * lane, end.Station, true));
-                line.Add((onto, end.Station, true));
+                // The track the hull pivots on stands still (or backs round a tighter turn): nothing drawn until the next leg.
+                line.Add((centre - Left(legs[i + 1].Dir) * (radius * side) + Left(legs[i + 1].Dir) * lane, corner + back, false));
                 continue;
             }
-            // The inside of the turn: both legs' offsets meet this far back from the corner.
-            var back = Math.Abs(lane) * Math.Tan(Math.Abs(turn) / 2);
-            if (Math.Abs(turn) <= SharpTurn && back <= length - before && back <= (next.To - next.From).Length)
+            var n = Math.Max(1, (int)Math.Ceiling(Math.Abs(angle) * Math.Max(own, radius) / (TreadPitch / 8)));
+            for (var k = 1; k <= n; k++)
             {
-                line[^1] = (end.At - dir * back, end.Station - back, true);
-                line.Add((onto + next.Dir * back, end.Station + back, false));
-                trimmed = back;
+                var heading = Turned(dir, angle * k / n);
+                line.Add((centre - Left(heading) * (radius * side) + Left(heading) * lane, corner - back + 2 * back * k / n, true));
             }
-            else line.Add((onto, end.Station, false));
         }
         return line;
     }

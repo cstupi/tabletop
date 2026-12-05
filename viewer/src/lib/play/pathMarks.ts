@@ -107,10 +107,11 @@ export function marksOf(route: readonly XY[], b: Base, stretches: readonly PathS
 
 interface Leg { readonly from: XY; readonly to: XY; readonly dir: XY; readonly length: number; readonly station: number }
 
-/** A vehicle's two tracks (owner, 2026-12-05: "The treads should follow the vehicle's path"; both treads on every leg): each runs the length of
- *  every leg at its gauge, a link every TREAD_PITCH along it. On the outside of a bend a track swings round the corner; on the inside it is cut
- *  where its two legs meet, and on a turn sharper than SHARP_TURN, or one whose legs are too short to meet on, both legs run whole to the corner,
- *  crossing as a vehicle's own tracks do. No link turns in place at either end: the ghost shows the facing. */
+/** A vehicle's two tracks (owner, 2026-12-05: "The treads should follow the vehicle's path"; a tracked vehicle's turn print): the hull's centre
+ *  runs the route with each corner turned on a curve of radius the gauge, so the outer track swings round and the inner track all but stops, the
+ *  hull pivoting on it (a corner whose legs are too short for that takes the tightest curve that fits, and the inner track draws nothing while it
+ *  backs round). Each track a link every TREAD_PITCH along it, facing its way along. No link turns in place at either end: the ghost shows the
+ *  facing. */
 function treads(route: readonly XY[], b: Base, stretches: readonly PathStretch[]): PathMark[] {
   const legs: Leg[] = [];
   let walked = 0;
@@ -123,14 +124,26 @@ function treads(route: readonly XY[], b: Base, stretches: readonly PathStretch[]
   }
   const marks: PathMark[] = [];
   if (legs.length === 0) return marks;
-  for (const lane of tracks(b.b)) {
-    const line = offset(legs, lane);
+  const lanes = tracks(b.b);
+  const gauge = Math.max(...lanes);
+  // Each corner's turn: how far back along each leg it starts, its radius and angle. A leg shared by two corners lends each half of itself.
+  const turns: Turn[] = [];
+  for (let i = 0; i + 1 < legs.length; i++) {
+    const dir = legs[i]!.dir, next = legs[i + 1]!.dir;
+    const angle = Math.atan2(cross(dir, next), dot(dir, next));
+    const room = Math.min(legs[i]!.length * (i === 0 ? 1 : 0.5), legs[i + 1]!.length * (i + 2 === legs.length ? 1 : 0.5));
+    const tan = Math.tan(Math.abs(angle) / 2);
+    const radius = tan <= 1e-9 ? gauge : Math.min(gauge, room / tan);
+    turns.push({ back: radius * tan, radius, angle });
+  }
+  for (const lane of lanes) {
+    const line = trackLine(legs, turns, lane);
     let along = 0, at = TREAD_PITCH / 2;
     for (let k = 1; k < line.length; k++) {
       const from = line[k - 1]!, to = line[k]!;
       const length = Math.hypot(to.at.x - from.at.x, to.at.y - from.at.y);
       if (length > 1e-9) {
-        if (!to.drawn) at = along + length + TREAD_PITCH / 2; // across the inside of a sharp turn: no links
+        if (!to.drawn) at = along + length + TREAD_PITCH / 2; // the inner track backing round a tight turn: no links
         else {
           const dir = { x: (to.at.x - from.at.x) / length, y: (to.at.y - from.at.y) / length };
           for (; at <= along + length + 1e-9; at += TREAD_PITCH) {
@@ -149,40 +162,36 @@ function treads(route: readonly XY[], b: Base, stretches: readonly PathStretch[]
   return marks;
 }
 
-/** A turn sharper than this (120°) keeps both legs of the inner track whole: cut where they meet, they would leave a stub. */
-const SHARP_TURN = (2 * Math.PI) / 3;
+interface Turn { readonly back: number; readonly radius: number; readonly angle: number }
 
-/** The route offset by `lane` (+ to the left) as a polyline with the route's station at each point and whether the stretch up to it is drawn:
- *  each leg's offset, an arc round a corner (a point every eighth of a TREAD_PITCH of it) on the outside of its turn, and on the inside the two
- *  legs' meeting point when it lies on both and the turn is not sharper than SHARP_TURN, else both legs whole with nothing drawn between them. */
-function offset(legs: readonly Leg[], lane: number): { at: XY; station: number; drawn: boolean }[] {
-  const off = (p: XY, d: XY): XY => { const l = leftOf(d); return { x: p.x + l.x * lane, y: p.y + l.y * lane }; };
-  const line = [{ at: off(legs[0]!.from, legs[0]!.dir), station: legs[0]!.station, drawn: true }];
-  let trimmed = 0; // how much of this leg's start the corner before it took
+/** One track's line under the hull's centre path, with the route's station at each point and whether the stretch up to it is drawn: each leg's
+ *  straight at `lane` (+ to the left) from it, and round each corner's turn a point every eighth of a TREAD_PITCH of the hull's turn (none for the
+ *  track the hull pivots on, the inner track of a turn at the gauge or tighter, which stands still or backs round). */
+function trackLine(legs: readonly Leg[], turns: readonly Turn[], lane: number): { at: XY; station: number; drawn: boolean }[] {
+  const add = (p: XY, d: XY, k: number): XY => ({ x: p.x + d.x * k, y: p.y + d.y * k });
+  const line = [{ at: add(legs[0]!.from, leftOf(legs[0]!.dir), lane), station: legs[0]!.station, drawn: true }];
   for (let i = 0; i < legs.length; i++) {
     const { to, dir, length, station } = legs[i]!;
-    const end = { at: off(to, dir), station: station + length, drawn: true };
-    if (i === legs.length - 1) { line.push(end); break; }
-    const next = legs[i + 1]!;
-    const turn = Math.atan2(cross(dir, next.dir), dot(dir, next.dir));
-    const before = trimmed;
-    trimmed = 0;
-    if (Math.abs(turn) < 1e-9) continue;
-    line.push(end);
-    const onto = off(to, next.dir);
-    if (lane * turn < 0) {
-      const n = Math.max(1, Math.ceil(Math.abs(turn * lane) / (TREAD_PITCH / 8)));
-      for (let k = 1; k < n; k++) line.push({ at: off(to, turned(dir, (turn * k) / n)), station: end.station, drawn: true });
-      line.push({ at: onto, station: end.station, drawn: true });
+    if (i === legs.length - 1) { line.push({ at: add(to, leftOf(dir), lane), station: station + length, drawn: true }); break; }
+    const { back, radius, angle } = turns[i]!;
+    const corner = station + length;
+    if (Math.abs(angle) < 1e-9) continue;
+    const start = add(to, dir, -back);
+    line.push({ at: add(start, leftOf(dir), lane), station: corner - back, drawn: true });
+    const side = Math.sign(angle);
+    const centre = add(start, leftOf(dir), radius * side); // the hull turns about this point
+    const own = radius - lane * side; // this track's radius round it: less than nothing backs round
+    if (own <= TRACK_WIDTH / 2) {
+      // The track the hull pivots on stands still (or backs round a tighter turn): nothing drawn until the next leg.
+      const nd = legs[i + 1]!.dir;
+      line.push({ at: add(add(centre, leftOf(nd), -radius * side), leftOf(nd), lane), station: corner + back, drawn: false });
       continue;
     }
-    // The inside of the turn: both legs' offsets meet this far back from the corner.
-    const back = Math.abs(lane) * Math.tan(Math.abs(turn) / 2);
-    if (Math.abs(turn) <= SHARP_TURN && back <= length - before && back <= next.length) {
-      line[line.length - 1] = { at: { x: end.at.x - dir.x * back, y: end.at.y - dir.y * back }, station: end.station - back, drawn: true };
-      line.push({ at: { x: onto.x + next.dir.x * back, y: onto.y + next.dir.y * back }, station: end.station + back, drawn: false });
-      trimmed = back;
-    } else line.push({ at: onto, station: end.station, drawn: false });
+    const n = Math.max(1, Math.ceil((Math.abs(angle) * Math.max(own, radius)) / (TREAD_PITCH / 8)));
+    for (let k = 1; k <= n; k++) {
+      const heading = turned(dir, (angle * k) / n);
+      line.push({ at: add(add(centre, leftOf(heading), -radius * side), leftOf(heading), lane), station: corner - back + (2 * back * k) / n, drawn: true });
+    }
   }
   return line;
 }
