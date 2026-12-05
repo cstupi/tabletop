@@ -67,7 +67,7 @@ public class GlbPreflightTests
         return b;
     }
 
-    static byte[] Jpeg(int w, int h) =>
+    internal static byte[] Jpeg(int w, int h) =>
     [
         0xFF, 0xD8,
         0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00,                                                          // APP0, 2 bytes of payload
@@ -100,7 +100,7 @@ public class GlbPreflightTests
     }
 
     /// <summary>The triangle plus the given images, each in its own buffer view after the geometry.</summary>
-    static byte[] WithImages(params byte[][] images)
+    internal static byte[] WithImages(params byte[][] images)
     {
         var (json, bin) = Triangle();
         var all = new List<byte>(bin);

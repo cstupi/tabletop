@@ -156,14 +156,23 @@ public sealed class MeshLoader(AssetCache cache, ManagementClient management, Gu
         {
             // A cached blob may predate the server's checks or be hostile: Godot sees it only after GlbPreflight. A res:// file
             // ships in the build.
+            var doc = new GltfDocument(); var state = new GltfState();
+            Error err;
             if (!path.StartsWith("res://", StringComparison.Ordinal))
             {
-                string? refusal;
-                try { refusal = GlbPreflight.CheckFile(path); } catch (IOException e) { refusal = e.Message; }
-                if (refusal is not null) { GD.PushWarning($"GLB {path} refused: {refusal}"); return ((GltfDocument, GltfState)?)null; }
+                string? refusal; byte[]? bytes = null;
+                try
+                {
+                    var length = new FileInfo(path).Length;
+                    refusal = length > GlbPreflight.MaxBytes ? $"file is {length} bytes, over {GlbPreflight.MaxBytes}" : GlbPreflight.Check(bytes = File.ReadAllBytes(path));
+                }
+                catch (IOException e) { refusal = e.Message; }
+                if (refusal is not null || bytes is null) { GD.PushWarning($"GLB {path} refused: {refusal}"); return ((GltfDocument, GltfState)?)null; }
+                // Godot's JPEG loader refuses an embedded JPEG with an ICC profile, leaving its texture out (the model draws white).
+                GlbJpegIcc.Neutralize(bytes);
+                err = doc.AppendFromBuffer(bytes, Path.GetDirectoryName(path) ?? "", state);
             }
-            var doc = new GltfDocument(); var state = new GltfState();
-            var err = doc.AppendFromFile(path, state);
+            else err = doc.AppendFromFile(path, state);
             if (err != Error.Ok) { GD.PushWarning($"GLB {path}: {err}"); return ((GltfDocument, GltfState)?)null; }
             // Levels of detail, which Godot's runtime glTF import leaves out: a printed miniature is tens of thousands of
             // triangles and a table of 150 of them few pixels each, in the camera's view and every shadow split.
