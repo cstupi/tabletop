@@ -168,7 +168,8 @@ public static partial class GfMelee
         if (pushed > 0 && !(ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned)) return new OpenAsks([]);
         if (pushed < groups.Count && (pushed == 0 || Lookup.LivingModels(ctx.State, target).Count > 0))
             return new Push(GfNames.AttackSequence, new SequenceContext(attacker, [target], groups[pushed], action));
-        return new Complete(onDone ?? [], values);
+        // The once grants every group's attack read and held (GfAttack.OfWeaponGroups) go now that this strike's last group is done.
+        return new Complete(((IEnumerable<StateChange>)[.. onDone ?? [], .. GfAttack.ReleaseHeld(ctx)]).Distinct().ToList(), values);
     }
     static IReadOnlyList<StateChange> Fatigue(Guid unit) => [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Fatigued, true)];
 

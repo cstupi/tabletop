@@ -160,7 +160,8 @@ public static class GfShooting
             var pushed = ctx.History.Children.Count;
             if (pushed < fired.Count && (pushed == 0 || ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned))
                 return new Push(GfNames.AttackSequence, new SequenceContext(unit, [fired[pushed].Target], fired[pushed].Weapons, ctx.Frame.Context.Action));
-            return new Complete(GfAttack.SpendAttackStart(ctx, unit, assigned.Targets.Values.Distinct().ToList(), AttackKind.Shooting));
+            // The once grants every group's attack read and held (GfAttack.OfWeaponGroups) go now that the shooting's last group is done.
+            return new Complete(((IEnumerable<StateChange>)[.. GfAttack.SpendAttackStart(ctx, unit, assigned.Targets.Values.Distinct().ToList(), AttackKind.Shooting), .. GfAttack.ReleaseHeld(ctx)]).Distinct().ToList());
         }
 
         /// <summary>Each declared group as it fires, one attack per carrier signature (GfGroups.Split), at the target declared for its name: over the

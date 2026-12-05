@@ -206,10 +206,27 @@ public sealed class LogQueries
         _steps.Where(s => s.Frame.Sequence == sequence && (step is null || s.Name == step));
     /// <summary>The changes that spend what the step read: under an attack (`attack-sequence`, `spell-hits`, `rule-hits`) a once grant is held to that
     /// frame's `attack-end`, so the step's and every later step's of that attack; elsewhere the step's own.</summary>
-    public IEnumerable<StateChange> SpentBy(LoggedStep step) =>
-        step.Frame.Nearest("attack-sequence", "spell-hits", "rule-hits") is { } attack
-            ? _steps.Where(s => s.Seq >= step.Seq && s.Frame.Under(attack)).SelectMany(s => s.Step.Changes)
-            : step.Step.Changes;
+    public IEnumerable<StateChange> SpentBy(LoggedStep step)
+    {
+        if (step.Frame.Nearest("attack-sequence", "spell-hits", "rule-hits") is not { } attack) return step.Step.Changes;
+        var spent = _steps.Where(s => s.Seq >= step.Seq && s.Frame.Under(attack)).SelectMany(s => s.Step.Changes);
+        return GroupRelease(attack) is { } release ? spent.Concat(release.Step.Changes) : spent;
+    }
+
+    /// <summary>
+    /// For an attack-sequence that is one weapon group of a unit's shooting or melee strike (or an attack such an attack generated), the shooting's or
+    /// melee's next completed step after it (fire-groups, counter, charger-attacks, unwieldy, strike-back), where the strike releases the once grants
+    /// every group read (GfAttack.OfWeaponGroups); null for any other frame.
+    /// </summary>
+    public LoggedStep? GroupRelease(LoggedFrame attack)
+    {
+        if (attack.Sequence != "attack-sequence") return null;
+        var outer = attack;
+        while (outer.Parent is { Sequence: "attack-sequence" } p) outer = p;
+        if (outer.Parent is not { Sequence: "shooting" or "melee" } scope) return null;
+        var last = StepsUnder(attack).Select(s => s.Seq).DefaultIfEmpty(attack.Seq).Max();
+        return _steps.FirstOrDefault(s => s.Seq > last && s.Frame == scope);
+    }
     /// <summary>Every step whose Applied names the entry.</summary>
     public IEnumerable<LoggedStep> Listing(string entry) => _steps.Where(s => s.Lists(entry));
 
