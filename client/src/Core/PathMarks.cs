@@ -100,9 +100,10 @@ public static class PathMarks
     }
 
     /// <summary>
-    /// A vehicle's two tracks (owner, 2026-12-05: "The treads should follow the vehicle's path"): each runs along the route at its gauge, a link
-    /// every TreadPitch along it. On the outside of a bend a track swings round the corner; on the inside it is cut where its two legs meet, and a
-    /// link the turn leaves inside the route's swept width is dropped. No link turns in place at either end: the ghost shows the facing.
+    /// A vehicle's two tracks (owner, 2026-12-05: "The treads should follow the vehicle's path"; both treads on every leg): each runs the length
+    /// of every leg at its gauge, a link every TreadPitch along it. On the outside of a bend a track swings round the corner; on the inside it is
+    /// cut where its two legs meet, and on a turn sharper than SharpTurn, or one whose legs are too short to meet on, both legs run whole to the
+    /// corner, crossing as a vehicle's own tracks do. No link turns in place at either end: the ghost shows the facing.
     /// </summary>
     static IReadOnlyList<PathMark> Treads(IReadOnlyList<Point2> route, Base b, IReadOnlyList<PathStretch> stretches)
     {
@@ -120,64 +121,68 @@ public static class PathMarks
         foreach (var lane in Tracks(b.B))
         {
             var line = Offset(legs, lane);
-            var gauge = Math.Abs(lane);
             for (var (k, along, at) = (1, 0.0, TreadPitch / 2); k < line.Count; along += (line[k].At - line[k - 1].At).Length, k++)
             {
                 var (from, to) = (line[k - 1], line[k]);
                 var length = (to.At - from.At).Length;
                 if (length <= 1e-9) continue;
+                if (!to.Drawn) { at = along + length + TreadPitch / 2; continue; }   // across the inside of a sharp turn: no links
                 var dir = (to.At - from.At) * (1 / length);
                 for (; at <= along + length + 1e-9; at += TreadPitch)
                 {
                     var t = (at - along) / length;
-                    var on = from.At + dir * (at - along);
-                    if (Clearance(on, legs) < gauge - TreadPitch / 4) continue;       // inside the turn: the other leg's track is there
                     var station = from.Station + (to.Station - from.Station) * t;
-                    marks.Add(new PathMark(MarkKind.Tread, on, YawOf(dir), lane > 0, Dangerous(station, stretches), station));
+                    marks.Add(new PathMark(MarkKind.Tread, from.At + dir * (at - along), YawOf(dir), lane > 0, Dangerous(station, stretches), station));
                 }
             }
         }
         return marks;
     }
 
-    /// <summary>The route offset by `lane` (+ to the left) as a polyline with the route's station at each point: each leg's offset, an arc round a
-    /// corner on the outside of its turn (a point every eighth of a TreadPitch of it), the two legs' meeting point on the inside.</summary>
-    static List<(Point2 At, double Station)> Offset(List<(Point2 From, Point2 To, Point2 Dir, double Station)> legs, double lane)
+    /// <summary>The route offset by `lane` (+ to the left) as a polyline with the route's station at each point and whether the stretch up to it is
+    /// drawn: each leg's offset, an arc round a corner (a point every eighth of a TreadPitch of it) on the outside of its turn, and on the inside the
+    /// two legs' meeting point when it lies on both and the turn is not sharper than SharpTurn, else both legs whole with nothing drawn between
+    /// them.</summary>
+    /// <summary>A turn sharper than this (120°) keeps both legs of the inner track whole: cut where they meet, they would leave a stub.</summary>
+    const double SharpTurn = 2 * Math.PI / 3;
+
+    static List<(Point2 At, double Station, bool Drawn)> Offset(List<(Point2 From, Point2 To, Point2 Dir, double Station)> legs, double lane)
     {
         static Point2 Left(Point2 d) => new(-d.Y, d.X);
-        var line = new List<(Point2 At, double Station)> { (legs[0].From + Left(legs[0].Dir) * lane, legs[0].Station) };
+        var line = new List<(Point2 At, double Station, bool Drawn)> { (legs[0].From + Left(legs[0].Dir) * lane, legs[0].Station, true) };
+        var trimmed = 0.0;   // how much of this leg's start the corner before it took
         for (var i = 0; i < legs.Count; i++)
         {
             var (from, to, dir, station) = legs[i];
-            var end = (At: to + Left(dir) * lane, Station: station + (to - from).Length);
+            var length = (to - from).Length;
+            var end = (At: to + Left(dir) * lane, Station: station + length, Drawn: true);
             if (i == legs.Count - 1) { line.Add(end); break; }
             var next = legs[i + 1];
             var turn = Math.Atan2(dir.Cross(next.Dir), dir.Dot(next.Dir));
+            var before = trimmed;
+            trimmed = 0;
             if (Math.Abs(turn) < 1e-9) continue;
+            line.Add(end);
+            var onto = to + Left(next.Dir) * lane;
             if (lane * turn < 0)
             {
-                line.Add(end);
                 var n = Math.Max(1, (int)Math.Ceiling(Math.Abs(turn * lane) / (TreadPitch / 8)));
-                for (var k = 1; k < n; k++) line.Add((to + Left(Turned(dir, turn * k / n)) * lane, end.Station));
-                line.Add((to + Left(next.Dir) * lane, end.Station));
+                for (var k = 1; k < n; k++) line.Add((to + Left(Turned(dir, turn * k / n)) * lane, end.Station, true));
+                line.Add((onto, end.Station, true));
+                continue;
             }
-            else
+            // The inside of the turn: both legs' offsets meet this far back from the corner.
+            var back = Math.Abs(lane) * Math.Tan(Math.Abs(turn) / 2);
+            if (Math.Abs(turn) <= SharpTurn && back <= length - before && back <= (next.To - next.From).Length)
             {
-                // The inside of the turn: both legs' offsets meet this far back from the corner, held to the legs' own lengths.
-                var back = Math.Min(Math.Abs(lane) * Math.Tan(Math.Abs(turn) / 2), Math.Min((to - from).Length, (next.To - next.From).Length));
-                line.Add((end.At - dir * back, end.Station - back));
-                line.Add((to + Left(next.Dir) * lane + next.Dir * back, end.Station + back));
+                line[^1] = (end.At - dir * back, end.Station - back, true);
+                line.Add((onto + next.Dir * back, end.Station + back, false));
+                trimmed = back;
             }
+            else line.Add((onto, end.Station, false));
         }
         return line;
     }
-
-    /// <summary>How far a point is from the route: the nearest point of any leg.</summary>
-    static double Clearance(Point2 at, List<(Point2 From, Point2 To, Point2 Dir, double Station)> legs) => legs.Min(l =>
-    {
-        var d = l.To - l.From;
-        return at.DistanceTo(l.From + d * Math.Clamp((at - l.From).Dot(d) / d.Dot(d), 0, 1));
-    });
 
     /// <summary>A direction's yaw: +Y is 0, counter-clockwise.</summary>
     static Yaw YawOf(Point2 dir) => new(Math.Atan2(-dir.X, dir.Y) * 180 / Math.PI);

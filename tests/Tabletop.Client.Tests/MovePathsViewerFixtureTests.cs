@@ -96,6 +96,15 @@ public class MovePathsViewerFixtureTests
                 ["stretches"] = new JsonArray(stretch.Select(t => (JsonNode?)new JsonArray(t.From, t.To)).ToArray()),
                 ["marks"] = PrintsOf(PathMarks.Of(corner, b, stretch, vehicle, start is { } s ? new Yaw(s) : null, end is { } e ? new Yaw(e) : null)),
             });
+        // A vehicle's hairpin then a right angle: the inner track whole on both legs of the hairpin, cut where its legs meet at the right angle.
+        Point2[] hairpin = [new(30, 3), new(30, 14), new(26, 4), new(20, 4)];
+        foreach (var (start, end) in new (double?, double?)[] { (0, 90), (null, null) })
+            routes.Add(new JsonObject
+            {
+                ["base"] = CallCases.J(Base.Rect(221 / 25.4, 119 / 25.4)), ["vehicle"] = true, ["start"] = start, ["end"] = end, ["route"] = Points(hairpin),
+                ["stretches"] = new JsonArray(stretch.Select(t => (JsonNode?)new JsonArray(t.From, t.To)).ToArray()),
+                ["marks"] = PrintsOf(PathMarks.Of(hairpin, Base.Rect(221 / 25.4, 119 / 25.4), stretch, true, start is { } s ? new Yaw(s) : null, end is { } e ? new Yaw(e) : null)),
+            });
         var team = new Rgba(0.2f, 0.4f, 0.9f);
         JsonNode Colour(Rgba c) => new JsonArray(c.R, c.G, c.B, c.A);
         var colours = new JsonArray();

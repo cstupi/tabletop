@@ -116,18 +116,33 @@ public class PathMarksTests
         return at.DistanceTo(a + d * t);
     }).Min();
 
-    /// <summary>Each track runs along the route at the gauge, every link a pitch on along it from the one before: no fan, no gap.</summary>
+    /// <summary>Both tracks run the length of every leg at the gauge, each link a pitch at most from the one before except where a track stops at
+    /// a corner; a link at a corner (its station the corner's) swings round it at the gauge. Every leg carries both tracks.</summary>
     static void TracksFollow(IReadOnlyList<PathMark> marks, IReadOnlyList<Point2> route)
     {
         var offset = Hull.B / 2 - PathMarks.TrackWidth / 2;
-        Assert.All(marks, m => Assert.InRange(FromRoute(m.At, route), offset - 0.01, offset + 0.01));
+        var stations = new List<double> { 0 };
+        for (var i = 1; i < route.Count; i++) stations.Add(stations[^1] + route[i].DistanceTo(route[i - 1]));
+        foreach (var m in marks)
+        {
+            var corner = stations.FindIndex(s => Math.Abs(s - m.Station) < 1e-9);
+            if (corner > 0 && corner < route.Count - 1) { Assert.InRange(m.At.DistanceTo(route[corner]), offset - 0.01, offset + 0.01); continue; }
+            var leg = stations.FindIndex(s => s > m.Station) is var k and > 0 ? k : route.Count - 1;
+            Assert.InRange(FromRoute(m.At, [route[leg - 1], route[leg]]), offset - 0.01, offset + 0.01);
+        }
         foreach (var track in marks.GroupBy(m => m.Left))
         {
             var links = track.ToList();
             for (var i = 1; i < links.Count; i++)
             {
-                Assert.InRange(links[i].At.DistanceTo(links[i - 1].At), 0.3 * PathMarks.TreadPitch, 1.05 * PathMarks.TreadPitch);   // closer only where a track turns
+                var turning = stations.Skip(1).SkipLast(1).Any(c => links[i - 1].Station <= c + 1e-9 && links[i].Station >= c - 1e-9);
+                Assert.True(turning || links[i].At.DistanceTo(links[i - 1].At) <= 1.05 * PathMarks.TreadPitch, $"a gap at {links[i].At}");
                 Assert.True(links[i].Station >= links[i - 1].Station - 1e-9, "a track runs on along the route");
+            }
+            for (var leg = 1; leg < route.Count; leg++)
+            {
+                var on = links.Count(m => m.Station > stations[leg - 1] && m.Station < stations[leg]);
+                Assert.True(on >= 3, $"{(track.Key ? "left" : "right")} track has {on} links on leg {leg}");
             }
         }
     }
@@ -145,6 +160,7 @@ public class PathMarksTests
     [Theory]
     [InlineData(-6, 0)]    // a right angle
     [InlineData(-6, -8)]   // a sharp turn back
+    [InlineData(-4, -8)]   // a hairpin, too sharp for the inner track to meet itself inside it
     [InlineData(3, 4)]     // a gentle bend
     public void At_a_bend_each_track_follows_the_route_round_it(double dx, double dy)
     {
