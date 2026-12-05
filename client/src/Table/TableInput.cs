@@ -121,7 +121,16 @@ public partial class TableInput : Node
         _presenceTimer.Timeout += OnPresenceTick;
     }
 
-    void OnPresenceTick() { if (_presenceDirty) { _presenceDirty = false; Observe(_session.SendPresenceAsync(Snapshot())); } }
+    /// <summary>Sends on a pointer, selection or ruler change, and whenever the pieces shown to the others change: a drop, a ghost turned or
+    /// laid out, a commit or a cancel that clears them, none of which passes through this node's input.</summary>
+    void OnPresenceTick()
+    {
+        var placements = Placements();
+        if (!_presenceDirty && placements.SequenceEqual(_sentPlacements)) return;
+        _presenceDirty = false; _sentPlacements = placements;
+        Observe(_session.SendPresenceAsync(new(_session.ParticipantId ?? Guid.Empty, _cursor, Selected, placements, _tape.Line)));
+    }
+    IReadOnlyList<PresencePlacement> _sentPlacements = [];
 
     public override void _ExitTree() { _presenceTimer.Timeout -= OnPresenceTick; if (_session is not null) _session.RefusedReceived -= OnRefused; }
 
@@ -138,8 +147,17 @@ public partial class TableInput : Node
         catch (Exception ex) { GD.PushWarning($"Send failed: {ex.Message}"); }
     }
 
-    Presence Snapshot() => new(_session.ParticipantId ?? Guid.Empty, _cursor, Selected,
-        _drag is not { Armed: true } ? [] : _drag.Current.Select(kv => new PresencePlacement(kv.Key, kv.Value, _drag.Yaws[kv.Key], Proposing.Contains(kv.Key) ? PlacementKind.Proposed : PlacementKind.Held)).ToList(), _tape.Line);
+    /// <summary>The pieces in hand, then the open move's or deployment's ghosts where they are drawn (PresencePlacements): others see the
+    /// placement as it is adjusted, not only once it is committed.</summary>
+    IReadOnlyList<PresencePlacement> Placements()
+    {
+        var inHand = _drag is { Armed: true } d ? d.Current.ToDictionary(kv => kv.Key, kv => new Placement(kv.Value, d.Yaws[kv.Key])) : new Dictionary<Guid, Placement>();
+        var ghosts = new Dictionary<Guid, Placement>();
+        foreach (var id in Proposing)
+            if (_view.PieceAt(id) is { } n && IsInstanceValid(n)) ghosts[id] = new Placement(WorldFrame.FromGodot(n.Position), WorldFrame.YawFrom(n.Rotation.Y));
+        var models = _session.Projection?.Models;
+        return PresencePlacements.Of(inHand, Proposing, ghosts, id => models?.GetValueOrDefault(id) is { Location: OnTable t } ? t.Placement : null);
+    }
 
     /// <summary>The piece under the pointer (TablePick): a model the ray enters, else a model within TablePick.SlopPixels of the pointer on
     /// screen, else a marker that may be dragged now whose disc the ray meets, else the nearest terrain piece (by its volumes' prisms) or
