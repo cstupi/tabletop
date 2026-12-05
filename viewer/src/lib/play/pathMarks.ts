@@ -3,7 +3,8 @@
 // lines… Vehicles should show treads for their path"; "a line of a pair of footprints" per model). A model leaves one trail of prints alternating
 // left and right a stride apart, GAIT either side of the route, stride, gait and print size scaled with the base (sizeOf), following the measured
 // route and turning in place at each bend and where the model pivots at either end; a vehicle leaves two
-// tracks of tread links a TREAD_PITCH apart at the base's width; a mark on a stretch where the base touches dangerous ground is dangerous.
+// tracks of tread links a TREAD_PITCH apart at the base's width, following the route; a mark on a stretch where the base touches dangerous ground
+// is dangerous.
 // Inches; the shapes are drawn about the mark, +Y along its facing.
 
 import type { Base } from '../protocol/wire.generated';
@@ -55,35 +56,37 @@ export const TURN_STEP = Math.PI / 4, PIVOT_MIN = Math.PI / 18;
 /** The direction a facing in degrees points: 0 along +Y, counter-clockwise. */
 const facingDir = (degrees: number): XY => { const r = (degrees * Math.PI) / 180; return { x: -Math.sin(r), y: Math.cos(r) }; };
 
-/** A route's marks. Each leg's prints face along it; at a bend the feet turn in place at the corner and a vehicle's outer track swings round it;
- *  given the model's `start` and `end` facings in degrees, it pivots in place at either end where they differ from the route's. */
+const yawOf = (dir: XY): number => (Math.atan2(-dir.x, dir.y) * 180) / Math.PI;
+const turned = (d: XY, radians: number): XY => rotate(d, (radians * 180) / Math.PI);
+const leftOf = (d: XY): XY => ({ x: -d.y, y: d.x });
+const cross = (a: XY, b: XY): number => a.x * b.y - a.y * b.x;
+const dot = (a: XY, b: XY): number => a.x * b.x + a.y * b.y;
+
+/** A route's marks. Each leg's prints face along it and the feet turn in place at a bend; given the model's `start` and `end` facings in degrees,
+ *  they pivot in place at either end where they differ from the route's. A vehicle's tracks follow the route (treads): its facing at either end
+ *  is its ghost's, not the treads'. */
 export function marksOf(route: readonly XY[], b: Base, stretches: readonly PathStretch[], vehicle: boolean, start?: number, end?: number): PathMark[] {
+  if (vehicle) return treads(route, b, stretches);
   const marks: PathMark[] = [];
   let walked = 0;
-  // A vehicle's two tracks keep its gauge, the base's width, whichever way it goes; a model walks the route itself.
-  const lanes = vehicle ? tracks(b.b) : [0];
-  const step = vehicle ? TREAD_PITCH : strideOf(b);
-  const size = vehicle ? 1 : sizeOf(b);
+  const step = strideOf(b);
+  const size = sizeOf(b);
   const gait = gaitOf(b);
-  const next = lanes.map(() => ({ station: step / 2, count: 0 }));
-  const mark = (on: XY, dir: XY, lane: number, count: number, station: number): PathMark => {
-    const isLeft = vehicle ? lane > 0 : count % 2 === 0;
-    const side = vehicle ? lane : isLeft ? gait : -gait;
-    return {
-      kind: vehicle ? 'tread' : 'foot', at: { x: on.x - dir.y * side, y: on.y + dir.x * side },
-      facing: (Math.atan2(-dir.x, dir.y) * 180) / Math.PI, left: isLeft, dangerous: dangerousAt(station, stretches), station, size,
-    };
+  // The next print's station and how many have been laid, carried over corners.
+  let station = step / 2, count = 0;
+  const mark = (on: XY, dir: XY, n: number, at: number): PathMark => {
+    const isLeft = n % 2 === 0;
+    const side = isLeft ? gait : -gait;
+    return { kind: 'foot', at: { x: on.x - dir.y * side, y: on.y + dir.x * side }, facing: yawOf(dir), left: isLeft, dangerous: dangerousAt(at, stretches), station: at, size };
   };
-  // Turning in place at `at` from one direction to another: the start's pivot lays its first facing and stops short of the route's, a bend lays
-  // only the facings between, the end's pivot runs on to the end's facing.
-  const pivot = (at: XY, from: XY, to: XY, station: number, first: boolean, last = true): void => {
-    const turn = Math.atan2(from.x * to.y - from.y * to.x, from.x * to.x + from.y * to.y);
+  // Turning in place at `at` from one direction to another, a print every TURN_STEP: the start's pivot lays its first facing and stops short of
+  // the route's, a bend lays only the facings between, the end's pivot runs on to the end's facing.
+  const pivot = (at: XY, from: XY, to: XY, st: number, first: boolean, last = true): void => {
+    const turn = Math.atan2(cross(from, to), dot(from, to));
     if (Math.abs(turn) < PIVOT_MIN) return;
-    for (let j = 0; j < lanes.length; j++) {
-      const n = vehicle ? Math.max(1, Math.ceil(Math.abs(turn * lanes[j]!) / TREAD_PITCH)) : Math.ceil(Math.abs(turn) / TURN_STEP);
-      const [lo, hi] = first ? [0, n - 1] : last ? [1, n] : [1, n - 1];
-      for (let k = lo; k <= hi; k++) marks.push(mark(at, rotate(from, ((turn * k) / n) * 180 / Math.PI), lanes[j]!, next[j]!.count++, station));
-    }
+    const n = Math.ceil(Math.abs(turn) / TURN_STEP);
+    const [lo, hi] = first ? [0, n - 1] : last ? [1, n] : [1, n - 1];
+    for (let k = lo; k <= hi; k++) marks.push(mark(at, turned(from, (turn * k) / n), count++, st));
   };
   let before: XY | null = null;
   for (let i = 1; i < route.length; i++) {
@@ -92,24 +95,93 @@ export function marksOf(route: readonly XY[], b: Base, stretches: readonly PathS
     if (length <= 1e-9) continue;
     const dir = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
     if (before === null && start !== undefined) pivot(from, facingDir(start), dir, walked, true);
-    if (before !== null && !vehicle) pivot(from, before, dir, walked, false, false);
-    for (let j = 0; j < lanes.length; j++) {
-      let { station, count } = next[j]!;
-      // At a corner a track on the outside of the turn swings round it, so its links run on without a gap.
-      if (before !== null && vehicle) {
-        const turn = Math.atan2(before.x * dir.y - before.y * dir.x, before.x * dir.x + before.y * dir.y);
-        const arcs = lanes[j]! * turn < 0 ? Math.floor(Math.abs(lanes[j]! * turn) / step) : 0;
-        for (let k = 1; k <= arcs; k++, count++) marks.push(mark(from, rotate(before, ((turn * k) / (arcs + 1)) * 180 / Math.PI), lanes[j]!, count, walked));
-      }
-      for (; station <= walked + length + 1e-9; station += step, count++)
-        marks.push(mark({ x: from.x + dir.x * (station - walked), y: from.y + dir.y * (station - walked) }, dir, lanes[j]!, count, station));
-      next[j] = { station, count };
-    }
+    if (before !== null) pivot(from, before, dir, walked, false, false);
+    for (; station <= walked + length + 1e-9; station += step, count++)
+      marks.push(mark({ x: from.x + dir.x * (station - walked), y: from.y + dir.y * (station - walked) }, dir, count, station));
     before = dir;
     walked += length;
   }
   if (before !== null && end !== undefined) pivot(route[route.length - 1]!, before, facingDir(end), walked, false);
   return marks;
+}
+
+interface Leg { readonly from: XY; readonly to: XY; readonly dir: XY; readonly length: number; readonly station: number }
+
+/** A vehicle's two tracks (owner, 2026-12-05: "The treads should follow the vehicle's path"): each runs along the route at its gauge, a link every
+ *  TREAD_PITCH along it. On the outside of a bend a track swings round the corner; on the inside it is cut where its two legs meet, and a link the
+ *  turn leaves inside the route's swept width is dropped. No link turns in place at either end: the ghost shows the facing. */
+function treads(route: readonly XY[], b: Base, stretches: readonly PathStretch[]): PathMark[] {
+  const legs: Leg[] = [];
+  let walked = 0;
+  for (let i = 1; i < route.length; i++) {
+    const from = route[i - 1]!, to = route[i]!;
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (length <= 1e-9) continue;
+    legs.push({ from, to, dir: { x: (to.x - from.x) / length, y: (to.y - from.y) / length }, length, station: walked });
+    walked += length;
+  }
+  const marks: PathMark[] = [];
+  if (legs.length === 0) return marks;
+  for (const lane of tracks(b.b)) {
+    const line = offset(legs, lane);
+    const gauge = Math.abs(lane);
+    let along = 0, at = TREAD_PITCH / 2;
+    for (let k = 1; k < line.length; k++) {
+      const from = line[k - 1]!, to = line[k]!;
+      const length = Math.hypot(to.at.x - from.at.x, to.at.y - from.at.y);
+      if (length > 1e-9) {
+        const dir = { x: (to.at.x - from.at.x) / length, y: (to.at.y - from.at.y) / length };
+        for (; at <= along + length + 1e-9; at += TREAD_PITCH) {
+          const t = (at - along) / length;
+          const on = { x: from.at.x + dir.x * (at - along), y: from.at.y + dir.y * (at - along) };
+          if (clearance(on, legs) < gauge - TREAD_PITCH / 4) continue; // inside the turn: the other leg's track is there
+          const station = from.station + (to.station - from.station) * t;
+          marks.push({ kind: 'tread', at: on, facing: yawOf(dir), left: lane > 0, dangerous: dangerousAt(station, stretches), station, size: 1 });
+        }
+      }
+      along += length;
+    }
+  }
+  return marks;
+}
+
+/** The route offset by `lane` (+ to the left) as a polyline with the route's station at each point: each leg's offset, an arc round a corner on
+ *  the outside of its turn (a point every eighth of a TREAD_PITCH of it), the two legs' meeting point on the inside. */
+function offset(legs: readonly Leg[], lane: number): { at: XY; station: number }[] {
+  const off = (p: XY, d: XY): XY => { const l = leftOf(d); return { x: p.x + l.x * lane, y: p.y + l.y * lane }; };
+  const line = [{ at: off(legs[0]!.from, legs[0]!.dir), station: legs[0]!.station }];
+  for (let i = 0; i < legs.length; i++) {
+    const { to, dir, length, station } = legs[i]!;
+    const end = { at: off(to, dir), station: station + length };
+    if (i === legs.length - 1) { line.push(end); break; }
+    const next = legs[i + 1]!;
+    const turn = Math.atan2(cross(dir, next.dir), dot(dir, next.dir));
+    if (Math.abs(turn) < 1e-9) continue;
+    if (lane * turn < 0) {
+      line.push(end);
+      const n = Math.max(1, Math.ceil(Math.abs(turn * lane) / (TREAD_PITCH / 8)));
+      for (let k = 1; k < n; k++) line.push({ at: off(to, turned(dir, (turn * k) / n)), station: end.station });
+      line.push({ at: off(to, next.dir), station: end.station });
+    } else {
+      // The inside of the turn: both legs' offsets meet this far back from the corner, held to the legs' own lengths.
+      const back = Math.min(Math.abs(lane) * Math.tan(Math.abs(turn) / 2), Math.min(length, next.length));
+      line.push({ at: { x: end.at.x - dir.x * back, y: end.at.y - dir.y * back }, station: end.station - back });
+      const start = off(to, next.dir);
+      line.push({ at: { x: start.x + next.dir.x * back, y: start.y + next.dir.y * back }, station: end.station + back });
+    }
+  }
+  return line;
+}
+
+/** How far a point is from the route: the nearest point of any leg. */
+function clearance(at: XY, legs: readonly Leg[]): number {
+  let best = Infinity;
+  for (const l of legs) {
+    const dx = l.to.x - l.from.x, dy = l.to.y - l.from.y;
+    const t = Math.min(1, Math.max(0, ((at.x - l.from.x) * dx + (at.y - l.from.y) * dy) / (dx * dx + dy * dy)));
+    best = Math.min(best, Math.hypot(at.x - (l.from.x + dx * t), at.y - (l.from.y + dy * t)));
+  }
+  return best;
 }
 
 /** A shape's outlines placed at a mark: turned to its facing, a left print mirrored, `scale` times its size (the rim under it is larger) times

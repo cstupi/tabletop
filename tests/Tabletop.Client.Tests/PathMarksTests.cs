@@ -107,11 +107,56 @@ public class PathMarksTests
         // Already facing the way it walks, it turns nowhere.
         Assert.DoesNotContain(PathMarks.Of([O, new(16, 10)], Infantry, [], vehicle: false, start: new Yaw(-90), end: new Yaw(-90)),
             m => Math.Abs(m.Facing.Degrees - -90) > 1e-6);
-        // A vehicle's tracks swing round its centre as it pivots.
-        var treads = PathMarks.Of([O, new(16, 10)], Hull, [], vehicle: true, start: new Yaw(0));
-        var pivot = treads.Where(m => m.Station == 0 && Math.Abs(m.Facing.Degrees - -90) > 1e-6).ToList();
-        Assert.Contains(pivot, m => m.Facing.Degrees is < -10 and > -80);
-        Assert.All(pivot, m => Assert.Equal(Hull.B / 2 - PathMarks.TrackWidth / 2, m.At.DistanceTo(O), 6));
+    }
+
+    /// <summary>A mark's distance from the route, the nearest point of any leg.</summary>
+    static double FromRoute(Point2 at, IReadOnlyList<Point2> route) => route.Zip(route.Skip(1), (a, b) =>
+    {
+        var d = b - a; var t = Math.Clamp((at - a).Dot(d) / d.Dot(d), 0, 1);
+        return at.DistanceTo(a + d * t);
+    }).Min();
+
+    /// <summary>Each track runs along the route at the gauge, every link a pitch on along it from the one before: no fan, no gap.</summary>
+    static void TracksFollow(IReadOnlyList<PathMark> marks, IReadOnlyList<Point2> route)
+    {
+        var offset = Hull.B / 2 - PathMarks.TrackWidth / 2;
+        Assert.All(marks, m => Assert.InRange(FromRoute(m.At, route), offset - 0.01, offset + 0.01));
+        foreach (var track in marks.GroupBy(m => m.Left))
+        {
+            var links = track.ToList();
+            for (var i = 1; i < links.Count; i++)
+            {
+                Assert.InRange(links[i].At.DistanceTo(links[i - 1].At), 0.3 * PathMarks.TreadPitch, 1.05 * PathMarks.TreadPitch);   // closer only where a track turns
+                Assert.True(links[i].Station >= links[i - 1].Station - 1e-9, "a track runs on along the route");
+            }
+        }
+    }
+
+    [Fact]
+    public void A_vehicle_turned_away_from_its_route_lays_its_tracks_along_the_route_not_round_its_centre()
+    {
+        // Facing +Y (yaw 0), driving +X, ending facing -Y: the treads follow the path; the ghost shows the facing.
+        var route = new List<Point2> { O, new(16, 10) };
+        var marks = PathMarks.Of(route, Hull, [], vehicle: true, start: new Yaw(0), end: new Yaw(180));
+        Assert.All(marks, m => Assert.Equal(-90, m.Facing.Degrees, 6));
+        TracksFollow(marks, route);
+    }
+
+    [Theory]
+    [InlineData(-6, 0)]    // a right angle
+    [InlineData(-6, -8)]   // a sharp turn back
+    [InlineData(3, 4)]     // a gentle bend
+    public void At_a_bend_each_track_follows_the_route_round_it(double dx, double dy)
+    {
+        var route = new List<Point2> { O, new(10, 20), new(10 + dx, 20 + dy) };
+        TracksFollow(PathMarks.Of(route, Hull, [], vehicle: true), route);
+    }
+
+    [Fact]
+    public void A_vehicle_routed_round_a_wall_keeps_both_tracks_on_the_route()
+    {
+        var route = new List<Point2> { O, new(13, 12), new(13, 15), new(16, 16), new(20, 15) };
+        TracksFollow(PathMarks.Of(route, Hull, [], vehicle: true, start: new Yaw(45), end: new Yaw(-120)), route);
     }
 
     [Fact]
