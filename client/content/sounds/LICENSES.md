@@ -18,3 +18,4 @@ Every file is cut from a recording released under CC0 1.0 (https://creativecommo
 | `cast-enemy.wav` | https://freesound.org/people/LilMati/sounds/455206/ | LilMati |
 | `fizzle.wav` | https://opengameart.org/content/80-cc0-rpg-sfx (`spell_01.ogg`) | rubberduck |
 | `move.wav` | https://freesound.org/people/superfreq/sounds/429589/ | superfreq |
+| `wipe.wav` | https://freesound.org/people/rockittt/sounds/442288/ | rockittt |

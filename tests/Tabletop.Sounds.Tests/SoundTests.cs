@@ -15,7 +15,7 @@ public class SoundTests
     [Fact]
     public void The_sounds_are_the_files_the_client_loads() =>
         Assert.Equal(["shoot-1", "shoot-2", "shoot-3", "shoot-4", "shoot-5", "impact", "miss", "melee", "whiff", "wound", "cast-friendly",
-            "cast-enemy", "fizzle", "move"], Recordings.All.Select(r => r.Name));
+            "cast-enemy", "fizzle", "move", "wipe"], Recordings.All.Select(r => r.Name));
 
     [Theory, MemberData(nameof(Names))]
     public void A_sound_is_a_16_bit_mono_wav_under_three_seconds(string name)

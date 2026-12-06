@@ -31,6 +31,7 @@ public static class Recordings
         Free("cast-enemy", -16, "455206_6142149", "LilMati", "whole:1.6"),
         Oga("fizzle", -19, "80-CC0-RPG-SFX_0.zip", "spell_01.ogg", "80-cc0-rpg-sfx", "rubberduck", "peak:1.0"),
         Free("move", -21, "429589_3173615", "superfreq", "window:1.0:1.6"),
+        Free("wipe", -15, "442288_4774366", "rockittt", "peak:2.5"),
     ];
 
     /// <summary>

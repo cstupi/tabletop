@@ -110,6 +110,7 @@ after the pick, with "None of these" sending a sound to another round.
 | `cast-enemy` | -16 | spell on enemies | *Magic Spell 01*, LilMati |
 | `fizzle` | -19 | spell fails | *spell_01*, rubberduck |
 | `move` | -21 | march | *Snowshoeing on hard packed snow*, superfreq (1.6 s) |
+| `wipe` | -15 | a unit wiped out | *male pain sound effects*, rockittt (a death yell) |
 
 Block has no file.
 
