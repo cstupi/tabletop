@@ -34,7 +34,7 @@ public class LifecycleAofListImportTests
     {
         var army = Import("vinci-wagons", out _);
         Assert.Equal(("Vinci Wagons", "age-of-fantasy", "3.6"), (army.Name, army.GameSystem, army.Edition));
-        Assert.Equal(["Militia", "Vinci Scholar", "Support Wagon", "City Guard", "City Guard", "Automa Guard", "Automa-Horse Riders", "Harlequins", "Automa Drones"],
+        Assert.Equal(["Militia", "Vinci Scholar", "Support Wagon", "City Guard (Crossbow, Bot-Bow Drone)", "City Guard (Flamebolt Crossbow)", "Automa Guard", "Automa-Horse Riders", "Harlequins", "Automa Drones"],
             army.Units.Select(u => u.Name));
         var militia = army.Units[0];
         Assert.Equal(11, militia.Models.Count);
