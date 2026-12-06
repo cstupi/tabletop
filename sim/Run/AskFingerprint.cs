@@ -19,7 +19,7 @@ public sealed record AskFingerprint(string Question, string Teams, string Legal,
     {
         Options o => $"options:{string.Join(",", o.Choices.Select(c => c.Id).Order())}",
         PieceSelection p => $"pieces:{p.Min}-{p.Max}:{string.Join(",", p.Eligible.Select(i => i.ToString("N")).Order())}",
-        Allocation a => $"allocation:{a.Amount}:{string.Join(",", a.Targets.Select(i => i.ToString("N")).Order())}",
+        Allocation a => $"allocation:{a.Amount}:{string.Join(",", a.Targets.Select(i => i.ToString("N")).Order())}{(a.Batches is { } b ? ":" + string.Join(",", b.Select(x => $"{x.Amount}x{x.Multiplier}")) : "")}",
         Assignment a => $"assignment:{a.MaxDistinctTargets}:{string.Join(",", a.Items.Select(i => i.Id).Order())}:{string.Join(",", a.Targets.Select(i => i.ToString("N")).Order())}",
         MoveRegion m => $"move:{m.Allowance}:{string.Join(",", m.ModelIds.Select(i => i.ToString("N")).Order())}",
         TokenSpend t => $"token_spend:{string.Join(",", t.MaxByModel.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key:N}={kv.Value}"))}",

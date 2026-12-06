@@ -23,7 +23,7 @@ or, where a step's logic differs, by a per-edition copy (`dangerous-terrain-36`,
 | `melee` | `melee-start`, `counter`, `impact` (3.6.0: `impact`, `counter`), `charger-ravage`, `charger-attacks`, `strike-back`, `defender-ravage` (3.6.0: `charger-strike-rolls`, `charger-attacks`, `strike-choice`, `defender-strike-rolls`, `strike-back`), `unwieldy`, `self-destruct`, `compare`, `consolidate`, `after-melee`, `retreating-strike` (AoF only: `OprGame.RetreatingStrike`) | `GfMelee` | `charge`'s `fight` |
 | `attack-sequence` | `determine-attacks`, `defender-choice` (3.6), `pick-target-model`, `roll-to-hit`, `score-hits`, `resolve`, `self-wounds`, `attack-end` | `GfAttack` | `fire-groups`, `counter`, `charger-attacks`, `strike-back` |
 | `resolve-hits` | `parry` (3.6, `GfParry`), `roll-to-block`, `deal` | `GfAttack` | `attack-sequence`'s `resolve`, `impact`, `spell-hits` |
-| `deal-wounds` | `assign`, `disgorge`, `caster-group`, `destroyed`, `retaliation` | `GfAttack`, `GfContainers`, `GfSpellSupport`, `GfMarkers`, `GfRuleHits` | `resolve-hits`' `deal`, `dangerous-terrain`'s `deal`, `rule-wounds`' `deal` |
+| `deal-wounds` | `assign`, `disgorge`, `caster-group`, `destroyed`, `retaliation` | `GfAttack`, `GfContainers`, `GfSpellSupport`, `GfMarkers`, `GfRuleHits` | `resolve-hits`' `deal`, `fire-groups` and melee's striking steps (pooled), `dangerous-terrain`'s `deal`, `rule-wounds`' `deal` |
 | `morale-test` | `test`, `override`, `consequence` | `GfMorale` | `melee`'s `compare`; `IGameRules.EndOfTurnSequences` |
 | `dangerous-terrain` | `test`, `deal` | `GfMoves` | `activation-terrain`, `move` phase 1, `wreck-test` |
 | `dangerous-terrain-36` | `test`, `deal` | `GfMoves` (`GfMoves.Dangerous36.cs`) | the same pushers under 3.6.0 (`OprCore.UnitDangerousTest`, `GfMoves.DangerousSeq`) |
@@ -148,7 +148,8 @@ of their union, because the fraction is a ruleset number. Sight is measured from
 eligible attacker set, not from one vantage model. Indirect drops the sight list. Each defense die carries what it set off on the
 defender's side as `Die.Triggered` (Shred's `+1 wound` on a 1). For every face of each defense roll that adds wounds, `roll-to-block`
 writes `Values["extra_wounds_<roll>_<face>"]` (`RollEffects.ExtraWounds` judged under the roll's plan), so the wounds are read off the
-face a die shows when they are dealt; `Values["wounds"]` and `Values["extra_wounds"]` are the totals as rolled. `deal` pushes `deal-wounds`.
+face a die shows when they are dealt; `Values["wounds"]` and `Values["extra_wounds"]` are the totals as rolled. `deal` pushes `deal-wounds`,
+except under a weapon group of a shooting or melee strike (`GfAttack.OfWeaponGroups`), whose wounds the pooled `deal-wounds` deals (below).
 
 Under 3.6.0 (`OprCore.HasParry`) a `parry` step opens the frame when it sits under a melee, an `attack-sequence` the melee pushed or Impact's hits (3.6.0 Parry, Army Forge's common rules: *"roll X dice per model with this rule in it, up to as many dice as hits taken. For each 6+ one hit is ignored (defender picks which)"*). Its dice are the sum over the defender's living models of the highest Parry X among that model's melee weapons, at most the hits; each 6+ ignores one hit, taken from the hits carrying the most per-die grants, with no Ask because the hits it chooses between differ only by their grants. `roll-to-block` reads the hits less `GfParry.Parried`, as the dice now stand.
 
@@ -186,7 +187,7 @@ That is one of two clauses of `Hero` the slot property reaches, the other being 
 When every eligible model is `Tough` (none wounded, or only heroes left), p.15's *"continue to put wounds on the tough model with
 most wounds in the unit until it is killed, before starting to put them on the next tough model"* makes the defender's answer an
 order: one Ask places every wound, and `FillInTurn` gives each model it names the wounds it has room for before the next takes any,
-the rest on the last model named for the carry-over (owner ruling 2026-11-28: one casualty prompt per weapon group, not one per Tough
+the rest on the last model named for the carry-over (owner ruling 2026-11-28: one casualty prompt per deal-wounds, not one per Tough
 model). A spread therefore keeps p.15 whatever it sends; both clients' casualty pick start a model only once every picked one is full.
 Otherwise the answer is applied as given. An out-of-set allocation under `warn`/`silent` is applied too, because nothing is an invariant.
 
@@ -226,6 +227,32 @@ stand and applies the wounds. The model's `Wounds` rises. At
 `Lookup.ModelParameter(state, modelId, "Tough") ?? 1` it goes to the shelf.
 `WoundsThisActivation` on the target rises by the wounds that landed. It is a per-unit counter in
 game state, because the morale threshold needs it to outlive the frame that wrote it.
+
+### Pooled wounds: a shooting's and a strike's
+
+Owner ruling (2026-12-05, spec `2026-12-05-pooled-wound-allocation-design.md`): the defender assigns wounds as the rules require, but once
+for a whole shooting and once per melee strike step, after every weapon group has rolled to hit and to block. This departs from p.8's
+*"has to be followed separately for each weapon group"* for its Remove Casualties step, keeping *"all weapons are fired simultaneously"*.
+A weapon group's `resolve-hits` deals nothing; `fire-groups`, after its last group, pushes one `deal-wounds` per declared target in the
+order the groups were declared (context: the shooter, the target, the union of those groups' weapons), and melee's `EachGroup` pushes every
+group with no early stop and then one `deal-wounds` at its target, each before the step releases the once grants its groups held. Counter,
+charger, strike-back and Unwieldy strikes are pools of their own. Spells, a rule's hits and wounds, Impact, dangerous terrain, Hazardous
+self wounds and No Retreat keep their own `deal-wounds`.
+
+A `deal-wounds` whose parent is `shooting` or `melee` runs `assign`'s pooled path (`GfAttack.Pooled.cs`). `GfAttack.PooledSources` reads,
+off the effective log, every attack-sequence the pushing step pushed (and the attacks they generated) at the target: its weapons, its
+wounds (its defense dice as they stand, forced rerolls and edits applied, with each face's extra wounds), its hits' `granted_` rules and its
+Takedown model. Each is settled on its own live set into a batch: `Deadly`'s multiplier and the roll to ignore its wounds (none when its
+weapon ignores Regeneration: `Rending`, `Bane`, `Unstoppable`). Protection Feat's `use_rule` is asked once. Takedown wounds go on their
+model, nothing asked, the excess lost. Then the picks, Deadly first (p.14 *"Hits from Deadly must be resolved first"*), then ordinary
+wounds: while one model is the only eligible choice it takes them; then, unless laying every pick in p.15's order removes the unit and
+nothing rolls to ignore, one `remove_casualties` with `Allocation.Batches`, the picks by kind. The answer's counts take the picks in
+order, per model in the order named: a Deadly pick lays X of the model's room (the excess lost), an ordinary pick one; a pick on a full
+model or out of p.15's order, and whatever the answer leaves, is laid by `EligibleForNextWound` on the first eligible model, never asked
+again. The rolls to ignore wounds follow, one record per model and batch (`laid_<k>_<batch>_<model>`, `ignore_<i>_<attack frame>`), read
+as they stand on the next run, then the wounds land as an ordinary `assign` writes them, with `wound_multiplier_<attack frame>` for each
+Deadly batch; the grants every batch read are written as `held_` keys for the step's `ReleaseHeld`. `GfRuleHits.MeleeStriker` counts a
+pooled `deal-wounds` under `melee` as a strike, so Retaliate, Deathstrike and Self-Destruct answer it.
 
 **Constraint 6 lives in that one expression.** `deal-wounds` reads a *capacity*,
 `Lookup.ModelParameter(ctx.State, modelId, "Tough") ?? 1` in `GfAttack.Wounds.cs`. `Tough` is named only in the ruleset
@@ -401,8 +428,8 @@ every group's attack counts and the defending unit's model count as `Values["att
 `Values["attacks_<i>_q<n>"]` per Quality value that group's models bring, and
 `Values["defender_models_<i>"]`, `Values["in_cover_<i>"]` with `cover_models_<i>`, `cover_of_<i>` and `cover_indirect_<i>`, and the parts themselves
 (`group_<i>_<weapon>`, `GfGroups.Freeze`, with `group_target_<i>_<unit>`) before it pushes anything, pushes
-one `attack-sequence` per recorded part (p.8 "all weapons are fired simultaneously": a model a Hazardous 1 kills drops or shifts no later part) with `Takedown` groups first (p.14), and completes when the last has
-finished. A group's parts (`GfGroups.Split`, also melee's striking steps) split its weapons by carrier signature: the
+one `attack-sequence` per recorded part (p.8 "all weapons are fired simultaneously": a model a Hazardous 1 kills drops or shifts no later part) with `Takedown` groups first (p.14), then
+one pooled `deal-wounds` per declared target (Pooled wounds, above), and completes when the last has finished. A group's parts (`GfGroups.Split`, also melee's striking steps) split its weapons by carrier signature: the
 carrier's model rules, less unit-kind and *"This model and its unit"* ones, pick entries (a Buff, Mark or Debuff acts
 through its grants) and rules acting on the unit only through markers (unless any model may carry them), and the
 weapon's rules and stats. A joined

@@ -115,12 +115,13 @@ public static partial class GfAttack
     /// A segment that rolls to ignore wounds takes two runs: the first rolls each model's dice and records the segment (`ignore_wounds` and
     /// `allocated_&lt;i&gt;_&lt;model&gt;`), the second reads those dice as they then stand and applies the wounds, so an edit between the two counts.
     /// </summary>
-    sealed class AssignStep : IStep
+    sealed partial class AssignStep : IStep
     {
         public string Name => "assign";
         public StepOutcome Run(StepContext ctx)
         {
             var target = ctx.Frame.Context.TargetUnitIds[0];
+            if (IsPooled(ctx.Frame)) return RunPooled(ctx, target);
             if (ctx.Frame.Frame.Steps is [.., { Step: "assign", Values: { } rolled } last] && rolled.TryGetValue(IgnoreWoundsKey, out var pending))
                 return Apply(ctx, target, pending, RecordedAllocation(rolled), TakedownModel(ctx.Frame) is { } t && Lookup.AliveModels(ctx.State, target).Contains(t) || SelfWoundModels(ctx, target) is not null, last.Rolls);
             var wounds = ctx.Frame.Values.ContainsKey("wounds_left") ? ctx.Frame.Value("wounds_left") : WoundsToDeal(ctx.Frame);

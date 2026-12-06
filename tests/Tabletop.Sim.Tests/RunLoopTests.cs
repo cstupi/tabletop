@@ -173,6 +173,16 @@ public class RunLoopTests
         Assert.NotEqual(AskFingerprint.Of(ask(Guid.CreateVersion7(), 2)), AskFingerprint.Of(ask(Guid.CreateVersion7(), 3)));
     }
 
+    /// <summary>A pooled casualty card with other batches is another Ask, though its targets and amount match.</summary>
+    [Fact]
+    public void A_pooled_casualty_card_s_batches_are_part_of_its_fingerprint()
+    {
+        var (team, model) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        Ask card(params WoundBatch[] batches) => new(Guid.CreateVersion7(), "remove_casualties", "p", [team], new Allocation([model], 2, null, batches), false, false, null, null);
+        Assert.Equal(AskFingerprint.Of(card(new WoundBatch("Wounds", 2, 1, true))), AskFingerprint.Of(card(new WoundBatch("Wounds", 2, 1, true))));
+        Assert.NotEqual(AskFingerprint.Of(card(new WoundBatch("Wounds", 2, 1, true))), AskFingerprint.Of(card(new WoundBatch("Deadly(3)", 1, 3, false), new WoundBatch("Wounds", 1, 1, true))));
+    }
+
     [Fact]
     public void Hand_placement_puts_every_model_of_the_unit_inside_the_teams_zone()
     {

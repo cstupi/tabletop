@@ -75,6 +75,22 @@ public static partial class SuiteCatalog
                     : step.Changes;
             }
 
+            /// <summary>The roll-to-block steps whose wounds a deal-wounds step's frame dealt: its resolve-hits' own, or, under a shooting or melee strike
+            /// (owner ruling 2026-12-05: every group's wounds assigned at once), every weapon group's block at the same target since that scope's last
+            /// deal-wounds at it.</summary>
+            public IReadOnlyList<LoggedStep> BlocksDealtBy(LoggedStep deal)
+            {
+                if (deal.Ancestors.FirstOrDefault() is not { } parent) return [];
+                if (parent.Sequence == "resolve-hits") return [.. Steps.Where(s => s.Index < deal.Index && s.Frame.FrameId == parent.FrameId && s.Step.Step == "roll-to-block")];
+                if (parent.Sequence is not (MeleeSequence or ShootingSequence)) return [];
+                var target = deal.Frame.Context.TargetUnitIds.FirstOrDefault();
+                var first = Steps.First(s => s.Frame.FrameId == deal.Frame.FrameId).Index;
+                var previous = Steps.Where(s => s.Index < first && s.Frame.Sequence == "deal-wounds" && s.Ancestors.FirstOrDefault()?.FrameId == parent.FrameId
+                    && s.Frame.Context.TargetUnitIds.FirstOrDefault() == target).Select(s => s.Index).DefaultIfEmpty(-1).Max();
+                return [.. Steps.Where(s => s.Index > previous && s.Index < first && s.Step.Step == "roll-to-block" && s.Frame.Sequence == "resolve-hits"
+                    && s.Frame.Context.TargetUnitIds.FirstOrDefault() == target && s.Ancestors.FirstOrDefault()?.Sequence == AttackSequence && s.Ancestors.Any(a => a.FrameId == parent.FrameId))];
+            }
+
             static IReadOnlyList<LoggedAttack> AttacksOf(IReadOnlyList<LoggedStep> steps)
             {
                 var frames = new List<(SequenceStarted Frame, IReadOnlyList<SequenceStarted> Ancestors)>();
@@ -292,14 +308,16 @@ public static partial class SuiteCatalog
                 from frame in log.Steps.Where(s => s.Step.Step == "assign").GroupBy(s => s.Frame.FrameId)
                 let rolls = frame.SelectMany(s => s.Rolls(entry)).ToList()
                 where rolls.Count > 0
-                let parent = frame.First().Ancestors.FirstOrDefault()?.FrameId
-                let block = log.Steps.Take(frame.First().Index).LastOrDefault(s => s.Frame.FrameId == parent && s.Step.Step == "roll-to-block")
-                let incoming = block is null ? 0 : block.Rolls("defense").Sum(r => block.Now(r).Count(d => !d.Success)) + block.Value("extra_wounds")
+                let blocks = log.BlocksDealtBy(frame.First())
+                let incoming = blocks.Sum(block => block.Rolls("defense").Sum(r => block.Now(r).Count(d => !d.Success)) + block.Value("extra_wounds"))
                 let dice = rolls.SelectMany(r => r.Dice).ToList()
                 let dealt = frame.Last().Value("wounds_dealt") + frame.Last().Value("wounds_left")
+                // A pooled deal lays no wound past the unit's last model, so it rolls none for one (owner ruling 2026-12-05).
+                let pooled = frame.First().Ancestors.FirstOrDefault()?.Sequence is MeleeSequence or ShootingSequence
                 select rolls.Any(r => r.Threshold != threshold) ? $"threshold {string.Join(",", rolls.Select(r => r.Threshold))}"
                     : dice.FirstOrDefault(d => d.Success != d.Raw >= threshold) is { } d ? $"{d.Raw} {(d.Success ? "ignored" : "not ignored")}"
-                    : dice.Count != incoming ? $"{dice.Count} dice {Faces(dice)} for {incoming} wounds"
+                    : dice.Count != incoming && !(pooled && dice.Count < incoming && frame.SelectMany(s => s.Step.Changes).OfType<ModelsMoved>().Any())
+                        ? $"{dice.Count} dice {Faces(dice)} for {incoming} wounds"
                     : dealt != dice.Count(d => !d.Success) ? $"{dealt} wounds dealt after {Faces(dice)}"
                     : null);
 

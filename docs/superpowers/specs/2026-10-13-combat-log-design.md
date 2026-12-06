@@ -128,6 +128,9 @@ on dice and no cover verdict.
   `cover_indirect`; `roll-to-block` passes the one verdict to every group's `GfRolls.DefensePlan`. Melee and spell hits carry none.
 - **`StepCompleted.Values["wound_multiplier"]`** on an attack's `assign` steps, when it is above 1: what each wound of the segment
   was multiplied by (Deadly(X), `GfAttack.Wounds`' `WoundEffects`), which the line's `W` multiplies by. A step value, no wire change.
+  A shooting's or strike's pooled `assign` (owner ruling 2026-12-05) sits under the shooting or melee, not under an attack: it writes
+  `wound_multiplier_<attack frame>` per Deadly attack and `ignore_<roll index>_<attack frame>` for each roll to ignore wounds, and the
+  log tags those rolls and multipliers to that attack (`CombatLog.FrameTree`).
 - A threshold's `ThresholdBasis` (stat, printed value, changes) is already on the wire and is the `Quality 3+` / `Defense 5+`
   part of the line.
 
