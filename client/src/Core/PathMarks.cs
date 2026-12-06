@@ -50,20 +50,20 @@ public static class PathMarks
     public static IReadOnlyList<PathMark> Of(ModelPath path, bool vehicle) =>
         Of(path.Route, path.Start.Body.Base, path.Stretches, vehicle, path.Start.Placement.Yaw, path.End);
 
-    /// <summary>A route's marks. Each leg's prints face along it; at a bend the feet turn in place at the corner and a vehicle's outer track swings
-    /// round it; given the model's `start` and `end` facings, it pivots in place at either end where they differ from the route's.</summary>
+    /// <summary>A route's marks. Each leg's prints face along it and the feet turn in place at a bend; given the model's `start` and `end`
+    /// facings, they pivot in place at either end where they differ from the route's. A vehicle's tracks follow the route (Treads): its facing
+    /// at either end is its ghost's, not the treads'.</summary>
     public static IReadOnlyList<PathMark> Of(IReadOnlyList<Point2> route, Base b, IReadOnlyList<PathStretch> stretches, bool vehicle,
         Yaw? start = null, Yaw? end = null)
     {
+        if (vehicle) return Treads(route, b, stretches);
         var marks = new List<PathMark>();
         double walked = 0;
-        // A vehicle's two tracks keep its gauge, the base's width, whichever way it goes; a model walks the route itself.
-        IReadOnlyList<double> lanes = vehicle ? Tracks(b.B) : [0];
-        var step = vehicle ? TreadPitch : StrideOf(b);
-        var size = vehicle ? 1 : SizeOf(b);
+        var step = StrideOf(b);
+        var size = SizeOf(b);
         var gait = GaitOf(b);
-        // Each lane's next station and how many marks it has laid, carried over corners.
-        var next = lanes.Select(_ => (Station: step / 2, Count: 0)).ToArray();
+        // The next print's station and how many have been laid, carried over corners.
+        var (station, count) = (step / 2, 0);
         Point2? before = null;
         for (var i = 1; i < route.Count; i++)
         {
@@ -72,52 +72,126 @@ public static class PathMarks
             if (length <= 1e-9) continue;
             var dir = leg * (1 / length);
             if (before is null && start is { } s) Pivot(route[i - 1], Facing(s), dir, walked, first: true);
-            if (before is { } bend && !vehicle) Pivot(route[i - 1], bend, dir, walked, first: false, last: false);
-            for (var j = 0; j < lanes.Count; j++)
-            {
-                var (station, count) = next[j];
-                // At a corner a track on the outside of the turn swings round it, so its links run on without a gap.
-                if (before is { } from && vehicle)
-                {
-                    var turn = Math.Atan2(from.Cross(dir), from.Dot(dir));
-                    var arcs = lanes[j] * turn < 0 ? (int)Math.Floor(Math.Abs(lanes[j] * turn) / step) : 0;
-                    for (var k = 1; k <= arcs; k++, count++)
-                        marks.Add(Mark(route[i - 1], Turned(from, turn * k / (arcs + 1)), lanes[j], count, walked));
-                }
-                for (; station <= walked + length + 1e-9; station += step, count++)
-                    marks.Add(Mark(route[i - 1] + dir * (station - walked), dir, lanes[j], count, station));
-                next[j] = (station, count);
-            }
+            if (before is { } bend) Pivot(route[i - 1], bend, dir, walked, first: false, last: false);
+            for (; station <= walked + length + 1e-9; station += step, count++)
+                marks.Add(Mark(route[i - 1] + dir * (station - walked), dir, count, station));
             before = dir;
             walked += length;
         }
         if (before is { } lastDir && end is { } e) Pivot(route[^1], lastDir, Facing(e), walked, first: false);
         return marks;
 
-        // Turning in place at `at` from one direction to another: the start's pivot lays its first facing and stops short of the route's, a bend
-        // lays only the facings between, the end's pivot runs on to the end's facing. Feet a print every TurnStep; a vehicle's tracks a link every
-        // TreadPitch of the arc each sweeps round the centre.
+        // Turning in place at `at` from one direction to another, a print every TurnStep: the start's pivot lays its first facing and stops
+        // short of the route's, a bend lays only the facings between, the end's pivot runs on to the end's facing.
         void Pivot(Point2 at, Point2 from, Point2 to, double station, bool first, bool last = true)
         {
             var turn = Math.Atan2(from.Cross(to), from.Dot(to));
             if (Math.Abs(turn) < PivotMin) return;
-            for (var j = 0; j < lanes.Count; j++)
-            {
-                var n = vehicle ? Math.Max(1, (int)Math.Ceiling(Math.Abs(turn * lanes[j]) / TreadPitch)) : (int)Math.Ceiling(Math.Abs(turn) / TurnStep);
-                var (lo, hi) = first ? (0, n - 1) : last ? (1, n) : (1, n - 1);
-                for (var k = lo; k <= hi; k++)
-                    marks.Add(Mark(at, Turned(from, turn * k / n), lanes[j], next[j].Count++, station));
-            }
+            var n = (int)Math.Ceiling(Math.Abs(turn) / TurnStep);
+            var (lo, hi) = first ? (0, n - 1) : last ? (1, n) : (1, n - 1);
+            for (var k = lo; k <= hi; k++) marks.Add(Mark(at, Turned(from, turn * k / n), count++, station));
         }
 
-        PathMark Mark(Point2 on, Point2 dir, double lane, int count, double station)
+        PathMark Mark(Point2 on, Point2 dir, int count, double station)
         {
-            var isLeft = vehicle ? lane > 0 : count % 2 == 0;
-            var side = vehicle ? lane : isLeft ? gait : -gait;
-            return new PathMark(vehicle ? MarkKind.Tread : MarkKind.Foot, on + new Point2(-dir.Y, dir.X) * side,
-                new Yaw(Math.Atan2(-dir.X, dir.Y) * 180 / Math.PI), isLeft, Dangerous(station, stretches), station, size);
+            var isLeft = count % 2 == 0;
+            return new PathMark(MarkKind.Foot, on + new Point2(-dir.Y, dir.X) * (isLeft ? gait : -gait), YawOf(dir), isLeft, Dangerous(station, stretches), station, size);
         }
     }
+
+    /// <summary>
+    /// A vehicle's two tracks (owner, 2026-12-05: "The treads should follow the vehicle's path"; a tracked vehicle's turn print): the hull's centre
+    /// runs the route with each corner turned on a curve of radius the gauge, so the outer track swings round and the inner track all but stops,
+    /// the hull pivoting on it (a corner whose legs are too short for that takes the tightest curve that fits, and the inner track draws nothing
+    /// while it backs round). Each track a link every TreadPitch along it, facing its way along. No link turns in place at either end: the ghost
+    /// shows the facing. No link turns in place at either end: the
+    /// ghost shows the facing.
+    /// </summary>
+    static IReadOnlyList<PathMark> Treads(IReadOnlyList<Point2> route, Base b, IReadOnlyList<PathStretch> stretches)
+    {
+        var legs = new List<(Point2 From, Point2 To, Point2 Dir, double Length, double Station)>();
+        double walked = 0;
+        for (var i = 1; i < route.Count; i++)
+        {
+            var leg = route[i] - route[i - 1];
+            if (leg.Length <= 1e-9) continue;
+            legs.Add((route[i - 1], route[i], leg * (1 / leg.Length), leg.Length, walked));
+            walked += leg.Length;
+        }
+        var marks = new List<PathMark>();
+        if (legs.Count == 0) return marks;
+        var lanes = Tracks(b.B);
+        var gauge = lanes.Max();
+        // Each corner's turn: how far back along each leg it starts, its radius and angle. A leg shared by two corners lends each half of itself.
+        var turns = new List<(double Back, double Radius, double Angle)>();
+        for (var i = 0; i + 1 < legs.Count; i++)
+        {
+            var (dir, next) = (legs[i].Dir, legs[i + 1].Dir);
+            var angle = Math.Atan2(dir.Cross(next), dir.Dot(next));
+            var room = Math.Min(legs[i].Length * (i == 0 ? 1 : 0.5), legs[i + 1].Length * (i + 2 == legs.Count ? 1 : 0.5));
+            var tan = Math.Tan(Math.Abs(angle) / 2);
+            var radius = tan <= 1e-9 ? gauge : Math.Min(gauge, room / tan);
+            turns.Add((radius * tan, radius, angle));
+        }
+        foreach (var lane in lanes)
+        {
+            var line = Line(legs, turns, lane);
+            for (var (k, along, at) = (1, 0.0, TreadPitch / 2); k < line.Count; along += (line[k].At - line[k - 1].At).Length, k++)
+            {
+                var (from, to) = (line[k - 1], line[k]);
+                var length = (to.At - from.At).Length;
+                if (length <= 1e-9) continue;
+                if (!to.Drawn) { at = along + length + TreadPitch / 2; continue; }   // the inner track backing round a tight turn: no links
+                var dir = (to.At - from.At) * (1 / length);
+                for (; at <= along + length + 1e-9; at += TreadPitch)
+                {
+                    var t = (at - along) / length;
+                    var station = from.Station + (to.Station - from.Station) * t;
+                    marks.Add(new PathMark(MarkKind.Tread, from.At + dir * (at - along), YawOf(dir), lane > 0, Dangerous(station, stretches), station));
+                }
+            }
+        }
+        return marks;
+    }
+
+    /// <summary>One track's line under the hull's centre path, with the route's station at each point and whether the stretch up to it is drawn:
+    /// each leg's straight at `lane` (+ to the left) from it, and round each corner's turn a point every eighth of a TreadPitch of the hull's turn
+    /// (none for the track the hull pivots on, the inner track of a turn at the gauge or tighter, which stands still or backs round).</summary>
+    static List<(Point2 At, double Station, bool Drawn)> Line(List<(Point2 From, Point2 To, Point2 Dir, double Length, double Station)> legs,
+        List<(double Back, double Radius, double Angle)> turns, double lane)
+    {
+        static Point2 Left(Point2 d) => new(-d.Y, d.X);
+        var line = new List<(Point2 At, double Station, bool Drawn)> { (legs[0].From + Left(legs[0].Dir) * lane, legs[0].Station, true) };
+        for (var i = 0; i < legs.Count; i++)
+        {
+            var (_, to, dir, length, station) = legs[i];
+            if (i == legs.Count - 1) { line.Add((to + Left(dir) * lane, station + length, true)); break; }
+            var (back, radius, angle) = turns[i];
+            var corner = station + length;
+            if (Math.Abs(angle) < 1e-9) continue;
+            var start = to - dir * back;
+            line.Add((start + Left(dir) * lane, corner - back, true));
+            var side = Math.Sign(angle);
+            var centre = start + Left(dir) * (radius * side);             // the hull turns about this point
+            var own = radius - lane * side;                                // this track's radius round it: less than nothing backs round
+            if (own <= TrackWidth / 2)
+            {
+                // The track the hull pivots on stands still (or backs round a tighter turn): nothing drawn until the next leg.
+                line.Add((centre - Left(legs[i + 1].Dir) * (radius * side) + Left(legs[i + 1].Dir) * lane, corner + back, false));
+                continue;
+            }
+            var n = Math.Max(1, (int)Math.Ceiling(Math.Abs(angle) * Math.Max(own, radius) / (TreadPitch / 8)));
+            for (var k = 1; k <= n; k++)
+            {
+                var heading = Turned(dir, angle * k / n);
+                line.Add((centre - Left(heading) * (radius * side) + Left(heading) * lane, corner - back + 2 * back * k / n, true));
+            }
+        }
+        return line;
+    }
+
+    /// <summary>A direction's yaw: +Y is 0, counter-clockwise.</summary>
+    static Yaw YawOf(Point2 dir) => new(Math.Atan2(-dir.X, dir.Y) * 180 / Math.PI);
 
     /// <summary>The direction a facing points: yaw 0 along +Y, counter-clockwise.</summary>
     static Point2 Facing(Yaw yaw)
