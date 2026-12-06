@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { Base, BaseShape } from '#lib/api/types';
   import { BASE_PRESETS, presetFor } from '#lib/units/bases';
   import { inchesToMm, mmToInches, round } from '#lib/units/units';
@@ -8,6 +9,17 @@
   let shape = $state<BaseShape>(value?.shape ?? 'circle');
   let aMm = $state(round(inchesToMm(value?.a ?? 32 / 25.4), 1));
   let bMm = $state(round(inchesToMm(value?.b ?? 32 / 25.4), 1));
+
+  // A value set from outside (a guessed base arriving after the picker drew) shows in the picker.
+  $effect(() => {
+    const v = value;
+    untrack(() => {
+      const want = v === null ? 'none' : presetFor(v)?.label ?? 'custom';
+      if (want === choice) return;
+      choice = want;
+      if (want === 'custom' && v) { shape = v.shape; aMm = round(inchesToMm(v.a), 1); bMm = round(inchesToMm(v.b), 1); }
+    });
+  });
 
   function pick(label: string) {
     choice = label;
