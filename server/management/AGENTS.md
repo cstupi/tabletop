@@ -11,7 +11,7 @@
   - `StytchAuthentication`: JWT bearer setup, `AccountClaim = "account_id"`, `RolesClaim = "roles"`. `StytchJwks`: key cache.
   - `AuthEndpoints` (`/v1/auth/*`), `AccountEndpoints` (`/v1/account`), `IAccountRepository` / `AccountRepository`, `AccountDeleter`.
   - `Sessions`: the post-authenticate step. `DevSessions`: the dev-mode token mint.
-- `Content/Assets/`: `AssetEndpoints`, `IAssetRepository` / `AssetRepository`, `FolderEndpoints`, `IFolderRepository` / `FolderRepository`, `IBlobStore` / `S3BlobStore`, `GlbHeader`, `ImageHeader`, `UploadLimits`, `UploadSweep` / `UploadSweeper`, `StarterAssets`, `StarterMeshes`.
+- `Content/Assets/`: `AssetEndpoints`, `IAssetRepository` / `AssetRepository`, `FolderEndpoints`, `IFolderRepository` / `FolderRepository`, `IBlobStore` / `S3BlobStore`, `GlbHeader`, `ImageHeader`, `UploadLimits`, `UploadSweep` / `UploadSweeper`, `StarterAssets`, `StarterMeshes`, `BaseFit`, `GlbPositions`, `BaseBackfill`.
 - `Content/Offers/`: `OfferEndpoints` (`/v1/offers`), `IOfferRepository` / `OfferRepository`, `OfferDtos` (`OfferLimits`).
 - `Content/Shared/`: `SharedEndpoints` (`/v1/shared/{username}`), `ISharedRepository` / `SharedRepository`, `SharedCopyPlan` (what a copy takes, shared by the SQL class and the fake), `SharedDtos` (`SharedCopyLimits`). `Content/Assets/AssetCopies`: the copy an offer's Accept and a Shared-folder copy both run.
 - `Content/Armies/`: `ArmyForgeClient` (fetch), `ArmyForgeImport` (list to army), `ArmyForgeModels` (which model holds which loadout line), `DevArmyImport` (the dev-mode body route), `ArmyLimits` (import and patch bounds, `InvalidArmyException`), `ArmyEndpoints`, `IArmyRepository` / `ArmyRepository`, `ICatalogKinds` / `CatalogKinds`.
@@ -40,6 +40,7 @@
   `GET /v1/shared/{username}` fill `thumbnail` with a presigned GET (60 min). A copy takes the source's key (`AssetCopies`); `Unreferenced`
   counts a key an asset's `thumbnail_key` names, so the object goes with the last row naming it (asset delete, `AccountDeleter` through
   `BlobKeys`).
+- `BaseBackfill` (hosted, once per start) refits each miniature with `asset.base_fitted = false` (migration 037 marks every miniature uploaded before the web app guessed bases): reads the GLB (`GlbPositions`), sets `BaseFit.Fit`'s base and scale, marks it; an unreadable mesh keeps its base and is marked. `BaseFit` is the server copy of the web app's `mesh/fit.ts` and `suggestUnit`: keep the two in step.
 - `UploadSweeper` runs `UploadSweep.Run` every 10 min: staging objects and never-confirmed blob rows older than 1 h go. Operator backstop: a MinIO lifecycle rule expiring `staging/` after a day. The S3 credentials need ListBucket and CopyObject.
 - Folders: at most 200 per account, names via `Limits.Text`.
 - Blobs are keyed by owner and content hash (`IBlobStore.Key`). Presigned PUT URLs cannot enforce size; the create cap and the confirm size check are the guards.

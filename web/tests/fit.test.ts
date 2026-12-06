@@ -38,9 +38,11 @@ describe('nearestBase', () => {
     expect(nearestBase(mm(104), mm(72))).toEqual(oval(105, 70));
   });
   it('snaps a boxy hull to the vehicle base', () => expect(nearestBase(mm(118), mm(82))).toEqual(rect(120, 80)));
-  it('never invents a size: tiny and huge footprints take the smallest and largest bases', () => {
-    expect(nearestBase(mm(5), mm(5))).toEqual(circle(25));
-    expect(nearestBase(mm(400), mm(300))).toEqual(oval(160, 122));
+  it('puts a tiny footprint on the smallest base', () => expect(nearestBase(mm(5), mm(5))).toEqual(circle(25)));
+  it('stands a hull no published base fits on its own footprint, to the millimetre', () => {
+    expect(nearestBase(mm(119.2), mm(220.6))).toEqual(rect(221, 119));
+    expect(nearestBase(mm(140), mm(100))).toEqual(rect(140, 100));
+    expect(nearestBase(mm(150), mm(118))).toEqual(oval(160, 122));   // within 15% of the largest oval
   });
 });
 
