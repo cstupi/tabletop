@@ -83,6 +83,18 @@ public class BaseFitTests
     }
 
     [Fact]
+    public void Refuses_a_node_reached_twice()
+    {
+        // Node 0 lists node 1 twice: instancing a subtree through shared children would multiply the work, so the file is refused.
+        var json = JsonSerializer.Serialize(new
+        {
+            asset = new { version = "2.0" },
+            nodes = new object[] { new { children = new[] { 1, 1 } }, new { } },
+        });
+        Assert.Throws<FormatException>(() => GlbPositions.Read(Glb(json, new byte[4])));
+    }
+
+    [Fact]
     public void Fits_the_starter_figures_to_their_own_bases()
     {
         foreach (var m in StarterMeshes.All)
