@@ -54,3 +54,6 @@ Thumbs.db
 /docs/handoff.md
 
 .claude/settings.local.json*
+
+# downloaded and decoded sound recordings (scripts/Sounds/Sources.cs)
+scripts/Sounds/sources/

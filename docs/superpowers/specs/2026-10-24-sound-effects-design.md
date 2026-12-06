@@ -11,6 +11,11 @@ Owner, 2026-10-25: *"The shooting sounds should scale with the number of shots. 
 semi overlap for the 10 shots."* *"Same logic with melee: 10 hits and 10 misses in melee can overlap to give a more immersive
 sound. It shouldn't just start them all at the same time but should stagger a bit."* *"5 seconds is a good cap."*
 
+Owner, 2026-12-05: *"It should play the shots, hits/misses back to back - the models can just fall off the board and if they are
+wiped can play a sound."* *"Hit 2 would have been a good wound sound."* *"Someone's death yell would be better."* (for a unit wiped
+out). *"We are creating sound for actions that happened. Just like a battle wounds and blocks happen at near the same time to create
+the hectic immersion of battle."* The sounds were picked by ear in blind rounds (below).
+
 The Godot client plays them. The browser game has no sound (owner: *"The browser game doesn't need sound"*).
 
 ## Cues
@@ -22,12 +27,13 @@ The Godot client plays them. The browser game has no sound (owner: *"The browser
 | Miss | after that volley, when it has none |
 | Melee | a `hit` roll under `melee`: a volley, one strike per die that hits |
 | Whiff | the same volley, one swish per die that misses, in die order with the strikes |
-| Block | a `defense` roll whose every die blocks and none sets off an extra wound |
-| Wound | a `defense` roll with a failed die or an extra wound; a `WoundsSet` whose total rose; a model leaving the table for the shelf |
+| Block | a `defense` roll: a volley, one per die that blocks and sets off no extra wound |
+| Wound | the same volley, one per die that fails or sets off an extra wound, in die order with the blocks; and a `WoundsSet` whose total rose or a model leaving the table for the shelf, which carries the table's shake and fall and is muted after a defense volley that sounded wounds |
 | CastFriendly | a `casting` frame's `targets` step answered with a piece of the caster's team (a buff) |
 | CastEnemy | the same answered with a piece of another team (a hex, a spell's hits) |
 | Fizzle | a `casting` roll with no success |
 | Move | a unit's move applied (a move step's answer, a hand move, a forced move, a deployment placement) |
+| Wipe | a rule's step taking a unit's last model off the table (a hand move to the shelf is no casualty) |
 
 A roll is under `shooting` or `melee` when that frame is the innermost open one of `shooting`, `melee`, `casting`, `spell-hits`,
 `rule-hits` and `pick-rule`; a spell's or a rule's hits (which cannot miss) play no Impact, and their `defense` roll plays Block or
@@ -39,15 +45,18 @@ client names no rule. It returns each cue with a delay, a variant, a pitch and a
 
 ## Sequence
 
-Cues play in log order, each after the one before it by that cue's gap, so a shot reads volley, then the dice landing, then the block
-or wound, as the dice tray's 0.4 s tumble shows them:
+Cues play in log order, each after the one before it by that cue's gap: a shot's hit or miss straight after its volley, and the next
+weapon group straight after that. A defense roll's blocks and wounds sound together as one volley, and the models shake and fall as it
+ends; when the defender picks which models take the wounds, that volley comes in the batch after the pick:
 
 | After | Gap |
 | --- | --- |
-| Shoot (a volley's last shot), CastFriendly, CastEnemy | 0.5 s |
-| Impact, Miss, Melee, Whiff (a clash's last die) | 0.45 s |
-| Block, Wound, Fizzle, Move | 0.4 s |
-| a volley's last die, when another volley follows | 0.15 s |
+| a volley's last shot, before its Impact or Miss; a defense volley's last die, before its shake and fall (`ResultGap`) | 0.12 s |
+| a volley's last die, when another volley follows; Impact, Miss (`GroupGap`) | 0.15 s |
+| Wound, before its unit's Wipe (`WipeGap`) | 0.3 s |
+| CastFriendly, CastEnemy | 0.5 s |
+| Melee, Whiff (a clash's last die) | 0.45 s |
+| Fizzle, Move, Wipe | 0.4 s |
 
 Every cue but a volley's plays at most once between volleys, so each weapon group sounds its own result and a step's many wounds one.
 Weapon groups and a strike back sound in the order their rolls arrive, which is the dice tray's. A roll that waits on a player's
@@ -73,31 +82,36 @@ log a join or reconnect loads, not for a replay's jump, step back or faster Play
 
 ## Sounds
 
-`scripts/Sounds/` synthesises each as a 16-bit mono 44.1 kHz WAV, deterministic (seeded noise), the way `scripts/TerrainMeshes/`
-generates meshes, into `client/content/sounds/`. No recorded samples. Each sound is layered: a transient (the first milliseconds' crack
-or knock), a body (a saturated blast band, an FM zap, a crunch, a clang), weight (a falling low thump, saturated so its harmonics carry
-on small speakers), then a slap echo and a room (a Freeverb: eight damped combs, four all-passes) for the tail. Each is under 1 s and
-100 KB. The master stage removes DC and rumble under 25 Hz, sets the loudest 400 ms window (ITU-R BS.1770 K-weighted, "momentary
-max") to the cue's target through a soft limiter whose ceiling is -1.2 dBFS, then fades 2 ms in and 15 ms out. The targets rank the
-cues: a heavy gun loudest, footsteps quietest.
+Each sound is cut from a CC0 recording (Freesound, OpenGameArt) and mastered by `scripts/Sounds/` into `client/content/sounds/` as a
+16-bit mono 44.1 kHz WAV; `client/content/sounds/LICENSES.md` names each recording and its author. `Recordings.All` holds each file's
+target loudness, its recording's URL (and the file inside it, for a zip), and its cut: `peak` the one sound holding the recording's
+loudest moment, `whole` the recording, `window` a stretch of a long one, `lead` from a time before the loudest moment to a time after
+it (a charge-up and its shot), each trimmed to a length. The recordings are downloaded once and decoded by ffmpeg (on PATH, else in a
+container). The master stage removes DC and rumble under 25 Hz, sets the loudest 400 ms window (ITU-R BS.1770 K-weighted, "momentary
+max") to the target through a soft limiter whose ceiling is -1.2 dBFS, then fades 2 ms in and 15 ms out. The targets rank the cues: a
+heavy gun loudest, footsteps quietest.
 
-| File | Target LUFS | Sound |
-| --- | --- | --- |
-| `shoot-1` | -15 | plasma: a crack, an FM discharge falling from 900 to 110 Hz, a sizzle swept down from 7 kHz with crackle, a thump, a room (0.6 s) |
-| `shoot-2` | -15 | ballistic: a crack, a saturated mid blast, a thump, the round's hiss, a slap echo, a room (0.6 s) |
-| `shoot-3` | -16 | las: a snap, an FM zap falling from 3.2 kHz to 800 Hz in 80 ms, a short ring, a room (0.5 s) |
-| `shoot-4` | -13 | heavy: a crack, a hard-saturated blast, a sub boom falling from 75 to 30 Hz, a rumble, debris, a long slap, a large room (0.95 s) |
-| `shoot-5` | -16 | flame: an ignition whump, a roaring swept band of noise with crackle (0.7 s) |
-| `impact` | -14 | a round striking home: a knock, a saturated low punch, a crunch, debris (0.5 s) |
-| `miss` | -18 | a ricochet: a tick and a spit of dirt, a whistle falling from 3.4 to 1.4 kHz with a flutter (0.6 s) |
-| `melee` | -15 | a blow landing: a knock, a thump, a crunch, a short clash of metal (0.5 s) |
-| `whiff` | -19 | a blade through air: a resonant band swept up to 2.4 kHz and back, swelling for 120 ms (0.45 s) |
-| `block` | -15 | armour taking a blow: a knock, a thump, a long clang of inharmonic partials, a room (0.8 s) |
-| `wound` | -14 | a heavy body hit falling to 40 Hz, a wet crunch of grains, a crack of armour (0.5 s) |
-| `cast-friendly` | -17 | a rising arpeggio of detuned bells over an upper chord pad and a shimmer, a large room (0.95 s) |
-| `cast-enemy` | -16 | FM tones a tritone apart falling and darkening to a throbbing growl, a dark rush, a large room (0.95 s) |
-| `fizzle` | -19 | a falling FM sigh broken by electric sputters that die away (0.6 s) |
-| `move` | -21 | a squad on the move: five boot falls on gravel, a clink of kit (0.75 s) |
+The owner picked each in blind rounds: the generated sound and recorded takes levelled to the same loudness, shuffled, the names shown
+after the pick, with "None of these" sending a sound to another round.
+
+| File | Target LUFS | For | Recording |
+| --- | --- | --- | --- |
+| `shoot-1` | -15 | plasma | *laser blast*, pointparkcinema, cut `lead` |
+| `shoot-2` | -15 | ballistic | *HeavyMachineGun*, SuperPhat |
+| `shoot-3` | -16 | las | *blaster shot single 4*, MikeE63 |
+| `shoot-4` | -13 | heavy | *shotty*, tabasco |
+| `shoot-5` | -16 | flame | *Flamethrower Weapon Short Medium Bursts*, AslakHostaker (2 s) |
+| `impact` | -14 | hit | *Shooting Bullets Binaural*, DylanTheFish |
+| `miss` | -18 | miss | *Bouncy Sound*, Jofae |
+| `melee` | -15 | melee hit | *Sword Impact*, TheBuilder15 |
+| `whiff` | -19 | melee miss | *Knife/sword swing*, spycrah |
+| `block` | -15 | armour block | *Shield / sword hits*, PixelsphereStudios |
+| `wound` | -14 | wound | *Single Rock hit Dirt*, worthahep88 |
+| `cast-friendly` | -17 | spell on friends | *Cure1*, someoneman |
+| `cast-enemy` | -16 | spell on enemies | *Magic Spell 01*, LilMati |
+| `fizzle` | -19 | spell fails | *spell_01*, rubberduck |
+| `move` | -21 | march | *Snowshoeing on hard packed snow*, superfreq (1.6 s) |
+| `wipe` | -15 | a unit wiped out | *male pain sound effects*, rockittt (a death yell) |
 
 Weapon groups (`SoundCues.VariantOf`): the first group with a word of the weapon's name starting with one of its words, in this order;
 else ballistic.
@@ -110,12 +124,9 @@ else ballistic.
 | heavy (`shoot-4`) | cannon, launcher, missile, rocket, mortar, artillery, howitzer, grenade, bomb, siege, demolish, quake |
 | ballistic (`shoot-2`) | every other weapon (Rifle, Pistol, Autocannon, Spore Gun …) |
 
-A shot (other than the heavy gun's) cracks within 30 ms and is down to its room tail by 0.25 s (under 15 % of its first 50 ms), so a
-volley's shots overlap only by their tails. Tests (`tests/Tabletop.Sounds.Tests`) measure each sound: format, loudness within 0.5 LU of
-its target and peak at or under -1 dBFS, DC under 0.001, the fades; its peak's time, its tail, its share of energy at 250 Hz–6 kHz (a
-body every speaker plays) and under 200 Hz (weight), its dominant frequency and spectral centroid and which way the centroid moves (a
-miss and an enemy cast fall, a friendly cast rises), and its attacks (a fizzle and a move four or more). `./scripts/sounds measure`
-prints each file's measures.
+Tests (`tests/Tabletop.Sounds.Tests`) check each shipped file: format, under 3 s, loudness within 0.5 LU of its target and peak at or
+under -1 dBFS, the fades, and that the files, the stamp and `LICENSES.md` are the tool's output. `./scripts/sounds measure` prints
+each file's measures.
 
 ## Playing
 
@@ -133,7 +144,7 @@ The table draws the same cues on the same clock (`Core/BattleEffects`, `Table/Ba
 | --- | --- |
 | Shoot, per die | the frame's shots round robin: a muzzle flash in the weapon group's colour and a recoil on the shooter, a tracer flying at the group's speed (las 600"/s, ballistic 140, plasma 80, heavy 70, flame 40, at most 0.35 s; a flamer's is rolling puffs of fire), then a strike (flash and sparks) on the target model for a hit, or a puff of dust 0.7–1.8" beyond it, within 35° of the line of fire, for a miss |
 | Melee, Whiff, per die | the attacking unit's next model jabs 0.4" at the nearest target model; a Melee strikes it when the jab reaches |
-| Block | a pale flash and sparks off a model of the target unit |
+| Block, per die | a pale flash and sparks off a model of the target unit |
 | Wound | each wounded model shakes for 0.32 s under a red flash; each removed model, kept standing until then, topples 85° to a side of its own, sinks and fades over 1.1 s |
 
 Every shot also draws a faint aim beam in the shooter's team colour from its chest to the target point, held until its volley's last
