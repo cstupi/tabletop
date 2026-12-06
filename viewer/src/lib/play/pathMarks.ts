@@ -66,7 +66,7 @@ const dot = (a: XY, b: XY): number => a.x * b.x + a.y * b.y;
  *  they pivot in place at either end where they differ from the route's. A vehicle's tracks follow the route (treads): its facing at either end
  *  is its ghost's, not the treads'. */
 export function marksOf(route: readonly XY[], b: Base, stretches: readonly PathStretch[], vehicle: boolean, start?: number, end?: number): PathMark[] {
-  if (vehicle) return treads(route, b, stretches);
+  if (vehicle) return treads(route, b, stretches, start, end);
   const marks: PathMark[] = [];
   let walked = 0;
   const step = strideOf(b);
@@ -105,32 +105,58 @@ export function marksOf(route: readonly XY[], b: Base, stretches: readonly PathS
   return marks;
 }
 
-interface Leg { readonly from: XY; readonly to: XY; readonly dir: XY; readonly length: number; readonly station: number }
+/** One leg of the hull's centre path: its ends, direction, length, the route's station at its start, and whether its end (and its start) is a
+ *  point on a curve (trail's blends), which the tracks run alongside rather than turning round as a corner. */
+interface Leg {
+  readonly from: XY; readonly to: XY; readonly dir: XY; readonly length: number; readonly station: number;
+  readonly smoothEnd: boolean; readonly smoothStart: boolean;
+}
+interface Turn { readonly back: number; readonly radius: number; readonly angle: number }
+interface TrackPoint { at: XY; station: number; drawn: boolean; curve: boolean }
+
+const add = (p: XY, d: XY, k: number): XY => ({ x: p.x + d.x * k, y: p.y + d.y * k });
+const sub = (a: XY, b: XY): XY => ({ x: a.x - b.x, y: a.y - b.y });
+const len = (v: XY): number => Math.hypot(v.x, v.y);
+const unit = (v: XY): XY => { const l = len(v); return { x: v.x / l, y: v.y / l }; };
 
 /** A vehicle's two tracks (owner, 2026-12-05: "The treads should follow the vehicle's path"; a tracked vehicle's turn print): the hull's centre
  *  runs the route with each corner turned on a curve of radius the gauge, so the outer track swings round and the inner track all but stops, the
  *  hull pivoting on it (a corner whose legs are too short for that takes the tightest curve that fits, and the inner track draws nothing while it
- *  backs round). Each track a link every TREAD_PITCH along it, facing its way along. No link turns in place at either end: the ghost shows the
- *  facing. */
-function treads(route: readonly XY[], b: Base, stretches: readonly PathStretch[]): PathMark[] {
-  const legs: Leg[] = [];
-  let walked = 0;
-  for (let i = 1; i < route.length; i++) {
-    const from = route[i - 1]!, to = route[i]!;
-    const length = Math.hypot(to.x - from.x, to.y - from.y);
-    if (length <= 1e-9) continue;
-    legs.push({ from, to, dir: { x: (to.x - from.x) / length, y: (to.y - from.y) / length }, length, station: walked });
-    walked += length;
-  }
+ *  backs round). The trail runs from the back of the hull where it stood to the back of where it stops (trail), curving onto the route and into
+ *  the end's facing where they differ. Each track a link every TREAD_PITCH along it, facing its way along. */
+function treads(route: readonly XY[], b: Base, stretches: readonly PathStretch[], start?: number, end?: number): PathMark[] {
   const marks: PathMark[] = [];
-  if (legs.length === 0) return marks;
   const lanes = tracks(b.b);
   const gauge = Math.max(...lanes);
+  const path = trail(route, b.a / 2, start, end, 2 * gauge);
+  let routeLength = 0;
+  for (let i = 1; i < route.length; i++) routeLength += len(sub(route[i]!, route[i - 1]!));
+  const legs: Leg[] = [];
+  let walked = -b.a / 2; // the route's station: the trail starts half a hull behind it
+  for (let i = 1; i < path.length; i++) {
+    const leg = sub(path[i]!.at, path[i - 1]!.at);
+    const length = len(leg);
+    if (length <= 1e-9) continue;
+    legs.push({ from: path[i - 1]!.at, to: path[i]!.at, dir: { x: leg.x / length, y: leg.y / length }, length, station: walked, smoothEnd: path[i]!.smooth, smoothStart: path[i - 1]!.smooth });
+    walked += length;
+  }
+  if (legs.length === 0) return marks;
+  // Under the hull where it stops, at its facing.
+  const stopAt = route[route.length - 1]!, stopAhead = end !== undefined ? facingDir(end) : legs[legs.length - 1]!.dir;
+  const under = (p: XY): boolean => {
+    const d = sub(p, stopAt);
+    return Math.abs(dot(d, stopAhead)) < b.a / 2 - 1e-6 && Math.abs(cross(d, stopAhead)) < b.b / 2 - 1e-6;
+  };
+  // The ground in danger: a stretch is where the hull touched it, from its front reaching it to its back leaving it, so half a hull in from either
+  // end (a graze shorter than the hull, its middle).
+  const danger = stretches.map((d) => d.to - d.from > b.a ? { from: d.from + b.a / 2, to: d.to - b.a / 2 }
+    : { from: (d.from + d.to) / 2 - TREAD_PITCH / 2, to: (d.from + d.to) / 2 + TREAD_PITCH / 2 });
   // Each corner's turn: how far back along each leg it starts, its radius and angle. A leg shared by two corners lends each half of itself.
   const turns: Turn[] = [];
   for (let i = 0; i + 1 < legs.length; i++) {
     const dir = legs[i]!.dir, next = legs[i + 1]!.dir;
     const angle = Math.atan2(cross(dir, next), dot(dir, next));
+    if (legs[i]!.smoothEnd) { turns.push({ back: 0, radius: 0, angle }); continue; } // a point on a curve: no corner to turn
     const room = Math.min(legs[i]!.length * (i === 0 ? 1 : 0.5), legs[i + 1]!.length * (i + 2 === legs.length ? 1 : 0.5));
     const tan = Math.tan(Math.abs(angle) / 2);
     const radius = tan <= 1e-9 ? gauge : Math.min(gauge, room / tan);
@@ -141,17 +167,20 @@ function treads(route: readonly XY[], b: Base, stretches: readonly PathStretch[]
     let along = 0, at = TREAD_PITCH / 2;
     for (let k = 1; k < line.length; k++) {
       const from = line[k - 1]!, to = line[k]!;
-      const length = Math.hypot(to.at.x - from.at.x, to.at.y - from.at.y);
+      const length = len(sub(to.at, from.at));
       if (length > 1e-9) {
         if (!to.drawn) at = along + length + TREAD_PITCH / 2; // the inner track backing round a tight turn: no links
         else {
-          const dir = { x: (to.at.x - from.at.x) / length, y: (to.at.y - from.at.y) / length };
+          const dir = unit(sub(to.at, from.at));
           for (; at <= along + length + 1e-9; at += TREAD_PITCH) {
             const t = (at - along) / length;
-            const station = from.station + (to.station - from.station) * t;
+            const ground = from.station + (to.station - from.station) * t;
+            const on = add(from.at, dir, at - along);
+            if (under(on)) continue; // the ghost stands on it
+            if (to.curve && clearance(on, legs) < Math.abs(lane) - TREAD_PITCH / 2) continue; // folded back inside the hull's own path on a tight curve
             marks.push({
-              kind: 'tread', at: { x: from.at.x + dir.x * (at - along), y: from.at.y + dir.y * (at - along) }, facing: yawOf(dir), left: lane > 0,
-              dangerous: dangerousAt(station, stretches), station, size: 1,
+              kind: 'tread', at: on, facing: yawOf(dir), left: lane > 0, dangerous: dangerousAt(ground, danger),
+              station: Math.min(routeLength, Math.max(0, ground)), size: 1,
             });
           }
         }
@@ -162,38 +191,139 @@ function treads(route: readonly XY[], b: Base, stretches: readonly PathStretch[]
   return marks;
 }
 
-interface Turn { readonly back: number; readonly radius: number; readonly angle: number }
+/** The hull's centre path its tracks are drawn along, so the trail runs from the back of the hull where it stood to the back of the hull where it
+ *  stops (owner, 2026-12-05: "The treads should always end at the back of the vehicle"): from half a hull (`half`) behind the start along its
+ *  facing, along the route, into the end's facing, less the last half a hull. Where a facing differs from the route at that end, a curve blends one
+ *  into the other over a hull's length of the route (one curve from the start's back to the end's where the route is shorter than that), the blend
+ *  into the end finishing on a straight `approach` long along the facing; its points are smooth. A facing not given is the route's own at that end.
+ *  A vehicle backing up (its route against its facing at both ends) is drawn as reversing: the trail runs from the front of where it stood to the
+ *  front of where it stops. */
+function trail(route: readonly XY[], half: number, start: number | undefined, end: number | undefined, approach: number): { at: XY; smooth: boolean }[] {
+  const points: XY[] = [];
+  for (const p of route) if (points.length === 0 || len(sub(p, points[points.length - 1]!)) > 1e-9) points.push(p);
+  const path: { at: XY; smooth: boolean }[] = [];
+  if (points.length < 2) return path;
+  const stations = [0];
+  for (let i = 1; i < points.length; i++) stations.push(stations[i - 1]! + len(sub(points[i]!, points[i - 1]!)));
+  const total = stations[stations.length - 1]!;
+  const first = unit(sub(points[1]!, points[0]!));
+  const last = unit(sub(points[points.length - 1]!, points[points.length - 2]!));
+  let from = start !== undefined ? facingDir(start) : first;
+  let into = end !== undefined ? facingDir(end) : last;
+  // Backing up (the route runs against the facing at both ends, by more than 120°): the vehicle reverses, its tracks run straight along the
+  // route, and the trail ends at the hull's front, the end it backs away from.
+  if (dot(from, first) < -0.5 && dot(into, last) < -0.5) { from = { x: -from.x, y: -from.y }; into = { x: -into.x, y: -into.y }; }
+  const differs = (a: XY, b2: XY): boolean => Math.abs(Math.atan2(cross(a, b2), dot(a, b2))) > Math.PI / 90;
+  const blendIn = differs(from, first), blendOut = differs(last, into);
+  const back = add(points[0]!, from, -half);
+  const endPoint = points[points.length - 1]!;
+  const stop = add(endPoint, into, -half);
+  const lineUp = add(stop, into, -approach); // a blend into the end comes in straight along the facing from here
+  // A blend runs over a hull's length of the route, and twice as far again as the back stands off the route's line, so it has room to swing round.
+  const joinIn = blendIn ? Math.min(2 * half + 2 * Math.abs(cross(sub(back, points[0]!), first)), total) : 0;
+  const joinOut = blendOut ? Math.max(total - 2 * half - approach - 2 * Math.abs(cross(sub(stop, endPoint), last)), 0) : total;
+  const on = (station: number): { at: XY; dir: XY } => {
+    let i = 1;
+    while (i < points.length - 1 && stations[i]! < station) i++;
+    const dir = unit(sub(points[i]!, points[i - 1]!));
+    return { at: add(points[i - 1]!, dir, station - stations[i - 1]!), dir };
+  };
+  if (blendIn && ((blendOut && joinIn >= joinOut) || joinIn > total - half - approach)) {
+    // Too short a route for a blend and a straight end: one curve from the back where it stood into the facing where it stops.
+    curve(path, back, from, lineUp, into);
+    path.push({ at: stop, smooth: false });
+    return path;
+  }
+  if (blendIn) { const j = on(joinIn); curve(path, back, from, j.at, j.dir); }
+  else path.push({ at: back, smooth: false });
+  for (let i = 0; i < points.length - 1; i++)
+    if ((stations[i]! > joinIn + 1e-9 && stations[i]! < joinOut - 1e-9) || (!blendIn && i === 0)) path.push({ at: points[i]!, smooth: false });
+  if (blendOut) {
+    const j = on(joinOut);
+    if (path.length === 0 || len(sub(path[path.length - 1]!.at, j.at)) > 1e-9) path.push({ at: j.at, smooth: true });
+    curve(path, j.at, j.dir, lineUp, into, true);
+    path.push({ at: stop, smooth: false });
+    return path;
+  }
+  path.push({ at: endPoint, smooth: false });
+  // The last half a hull is under it where it stops.
+  for (let cut = half; cut > 1e-9 && path.length >= 2;) {
+    const leg = sub(path[path.length - 1]!.at, path[path.length - 2]!.at);
+    const l = len(leg);
+    if (l > cut) { path[path.length - 1] = { at: add(path[path.length - 2]!.at, leg, (l - cut) / l), smooth: false }; break; }
+    cut -= l; path.pop();
+  }
+  return path;
+}
+
+/** How far, against the chord, a blend's curve holds its facing at either end: lower turns sooner and bulges less. */
+const TANGENT = 0.6;
+
+/** A curve leaving `a` along `da` and arriving at `b` along `db` (a cubic Hermite, each tangent TANGENT of the chord), a point every quarter inch;
+ *  its inner points are smooth, its ends not. */
+function curve(path: { at: XY; smooth: boolean }[], a: XY, da: XY, b: XY, db: XY, skipFirst = false): void {
+  const chord = len(sub(b, a));
+  const reach = chord * TANGENT;
+  const n = Math.max(4, Math.ceil(chord / 0.25));
+  for (let k = skipFirst ? 1 : 0; k <= n; k++) {
+    const t = k / n, t2 = t * t, t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1, h10 = reach * (t3 - 2 * t2 + t), h01 = -2 * t3 + 3 * t2, h11 = reach * (t3 - t2);
+    path.push({ at: { x: a.x * h00 + da.x * h10 + b.x * h01 + db.x * h11, y: a.y * h00 + da.y * h10 + b.y * h01 + db.y * h11 }, smooth: k > 0 && k < n });
+  }
+}
 
 /** One track's line under the hull's centre path, with the route's station at each point and whether the stretch up to it is drawn: each leg's
  *  straight at `lane` (+ to the left) from it, and round each corner's turn a point every eighth of a TREAD_PITCH of the hull's turn (none for the
  *  track the hull pivots on, the inner track of a turn at the gauge or tighter, which stands still or backs round). */
-function trackLine(legs: readonly Leg[], turns: readonly Turn[], lane: number): { at: XY; station: number; drawn: boolean }[] {
-  const add = (p: XY, d: XY, k: number): XY => ({ x: p.x + d.x * k, y: p.y + d.y * k });
-  const line = [{ at: add(legs[0]!.from, leftOf(legs[0]!.dir), lane), station: legs[0]!.station, drawn: true }];
+function trackLine(legs: readonly Leg[], turns: readonly Turn[], lane: number): TrackPoint[] {
+  const line: TrackPoint[] = [{ at: add(legs[0]!.from, leftOf(legs[0]!.dir), lane), station: legs[0]!.station, drawn: true, curve: false }];
   for (let i = 0; i < legs.length; i++) {
-    const { to, dir, length, station } = legs[i]!;
-    if (i === legs.length - 1) { line.push({ at: add(to, leftOf(dir), lane), station: station + length, drawn: true }); break; }
+    const { to, dir, length, station, smoothEnd, smoothStart } = legs[i]!;
+    if (i === legs.length - 1) { line.push({ at: add(to, leftOf(dir), lane), station: station + length, drawn: true, curve: smoothStart }); break; }
     const { back, radius, angle } = turns[i]!;
     const corner = station + length;
+    if (smoothEnd) {
+      // A point on a curve: the track runs alongside it, offset along the bisector of the two legs; on the inside of a bend tighter than its
+      // gauge it backs round, and draws nothing.
+      const next = legs[i + 1]!;
+      const bisector = leftOf({ x: dir.x + next.dir.x, y: dir.y + next.dir.y });
+      const bend = Math.abs(angle) <= 1e-9 ? Infinity : (length + next.length) / 2 / Math.abs(angle);
+      const inside = lane * angle > 0 && bend < Math.abs(lane);
+      const beside = add(to, bisector, lane / Math.max(len(bisector), 1e-9) / Math.max(Math.cos(angle / 2), 0.5));
+      const backwards = dot(sub(beside, line[line.length - 1]!.at), dir) < 0; // where the hull turns tighter than this track's offset, it runs backwards
+      line.push({ at: beside, station: corner, drawn: !inside && !backwards, curve: true });
+      continue;
+    }
     if (Math.abs(angle) < 1e-9) continue;
     const start = add(to, dir, -back);
-    line.push({ at: add(start, leftOf(dir), lane), station: corner - back, drawn: true });
+    line.push({ at: add(start, leftOf(dir), lane), station: corner - back, drawn: true, curve: smoothStart });
     const side = Math.sign(angle);
     const centre = add(start, leftOf(dir), radius * side); // the hull turns about this point
     const own = radius - lane * side; // this track's radius round it: less than nothing backs round
     if (own <= TRACK_WIDTH / 2) {
       // The track the hull pivots on stands still (or backs round a tighter turn): nothing drawn until the next leg.
       const nd = legs[i + 1]!.dir;
-      line.push({ at: add(add(centre, leftOf(nd), -radius * side), leftOf(nd), lane), station: corner + back, drawn: false });
+      line.push({ at: add(add(centre, leftOf(nd), -radius * side), leftOf(nd), lane), station: corner + back, drawn: false, curve: false });
       continue;
     }
     const n = Math.max(1, Math.ceil((Math.abs(angle) * Math.max(own, radius)) / (TREAD_PITCH / 8)));
     for (let k = 1; k <= n; k++) {
       const heading = turned(dir, (angle * k) / n);
-      line.push({ at: add(add(centre, leftOf(heading), -radius * side), leftOf(heading), lane), station: corner - back + (2 * back * k) / n, drawn: true });
+      line.push({ at: add(add(centre, leftOf(heading), -radius * side), leftOf(heading), lane), station: corner - back + (2 * back * k) / n, drawn: true, curve: false });
     }
   }
   return line;
+}
+
+/** How far a point is from the hull's centre path: the nearest point of any leg. */
+function clearance(at: XY, legs: readonly Leg[]): number {
+  let best = Infinity;
+  for (const l of legs) {
+    const dx = l.to.x - l.from.x, dy = l.to.y - l.from.y;
+    const t = Math.min(1, Math.max(0, ((at.x - l.from.x) * dx + (at.y - l.from.y) * dy) / (dx * dx + dy * dy)));
+    best = Math.min(best, Math.hypot(at.x - (l.from.x + dx * t), at.y - (l.from.y + dy * t)));
+  }
+  return best;
 }
 
 /** A shape's outlines placed at a mark: turned to its facing, a left print mirrored, `scale` times its size (the rim under it is larger) times

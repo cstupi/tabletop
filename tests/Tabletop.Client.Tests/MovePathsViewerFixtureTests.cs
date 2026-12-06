@@ -105,6 +105,14 @@ public class MovePathsViewerFixtureTests
                 ["stretches"] = new JsonArray(stretch.Select(t => (JsonNode?)new JsonArray(t.From, t.To)).ToArray()),
                 ["marks"] = PrintsOf(PathMarks.Of(hairpin, Base.Rect(221 / 25.4, 119 / 25.4), stretch, true, start is { } s ? new Yaw(s) : null, end is { } e ? new Yaw(e) : null)),
             });
+        // A vehicle's trail into the back of the hull: driving sideways while keeping its facing, and backing up (the trail ends at its front).
+        foreach (var (route, start, end) in new (Point2[], double, double)[] { ([new(30, 6), new(37, 14)], 0, 0), ([new(30, 20), new(30, 30)], 180, 180) })
+            routes.Add(new JsonObject
+            {
+                ["base"] = CallCases.J(Base.Rect(221 / 25.4, 119 / 25.4)), ["vehicle"] = true, ["start"] = start, ["end"] = end, ["route"] = Points(route),
+                ["stretches"] = new JsonArray(stretch.Select(t => (JsonNode?)new JsonArray(t.From, t.To)).ToArray()),
+                ["marks"] = PrintsOf(PathMarks.Of(route, Base.Rect(221 / 25.4, 119 / 25.4), stretch, true, new Yaw(start), new Yaw(end))),
+            });
         var team = new Rgba(0.2f, 0.4f, 0.9f);
         JsonNode Colour(Rgba c) => new JsonArray(c.R, c.G, c.B, c.A);
         var colours = new JsonArray();
