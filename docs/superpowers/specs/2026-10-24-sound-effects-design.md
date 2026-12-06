@@ -13,7 +13,8 @@ sound. It shouldn't just start them all at the same time but should stagger a bi
 
 Owner, 2026-12-05: *"It should play the shots, hits/misses back to back - the models can just fall off the board and if they are
 wiped can play a sound."* *"Hit 2 would have been a good wound sound."* *"Someone's death yell would be better."* (for a unit wiped
-out). The sounds were picked by ear in blind rounds (below).
+out). *"We are creating sound for actions that happened. Just like a battle wounds and blocks happen at near the same time to create
+the hectic immersion of battle."* The sounds were picked by ear in blind rounds (below).
 
 The Godot client plays them. The browser game has no sound (owner: *"The browser game doesn't need sound"*).
 
@@ -26,8 +27,8 @@ The Godot client plays them. The browser game has no sound (owner: *"The browser
 | Miss | after that volley, when it has none |
 | Melee | a `hit` roll under `melee`: a volley, one strike per die that hits |
 | Whiff | the same volley, one swish per die that misses, in die order with the strikes |
-| Block | a `defense` roll whose every die blocks and none sets off an extra wound; silent, it times the table's deflection only |
-| Wound | a `defense` roll with a failed die or an extra wound; a `WoundsSet` whose total rose; a model leaving the table for the shelf |
+| Block | a `defense` roll: a volley, one per die that blocks and sets off no extra wound |
+| Wound | the same volley, one per die that fails or sets off an extra wound, in die order with the blocks; and a `WoundsSet` whose total rose or a model leaving the table for the shelf, which carries the table's shake and fall and is muted after a defense volley that sounded wounds |
 | CastFriendly | a `casting` frame's `targets` step answered with a piece of the caster's team (a buff) |
 | CastEnemy | the same answered with a piece of another team (a hex, a spell's hits) |
 | Fizzle | a `casting` roll with no success |
@@ -45,18 +46,17 @@ client names no rule. It returns each cue with a delay, a variant, a pitch and a
 ## Sequence
 
 Cues play in log order, each after the one before it by that cue's gap: a shot's hit or miss straight after its volley, and the next
-weapon group straight after that. The wounds come in the batch after the defender picks which models take them, so the Wound (and a
-Wipe after it) sounds as the models shake and fall, not held from the shots:
+weapon group straight after that. A defense roll's blocks and wounds sound together as one volley, and the models shake and fall as it
+ends; when the defender picks which models take the wounds, that volley comes in the batch after the pick:
 
 | After | Gap |
 | --- | --- |
-| a volley's last shot, before its Impact or Miss (`ResultGap`) | 0.12 s |
+| a volley's last shot, before its Impact or Miss; a defense volley's last die, before its shake and fall (`ResultGap`) | 0.12 s |
 | a volley's last die, when another volley follows; Impact, Miss (`GroupGap`) | 0.15 s |
 | Wound, before its unit's Wipe (`WipeGap`) | 0.3 s |
 | CastFriendly, CastEnemy | 0.5 s |
 | Melee, Whiff (a clash's last die) | 0.45 s |
 | Fizzle, Move, Wipe | 0.4 s |
-| Block (silent) | 0 |
 
 Every cue but a volley's plays at most once between volleys, so each weapon group sounds its own result and a step's many wounds one.
 Weapon groups and a strike back sound in the order their rolls arrive, which is the dice tray's. A roll that waits on a player's
@@ -112,8 +112,6 @@ after the pick, with "None of these" sending a sound to another round.
 | `move` | -21 | march | *Snowshoeing on hard packed snow*, superfreq (1.6 s) |
 | `wipe` | -15 | a unit wiped out | *male pain sound effects*, rockittt (a death yell) |
 
-Block has no file.
-
 Weapon groups (`SoundCues.VariantOf`): the first group with a word of the weapon's name starting with one of its words, in this order;
 else ballistic.
 
@@ -145,7 +143,7 @@ The table draws the same cues on the same clock (`Core/BattleEffects`, `Table/Ba
 | --- | --- |
 | Shoot, per die | the frame's shots round robin: a muzzle flash in the weapon group's colour and a recoil on the shooter, a tracer flying at the group's speed (las 600"/s, ballistic 140, plasma 80, heavy 70, flame 40, at most 0.35 s; a flamer's is rolling puffs of fire), then a strike (flash and sparks) on the target model for a hit, or a puff of dust 0.7–1.8" beyond it, within 35° of the line of fire, for a miss |
 | Melee, Whiff, per die | the attacking unit's next model jabs 0.4" at the nearest target model; a Melee strikes it when the jab reaches |
-| Block | a pale flash and sparks off a model of the target unit (no sound) |
+| Block, per die | a pale flash and sparks off a model of the target unit |
 | Wound | each wounded model shakes for 0.32 s under a red flash; each removed model, kept standing until then, topples 85° to a side of its own, sinks and fades over 1.1 s |
 
 Every shot also draws a faint aim beam in the shooter's team colour from its chest to the target point, held until its volley's last

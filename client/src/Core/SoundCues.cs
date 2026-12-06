@@ -3,7 +3,7 @@ using Tabletop.Protocol;
 namespace Tabletop.Client.Core;
 
 /// <summary>The table's cues (spec 2026-10-24-sound-effects → Cues). Shoot has a variant per weapon group (<see cref="SoundCues.VariantOf"/>); the rest one each.
-/// Block plays no sound (<see cref="SoundCues.Audible"/>): it times the table's deflection only; Wound sounds with the shake and fall, and Wipe just after a unit's last model falls.</summary>
+/// A defence roll is a volley of Block and Wound, a die each; Wipe sounds just after a unit's last model falls.</summary>
 public enum Cue { Shoot, Impact, Miss, Melee, Whiff, Block, Wound, CastFriendly, CastEnemy, Fizzle, Move, Wipe }
 
 /// <summary>A cue to play Delay seconds after its batch arrives. Variant picks among a cue's files; Pitch scales its playback rate and
@@ -13,6 +13,8 @@ public enum Cue { Shoot, Impact, Miss, Melee, Whiff, Block, Wound, CastFriendly,
 /// stands for (every wound and removal of its segment).</summary>
 public sealed record CueAt(Cue Cue, double Delay, int Variant = 0, double Pitch = 1, double VolumeDb = 0, bool Volley = false)
 {
+    /// <summary>Plays no sound, only times the table's effects: the shake and fall after a defence volley whose dice already sounded the wounds.</summary>
+    public bool Muted { get; init; }
     public Guid? Frame { get; init; }
     public bool Hit { get; init; }
     public Guid? Actor { get; init; }
@@ -28,7 +30,8 @@ public sealed record CueAt(Cue Cue, double Delay, int Variant = 0, double Pitch 
 /// the same way. A `defense` roll blocks every hit or lets a wound through; a `casting` roll that fails fizzles, and a casting frame's
 /// `targets` answer casts at the caster's team or another; a ModelsMoved landing a model on the table is a move; WoundsSet totals that
 /// rose, or a model leaving the table for the shelf, are a wound, and a rule's step taking a unit's last model off the table a Wipe.
-/// Block is silent (<see cref="Audible"/>), timing the table's deflection only; a Wipe follows its wound by WipeGap. Every cue but a volley's plays at most once
+/// The Wound that WoundsSet and removals add carries the shake and fall, Muted after a defence volley that sounded its wounds; a
+/// Wipe follows it by WipeGap. A volley's result (and the fall after a defence volley) follows its last die by ResultGap. Every cue but a volley's plays at most once
 /// between volleys, so each weapon group sounds its own result and a step's many wounds one. Each starts after the one before by that
 /// one's Gap (a volley's result by ResultGap, its next group by GroupGap). Wounds on the wire are totals, so this keeps each model's
 /// last, as WoundNumbers does. A silent batch (catching up), an empty one (a replay's jump redraws, then raises one) or one with an undo
@@ -64,7 +67,6 @@ public sealed class SoundCues
     /// group's volley; a silent cue takes no time, so a wipe sounds with the fall it ends.</summary>
     public static double Gap(Cue cue) => cue switch
     {
-        _ when !Audible(cue) => 0,
         Cue.Impact or Cue.Miss => GroupGap,
         Cue.Wound => WipeGap,
         Cue.CastFriendly or Cue.CastEnemy => 0.5,
@@ -74,10 +76,6 @@ public sealed class SoundCues
 
     /// <summary>From a wound to the Wipe of the unit it took the last model of.</summary>
     public const double WipeGap = 0.3;
-
-    /// <summary>Whether a cue plays a sound. A Block stays silent and only times the table's deflection; a Wound sounds with the models'
-    /// shake and fall, and a unit's last one its Wipe after it.</summary>
-    public static bool Audible(Cue cue) => cue is not Cue.Block;
 
     /// <summary>The shot variants, by weapon group: the files shoot-1 to shoot-5.</summary>
     public const int Plasma = 0, Ballistic = 1, Las = 2, Heavy = 3, Flame = 4;
@@ -109,7 +107,7 @@ public sealed class SoundCues
         Cue.Shoot => $"shoot-{variant + 1}",
         Cue.CastFriendly => "cast-friendly",
         Cue.CastEnemy => "cast-enemy",
-        _ => cue.ToString().ToLowerInvariant(),   // block names no shipped file: it is silent
+        _ => cue.ToString().ToLowerInvariant(),
     };
 
     public void Seed(Projection p)
@@ -127,15 +125,16 @@ public sealed class SoundCues
         if (silent || batch.Count == 0 || batch.Any(e => e.Payload is Undone)) { Seed(p); return []; }
         var cues = new List<CueAt>(); var segment = 0;
         double Next(bool volley) => cues.Count == 0 ? 0
-            : cues[^1].Delay + (cues[^1].Volley ? (volley ? GroupGap : cues[^1].Cue == Cue.Shoot ? ResultGap : Gap(cues[^1].Cue)) : Gap(cues[^1].Cue));
-        var wiped = new HashSet<Guid>();
+            : cues[^1].Delay + (cues[^1].Volley ? (volley ? GroupGap : cues[^1].Cue is Cue.Shoot or Cue.Block or Cue.Wound ? ResultGap : Gap(cues[^1].Cue)) : Gap(cues[^1].Cue));
+        var wiped = new HashSet<Guid>(); var woundsSounded = false;
         void Add(Cue c, Guid? frame = null, Guid? wounded = null, Guid? removed = null)
         {
             var at = cues.FindIndex(segment, x => x.Cue == c && !x.Volley);
             if (at < 0)
             {
                 var f = frame is { } id ? Frame(id) : null;
-                cues.Add(new CueAt(c, Next(false)) { Frame = frame, Actor = f?.Context.ActorUnitId, Target = f?.Context.TargetUnitIds.FirstOrDefault() is { } t && t != Guid.Empty ? t : null });
+                cues.Add(new CueAt(c, Next(false)) { Frame = frame, Actor = f?.Context.ActorUnitId, Target = f?.Context.TargetUnitIds.FirstOrDefault() is { } t && t != Guid.Empty ? t : null,
+                    Muted = c == Cue.Wound && woundsSounded });
                 at = cues.Count - 1;
             }
             if (wounded is { } w && !cues[at].Wounded.Contains(w)) cues[at] = cues[at] with { Wounded = [.. cues[at].Wounded, w] };
@@ -162,6 +161,7 @@ public sealed class SoundCues
             switch (roll.Roll)
             {
                 case "hit" when roll.Dice.Count > 0 && Kind() is { } kind:
+                    woundsSounded = false;
                     var each = roll.Dice.Select(d => d.Success).ToList();
                     if (kind.Sequence == MeleeSeq) { Volley(roll.Dice.Select(d => d.Success ? Cue.Melee : Cue.Whiff).ToList(), each, frame, 0); break; }
                     var weapon = Frame(frame)?.Context.WeaponIds is [var first, ..] ? names.Weapon(first) : null;
@@ -169,9 +169,11 @@ public sealed class SoundCues
                     Add(hits > 0 ? Cue.Impact : Cue.Miss, frame);
                     break;
                 case "defense" when roll.Dice.Count > 0:
-                    // A blocked die may still set off extra wounds (`+1 wound`): only a roll with neither failures nor those is all blocked.
-                    var through = hits < roll.Dice.Count || roll.Dice.Any(d => d.Triggered?.Any(t => t.EndsWith(" wound") || t.EndsWith(" wounds")) == true);
-                    Add(through ? Cue.Wound : Cue.Block, frame);
+                    // A die sounds a block when it blocks and sets off no extra wound (`+1 wound`), else a wound: the blocks and the wounds
+                    // land together, as the dice tray shows them.
+                    var blocks = roll.Dice.Select(d => d.Success && d.Triggered?.Any(t => t.EndsWith(" wound") || t.EndsWith(" wounds")) != true).ToList();
+                    Volley(blocks.Select(b => b ? Cue.Block : Cue.Wound).ToList(), blocks, frame, 0);
+                    woundsSounded |= blocks.Contains(false);
                     break;
                 case Casting when roll.Dice.Count > 0 && hits == 0: Add(Cue.Fizzle); break;
             }
