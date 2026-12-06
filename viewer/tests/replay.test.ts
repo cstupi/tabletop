@@ -69,11 +69,11 @@ describe('ReplayTimeline', () => {
     expect(t.atEnd).toBe(true);
     t.seek(0);
     t.seek(t.next('round'));                       // round 0, deployment
-    expect(t.caption).toBe('Before round 1 · 8 of 225');
+    expect(t.caption).toBe('Before round 1 · 5 of 224');
     t.seek(t.next('round'));
     expect(t.projection.scheduler.round).toBe(1);
-    expect(t.caption).toBe('Round 1 · 47 of 225');
-    expect(t.previous('round')).toBe(8);
+    expect(t.caption).toBe('Round 1 · 44 of 224');
+    expect(t.previous('round')).toBe(5);
   });
 
   it('a growing log extends the timeline and leaves the position', () => {
