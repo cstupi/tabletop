@@ -44,5 +44,5 @@ deal-wounds asks.
 
 The pooled `deal-wounds` frame is pushed by `fire-groups` (parent `shooting`) or a melee strike step (parent `melee`), after its last
 group and before the attack's once grants are released. Its `assign` writes `took_`, `killed_`, `ignored_`, `wounds_dealt`,
-`wounds_total` as before, plus `wound_multiplier_<attack frame>` for each Deadly attack and `ignore_<roll index>_<attack frame>` naming
-the attack each ignore roll belongs to. The attack-sequence's `resolve-hits` pushes no `deal-wounds` of its own.
+`wounds_total` as before, plus `wound_multiplier_<attack frame>` for each Deadly attack, `ignore_<roll index>_<attack frame>` naming
+the attack each ignore roll belongs to, and `dealt_<attack frame>_<model>`, the wounds each attack landed on each model. The attack-sequence's `resolve-hits` pushes no `deal-wounds` of its own.
