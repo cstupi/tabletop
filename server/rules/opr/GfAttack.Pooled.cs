@@ -249,6 +249,10 @@ public static partial class GfAttack
                     if (Tabletop.Engine.Dice.RollOutcome.Successes(record) is > 0 and var ignored) values[$"ignored_{l.Model:N}"] = values.GetValueOrDefault($"ignored_{l.Model:N}") + ignored;
                 }
                 if (incoming.FindIndex(x => x.Model == l.Model) is var i and >= 0) incoming[i] = (l.Model, incoming[i].Wounds + w); else incoming.Add((l.Model, w));
+                // Which attack's wounds landed where, in the order laid (a model's room filled first by the first laid): `dealt_<attack frame>_<model>`.
+                var room = Size(ctx.State, l.Model) - ctx.Projection.Models[l.Model].Wounds - incoming.Where(x => x.Model == l.Model).Sum(x => x.Wounds) + w;
+                if (Math.Min(Math.Max(0, room), w) is > 0 and var landedHere && l.Batch < batches.Count)
+                    values[$"dealt_{batches[l.Batch].Source.Frame:N}_{l.Model:N}"] = values.GetValueOrDefault($"dealt_{batches[l.Batch].Source.Frame:N}_{l.Model:N}") + landedHere;
             }
             foreach (var (modelId, w) in incoming)
             {

@@ -119,9 +119,24 @@ static partial class SpecialGames
         var attackOf = new Dictionary<Guid, Attack>();
         var meleeOf = new Dictionary<Guid, Melee>();
         var volley = 0;
+        var open = new List<SequenceStarted>();
+        var pooled = new HashSet<Guid>();
         foreach (var e in Events(run))
         {
             if (e.Payload is SequenceStarted { Sequence: "shooting" or "melee" }) volley++;
+            switch (e.Payload)
+            {
+                case SequenceStarted started: open.Add(started); break;
+                case SequenceFinished f: open.RemoveAll(x => x.FrameId == f.FrameId); break;
+                case SequenceAbandoned a when open.FindIndex(x => x.FrameId == a.FrameId) is var k and >= 0: open.RemoveRange(k, open.Count - k); break;
+            }
+            // A shooting's or strike's pooled deal-wounds (owner ruling 2026-12-05) is its attacks' together: each attack gets its share of every assign step.
+            if (e.Payload is SequenceStarted { Sequence: "deal-wounds" } pool && open.Count > 1 && open[^2].Sequence is "shooting" or "melee") { pooled.Add(pool.FrameId); continue; }
+            if (e.Payload is StepCompleted { Step: "assign" } share && pooled.Contains(share.FrameId))
+            {
+                foreach (var (frame, part) in Shares(share, f => attackOf.TryGetValue(f, out var a) ? a.At : long.MaxValue)) if (attackOf.TryGetValue(frame, out var owner)) owner.Assigns.Add(part);
+                continue;
+            }
             switch (e.Payload)
             {
                 case SequenceStarted { Sequence: "attack-sequence" } s:
@@ -161,6 +176,38 @@ static partial class SpecialGames
             }
         }
         return (attacks, melees);
+    }
+
+    /// <summary>
+    /// A pooled assign step cut per attack, by what the server wrote of each: `dealt_&lt;frame&gt;_&lt;model&gt;` (the wounds that attack landed on the
+    /// model), `ignore_&lt;i&gt;_&lt;frame&gt;` (its rolls to ignore wounds) and `wound_multiplier_&lt;frame&gt;`. A model's WoundsSet goes to every attack that
+    /// landed on it, its removal to the last of them in log order (the wounds are laid in the attacks' order).
+    /// </summary>
+    static IEnumerable<(Guid Frame, StepCompleted Part)> Shares(StepCompleted step, Func<Guid, long> at)
+    {
+        var values = step.Values ?? new Dictionary<string, int>();
+        static Guid? Id(string hex) => Guid.TryParseExact(hex, "N", out var g) ? g : null;
+        var dealt = values.Where(kv => kv.Key.StartsWith("dealt_", StringComparison.Ordinal)).Select(kv => (Parts: kv.Key["dealt_".Length..].Split('_'), kv.Value))
+            .Where(x => x.Parts.Length == 2 && Id(x.Parts[0]) is not null && Id(x.Parts[1]) is not null).Select(x => (Frame: Id(x.Parts[0])!.Value, Model: Id(x.Parts[1])!.Value, Wounds: x.Value)).ToList();
+        var rolls = values.Where(kv => kv.Key.StartsWith("ignore_", StringComparison.Ordinal)).Select(kv => kv.Key["ignore_".Length..].Split('_'))
+            .Where(p => p.Length == 2 && int.TryParse(p[0], out _) && Id(p[1]) is not null).Select(p => (Index: int.Parse(p[0]), Frame: Id(p[1])!.Value)).ToList();
+        var frames = dealt.Select(d => d.Frame).Concat(rolls.Select(r => r.Frame)).Distinct().OrderBy(at).ToList();
+        var killedBy = dealt.GroupBy(d => d.Model).ToDictionary(g => g.Key, g => g.Select(d => d.Frame).MaxBy(at));
+        foreach (var frame in frames)
+        {
+            var mine = dealt.Where(d => d.Frame == frame).ToList();
+            var models = mine.Select(d => d.Model).ToHashSet();
+            var part = new Dictionary<string, int> { ["wounds_dealt"] = mine.Sum(d => d.Wounds) };
+            foreach (var d in mine)
+            {
+                part[$"took_{d.Model:N}"] = d.Wounds;
+                if (values.ContainsKey($"killed_{d.Model:N}") && killedBy[d.Model] == frame) part[$"killed_{d.Model:N}"] = 1;
+            }
+            if (values.TryGetValue($"wound_multiplier_{frame:N}", out var times)) part["wound_multiplier"] = times;
+            IReadOnlyList<StateChange> changes = [.. step.Changes.OfType<WoundsSet>().Where(w => models.Contains(w.ModelId)),
+                .. step.Changes.OfType<ModelsMoved>().Select(m => new ModelsMoved([.. m.Moves.Where(x => killedBy.GetValueOrDefault(x.ModelId) == frame)])).Where(m => m.Moves.Count > 0)];
+            yield return (frame, step with { Rolls = [.. rolls.Where(r => r.Frame == frame && r.Index < step.Rolls.Count).Select(r => step.Rolls[r.Index])], Changes = changes, Values = part });
+        }
     }
 
     /// <summary>The step with the later step's Values (a key both carry takes the later's) and Applied folded in.</summary>
