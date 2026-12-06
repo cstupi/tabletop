@@ -52,26 +52,27 @@ public class SoundCuesTests
     }
 
     [Fact]
-    public void A_single_shot_is_one_report_then_its_hit_after_the_dice_land()
+    public void A_single_shot_is_one_report_then_its_hit_a_moment_after_for_groups_whose_dice_arrive_later()
     {
         var played = Played(Hits(Shooting(Rifle1), 1));
         Assert.Equal([Cue.Shoot, Cue.Impact], played.Select(c => c.Cue));
         Assert.Equal(0, played[0].Delay);
         Assert.True(played[0].Volley);
-        Assert.Equal(SoundCues.Gap(Cue.Shoot), played[1].Delay, 6);
+        Assert.Equal(SoundCues.ResultAfter, played[1].Delay, 6);
     }
 
     [Fact]
-    public void Ten_shots_are_a_volley_of_ten_staggered_reports_and_the_result_follows_the_last()
+    public void Ten_shots_are_a_tight_volley_of_ten_staggered_reports_and_the_result_follows_the_last()
     {
         var played = Played(Hits(Shooting(Rifle1), 10, 0));
         var shots = played.Where(c => c.Cue == Cue.Shoot).ToList();
         Assert.Equal(10, shots.Count);
         Assert.All(shots, s => Assert.True(s.Volley));
         Assert.Equal(0, shots[0].Delay);
-        foreach (var (a, b) in shots.Zip(shots.Skip(1))) Assert.InRange(b.Delay - a.Delay, 0.07, 0.12);
+        foreach (var (a, b) in shots.Zip(shots.Skip(1))) Assert.InRange(b.Delay - a.Delay, SoundCues.ShotInterval(10) / 2, SoundCues.ShotInterval(10) * 1.5);
+        Assert.True(shots[^1].Delay <= SoundCues.ShotSeconds);
         Assert.Equal(Cue.Miss, played[^1].Cue);
-        Assert.Equal(shots[^1].Delay + SoundCues.Gap(Cue.Shoot), played[^1].Delay, 6);
+        Assert.Equal(shots[^1].Delay + SoundCues.ResultGap, played[^1].Delay, 6);
     }
 
     [Fact]
@@ -103,7 +104,7 @@ public class SoundCuesTests
         double Span(int dice)
         {
             var attack = Id();
-            var cues = new SoundCues(); cues.OnBatch([Start(Id(), "shooting", Squad), Group(attack, Rifle1)], _p, false, N);
+            var cues = new SoundCues(); cues.OnBatch([Start(Id(), "melee", Squad, Orcs), Start(attack, "attack-sequence", Squad, Orcs)], _p, false, N);
             var s = cues.OnBatch([Hits(attack, dice)], _p, false, N).Where(c => c.Volley).ToList();
             return s[^1].Delay - s[0].Delay;
         }
@@ -118,8 +119,8 @@ public class SoundCuesTests
         Assert.InRange(Span(60), 4.9, 5.0);
         var attack = Shooting(Rifle1);
         var huge = Played(Hits(attack, 500)).Where(c => c.Volley).ToList();
-        Assert.Equal(SoundCues.MaxVolleySounds, huge.Count);
-        Assert.True(huge[^1].Delay - huge[0].Delay <= SoundCues.MaxVolleySeconds);
+        Assert.Equal(SoundCues.ShotSounds, huge.Count);                                    // a shooting's shots fit ShotSeconds
+        Assert.True(huge[^1].Delay - huge[0].Delay <= SoundCues.ShotSeconds);
         Assert.All(huge.Zip(huge.Skip(1)), p => Assert.True(p.Second.Delay > p.First.Delay, "the shots keep their order"));
     }
 
@@ -134,15 +135,77 @@ public class SoundCuesTests
     }
 
     [Fact]
-    public void Weapon_groups_sound_one_after_another_in_the_dice_trays_order_each_with_its_result()
+    public void Weapon_groups_fire_together_then_the_hits_and_misses_then_the_blocks_and_wounds()
     {
-        var shooting = Id(); var a1 = Id(); var a2 = Id(); var d1 = Id();
+        var shooting = Id(); var a1 = Id(); var a2 = Id();
         var played = Played(Start(shooting, "shooting", Squad),
-            Group(a1, Rifle1), Hits(a1, 4, 2), Start(d1, "deal-wounds", Squad, Orcs), Rolled(d1, "defense", true, true), Ev(new SequenceFinished(d1)), Ev(new SequenceFinished(a1)),
-            Group(a2, Pistol), Hits(a2, 2, 0));
-        Assert.Equal([Cue.Shoot, Cue.Impact, Cue.Block, Cue.Shoot, Cue.Miss], Squash(played));
-        Assert.Equal(6, played.Count(c => c.Cue == Cue.Shoot));
-        Assert.All(played.Zip(played.Skip(1)), p => Assert.True(p.Second.Delay > p.First.Delay));
+            Group(a1, Rifle1), Hits(a1, 4, 2), Rolled(a1, "defense", true, false), Ev(new SequenceFinished(a1)),
+            Group(a2, Pistol), Hits(a2, 2, 1), Rolled(a2, "defense", false));
+        var shots = played.Where(c => c.Cue == Cue.Shoot).ToList(); var results = played.Where(c => c.Cue is Cue.Impact or Cue.Miss).ToList();
+        var defence = played.Where(c => c.Volley && c.Cue is Cue.Block or Cue.Wound).ToList();
+        Assert.Equal(6, shots.Count); Assert.Equal(3, defence.Count);
+        Assert.Equal(2, shots.Count(s => s.Delay == 0));                                   // both groups' first shots together
+        Assert.True(results.Min(r => r.Delay) > shots.Max(s => s.Delay));
+        Assert.True(defence.Min(d => d.Delay) > results.Max(r => r.Delay));
+        Assert.Equal(results[0].Delay, results[1].Delay, 6);
+        Assert.False(results[0].Muted); Assert.True(results[1].Muted);                     // both groups hit: one impact sounds
+    }
+
+    [Fact]
+    public void A_wiped_unit_yells_after_the_fall_after_the_wounds()
+    {
+        var shooting = Id(); var a1 = Id(); var deal = Id();
+        var gone = TableUx.After(TableUx.Deploy, new ModelsMoved([Shelve(O)]));
+        var played = _cues.OnBatch([Start(shooting, "shooting", Squad), Group(a1, Rifle1), Hits(a1, 2, 2), Rolled(a1, "defense", false, false), Ev(new SequenceFinished(a1)),
+            Start(deal, "deal-wounds", Squad, Orcs), Step(deal, new WoundsSet(O, 1), new ModelsMoved([Shelve(O)]))], gone, false, new Names(TableUx.Game, gone));
+        Assert.Equal([Cue.Shoot, Cue.Impact, Cue.Wound, Cue.Wipe], Squash(played));
+        Assert.Equal(played.Single(c => c.Cue == Cue.Wound && !c.Volley).Delay + SoundCues.WipeGap, played[^1].Delay, 6);
+    }
+
+    [Fact]
+    public void A_pooled_fall_after_every_group_is_muted_when_an_earlier_groups_defense_sounded_its_wounds()
+    {
+        // Spec 2026-12-05-pooled-wound-allocation: each group rolls to hit and to block, then one deal-wounds lays every group's wounds.
+        var shooting = Id(); var a1 = Id(); var a2 = Id(); var deal = Id();
+        var played = Played(Start(shooting, "shooting", Squad),
+            Group(a1, Rifle1), Hits(a1, 2, 2), Rolled(a1, "defense", false, true), Ev(new SequenceFinished(a1)),
+            Group(a2, Pistol), Hits(a2, 2, 2), Rolled(a2, "defense", true, true), Ev(new SequenceFinished(a2)),
+            Start(deal, "deal-wounds", Squad, Orcs), Step(deal, new WoundsSet(O, 1)));
+        Assert.Equal([Cue.Shoot, Cue.Impact, Cue.Wound, Cue.Block, Cue.Shoot, Cue.Impact, Cue.Block, Cue.Wound], Squash(played));
+        Assert.Equal(1, played.Count(c => c.Cue == Cue.Wound && c.Volley));
+        Assert.True(played[^1].Muted);                                          // the first group's die already sounded the wound
+        Assert.Equal(played.Where(c => c.Volley).Max(c => c.Delay) + SoundCues.ResultGap, played[^1].Delay, 6);   // the fall follows the last die
+    }
+
+    IReadOnlyList<CueAt> At(double now, params GameEvent[] batch) => _cues.OnBatch(batch, _p, false, N, now);
+
+    [Fact]
+    public void A_batch_arriving_while_the_last_ones_cues_still_play_follows_them_instead_of_starting_over()
+    {
+        // The server sends each engine batch as its own message: a shooting's groups and their blocks arrive a few milliseconds apart.
+        var a1 = Id(); var a2 = Id();
+        At(0, Start(Id(), "shooting", Squad), Group(a1, Rifle1));
+        var first = At(10, Hits(a1, 4, 2));
+        var second = At(10.03, Ev(new SequenceFinished(a1)), Group(a2, Pistol), Hits(a2, 3, 0));
+        Assert.Equal(0, first[0].Delay);
+        Assert.Equal(0, second[0].Delay);                                                      // the next group fires with the first
+        var impact = 10 + first[^1].Delay;
+        Assert.True(10.03 + second.Last(c => c.Cue == Cue.Shoot).Delay <= impact - SoundCues.ResultGap + 1e-9);   // squeezed in before the hit
+        Assert.Equal(impact, 10.03 + second[^1].Delay, 6);                                     // its miss with the hit
+        Assert.Equal(0, At(30, Rolled(a2, "defense", true))[0].Delay);                         // after a pause (a card answered): at once
+    }
+
+    [Fact]
+    public void A_pooled_fall_in_its_own_batch_right_after_the_dice_is_muted_and_after_a_pause_it_sounds()
+    {
+        var a1 = Id(); var a2 = Id(); var deal = Id();
+        At(0, Start(Id(), "shooting", Squad), Group(a1, Rifle1));
+        At(10, Hits(a1, 2, 2)); At(10.01, Rolled(a1, "defense", false, true));
+        At(10.02, Ev(new SequenceFinished(a1)), Group(a2, Pistol), Hits(a2, 1, 1)); At(10.03, Rolled(a2, "defense", true));
+        var fall = At(10.04, Ev(new SequenceFinished(a2)), Start(deal, "deal-wounds", Squad, Orcs), Step(deal, new WoundsSet(O, 1)));
+        Assert.True(fall.Single().Muted);                                                       // the first group's die sounded the wound
+        At(20, Hits(a1, 1, 1)); At(20.01, Rolled(a1, "defense", false));
+        Assert.False(At(40, Step(deal, new WoundsSet(O, 2))).Single().Muted);                   // picked on the card later: the fall sounds
     }
 
     [Fact]
@@ -162,25 +225,51 @@ public class SoundCuesTests
     }
 
     [Fact]
-    public void A_block_roll_plays_the_clang_when_every_hit_is_blocked_and_the_wound_when_any_gets_through()
+    public void A_defense_roll_is_a_volley_of_a_block_per_blocked_die_and_a_wound_per_die_through_landing_together()
     {
         var attack = Shooting(Rifle1); var deal = Id();
         Of(Start(deal, "deal-wounds", Squad, Orcs));
-        Assert.Equal([Cue.Block], Of(Rolled(deal, "defense", true, true)));
-        Assert.Equal([Cue.Wound], Of(Rolled(deal, "defense", true, false), Step(deal, new WoundsSet(O, 1))));
+        Assert.Equal([Cue.Block, Cue.Block], Of(Rolled(deal, "defense", true, true)));
+        var mixed = Played(Rolled(deal, "defense", true, false, false, true));
+        Assert.Equal([Cue.Block, Cue.Wound, Cue.Wound, Cue.Block], mixed.Select(c => c.Cue));
+        Assert.All(mixed, c => Assert.True(c.Volley));
+        foreach (var (a, b) in mixed.Zip(mixed.Skip(1))) Assert.InRange(b.Delay - a.Delay, 0.07, 0.12);
         Assert.Empty(Of(Rolled(attack, "defense")));                      // no dice, no hits to block
     }
 
     [Fact]
-    public void A_shot_sounds_in_order_volley_then_hit_then_wound_each_after_the_dice_land()
+    public void A_blocked_die_that_sets_off_an_extra_wound_sounds_a_wound()
+    {
+        var deal = Id();
+        Of(Start(deal, "deal-wounds", Squad, Orcs));
+        var roll = new RollRecord(Id(), "defense", 4, [], [new Die(5, 5, true, ["+1 wound"]), new Die(6, 6, true)]);
+        Assert.Equal([Cue.Wound, Cue.Block], Of(Ev(new StepCompleted(deal, "defense", null, [roll], []))));
+    }
+
+    [Fact]
+    public void After_a_defense_volley_sounds_the_wounds_the_fall_is_muted_and_follows_at_once()
+    {
+        var deal = Id();
+        Of(Start(deal, "deal-wounds", Squad, Orcs));
+        var played = Played(Rolled(deal, "defense", false, true), Step(deal, new WoundsSet(O, 1)));
+        Assert.Equal([Cue.Wound, Cue.Block, Cue.Wound], played.Select(c => c.Cue));
+        Assert.True(played[^1].Muted);
+        Assert.Equal(played[1].Delay + SoundCues.ResultGap, played[^1].Delay, 6);
+        Assert.False(Played(Rolled(deal, "defense", true), Step(deal, new WoundsSet(O, 2)))[^1].Muted);   // every die blocked: a wound from elsewhere sounds
+        Assert.False(Played(Step(Id(), new WoundsSet(A, 1)))[0].Muted);                                    // no defense roll (a rule's wounds): it sounds
+    }
+
+    [Fact]
+    public void A_shot_sounds_volley_then_hit_back_to_back_and_its_wound_follows()
     {
         var shooting = Id(); var attack = Id(); var deal = Id();
         var played = Played(Start(shooting, "shooting", Squad), Group(attack, Rifle1), Hits(attack, 2, 2),
             Start(deal, "deal-wounds", Squad, Orcs), Rolled(deal, "defense", false, true), Step(deal, new WoundsSet(O, 1)));
-        Assert.Equal([Cue.Shoot, Cue.Impact, Cue.Wound], Squash(played));
-        var impact = played.Single(c => c.Cue == Cue.Impact); var wound = played.Single(c => c.Cue == Cue.Wound);
-        Assert.Equal(played.Last(c => c.Cue == Cue.Shoot).Delay + SoundCues.Gap(Cue.Shoot), impact.Delay, 6);
-        Assert.Equal(impact.Delay + SoundCues.Gap(Cue.Impact), wound.Delay, 6);
+        Assert.Equal([Cue.Shoot, Cue.Impact, Cue.Wound, Cue.Block, Cue.Wound], Squash(played));
+        var impact = played.Single(c => c.Cue == Cue.Impact); var first = played.First(c => c.Cue == Cue.Wound);
+        Assert.Equal(Math.Max(played.Last(c => c.Cue == Cue.Shoot).Delay + SoundCues.ResultGap, SoundCues.ResultAfter), impact.Delay, 6);
+        Assert.Equal(impact.Delay + SoundCues.GroupGap, first.Delay, 6);
+        Assert.True(played[^1].Muted);
     }
 
     [Fact]
@@ -190,9 +279,9 @@ public class SoundCuesTests
         var played = Played(Rolled(attack, "hit", true, false, true, true, false), Rolled(attack, "defense", false));
         Assert.Equal([Cue.Melee, Cue.Whiff, Cue.Melee, Cue.Melee, Cue.Whiff, Cue.Wound], played.Select(c => c.Cue));
         var dice = played.Take(5).ToList();
-        Assert.All(dice, d => Assert.True(d.Volley));
+        Assert.All(played, d => Assert.True(d.Volley));
         foreach (var (a, b) in dice.Zip(dice.Skip(1))) Assert.InRange(b.Delay - a.Delay, 0.07, 0.12);
-        Assert.Equal(dice[^1].Delay + SoundCues.Gap(Cue.Whiff), played[^1].Delay, 6);
+        Assert.Equal(dice[^1].Delay + SoundCues.GroupGap, played[^1].Delay, 6);
         Assert.Equal([Cue.Melee, Cue.Block], Squash(Played(Rolled(attack, "hit", true), Rolled(attack, "defense", true))));
     }
 
@@ -245,8 +334,10 @@ public class SoundCuesTests
     {
         var cast = Id(); var hits = Id(); var deal = Id();
         Of(Start(cast, "casting", Squad), Rolled(cast, "casting", true));
-        Assert.Equal([Cue.CastEnemy, Cue.Wound], Of(Picked(cast, Orcs), Start(hits, "spell-hits", Squad, Orcs), Rolled(hits, "hit", true),
-            Start(deal, "deal-wounds", Squad, Orcs), Rolled(deal, "defense", false), Step(deal, new WoundsSet(O, 1))));
+        var played = Played(Picked(cast, Orcs), Start(hits, "spell-hits", Squad, Orcs), Rolled(hits, "hit", true),
+            Start(deal, "deal-wounds", Squad, Orcs), Rolled(deal, "defense", false), Step(deal, new WoundsSet(O, 1)));
+        Assert.Equal([Cue.CastEnemy, Cue.Wound, Cue.Wound], played.Select(c => c.Cue));
+        Assert.True(played[1].Volley); Assert.True(played[2].Muted);      // the die sounds the wound; the fall after it is silent
     }
 
     [Fact]
@@ -335,6 +426,23 @@ public class SoundCuesTests
     }
 
     [Fact]
+    public void A_units_last_model_falling_in_a_step_wipes_it_out_just_after_its_wound()
+    {
+        var gone = TableUx.After(TableUx.Deploy, new ModelsMoved([Shelve(O)]));
+        var played = _cues.OnBatch([Step(Id(), new WoundsSet(O, 1), new ModelsMoved([Shelve(O)]))], gone, false, new Names(TableUx.Game, gone));
+        Assert.Equal([Cue.Wound, Cue.Wipe], played.Select(c => c.Cue));
+        Assert.Equal(played[0].Delay + SoundCues.WipeGap, played[1].Delay, 6);
+    }
+
+    [Fact]
+    public void A_casualty_with_models_left_or_a_hand_move_to_the_shelf_is_no_wipe()
+    {
+        Assert.DoesNotContain(Cue.Wipe, Of(Step(Id(), new ModelsMoved([Shelve(B)]))));      // the squad keeps two
+        var gone = TableUx.After(TableUx.Deploy, new ModelsMoved([Shelve(O)]));
+        Assert.DoesNotContain(Cue.Wipe, _cues.OnBatch([Ev(new ModelsMoved([Shelve(O)]))], gone, false, new Names(TableUx.Game, gone)).Select(c => c.Cue));
+    }
+
+    [Fact]
     public void Every_cue_names_its_files()
     {
         Assert.Equal("shoot-1", SoundCues.File(Cue.Shoot, 0));
@@ -342,7 +450,9 @@ public class SoundCuesTests
         Assert.Equal("cast-friendly", SoundCues.File(Cue.CastFriendly, 0));
         Assert.Equal("wound", SoundCues.File(Cue.Wound, 0));
         Assert.Equal("shoot-5", SoundCues.File(Cue.Shoot, SoundCues.Flame));
-        Assert.Equal(15, Enum.GetValues<Cue>().Sum(SoundCues.Variants));
+        Assert.Equal("wipe", SoundCues.File(Cue.Wipe, 0));
+        Assert.Equal("block", SoundCues.File(Cue.Block, 0));
+        Assert.Equal(16, Enum.GetValues<Cue>().Sum(SoundCues.Variants));
     }
 
     [Theory]
