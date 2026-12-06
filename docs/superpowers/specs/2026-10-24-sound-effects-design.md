@@ -14,7 +14,8 @@ sound. It shouldn't just start them all at the same time but should stagger a bi
 Owner, 2026-12-05: *"It should play the shots, hits/misses back to back - the models can just fall off the board and if they are
 wiped can play a sound."* *"Hit 2 would have been a good wound sound."* *"Someone's death yell would be better."* (for a unit wiped
 out). *"We are creating sound for actions that happened. Just like a battle wounds and blocks happen at near the same time to create
-the hectic immersion of battle."* The sounds were picked by ear in blind rounds (below).
+the hectic immersion of battle."* Owner, 2026-12-06: *"Shots tightly bunched then miss/hit sounds then wound sounds then unit death
+noise."* The sounds were picked by ear in blind rounds (below).
 
 The Godot client plays them. The browser game has no sound (owner: *"The browser game doesn't need sound"*).
 
@@ -45,22 +46,30 @@ client names no rule. It returns each cue with a delay, a variant, a pitch and a
 
 ## Sequence
 
-Cues play in log order, each after the one before it by that cue's gap: a shot's hit or miss straight after its volley, and the next
-weapon group straight after that. A defense roll's blocks and wounds sound together as one volley, and the models shake and fall as it
-ends; when the defender picks which models take the wounds, that volley comes in the batch after the pick:
+The server sends each engine batch as its own message, so a shooting's weapon groups, their defense rolls and the pooled fall arrive
+milliseconds apart. A batch that arrives while the cues before it still play joins their run; one after a pause (a casualty card
+answered) starts a new run. A run plays in phases, as every weapon fires at once:
+
+1. Shots: every weapon group's volley (or a melee strike's clash) starts together; a shooting's shots fit `ShotSeconds`.
+2. Results: the hit or miss follows the longest volley by `ResultGap`, and the first shot by at least `ResultAfter`; each of Impact
+   and Miss sounds once per run (a second is muted and only times the table's effects). A group whose dice arrive after the result is
+   placed squeezes its shots in before it, down to a third of their spacing.
+3. Wounds: every defense volley, a block per blocked die and a wound per die through, starts `GroupGap` after the results.
+4. The shake and fall follow the last die by `ResultGap` (muted after a defense volley that sounded wounds), and a Wipe follows the
+   fall by `WipeGap`.
+
+Another unit's volley in the same run (a strike back) starts a new round after everything placed. Any other cue (a move, a cast, a
+fizzle) follows everything placed before it by its gap:
 
 | After | Gap |
 | --- | --- |
 | a volley's last shot, before its Impact or Miss; a defense volley's last die, before its shake and fall (`ResultGap`) | 0.12 s |
-| a volley's last die, when another volley follows; Impact, Miss (`GroupGap`) | 0.15 s |
+| the first shot, at least, before the hit or miss (`ResultAfter`) | 0.3 s |
+| the results, before the defense volleys; a volley's last die, when another volley follows (`GroupGap`) | 0.15 s |
 | Wound, before its unit's Wipe (`WipeGap`) | 0.3 s |
 | CastFriendly, CastEnemy | 0.5 s |
 | Melee, Whiff (a clash's last die) | 0.45 s |
 | Fizzle, Move, Wipe | 0.4 s |
-
-Every cue but a volley's plays at most once between volleys, so each weapon group sounds its own result and a step's many wounds one.
-Weapon groups and a strike back sound in the order their rolls arrive, which is the dice tray's. A roll that waits on a player's
-answer (a casualty pick) arrives in a later batch and sounds then.
 
 A volley of n dice (`SoundCues`):
 
@@ -68,6 +77,7 @@ A volley of n dice (`SoundCues`):
 | --- | --- |
 | `VolleyInterval`, the natural spacing | 95 ms |
 | `MaxVolleySeconds`, first die sound to the last one's start (owner) | 5 s |
+| `ShotSeconds`, the same for a shooting's shots (owner: tightly bunched) | 0.6 s |
 | `MinVolleyInterval`, the floor | 30 ms |
 | `MaxVolleySounds`, the count played at the floor | 167 |
 | `VolleyJitter`, each die's shift off its slot (at most a quarter of the spacing; none on the first, never later on the last) | ±12 ms |
