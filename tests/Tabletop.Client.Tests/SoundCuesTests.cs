@@ -147,6 +147,49 @@ public class SoundCuesTests
     }
 
     [Fact]
+    public void A_pooled_fall_after_every_group_is_muted_when_an_earlier_groups_defense_sounded_its_wounds()
+    {
+        // Spec 2026-12-05-pooled-wound-allocation: each group rolls to hit and to block, then one deal-wounds lays every group's wounds.
+        var shooting = Id(); var a1 = Id(); var a2 = Id(); var deal = Id();
+        var played = Played(Start(shooting, "shooting", Squad),
+            Group(a1, Rifle1), Hits(a1, 2, 2), Rolled(a1, "defense", false, true), Ev(new SequenceFinished(a1)),
+            Group(a2, Pistol), Hits(a2, 2, 2), Rolled(a2, "defense", true, true), Ev(new SequenceFinished(a2)),
+            Start(deal, "deal-wounds", Squad, Orcs), Step(deal, new WoundsSet(O, 1)));
+        Assert.Equal([Cue.Shoot, Cue.Impact, Cue.Wound, Cue.Block, Cue.Shoot, Cue.Impact, Cue.Block, Cue.Wound], Squash(played));
+        Assert.Equal(1, played.Count(c => c.Cue == Cue.Wound && c.Volley));
+        Assert.True(played[^1].Muted);                                          // the first group's die already sounded the wound
+        Assert.Equal(played[^2].Delay + SoundCues.ResultGap, played[^1].Delay, 6);   // the fall follows the last group's blocks
+    }
+
+    IReadOnlyList<CueAt> At(double now, params GameEvent[] batch) => _cues.OnBatch(batch, _p, false, N, now);
+
+    [Fact]
+    public void A_batch_arriving_while_the_last_ones_cues_still_play_follows_them_instead_of_starting_over()
+    {
+        // The server sends each engine batch as its own message: a shooting's groups and their blocks arrive a few milliseconds apart.
+        var a1 = Id(); var a2 = Id();
+        At(0, Start(Id(), "shooting", Squad), Group(a1, Rifle1));
+        var first = At(10, Hits(a1, 4, 2));
+        var second = At(10.03, Ev(new SequenceFinished(a1)), Group(a2, Pistol), Hits(a2, 3, 0));
+        Assert.Equal(0, first[0].Delay);
+        Assert.Equal(10 + first[^1].Delay + SoundCues.GroupGap, 10.03 + second[0].Delay, 6);   // the next group's volley after the hit
+        Assert.Equal(0, At(30, Rolled(a2, "defense", true))[0].Delay);                         // after a pause (a card answered): at once
+    }
+
+    [Fact]
+    public void A_pooled_fall_in_its_own_batch_right_after_the_dice_is_muted_and_after_a_pause_it_sounds()
+    {
+        var a1 = Id(); var a2 = Id(); var deal = Id();
+        At(0, Start(Id(), "shooting", Squad), Group(a1, Rifle1));
+        At(10, Hits(a1, 2, 2)); At(10.01, Rolled(a1, "defense", false, true));
+        At(10.02, Ev(new SequenceFinished(a1)), Group(a2, Pistol), Hits(a2, 1, 1)); At(10.03, Rolled(a2, "defense", true));
+        var fall = At(10.04, Ev(new SequenceFinished(a2)), Start(deal, "deal-wounds", Squad, Orcs), Step(deal, new WoundsSet(O, 1)));
+        Assert.True(fall.Single().Muted);                                                       // the first group's die sounded the wound
+        At(20, Hits(a1, 1, 1)); At(20.01, Rolled(a1, "defense", false));
+        Assert.False(At(40, Step(deal, new WoundsSet(O, 2))).Single().Muted);                   // picked on the card later: the fall sounds
+    }
+
+    [Fact]
     public void Two_groups_whose_dice_come_together_play_back_to_back_with_a_short_gap()
     {
         var a1 = Id(); var a2 = Id();

@@ -34,7 +34,7 @@ public partial class SoundPlayer : Node
         {
             if (_s.Projection is not { } q || _s.Game is not { } game) return;
             if (batch.Any(e => e.Payload is Undone)) _waiting.Clear();
-            var cues = _cues.OnBatch(batch, q, _s.CatchingUp, new Names(game, q));
+            var cues = _cues.OnBatch(batch, q, _s.CatchingUp, new Names(game, q), _now);
             foreach (var cue in cues)
                 if (!cue.Muted && _streams.TryGetValue(SoundCues.File(cue.Cue, cue.Variant), out var stream)) _waiting.Add((_now + cue.Delay, cue, stream));
             Cued?.Invoke(cues);
