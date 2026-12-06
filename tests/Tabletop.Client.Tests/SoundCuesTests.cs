@@ -52,13 +52,13 @@ public class SoundCuesTests
     }
 
     [Fact]
-    public void A_single_shot_is_one_report_then_its_hit_after_the_dice_land()
+    public void A_single_shot_is_one_report_then_its_hit_straight_after()
     {
         var played = Played(Hits(Shooting(Rifle1), 1));
         Assert.Equal([Cue.Shoot, Cue.Impact], played.Select(c => c.Cue));
         Assert.Equal(0, played[0].Delay);
         Assert.True(played[0].Volley);
-        Assert.Equal(SoundCues.Gap(Cue.Shoot), played[1].Delay, 6);
+        Assert.Equal(SoundCues.ResultGap, played[1].Delay, 6);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class SoundCuesTests
         Assert.Equal(0, shots[0].Delay);
         foreach (var (a, b) in shots.Zip(shots.Skip(1))) Assert.InRange(b.Delay - a.Delay, 0.07, 0.12);
         Assert.Equal(Cue.Miss, played[^1].Cue);
-        Assert.Equal(shots[^1].Delay + SoundCues.Gap(Cue.Shoot), played[^1].Delay, 6);
+        Assert.Equal(shots[^1].Delay + SoundCues.ResultGap, played[^1].Delay, 6);
     }
 
     [Fact]
@@ -142,7 +142,8 @@ public class SoundCuesTests
             Group(a2, Pistol), Hits(a2, 2, 0));
         Assert.Equal([Cue.Shoot, Cue.Impact, Cue.Block, Cue.Shoot, Cue.Miss], Squash(played));
         Assert.Equal(6, played.Count(c => c.Cue == Cue.Shoot));
-        Assert.All(played.Zip(played.Skip(1)), p => Assert.True(p.Second.Delay > p.First.Delay));
+        var heard = played.Where(c => SoundCues.Audible(c.Cue)).ToList();       // the block is silent and takes no time
+        Assert.All(heard.Zip(heard.Skip(1)), p => Assert.True(p.Second.Delay > p.First.Delay));
     }
 
     [Fact]
@@ -172,15 +173,16 @@ public class SoundCuesTests
     }
 
     [Fact]
-    public void A_shot_sounds_in_order_volley_then_hit_then_wound_each_after_the_dice_land()
+    public void A_shot_sounds_volley_then_hit_back_to_back_and_its_silent_wound_follows()
     {
         var shooting = Id(); var attack = Id(); var deal = Id();
         var played = Played(Start(shooting, "shooting", Squad), Group(attack, Rifle1), Hits(attack, 2, 2),
             Start(deal, "deal-wounds", Squad, Orcs), Rolled(deal, "defense", false, true), Step(deal, new WoundsSet(O, 1)));
         Assert.Equal([Cue.Shoot, Cue.Impact, Cue.Wound], Squash(played));
         var impact = played.Single(c => c.Cue == Cue.Impact); var wound = played.Single(c => c.Cue == Cue.Wound);
-        Assert.Equal(played.Last(c => c.Cue == Cue.Shoot).Delay + SoundCues.Gap(Cue.Shoot), impact.Delay, 6);
+        Assert.Equal(played.Last(c => c.Cue == Cue.Shoot).Delay + SoundCues.ResultGap, impact.Delay, 6);
         Assert.Equal(impact.Delay + SoundCues.Gap(Cue.Impact), wound.Delay, 6);
+        Assert.False(SoundCues.Audible(Cue.Wound));
     }
 
     [Fact]
@@ -335,6 +337,30 @@ public class SoundCuesTests
     }
 
     [Fact]
+    public void Block_and_wound_are_silent_every_other_cue_sounds()
+    {
+        Assert.Equal([Cue.Block, Cue.Wound], Enum.GetValues<Cue>().Where(c => !SoundCues.Audible(c)));
+        Assert.Equal(0, SoundCues.Gap(Cue.Wound));
+    }
+
+    [Fact]
+    public void A_units_last_model_falling_in_a_step_wipes_it_out_with_the_fall()
+    {
+        var gone = TableUx.After(TableUx.Deploy, new ModelsMoved([Shelve(O)]));
+        var played = _cues.OnBatch([Step(Id(), new WoundsSet(O, 1), new ModelsMoved([Shelve(O)]))], gone, false, new Names(TableUx.Game, gone));
+        Assert.Equal([Cue.Wound, Cue.Wipe], played.Select(c => c.Cue));
+        Assert.Equal(played[0].Delay, played[1].Delay, 6);
+    }
+
+    [Fact]
+    public void A_casualty_with_models_left_or_a_hand_move_to_the_shelf_is_no_wipe()
+    {
+        Assert.DoesNotContain(Cue.Wipe, Of(Step(Id(), new ModelsMoved([Shelve(B)]))));      // the squad keeps two
+        var gone = TableUx.After(TableUx.Deploy, new ModelsMoved([Shelve(O)]));
+        Assert.DoesNotContain(Cue.Wipe, _cues.OnBatch([Ev(new ModelsMoved([Shelve(O)]))], gone, false, new Names(TableUx.Game, gone)).Select(c => c.Cue));
+    }
+
+    [Fact]
     public void Every_cue_names_its_files()
     {
         Assert.Equal("shoot-1", SoundCues.File(Cue.Shoot, 0));
@@ -342,7 +368,8 @@ public class SoundCuesTests
         Assert.Equal("cast-friendly", SoundCues.File(Cue.CastFriendly, 0));
         Assert.Equal("wound", SoundCues.File(Cue.Wound, 0));
         Assert.Equal("shoot-5", SoundCues.File(Cue.Shoot, SoundCues.Flame));
-        Assert.Equal(15, Enum.GetValues<Cue>().Sum(SoundCues.Variants));
+        Assert.Equal("wipe", SoundCues.File(Cue.Wipe, 0));
+        Assert.Equal(14, Enum.GetValues<Cue>().Where(SoundCues.Audible).Sum(SoundCues.Variants));
     }
 
     [Theory]

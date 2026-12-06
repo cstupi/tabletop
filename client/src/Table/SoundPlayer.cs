@@ -21,7 +21,7 @@ public partial class SoundPlayer : Node
     public void Bind(Session session)
     {
         _s = session;
-        foreach (var cue in Enum.GetValues<Cue>())
+        foreach (var cue in Enum.GetValues<Cue>().Where(SoundCues.Audible))
             for (var v = 0; v < SoundCues.Variants(cue); v++)
             {
                 var file = SoundCues.File(cue, v);
@@ -36,7 +36,7 @@ public partial class SoundPlayer : Node
             if (batch.Any(e => e.Payload is Undone)) _waiting.Clear();
             var cues = _cues.OnBatch(batch, q, _s.CatchingUp, new Names(game, q));
             foreach (var cue in cues)
-                if (_streams.TryGetValue(SoundCues.File(cue.Cue, cue.Variant), out var stream)) _waiting.Add((_now + cue.Delay, cue, stream));
+                if (SoundCues.Audible(cue.Cue) && _streams.TryGetValue(SoundCues.File(cue.Cue, cue.Variant), out var stream)) _waiting.Add((_now + cue.Delay, cue, stream));
             Cued?.Invoke(cues);
         };
         _onBoard = () => { _cues.OnBoard(); _waiting.Clear(); };
