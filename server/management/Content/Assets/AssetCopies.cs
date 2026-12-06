@@ -52,9 +52,9 @@ public static class AssetCopies
         foreach (var s in found)
         {
             var id = Guid.CreateVersion7();
-            await c.ExecuteAsync(@"insert into asset (id, owner_id, blob_hash, name, kind, scale, orientation_pitch, orientation_yaw, orientation_roll, modelled_base_shape, modelled_base_a, modelled_base_b, thumbnail_key)
-                values (@id, @callerId, @hash, @name, @kind, @scale, @p, @y, @r, @shape, @a, @b, @thumb)",
-                new { id, callerId, hash = s.Hash, name = s.Name, kind = s.Kind, scale = s.Scale, p = s.Pitch, y = s.Yaw, r = s.Roll, shape = s.Shape, a = s.BaseA, b = s.BaseB, thumb = s.Thumb }, tx);
+            await c.ExecuteAsync(@"insert into asset (id, owner_id, blob_hash, name, kind, scale, orientation_pitch, orientation_yaw, orientation_roll, modelled_base_shape, modelled_base_a, modelled_base_b, thumbnail_key, base_fitted)
+                values (@id, @callerId, @hash, @name, @kind, @scale, @p, @y, @r, @shape, @a, @b, @thumb, (select base_fitted from asset where id = @source))",
+                new { id, callerId, hash = s.Hash, name = s.Name, kind = s.Kind, scale = s.Scale, p = s.Pitch, y = s.Yaw, r = s.Roll, shape = s.Shape, a = s.BaseA, b = s.BaseB, thumb = s.Thumb, source = s.Id }, tx);
             var volumes = await c.QueryAsync<VolumeRow>($"select {VolumeRow.Columns} from asset_volume where asset_id = @source order by id", new { source = s.Id }, tx);
             foreach (var v in volumes.Select(v => v with { Id = Guid.CreateVersion7() }))
                 await c.ExecuteAsync($"insert into asset_volume (asset_id, {VolumeRow.InsertColumns}) values (@AssetId, {VolumeRow.InsertValues})",

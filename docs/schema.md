@@ -572,3 +572,7 @@ dedup a property of the schema rather than a rule in code.
   [presence](superpowers/specs/2026-08-30-presence-design.md), which changes nothing here:
   cursors, pings, measurements, selection and live placements are relayed and never written,
   so presence has no table and no column.
+
+Management's `037_asset_base_fitted.sql`: `asset.base_fitted boolean not null default true`. Every miniature that existed before is set false;
+`BaseBackfill` refits each from its mesh (the published base nearest where it meets the table, or a hull's own footprint) and sets it true.
+A copy carries its source's value.
