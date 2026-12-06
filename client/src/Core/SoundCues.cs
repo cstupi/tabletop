@@ -3,7 +3,7 @@ using Tabletop.Protocol;
 namespace Tabletop.Client.Core;
 
 /// <summary>The table's cues (spec 2026-10-24-sound-effects → Cues). Shoot has a variant per weapon group (<see cref="SoundCues.VariantOf"/>); the rest one each.
-/// Block and Wound play no sound (<see cref="SoundCues.Audible"/>): they time the table's deflection, shake and fall; Wipe sounds as a unit's last model falls.</summary>
+/// Block plays no sound (<see cref="SoundCues.Audible"/>): it times the table's deflection only; Wound sounds with the shake and fall, and Wipe just after a unit's last model falls.</summary>
 public enum Cue { Shoot, Impact, Miss, Melee, Whiff, Block, Wound, CastFriendly, CastEnemy, Fizzle, Move, Wipe }
 
 /// <summary>A cue to play Delay seconds after its batch arrives. Variant picks among a cue's files; Pitch scales its playback rate and
@@ -28,7 +28,7 @@ public sealed record CueAt(Cue Cue, double Delay, int Variant = 0, double Pitch 
 /// the same way. A `defense` roll blocks every hit or lets a wound through; a `casting` roll that fails fizzles, and a casting frame's
 /// `targets` answer casts at the caster's team or another; a ModelsMoved landing a model on the table is a move; WoundsSet totals that
 /// rose, or a model leaving the table for the shelf, are a wound, and a rule's step taking a unit's last model off the table a Wipe.
-/// Block and Wound are silent (<see cref="Audible"/>), timing the table's effects only. Every cue but a volley's plays at most once
+/// Block is silent (<see cref="Audible"/>), timing the table's deflection only; a Wipe follows its wound by WipeGap. Every cue but a volley's plays at most once
 /// between volleys, so each weapon group sounds its own result and a step's many wounds one. Each starts after the one before by that
 /// one's Gap (a volley's result by ResultGap, its next group by GroupGap). Wounds on the wire are totals, so this keeps each model's
 /// last, as WoundNumbers does. A silent batch (catching up), an empty one (a replay's jump redraws, then raises one) or one with an undo
@@ -66,14 +66,18 @@ public sealed class SoundCues
     {
         _ when !Audible(cue) => 0,
         Cue.Impact or Cue.Miss => GroupGap,
+        Cue.Wound => WipeGap,
         Cue.CastFriendly or Cue.CastEnemy => 0.5,
         Cue.Shoot or Cue.Melee or Cue.Whiff => 0.45,
         _ => 0.4,
     };
 
-    /// <summary>Whether a cue plays a sound. Block and Wound come after the defender has chosen which models take the wounds, so they stay
-    /// silent and only time the table's effects; the models fall without a sound, and a unit's last one sounds its Wipe.</summary>
-    public static bool Audible(Cue cue) => cue is not (Cue.Block or Cue.Wound);
+    /// <summary>From a wound to the Wipe of the unit it took the last model of.</summary>
+    public const double WipeGap = 0.3;
+
+    /// <summary>Whether a cue plays a sound. A Block stays silent and only times the table's deflection; a Wound sounds with the models'
+    /// shake and fall, and a unit's last one its Wipe after it.</summary>
+    public static bool Audible(Cue cue) => cue is not Cue.Block;
 
     /// <summary>The shot variants, by weapon group: the files shoot-1 to shoot-5.</summary>
     public const int Plasma = 0, Ballistic = 1, Las = 2, Heavy = 3, Flame = 4;
@@ -105,7 +109,7 @@ public sealed class SoundCues
         Cue.Shoot => $"shoot-{variant + 1}",
         Cue.CastFriendly => "cast-friendly",
         Cue.CastEnemy => "cast-enemy",
-        _ => cue.ToString().ToLowerInvariant(),   // block and wound name no shipped file: they are silent
+        _ => cue.ToString().ToLowerInvariant(),   // block names no shipped file: it is silent
     };
 
     public void Seed(Projection p)
