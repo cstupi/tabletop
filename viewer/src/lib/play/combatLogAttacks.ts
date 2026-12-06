@@ -5,9 +5,18 @@ import type { GameEvent, RollRecord, SequenceContext, SequenceStarted, StepCompl
 import type { Names } from './names';
 import type { AttackTag } from './rollEntry';
 
+const POOLED_MULTIPLIER = 'wound_multiplier_', POOLED_ROLL = 'ignore_';
+
+/** A Guid written as 32 hex digits ("N"), as frame ids are written: null when it is not one. */
+function guidOfN(hex: string): string | null {
+  if (!/^[0-9a-f]{32}$/.test(hex)) return null;
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 /** CombatLog.FrameTree: a frame started while others are open is a child of the innermost one still open; a finish or abandonment closes
  * it and any opened inside it, an undo closes those started after its seq. tag names the attack of a roll in a frame: the parent of the
- * innermost `resolve-hits` frame at or above it, else the frame itself. */
+ * innermost `resolve-hits` frame at or above it, else the frame itself. A pooled assign (a shooting's or strike's wounds dealt once) names
+ * the attack of each roll it made, `ignore_<roll index>_<attack frame>`, and each Deadly attack's `wound_multiplier_<attack frame>`. */
 export class FrameTree {
   private readonly parent = new Map<string, string | null>();
   private readonly started = new Map<string, SequenceStarted>();
@@ -29,6 +38,10 @@ export class FrameTree {
       else if (p.kind === 'step_completed') {
         const times = p.values?.['wound_multiplier'];
         if (times !== undefined && times > 1) t.woundMultiplier.set(t.attackFrame(p.frameId), times);
+        for (const [key, x] of Object.entries(p.values ?? {})) {
+          const attack = key.startsWith(POOLED_MULTIPLIER) ? guidOfN(key.slice(POOLED_MULTIPLIER.length)) : null;
+          if (x > 1 && attack !== null) t.woundMultiplier.set(attack, x);
+        }
       }
     }
     return t;
@@ -51,8 +64,19 @@ export class FrameTree {
     return frame;
   }
 
+  /** The attack a pooled assign's roll ignores wounds of: `ignore_<index>_<frame>` for the roll's index in the step. */
+  private static pooledAttack(step: StepCompleted, roll: RollRecord): string | null {
+    const prefix = `${POOLED_ROLL}${step.rolls.findIndex((r) => r.id === roll.id)}_`;
+    for (const key of Object.keys(step.values ?? {})) {
+      const attack = key.startsWith(prefix) ? guidOfN(key.slice(prefix.length)) : null;
+      if (attack !== null) return attack;
+    }
+    return null;
+  }
+
   tag(step: StepCompleted, roll: RollRecord, rollContext: SequenceContext, n: Names): AttackTag {
-    const frame = this.attackFrame(step.frameId);
+    const pooled = FrameTree.pooledAttack(step, roll);
+    const frame = pooled !== null && this.started.has(pooled) ? pooled : this.attackFrame(step.frameId);
     const own = this.started.get(frame)?.context;
     const c = own !== undefined && own.actorUnitId !== undefined ? own : rollContext;
     const melee = [...this.up(frame)].some((f) => this.sequence(f) === 'melee');

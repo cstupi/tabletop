@@ -4,7 +4,8 @@ namespace Tabletop.Client.Core;
 
 /// <summary>The attack a roll belongs to (combat-log spec → Attack): the frame whose hits it resolves, who attacks whom, whether it is a
 /// melee, the rule that dealt the hits when no weapon did (Impact, a spell, Deathstrike), the weapons, and what the server multiplied each
-/// of its wounds by (`wound_multiplier` on its assign steps, Deadly; 1 without). Rolls of one attack share Frame.</summary>
+/// of its wounds by (`wound_multiplier` on its assign steps, or `wound_multiplier_&lt;attack frame&gt;` on a shooting's or strike's pooled assign,
+/// Deadly; 1 without). Rolls of one attack share Frame.</summary>
 public sealed record AttackTag(Guid Frame, string Actor, string Targets, bool Melee, string? Source, string Weapons, int WoundMultiplier = 1);
 
 public static partial class CombatLog
@@ -13,7 +14,8 @@ public static partial class CombatLog
     /// Each frame's parent and sequence, read ahead of the build: a frame started while others are open is a child of the innermost one
     /// still open; a finish or abandonment closes it and any opened inside it, an undo closes those started after its seq. Tag names the
     /// attack of a roll in a frame: the parent of the innermost `resolve-hits` frame at or above it (a block, a roll per wound), else the
-    /// frame itself (a hit roll, Impact's roll); a roll in a frame with no hits to resolve gets a tag no other roll shares.
+    /// frame itself (a hit roll, Impact's roll); a roll in a frame with no hits to resolve gets a tag no other roll shares. A pooled assign (a
+    /// shooting's or strike's wounds dealt once) names the attack of each roll it made, `ignore_&lt;roll index&gt;_&lt;attack frame&gt;`.
     /// </summary>
     sealed class FrameTree
     {
@@ -37,8 +39,11 @@ public static partial class CombatLog
                     case SequenceFinished f: CloseFrom(open.FindLastIndex(x => x.Frame == f.FrameId)); break;
                     case SequenceAbandoned a: CloseFrom(open.FindLastIndex(x => x.Frame == a.FrameId)); break;
                     case Undone u: CloseFrom(open.FindIndex(x => x.Seq > u.ToSeq)); break;
-                    case StepCompleted { Values: { } v } step when v.TryGetValue("wound_multiplier", out var times) && times > 1:
-                        t._woundMultiplier[t.AttackFrame(step.FrameId)] = times; break;
+                    case StepCompleted { Values: { } v } step:
+                        if (v.TryGetValue("wound_multiplier", out var times) && times > 1) t._woundMultiplier[t.AttackFrame(step.FrameId)] = times;
+                        foreach (var (key, x) in v)
+                            if (x > 1 && key.StartsWith(PooledMultiplier, StringComparison.Ordinal) && Guid.TryParseExact(key[PooledMultiplier.Length..], "N", out var attack)) t._woundMultiplier[attack] = x;
+                        break;
                 }
             return t;
         }
@@ -56,6 +61,18 @@ public static partial class CombatLog
 
         string? Sequence(Guid frame) => _started.GetValueOrDefault(frame)?.Sequence;
 
+        const string PooledMultiplier = "wound_multiplier_", PooledRoll = "ignore_";
+
+        /// <summary>The attack a pooled assign's roll ignores wounds of: `ignore_&lt;index&gt;_&lt;frame&gt;` for the roll's index in the step.</summary>
+        static Guid? PooledAttack(StepCompleted step, RollRecord roll)
+        {
+            if (step.Values is not { } v) return null;
+            var prefix = $"{PooledRoll}{step.Rolls.ToList().FindIndex(r => r.Id == roll.Id)}_";
+            foreach (var key in v.Keys)
+                if (key.StartsWith(prefix, StringComparison.Ordinal) && Guid.TryParseExact(key[prefix.Length..], "N", out var attack)) return attack;
+            return null;
+        }
+
         /// <summary>The parent of the innermost `resolve-hits` frame at or above the frame, else the frame itself.</summary>
         Guid AttackFrame(Guid frame)
         {
@@ -65,7 +82,7 @@ public static partial class CombatLog
 
         public AttackTag Tag(StepCompleted step, RollRecord roll, SequenceContext rollContext, Names n)
         {
-            var frame = AttackFrame(step.FrameId);
+            var frame = PooledAttack(step, roll) is { } pooled && _started.ContainsKey(pooled) ? pooled : AttackFrame(step.FrameId);
             var c = _started.GetValueOrDefault(frame)?.Context is { ActorUnitId: not null } fc ? fc : rollContext;
             var melee = Up(frame).Any(f => Sequence(f) == "melee");
             var source = Sequence(frame) == "attack-sequence" ? null

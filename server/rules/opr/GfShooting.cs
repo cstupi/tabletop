@@ -158,8 +158,17 @@ public static class GfShooting
             var fired = Frozen(ctx.Frame.Values) ?? [.. Live(ctx, unit, assigned).Select(g => (g.WeaponIds, assigned.Targets[g.Name]))];   // a frame recorded before the frozen list
             if (fired.Count == 0) return new Complete([]);
             var pushed = ctx.History.Children.Count;
-            if (pushed < fired.Count && (pushed == 0 || ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned))
+            if (pushed > 0 && !(ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned)) return new OpenAsks([]);
+            if (pushed < fired.Count)
                 return new Push(GfNames.AttackSequence, new SequenceContext(unit, [fired[pushed].Target], fired[pushed].Weapons, ctx.Frame.Context.Action));
+            // Owner ruling (2026-12-05): every group has rolled, so each target's wounds are assigned once, in the order its groups were declared,
+            // before the once grants the groups held are released.
+            var targets = assigned.Targets.Values.Distinct().Where(t => fired.Any(f => f.Target == t)).ToList();
+            if (pushed - fired.Count < targets.Count)
+            {
+                var target = targets[pushed - fired.Count];
+                return new Push(GfNames.DealWounds, new SequenceContext(unit, [target], [.. fired.Where(f => f.Target == target).SelectMany(f => f.Weapons).Distinct()], ctx.Frame.Context.Action));
+            }
             // The once grants every group's attack read and held (GfAttack.OfWeaponGroups) go now that the shooting's last group is done.
             return new Complete(((IEnumerable<StateChange>)[.. GfAttack.SpendAttackStart(ctx, unit, assigned.Targets.Values.Distinct().ToList(), AttackKind.Shooting), .. GfAttack.ReleaseHeld(ctx)]).Distinct().ToList());
         }

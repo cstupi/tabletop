@@ -112,6 +112,11 @@ public static partial class SuiteCatalog
                 (kind == Kind.Spell ? s.Frame.Nearest("spell-hits") : s.Frame.Nearest("attack-sequence")) is { } a && a.Context.TargetUnitIds.Contains(holder)
                 && kind switch { Kind.Melee => a.Nearest("melee") is not null, Kind.Shooting => a.Nearest("shooting") is not null, _ => true } ? a : null;
 
+            /// <summary>A shooting's or strike's pooled deal-wounds at the holder (owner ruling 2026-12-05), of the kind.</summary>
+            static bool PooledAt(Tabletop.Sim.Suite.LoggedFrame deal, Guid holder, Kind kind) =>
+                deal.Sequence == "deal-wounds" && deal.Context.TargetUnitIds.Contains(holder)
+                && deal.Parent?.Sequence == kind switch { Kind.Melee => "melee", Kind.Shooting => "shooting", _ => "-" };
+
             /// <summary>A modify_roll on the rolls of attacks at the holder: when it acts, each such roll of the kind carries the source once at the amount; else none does. The base never acts beside its Enhanced rule.</summary>
             internal static GameCheck Modifier(string holderEntry, string entry, string source, string roll, int amount, string quote, bool always, string? replaced = null, Kind kind = Kind.Shooting) =>
                 Standing(holderEntry, entry, $"{quote}: {roll} {amount:+0;-0}", always, (_, log, holder) =>
@@ -171,9 +176,9 @@ public static partial class SuiteCatalog
                 Standing(holderEntry, entry, $"{quote}: {threshold}+", always, (_, log, holder) =>
                     from frame in log.Frames
                     let assign = frame.Steps.FirstOrDefault(s => s.Name == "assign")
-                    where assign is not null && frame.Parent is not null && AttackAt(assign, holder, kind) is not null
-                    let block = frame.Parent.Steps.LastOrDefault(s => s.Name == "roll-to-block" && s.Seq < assign.Seq)
-                    let incoming = block is null ? 0 : block.Rolls("defense").Sum(r => r.Dice.Count(d => !d.Success)) + block.Value("extra_wounds")
+                    where assign is not null && frame.Parent is not null && (AttackAt(assign, holder, kind) is not null || PooledAt(frame, holder, kind))
+                    let blocks = frame.Sequence == "deal-wounds" ? log.BlocksOf(frame) : [.. frame.Parent.Steps.Where(s => s.Name == "roll-to-block" && s.Seq < assign.Seq).TakeLast(1)]
+                    let incoming = blocks.Sum(block => block.Rolls("defense").Sum(r => r.Dice.Count(d => !d.Success)) + block.Value("extra_wounds"))
                     where incoming > 0
                     let rolls = frame.Steps.Where(s => s.Name == "assign").SelectMany(s => s.Rolls(roll)).ToList()
                     let others = replaced is null ? 0 : frame.Steps.Sum(s => s.Rolls(replaced).Count())

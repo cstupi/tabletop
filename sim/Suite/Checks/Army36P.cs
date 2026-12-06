@@ -8,7 +8,7 @@ public static partial class SuiteCatalog
     {
         /// <summary>Whether a step under the attack-sequence frame (its own or its descendants') rolled Regeneration.</summary>
         static bool RegenerationUnderP(SuiteGameRun run, LoggedAttack a) =>
-            QueryM(run) is var q && q.Frame(a.Frame.FrameId) is { } frame && q.StepsUnder(frame).Any(s => s.Rolls("Regeneration").Any());
+            QueryM(run) is var q && q.Frame(a.Frame.FrameId) is { } frame && (q.StepsUnder(frame).Any(s => s.Rolls("Regeneration").Any()) || q.PooledRollsOf(frame).Any(r => r.Roll == "Regeneration"));
 
         /// <summary>Whether a block of the attack failed a die as its dice now stand: a wound to roll Regeneration for.</summary>
         static bool FailedBlockP(LoggedAttack a) => a.Blocks.Any(b => b.Rolls("defense").Any(r => b.Now(r).Any(d => !d.Success)));
