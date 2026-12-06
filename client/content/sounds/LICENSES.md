@@ -13,6 +13,7 @@ Every file is cut from a recording released under CC0 1.0 (https://creativecommo
 | `miss.wav` | https://freesound.org/people/Jofae/sounds/368175/ | Jofae |
 | `melee.wav` | https://freesound.org/people/TheBuilder15/sounds/434896/ | TheBuilder15 |
 | `whiff.wav` | https://freesound.org/people/spycrah/sounds/471097/ | spycrah |
+| `block.wav` | https://freesound.org/people/PixelsphereStudios/sounds/182112/ | PixelsphereStudios |
 | `wound.wav` | https://freesound.org/people/worthahep88/sounds/319222/ | worthahep88 |
 | `cast-friendly.wav` | https://opengameart.org/content/cure-magic (`Cure1.wav`) | someoneman |
 | `cast-enemy.wav` | https://freesound.org/people/LilMati/sounds/455206/ | LilMati |

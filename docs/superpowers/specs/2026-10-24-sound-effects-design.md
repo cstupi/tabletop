@@ -105,6 +105,7 @@ after the pick, with "None of these" sending a sound to another round.
 | `miss` | -18 | miss | *Bouncy Sound*, Jofae |
 | `melee` | -15 | melee hit | *Sword Impact*, TheBuilder15 |
 | `whiff` | -19 | melee miss | *Knife/sword swing*, spycrah |
+| `block` | -15 | armour block | *Shield / sword hits*, PixelsphereStudios |
 | `wound` | -14 | wound | *Single Rock hit Dirt*, worthahep88 |
 | `cast-friendly` | -17 | spell on friends | *Cure1*, someoneman |
 | `cast-enemy` | -16 | spell on enemies | *Magic Spell 01*, LilMati |

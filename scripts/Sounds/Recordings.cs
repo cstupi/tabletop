@@ -26,6 +26,7 @@ public static class Recordings
         Free("miss", -18, "368175_6512973", "Jofae", "peak:0.8"),
         Free("melee", -15, "434896_6090639", "TheBuilder15", "peak:0.7"),
         Free("whiff", -19, "471097_9856191", "spycrah", "peak:0.6"),
+        Free("block", -15, "182112_3371145", "PixelsphereStudios", "peak:0.6"),
         Free("wound", -14, "319222_3443504", "worthahep88", "peak:0.6"),
         Oga("cast-friendly", -17, "curemagic.zip", "Cure1.wav", "cure-magic", "someoneman", "peak:1.5"),
         Free("cast-enemy", -16, "455206_6142149", "LilMati", "whole:1.6"),
