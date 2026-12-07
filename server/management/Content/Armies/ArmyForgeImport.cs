@@ -23,13 +23,24 @@ public static class ArmyForgeImport
     /// <summary>What an entry with no published base gets: a vehicle hull, 120 x 80 x 60 mm (a troop carrier's). Army Forge publishes
     /// bases.round reliably for infantry, so a missing base means a vehicle or monster in practice, and a 32 mm circle would be wrong
     /// for exactly those models — a tank measured from a 1.26" circle at its hull centre. The player corrects it per slot, and
-    /// the height comes with the base because HeightFromBase would scale 120 mm into a 7" tall tank.</summary>
+    /// the height comes with the hull, which no base preset describes.</summary>
     public static readonly ModelBody DefaultBody = new(Base.Rect(120 / 25.4, 80 / 25.4), 60 / 25.4);
-    public const double HeightScale = 1.5;
 
-    /// <summary>A starting height for a base that *was* published, scaled off its larger dimension because nothing publishes a height:
-    /// 1.5" for a 25.4 mm circle, 3.54" for a 60x35 mm oval. The player corrects it per slot.</summary>
-    public static double HeightFromBase(Base b) => HeightScale * Math.Max(b.A, b.B);
+    /// <summary>The rulebook's pre-set heights for volumetric line of sight (GF v3.6.1 p.58), base size in mm → height in inches.</summary>
+    public static readonly IReadOnlyList<(double Mm, double Height)> PresetHeights = [(25, 1), (32, 1.25), (40, 1.5), (50, 2), (60, 3), (100, 4)];
+
+    /// <summary>A starting height for a base that *was* published: the rulebook's preset for the base's larger dimension, linear
+    /// between presets, in proportion to 25 mm's 1" below it and 100 mm's 4" above it. The player corrects it per slot.</summary>
+    public static double HeightFromBase(Base b)
+    {
+        var mm = Math.Max(b.A, b.B) * 25.4;
+        var (first, last) = (PresetHeights[0], PresetHeights[^1]);
+        if (mm <= first.Mm) return first.Height * mm / first.Mm;
+        if (mm >= last.Mm) return last.Height;
+        var hi = PresetHeights.First(p => p.Mm >= mm);
+        var lo = PresetHeights.Last(p => p.Mm <= mm);
+        return hi.Mm == lo.Mm ? lo.Height : lo.Height + (hi.Height - lo.Height) * (mm - lo.Mm) / (hi.Mm - lo.Mm);
+    }
 
     /// <summary>The game system the list's Army Forge code names (<see cref="RuleSets.ByListCode"/>); throws UnsupportedGameSystemException
     /// for a code no system carries.</summary>

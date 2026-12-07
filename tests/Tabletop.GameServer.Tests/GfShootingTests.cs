@@ -101,8 +101,8 @@ public class GfShootingTests
     [Fact]
     public void The_second_group_rolls_the_count_settled_before_the_first_group_fired()
     {
-        // p.8 fires a unit's weapons simultaneously, so the Carbine rolls its two
-        // attacks even though the only model within its 12" was killed by the Blaster group that was pushed first.
+        // p.8 fires a unit's weapons simultaneously, so both counts are settled before either group fires; the wounds of both groups are
+        // assigned once, after the Carbine has rolled (owner ruling 2026-12-05).
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Blaster", "24\"", 1), Gun("Carbine", "12\"", 2));
         var pair = Unit("Pair", "4+", "6+", [], 2, []);
         var sim = Sim.Gf(State([shooter], [pair], x1: -5, x2: 5), 6, 1, 6, 6, 1, 1);                       // Blaster hits and wounds; the Carbine hits twice and wounds twice
@@ -115,12 +115,11 @@ public class GfShootingTests
         var fire = sim.Steps("fire-groups").First();
         Assert.Equal((1, 2), (fire.Values!["attacks_0"], fire.Values["attacks_1"]));                       // both counts settled before either group fired
         Assert.Equal((1, 2), (fire.Values["attacks_0_q4"], fire.Values["attacks_1_q4"]));                    // one Quality in the unit, so one key each
-        sim.Answer(Samples.Team2, new Allocated(new Dictionary<Guid, int> { [pair.Models[0].Id] = 1 }));    // the near model dies to the Blaster
         var determine = sim.Steps("determine-attacks");
         Assert.Equal(2, determine.Count);
-        Assert.Equal((2, 0), (determine[1].Values!["attacks"], determine[1].Values!["eligible_models"]));   // the recorded count stands over an empty eligible set
+        Assert.Equal((2, 1), (determine[1].Values!["attacks"], determine[1].Values!["eligible_models"]));   // the Blaster's wound is not yet dealt: the near model still stands
         Assert.Equal(2, sim.Steps("roll-to-hit")[1].Rolls.Single().Dice.Count);
-        Assert.Null(sim.AskForOrNull(Samples.Team2));                                                       // one model left: it takes both wounds with nothing to choose (deal-wounds asks only when there is a choice)
+        Assert.Null(sim.AskForOrNull(Samples.Team2));                                                       // three wounds kill both models whatever the choice: nothing asked
         Assert.Equal(0, sim.Alive(pair.Id));
         Assert.Empty(sim.State.Projection.Stack);
     }
@@ -144,12 +143,11 @@ public class GfShootingTests
         var fire = sim.Steps("fire-groups").First();
         Assert.Equal((2, 2), (fire.Values!["defender_models_0"], fire.Values["defender_models_1"]));       // both counts settled before either group fired
         Assert.Equal((1, 1), (fire.Values["in_cover_0"], fire.Values["in_cover_1"]));                      // p.11's majority frozen with them, so no group can shoot a unit out of cover
-        sim.Answer(Samples.Team2, new Allocated(new Dictionary<Guid, int> { [pair.Models[0].Id] = 1 }));    // one model dies to the Blaster
-        Assert.Equal(2, sim.Steps("roll-to-hit")[1].Values!["hit_multiplier"]);                            // the recorded 2, not the one model still standing
+        Assert.Equal(2, sim.Steps("roll-to-hit")[1].Values!["hit_multiplier"]);                            // the recorded 2
         Assert.Equal(2, sim.Steps("roll-to-block")[1].Rolls.Single().Dice.Count);
         Assert.Contains(sim.Steps("roll-to-block")[0].Rolls.Single().Modifiers, m => m.Source == "cover" && m.Amount == 1);   // the frozen majority reaches the Blaster's block
         Assert.DoesNotContain(sim.Steps("roll-to-block")[1].Rolls.Single().Modifiers, m => m.Source == "cover");             // and Blast suppresses it for the Mortar's
-        Assert.Null(sim.AskForOrNull(Samples.Team2));                                                       // one model left: it takes both wounds with nothing to choose
+        Assert.Null(sim.AskForOrNull(Samples.Team2));                                                       // three wounds kill both models whatever the choice: nothing asked
         Assert.Equal(0, sim.Alive(pair.Id));
         Assert.Empty(sim.State.Projection.Stack);
     }

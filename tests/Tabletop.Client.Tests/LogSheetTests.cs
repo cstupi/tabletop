@@ -139,6 +139,33 @@ public class LogSheetTests
         Assert.Contains("H: 7  W: 10  with cover", summary[0]);
     }
 
+    /// <summary>A shooting's pooled deal-wounds (owner ruling 2026-12-05) sits under the shooting, not under the attack: its assign names each roll's
+    /// attack (`ignore_&lt;i&gt;_&lt;frame&gt;`) and each Deadly attack's multiplier (`wound_multiplier_&lt;frame&gt;`).</summary>
+    [Fact]
+    public void A_pooled_assign_puts_its_rolls_and_multipliers_under_the_attack_they_belong_to()
+    {
+        var attack = new SequenceContext(Samples.Unit, [Enemy], [Rifle], "Hold");
+        var regen = Roll("Regeneration", 5, [], [D(6, true), D(2, false)]);
+        EventPayload[] events =
+        [
+            Round1,
+            new SequenceStarted(F(1), "hold", new SequenceContext(Samples.Unit, [], [], "Hold")),
+            new SequenceStarted(F(5), "shooting", new SequenceContext(Samples.Unit, [], [], "Hold")),
+            new SequenceStarted(F(2), "attack-sequence", attack),
+            new StepCompleted(F(2), "roll-to-hit", null, [Hit], [], ["Relentless"]),
+            new SequenceStarted(F(3), "resolve-hits", attack),
+            new StepCompleted(F(3), "roll-to-block", null, [Block], []),
+            new SequenceFinished(F(3)), new SequenceFinished(F(2)),
+            new SequenceStarted(F(4), "deal-wounds", attack),
+            new StepCompleted(F(4), "assign", null, [regen], []) { Values = new Dictionary<string, int> { [$"ignore_0_{F(2):N}"] = 1 } },
+            new StepCompleted(F(4), "assign", null, [], []) { Values = new Dictionary<string, int> { [$"wound_multiplier_{F(2):N}"] = 3 } },
+            new SequenceFinished(F(4)), new SequenceFinished(F(5)), new SequenceFinished(F(1)),
+        ];
+        var summary = LogSheet.Of(Build(events), false).Single(p => p.Entries.Count == 3).Lines;
+        Assert.Contains("H: 7  W: 11  with cover", summary[0]);                                         // four failed blocks ×3, one ignored
+        Assert.Contains("Wounds ×3", LogSheet.Of(Build(events), true).Single(p => p.Entries.Count == 3).Lines);
+    }
+
     [Fact]
     public void A_step_that_leaves_a_models_wounds_where_they_were_draws_no_wounded_line()
     {

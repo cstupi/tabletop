@@ -19,6 +19,24 @@ public sealed class AssetRepository(Database db) : IAssetRepository
         a.modelled_base_shape as ModelledBaseShape, a.modelled_base_a::float8 as ModelledBaseA, a.modelled_base_b::float8 as ModelledBaseB, a.thumbnail_key as ThumbnailKey
         from asset a join blob b on b.owner_id = a.owner_id and b.hash = a.blob_hash";
 
+    public async Task<IReadOnlyList<UnfittedAsset>> Unfitted(int limit)
+    {
+        await using var c = await db.Open();
+        return (await c.QueryAsync<UnfittedAsset>(@"select a.id as Id, b.s3_key as Key, a.scale::float8 as Scale, a.orientation_pitch::float8 as Pitch,
+            a.orientation_yaw::float8 as Yaw, a.orientation_roll::float8 as Roll
+            from asset a join blob b on b.owner_id = a.owner_id and b.hash = a.blob_hash
+            where a.kind = 'miniature' and not a.base_fitted and b.uploaded order by a.id limit @limit", new { limit })).ToList();
+    }
+
+    public async Task MarkFitted(Guid id, Base? modelledBase, double? scale)
+    {
+        await using var c = await db.Open();
+        await c.ExecuteAsync(@"update asset set base_fitted = true, scale = coalesce(@scale, scale),
+            modelled_base_shape = coalesce(@shape, modelled_base_shape), modelled_base_a = coalesce(@a, modelled_base_a), modelled_base_b = coalesce(@b, modelled_base_b)
+            where id = @id and not base_fitted",
+            new { id, scale, shape = modelledBase is { } mb ? AssetRules.Shape(mb.Shape) : null, a = modelledBase?.A, b = modelledBase?.B });
+    }
+
     public async Task<AssetDto> Create(Guid ownerId, CreateAssetRequest r, AssetQuota? quota = null)
     {
         await using var c = await db.Open();

@@ -14,6 +14,9 @@ public sealed class AssetQuotaExceeded(AssetQuotaExceeded.Limit which) : Excepti
 }
 
 /// <summary>An owner's assets, their blob rows and terrain volumes. AssetRepository is the Postgres implementation.</summary>
+/// <summary>A miniature BaseBackfill refits: where its bytes are and how they are placed.</summary>
+public sealed record UnfittedAsset(Guid Id, string Key, double Scale, double Pitch, double Yaw, double Roll);
+
 public interface IAssetRepository
 {
     /// <summary>Inserts the blob row unless the owner already has one for the hash, then the asset. Same bytes twice share one blob;
@@ -35,6 +38,10 @@ public interface IAssetRepository
     /// <summary>Deletes the asset; when it was the owner's last reference to the blob, deletes the blob row too, and when no blob row
     /// of any owner still names its S3 key (a copy names the sharer's), returns that key.</summary>
     Task<(bool Found, string? OrphanedKey)> Delete(Guid ownerId, Guid id);
+    /// <summary>Up to `limit` uploaded miniatures not yet refit from their mesh (BaseBackfill), any owner, by id.</summary>
+    Task<IReadOnlyList<UnfittedAsset>> Unfitted(int limit);
+    /// <summary>Marks the miniature refit, setting its modelled base and scale when given; one already marked is left alone.</summary>
+    Task MarkFitted(Guid id, Base? modelledBase, double? scale);
     /// <summary>The S3 key the asset's blob row names; null when the owner has no such asset.</summary>
     Task<string?> BlobKey(Guid ownerId, Guid id);
     /// <summary>The keys no blob row and no asset's thumbnail key of any owner names: what may be deleted from the store.</summary>

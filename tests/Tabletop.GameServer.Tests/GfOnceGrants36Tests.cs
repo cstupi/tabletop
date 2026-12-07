@@ -90,9 +90,12 @@ public class GfOnceGrants36Tests
         Assert.Empty(sim.Unit(unit.Id).Grants);
     }
 
+    /// <summary>p.8 fires every weapon of the unit simultaneously, so "the next time the effect would apply" is the whole shooting: both groups get the
+    /// once grant, and the shooting's `fire-groups` releases it after the last one, not the first group's `attack-end` (owner ruling, the Precision
+    /// Shooter Buff issue; GfAttack.OfWeaponGroups).</summary>
     [Theory]
     [MemberData(nameof(Editions.Gf), MemberType = typeof(Editions))]
-    public void Two_fired_groups_give_the_second_group_nothing_from_a_once_grant_the_first_used(string rules)
+    public void Two_fired_groups_both_get_a_once_grant_and_the_shooting_spends_it_once(string rules)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1), Gun("Pistol", "12\"", 1)); var target = Unit("T", "4+", "6+", [], 1, [P("Tough", 6)]);
         var sim = Game(rules, State([shooter], [target], x1: -4, x2: 4), 5, 5, 5, 5, 5, 5);
@@ -100,9 +103,9 @@ public class GfOnceGrants36Tests
         sim.Start(GfNames.Shooting, new SequenceContext(shooter.Id, [], [], GfNames.Hold));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = target.Id, ["Pistol"] = target.Id }));
         var hits = sim.Steps("roll-to-hit").Select(s => s.Rolls.Single().Modifiers.Count(m => m.Source == "Test Aim")).ToList();
-        Assert.Equal([1, 0], hits);
-        Assert.Equal([grant], Removed(sim, "attack-end"));
-        Assert.Single(sim.Steps("attack-end"), s => s.Changes.OfType<GrantRemoved>().Any());
+        Assert.Equal([1, 1], hits);
+        Assert.Empty(Removed(sim, "attack-end"));
+        Assert.Equal([grant], Removed(sim, "fire-groups"));
         Assert.Empty(sim.Unit(shooter.Id).Grants);
     }
 

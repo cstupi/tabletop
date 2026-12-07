@@ -107,28 +107,166 @@ public class PathMarksTests
         // Already facing the way it walks, it turns nowhere.
         Assert.DoesNotContain(PathMarks.Of([O, new(16, 10)], Infantry, [], vehicle: false, start: new Yaw(-90), end: new Yaw(-90)),
             m => Math.Abs(m.Facing.Degrees - -90) > 1e-6);
-        // A vehicle's tracks swing round its centre as it pivots.
-        var treads = PathMarks.Of([O, new(16, 10)], Hull, [], vehicle: true, start: new Yaw(0));
-        var pivot = treads.Where(m => m.Station == 0 && Math.Abs(m.Facing.Degrees - -90) > 1e-6).ToList();
-        Assert.Contains(pivot, m => m.Facing.Degrees is < -10 and > -80);
-        Assert.All(pivot, m => Assert.Equal(Hull.B / 2 - PathMarks.TrackWidth / 2, m.At.DistanceTo(O), 6));
+    }
+
+    /// <summary>A mark's distance from the route, the nearest point of any leg.</summary>
+    static double FromRoute(Point2 at, IReadOnlyList<Point2> route) => route.Zip(route.Skip(1), (a, b) =>
+    {
+        var d = b - a; var t = Math.Clamp((at - a).Dot(d) / d.Dot(d), 0, 1);
+        return at.DistanceTo(a + d * t);
+    }).Min();
+
+    static readonly double Gauge = Hull.B / 2 - PathMarks.TrackWidth / 2;
+
+    /// <summary>The hull's centre path the trail is drawn along when the vehicle faces its route at either end: from the back of the hull where
+    /// it stood (the route's start less half the base's length) to the back of the hull where it stops (the route less its last half length).</summary>
+    static List<Point2> Trail(IReadOnlyList<Point2> route)
+    {
+        var half = Hull.A / 2;
+        var d0 = (route[1] - route[0]) * (1 / (route[1] - route[0]).Length);
+        var trail = new List<Point2> { route[0] - d0 * half };
+        trail.AddRange(route);
+        var cut = half;
+        while (cut > 1e-9)
+        {
+            var leg = trail[^1] - trail[^2];
+            if (leg.Length > cut) { trail[^1] = trail[^2] + leg * ((leg.Length - cut) / leg.Length); break; }
+            cut -= leg.Length; trail.RemoveAt(trail.Count - 1);
+        }
+        return trail;
+    }
+
+    /// <summary>Both tracks of a vehicle that turns as a tracked vehicle does, along its trail (Trail): each link within the gauge of it (a turn
+    /// cuts inside its corner), the first at the gauge behind where the hull stood and a track's last at the gauge from the trail's end, the
+    /// back of where it stops; along each track each link on along the route, a jump only where the inner track stands still or backs round at a pivot;
+    /// links along every leg of the trail longer than a hull's width (the outer track's, where a short leg lies between two turns the same way).</summary>
+    static void TracksFollow(IReadOnlyList<PathMark> marks, IReadOnlyList<Point2> route)
+    {
+        var trail = Trail(route);
+        Assert.All(marks, m => Assert.True(FromRoute(m.At, trail) <= Gauge + 0.01, $"{m.At} is {FromRoute(m.At, trail)} from the trail"));
+        for (var leg = 1; leg < trail.Count; leg++)
+        {
+            if (trail[leg].DistanceTo(trail[leg - 1]) < Hull.B) continue;
+            var on = marks.Count(m => FromRoute(m.At, [trail[leg - 1], trail[leg]]) <= Gauge + 0.01);
+            Assert.True(on >= 3, $"{on} links along leg {leg}");
+        }
+        Assert.Equal(2, marks.Select(m => m.Left).Distinct().Count());
+        // At least one track runs into the back of the hull; the other may stop short where the hull pivots on it at the last corner.
+        Assert.Contains(marks.GroupBy(m => m.Left), t => t.Last().At.DistanceTo(trail[^1]) <= Gauge + PathMarks.TreadPitch);
+        // At least one track starts behind where the hull stood (the other's start may lie under the hull where it stops, on a route that comes back).
+        Assert.Contains(marks.GroupBy(m => m.Left), t => t.First().At.DistanceTo(trail[0]) <= Gauge + PathMarks.TreadPitch
+            && Math.Abs(FromRoute(t.First().At, [trail[0], trail[1]]) - Gauge) <= 0.01);
+        foreach (var track in marks.GroupBy(m => m.Left))
+        {
+            var links = track.ToList();
+
+            for (var i = 1; i < links.Count; i++)
+            {
+                Assert.True(links[i].At.DistanceTo(links[i - 1].At) <= 2 * Gauge + PathMarks.TreadPitch, $"a gap at {links[i].At}");
+                Assert.True(links[i].Station >= links[i - 1].Station - 1e-9, "a track runs on along the route");
+            }
+        }
+    }
+
+    /// <summary>Whether a point lies under the hull: a base `b` at `at` facing `yaw`.</summary>
+    static bool UnderHull(Point2 p, Point2 at, Yaw yaw, Base b)
+    {
+        var (sin, cos) = Math.SinCos(yaw.Degrees * Math.PI / 180);
+        var ahead = new Point2(-sin, cos); var left = new Point2(-cos, -sin);
+        var d = p - at;
+        return Math.Abs(d.Dot(ahead)) < b.A / 2 - 1e-6 && Math.Abs(d.Dot(left)) < b.B / 2 - 1e-6;
     }
 
     [Fact]
-    public void The_outer_track_swings_round_a_corner_without_a_gap()
+    public void The_trail_ends_at_the_back_of_the_hull_where_it_stops_whichever_way_it_faces()
     {
-        // A left turn: the right track is outside it.
-        var marks = PathMarks.Of([O, new(10, 16), new(4, 16)], Hull, [], vehicle: true);
+        // Driving +Y, ending turned to face +X (yaw -90): the tracks curve round into the back of the hull, nothing under it.
+        var end = new Point2(10, 22);
+        var marks = PathMarks.Of([O, end], Hull, [], vehicle: true, end: new Yaw(-90));
+        Assert.DoesNotContain(marks, m => UnderHull(m.At, end, new Yaw(-90), Hull));
+        var back = end - new Point2(Hull.A / 2, 0);
+        foreach (var track in marks.GroupBy(m => m.Left))
+        {
+            var last = track.Last();
+            Assert.InRange(last.Facing.Degrees, -95, -85);
+            Assert.True(last.At.DistanceTo(back + new Point2(0, track.Key ? Gauge : -Gauge)) <= PathMarks.TreadPitch, $"{(track.Key ? "left" : "right")} track ends at {last.At}");
+        }
+    }
+
+    [Fact]
+    public void A_vehicle_backing_up_leaves_straight_tracks_ending_at_its_front()
+    {
+        // Facing -Y (yaw 180) and driving +Y: it reverses; the tracks run straight from the front of where it stood to the front of where it stops.
+        var end = new Point2(10, 22);
+        var marks = PathMarks.Of([O, end], Hull, [], vehicle: true, start: new Yaw(180), end: new Yaw(180));
+        Assert.All(marks, m => Assert.Equal(0, m.Facing.Degrees, 6));
+        Assert.All(marks, m => Assert.InRange(Math.Abs(m.At.X - 10), Gauge - 1e-6, Gauge + 1e-6));
+        Assert.InRange(marks.Min(m => m.At.Y), 10 - Hull.A / 2, 10 - Hull.A / 2 + PathMarks.TreadPitch);
+        Assert.InRange(marks.Max(m => m.At.Y), 22 - Hull.A / 2 - PathMarks.TreadPitch, 22 - Hull.A / 2);
+    }
+
+    [Fact]
+    public void The_trail_starts_at_the_back_of_the_hull_where_it_stood_whichever_way_it_faced()
+    {
+        // Facing +X (yaw -90) and driving +Y: the tracks leave the back of where it stood and curve round onto the route.
+        var marks = PathMarks.Of([O, new(10, 22)], Hull, [], vehicle: true, start: new Yaw(-90));
+        var back = O - new Point2(Hull.A / 2, 0);
+        // The outer (right) track of the turn onto the route leaves the back along the facing; the inner one draws nothing while the curve is
+        // tighter than its gauge.
+        var outer = marks.Where(m => !m.Left).ToList();
+        Assert.InRange(outer[0].Facing.Degrees, -95, -85);
+        Assert.True(outer[0].At.DistanceTo(back - new Point2(0, Gauge)) <= 2 * PathMarks.TreadPitch, $"the right track starts at {outer[0].At}");
+        Assert.All(marks.GroupBy(m => m.Left), t => Assert.InRange(t.Last().Facing.Degrees, -5, 5));
+    }
+
+    [Theory]
+    [InlineData(-6, 0)]    // a right angle
+    [InlineData(-6, -8)]   // a sharp turn back
+    [InlineData(-4, -8)]   // a hairpin
+    [InlineData(3, 4)]     // a gentle bend
+    public void At_a_bend_each_track_follows_the_route_round_it(double dx, double dy)
+    {
+        var route = new List<Point2> { O, new(10, 20), new(10 + dx, 20 + dy) };
+        TracksFollow(PathMarks.Of(route, Hull, [], vehicle: true), route);
+    }
+
+    [Fact]
+    public void A_vehicle_routed_round_a_wall_keeps_both_tracks_on_the_route()
+    {
+        var route = new List<Point2> { O, new(13, 12), new(13, 15), new(16, 16), new(20, 15) };
+        TracksFollow(PathMarks.Of(route, Hull, [], vehicle: true), route);
+    }
+
+    [Fact]
+    public void At_a_corner_the_outer_track_swings_round_and_the_inner_track_pivots_on_a_point()
+    {
+        // A left turn with room for it: the hull turns about a point a gauge inside the corner's legs, on its inner (left) track.
+        var marks = PathMarks.Of([O, new(10, 20), new(0, 20)], Hull, [], vehicle: true);
+        var pivot = new Point2(10 - Gauge, 20 - Gauge);
         var outer = marks.Where(m => !m.Left).ToList();
         var gaps = outer.Zip(outer.Skip(1), (a, b) => a.At.DistanceTo(b.At)).ToList();
-        Assert.True(gaps.Max() < 2 * PathMarks.TreadPitch, $"largest gap {gaps.Max()}");
-        Assert.Contains(outer, m => Math.Abs(m.Facing.Degrees - 45) < 10);
-        Assert.All(outer.Where(m => m.Facing.Degrees is > 1 and < 89), m => Assert.Equal(6, m.Station, 6));
+        Assert.True(gaps.Max() <= 1.05 * PathMarks.TreadPitch, $"largest gap {gaps.Max()}");
+        var swinging = outer.Where(m => m.Facing.Degrees is > 1 and < 89).ToList();
+        Assert.NotEmpty(swinging);
+        Assert.All(swinging, m => Assert.InRange(m.At.DistanceTo(pivot), 2 * Gauge - 0.01, 2 * Gauge + 0.01));
+        // The inner track only runs straight, up to the pivot and on from it.
+        var inner = marks.Where(m => m.Left).ToList();
+        Assert.All(inner, m => Assert.True(Math.Abs(m.Facing.Degrees) < 1e-6 || Math.Abs(m.Facing.Degrees - 90) < 1e-6, $"facing {m.Facing.Degrees}"));
+        Assert.Contains(inner, m => m.At.DistanceTo(pivot) <= PathMarks.TreadPitch);
+    }
+
+    [Fact]
+    public void A_turn_with_no_room_for_the_pivot_takes_the_tightest_that_fits()
+    {
+        // A 3" leg between two turns: each turn tighter than the hull's own pivot, still inside the gauge and on along the route.
+        var route = new List<Point2> { O, new(10, 20), new(13, 20), new(13, 10) };
+        TracksFollow(PathMarks.Of(route, Hull, [], vehicle: true), route);
     }
 
     [Fact]
     public void A_vehicle_leaves_two_tread_tracks_at_its_width()
     {
+        // From the back of where the hull stood to the back of where it stops: the move's length, behind the hull.
         var marks = PathMarks.Of([O, new(10, 16)], Hull, [], vehicle: true);
         Assert.All(marks, m => Assert.Equal(MarkKind.Tread, m.Kind));
         Assert.All(marks, m => Assert.Equal(1, m.Size));
@@ -138,9 +276,9 @@ public class PathMarksTests
         foreach (var track in marks.GroupBy(m => m.Left))
         {
             var along = track.OrderBy(m => m.At.Y).ToList();
-            Assert.Equal(10 + PathMarks.TreadPitch / 2, along[0].At.Y, 6);
+            Assert.Equal(10 - Hull.A / 2 + PathMarks.TreadPitch / 2, along[0].At.Y, 6);
             for (var i = 1; i < along.Count; i++) Assert.Equal(PathMarks.TreadPitch, along[i].At.Y - along[i - 1].At.Y, 6);
-            Assert.InRange(along[^1].At.Y, 16 - PathMarks.TreadPitch, 16);
+            Assert.InRange(along[^1].At.Y, 16 - Hull.A / 2 - PathMarks.TreadPitch, 16 - Hull.A / 2);
         }
     }
 
@@ -162,8 +300,11 @@ public class PathMarksTests
         Assert.All(marks, m => Assert.Equal(m.Station >= 2 && m.Station <= 3.5, m.Dangerous));
         Assert.All(marks, m => Assert.Equal(m.At.X - 10, m.Station, 6));
         Assert.Contains(marks, m => !m.Dangerous);
-        var treads = PathMarks.Of([O, new(16, 10)], Hull, [new PathStretch(2, 3.5)], vehicle: true);
-        Assert.All(treads, m => Assert.Equal(m.Station >= 2 && m.Station <= 3.5, m.Dangerous));
+        // A hull crossing dangerous ground from 6" to 8" along the route touches it from when its front reaches 6" to when its back leaves 8":
+        // the links on that ground are dangerous.
+        var half = Hull.A / 2;
+        var treads = PathMarks.Of([O, new(26, 10)], Hull, [new PathStretch(6 - half, 8 + half)], vehicle: true);
+        Assert.All(treads, m => Assert.Equal(m.At.X - 10 >= 6 - 1e-6 && m.At.X - 10 <= 8 + 1e-6, m.Dangerous));
         Assert.Contains(treads, m => m.Dangerous);
     }
 

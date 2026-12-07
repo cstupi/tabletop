@@ -160,15 +160,19 @@ public static partial class GfMelee
 
     /// <summary>
     /// Pushes one attack-sequence per group in turn (the pushed count is the number of children, so the step is stateless and replayable),
-    /// then completes with `onDone`. A target that no model survives ends the run: later groups have nothing to strike.
+    /// then one deal-wounds at the target for every group's wounds (owner ruling 2026-12-05: a strike's wounds are assigned once, after every
+    /// group has rolled; GfAttack.Pooled.cs), then completes with `onDone`.
     /// </summary>
     static StepOutcome EachGroup(StepContext ctx, IReadOnlyList<IReadOnlyList<Guid>> groups, Guid attacker, Guid target, string? action, IReadOnlyList<StateChange>? onDone, IReadOnlyDictionary<string, int>? values)
     {
         var pushed = ctx.History.Children.Count;
         if (pushed > 0 && !(ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned)) return new OpenAsks([]);
-        if (pushed < groups.Count && (pushed == 0 || Lookup.LivingModels(ctx.State, target).Count > 0))
+        if (pushed < groups.Count)
             return new Push(GfNames.AttackSequence, new SequenceContext(attacker, [target], groups[pushed], action));
-        return new Complete(onDone ?? [], values);
+        if (pushed == groups.Count && groups.Count > 0)
+            return new Push(GfNames.DealWounds, new SequenceContext(attacker, [target], [.. groups.SelectMany(g => g).Distinct()], action));
+        // The once grants every group's attack read and held (GfAttack.OfWeaponGroups) go now that this strike's last group is done.
+        return new Complete(((IEnumerable<StateChange>)[.. onDone ?? [], .. GfAttack.ReleaseHeld(ctx)]).Distinct().ToList(), values);
     }
     static IReadOnlyList<StateChange> Fatigue(Guid unit) => [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Fatigued, true)];
 

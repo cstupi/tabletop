@@ -69,8 +69,18 @@ public static partial class GfAttack
     /// attacking team's removal of Spotter tokens (GfChoice.SpotterTokensStep) comes before the hit roll.</summary>
     public static Sequence AttackSequence(OprCore e) => new(GfNames.AttackSequence, [new DetermineAttacksStep(), .. e.DefenderChoice ? [new GfChoice.DefenderChoiceStep()] : (IStep[])[], new PickTargetModelStep(), new GfChoice.SpotterTokensStep(), new RollToHitStep(), new ScoreHitsStep(), new PushStep("resolve", GfNames.ResolveHits), new SelfWoundsStep(), new AttackEndStep(generates: true)]);
 
-    /// <summary>The block and the wounds; under OprCore.HasParry the Parry roll opens it (GfParry.ParryStep).</summary>
-    public static Sequence ResolveHits(OprCore e) => new(GfNames.ResolveHits, [.. e.HasParry ? [new GfParry.ParryStep()] : (IStep[])[], new RollToBlockStep(), new PushStep("deal", GfNames.DealWounds)]);
+    /// <summary>The block and the wounds; under OprCore.HasParry the Parry roll opens it (GfParry.ParryStep).
+    /// The wounds of a weapon group's attack (OfWeaponGroups) are not dealt here: the shooting or the strike step deals every group's wounds at its
+    /// target in one pooled deal-wounds (owner ruling 2026-12-05, GfAttack.Pooled.cs).</summary>
+    public static Sequence ResolveHits(OprCore e) => new(GfNames.ResolveHits, [.. e.HasParry ? [new GfParry.ParryStep()] : (IStep[])[], new RollToBlockStep(), new DealStep()]);
+
+    sealed class DealStep : IStep
+    {
+        public string Name => "deal";
+        public StepOutcome Run(StepContext ctx) =>
+            ctx.Frame.Parent is { } attack && OfWeaponGroups(attack) ? new Complete([])
+                : ctx.History.Children.Any(ch => ch.Finished || ch.Abandoned) ? new Complete([]) : new Push(GfNames.DealWounds, ctx.Frame.Context);
+    }
 
     /// <summary>The Limited weapons an attack-sequence used before the given frame started (the whole log without one): p.14 "Weapons with this rule may
     /// only be used once per game". A weapon is used when it attacked: its determine-attacks recorded it (`limited_<weapon>`: its model eligible and the
@@ -201,10 +211,24 @@ public static partial class GfAttack
         return RollEffects.Release(ctx.State, ctx.Properties, held);
     }
 
-    /// <summary>What an attack's close writes: its held once grants go (ReleaseHeld), and the defender's `attacked` choice is cleared (GfChoice.ClearedAtPoint),
-    /// so the next attack at it is asked again.</summary>
+    /// <summary>What an attack's close writes: its held once grants go (ReleaseHeld), unless the attack is one weapon group of a unit's shooting or melee
+    /// (OfWeaponGroups), and the defender's `attacked` choice is cleared (GfChoice.ClearedAtPoint), so the next attack at it is asked again.</summary>
     public static IReadOnlyList<StateChange> Closing(StepContext ctx) =>
-        [.. ReleaseHeld(ctx), .. ctx.Frame.Context.TargetUnitIds is [var defender, ..] && ctx.Projection.Units.ContainsKey(defender) ? GfChoice.ClearedAtPoint(ctx.State, ctx.Properties, defender, GfNames.Attacked) : []];
+        [.. OfWeaponGroups(ctx.Frame) ? [] : ReleaseHeld(ctx), .. ctx.Frame.Context.TargetUnitIds is [var defender, ..] && ctx.Projection.Units.ContainsKey(defender) ? GfChoice.ClearedAtPoint(ctx.State, ctx.Properties, defender, GfNames.Attacked) : []];
+
+    /// <summary>
+    /// An attack-sequence a unit's `shooting` or `melee` pushed for one of its weapon groups (GfShooting.FireGroupsStep, GfMelee.EachGroup), or an attack such an
+    /// attack generated. p.8 fires all of a unit's weapons simultaneously, so "the next time the effect would apply" is the whole shooting or strike, not the
+    /// first group of it: a once grant read there (the shooter's Precision Shooter Buff, or a defender's grant every group rolls against) stays held, its
+    /// `held_` keys on the log, and the pushing step releases them when its last group is done (ReleaseHeld from the shooting or melee frame).
+    /// </summary>
+    internal static bool OfWeaponGroups(FrameView frame)
+    {
+        if (frame.Frame.Sequence != GfNames.AttackSequence) return false;
+        var f = frame.Parent;
+        while (f is not null && f.Frame.Sequence == GfNames.AttackSequence) f = f.Parent;
+        return f?.Frame.Sequence is GfNames.Shooting or GfNames.Melee;
+    }
 
     /// <summary>Closes `attack-sequence`, `spell-hits` and `rule-hits` (Closing). A frame that finishes early closes in the finishing step. The
     /// attack-sequence's (`generates`) first pushes the attacks its block roll generated (GfAttack.Generated.cs).</summary>

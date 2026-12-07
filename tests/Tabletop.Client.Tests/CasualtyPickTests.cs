@@ -156,4 +156,64 @@ public class CasualtyPickTests
         Assert.Null(new CasualtyPick((Allocation)ask.Legal, left).Assigned);
         Assert.Null(new CasualtyPick((Allocation)ask.Legal, left, 1).Assigned);
     }
+
+    // ---- a pooled card (Allocation.Batches): Deadly picks first, each costing X of a model's wounds left, then ordinary wounds ----------
+
+    static Allocation Pooled(IReadOnlyList<Guid> targets, params WoundBatch[] batches) => new(targets, batches.Sum(b => b.Amount), null, batches);
+    static readonly WoundBatch Deadly3 = new("Deadly(3)", 1, 3, false);
+    static WoundBatch Wounds(int n) => new("Wounds", n, 1, true);
+
+    [Fact]
+    public void A_deadly_pick_costs_x_of_a_models_wounds_left_and_ordinary_wounds_fill_the_next()
+    {
+        var c = new CasualtyPick(Pooled([M1, M2, M3], Deadly3, Wounds(2)), new Dictionary<Guid, int> { [M1] = 3, [M2] = 3, [M3] = 3 });
+        Assert.Equal(("Assign 1 Deadly(3) wound, then 2 wounds", 3), (c.Title, c.Required));
+        c.Click(M1);
+        Assert.Equal((3, 1), (c.Laid(M1), c.Chosen));                                                     // one pick, three wounds: full
+        c.Click(M2); c.Click(M2);
+        Assert.Equal((2, true), (c.Laid(M2), c.Complete));
+        Assert.Equal(new Dictionary<Guid, int> { [M1] = 1, [M2] = 2 }, Assert.IsType<Allocated>(c.Answer()).Counts);
+    }
+
+    [Fact]
+    public void A_deadly_pick_on_a_model_with_less_room_loses_the_excess()
+    {
+        var c = new CasualtyPick(Pooled([M1, M2], new WoundBatch("Deadly(3)", 2, 3, false)), new Dictionary<Guid, int> { [M1] = 2, [M2] = 2 });
+        c.Click(M1);
+        Assert.Equal(2, c.Laid(M1));
+        c.Click(M1);                                                                                      // full: the click puts it back
+        Assert.Equal(0, c.Chosen);
+        c.Auto();
+        Assert.Equal((2, true), (c.Chosen, c.Complete));
+        Assert.Equal(new Dictionary<Guid, int> { [M1] = 1, [M2] = 1 }, c.Counts);
+    }
+
+    [Fact]
+    public void A_new_model_waits_until_the_picked_one_is_full()
+    {
+        var c = new CasualtyPick(Pooled([M1, M2], new WoundBatch("Deadly(2)", 1, 2, false), Wounds(2)), new Dictionary<Guid, int> { [M1] = 6, [M2] = 6 });
+        c.Click(M1); c.Click(M2);
+        Assert.False(c.Counts.ContainsKey(M2));
+        Assert.Equal(3, c.Required);                                                                      // all three picks fit
+        c.Auto();
+        Assert.Equal(4, c.Laid(M1));
+        Assert.Equal(new Dictionary<Guid, int> { [M1] = 3 }, c.Counts);
+    }
+
+    [Fact]
+    public void Removing_a_model_lays_the_rest_again()
+    {
+        var c = new CasualtyPick(Pooled([M1, M2], Deadly3, Wounds(3)), new Dictionary<Guid, int> { [M1] = 3, [M2] = 3 });
+        c.Click(M1); c.Click(M2); c.Click(M2); c.Click(M2);
+        Assert.Equal((3, 3, 4), (c.Laid(M1), c.Laid(M2), c.Chosen));
+        c.Remove(M1);                                                                                     // M2's first pick is now the Deadly one, which fills it
+        Assert.Equal((3, 1), (c.Laid(M2), c.Chosen));
+    }
+
+    [Fact]
+    public void Models_of_one_wound_read_as_removals_whatever_the_batches()
+    {
+        var c = new CasualtyPick(Pooled([M1, M2, M3], Deadly3, Wounds(1)), new Dictionary<Guid, int> { [M1] = 1, [M2] = 1, [M3] = 1 });
+        Assert.Equal("Remove 2 models", c.Title);
+    }
 }

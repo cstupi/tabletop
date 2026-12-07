@@ -9,13 +9,16 @@
   import ScaleOrientation from './ScaleOrientation.svelte';
   import { BUDGETS } from '#lib/mesh/decimate';
   import { convertInWorker, describeGlb, STEPS, type ConversionResult, type Progress } from '#lib/mesh/convert';
-  import type { Bounds } from '#lib/mesh/types';
+  import { readGlb } from '#lib/mesh/glb';
+  import { fitBase, footprint, nearestBase } from '#lib/mesh/fit';
+  import { bounds, type Bounds } from '#lib/mesh/types';
   import type { UpAxis } from '#lib/mesh/guess';
   import { terrainVolume } from '#lib/mesh/bounds';
   import { assetName, classifyFiles, PICKS, type BatchItem, type Intake } from '#lib/upload/intake';
   import { STAGE_LABELS, stepStates, upload, type UploadOutcome, type UploadStage } from '#lib/upload/upload';
   import { circle } from '#lib/units/bases';
-  import { GLB_DEFAULTS } from '#lib/mesh/size';
+  import { GLB_DEFAULTS, suggestUnit } from '#lib/mesh/size';
+  import { inchesToMm, UNIT_SCALES, type MeshUnit } from '#lib/units/units';
   import { formatBytes, MAX_NAME, nameProblem, sizeProblem } from '#lib/validation';
   import { sendThumbnail } from '#lib/thumbnail/render';
 
@@ -23,8 +26,10 @@
   let { open, onclose, onuploaded, folders = [], folderId = null }: { open: boolean; onclose: () => void; onuploaded: (o: UploadOutcome) => void; folders?: FolderDto[]; folderId?: Guid | null } = $props();
 
   type Stage = 'drop' | 'converting' | 'preview' | 'uploading' | 'done' | 'batch' | 'batch-run' | 'batch-done';
-  /** One file of a batch: each becomes its own asset, a GLB at the glTF defaults. */
-  type Row = BatchItem & { name: string; state: 'waiting' | 'sending' | 'done' | 'failed'; note: string | null };
+  /** One file of a batch: each becomes its own asset. A GLB is read at the glTF defaults, or in the unit that makes it miniature-sized
+   *  (`unit`), and gets the published base nearest where it meets the table. */
+  type Row = BatchItem & { name: string; state: 'waiting' | 'sending' | 'done' | 'failed'; note: string | null;
+    measured: boolean; unreadable: string | null; scale: number; unit: MeshUnit | null; base: Base | null; height: number | null };
   const ROW_STATE: Record<Row['state'], string> = { waiting: 'Ready', sending: 'Uploading…', done: 'Added', failed: 'Failed' };
   let stage = $state<Stage>('drop');
   let intake = $state<Intake | null>(null);
@@ -47,8 +52,27 @@
   let rows = $state<Row[]>([]);
   const isMesh = (r: BatchItem) => r.contentType === 'model/gltf-binary';
   const hasMesh = $derived(rows.some(isMesh));
-  const rowProblem = (r: Row) => nameProblem(r.name) ?? sizeProblem(isMesh(r) ? kind : 'texture', r.file.size);
-  const batchOk = $derived(rows.length > 0 && rows.every((r) => !rowProblem(r)));
+  const rowProblem = (r: Row) => nameProblem(r.name) ?? sizeProblem(isMesh(r) ? kind : 'texture', r.file.size) ?? r.unreadable;
+  const batchOk = $derived(rows.length > 0 && rows.every((r) => !rowProblem(r) && r.measured));
+  const measuredMm = (inches: number) => `${Math.round(inchesToMm(inches))} mm`;
+  /** A GLB's scale, base and height, guessed from its mesh; the user can change the base before uploading. */
+  async function measure(r: Row) {
+    try {
+      const { positions } = await readGlb(new Uint8Array(await r.file.arrayBuffer()));
+      const unit = suggestUnit(bounds(positions), GLB_DEFAULTS.scale);
+      const scale = unit ? UNIT_SCALES[unit] : GLB_DEFAULTS.scale;
+      const f = footprint(positions, { scale, orientation: GLB_DEFAULTS.orientation });
+      Object.assign(r, { scale, unit, base: nearestBase(f.width, f.length), height: f.height });
+    } catch (e) { r.unreadable = `That GLB could not be read: ${e instanceof Error ? e.message : String(e)}.`; }
+    r.measured = true;
+  }
+  /** The single-file path's starting base: the published base nearest where the mesh meets the table, at a miniature-sized scale. */
+  let baseTouched = false;
+  function guessBase(positions: Float32Array, p: { scale: number; orientation: Orientation }) {
+    if (baseTouched || kind !== 'miniature') return;
+    const unit = suggestUnit(bounds(positions), p.scale);
+    base = fitBase(positions, { scale: unit ? UNIT_SCALES[unit] : p.scale, orientation: p.orientation });
+  }
   const added = $derived(rows.filter((r) => r.state === 'done').length);
   const busy = $derived(stage === 'uploading' || stage === 'batch-run');
   /** One hidden file input; each button opens it with its own filter, so **Choose GLB files** shows GLB files only. */
@@ -70,8 +94,11 @@
     intake = classifyFiles(list);
     if (intake.kind === 'rejected') { error = intake.reason; return; }
     if (intake.kind === 'batch') {
-      rows = intake.items.map((i) => ({ ...i, name: assetName(i.file.name), state: 'waiting' as const, note: null }));
-      stage = 'batch'; return;
+      rows = intake.items.map((i) => ({ ...i, name: assetName(i.file.name), state: 'waiting' as const, note: null,
+        measured: i.contentType !== 'model/gltf-binary', unreadable: null, scale: 1, unit: null, base: null, height: null }));
+      stage = 'batch';
+      for (const r of rows) if (isMesh(r)) void measure(r);
+      return;
     }
     name = assetName(intake.kind === 'stl' ? intake.files[0]!.name : intake.file.name);
     if (intake.kind === 'image') {
@@ -84,8 +111,9 @@
       if (big) { error = big; intake = null; return; }
       try {
         glb = new Uint8Array(await intake.file.arrayBuffer());
-        const d = await describeGlb(glb); glbInfo = { triangles: d.triangles }; meshBounds = d.bounds;
+        const d = await readGlb(glb); glbInfo = { triangles: d.triangles }; meshBounds = bounds(d.positions);
         scale = GLB_DEFAULTS.scale; orientation = { ...GLB_DEFAULTS.orientation };   // glTF: metres, Y-up, front +Z
+        guessBase(d.positions, { scale, orientation });
         seeded = true; stage = 'preview'; return;
       } catch (e) { error = `That GLB could not be read: ${e instanceof Error ? e.message : String(e)}. Export it again as a binary glTF (.glb).`; intake = null; return; }
     }
@@ -101,6 +129,8 @@
       if (t !== convToken) return;
       result = res; glb = res.glb; meshBounds = res.bounds;
       if (!seeded) { scale = res.proposal.scale; orientation = res.proposal.orientation; seeded = true; }
+      guessBase((await readGlb(res.glb)).positions, { scale, orientation });
+      if (t !== convToken) return;
       stage = 'preview';
     } catch (e) { if (t === convToken) { error = `The STL could not be converted: ${e instanceof Error ? e.message : String(e)}. Check it opens in your slicer, then try again.`; stage = 'drop'; } }
   }
@@ -152,7 +182,7 @@
         const bytes = new Uint8Array(await r.file.arrayBuffer());
         const mesh = isMesh(r);
         const k: AssetKind = mesh ? kind : 'texture';
-        const s = mesh ? GLB_DEFAULTS.scale : 1;
+        const s = mesh ? r.scale : 1;
         const o: Orientation = mesh ? { ...GLB_DEFAULTS.orientation } : { pitch: 0, yaw: 0, roll: 0 };
         let volume: ReturnType<typeof terrainVolume> | undefined;
         if (mesh) {
@@ -160,7 +190,7 @@
           try { d = await describeGlb(bytes); } catch (err) { throw new Error(`That GLB could not be read: ${err instanceof Error ? err.message : String(err)}.`); }
           if (k === 'terrain') volume = terrainVolume(d.bounds, { scale: s, orientation: o });
         }
-        const out = await upload({ name: r.name.trim(), kind: k, contentType: r.contentType, bytes, scale: s, orientation: o, modelledBase: k === 'miniature' ? base : null, volume }, () => {}, () => {});
+        const out = await upload({ name: r.name.trim(), kind: k, contentType: r.contentType, bytes, scale: s, orientation: o, modelledBase: k === 'miniature' ? r.base : null, volume }, () => {}, () => {});
         if (mesh) await sendThumbnail(out.asset.id, bytes, s, o);
         const notes: string[] = [];
         if (out.deduplicated) notes.push('already stored');
@@ -172,7 +202,7 @@
     stage = 'batch-done';
     if (last) onuploaded(last);
   }
-  function reset() { ++convToken; rows = []; stage = 'drop'; intake = null; result = null; glb = null; glbInfo = null; meshBounds = null; outcome = null; filed = null; fileError = null; error = null; previewed = false; kind = 'miniature'; budget = BUDGETS.miniature; base = circle(32); scale = 1; orientation = { pitch: 0, yaw: 0, roll: 0 }; step = null; uploadStage = null; sent = null; }
+  function reset() { ++convToken; rows = []; stage = 'drop'; intake = null; result = null; glb = null; glbInfo = null; meshBounds = null; outcome = null; filed = null; fileError = null; error = null; previewed = false; baseTouched = false; kind = 'miniature'; budget = BUDGETS.miniature; base = circle(32); scale = 1; orientation = { pitch: 0, yaw: 0, roll: 0 }; step = null; uploadStage = null; sent = null; }
   /** Every way out (Close, Done, Escape, Open it) closes the element; its close event resets and tells the page. */
   const close = () => dialog?.close();
   function onDialogClose() { reset(); onclose(); }
@@ -217,7 +247,7 @@
           {#if intake?.kind === 'image'}<option value="texture">Board texture</option>
           {:else}<option value="miniature">Miniature</option><option value="terrain">Terrain</option>{/if}
         </select></label>
-        {#if kind === 'miniature'}<label>Modelled base <BasePicker bind:value={base} label="Modelled base" /></label>{/if}
+        {#if kind === 'miniature'}<label>Modelled base <BasePicker bind:value={base} label="Modelled base" onchangevalue={() => (baseTouched = true)} /></label>{/if}
         {#if kind !== 'texture'}
           <ScaleOrientation bind:scale bind:orientation bounds={meshBounds} checkUnit={intake?.kind === 'glb'} gltf={intake?.kind === 'glb'} disabled={stage === 'uploading'} onstandup={intake?.kind === 'stl' ? standUp : undefined} />
         {/if}
@@ -252,7 +282,7 @@
   {:else if stage === 'batch' || stage === 'batch-run' || stage === 'batch-done'}
     <form class="stack" onsubmit={runBatch}>
       <div class="scroll-x"><table class="batch">
-        <thead><tr><th scope="col">Name</th><th scope="col">File</th><th scope="col">Size</th><th scope="col">State</th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">File</th><th scope="col">Size</th>{#if hasMesh && kind === 'miniature'}<th scope="col">Base</th><th scope="col">Height</th>{/if}<th scope="col">State</th></tr></thead>
         <tbody>
           {#each rows as r, i (i)}
             {@const problem = stage === 'batch' ? rowProblem(r) : null}
@@ -260,6 +290,14 @@
               <td><input bind:value={r.name} maxlength={MAX_NAME} aria-label="Name for {r.file.name}" aria-invalid={!!problem} disabled={stage !== 'batch'} /></td>
               <td>{r.file.name}</td>
               <td class="num">{formatBytes(r.file.size)}</td>
+              {#if hasMesh && kind === 'miniature'}
+                {#if !isMesh(r) || r.unreadable}<td></td><td></td>
+                {:else if !r.measured}<td class="dim" colspan="2">Measuring…</td>
+                {:else}
+                  <td><BasePicker bind:value={r.base} label="Base for {r.file.name}" /></td>
+                  <td class="num">{measuredMm(r.height!)}{#if r.unit}<small class="dim">{' '}read as {r.unit}</small>{/if}</td>
+                {/if}
+              {/if}
               <td class={r.state} role={r.state === 'failed' || problem ? 'alert' : undefined}>{problem ?? ROW_STATE[r.state]}{#if r.note}{': '}{r.note}{/if}</td>
             </tr>
           {/each}
@@ -273,8 +311,7 @@
         <label>Kind <select value={kind} onchange={(e) => setKind(e.currentTarget.value as 'miniature' | 'terrain')} disabled={stage !== 'batch'}>
           <option value="miniature">Miniature</option><option value="terrain">Terrain</option>
         </select></label>
-        {#if kind === 'miniature'}<label>Modelled base <BasePicker bind:value={base} label="Modelled base" /></label>{/if}
-        <p><small>Each GLB is read as glTF: metres, Y up, front +Z. Scale and orientation are set on a model's page.</small></p>
+        <p><small>Each GLB is read as glTF: metres, Y up, front +Z, or as millimetres or centimetres when metres would make it implausibly sized. Its base is the published base nearest where it meets the table. Scale and orientation are set on a model's page.</small></p>
       {/if}
       {#if stage === 'batch'}
         <div class="actions">

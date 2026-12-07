@@ -47,7 +47,7 @@ internal static partial class CoreGames
             FixedRoll("p.4: \"If you score the model's Quality value or higher, then it counts as a success\"; p.5: 6 always a success, 1 always a fail; p.8: \"For every hit ... roll one die\" (hit #0 fixed to 6, 1, 4, 3, 2, 2 at Quality 4+: exactly 2 hits)",
                 "hit", 0, "6+,1-,4+,3-,2-,2-", (log, r) => DefenseDiceAfter(log, r.Frame) == 2 ? null : $"{DefenseDiceAfter(log, r.Frame)} defense dice for 2 hits"),
             FixedRoll("p.8: \"trying to score the target's Defense value\"; \"all failed rolls cause one wound each\"; \"For each wound ... remove one model\" (defense #0 fixed to 4, 3 at Defense 4+: exactly 1 casualty)",
-                "defense", 0, "4+,3-", (log, r) => log.CasualtiesUnder(r.Frame) is 1 ? null : $"defense #0 removed {log.CasualtiesUnder(r.Frame)} models, expected 1"),
+                "defense", 0, "4+,3-", (log, r) => log.CasualtiesOfBlock(r.Frame) is 1 ? null : $"defense #0 removed {log.CasualtiesOfBlock(r.Frame)} models, expected 1"),
             RollToBlock(),
             Check("p.8: \"you may fire only at up to two different targets, and all weapons from the same group must fire at the same target\"", log =>
             {
@@ -69,7 +69,8 @@ internal static partial class CoreGames
 
     /// <summary>
     /// p.8 and p.9's Roll to Block and Remove Casualties: "For every hit ... the defending player must roll one die", "all failed rolls cause one
-    /// wound each", "For each wound ... remove one model". Every model here has one wound, so casualties are the failures, capped by the models left.
+    /// wound each", "For each wound ... remove one model". Every model here has one wound, so casualties are the failures, capped by the models left;
+    /// the failures of every attack one deal-wounds frame dealt count together (owner ruling 2026-12-05: a shooting's or strike's wounds are assigned once).
     /// </summary>
     static GameCheck RollToBlock() => Check("p.8: \"For every hit ... roll one die\"; \"all failed rolls cause one wound each\"; \"For each wound ... remove one model\"", log =>
     {
@@ -81,12 +82,15 @@ internal static partial class CoreGames
             var resolve = log.Children(attack).FirstOrDefault(c => c.Sequence == "resolve-hits");
             var defense = resolve?.Steps.SelectMany(s => s.Step.Rolls).Where(r => r.Roll == "defense").ToList() ?? [];
             if (defense.Sum(r => r.Dice.Count) != hits) return $"attack {attack.Id}: {hits} hits, {defense.Sum(r => r.Dice.Count)} defense dice";
-            if (resolve is null) continue;
-            var failures = defense.Sum(r => log.Dice(r).Count(d => !d.Success));
-            var deal = log.Children(resolve).FirstOrDefault(c => c.Sequence == "deal-wounds");
-            var living = log.LivingModels(attack.Targets[0], resolve.StartSeq);
-            var removed = deal is null ? 0 : log.CasualtiesIn(deal);
-            if (removed != Math.Min(failures, living)) return $"attack {attack.Id}: {failures} failed blocks against {living} models removed {removed}";
+        }
+        foreach (var deal in attacks.Select(log.DealOf).OfType<CoreFrame>().DistinctBy(d => d.Id))
+        {
+            var dealt = log.AttacksOf(deal);
+            var failures = dealt.SelectMany(a => log.Children(a)).Where(c => c.Sequence == "resolve-hits").SelectMany(c => c.Steps).SelectMany(s => s.Step.Rolls)
+                .Where(r => r.Roll == "defense").Sum(r => log.Dice(r).Count(d => !d.Success));
+            var living = log.LivingModels(deal.Targets[0], dealt.Min(a => a.StartSeq));
+            var removed = log.CasualtiesIn(deal);
+            if (removed != Math.Min(failures, living)) return $"deal {deal.Id} of {dealt.Count} attack(s): {failures} failed blocks against {living} models removed {removed}";
         }
         return null;
     });
@@ -110,11 +114,11 @@ internal static partial class CoreGames
             .Build();
         return Game(name, scenario,
         [
-            Check("p.8: \"all weapons are fired simultaneously\" (the second group's wounds find no model left, remove nothing, and the shooting ends)", log =>
+            Check("p.8: \"all weapons are fired simultaneously\" (both groups' wounds, assigned at once, remove the one model and nothing more, and the shooting ends)", log =>
                 Require(log.Frames.Where(f => f.Sequence == "shooting" && log.Children(f).Count(c => c.Sequence == "attack-sequence") == 2).ToList(), "no two-group shooting", f =>
                 {
-                    var second = log.Children(f).Where(c => c.Sequence == "attack-sequence").Last();
-                    if (log.CasualtiesUnder(second) > 0) return $"the second group removed {log.CasualtiesUnder(second)} models from a destroyed unit";
+                    var removed = log.CasualtiesUnder(f);
+                    if (removed != 1) return $"the shooting removed {removed} models from a unit of one";
                     return log.Events.Any(e => e.Payload is SequenceFinished x && x.FrameId == f.Id) ? null : $"shooting {f.Id} never finished";
                 })),
         ], dice: [new DiceFix("hit", 0, [6]), new DiceFix("defense", 0, [1]), new DiceFix("hit", 1, [6]), new DiceFix("defense", 1, [1])]);
@@ -200,7 +204,7 @@ internal static partial class CoreGames
             FixedRoll("p.11: cover gives \"+1 to Defense rolls when blocking hits from shooting attacks\"; p.5: \"the new value counts as the final result\" (defense #2, in cover, fixed to 3, 2 at Defense 4+: the 3 blocks, the 2 wounds, exactly 1 casualty)",
                 "defense", 2, "3+,2-", (log, r) =>
                     !r.Roll.Modifiers.Any(m => m is { Source: "cover", Amount: 1 }) ? "defense #2 had no cover"
-                    : log.CasualtiesUnder(r.Frame) is 1 ? null : $"defense #2 removed {log.CasualtiesUnder(r.Frame)} models, expected 1"),
+                    : log.CasualtiesOfBlock(r.Frame) is 1 ? null : $"defense #2 removed {log.CasualtiesOfBlock(r.Frame)} models, expected 1"),
         ], dice: [new DiceFix("roll-off", 0, [6, 1]), new DiceFix("hit", 0, [6, 6, 1, 1, 1, 1], new RollKey(Actor: "Red unit 3")), new DiceFix("defense", 2, [3, 2])]);
     }
 

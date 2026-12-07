@@ -206,10 +206,56 @@ public sealed class LogQueries
         _steps.Where(s => s.Frame.Sequence == sequence && (step is null || s.Name == step));
     /// <summary>The changes that spend what the step read: under an attack (`attack-sequence`, `spell-hits`, `rule-hits`) a once grant is held to that
     /// frame's `attack-end`, so the step's and every later step's of that attack; elsewhere the step's own.</summary>
-    public IEnumerable<StateChange> SpentBy(LoggedStep step) =>
-        step.Frame.Nearest("attack-sequence", "spell-hits", "rule-hits") is { } attack
-            ? _steps.Where(s => s.Seq >= step.Seq && s.Frame.Under(attack)).SelectMany(s => s.Step.Changes)
-            : step.Step.Changes;
+    public IEnumerable<StateChange> SpentBy(LoggedStep step)
+    {
+        if (step.Frame.Nearest("attack-sequence", "spell-hits", "rule-hits") is not { } attack) return step.Step.Changes;
+        var spent = _steps.Where(s => s.Seq >= step.Seq && s.Frame.Under(attack)).SelectMany(s => s.Step.Changes);
+        return GroupRelease(attack) is { } release ? spent.Concat(release.Step.Changes) : spent;
+    }
+
+    /// <summary>
+    /// For an attack-sequence that is one weapon group of a unit's shooting or melee strike (or an attack such an attack generated), the shooting's or
+    /// melee's next completed step after it (fire-groups, counter, charger-attacks, unwieldy, strike-back), where the strike releases the once grants
+    /// every group read (GfAttack.OfWeaponGroups); null for any other frame.
+    /// </summary>
+    public LoggedStep? GroupRelease(LoggedFrame attack)
+    {
+        if (attack.Sequence != "attack-sequence") return null;
+        var outer = attack;
+        while (outer.Parent is { Sequence: "attack-sequence" } p) outer = p;
+        if (outer.Parent is not { Sequence: "shooting" or "melee" } scope) return null;
+        var last = StepsUnder(attack).Select(s => s.Seq).DefaultIfEmpty(attack.Seq).Max();
+        return _steps.FirstOrDefault(s => s.Seq > last && s.Frame == scope);
+    }
+    /// <summary>The deal-wounds frame that dealt an attack's wounds: its resolve-hits' own, or, for a weapon group of a shooting or melee strike (owner
+    /// ruling 2026-12-05: every group's wounds are assigned at once), the pooled deal-wounds its shooting or strike pushed at the same target after it.</summary>
+    public LoggedFrame? DealOf(LoggedFrame attack)
+    {
+        if (Children(attack).Where(c => c.Sequence == "resolve-hits").SelectMany(Children).FirstOrDefault(c => c.Sequence == "deal-wounds") is { } own) return own;
+        var outer = attack;
+        while (outer.Parent is { Sequence: "attack-sequence" } p) outer = p;
+        if (outer.Parent is not { Sequence: "shooting" or "melee" } scope || attack.Context.TargetUnitIds is not [var target, ..]) return null;
+        return Children(scope).FirstOrDefault(c => c.Sequence == "deal-wounds" && c.Seq > attack.Seq && c.Context.TargetUnitIds is [var t, ..] && t == target);
+    }
+
+    /// <summary>The attacks whose wounds a deal-wounds frame dealt: its resolve-hits' attack, or every attack DealOf names it for.</summary>
+    public IReadOnlyList<LoggedFrame> AttacksOf(LoggedFrame deal)
+    {
+        if (deal.Parent is { Sequence: "resolve-hits", Parent: { } attack }) return [attack];
+        if (deal.Parent is not { Sequence: "shooting" or "melee" } scope) return [];
+        return [.. Descendants(scope).Where(f => f.Sequence == "attack-sequence" && f.Seq < deal.Seq && DealOf(f) == deal)];
+    }
+
+    /// <summary>The rolls to ignore wounds a pooled deal-wounds made for this attack's wounds (`ignore_&lt;i&gt;_&lt;attack frame&gt;` on its assign steps).</summary>
+    public IEnumerable<RollRecord> PooledRollsOf(LoggedFrame attack) =>
+        DealOf(attack) is { Parent.Sequence: "shooting" or "melee" } deal
+            ? deal.Steps.SelectMany(s => s.Step.Rolls.Where((r, i) => s.Value($"ignore_{i}_{attack.Id:N}") == 1)) : [];
+
+    /// <summary>The roll-to-block steps whose wounds a deal-wounds frame dealt, in log order.</summary>
+    public IReadOnlyList<LoggedStep> BlocksOf(LoggedFrame deal) =>
+        deal.Parent is { Sequence: "resolve-hits" } resolve ? [.. resolve.Steps.Where(s => s.Name == "roll-to-block")]
+            : [.. AttacksOf(deal).SelectMany(Children).Where(c => c.Sequence == "resolve-hits").SelectMany(c => c.Steps).Where(s => s.Name == "roll-to-block").OrderBy(s => s.Seq)];
+
     /// <summary>Every step whose Applied names the entry.</summary>
     public IEnumerable<LoggedStep> Listing(string entry) => _steps.Where(s => s.Lists(entry));
 

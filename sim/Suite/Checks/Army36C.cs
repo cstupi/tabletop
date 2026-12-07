@@ -20,9 +20,8 @@ public static partial class SuiteCatalog
         static GameCheck NoIgnoreWithin(string entry, string quote) =>
             Exact(entry, quote, (_, log) =>
                 from frame in log.Steps.Where(s => s.Step.Step == "assign").GroupBy(s => s.Frame.FrameId)
-                let parent = frame.First().Ancestors.FirstOrDefault()?.FrameId
-                let block = log.Steps.Take(frame.First().Index).LastOrDefault(s => s.Frame.FrameId == parent && s.Step.Step == "roll-to-block")
-                where block is not null && block.Rolls("defense").Sum(r => block.Now(r).Count(d => !d.Success)) + block.Value("extra_wounds") > 0
+                let blocks = log.BlocksDealtBy(frame.First())
+                where blocks.Sum(block => block.Rolls("defense").Sum(r => block.Now(r).Count(d => !d.Success)) + block.Value("extra_wounds")) > 0
                 select frame.Any(s => s.Rolls(entry).Any()) ? $"{entry} rolled for a shot from 9\" or less" : null);
     }
 }

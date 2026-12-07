@@ -346,10 +346,10 @@ public class ClausesAttackTakedownLimitedTests
         Assert.Equal([a.Models[0].Weapons[1].Id], GfAttack.FiredLimited(sim.State, null));
         Assert.DoesNotContain(GfShooting.Groups(sim.State, TestProperties.Core36, a.Id, null), g => g.Name == "Missile");
     }
-    /// <summary>The melee side: melee pushes no later group once its target has no model left (GfMelee.EachGroup), so the Maul never strikes after the
-    /// Knife group kills the one-model target, and its settled `limited_&lt;i&gt;_&lt;weapon&gt;` key marks nothing: it was not used and stays available.</summary>
+    /// <summary>The melee side: every group of a strike rolls before its wounds are dealt (owner ruling 2026-12-05, GfMelee.EachGroup), so the Maul strikes
+    /// although the Knife group's wound alone would kill the one-model target, and it is used.</summary>
     [Fact]
-    public void A_limited_melee_weapon_left_unstruck_after_another_group_destroyed_the_target_stays_available()
+    public void A_limited_melee_weapon_striking_beside_a_group_that_kills_the_target_is_used()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Tough", 9)], Melee("Knife", 1), Melee("Maul", 1, P("Limited")));
         var t = Unit("T", "4+", "4+", [], 1, []);
@@ -358,9 +358,9 @@ public class ClausesAttackTakedownLimitedTests
         sim.Start(GfNames.Melee, new SequenceContext(a.Id, [t.Id], GfMelee.MeleeWeapons(sim.State, a.Id), GfNames.Charge));
         Drain(sim);
         Assert.DoesNotContain(sim.State.Projection.Models.Values, m => m.UnitId == t.Id && m.Location is OnTable);
-        Assert.DoesNotContain(Attacks(sim), s => s.Context.WeaponIds.Contains(maul));
-        Assert.Empty(GfAttack.FiredLimited(sim.State, null));
-        Assert.Contains(maul, GfMelee.MeleeWeapons(sim.State, a.Id));
+        Assert.Contains(Attacks(sim), s => s.Context.WeaponIds.Contains(maul));
+        Assert.Equal([maul], GfAttack.FiredLimited(sim.State, null));
+        Assert.DoesNotContain(maul, GfMelee.MeleeWeapons(sim.State, a.Id));
     }
 
     /// <summary>A game paused inside a shooting frame whose fire-groups recorded no `limited_&lt;i&gt;_&lt;weapon&gt;` (a log written before it) hydrates

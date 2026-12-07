@@ -143,6 +143,9 @@ public sealed class InMemoryAssetRepository(InMemoryRows rows) : IAssetRepositor
         }
     }
 
+    public Task<IReadOnlyList<UnfittedAsset>> Unfitted(int limit) => Task.FromResult<IReadOnlyList<UnfittedAsset>>([]);   // every in-memory asset is created fitted
+    public Task MarkFitted(Guid id, Base? modelledBase, double? scale) => Task.CompletedTask;
+
     public Task<IReadOnlyList<string>> DeleteAbandoned(DateTimeOffset cutoff)
     {
         lock (rows.Gate)

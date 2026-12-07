@@ -49,7 +49,7 @@ public class CombatLogFixtureLogTests
             "gunline" => rolls.Any(r => r.Dice.Any(d => d.Triggered is { Count: > 0 })) && rolls.Any(r => r.Cover is not null),
             "indirect" => rolls.Any(r => r.Cover is { InCover: true }),
             "spells" => rolls.Any(r => r.Roll == "casting") && rolls.Any(r => r.Roll == "defense"),
-            "deadly" => events.Any(e => e.Payload is StepCompleted { Values: { } v } && v.GetValueOrDefault("wound_multiplier") > 1),
+            "deadly" => events.Any(e => e.Payload is StepCompleted { Values: { } v } && v.Any(kv => kv.Key.StartsWith("wound_multiplier", StringComparison.Ordinal) && kv.Value > 1)),
             _ => false,
         }, $"log/{name} lacks what its combat log case needs");
     }
