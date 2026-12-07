@@ -18,7 +18,7 @@ public sealed record CardAction(string Id, string Word, string? Icon, bool Prima
 public static class CardActions
 {
     public const string Confirm = "confirm", Spend = "spend", Commit = "commit", Stop = "stop", Fire = "fire", Clear = "clear", Auto = "auto",
-        Done = "done", Place = "place", Pass = "pass";
+        Done = "done", Place = "place", Pass = "pass", Use = "use", Back = "back";
     const int Keyed = 10;
 
     /// <summary>The foot actions of an Ask's card, the primary first and Pass last, without keys or state.</summary>
@@ -46,6 +46,14 @@ public static class CardActions
 
     /// <summary>A placement's one action (a deploy pick placed on the table).</summary>
     public static IReadOnlyList<CardAction> Placing { get; } = [new(Place, "Place", "ready", true)];
+
+    /// <summary>An expanding card's actions while one option is expanded (ExpandingChoice), ahead of the Ask's own: the primary sends it (Cast, Use), the
+    /// way back returns to the list (All spells, All options).</summary>
+    public static IReadOnlyList<CardAction> Expanded(Ask ask)
+    {
+        var (primary, back, _) = ExpandingChoice.Words(ask);
+        return [new(Use, primary, ask.Question == "cast" ? "cast" : "ready", true), new(Back, back, null, false)];
+    }
 
     /// <summary>The actions keyed after the card's numbered tiles: tile keys run 1 to <paramref name="tiles"/>, the actions on from there.</summary>
     public static IReadOnlyList<CardAction> Numbered(IReadOnlyList<CardAction> actions, int tiles) =>

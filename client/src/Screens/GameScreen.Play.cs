@@ -76,6 +76,7 @@ public partial class GameScreen
         _header.GameOverPressed += _end.Open;
         _header.MenuRequested += _gameMenu.Open;
         _card.ModelPicked += SelectModel;
+        _decision.RangePreviewed += range => { if (_rings is { } r && IsInstanceValid(r)) r.Preview(range); };   // an expanding card's looked-over option: its ring
         _decision.PickHovered += id => { if (_card is { } c && IsInstanceValid(c)) c.Preview(id); };   // a deploy pick's tile under the pointer shows in the card
         _card.Lit += pieces => { if (_decision is { } d && IsInstanceValid(d)) d.Light(pieces); };   // a weapon or group row under the pointer lights its models
         _decision.TargetsChanged += ShowTargets;

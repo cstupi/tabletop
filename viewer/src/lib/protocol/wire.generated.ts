@@ -107,6 +107,7 @@ export interface AskOption {
   readonly label: string;
   readonly pieces: readonly string[];
   readonly note?: string;
+  readonly range?: TargetRange;
 }
 
 export interface Assigned {

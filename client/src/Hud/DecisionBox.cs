@@ -267,6 +267,7 @@ public partial class DecisionBox : PanelContainer
         Glow(mine.Highlights);
         switch (mine.Mode)
         {
+            case AskMode.Choose when ExpandingChoice.Expands(mine.Ask, _s.Rules): RenderExpanding(mine, names); break;
             case AskMode.Choose: RenderChoose(mine, p, game, names); break;
             case AskMode.Move: RenderMove(mine.Ask, (MoveRegion)mine.Ask.Legal, p, names); RestoreMove(mine.Ask.Id); ApplyVerdict(); break;
             case AskMode.TokenSpend: RenderSpend(mine, p, names); break;
@@ -469,6 +470,7 @@ public partial class DecisionBox : PanelContainer
         if (_input is not null && IsInstanceValid(_input)) _input.Violations.Clear();   // a refused commit's marks come back with its ghosts (ApplyVerdict)
         if (_input is not null && IsInstanceValid(_input)) _input.PlacementPoint = null;   // a deploy's unused point pick would eat the next table click
         UnhookPicks();
+        ShowPreviewRange(null);                                                     // the looked-over option's ring goes with its card
         if (_input is not null && IsInstanceValid(_input)) _input.DropProposed();   // before Proposing clears: a held ghost would otherwise drop as a hand move
         if (_input is not null && IsInstanceValid(_input)) { _input.Proposing.Clear(); _input.Pinned.Clear(); _input.Allowance = null; _input.Proposed = null; _input.Region = null; _input.Reach = null; _input.Eligible = new HashSet<Guid>(); }
         if (_region is not null && IsInstanceValid(_region)) _region.Hide();

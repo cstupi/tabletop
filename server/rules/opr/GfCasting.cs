@@ -51,7 +51,7 @@ public static partial class GfCasting
         var tried = TriedPicks(state, unit);
         return Casters(state, unit).SelectMany(m => props.SpellsOf(state.Projection.Models[m].Slot.ArmyBook)
                 .Where(e => !tried.Contains((e.Name, m)) && e.Cost <= GfSpellSupport.Available(state, m) && HasTarget(state, m, e))
-            .Select(e => new AskOption($"{e.Name}|{m}", $"{e.Name} ({e.Cost})", [m]))).ToList();
+            .Select(e => new AskOption($"{e.Name}|{m}", $"{e.Name} ({e.Cost})", [m], Range: e.Targeting is { } t ? new TargetRange(e.Name, t.Range, m) : null))).ToList();
     }
 
     /// <summary>A spell with no targeting needs no target; any other needs one in reach of the caster model or of a conduit it may cast from (OriginStep).</summary>

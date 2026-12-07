@@ -369,12 +369,13 @@
     return ring === null || ordinal === null ? null : { rings: [ring], colour: teamColour(ordinal) };
   });
   // RangeRingNode's target layer: while my team picks a spell's or a Buff's, Mark's or Debuff's target, its range from the model it is measured
-  // from (TargetRangeArea), in my team colour.
+  // from (TargetRangeArea), in my team colour; else the option an expanding card looks over (DecisionPanel.preview, RangeRingNode.Preview).
   const targetRangeCache = new TargetRangeCache();
   const targetLayer = $derived.by((): RingLayer | null => {
     const p = shown, s = snap;
     if (geometry === null || p === null || s === null || s.game === null || isWatching(s) || actingTeam === null) return null;
-    const range = targetRangeFor(askMine(p, s.game, actingTeam)?.ask);
+    // An expanding card's looked-over option (DecisionPanel.preview) while no target is being picked.
+    const range = targetRangeFor(askMine(p, s.game, actingTeam)?.ask) ?? panel.preview ?? null;
     const ring = range === null ? null : targetRangeCache.of(geometry, p, range);
     const ordinal = s.game.teams.find((t) => t.id === actingTeam)?.ordinal ?? 1;
     return ring === null ? null : { rings: [ring], colour: teamColour(ordinal) };

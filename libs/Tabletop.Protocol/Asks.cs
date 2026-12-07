@@ -16,8 +16,11 @@ public sealed record Ask(
 /// A discrete choice. Pieces are the ids to highlight (for activate: the unit). Note, when set, is the ruleset's reason this
 /// choice's set is limited, in the book's words with its page (activate: every option of a limited unit carries the same note);
 /// null when nothing limits it. Clients show the text as sent.
+/// Range, on a spell option of the pick-spell question (`cast`) or a Buff, Mark or Debuff option of a before-attacking window (`react`), is its
+/// printed range from the caster or the carrying model, which the clients draw as a ring while the player looks it over, before choosing it; null
+/// for a spell that targets nothing and for any other option.
 /// </summary>
-public sealed record AskOption(string Id, string Label, IReadOnlyList<Guid> Pieces, string? Note = null);
+public sealed record AskOption(string Id, string Label, IReadOnlyList<Guid> Pieces, string? Note = null, TargetRange? Range = null);
 
 /// <summary>The engine-owned questions. Ruleset questions are GameRules' own names.</summary>
 public static class AskQuestions

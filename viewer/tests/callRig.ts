@@ -204,10 +204,15 @@ export async function replay(c: CallCase, st: ConnectionState, g: Geometry, log:
     send, onRefused: () => () => {},
   }, moveHooks({ geometry: () => g, violations: new Violations(), enforcement: () => 'silent', drops: new PendingDrops() }));
   box.render();
+  // A key on an expanding card opens the option, and Enter sends it: the fixture records the answer the choice ends in.
+  const castOpen = () => { if (box.panel.controls.some((c) => c.kind === 'expanding' && c.open !== null)) box.enter(); };
   switch (choice.kind) {
-    case 'option': box.press(`opt:${choice.optionId}`); break;
-    case 'key': box.number(choice.key); break;
-    case 'unitKey': box.unit(choice.unitId); box.number(choice.key); break;
+    case 'option':                                                   // an expanding card's row, then its primary when the row opened; else the tile
+      if (box.panel.controls.some((c) => c.kind === 'expanding')) { box.press(`row:${choice.optionId}`); if (box.panel.controls.some((c) => c.kind === 'expanding' && c.open !== null)) box.press('use'); }
+      else box.press(`opt:${choice.optionId}`);
+      break;
+    case 'key': box.number(choice.key); castOpen(); break;
+    case 'unitKey': box.unit(choice.unitId); box.number(choice.key); castOpen(); break;
     case 'click': box.target(choice.pieceId); break;
     case 'pass': box.press('pass'); break;
     case 'confirm': box.enter(); break;
