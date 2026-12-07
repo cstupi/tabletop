@@ -505,7 +505,9 @@ four-step attack sequence invoked from two contexts.** Pages 8 and 9 give the sa
 word for word: Determine Attacks, Roll to Hit, Roll to Block, Remove Casualties. So there is one
 `attack-sequence` (`determine-attacks`, `pick-target-model`, `roll-to-hit`, `score-hits`, `resolve`, `self-wounds`) pushing
 one `resolve-hits` (`roll-to-block`, `deal`) pushing one `deal-wounds` (`assign`, `disgorge`). Shooting, melee,
-`Impact` and a spell's hits all enter that chain at different depths. Targeting and morale are
+`Impact` and a spell's hits all enter that chain at different depths. A weapon group of a shooting or melee strike is the
+exception: its `deal` pushes nothing, and the shooting or strike step pushes one `deal-wounds` for every group's wounds at
+each target once all have rolled (owner ruling 2026-12-05, [Pooled wounds](opr-sequences.md#pooled-wounds-a-shootings-and-a-strikes)). Targeting and morale are
 not steps of the pipeline: targeting is the action's Ask, morale a trigger of its own.
 
 The full catalogue is in [Grimdark Future's sequences](opr-sequences.md): the four actions, the

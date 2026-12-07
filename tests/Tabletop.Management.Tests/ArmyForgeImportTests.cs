@@ -41,7 +41,7 @@ public class ArmyForgeImportTests
         {
             Assert.Equal(new Tabletop.Content.PropertyInstance("Tough", 3), m.Properties[0]);
             Assert.Equal(Base.Oval(60 / 25.4, 35 / 25.4), m.Base);
-            Assert.Equal(1.5 * 60 / 25.4, m.Height);                                            // scaled off the base's long axis, not a constant
+            Assert.Equal(3.0, m.Height);                                                          // the rulebook preset for the oval's long axis
             Assert.Null(m.AssetId);
         });
         Assert.Equal([[], [], ["Banner"]], riders.Models.Select(m => m.Properties.Skip(1).Select(p => p.Name).ToList()));   // the Banner selection's model
@@ -216,8 +216,8 @@ public class ArmyForgeImportTests
         Assert.Equal(["Hero", "Tough", "Fast"], hero.Properties.Select(p => p.Name));                               // Fast is `unit` in Catalog and still lands here
         Assert.Equal(3, hero.Properties.Single(p => p.Name == "Tough").Parameter);
         Assert.Empty(unit.Models[0].Properties);
-        Assert.Equal((Base.Circle(40 / 25.4), 1.5 * 40 / 25.4), (hero.Base, hero.Height));                           // base and height from the hero's own entry
-        Assert.Equal((Base.Circle(25 / 25.4), 1.5 * 25 / 25.4), (unit.Models[0].Base, unit.Models[0].Height));
+        Assert.Equal((Base.Circle(40 / 25.4), 1.5), (hero.Base, hero.Height));                           // base and height from the hero's own entry
+        Assert.Equal((Base.Circle(25 / 25.4), 1.0), (unit.Models[0].Base, unit.Models[0].Height));
         Assert.Equal(["Great Weapon"], hero.Weapons.Select(w => w.Name));                                           // a cursor per section
         Assert.Equal(["Rifle"], unit.Models[0].Weapons.Select(w => w.Name));
         Assert.False(hero.Weapons[0].Stats.ContainsKey("Range"));
@@ -308,12 +308,25 @@ public class ArmyForgeImportTests
         Assert.All(army.Units.Single(u => u.Name == "Beast Riders").Models, m => Assert.Equal(Base.Oval(60 / 25.4, 35 / 25.4), m.Base));
     }
 
+    [Theory]
+    [InlineData(25, 1.0)]
+    [InlineData(32, 1.25)]
+    [InlineData(40, 1.5)]
+    [InlineData(50, 2.0)]
+    [InlineData(60, 3.0)]
+    [InlineData(100, 4.0)]
+    public void Height_is_the_rulebooks_preset_for_the_base(int mm, double inches) =>
+        Assert.Equal(inches, ArmyForgeImport.HeightFromBase(Base.Circle(mm / 25.4)), 9);
+
     [Fact]
-    public void Height_scales_off_the_larger_dimension_of_the_base()
+    public void Height_scales_between_the_presets_off_the_larger_dimension_of_the_base()
     {
-        Assert.Equal(1.5 * 32 / 25.4, ArmyForgeImport.HeightFromBase(Base.Circle(32 / 25.4)), 9);
-        Assert.Equal(1.5 * 60 / 25.4, ArmyForgeImport.HeightFromBase(Base.Oval(60 / 25.4, 35 / 25.4)), 9);
-        Assert.Equal(1.5 * 100 / 25.4, ArmyForgeImport.HeightFromBase(Base.Rect(60 / 25.4, 100 / 25.4)), 9);   // wider than long: still the larger side
+        Assert.Equal(1.75, ArmyForgeImport.HeightFromBase(Base.Circle(45 / 25.4)), 9);                // halfway from 40 mm to 50 mm
+        Assert.Equal(3.0, ArmyForgeImport.HeightFromBase(Base.Oval(60 / 25.4, 35 / 25.4)), 9);        // the oval's longer side
+        Assert.Equal(3.25, ArmyForgeImport.HeightFromBase(Base.Rect(70 / 25.4, 50 / 25.4)), 9);
+        Assert.Equal(3.25, ArmyForgeImport.HeightFromBase(Base.Rect(50 / 25.4, 70 / 25.4)), 9);       // wider than long: still the larger side
+        Assert.Equal(0.8, ArmyForgeImport.HeightFromBase(Base.Circle(20 / 25.4)), 9);                 // under 25 mm: in proportion to 25 mm's 1"
+        Assert.Equal(4.0, ArmyForgeImport.HeightFromBase(Base.Oval(160 / 25.4, 122 / 25.4)), 9);      // over 100 mm: 100 mm's 4"
     }
 
     [Fact]

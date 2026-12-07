@@ -74,8 +74,15 @@ public sealed record PieceSelection(IReadOnlyList<Guid> Eligible, int Min, int M
 /// it by another rule (Extended Buff Range) is still eligible.</summary>
 public sealed record TargetRange(string Name, double Inches, Guid From);
 /// <summary>Distribute Amount over Targets, exactly (wound assignment, casualty removal): the counts sum to Amount, and at most
-/// MaxTargets targets get a count above zero (null: any number).</summary>
-public sealed record Allocation(IReadOnlyList<Guid> Targets, int Amount, int? MaxTargets = null) : LegalSet;
+/// MaxTargets targets get a count above zero (null: any number).
+/// Batches, on a pooled wound card (a whole shooting's or strike's wounds), is the picks by kind in the order they are laid, Deadly
+/// first; their Amounts sum to Amount. An answer's counts, per model in the order it names them, take picks from the batches in order:
+/// a pick of a batch with Multiplier X costs X of the model's wounds left (at least one, the excess lost); a batch that CarriesOver costs one.
+/// Null: every pick is one wound.</summary>
+public sealed record Allocation(IReadOnlyList<Guid> Targets, int Amount, int? MaxTargets = null, IReadOnlyList<WoundBatch>? Batches = null) : LegalSet;
+/// <summary>Amount picks of one kind on a pooled wound card: Label names it ("Deadly(3)", "Wounds"), Multiplier is the wounds each pick
+/// deals, CarriesOver is false for Deadly, whose excess past a killed model is lost.</summary>
+public sealed record WoundBatch(string Label, int Amount, int Multiplier, bool CarriesOver);
 /// <summary>
 /// Give items one target each, at least one item and at most MaxDistinctTargets distinct targets in all (weapon groups, rulebook
 /// p.8: up to two); an item the answer leaves out takes none (a weapon group that holds fire, p.8: models "may" shoot).

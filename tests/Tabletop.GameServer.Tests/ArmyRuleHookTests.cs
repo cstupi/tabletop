@@ -490,7 +490,7 @@ public partial class ArmyRuleHookTests
     static readonly EntryDocument Frenzy = new("Test Frenzy", CatalogKind.Spell, false, null, 1, null, "Grants Primal.", new SpellTargeting(TargetSide.Friendly, TargetGrain.Unit, 1, 18), [Row(EffectKind.GrantProperty, "Primal")]);
 
     [Fact]
-    public void A_once_granted_primal_adds_an_attack_on_a_six_and_is_spent_at_the_attacks_end()
+    public void A_once_granted_primal_adds_an_attack_on_a_six_and_is_spent_when_the_chargers_strike_ends()
     {
         var props = TestProperties.WithSpells(Frenzy);
         var a = Unit("A", "4+", "4+", [], 1, [], Melee("Claws", 2)); var b = Unit("B", "4+", "2+", [], 1, []);
@@ -501,7 +501,8 @@ public partial class ArmyRuleHookTests
         Assert.Equal([2, 1], hit.Rolls.Select(r => r.Dice.Count));
         Assert.Empty(hit.Changes.OfType<GrantRemoved>());
         Assert.Empty(sim.Steps("score-hits").First().Changes.OfType<GrantRemoved>());
-        Assert.Single(sim.Steps("attack-end").First().Changes.OfType<GrantRemoved>());
+        Assert.Empty(sim.Steps("attack-end").First().Changes.OfType<GrantRemoved>());          // one weapon group of the strike: held to the strike's end
+        Assert.Single(sim.Steps("charger-attacks").SelectMany(s => s.Changes.OfType<GrantRemoved>()));
         Assert.Empty(sim.Unit(a.Id).Grants);
     }
 }

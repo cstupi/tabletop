@@ -48,6 +48,7 @@ builder.Services.AddSingleton(Tabletop.Management.Content.Shared.SharedCopyLimit
 builder.Services.AddSingleton<IFolderRepository, FolderRepository>();
 builder.Services.AddSingleton<StarterAssets>();
 builder.Services.AddHostedService<UploadSweeper>();
+builder.Services.AddHostedService<Tabletop.Management.Content.Assets.BaseBackfill>();
 builder.Services.AddHttpClient(ArmyForgeClient.HttpClientName);
 builder.Services.AddSingleton(sp => new ArmyForgeClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(ArmyForgeClient.HttpClientName)));
 builder.Services.AddSingleton<ICatalogKinds, CatalogKinds>();

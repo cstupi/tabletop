@@ -106,7 +106,7 @@ public static class GfRuleHits
     public static Guid? MeleeStriker(FrameView frame)
     {
         Guid? striker = frame.Context.ActorUnitId;
-        var melee = false; var attack = false;
+        var melee = false; var attack = frame.Frame.Sequence == GfNames.DealWounds && frame.Parent?.Frame.Sequence == GfNames.Melee;   // a strike's pooled wounds
         for (var f = frame.Parent; f is not null; f = f.Parent)
         {
             if (f.Frame.Sequence is GfNames.RuleHitsSeq or GfNames.SpellHitsSeq) return null;

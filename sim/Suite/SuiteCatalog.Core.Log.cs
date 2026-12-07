@@ -189,4 +189,27 @@ internal sealed class CoreLog
 
     /// <summary>Casualties under a frame: its own steps and every frame started beneath it.</summary>
     public int CasualtiesUnder(CoreFrame frame) => CasualtiesIn(frame) + Descendants(frame).Sum(CasualtiesIn);
+
+    /// <summary>The deal-wounds frame that dealt an attack's wounds: its resolve-hits' own, or, for a weapon group of a shooting or melee strike (owner
+    /// ruling 2026-12-05: every group's wounds are assigned at once), the pooled deal-wounds its shooting or strike pushed at the same target after it.</summary>
+    public CoreFrame? DealOf(CoreFrame attack)
+    {
+        if (Children(attack).Where(c => c.Sequence == "resolve-hits").SelectMany(Children).FirstOrDefault(c => c.Sequence == "deal-wounds") is { } own) return own;
+        var outer = attack;
+        while (Frame(outer.Parent) is { Sequence: "attack-sequence" } p) outer = p;
+        if (Frame(outer.Parent) is not { Sequence: "shooting" or "melee" } scope || attack.Targets is not [var target, ..]) return null;
+        return Children(scope).FirstOrDefault(c => c.Sequence == "deal-wounds" && c.StartSeq > attack.StartSeq && c.Targets is [var t, ..] && t == target);
+    }
+
+    /// <summary>The attacks whose wounds a deal-wounds frame dealt: its resolve-hits' attack, or every attack DealOf names it for.</summary>
+    public IReadOnlyList<CoreFrame> AttacksOf(CoreFrame deal)
+    {
+        if (Frame(deal.Parent) is { Sequence: "resolve-hits" } resolve && Frame(resolve.Parent) is { } attack) return [attack];
+        if (Frame(deal.Parent) is not { Sequence: "shooting" or "melee" } scope) return [];
+        return [.. Descendants(scope).Where(f => f.Sequence == "attack-sequence" && f.StartSeq < deal.StartSeq && DealOf(f) == deal)];
+    }
+
+    /// <summary>The models removed by the deal-wounds that dealt a block's wounds (the block's resolve-hits frame given).</summary>
+    public int CasualtiesOfBlock(CoreFrame resolve) =>
+        Frame(resolve.Parent) is { Sequence: "attack-sequence" } attack && DealOf(attack) is { } deal ? CasualtiesUnder(deal) : CasualtiesUnder(resolve);
 }

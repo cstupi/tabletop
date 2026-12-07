@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CasualtyPick } from '../src/lib/play/casualtyPick';
-import type { Allocated, Allocation, Ask } from '../src/lib/protocol/wire.generated';
+import type { Allocated, Allocation, Ask, WoundBatch } from '../src/lib/protocol/wire.generated';
 import type { Projection } from '../src/lib/live/apply';
 
 const M1 = '0198b7ac-0011-7000-8000-000000000011', M2 = '0198b7ac-0012-7000-8000-000000000012', M3 = '0198b7ac-0013-7000-8000-000000000013';
@@ -118,5 +118,56 @@ describe('CasualtyPick', () => {
     expect([...c.counts]).toEqual([[M2, 1]]);
     c.add(M2); c.add(M2); c.add(M1);
     expect([...c.counts]).toEqual([[M2, 3], [M1, 1]]);
+  });
+});
+
+describe('CasualtyPick on a pooled card', () => {
+  const batch = (label: string, amount: number, multiplier: number): WoundBatch => ({ label, amount, multiplier, carriesOver: multiplier === 1 });
+  const pooled = (targets: string[], ...batches: WoundBatch[]): Allocation =>
+    ({ kind: 'allocation', targets, amount: batches.reduce((n, b) => n + b.amount, 0), batches });
+  const deadly3 = batch('Deadly(3)', 1, 3);
+  const wounds = (n: number) => batch('Wounds', n, 1);
+
+  it('a deadly pick costs x of a model\'s wounds left and ordinary wounds fill the next', () => {
+    const c = new CasualtyPick(pooled([M1, M2, M3], deadly3, wounds(2)), left({ [M1]: 3, [M2]: 3, [M3]: 3 }));
+    expect([c.title, c.required]).toEqual(['Assign 1 Deadly(3) wound, then 2 wounds', 3]);
+    c.click(M1);
+    expect([c.laid(M1), c.chosen]).toEqual([3, 1]);
+    c.click(M2); c.click(M2);
+    expect([c.laid(M2), c.complete]).toEqual([2, true]);
+    expect(counts(c.answer())).toEqual({ [M1]: 1, [M2]: 2 });
+  });
+
+  it('a deadly pick on a model with less room loses the excess', () => {
+    const c = new CasualtyPick(pooled([M1, M2], batch('Deadly(3)', 2, 3)), left({ [M1]: 2, [M2]: 2 }));
+    c.click(M1);
+    expect(c.laid(M1)).toBe(2);
+    c.click(M1);
+    expect(c.chosen).toBe(0);
+    c.auto();
+    expect([c.chosen, c.complete]).toEqual([2, true]);
+    expect(obj(c.counts)).toEqual({ [M1]: 1, [M2]: 1 });
+  });
+
+  it('a new model waits until the picked one is full', () => {
+    const c = new CasualtyPick(pooled([M1, M2], batch('Deadly(2)', 1, 2), wounds(2)), left({ [M1]: 6, [M2]: 6 }));
+    c.click(M1); c.click(M2);
+    expect(c.counts.has(M2)).toBe(false);
+    expect(c.required).toBe(3);
+    c.auto();
+    expect(c.laid(M1)).toBe(4);
+    expect(obj(c.counts)).toEqual({ [M1]: 3 });
+  });
+
+  it('removing a model lays the rest again', () => {
+    const c = new CasualtyPick(pooled([M1, M2], deadly3, wounds(3)), left({ [M1]: 3, [M2]: 3 }));
+    c.click(M1); c.click(M2); c.click(M2); c.click(M2);
+    expect([c.laid(M1), c.laid(M2), c.chosen]).toEqual([3, 3, 4]);
+    c.remove(M1);
+    expect([c.laid(M2), c.chosen]).toEqual([3, 1]);
+  });
+
+  it('models of one wound read as removals whatever the batches', () => {
+    expect(new CasualtyPick(pooled([M1, M2, M3], deadly3, wounds(1)), left({ [M1]: 1, [M2]: 1, [M3]: 1 })).title).toBe('Remove 2 models');
   });
 });

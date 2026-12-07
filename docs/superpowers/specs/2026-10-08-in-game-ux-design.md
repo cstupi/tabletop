@@ -198,6 +198,9 @@ dimmed, from the server's sight answer (*Sight check*). **Enter** fires once at 
 on a model with more than one wound each click adds one wound pip and a right-click takes one away; under the Ask's
 `MaxTargets` of one (`Assign N wounds to one model`, p.15's Tough order) a click on another model moves the pick there. **Auto**
 fills what is left in the Ask's default order. **Enter** confirms and is disabled until the allocation matches the count.
+A shooting's or strike's wounds come as one card (owner ruling 2026-12-05, spec `2026-12-05-pooled-wound-allocation-design.md`):
+with Deadly among them it reads `Assign 1 Deadly(3) wound, then 2 wounds`, the picks taken in that order, a Deadly pick filling X
+of the model's wounds left (the excess lost) and an ordinary one a single wound; a model's mark counts the wounds laid on it.
 
 ## Sight check
 

@@ -217,7 +217,7 @@ public static partial class SuiteCatalog
         static GameCheck NoIgnoreRollF(string entry, string unit, string quote) =>
             Exact(entry, $"{quote}: no roll", (run, log) =>
                 from s in log.Steps
-                where s.Step.Step == "assign" && s.Nearest(AttackSequence)?.Context.TargetUnitIds is [var t, ..] && run.Final.Units[t].Definition.Name == unit
+                where s.Step.Step == "assign" && (s.Nearest(AttackSequence) is not null || s.Ancestors.FirstOrDefault()?.Sequence is ShootingSequence or MeleeSequence) && s.Frame.Context.TargetUnitIds is [var t, ..] && run.Final.Units[t].Definition.Name == unit
                 select s.Rolls(entry).Any() ? $"{entry} rolled {Faces(s.Rolls(entry).SelectMany(r => r.Dice))}" : null);
 
         /// <summary>

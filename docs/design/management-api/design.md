@@ -811,16 +811,15 @@ the entry has neither base, not a 32 mm infantry circle: Army Forge publishes `b
 for infantry, so a missing base means a vehicle or monster in practice, and a 32 mm circle would put
 a tank's whole 6" disembark region — and its movement, cover and line of sight — inside its own
 hull (open questions → *The default base for a model that publishes none*). The default carries its
-own height rather than going through `HeightFromBase`, which would scale 120 mm into a 7" tall
-tank. The army spec says bases default to "whatever the ruleset says" and no ruleset value exists
+own height, since no base preset describes a hull. The army spec says bases default to "whatever the ruleset says" and no ruleset value exists
 anywhere in the model (the plan's ruling 3; the army → *Base shape and height*). The player corrects
 it per model through `SlotPatch.Base`, which the web app's base editor already writes.
 
-`HeightFromBase(base)` is `HeightScale * max(base.A, base.B)`, `1.5 ×` the base's larger dimension (the plan's
-ruling 3; the owner's 2026-10-16 ruling that height follows the imported base). A 25.4 mm circle gets 1.5", a 32 mm circle 1.89", a 60x35 mm oval 3.54" and a 120x92 mm oval 7.09".
-Neither ruleset publishes a height and neither does Army Forge, so the base is the only physical
-dimension available to scale from and the factor is a guess. The player corrects it per slot with
-`SlotPatch.Height`.
+`HeightFromBase(base)` is the rulebook's pre-set height for volumetric line of sight (GF v3.6.1 p.58,
+`PresetHeights`: 25 mm 1", 32 mm 1.25", 40 mm 1.5", 50 mm 2", 60 mm 3", 100 mm 4") for the base's larger
+dimension, linear between presets, in proportion to 25 mm's 1" below 25 mm and 4" above 100 mm (the owner's
+2026-12-05 ruling that heights follow OPR's base sizes). A 60x35 mm oval gets 3", a 45 mm circle 1.75" and a
+120x92 mm oval 4". Army Forge publishes no height. The player corrects it per slot with `SlotPatch.Height`.
 
 Storage is ten tables and a single transaction: `army`, `unit`, `unit_stat`, `unit_property`,
 `model_slot`, `slot_stat`, `slot_property`, `weapon`, `weapon_stat`, `weapon_property`.
@@ -1266,12 +1265,13 @@ and a build whose environment is unset serves `404` for it.
 | `Content.Assets.StarterMeshes`, `StarterAssets` | `StarterMeshes` builds the six starter GLBs in memory, deterministically; `StarterAssets.SeedIfNeeded(account)` puts the bytes, then `IAssetRepository.AddStarter` writes the rows into the `Starter` folder and sets `starter_seeded_at` |
 | `Content.Assets.GlbHeader`, `ImageHeader`, `UploadLimits`, `ContentCheck`, `RangeReader` | `GlbHeader.Check(length, RangeReader)`, `GlbHeader.Malformed`, `ImageHeader.CheckTexture`; `UploadLimits` holds every upload limit and the extension allowlist |
 | `Content.Assets.UploadSweep`, `UploadSweeper` | `Run(now)`; the hosted service runs it every 10 minutes |
+| `Content.Assets.BaseFit`, `GlbPositions`, `BaseBackfill` | `Fit(positions, placement)`, `NearestBase`, `PlausibleScale`; `Read(glb)`; the hosted service refits every miniature with `base_fitted = false` once per start |
 | `Content.Assets.AssetReferences` | `Check(assets, owner, refs)`, `Miniature`, `Terrain`, `Texture`, `Mesh` |
 | `Content.Assets.AssetKind`, `AssetRules` | `{ Miniature, Terrain, Texture }`; `ContentTypes`, `IsSha256`, `Kind`, `Shape` |
 | `Content.Assets.IAssetRepository`, `AssetRepository` | `Create(owner, r, AssetQuota?)` (throws `AssetQuotaExceeded`), `Get`, `List`, `Patch`, `MarkUploaded` (false when the row is gone), `UploadedKinds`, `DeleteAbandoned(cutoff)`, `Delete`, `GetVolumes`, `PutVolumes`, `StarterSeeded`, `AddStarter` |
 | `Content.Assets.IFolderRepository`, `FolderRepository` | `List`, `Count`, `Create`, `Patch`, `Delete`, `AddAsset`, `RemoveAsset` |
 | `Content.Armies.ArmyForgeClient` | `static ListId(source)`, `static Parse(json)`, `Fetch(listId)`, `HttpClientName = "army-forge"`, `BaseUrl`; `ArmyForgeException(Status)` |
-| `Content.Armies.ArmyForgeImport` | `ToArmy(AfList, source, catalog)`, `ParseBase(AfBases?)`, `HeightFromBase(base)`, `GameRules`, `DefaultBody`, `HeightScale`; `PropertyLevel { Unit, Model }`; `UnsupportedGameSystemException` |
+| `Content.Armies.ArmyForgeImport` | `ToArmy(AfList, source, catalog)`, `ParseBase(AfBases?)`, `HeightFromBase(base)`, `GameRules`, `DefaultBody`, `PresetHeights`; `PropertyLevel { Unit, Model }`; `UnsupportedGameSystemException` |
 | `Content.Armies.ICatalogKinds`, `CatalogKinds` | `For(string gameRules) : IReadOnlyDictionary<string, PropertyLevel>` |
 | `Content.Armies.IArmyRepository`, `ArmyRepository` | `Insert`, `Get`, `List`, `Patch`, `Delete`; `ArmySummary`, `ImportRequest`, `UnitPatch`, `SlotPatch`, `PatchArmyRequest` |
 | `Content.Layouts.ILayoutRepository`, `LayoutRepository` | `Save`, `Get`, `List`, `Patch`, `Delete`; `LayoutRepository.ReadTree` is `static`; `LayoutSummary`, `PatchLayoutRequest` |
@@ -1815,7 +1815,7 @@ Stytch user and one stamp call per mint, with the second JWT accepted by `GET /v
 | --- | --- | --- |
 | 1. Custom claim by per-login `session_custom_claims` or by a Stytch dashboard claim template (`{"account_id": "{{ user.external_id }}"}`)? | **`session_custom_claims`, stamped once per new session** | the template is dashboard configuration outside the repo and its absence fails silently, so signup and sign-in could not be shown to work from the repo. Stytch keeps session custom claims on the session, so the stamp costs one extra call per new session and a refresh makes none. `external_id` links the account and `Sessions.Complete` stamps from it |
 | 2. Do joined heroes (`joinToUnit` without `combined`) import as their own unit? | **no: the hero is a model of the unit it joined** | Army Forge publishes the attachment on the joining entry, and `ModelSlot` already carries the stats and properties the hero needs, so no table records the join. `Merge` returns a host plus the entries joining it, `Section` appends one entry's slots with its own stats, base and cursor, the unit's stats and properties stay the host's, and an unresolvable `joinToUnit` imports as a unit of its own |
-| 3. Default base and height when Army Forge gives none? | **`DefaultBody`, a 120 × 80 × 60 mm vehicle hull carrying its own height, when `bases.round` is absent; a published base gets `HeightFromBase`, `1.5 ×` its larger dimension** | Army Forge publishes `bases.round` reliably for infantry, so a missing base is a vehicle or monster in practice, and the base is the only physical dimension the export gives. `HeightFromBase` is one expression, and a per-`GameRules` table of heights would be the alternative |
+| 3. Default base and height when Army Forge gives none? | **`DefaultBody`, a 120 × 80 × 60 mm vehicle hull carrying its own height, when `bases.round` is absent; a published base gets `HeightFromBase`, the rulebook's pre-set height for its larger dimension** | Army Forge publishes `bases.round` reliably for infantry, so a missing base is a vehicle or monster in practice, and the rulebook's volumetric line of sight gives a height per base size |
 | 4. How are partial weapon counts dealt onto models? | **an advancing cursor**, and the flamer lands last | import expands deterministically; asking the user would need a per-slot weapon editor and a `PATCH` shape for weapons, neither designed |
 | 5. Which game systems import? | **Grimdark Future and Age of Fantasy, each as its own game system** | each imports as a rule set (`GameSystem.ImportsAs`); an `aof` list plays `age-of-fantasy-3.6` |
 | 6. Who may `/end` and `DELETE` a game? | **the creator alone**, still so after leaving | the creator starts and ends setup, so ending and destroying the game belong to the same account. `GameRepository.IsCreator` gates both routes and anyone else gets `404` |

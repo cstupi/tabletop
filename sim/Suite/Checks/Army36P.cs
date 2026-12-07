@@ -8,7 +8,7 @@ public static partial class SuiteCatalog
     {
         /// <summary>Whether a step under the attack-sequence frame (its own or its descendants') rolled Regeneration.</summary>
         static bool RegenerationUnderP(SuiteGameRun run, LoggedAttack a) =>
-            QueryM(run) is var q && q.Frame(a.Frame.FrameId) is { } frame && q.StepsUnder(frame).Any(s => s.Rolls("Regeneration").Any());
+            QueryM(run) is var q && q.Frame(a.Frame.FrameId) is { } frame && (q.StepsUnder(frame).Any(s => s.Rolls("Regeneration").Any()) || q.PooledRollsOf(frame).Any(r => r.Roll == "Regeneration"));
 
         /// <summary>Whether a block of the attack failed a die as its dice now stand: a wound to roll Regeneration for.</summary>
         static bool FailedBlockP(LoggedAttack a) => a.Blocks.Any(b => b.Rolls("defense").Any(r => b.Now(r).Any(d => !d.Success)));
@@ -18,7 +18,7 @@ public static partial class SuiteCatalog
         /// (the blades carry no AP), and the grant is removed by that attack's attack-end step; at least one such attack rolled blocks.
         /// </summary>
         static GameCheck ThrustBothP(string quote) =>
-            Exact("Thrust in Melee Buff", $"{quote}: Thrust hit +1 and AP(1) in one attack, the grant gone at attack-end", (run, log) =>
+            Exact("Thrust in Melee Buff", $"{quote}: Thrust hit +1 and AP(1) in one attack, the grant gone once the strike ends", (run, log) =>
             {
                 var granted = Granted("Thrust in Melee Buff");
                 var verdicts = new List<string?>();
@@ -27,12 +27,14 @@ public static partial class SuiteCatalog
                     var hits = a.HitRolls("hit").Where(r => !(r.Threshold == 6 && r.Modifiers.Count == 0)).ToList();
                     var blocks = a.Blocks.SelectMany(b => b.Rolls("defense")).ToList();
                     var grant = PatternLog.For(run).Attacks[a.Frame.FrameId].AttackerGrants!.First(g => g.EntryName == "Thrust in Melee Buff");
-                    var removed = log.Steps.Where(s => s.Frame.FrameId == a.Frame.FrameId && s.Step.Step == "attack-end")
-                        .SelectMany(s => s.Step.Changes).OfType<GrantRemoved>().Any(g => g.GrantId == grant.Id);
+                    var q = QueryM(run);
+                    var release = q.Frame(a.Frame.FrameId) is { } frame ? q.GroupRelease(frame) : null;      // a weapon group's grant goes when its strike ends
+                    var removed = log.Steps.Where(s => s.Frame.FrameId == a.Frame.FrameId && s.Step.Step == "attack-end").SelectMany(s => s.Step.Changes)
+                        .Concat(release?.Step.Changes ?? []).OfType<GrantRemoved>().Any(g => g.GrantId == grant.Id);
                     verdicts.Add(blocks.Count == 0 ? "an attack with no block rolled"
                         : hits.Any(r => !r.Modifiers.Any(m => m.Source == "Thrust" && m.Amount == 1)) ? "a hit roll without Thrust +1"
                         : blocks.Any(r => !r.Modifiers.Where(m => m.Source == "AP").Select(m => m.Amount).SequenceEqual([-1])) ? "a block not at AP(1)"
-                        : removed ? null : "the grant not removed at the attack's attack-end");
+                        : removed ? null : "the grant not removed by the attack or its strike's end");
                 }
                 return verdicts.Count(v => v is not "an attack with no block rolled") == 0 ? [] : verdicts.Where(v => v is not "an attack with no block rolled");
             });

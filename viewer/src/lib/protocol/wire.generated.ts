@@ -45,6 +45,7 @@ export interface Allocation {
   readonly targets: readonly string[];
   readonly amount: number;
   readonly maxTargets?: number;
+  readonly batches?: readonly WoundBatch[];
 }
 
 export interface AnswerAsk {
@@ -1054,6 +1055,13 @@ export interface Welcome {
   readonly terrainRules: { readonly [key: string]: string };
   readonly markerRange?: number;
   readonly coherency?: UnitCoherency;
+}
+
+export interface WoundBatch {
+  readonly label: string;
+  readonly amount: number;
+  readonly multiplier: number;
+  readonly carriesOver: boolean;
 }
 
 export interface WoundsSet {

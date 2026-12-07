@@ -690,7 +690,7 @@ export class DecisionBox {
     const confirm = () => { const a = pick.answer(); if (a !== null) this.#send(ask, a); };
     const show = () => {
       const marks = new Map<string, string>();
-      for (const [id, n] of pick.counts) if (n > 0 && p.models.has(id)) marks.set(id, left.get(id)! > 1 ? `✕ ${n}/${left.get(id)}` : '✕');
+      for (const [id, n] of pick.counts) if (n > 0 && p.models.has(id)) marks.set(id, left.get(id)! > 1 ? `✕ ${pick.laid(id)}/${left.get(id)}` : '✕');
       this.#marks = marks;
       this.#segment([
         [{ kind: 'counter', id: 'counter', text: `${pick.chosen} of ${pick.required}`, pips: '●'.repeat(pick.chosen) + '○'.repeat(Math.max(0, pick.required - pick.chosen)) }],
