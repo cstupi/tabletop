@@ -41,7 +41,8 @@ public sealed partial class GameSession
     ModelFacts Facts(GameState state) => new(state.Projection.Models.Keys.ToDictionary(id => id, id => state.Rules.MaxWounds(state, id)), state.Rules.DeployInside(state),
         Engine?.Properties is { } properties ? state.Rules.MaySetAside(state, properties) : [],
         Engine?.Properties is { } props ? state.Rules.Threats(state, props) : new Dictionary<Guid, UnitThreat>(), state.Rules.InCover(state),
-        Engine?.Properties is { } ps ? state.Rules.SetAsideRules(state, ps) : new Dictionary<Guid, SetAsideRule>());
+        Engine?.Properties is { } ps ? state.Rules.SetAsideRules(state, ps) : new Dictionary<Guid, SetAsideRule>(),
+        Engine?.Properties is { } po ? state.Rules.ObjectiveStandings(state, po) : []);
 
     static bool Same(ModelFacts a, ModelFacts b) =>
         a.MaxWounds.Count == b.MaxWounds.Count && b.MaxWounds.All(kv => a.MaxWounds.TryGetValue(kv.Key, out var v) && v == kv.Value)
@@ -49,7 +50,12 @@ public sealed partial class GameSession
         && x.Count == y.Count && y.All(kv => x.TryGetValue(kv.Key, out var v) && v.SequenceEqual(kv.Value))
         && (a.MaySetAside ?? []).SequenceEqual(b.MaySetAside ?? []) && (a.InCover ?? []).SequenceEqual(b.InCover ?? [])
         && SameSetAside(a.SetAsideRules ?? new Dictionary<Guid, SetAsideRule>(), b.SetAsideRules ?? new Dictionary<Guid, SetAsideRule>())
-        && SameThreats(a.Threats ?? new Dictionary<Guid, UnitThreat>(), b.Threats ?? new Dictionary<Guid, UnitThreat>());
+        && SameThreats(a.Threats ?? new Dictionary<Guid, UnitThreat>(), b.Threats ?? new Dictionary<Guid, UnitThreat>())
+        && SameStandings(a.Objectives ?? [], b.Objectives ?? []);
+
+    static bool SameStandings(IReadOnlyList<ObjectiveStanding> a, IReadOnlyList<ObjectiveStanding> b) =>
+        a.Count == b.Count && a.Zip(b).All(p => p.First.MarkerId == p.Second.MarkerId && p.First.Outcome == p.Second.Outcome && p.First.TeamId == p.Second.TeamId
+            && p.First.Counting.SequenceEqual(p.Second.Counting) && p.First.NotCounting.SequenceEqual(p.Second.NotCounting));
 
     static bool SameSetAside(IReadOnlyDictionary<Guid, SetAsideRule> a, IReadOnlyDictionary<Guid, SetAsideRule> b) =>
         a.Count == b.Count && b.All(kv => a.TryGetValue(kv.Key, out var r) && r == kv.Value);

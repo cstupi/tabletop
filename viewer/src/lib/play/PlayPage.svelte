@@ -50,6 +50,8 @@
   import { terrainHoverOf } from './terrainHover';
   import { terrainHoverShown } from './terrainLabel';
   import TerrainHoverPanel from './TerrainHoverPanel.svelte';
+  import ObjectiveHoverPanel from './ObjectiveHoverPanel.svelte';
+  import { looksOf, objectiveHoverOf } from './objectiveView';
   import packedCatalog from '@builtin-catalog';
   import { loadCatalog, nameOf, parseCatalog, type Catalog } from '../setup/catalog';
   import { selectedModels, type Selection } from './selectionView';
@@ -84,6 +86,7 @@
   let pointedUnit = $state<string | null>(null);
   const hoveredUnit = $derived.by(() => { void panel; return box?.hoveredUnit ?? pointedUnit; });
   let hoveredTerrain = $state<string | null>(null);
+  let hoveredMarker = $state<string | null>(null);
   // The terrain's names and the terrain card read the catalog in use: the server's, else the packed one.
   let catalog = $state.raw<Catalog>((() => { try { return parseCatalog(packedCatalog); } catch { return { terrain: new Map(), textures: [] }; } })());
   $effect(() => { void loadCatalog(api).then((c) => { catalog = c; }).catch(() => {}); });
@@ -213,8 +216,13 @@
   // D3: the board and every part show the prediction while an undo travels.
   const shown = $derived.by(() => { void predictionTick; return snap === null ? null : prediction.projection(snap); });
   const pendingUndo = $derived.by(() => { void predictionTick; return prediction.pendingUndoTo; });
+  // The objective standing spec: each marker's ring and chip, from the server's standing, or the mover's preview while a move is placed.
+  const objectiveLooks = $derived.by(() => {
+    void panel; void version;
+    return shown === null || snap?.game == null ? undefined : looksOf(shown, snap.game, snap.objectives, moves.objectives() ?? undefined);
+  });
   const scene = $derived(shown !== null && snap?.game != null
-    ? sceneOfPlay(shown, snap.game, geometry?.zonePolygons ?? (() => []), meshName, ghostsDrawn, snap.zones ?? undefined, snap.markerRange ?? undefined) : null);
+    ? sceneOfPlay(shown, snap.game, geometry?.zonePolygons ?? (() => []), meshName, ghostsDrawn, snap.zones ?? undefined, snap.markerRange ?? undefined, objectiveLooks) : null);
   const extent = $derived(scene === null ? undefined : extentOf(scene));
   // The box's glow and marks are not reactive: a new panel (every change of either publishes one) hands the board new ones to redraw by.
   const glow = $derived.by(() => { void panel; const b = box; return (m: string, u: string) => b?.glowOf(m, u) ?? null; });
@@ -466,6 +474,8 @@
       if (unit !== pointedUnit) pointedUnit = unit;
       const terrain = hit?.kind === 'terrain' ? hit.id : null;
       if (terrain !== hoveredTerrain) hoveredTerrain = terrain;
+      const marker = hit?.kind === 'marker' ? hit.id : null;
+      if (marker !== hoveredMarker) hoveredMarker = marker;
     },
     onDragStart: (hit, at, mods) => drags.onDragStart(hit, at, mods),    // D2: a model, or a marker, in hand; anything else pans
     onDragMove: (at, mods) => drags.onDragMove(at, mods),
@@ -495,6 +505,11 @@
     return terrainHoverOf(shown.board.table, catalog, hoveredTerrain, selection?.pieceId ?? null, snap?.terrainWords);
   });
   let stagePointer = $state({ x: 0, y: 0 });
+  /** HoverLabels.DrawObjective: the hovered marker's (or its chip's) panel, while no models are held. */
+  const objectiveHover = $derived.by(() => {
+    if (shown === null || snap?.game == null || hoveredMarker === null || drags.held !== null) return null;
+    return objectiveHoverOf(shown, snap.game, hoveredMarker, snap.objectives.find((o) => o.markerId === hoveredMarker));
+  });
   const drawnSelection = $derived(touchedIds.size === 0 ? selected : new Set([...selected, ...touchedIds]));
   const infoEligible = $derived.by(() => { void panel; return box?.eligible ?? new Set<string>(); });
   function changeSettings(change: (s: PlaySettings) => PlaySettings): void { settings = change(settings); saveSettings(browserStorage(), settings); }
@@ -579,6 +594,7 @@
       </Board>
     {/if}
     {#if terrainHover !== null}<TerrainHoverPanel hover={terrainHover} at={stagePointer} obstacles={frame.obstacles} />{/if}
+    {#if objectiveHover !== null}<ObjectiveHoverPanel hover={objectiveHover} at={stagePointer} obstacles={frame.obstacles} />{/if}
   </div>
   {#if scene !== null && !$tools.finished}
     <div class="part loading" style={place('loading', 280)}><Loading strip text={tableToolsText($tools)} done={$tools.done} total={$tools.total} /></div>

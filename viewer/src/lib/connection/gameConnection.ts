@@ -4,7 +4,7 @@
 // reauthenticates every minute and rebuilds from the server on every connect. It judges nothing: the server refuses.
 
 import type {
-  Board, Command, Connect, Edit, GameEvent, GameInfo, Refused, RulesOptionCatalog, SetAsideRule, SightAnswer, SocketMessage, TableState, UnitCoherency, UnitThreat, ZoneLegs,
+  Board, Command, Connect, Edit, GameEvent, GameInfo, ObjectiveStanding, Refused, RulesOptionCatalog, SetAsideRule, SightAnswer, SocketMessage, TableState, UnitCoherency, UnitThreat, ZoneLegs,
 } from '../protocol/wire.generated';
 import { PROTOCOL_VERSION } from '../protocol/wire.generated';
 import { Applier, ProjectionDesyncError, type Projection } from '../live/apply';
@@ -47,6 +47,8 @@ export interface ConnectionState {
   readonly threats: ReadonlyMap<string, UnitThreat>;
   /** The units in cover where they stand (ModelFacts.inCover): the unit card's shield. */
   readonly inCover: ReadonlySet<string>;
+  /** Each objective's round-end forecast (ModelFacts.objectives, objective standing spec): the board's rings and chips, the hover panel. */
+  readonly objectives: readonly ObjectiveStanding[];
   /** From a board until a model_facts frame or an empty events page (Session.CatchingUp). */
   readonly catchingUp: boolean;
   /** Player text for the last close or rejection (feedback.ts); null while nothing went wrong. */
@@ -118,7 +120,7 @@ type Send = {
 
 const INITIAL: ConnectionState = {
   phase: 'connecting', game: null, participantId: null, options: NO_OPTIONS, zones: null, terrainWords: null, terrainRules: null, markerRange: null, coherency: null, draft: null, board: null, log: [], projection: null,
-  maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), catchingUp: true, closeReason: null,
+  maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), objectives: [], catchingUp: true, closeReason: null,
 };
 
 export function connectGame(options: ConnectionOptions): GameConnection {
@@ -166,7 +168,7 @@ export function connectGame(options: ConnectionOptions): GameConnection {
     settled.clear();
     publish({
       game: null, participantId: null, draft: null, board: null, log: [], projection: null,
-      maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), catchingUp: true,
+      maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), objectives: [], catchingUp: true,
     });
   }
 
@@ -324,6 +326,7 @@ export function connectGame(options: ConnectionOptions): GameConnection {
           setAsideRules: new Map(Object.entries(frame.setAsideRules ?? {})),
           threats: new Map(Object.entries(frame.threats ?? {})),
           inCover: new Set(frame.inCover ?? []),
+          objectives: frame.objectives ?? [],
           catchingUp: false,
         });
         return;

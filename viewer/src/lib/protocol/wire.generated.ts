@@ -392,6 +392,7 @@ export interface ModelFacts {
   readonly threats?: { readonly [key: string]: UnitThreat };
   readonly inCover?: readonly string[];
   readonly setAsideRules?: { readonly [key: string]: SetAsideRule };
+  readonly objectives?: readonly ObjectiveStanding[];
 }
 
 export interface ModelRelocation {
@@ -458,6 +459,8 @@ export interface MoveRegion {
   readonly unstableOver?: number;
   readonly keepAway?: KeepAway;
   readonly contactVertical?: number;
+  readonly objectives?: readonly ObjectiveIfMoved[];
+  readonly cannotHoldReason?: string;
 }
 
 export interface MoveSetupMarker {
@@ -478,6 +481,24 @@ export interface ObjectiveControlSet {
   readonly kind: 'objective_control_set';
   readonly markerId: string;
   readonly teamId?: string;
+}
+
+export interface ObjectiveIfMoved {
+  readonly markerId: string;
+  readonly reachedOutcome: ObjectiveOutcome;
+  readonly reachedTeamId?: string;
+  readonly missedOutcome: ObjectiveOutcome;
+  readonly missedTeamId?: string;
+}
+
+export type ObjectiveOutcome = 'unreached' | 'taken' | 'contested';
+
+export interface ObjectiveStanding {
+  readonly markerId: string;
+  readonly outcome: ObjectiveOutcome;
+  readonly teamId?: string;
+  readonly counting: readonly UnitReach[];
+  readonly notCounting: readonly UnitExcluded[];
 }
 
 export interface OnShelf {
@@ -1000,6 +1021,16 @@ export interface UnitCoherency {
   readonly chain: number;
   readonly elevated: number;
   readonly spread: number;
+}
+
+export interface UnitExcluded {
+  readonly unitId: string;
+  readonly reason: string;
+}
+
+export interface UnitReach {
+  readonly unitId: string;
+  readonly inches: number;
 }
 
 export interface UnitReserve {

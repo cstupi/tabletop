@@ -21,6 +21,7 @@ public partial class HeaderBar : PanelContainer
     Button _menu = null!;
     // Session and Ui outlive the header: the subscriptions are fields and come off in _ExitTree.
     Action<RenderCause>? _onFrame; Action? _onTheme;
+    IReadOnlyDictionary<Guid, string> _tips = new Dictionary<Guid, string>();
     string? _drawnTop, _drawnMiddle, _drawnWait;   // what each line last drew
     bool _marksOnTop = true;                       // the objectives fit on line 1
     float _width;     // the slot's width (FitTo)
@@ -46,7 +47,7 @@ public partial class HeaderBar : PanelContainer
         _roundBox.AddThemeConstantOverride("separation", Space.XS); _roundBox.AddChild(_roundIcon); _roundBox.AddChild(_roundText);
         _top.AddChild(_roundBox); _top.AddChild(_tiles);   // ☰ after them (Restyle)
         _gameOver.Pressed += () => GameOverPressed?.Invoke();
-        _onFrame = c => { if ((c & (RenderCause.Events | RenderCause.Game | RenderCause.Board)) != 0) Render(); };
+        _onFrame = c => { if ((c & (RenderCause.Events | RenderCause.Game | RenderCause.Board | RenderCause.Facts)) != 0) Render(); };   // Facts: the objectives' round-end forecast in their tooltips
         session.Frame.Render += _onFrame;
         _onTheme = () => { _drawnTop = _drawnMiddle = _drawnWait = null; Restyle(); Render(); }; Ui.Changed += _onTheme;
         Restyle();
@@ -95,6 +96,8 @@ public partial class HeaderBar : PanelContainer
         var m = HeaderView.Of(p!, game!, names);
         var tiles = HeaderView.Tiles(p!, game!, names, _s.MyTeamIds);
         var objectives = HeaderView.Objectives(p!).ToList();
+        // Each objective's tooltip names its holder and the round-end forecast (objective standing spec), from the server's standing.
+        _tips = objectives.ToDictionary(o => o.MarkerId, o => ObjectiveView.HeaderTip(p!, game!, o.MarkerId, _s.Objectives.FirstOrDefault(s => s.MarkerId == o.MarkerId)));
         // What the game waits on: deployment's players, a watcher's or a replay's line, else the open Asks (mine first).
         var quiet = HeaderView.WaitingForPlayers(_s.WaitingTeams) ?? (_s.Replaying ? HeaderView.Replaying : _s.IsWatching ? HeaderView.Watching : null);
         var wait = quiet is null ? HeaderView.Wait(p!, game!, names, _s.MyTeamIds) : null;
@@ -103,7 +106,7 @@ public partial class HeaderBar : PanelContainer
         // control costs its layout and text shaping in the frame it appears.
         static string Key(params string?[] parts) => string.Join("\u001f", parts);
         var width = _width.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var topKey = Key(round.ToString(), string.Join(",", tiles), string.Join(",", objectives), m.Round.ToString(), game!.Status.ToString(), HeaderView.RuleSetLine(game!), width);
+        var topKey = Key(round.ToString(), string.Join(",", tiles), string.Join(",", objectives), string.Join(",", _tips.Values), m.Round.ToString(), game!.Status.ToString(), HeaderView.RuleSetLine(game!), width);
         // Each of the first two lines draws the fullest fit that fits the slot; the objectives leave line 1 for line 2 only when line 1
         // still overflows at Tight.
         var inner = _width - (GetThemeStylebox("panel")?.GetMinimumSize().X ?? 0);
@@ -119,7 +122,7 @@ public partial class HeaderBar : PanelContainer
             }
         }
         var middleKey = Key(m.ActiveUnit, HeaderView.ActivationLine(p!, game!, names, _s.MyTeamId), m.Action, string.Join(",", m.Outline), m.Result,
-            _marksOnTop ? "" : string.Join(",", objectives), width);
+            _marksOnTop ? "" : string.Join(",", objectives) + string.Join(",", _tips.Values), width);
         if (middleKey != _drawnMiddle)
         {
             _drawnMiddle = middleKey;
@@ -149,7 +152,7 @@ public partial class HeaderBar : PanelContainer
 
     void Marks(Kept into, IReadOnlyList<(Guid MarkerId, Guid? TeamId)> objectives, HeaderFit fit, GameInfo game)
     {
-        foreach (var o in objectives) Objective(into, o.TeamId is { } t ? game.Teams.FirstOrDefault(x => x.Id == t)?.Ordinal ?? 0 : 0, fit);
+        foreach (var o in objectives) Objective(into, o.TeamId is { } t ? game.Teams.FirstOrDefault(x => x.Id == t)?.Ordinal ?? 0 : 0, fit, _tips.GetValueOrDefault(o.MarkerId));
     }
 
     /// <summary>Line 2: the objectives line 1 had no room for, the acting unit and its steps, or the game's result.</summary>
@@ -270,13 +273,13 @@ public partial class HeaderBar : PanelContainer
     }
 
     /// <summary>An objective: its icon in the chip frame, the controller's colour when held; past Full the bare icon in that colour.</summary>
-    static void Objective(Kept into, int ordinal, HeaderFit fit)
+    static void Objective(Kept into, int ordinal, HeaderFit fit, string? tip)
     {
         if (fit != HeaderFit.Full)
         {
             var icon = into.Take("mark", () => { var r = HudBits.Icon("objective", HudBits.Plain, 18); r.MouseFilter = MouseFilterEnum.Stop; return r; });
             Look.Icon(icon, "objective", ordinal > 0 ? Ui.Team(ordinal) : HudBits.Plain);
-            Look.Tip(icon, ordinal > 0 ? $"Objective · Team {ordinal}" : "Objective");
+            Look.Tip(icon, tip ?? (ordinal > 0 ? $"Objective · Team {ordinal}" : "Objective"));
             return;
         }
         var chip = into.Take("chip", () =>
@@ -287,6 +290,7 @@ public partial class HeaderBar : PanelContainer
         });
         Look.Icon((TextureRect)chip.GetChild(0), "objective", HudBits.Plain);
         Look.Box(chip, ordinal > 0 ? HeldChip(ordinal) : null);
+        Look.Tip(chip, tip ?? "Objective");
     }
 
     /// <summary>The chip frame in a team's colour, one per team and theme.</summary>

@@ -73,6 +73,9 @@ public static partial class GfMoves
                         ignoreSeparation || aircraft ? null : GfNames.Separation, rules.PassesModels, rules.IgnoresAllTerrain,
                         contact, contact is null ? null : GfNames.ChargeContactGrace, steep, dangerous, unstable, unstableOver,
                         ContactVertical: contact is null ? null : OprCore.Of(ctx.State).MeleeVertical);
+                    // The objective standing spec: each marker's round end whether or not the move ends within range, for the mover's preview.
+                    if (GfObjectives.Markers(ctx.State).Count > 0)
+                        region = region with { Objectives = GfObjectives.IfMoved(ctx.State, ctx.Properties, unit), CannotHoldReason = GfObjectives.CannotHold(ctx.State, ctx.Properties, unit) };
                     // p.9: "Charging models must move by up to 12” to get into base contact"; p.7: only when "being within charge distance becomes
                     // impossible" may the unit "complete its move in any direction". So a charge that can still reach contact has no pass.
                     var mayPass = !aircraft && ChargeContactBreach(ctx.State, region, null) is null;

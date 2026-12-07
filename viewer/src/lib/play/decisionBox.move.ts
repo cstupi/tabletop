@@ -28,6 +28,7 @@ import { exitStart, exitWords, gate as gateOf, isDisembark, isShelfPlacement, re
 import { lines as warningLines, marks as warningMarks, pathOf, type ModelPath } from './movePaths';
 import { inlineMoveWork, routeAt, type MoveFrameAnswer, type MoveWork } from './moveWork';
 import type { Names } from './names';
+import { edgeToPointOf, forecastsOf, objectiveLines, previewsOf, type ObjectiveForecast } from './objectiveView';
 import type { PendingDrops } from './pendingDrops';
 import type { Violations } from './violations';
 
@@ -62,6 +63,9 @@ export type MoveBoxHooks = MoveHooks & {
   paths(): readonly ModelPath[];
   /** The placed ghosts' unit coherency (CoherencyView), read again on every gate: rings and a line per model out of it; none outside a placement. */
   coherency(): CoherencyPicture;
+  /** Each marker's round-end forecast if the move lands as placed (ObjectiveReach, objective standing spec), read again on every gate; null
+   *  outside a move Ask that names markers. */
+  objectives(): ReadonlyMap<string, ObjectiveForecast> | null;
 };
 
 const xy = (p: { x: number; y: number }): XY => ({ x: p.x, y: p.y });
@@ -86,6 +90,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
   let moving: { legal: MoveRegion; p: Projection; allowance: number | null } | null = null;
   let paths: readonly ModelPath[] = [];
   let coherency: CoherencyPicture = NO_COHERENCY;
+  let forecasts: ReadonlyMap<string, ObjectiveForecast> | null = null;
   /** The Ask whose reaches the work keeps: the one drawn now. */
   let kept: string | null = null;
   const work = deps.work ?? inlineMoveWork(deps.geometry);
@@ -136,7 +141,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
 
   function renderMove(box: DecisionBox, mine: AskView, p: Projection, n: Names): void {
     const ask = mine.ask, legal = ask.legal as MoveRegion;
-    rings = null; moving = null; minimum = null; paths = []; coherency = NO_COHERENCY;
+    rings = null; moving = null; minimum = null; paths = []; coherency = NO_COHERENCY; forecasts = null;
     if (legal.modelIds.length === 0) return;                               // nothing to move; the server closes the Ask
     const lead = p.models.get(legal.modelIds[0]!);
     if (lead === undefined) return;
@@ -202,6 +207,9 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     };
     box.handlers.onEnter = () => relocate(false);
     box.add(reasonOf(null));
+    // The objective standing spec: what this move does to each marker's round end, informing and never holding the commit.
+    const objectivesShown = legal.objectives !== undefined || legal.cannotHoldReason !== undefined;
+    if (objectivesShown) box.add({ kind: 'line', id: 'objectives', text: '' });
     box.add(button('commit', 'Commit', undefined, true, 'ready'), () => relocate(false));
     const ids = ['commit'];
     const stop = legal.stoppable && !isDisembark(legal) ? stopLabel(p, legal) : null;
@@ -250,6 +258,19 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       current = gateOf(readouts, deps.enforcement(), marked(legal.modelIds), warnings);
       if (unit !== null) box.replace('bar', { kind: 'bar', id: 'bar', bar: barOf(readouts, unit, minimum) });
       show(box, current, ids);
+      // Each marker as it would stand after the move (ObjectiveReach over the Ask's two outcomes), on the board and as lines here.
+      const st = box.host.state();
+      if (objectivesShown && g !== null && st.markerRange != null && st.game != null) {
+        const unitId = lead.unitId;
+        const models = [...p.models.values()].filter((m) => m.unitId === unitId).flatMap((m) => {
+          const ghost = box.ghosts.get(m.id);
+          return ghost !== undefined ? [placed(m.slot, ghost)] : m.location.kind === 'table' ? [placed(m.slot, m.location.placement)] : [];
+        });
+        const edge = edgeToPointOf(g);
+        const previews = previewsOf(p, st.game, legal, models, st.markerRange, st.objectives, edge);
+        forecasts = forecastsOf(previews);
+        box.replace('objectives', { kind: 'line', id: 'objectives', text: objectiveLines(p, st.game, legal, previews, st.objectives, models, st.markerRange, edge).join('\n') });
+      }
     };
     regate();
     restore(box, ask.id);
@@ -385,7 +406,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       regate?.();
     },
     unhook() {
-      regate = null; rings = null; moving = null; minimum = null; paths = []; coherency = NO_COHERENCY;
+      regate = null; rings = null; moving = null; minimum = null; paths = []; coherency = NO_COHERENCY; forecasts = null;
       deps.violations.clear();                                              // a refused commit's marks come back with its ghosts (applyVerdict)
     },
     allowance() {
@@ -420,6 +441,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     region() { return moving?.legal ?? null; },
     paths() { return moving === null ? [] : paths; },
     coherency() { return coherency; },
+    objectives() { return moving === null ? null : forecasts; },
     picked(ids) {
       if (rings !== null) rings = { ...rings, ids: [...new Set([...rings.ids.slice(0, 1), ...ids])].filter((id) => rings!.legal.modelIds.includes(id)) };
     },
