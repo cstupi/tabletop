@@ -18,6 +18,8 @@ export type ModelShape = {
   readonly elevated: boolean;
   /** Its unit has an action recorded this round (the roster's ✓): drawn with a ring in the activated colour. */
   readonly activated: boolean;
+  /** A ghost of the open Ask (a move's or a deploy's proposed placement): picked before an objective's chip drawn over it. */
+  readonly ghost?: true;
   /** The model as a circle at its centre (radius: the base's longer side / 2), and its height above the table. */
   readonly circle: Shape; readonly z: number;
 };
@@ -31,6 +33,19 @@ export type MarkerShape = {
   readonly centre: Point; readonly radius: number; readonly teamOrdinal?: number;
   /** The rule set's marker range about the centre (Welcome.markerRange), drawn as a ring; absent draws none. */
   readonly reach?: number;
+  /** The ring's round-end forecast (objective standing spec): plain thin, thick in one team's colour, or dashed in the contesting teams'; a chip
+   *  on the ring's top edge in chipTeams' colours when the marker will change hands. Absent: plain. */
+  readonly look?: MarkerLook;
+};
+/** A marker's chip in table inches (objective standing spec): on the ring's top edge, half-size CHIP_HALF; null with no chip. pick.ts tests it
+ *  before anything else, as it is drawn over everything. */
+export const CHIP_HALF = 0.75;
+export function chipOf(m: MarkerShape): { centre: Point; half: number } | null {
+  if (m.look === undefined || m.look.chipTeams.length === 0 || m.reach === undefined) return null;
+  return { centre: { x: m.centre.x, y: m.centre.y + m.reach }, half: CHIP_HALF };
+}
+export type MarkerLook = {
+  readonly ring: 'plain' | 'team' | 'contested'; readonly ringTeams: readonly number[]; readonly chipTeams: readonly number[];
 };
 export type ZoneShape = {
   readonly id: string; readonly shape: string; readonly teamOrdinal: number; readonly polygons: readonly Shape[];

@@ -1,5 +1,5 @@
 import { around, circle, haloText, line, path, ringOutside, shapeCentre, SMALL_FONT } from './canvas';
-import type { Scene } from './frame';
+import { chipOf, type MarkerShape, type Scene } from './frame';
 import type { Overlay } from './interaction';
 import { GLOW, teamColour } from './palette';
 import { BOARD_DEFAULTS, type BoardColours, LABEL_SCALE, labelText, terrainStyle, withAlpha } from './style';
@@ -126,14 +126,7 @@ function markers(ctx: Ctx, scene: Scene, view: View, at: At, c: BoardColours, o:
     const radius = Math.max(5, marker.radius * view.scale);
     const colour = marker.teamOrdinal !== undefined ? teamColour(marker.teamOrdinal) : c.label;
     const picked = o.selected.has(marker.id);
-    if (marker.reach !== undefined && marker.reach > 0) {   // the marker range: a base edge on this ring is in range
-      circle(ctx, p, marker.reach * view.scale);
-      ctx.setLineDash([6, 4]);
-      ctx.strokeStyle = withAlpha(colour, 0.8);
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+    if (marker.reach !== undefined && marker.reach > 0) forecastRing(ctx, p, marker.reach * view.scale, colour, marker.look);
     circle(ctx, p, radius);
     ctx.fillStyle = withAlpha(c.bg, 0.55);
     ctx.fill();
@@ -153,6 +146,48 @@ function markers(ctx: Ctx, scene: Scene, view: View, at: At, c: BoardColours, o:
       if (text.length > 0) haloText(ctx, text, { x: p.x, y: p.y - radius - 9 }, c.label, withAlpha(c.bg, 0.75), SMALL_FONT);
     }
   }
+  for (const marker of scene.markers) {                     // the chips over everything the markers drew
+    const chip = chipOf(marker);
+    if (chip !== null) drawChip(ctx, at(chip.centre.x, chip.centre.y), Math.max(CHIP_MIN_PX, chip.half * view.scale), marker.look!.chipTeams, c);
+  }
+}
+
+/** The marker range ring (objective standing spec): thin solid in the holder's colour when nobody counts, thick in the team's colour that takes
+ *  or keeps the marker, dashed with the contesting teams' colours taking turns. A base edge on the ring is in range. */
+function forecastRing(ctx: Ctx, p: { x: number; y: number }, r: number, colour: string, look: MarkerShape['look']): void {
+  if (look === undefined || look.ring === 'plain' || look.ringTeams.length === 0) {
+    circle(ctx, p, r); ctx.strokeStyle = withAlpha(colour, 0.8); ctx.lineWidth = 1.5; ctx.stroke();
+    return;
+  }
+  ctx.lineWidth = 4;
+  if (look.ring === 'team') { circle(ctx, p, r); ctx.strokeStyle = teamColour(look.ringTeams[0]!); ctx.stroke(); return; }
+  const teams = look.ringTeams;
+  const dashes = Math.max(teams.length, Math.round((2 * Math.PI * r) / 15 / teams.length) * teams.length);
+  const step = (2 * Math.PI) / dashes;
+  for (let i = 0; i < dashes; i++) {
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, i * step, i * step + step * 0.66);
+    ctx.strokeStyle = teamColour(teams[i % teams.length]!); ctx.stroke();
+  }
+}
+
+/** The chip's smallest half-size on screen, px. */
+const CHIP_MIN_PX = 11;
+
+/** The objective icon (three rings) on a dark square framed in the label colour, in the incoming team's colour or split left and right (more
+ *  teams: equal slices from the top) for a contest. */
+function drawChip(ctx: Ctx, p: { x: number; y: number }, half: number, teams: readonly number[], c: BoardColours): void {
+  ctx.fillStyle = withAlpha(c.bg, 0.92); ctx.strokeStyle = c.label; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(p.x - half, p.y - half, half * 2, half * 2, half * 0.25); ctx.fill(); ctx.stroke();
+  const scale = (half * 0.82) / 13;
+  const slice = (2 * Math.PI) / teams.length;
+  teams.forEach((t, k) => {
+    // Two teams: the left half the first, the right the second; otherwise slice k clockwise from the top.
+    const [a0, a1] = teams.length === 2 ? (k === 0 ? [Math.PI / 2, Math.PI * 1.5] : [-Math.PI / 2, Math.PI / 2])
+      : [-Math.PI / 2 + k * slice, -Math.PI / 2 + (k + 1) * slice];
+    ctx.strokeStyle = teamColour(t); ctx.fillStyle = teamColour(t); ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+    for (const radius of [12, 6]) { ctx.beginPath(); ctx.arc(p.x, p.y, radius * scale, a0, a1); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.arc(p.x, p.y, Math.max(1.5, 1.6 * scale), a0, a1); ctx.closePath(); ctx.fill();
+  });
 }
 
 function drawModel(ctx: Ctx, model: Scene['models'][number], scene: Scene, view: View, at: At, c: BoardColours, o: DrawOptions): void {

@@ -228,6 +228,26 @@ public class SightAndFactsSessionTests
     }
 
     [Fact]
+    public async Task Facts_carry_the_objective_standings_and_are_broadcast_when_they_change()
+    {
+        var marker = Guid.CreateVersion7();
+        var rules = FakeRules.Gf();
+        rules.ObjectiveStandingsHook = s => [new ObjectiveStanding(marker, s.Projection.Scores.Values.Sum() > 0 ? ObjectiveOutcome.Taken : ObjectiveOutcome.Unreached,
+            s.Projection.Scores.Values.Sum() > 0 ? Samples.Team1 : null, [], [])];
+        var (session, _, _, _, _) = await PlayingAsync(rules: rules);
+        var clay = new RecordingClient(Samples.P1);
+        await session.ConnectAsync(clay);
+        Assert.Equal(ObjectiveOutcome.Unreached, clay.Received.OfType<ModelFacts>().Single().Objectives!.Single().Outcome);
+        clay.Received.Clear();
+        await session.ReceiveAsync(clay, new CommandMessage(Guid.CreateVersion7(), new SetScore(Samples.Team1, 2)));
+        var taken = clay.Received.OfType<ModelFacts>().Single().Objectives!.Single();
+        Assert.Equal((ObjectiveOutcome.Taken, (Guid?)Samples.Team1), (taken.Outcome, taken.TeamId));
+        clay.Received.Clear();
+        await session.ReceiveAsync(clay, new CommandMessage(Guid.CreateVersion7(), new SetScore(Samples.Team1, 3)));
+        Assert.DoesNotContain(clay.Received, m => m is ModelFacts);   // the same standing: nothing to send
+    }
+
+    [Fact]
     public async Task Facts_carry_each_units_threat_and_are_broadcast_when_it_changes()
     {
         var (session, _, _, observers, targets) = await PlayingAsync();

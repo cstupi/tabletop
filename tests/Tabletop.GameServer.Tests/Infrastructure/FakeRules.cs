@@ -48,6 +48,8 @@ public sealed class FakeRules : IGameRules, IOprRules
     public Func<GameState, Guid, Guid, IReadOnlyList<Guid>>? ShootersHook { get; set; }
     /// <summary>Replaces Grimdark Future's InCover, likewise.</summary>
     public Func<GameState, IReadOnlyList<Guid>>? InCoverHook { get; set; }
+    /// <summary>Replaces Grimdark Future's ObjectiveStandings, likewise.</summary>
+    public Func<GameState, IReadOnlyList<ObjectiveStanding>>? ObjectiveStandingsHook { get; set; }
 
     public FirstTeamDecision FirstTeam(GameState state, int round, IReadOnlyList<Guid> teams) => FirstTeamHook?.Invoke(state, round, teams) ?? new OrderedTeams(teams);
     public TurnAsk? LegalTurn(GameState state, PropertySet properties, Guid teamId) => LegalTurnHook is { } h ? h(state, properties, teamId) : Inner.LegalTurn(state, properties, teamId);
@@ -68,6 +70,7 @@ public sealed class FakeRules : IGameRules, IOprRules
     public IReadOnlyDictionary<Guid, SetAsideRule> SetAsideRules(GameState state, PropertySet properties) => SetAsideRulesHook?.Invoke(state) ?? Inner.SetAsideRules(state, properties);
     public IReadOnlyDictionary<Guid, UnitThreat> Threats(GameState state, PropertySet properties) => Inner.Threats(state, properties);
     public IReadOnlyList<Guid> InCover(GameState state) => InCoverHook?.Invoke(state) ?? Inner.InCover(state);
+    public IReadOnlyList<ObjectiveStanding> ObjectiveStandings(GameState state, PropertySet properties) => ObjectiveStandingsHook?.Invoke(state) ?? Inner.ObjectiveStandings(state, properties);
 
     // The interpreter plan's members.
     public Func<string, Sequence>? SequenceHook { get; set; }

@@ -115,6 +115,8 @@
             </label>
           {:else if control.kind === 'label'}
             <p class="label">{control.text}</p>
+          {:else if control.kind === 'line' && control.text !== ''}
+            <p class="line">{control.text}</p>
           {:else if (control.kind === 'note' || control.kind === 'reason') && control.text !== ''}
             <p class="warn reason">{control.text}</p>
           {/if}
@@ -191,6 +193,7 @@
   .foot button.flat { background: none; box-shadow: none; clip-path: none; border-image: none; border-color: transparent; }
   kbd { font-family: var(--font-num); font-size: .75rem; line-height: 1; padding: var(--space-2); border: 1px solid currentColor; border-radius: 3px; opacity: .7; flex: none; }
   .label { color: var(--text); font-family: var(--font-num); }
+  .line { color: var(--text); white-space: pre-line; }   /* plain lines, one a row: the objective standing's forecast */
   .spin { display: flex; gap: var(--space-2); align-items: center; justify-content: space-between; }
   .spin > span:first-child { flex: 1; }
   .spin input { width: 5.5rem; }

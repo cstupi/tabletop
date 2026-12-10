@@ -44,13 +44,16 @@ public partial class TableView : Node3D
     }
 
     DirectionalLight3D _key = null!; Godot.Environment _environment = null!; GraphicsProfile? _graphics;
-    Action? _onBoard, _onGame, _onBuiltins, _onSettings, _onTheme; Action<IReadOnlyList<GameEvent>>? _onEvents;
+    Action? _onBoard, _onGame, _onBuiltins, _onSettings, _onTheme, _onFacts; Action<IReadOnlyList<GameEvent>>? _onEvents;
+    /// <summary>The open move's objective preview (DecisionBox, ObjectiveReach): each named marker drawn as it would stand after the move. Null outside one.</summary>
+    IReadOnlyDictionary<Guid, ObjectiveForecast>? _objectivePreview;
     GameStatus? _status;
 
     public override void _ExitTree()
     {
         if (_session is null) return;
         _meshes.Dispose();
+        _session.FactsChanged -= _onFacts;
         _session.BoardChanged -= _onBoard; _session.EventsApplied -= _onEvents; _session.GameChanged -= _onBoard; _session.GameChanged -= _onGame;
         BuiltinContent.Changed -= _onBuiltins; _session.SettingsChanged -= _onSettings; Ui.Changed -= _onTheme;
     }
@@ -74,6 +77,7 @@ public partial class TableView : Node3D
         _onGame = () => { var status = _session.Game?.Status; if (status == GameStatus.Playing && _status != GameStatus.Playing) _meshes.RefreshManifest(); _status = status; };
         session.BoardChanged += _onBoard; session.EventsApplied += _onEvents; session.GameChanged += _onBoard; session.GameChanged += _onGame;
         _onBuiltins = RedrawBuiltins; BuiltinContent.Changed += _onBuiltins;
+        _onFacts = () => { if (Table is { } t) SyncMarkers(t); }; session.FactsChanged += _onFacts;   // the objective standing rides on ModelFacts
         _onSettings = () => { RefreshLooks(); ApplyGraphics(); }; session.SettingsChanged += _onSettings;
         _onTheme = Redraw; Ui.Changed += _onTheme;   // team colours (the colour-blind palette) tint pieces, zones and markers
         Redraw(); Camera.FocusOn(Size);
@@ -107,14 +111,7 @@ public partial class TableView : Node3D
         Volumes = table.Terrain.SelectMany(t => t.WorldVolumes()).ToList();
         Sync(_terrain, table.Terrain, t => t.Id, BoardDiff.SameShape,
             t => { var n = new TerrainNode { PlacementId = t.Id }; n.Build(t); n.SetLook(_session.Settings.ShowTerrainHitboxes, HitboxLook.Selected(t.Id, Selected())); LoadTerrainMesh(n, t); return n; }, (n, t) => n.Place(t));
-        // A play marker wins over a setup marker of the same id: one disc per id.
-        var played = _session.Projection?.Markers.Values.ToList() ?? [];
-        var markers = table.Markers.Where(m => played.All(q => q.Id != m.Id)).Concat(played);
-        Color? ControlColour(Marker m) => _session.Projection?.Control.TryGetValue(m.Id, out var holder) == true
-            && _session.Game?.Teams.FirstOrDefault(t => t.Id == holder) is { } team ? Palette.Team(team.Ordinal) : null;
-        var range = _session.MarkerRange;
-        Sync(_markers, markers.Select(m => (Marker: m, Team: ControlColour(m), Range: range)).ToList(), x => x.Marker.Id, (a, b) => BoardDiff.SameShape(a.Marker, b.Marker) && a.Team == b.Team && a.Range == b.Range,
-            x => { var n = new MarkerNode { MarkerId = x.Marker.Id }; n.Build(x.Marker, x.Team, x.Range); return n; }, (n, x) => n.Place(x.Marker));
+        SyncMarkers(table);
         var teams = _session.Game?.Teams ?? [];
         Sync(_zones, ZonesShown(table, _session.Projection, teams).Select(z => (Zone: z, Size, Legs: _session.Zones, Colour: ZoneColour(z, teams))).ToList(), x => x.Zone.Id, (a, b) => a == b,
             x => { var n = new ZoneNode(); n.Build(x.Zone, x.Size, x.Legs, x.Colour); return n; }, (_, _) => { });
@@ -124,6 +121,32 @@ public partial class TableView : Node3D
         Sync(_pieces, onTable, m => m.Id, (_, _) => true,
             m => { var n = new PieceNode { ModelId = m.Id, UnitId = m.UnitId }; n.SetBody(m.Slot.Base, m.Slot.Height); n.SetShowHitboxes(_session.Settings.ShowHitboxes); n.SetTint(Tint(m)); Place(n, m); LoadPieceMesh(n, m); return n; },
             (n, m) => { n.SetTint(Tint(m)); Place(n, m); });
+    }
+
+    /// <summary>The objective markers alone: the disc in its holder's colour, the ring and chip by the round-end forecast (ObjectiveView.Looks over
+    /// Session.Objectives, the open move's preview winning). Called by Redraw, on each ModelFacts and as the preview changes, which a drag frame does:
+    /// it touches no other layer, so a dragged ghost stays where it is.</summary>
+    void SyncMarkers(TableState table)
+    {
+        // A play marker wins over a setup marker of the same id: one disc per id.
+        var played = _session.Projection?.Markers.Values.ToList() ?? [];
+        var markers = table.Markers.Where(m => played.All(q => q.Id != m.Id)).Concat(played);
+        Color? ControlColour(Marker m) => _session.Projection?.Control.TryGetValue(m.Id, out var holder) == true
+            && _session.Game?.Teams.FirstOrDefault(t => t.Id == holder) is { } team ? Palette.Team(team.Ordinal) : null;
+        var range = _session.MarkerRange;
+        var looks = _session.Projection is { } p && _session.Game is { } game ? ObjectiveView.Looks(p, game, _session.Objectives, _objectivePreview) : null;
+        ObjectiveLook LookOf(Marker m) => looks?.GetValueOrDefault(m.Id) ?? ObjectiveLook.Plain;
+        Sync(_markers, markers.Select(m => (Marker: m, Team: ControlColour(m), Range: range, Look: LookOf(m))).ToList(), x => x.Marker.Id,
+            (a, b) => BoardDiff.SameShape(a.Marker, b.Marker) && a.Team == b.Team && a.Range == b.Range && a.Look.Equals(b.Look),
+            x => { var n = new MarkerNode { MarkerId = x.Marker.Id }; n.Build(x.Marker, x.Team, x.Range, x.Look); return n; }, (n, x) => n.Place(x.Marker));
+    }
+
+    /// <summary>The open move's objective preview, or null to draw the server's standing again (the Ask closed).</summary>
+    public void PreviewObjectives(IReadOnlyDictionary<Guid, ObjectiveForecast>? preview)
+    {
+        if (preview is null && _objectivePreview is null) return;
+        _objectivePreview = preview;
+        if (Table is { } t) SyncMarkers(t);
     }
 
     /// <summary>Put the named models' nodes back on the projection's placements, held or not: a move Ask that starts again from the server's positions.</summary>

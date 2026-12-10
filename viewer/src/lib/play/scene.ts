@@ -2,7 +2,7 @@
 // The board of a game in play: sceneOfTable for terrain, markers and zones, then every model on the table. Where the shapes come from is
 // the projection alone; nothing here decides a rule.
 
-import { baseOutline, type MarkerShape, type ModelShape, type OffTable, type Scene } from '../board/frame';
+import { baseOutline, type MarkerLook, type MarkerShape, type ModelShape, type OffTable, type Scene } from '../board/frame';
 import { sceneOfTable, type ZonePolygons } from '../board/table';
 import { rotate } from '../board/transform';
 import type { Projection } from '../live/apply';
@@ -15,7 +15,7 @@ import type { GameInfo, Marker, Placement, TerrainPlacement, ZoneLegs } from '..
  */
 export function sceneOfPlay(
   p: Projection, game: GameInfo, zones: ZonePolygons, name: (piece: TerrainPlacement) => string, ghosts: ReadonlyMap<string, Placement> = new Map(),
-  legs?: ZoneLegs, markerRange?: number,
+  legs?: ZoneLegs, markerRange?: number, looks?: ReadonlyMap<string, MarkerLook>,
 ): Scene {
   const base = sceneOfTable(p.board.table, zones, name, legs, markerRange);
   const teamOf = new Map(game.participants.filter((x) => x.teamId !== undefined).map((x) => [x.id, x.teamId!]));
@@ -32,6 +32,7 @@ export function sceneOfPlay(
     return {
       id: m.id, kind: m.kind, label: m.label ?? m.kind, centre: { x: m.position.x, y: m.position.y }, radius: m.diameter / 2,
       ...(ordinal === undefined ? {} : { teamOrdinal: ordinal }), ...(markerRange === undefined ? {} : { reach: markerRange }),
+      ...(looks?.get(m.id) === undefined ? {} : { look: looks.get(m.id)! }),
     };
   };
   const setupIds = new Set(p.board.table.markers.map((m) => m.id));
@@ -66,6 +67,7 @@ export function sceneOfPlay(
       elevated: placement.position.z > 0.01, z: placement.position.z,
       activated: m.location.kind === 'table' && (unit?.actions.size ?? 0) > 0,
       circle: { kind: 'circle', centre, radius: Math.max(a, b) / 2 },
+      ...(ghosts.has(m.id) ? { ghost: true as const } : {}),
     });
   }
   const drawn = [...models.filter((m) => !ghosts.has(m.id)), ...models.filter((m) => ghosts.has(m.id))];

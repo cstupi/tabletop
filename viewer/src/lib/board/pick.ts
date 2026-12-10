@@ -1,4 +1,4 @@
-import type { Scene, Shape } from './frame';
+import { chipOf, type Scene, type Shape } from './frame';
 import type { Point } from './transform';
 
 import type { BoardHit } from './interaction';
@@ -27,10 +27,18 @@ export function contains(shape: Shape, p: Point): boolean {
   return inside;
 }
 
-/** Models first, then a model within `slop` inches of the point (TablePick: the closest), then markers, then terrain; the last drawn wins
+/** A ghost of the open Ask first, then an objective's chip, then models, then a model within `slop` inches of the point (TablePick: the closest), then markers, then terrain; the last drawn wins
  *  within each. Table inches in, never screen pixels. A model is tested by what the board draws for it: its base, or its circle when the
  *  board draws circles; the slop by its circle. */
 export function pickAt(scene: Scene, p: Point, models: 'bases' | 'circles' = 'bases', slop = 0): Hit | null {
+  for (let i = scene.models.length - 1; i >= 0; i--) {     // a ghost of the open Ask first, so a chip over it never takes its drag
+    const model = scene.models[i]!;
+    if (model.ghost === true && contains(models === 'circles' ? model.circle : model.shape, p)) return { kind: 'model', id: model.id };
+  }
+  for (const marker of scene.markers) {                     // an objective's chip is drawn over everything else: it picks its marker next
+    const chip = chipOf(marker);
+    if (chip !== null && Math.abs(p.x - chip.centre.x) <= chip.half && Math.abs(p.y - chip.centre.y) <= chip.half) return { kind: 'marker', id: marker.id };
+  }
   for (let i = scene.models.length - 1; i >= 0; i--) {
     const model = scene.models[i]!;
     if (contains(models === 'circles' ? model.circle : model.shape, p)) return { kind: 'model', id: model.id };

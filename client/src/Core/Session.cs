@@ -99,6 +99,8 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
     public IReadOnlyDictionary<Guid, UnitThreat> Threats => _threats;
     /// <summary>The units in cover where they stand, from the latest ModelFacts (the unit card's shield).</summary>
     public IReadOnlySet<Guid> InCover => _inCover;
+    /// <summary>Per objective marker, what the round end would decide now, from the latest ModelFacts (objective standing spec); empty from a server that sends none.</summary>
+    public IReadOnlyList<ObjectiveStanding> Objectives { get; private set; } = [];
     /// <summary>From a board until the join's log has arrived: the first ModelFacts after it, or an empty page (the end of setup).
     /// The server pages the log 500 events at a time, so one batch is not the whole catch-up.</summary>
     public bool CatchingUp { get; private set; }
@@ -478,6 +480,7 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
                 _setAsideRules = f.SetAsideRules is { } rules ? new Dictionary<Guid, SetAsideRule>(rules) : new Dictionary<Guid, SetAsideRule>();
                 _threats = f.Threats is { } threats ? new Dictionary<Guid, UnitThreat>(threats) : new Dictionary<Guid, UnitThreat>();
                 _inCover = new HashSet<Guid>(f.InCover ?? []);
+                Objectives = f.Objectives ?? [];
                 CatchingUp = false;
                 RaiseFacts();
                 break;
@@ -596,6 +599,7 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
         _setAsideRules = new Dictionary<Guid, SetAsideRule>();
         _threats = new Dictionary<Guid, UnitThreat>();
         _inCover = new HashSet<Guid>();
+        Objectives = [];
         CatchingUp = true;
         RaiseBoard();
     }
