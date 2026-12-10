@@ -103,6 +103,9 @@ public interface IGameRules
     /// <summary>The units in cover where they stand, by the part of the cover rule that needs no shooter (OPR p.11, 3.6.0 p.12: the majority of
     /// models inside Cover terrain), for the unit card. Empty by default. Wrapping rulesets must forward it.</summary>
     IReadOnlyList<Guid> InCover(GameState state) => [];
+    /// <summary>Per objective marker, what the round end would decide if the round ended now (objective standing spec), for the clients' rings,
+    /// chips and hover. Empty by default. Wrapping rulesets must forward it.</summary>
+    IReadOnlyList<ObjectiveStanding> ObjectiveStandings(GameState state, PropertySet properties) => [];
 
     // Optional rules (optional-rules spec). The map is GameInfo.OptionalRules; nothing outside the ruleset reads its keys.
     /// <summary>The ruleset's optional rules and presets, sent in Welcome for the lobby. Empty by default. Wrapping rulesets must forward it.</summary>

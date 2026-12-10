@@ -36,7 +36,7 @@ export interface ExpandRowControl extends ExpandRow { readonly id: string; reado
 export type Control =
   | { readonly kind: 'button'; readonly id: string; readonly label: string; readonly disabled: boolean; readonly key?: string; readonly icon?: string;
       readonly primary?: boolean; readonly tooltip?: string; readonly pieces?: readonly string[] }        // pieces: lit while the pointer is on it
-  | { readonly kind: 'note' | 'label' | 'reason' | 'detail'; readonly text: string; readonly id?: string }   // note and reason in warning colour; a reason with no text draws nothing; detail dim
+  | { readonly kind: 'note' | 'label' | 'reason' | 'detail' | 'line'; readonly text: string; readonly id?: string }   // note and reason in warning colour; a reason with no text draws nothing; detail dim
   | { readonly kind: 'chip'; readonly id: string; readonly label: string; readonly pressed: boolean; readonly disabled?: boolean;
       readonly target?: { readonly name: string; readonly ordinal: number } | null }
   | { readonly kind: 'spin'; readonly id: string; readonly label: string; readonly max: number; readonly value: number; readonly pips?: string }

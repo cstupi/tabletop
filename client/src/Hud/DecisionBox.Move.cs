@@ -104,6 +104,8 @@ public partial class DecisionBox
         _onEnter = Commit;
         // Any ghost out of range is counted and each contact named, only while it holds; under strict the commit and the stop wait until none is.
         var reason = new Label { ThemeTypeVariation = Variation.Warning, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin, Visible = false }; Add(reason);
+        // The objective standing spec: what this move does to each marker's round end, informing and never holding the commit.
+        var objectives = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin, Visible = false }; Add(objectives);
         var commit = Act(CardActions.Commit, Commit); Foot(commit);
         Button? stop = null;
         if (legal.Stoppable && !MoveRuler.IsDisembark(legal))
@@ -142,6 +144,19 @@ public partial class DecisionBox
             commit.Disabled = !_gate.Allowed; if (stop is not null) stop.Disabled = !_gate.Allowed;
             var why = _gate.Allowed ? "" : _gate.Reason ?? ""; commit.TooltipText = why; if (stop is not null) stop.TooltipText = why;
             reason.Text = _gate.Reason ?? ""; reason.Visible = _gate.Reason is not null && !RepeatsRefusal(_gate.Reason);
+            // Each marker as it would stand after the move (ObjectiveReach over the Ask's two outcomes), on the table and as lines here.
+            if (_s.MarkerRange is { } range && _s.Game is { } g && (legal.Objectives is not null || legal.CannotHoldReason is not null))
+            {
+                var unitId = p.Models[legal.ModelIds[0]].UnitId;
+                var models = p.Units[unitId].Definition.Models.Select(m => p.Models[m.Id])
+                    .Select(PlacedModel? (m) => placed.TryGetValue(m.Id, out var at) ? new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), at)
+                        : m.Location is OnTable t ? new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), t.Placement) : null)
+                    .OfType<PlacedModel>().ToList();
+                var previews = ObjectiveReach.Of(p, g, legal, models, range, _s.Objectives);
+                _view.PreviewObjectives(ObjectiveReach.Forecasts(previews));
+                var lines = ObjectiveReach.Lines(p, g, legal, previews, _s.Objectives, models, range);
+                objectives.Text = string.Join("\n", lines); objectives.Visible = lines.Count > 0;
+            }
         };
         // The first gate (the readouts, the contacts, the bar, the commit's state) in the next frame: the Ask's own frame carries the card.
         var gated = ask.Id;

@@ -18,6 +18,9 @@ public partial class HoverLabels : Node3D
     readonly Label3D _lock = new() { Text = "Locked — right-click to unlock", Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FontSize = 32, PixelSize = Palette.ScreenPixel, FixedSize = true, OutlineSize = 8, NoDepthTest = true, Visible = false };
     readonly PanelContainer _terrainPanel = new() { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
     TerrainHover? _terrainShown;
+    /// <summary>The hovered objective's panel (objective standing spec): its holder, the round-end forecast, and the units in range that count and do not.</summary>
+    readonly PanelContainer _objectivePanel = new() { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+    ObjectiveHover? _objectiveShown;
     /// <summary>The terrain panel's layer, in the window over the Hud: a panel inside the table's viewport would sit under the Hud's parts.</summary>
     readonly CanvasLayer _overHud = new() { Layer = 20 };
     readonly CanvasLayer _layer = new(); readonly Label _shift = new() { Text = "Shift: pick models", Visible = false };
@@ -29,8 +32,8 @@ public partial class HoverLabels : Node3D
     {
         _s = session; _view = view; _input = input;
         AddChild(_name); AddChild(_line); AddChild(_lock); AddChild(_layer); _layer.AddChild(_shift);
-        _overHud.AddChild(_terrainPanel); GetTree().Root.CallDeferred(Node.MethodName.AddChild, _overHud);
-        _onTheme = () => { _terrainShown = null; DrawTerrain(); }; Ui.Changed += _onTheme;
+        _overHud.AddChild(_terrainPanel); _overHud.AddChild(_objectivePanel); GetTree().Root.CallDeferred(Node.MethodName.AddChild, _overHud);
+        _onTheme = () => { _terrainShown = null; _objectiveShown = null; DrawTerrain(); DrawObjective(); }; Ui.Changed += _onTheme;
         _onHover = id => { _hovered = id; Draw(); }; _onMarker = id => { _marker = id; Draw(); }; _onChanged = Draw; _onTerrain = id => { _terrain = id; DrawTerrain(); };
         _onSelection = Draw; _onModel = _ => Draw();
         _onFrame = c => { if ((c & (RenderCause.Events | RenderCause.Facts)) != 0) Draw(); };
@@ -60,6 +63,7 @@ public partial class HoverLabels : Node3D
         var shown = TerrainLabel.HoverShown(_input.HeldModels.Count > 0, _input.Proposing.Count > 0, Input.IsKeyPressed(Key.Alt));
         if (shown != _terrainAllowed) { _terrainAllowed = shown; DrawTerrain(); }
         if (_terrainPanel.Visible) PlaceTerrainPanel();
+        if (_objectivePanel.Visible) Beside(_objectivePanel);
         if (_name.Visible && NameOver(_named) is { } at && at != _name.Position) _name.Position = at;
     }
 
@@ -67,11 +71,13 @@ public partial class HoverLabels : Node3D
     bool _terrainAllowed = true;
 
     /// <summary>Beside the cursor, inside the view and off the Hud's panels (CursorPanel over Session.Hud's Obstacles).</summary>
-    void PlaceTerrainPanel()
+    void PlaceTerrainPanel() => Beside(_terrainPanel);
+
+    void Beside(PanelContainer panel)
     {
-        var root = GetTree().Root; var view = root.GetVisibleRect().Size; var mouse = root.GetMousePosition(); var size = _terrainPanel.Size;
+        var root = GetTree().Root; var view = root.GetVisibleRect().Size; var mouse = root.GetMousePosition(); var size = panel.Size;
         var (x, y) = CursorPanel.Place((mouse.X, mouse.Y), (size.X, size.Y), new HudRect(0, 0, view.X, view.Y), _s.Hud.Obstacles);
-        _terrainPanel.Position = new Vector2(x, y);
+        panel.Position = new Vector2(x, y);
     }
 
     /// <summary>Where a unit's name label stands: over its models' centre, 1.2" above the tallest; null with none on the table.</summary>
@@ -99,7 +105,7 @@ public partial class HoverLabels : Node3D
     void Draw()
     {
         _name.Visible = false; _line.Mesh = null; _named = [];
-        DrawLock(); DrawTerrain();
+        DrawLock(); DrawTerrain(); DrawObjective();
         if (_hovered is not { } unit || _s.Projection is not { } p || _s.Game is not { } game) return;
         if (HoverView.Of(p, game, new Names(game, p), unit, MySelectedUnit(p, game), _s.MaxWounds, _input.HoveredModel) is not { } info) return;
         if (NameAt(unit) is not { } at) return;
@@ -145,6 +151,48 @@ public partial class HoverLabels : Node3D
         foreach (var e in hover.Effects) chips.AddChild(HudBits.EffectChip(e));
         PlaceTerrainPanel();
     }
+
+    /// <summary>The hovered objective's panel, in play while no unit is hovered (a unit's label wins, as for the lock). Hovering its chip hovers it
+    /// (TableInput picks the chip as the marker). Rebuilt only when what it shows changed.</summary>
+    void DrawObjective()
+    {
+        ObjectiveHover? hover = null;
+        if (_hovered is null && _marker is { } id && _s.Game is { Status: GameStatus.Playing or GameStatus.Ended } game && _s.Projection is { } p)
+            hover = ObjectiveView.HoverOf(p, game, id, _s.Objectives.FirstOrDefault(o => o.MarkerId == id));
+        _objectivePanel.Visible = hover is not null;
+        if (hover is null) return;
+        // The panel says the lock in place of the label over the marker, which it would cover.
+        var locked = _lock.Visible; _lock.Visible = false;
+        if (Equals(hover, _objectiveShown) && SameLines(hover, _objectiveShown!) && locked == _objectiveLocked) return;
+        _objectiveShown = hover; _objectiveLocked = locked;
+        foreach (var c in _objectivePanel.GetChildren()) { _objectivePanel.RemoveChild(c); c.QueueFree(); }
+        _objectivePanel.Theme = Ui.Theme; _objectivePanel.AddThemeStyleboxOverride("panel", Ui.FloatingPanel()); _objectivePanel.Size = Vector2.Zero;
+        var box = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; box.AddThemeConstantOverride("separation", Space.S); _objectivePanel.AddChild(box);
+        Label Line(string text, string? variation = null, int ordinal = 0) => new()
+        {
+            Text = text, ThemeTypeVariation = variation ?? "", MouseFilter = Control.MouseFilterEnum.Ignore,
+            Modulate = ordinal > 0 ? Palette.Team(ordinal) : Colors.White,
+        };
+        var head = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; head.AddThemeConstantOverride("separation", Space.XS); box.AddChild(head);
+        head.AddChild(Line(hover.Title, Variation.Display, hover.TitleOrdinal));
+        head.AddChild(Line(hover.Forecast));
+        head.AddChild(Line(hover.Note, Variation.Dim));
+        void Group(string heading, IReadOnlyList<ObjectiveHoverLine> lines)
+        {
+            if (lines.Count == 0) return;
+            var g = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore }; g.AddThemeConstantOverride("separation", Space.XS); box.AddChild(g);
+            g.AddChild(Line(heading, Variation.Dim));
+            foreach (var l in lines) g.AddChild(Line(l.Text, null, l.Ordinal));
+        }
+        Group("In range", hover.Counting);
+        Group("Not counting", hover.NotCounting);
+        if (locked) box.AddChild(Line(_lock.Text, Variation.Dim));
+        Beside(_objectivePanel);
+    }
+
+    bool _objectiveLocked;
+
+    static bool SameLines(ObjectiveHover a, ObjectiveHover b) => a.Counting.SequenceEqual(b.Counting) && a.NotCounting.SequenceEqual(b.NotCounting);
 
     /// <summary>The selected unit when it is one of mine: "With one of my units selected, the distance follows the name".</summary>
     Guid? MySelectedUnit(Projection p, GameInfo game)

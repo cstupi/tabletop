@@ -32,25 +32,87 @@ public static class GfObjectives
         return state.Board.Table.Markers.Where(m => !play.ContainsKey(m.Id)).Concat(play.Values).ToList();
     }
 
-    /// <summary>One ObjectiveControlSet per marker whose controller changes at this round end; none when nothing changes.</summary>
+    /// <summary>One ObjectiveControlSet per marker whose controller changes at this round end; none when nothing changes. Read from
+    /// <see cref="Standings"/>, so the round end and the forecast the clients show cannot disagree.</summary>
     public static IReadOnlyList<StateChange> Seize(GameState state, PropertySet props)
     {
-        var arrived = ArrivedByAmbushThisRound(state);
-        var placedByTeam = state.Info.Teams.ToDictionary(t => t.Id, t => TeamUnits.Of(state, t.Id)
-            .Where(u => !u.Conditions.Contains(GfNames.Shaken) && !arrived.Contains(u.Id) && !GfMoves.IsAircraft(state, props, u.Id))
-            .SelectMany(u => Lookup.LivingModels(state, u.Id))
-            .Select(m => Battlefield.Placed(state, m)).Where(p => p.HasValue).Select(p => p!.Value).ToList());
         var changes = new List<StateChange>();
-        foreach (var marker in Markers(state))
+        foreach (var standing in Standings(state, props))
         {
-            var centre = marker.Position.Horizontal;
-            var near = placedByTeam.Where(kv => kv.Value.Any(m => Distance.EdgeToEdge(m, centre) <= SeizeRange + Epsilon))
-                .Select(kv => kv.Key).ToList();
-            Guid? now = state.Projection.Control.TryGetValue(marker.Id, out var held) ? held : null;
-            var next = near.Count switch { 0 => now, 1 => near[0], _ => (Guid?)null };
-            if (next != now) changes.Add(new ObjectiveControlSet(marker.Id, next));
+            Guid? now = state.Projection.Control.TryGetValue(standing.MarkerId, out var held) ? held : null;
+            var next = Next(standing.Outcome, standing.TeamId, now);
+            if (next != now) changes.Add(new ObjectiveControlSet(standing.MarkerId, next));
         }
         return changes;
+    }
+
+    /// <summary>The controller an outcome leaves: Unreached keeps it ("Markers stay under the player's control even if the unit moves away"),
+    /// Taken is that team, Contested is neutral ("it becomes neutral again").</summary>
+    static Guid? Next(ObjectiveOutcome outcome, Guid? team, Guid? now) => outcome switch
+    {
+        ObjectiveOutcome.Taken => team,
+        ObjectiveOutcome.Contested => null,
+        _ => now,
+    };
+
+    /// <summary>
+    /// Per marker, what the round end would decide now (objective standing spec): the units within range that may seize or contest and those
+    /// that may not, with the reason, and the outcome. <paramref name="moving"/> replaces that unit's reach with <paramref name="movingReaches"/>,
+    /// for a move Ask's two outcomes (MoveRegion.Objectives).
+    /// </summary>
+    public static IReadOnlyList<ObjectiveStanding> Standings(GameState state, PropertySet props, Guid? moving = null, bool movingReaches = false)
+    {
+        var markers = Markers(state);
+        if (markers.Count == 0) return [];
+        var arrived = ArrivedByAmbushThisRound(state);
+        var units = state.Info.Teams.SelectMany(t => TeamUnits.Of(state, t.Id).Select(u => (Team: t.Id, Unit: u)))
+            .Select(x => (x.Team, x.Unit.Id, Reason: CannotHold(state, props, x.Unit, arrived),
+                Placed: Lookup.LivingModels(state, x.Unit.Id).Select(m => Battlefield.Placed(state, m)).Where(p => p.HasValue).Select(p => p!.Value).ToList()))
+            .Where(x => x.Placed.Count > 0 || x.Id == moving).ToList();
+        var standings = new List<ObjectiveStanding>();
+        foreach (var marker in markers)
+        {
+            var centre = marker.Position.Horizontal;
+            var counting = new List<(Guid Team, UnitReach Reach)>();
+            var notCounting = new List<UnitExcluded>();
+            foreach (var u in units)
+            {
+                var inches = u.Placed.Count == 0 ? double.PositiveInfinity : u.Placed.Min(m => Distance.EdgeToEdge(m, centre));
+                var within = u.Id == moving ? movingReaches : inches <= SeizeRange + Epsilon;
+                if (!within) continue;
+                if (u.Reason is { } reason) notCounting.Add(new UnitExcluded(u.Id, reason));
+                else counting.Add((u.Team, new UnitReach(u.Id, Math.Round(Math.Min(inches, SeizeRange), 1))));
+            }
+            var teams = counting.Select(c => c.Team).Distinct().ToList();
+            var (outcome, team) = teams.Count switch
+            {
+                0 => (ObjectiveOutcome.Unreached, (Guid?)null),
+                1 => (ObjectiveOutcome.Taken, teams[0]),
+                _ => (ObjectiveOutcome.Contested, (Guid?)null),
+            };
+            standings.Add(new ObjectiveStanding(marker.Id, outcome, team, counting.Select(c => c.Reach).ToList(), notCounting));
+        }
+        return standings;
+    }
+
+    /// <summary>Why the unit may not seize or contest objectives now, in the rules' words, or null when it may: Shaken (p.10), Aircraft (p.13), or
+    /// arrived this round (p.13 Ambush, Reinforcement, 3.6 Spawn / Split, and their passengers).</summary>
+    public static string? CannotHold(GameState state, PropertySet props, Guid unit) => CannotHold(state, props, state.Projection.Units[unit], ArrivedByAmbushThisRound(state));
+
+    static string? CannotHold(GameState state, PropertySet props, UnitInPlay unit, HashSet<Guid> arrived) =>
+        unit.Conditions.Contains(GfNames.Shaken) ? "Shaken"
+        : GfMoves.IsAircraft(state, props, unit.Id) ? GfNames.Aircraft
+        : arrived.Contains(unit.Id) ? "Arrived this round"
+        : null;
+
+    /// <summary>A move Ask's objective outcomes for the moving unit (MoveRegion.Objectives): each marker's round end if any of its models ends within
+    /// range and if none does. Null when the game has no markers or the unit may not seize or contest (then CannotHold says why).</summary>
+    public static IReadOnlyList<ObjectiveIfMoved>? IfMoved(GameState state, PropertySet props, Guid unit)
+    {
+        if (Markers(state).Count == 0 || CannotHold(state, props, unit) is not null) return null;
+        var missed = Standings(state, props, unit, movingReaches: false).ToDictionary(s => s.MarkerId);
+        return Standings(state, props, unit, movingReaches: true)
+            .Select(r => new ObjectiveIfMoved(r.MarkerId, r.Outcome, r.TeamId, missed[r.MarkerId].Outcome, missed[r.MarkerId].TeamId)).ToList();
     }
 
     /// <summary>The teams with the most controlled markers, in ordinal order: one is the winner, several are a tie.</summary>

@@ -159,16 +159,24 @@ public partial class TableInput : Node
         return PresencePlacements.Of(inHand, Proposing, ghosts, id => models?.GetValueOrDefault(id) is { Location: OnTable t } ? t.Placement : null);
     }
 
-    /// <summary>The piece under the pointer (TablePick): a model the ray enters, else a model within TablePick.SlopPixels of the pointer on
+    /// <summary>The piece under the pointer (TablePick): an objective's chip unless the ray enters a ghost of the open Ask, else a model the ray enters, else a model within TablePick.SlopPixels of the pointer on
     /// screen, else a marker that may be dragged now whose disc the ray meets, else the nearest terrain piece (by its volumes' prisms) or
     /// locked marker the ray enters; the point is where the ray enters it, else the table plane. Each piece's box is the broad phase.</summary>
     (Point3 Point, Node3D? Piece) Pick(Vector2 screen)
     {
         var cam = _view.Camera; var from = cam.ProjectRayOrigin(screen); var dir = cam.ProjectRayNormal(screen);
         var pieces = new List<(Node3D Piece, Vector3? At)>(); var hits = new List<TableHit>();
+        (Node3D Piece, Vector3 At)? chipHit = null;
         foreach (var piece in _view.Pieces)
         {
             if (piece.IsQueuedForDeletion()) continue;
+            // An objective's chip floats above it (objective standing spec), drawn over everything: the ray passing within its half-size of the
+            // chip's centre picks the marker, over any piece but a ghost of the open Ask (the mover's drag is never taken from it).
+            if (piece is MarkerNode chipped && chipped.ChipCentre is { } chip)
+            {
+                var along = (chip - from).Dot(dir);
+                if (along > 0 && (from + dir * along).DistanceTo(chip) <= MarkerNode.ChipHalf && chipHit is null) chipHit = (piece, from + dir * along);
+            }
             var bounds = piece switch { PieceNode p => p.Bounds, TerrainNode t => t.Bounds, MarkerNode m => m.Bounds, _ => new Aabb() };
             var isModel = piece is PieceNode;
             if (RayHit(bounds, from, dir) is { } h)
@@ -196,6 +204,7 @@ public partial class TableInput : Node
             pieces.Add((piece, null)); hits.Add(new(HitKind.Model, from.DistanceTo(bounds.GetCenter()), miss));
         }
         var ground = new Plane(Vector3.Up, 0).IntersectsRay(from, dir);
+        if (chipHit is { } c && !hits.Any(x => x.Proposed && x.Miss == 0)) return (WorldFrame.FromGodot(c.At), c.Piece);
         if (TablePick.Best(hits) is not { } best) return (WorldFrame.FromGodot(ground ?? Vector3.Zero), null);
         var (chosen, at) = pieces[best];
         return (WorldFrame.FromGodot(at ?? (chosen is PieceNode n ? n.Bounds.GetCenter() with { Y = n.Bounds.End.Y } : ground ?? Vector3.Zero)), chosen);

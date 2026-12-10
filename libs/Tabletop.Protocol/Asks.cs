@@ -130,12 +130,16 @@ public sealed record Assignment(IReadOnlyList<AskOption> Items, IReadOnlyList<Gu
 /// left of that length after the earlier segments of the move. Both null for a unit that ignores dangerous terrain or a move that tests none. The client
 /// draws its area in bands by them (Tabletop.Geometry.MoveReach.Bands); they change no path and no reach.
 /// KeepAway: how far from enemy units the moving models are placed (3.6 Fanatic, Vanguard: "over 9” away from non-Vanguard enemy units"); null is none.
+/// Objectives: per objective marker, the round end's outcome if any of the moving models ends within range and if none does (objective standing
+/// spec); null when the game has no markers or the unit may not seize or contest. CannotHoldReason: the rules' reason the unit may not (Shaken,
+/// Aircraft…), null when it may or the game has no markers.
 /// </summary>
 public sealed record MoveRegion(IReadOnlyList<Guid> ModelIds, double Allowance, IReadOnlyList<Guid> ImpassableVolumeIds,
     IReadOnlyList<Guid> DifficultVolumeIds, double? DifficultCap, MoveContainment? Containment = null, double? MinDistance = null, bool Stoppable = false,
     double? Separation = null, bool PassesModels = false, bool IgnoresTerrain = false, IReadOnlyList<Guid>? ContactWith = null, double? ContactGrace = null,
     IReadOnlyList<Guid>? SteepVolumeIds = null, IReadOnlyList<Guid>? DangerousVolumeIds = null, IReadOnlyList<Guid>? UnstableVolumeIds = null,
-    double? UnstableOver = null, KeepAway? KeepAway = null, double? ContactVertical = null) : LegalSet;
+    double? UnstableOver = null, KeepAway? KeepAway = null, double? ContactVertical = null, IReadOnlyList<ObjectiveIfMoved>? Objectives = null,
+    string? CannotHoldReason = null) : LegalSet;
 /// <summary>
 /// What containment allows on one move (rulebook p.15 Transport(X), p.21 solid buildings). Enterable are the containers a
 /// model reaching one embarks the whole unit into, so the answer is Inside(container) for every model of the unit. ExitingId
