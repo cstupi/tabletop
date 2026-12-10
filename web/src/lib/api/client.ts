@@ -68,6 +68,8 @@ export const api = {
     get: (id: T.Guid) => http.get<T.Army>(`/v1/armies/${id}`),
     patch: (id: T.Guid, r: T.PatchArmyRequest) => http.patch<T.Army>(`/v1/armies/${id}`, r),
     delete: (id: T.Guid) => http.del(`/v1/armies/${id}`),
+    /** Moves one upgrade to another model of its unit; 422 with the reason when that model may not take it. */
+    moveUpgrade: (id: T.Guid, upgradeId: T.Guid, toSlotId: T.Guid) => http.post<T.Army>(`/v1/armies/${id}/upgrades/${upgradeId}/move`, { toSlotId }),
     /** Every mesh on the account's slots, by unit and model name: the mesh picker's suggestions. */
     meshUses: () => http.get<T.ArmyMeshUse[]>('/v1/armies/meshes'),
   },

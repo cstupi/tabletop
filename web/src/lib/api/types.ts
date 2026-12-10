@@ -29,7 +29,13 @@ export interface ModelSlot {
 /** `productNames`: the names of the official products the army list names for the unit (plain names, never links); absent when none. */
 export interface Unit { id: Guid; ordinal: number; name: string; stats: Record<string, string>; properties: PropertyInstance[]; models: ModelSlot[]; reserve?: UnitReserve; productNames?: string[] }
 export interface UnitReserve { property: string; of: Guid }
-export interface Army { id: Guid; name: string; gameSystem: string; edition: string; displayName: string; source: string; units: Unit[] }
+/** `upgrades`: each Army Forge option a model holds (spec 2026-12-10-move-upgrade-design.md); absent from an army list's summary, empty for an
+ *  army imported before upgrades were recorded. */
+export interface Army { id: Guid; name: string; gameSystem: string; edition: string; displayName: string; source: string; units: Unit[]; upgrades?: ArmyUpgrade[] }
+/** One option on one model: `gave` the weapons and rules it gave, `moveTo` every other model of its unit (`refused` why not, null when it may
+ *  go there); an upgrade that never moves has none. */
+export interface ArmyUpgrade { id: Guid; slotId: Guid; section: string; label: string; gave: string[]; moveTo: MoveTarget[] }
+export interface MoveTarget { slotId: Guid; refused?: string | null }
 export interface TerrainVolume { id: Guid; volume: Volume }
 
 // Identity

@@ -35,7 +35,7 @@ public static class ArmyEndpoints
             return Results.Ok(Page<ArmySummary>.Of(listed, page.Limit, a => a.Id));
         });
         g.MapGet("/meshes", async (ClaimsPrincipal u, IArmyRepository armies) => Results.Ok(await armies.MeshUses(CurrentAccount.Id(u))));
-        g.MapGet("/{id:guid}", async (ClaimsPrincipal u, Guid id, IArmyRepository armies) => await armies.Get(CurrentAccount.Id(u), id) is { } a ? Results.Ok(a) : Problems.NotFound());
+        g.MapGet("/{id:guid}", async (ClaimsPrincipal u, Guid id, IArmyRepository armies) => await armies.GetStored(CurrentAccount.Id(u), id) is { } a ? Results.Ok(ArmyView.Of(a.Army, a.Recipes)) : Problems.NotFound());
         g.MapPatch("/{id:guid}", async (ClaimsPrincipal u, Guid id, PatchArmyRequest p, IArmyRepository armies, IAssetRepository assets) =>
         {
             if (ArmyLimits.Patch(p) is { } bad) return Problems.Unprocessable(bad);
@@ -44,7 +44,16 @@ public static class ArmyEndpoints
                 .Concat((p.Slots ?? []).Where(x => !x.ClearAsset && x.AssetId is not null).Select(x => (x.AssetId!.Value, AssetReferences.Miniature)))
                 .ToList();
             if (await AssetReferences.Check(assets, owner, refs) is { } badAsset) return Problems.Unprocessable(badAsset);
-            return await armies.Patch(owner, id, p) is { } a ? Results.Ok(a) : Problems.NotFound();
+            return await armies.Patch(owner, id, p) is not null && await armies.GetStored(owner, id) is { } a ? Results.Ok(ArmyView.Of(a.Army, a.Recipes)) : Problems.NotFound();
+        });
+        // Moves one upgrade to another model of its unit (spec 2026-12-10-move-upgrade-design.md): 404 for another owner's army or an upgrade
+        // or slot outside it, 422 with the reason the model may not take it.
+        g.MapPost("/{id:guid}/upgrades/{upgradeId:guid}/move", async (ClaimsPrincipal u, Guid id, Guid upgradeId, MoveUpgradeRequest r, IArmyRepository armies) =>
+        {
+            var result = await armies.MoveUpgrade(CurrentAccount.Id(u), id, upgradeId, r.ToSlotId);
+            if (result.NotFound) return Problems.NotFound();
+            if (result.Refused is { } refused) return Problems.Unprocessable(refused);
+            return Results.Ok(ArmyView.Of(result.Moved!.Army, result.Moved.Recipes));
         });
         g.MapDelete("/{id:guid}", async (ClaimsPrincipal u, Guid id, IArmyRepository armies) => await armies.Delete(CurrentAccount.Id(u), id) ? Results.NoContent() : Problems.NotFound());
     }
@@ -58,12 +67,12 @@ public static class ArmyEndpoints
         ICatalogKinds kinds, IArmyRepository armies, ILogger log, RuleSet? ruleSet = null)
     {
         if (await armies.Count(owner) >= Limits.PerAccount) return Problems.Unprocessable($"An account keeps at most {Limits.PerAccount} armies.");
-        Army army;
+        StoredArmy stored;
         try
         {
             var list = await read();
             ruleSet ??= ArmyForgeImport.ImportRuleSet(list);
-            army = ArmyForgeImport.ToArmy(list, source, await kinds.For(ruleSet.Id), ruleSet);
+            stored = ArmyForgeImport.ToStored(list, source, await kinds.For(ruleSet.Id), ruleSet);
         }
         catch (UnsupportedGameSystemException e) { return Problems.Unprocessable(UnsupportedGameSystemException.Refusal(Printable(e.GameSystem))); }
         catch (ArmyForgeException e)
@@ -77,8 +86,8 @@ public static class ArmyEndpoints
             log.LogWarning(e, "Army Forge export of list {ListId} is malformed", listId);
             return Problems.Unprocessable(MalformedExport);
         }
-        await armies.Insert(owner, army);
-        return Results.Created($"/v1/armies/{army.Id}", army);
+        await armies.Insert(owner, stored.Army, stored.Recipes);
+        return Results.Created($"/v1/armies/{stored.Army.Id}", ArmyView.Of(stored.Army, stored.Recipes));
     }
 
     /// <summary>Army Forge's game-system code, quoted back only when it would pass as a name.</summary>

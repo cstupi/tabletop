@@ -25,15 +25,44 @@ public sealed class InMemoryArmyRepository(InMemoryRows rows) : IArmyRepository
 
     private static Army Ordered(Army a) => a with { Units = a.Units.OrderBy(u => u.Ordinal).Select(u => u with { Models = u.Models.OrderBy(m => m.Ordinal).ToList() }).ToList() };
 
-    public Task Insert(Guid ownerId, Army army)
+    public Task Insert(Guid ownerId, Army army, IReadOnlyDictionary<Guid, SlotRecipe>? recipes = null)
     {
         lock (rows.Gate)
         {
             rows.RequireAccount(ownerId);
             Check(army);
-            rows.Armies.Add(army.Id, new InMemoryRows.ArmyRow { Owner = ownerId, Army = army });
+            var slots = army.Units.SelectMany(u => u.Models).Select(m => m.Id).ToHashSet();
+            rows.Armies.Add(army.Id, new InMemoryRows.ArmyRow
+            {
+                Owner = ownerId, Army = army,
+                Recipes = (recipes ?? new Dictionary<Guid, SlotRecipe>()).Where(r => slots.Contains(r.Key)).ToDictionary(r => r.Key, r => Roundtrip(r.Value)),
+            });
         }
         return Task.CompletedTask;
+    }
+
+    /// <summary>A recipe as the jsonb column gives it back.</summary>
+    private static SlotRecipe Roundtrip(SlotRecipe r) => ArmyUpgrades.Deserialize(ArmyUpgrades.Serialize(r))!;
+
+    public Task<StoredArmy?> GetStored(Guid ownerId, Guid id)
+    {
+        lock (rows.Gate)
+            return Task.FromResult(rows.Armies.TryGetValue(id, out var a) && a.Owner == ownerId
+                ? new StoredArmy(Ordered(a.Army), a.Recipes.ToDictionary(r => r.Key, r => Roundtrip(r.Value))) : null);
+    }
+
+    public Task<MoveResult> MoveUpgrade(Guid ownerId, Guid id, Guid upgradeId, Guid toSlotId)
+    {
+        lock (rows.Gate)
+        {
+            if (!rows.Armies.TryGetValue(id, out var row) || row.Owner != ownerId) return Task.FromResult(MoveResult.Missing);
+            var result = ArmyUpgrades.Move(new StoredArmy(Ordered(row.Army), row.Recipes.ToDictionary(r => r.Key, r => Roundtrip(r.Value))), upgradeId, toSlotId);
+            if (result.Moved is not { } moved) return Task.FromResult(result);
+            Check(moved.Army);
+            row.Army = moved.Army;
+            row.Recipes = moved.Recipes.ToDictionary(r => r.Key, r => Roundtrip(r.Value));
+            return Task.FromResult(result with { Moved = new StoredArmy(Ordered(row.Army), row.Recipes.ToDictionary(r => r.Key, r => Roundtrip(r.Value))) });
+        }
     }
 
     public Task<Army?> Get(Guid ownerId, Guid id)

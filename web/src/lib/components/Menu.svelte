@@ -3,11 +3,21 @@
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
   import type { IconName } from './icons';
+  import { menuStep } from './menuKeys';
   let { label, icon = 'menu', text, children }: { label: string; icon?: IconName; text?: string; children: Snippet } = $props();
   let details = $state<HTMLDetailsElement>();
   const close = () => { if (details) details.open = false; };
   function outside(e: MouseEvent) { if (details?.open && !details.contains(e.target as Node)) close(); }
-  function key(e: KeyboardEvent) { if (e.key === 'Escape' && details?.open) { close(); details.querySelector('summary')?.focus(); } }
+  function key(e: KeyboardEvent) {
+    if (!details?.open) return;
+    if (e.key === 'Escape') { close(); details.querySelector('summary')?.focus(); return; }
+    // Up, Down, Home and End walk the menu's enabled choices.
+    const choices = [...details.querySelectorAll<HTMLElement>('.menu-list :is(button, a):not(:disabled)')];
+    const next = menuStep(choices.indexOf(document.activeElement as HTMLElement), choices.length, e.key);
+    if (next === null) return;
+    e.preventDefault();
+    choices[next]?.focus();
+  }
 </script>
 
 <svelte:window onclick={outside} onkeydown={key} />

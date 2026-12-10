@@ -19,17 +19,33 @@ public static class ArmyForgeModels
     const string Weapon = "ArmyBookWeapon", Item = "ArmyBookItem", Rule = "ArmyBookRule";
 
     public sealed record Selection(Section? Upgrade, Option? Option);
-    public sealed record Section(string? Variant, Affects? Affects, List<string>? Targets);
+    public sealed record Section(string? Variant, Affects? Affects, List<string>? Targets, string? Uid = null, string? Label = null, Affects? Select = null);
     public sealed record Affects(string? Type, JsonElement? Value);
-    public sealed record Option(List<AfLoadoutItem>? Gains);
+    public sealed record Option(List<AfLoadoutItem>? Gains, string? Label = null);
 
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = true };
 
     /// <summary>Lines: for each loadout line, the indices of the models holding it, a model once per copy it holds (a hero's "2x Hammer"
-    /// is its index twice). Rules: each rule a selected option gains, with the models holding it.</summary>
-    public sealed record Placement(List<List<int>> Lines, List<(AfRule Rule, List<int> Models)> Rules);
+    /// is its index twice). Rules: each rule a selected option gains, with the models holding it. Origins and RuleOrigins: beside each
+    /// carrier, the index in Instances of the upgrade that gave that copy (-1 for the book's own lines, and everything `Deal` places).
+    /// Instances: one per selection per model it chose, in selection order (the move-upgrade spec: an upgrade is one selection's gains on
+    /// one model); empty when the lines are dealt.</summary>
+    public sealed record Placement(List<List<int>> Lines, List<(AfRule Rule, List<int> Models)> Rules, List<List<int>> Origins,
+        List<List<int>> RuleOrigins, List<Instance> Instances);
 
-    public static Placement Place(AfUnit u) => FromSelections(u) ?? new(Deal(u), DealRules(u));
+    /// <summary>One selection's gains on one model. Takes: a replace's targets, the lines that model gave up. Attaches: an attachment's
+    /// targets. Fixed: the import knows it can't move: it reached every model, its targets came from several models (Split), or a later
+    /// selection took or attached to what it gave (Depended). Multi: its section lets one model take several of its options.</summary>
+    public sealed record Instance(int Selection, int Model, string SectionUid, string SectionLabel, string OptionLabel, string Variant,
+        List<(string Name, int Copies)> Takes, List<string> Attaches, bool Fixed, bool Multi);
+
+    public static Placement Place(AfUnit u)
+    {
+        if (FromSelections(u) is { } placed) return placed;
+        var lines = Deal(u);
+        var rules = DealRules(u);
+        return new(lines, rules, [.. lines.Select(l => l.Select(_ => -1).ToList())], [.. rules.Select(r => r.Models.Select(_ => -1).ToList())], []);
+    }
 
     public static List<List<int>> Carriers(AfUnit u) => Place(u).Lines;
 
@@ -122,19 +138,22 @@ public static class ArmyForgeModels
         try { book = [.. Read(u.Weapons), .. Read(u.Items)]; }
         catch (JsonException) { return null; }
         var ruleCarriers = new List<(AfRule Rule, List<int> Models)>();
+        var ruleOrigins = new List<List<int>>();
+        var instances = new List<Instance>();
 
         var n = u.Size;
-        var held = Enumerable.Range(0, n).Select(_ => new List<(string Name, string Key, bool? Ranged)>()).ToList();
+        var held = Enumerable.Range(0, n).Select(_ => new List<(string Name, string Key, bool? Ranged, int Origin)>()).ToList();
         var changed = new int[n];
         foreach (var line in book.Where(l => l.Type is Weapon or Item && l.Name is not null))
         {
             if (line.Count < 0 || line.Count > n * ArmyLimits.WeaponsPerModel) return null;
-            var entry = (line.Name, Key(line), Kind(line));
+            var entry = (line.Name, Key(line), Kind(line), -1);
             for (var i = 0; i < n; i++) for (var k = 0; k < line.Count / n + (i < line.Count % n ? 1 : 0); k++) held[i].Add(entry);
         }
 
-        foreach (var s in selections)
+        for (var si = 0; si < selections.Count; si++)
         {
+            var s = selections[si];
             var gains = (s.Option?.Gains ?? []).Where(g => g.Type is Weapon or Item && g.Name is not null).ToList();
             var gainKeys = gains.Select(Key).ToList();
             var rules = RuleGains(s);
@@ -208,13 +227,21 @@ public static class ArmyForgeModels
                     if (chosen.Count < upgrade) return null;
                     break;
             }
+            var everyModel = chosen.Distinct().Count() == n;
+            var multi = s.Upgrade?.Select is { Type: var st } sel && (st == "any" || (st == "up to" && Value(new Selection(new Section(null, sel, null), null), int.MaxValue) > 1));
+            var ids = new List<int>();
             for (var c = 0; c < chosen.Count; c++)
             {
                 var to = split.GetValueOrDefault(c) ?? [.. gains.Select(_ => chosen[c])];
+                var id = instances.Count;
+                ids.Add(id);
+                instances.Add(new Instance(si, chosen[c], s.Upgrade?.Uid ?? "", s.Upgrade?.Label ?? "", s.Option?.Label ?? string.Join(", ", gains.Select(g => g.Name).Concat(rules.Select(r => r.Name))),
+                    s.Upgrade?.Variant ?? "upgrade", s.Upgrade?.Variant == "replace" ? targets : [], s.Upgrade?.Variant == "attachment" ? [.. targets.Select(t => t.Name)] : [],
+                    everyModel || split.ContainsKey(c), multi));
                 foreach (var m in to.Count > 0 ? to.Distinct() : rules.Count > 0 ? [chosen[c]] : []) changed[m]++;
-                for (var gi = 0; gi < gains.Count; gi++) for (var k = 0; k < Math.Max(1, gains[gi].Count); k++) held[to[gi]].Add((gains[gi].Name, gainKeys[gi], Kind(gains[gi])));
+                for (var gi = 0; gi < gains.Count; gi++) for (var k = 0; k < Math.Max(1, gains[gi].Count); k++) held[to[gi]].Add((gains[gi].Name, gainKeys[gi], Kind(gains[gi]), id));
             }
-            foreach (var r in rules) ruleCarriers.Add((r, [.. chosen]));
+            foreach (var r in rules) { ruleCarriers.Add((r, [.. chosen])); ruleOrigins.Add(ids); }
             if (held.Any(h => h.Count > MaxHeldPerModel)) return null;
         }
 
@@ -224,16 +251,29 @@ public static class ArmyForgeModels
         var have = held.SelectMany(h => h).GroupBy(h => h.Key).ToDictionary(g => g.Key, g => g.Count());
         if (wanted.Count != have.Count || wanted.Any(w => have.GetValueOrDefault(w.Key) != w.Value)) return null;
         var result = new List<List<int>>();
+        var origins = new List<List<int>>();
         foreach (var l in lines)
         {
             var carriers = new List<int>();
+            var from = new List<int>();
             var key = Key(l);
             if (l.Type is Weapon or Item)
                 for (var i = 0; i < n && carriers.Count < l.Count; i++)
-                    while (carriers.Count < l.Count && held[i].FindIndex(h => h.Key == key) is var at and >= 0) { held[i].RemoveAt(at); carriers.Add(i); }
+                    while (carriers.Count < l.Count && held[i].FindIndex(h => h.Key == key) is var at and >= 0) { from.Add(held[i][at].Origin); held[i].RemoveAt(at); carriers.Add(i); }
             result.Add(carriers);
+            origins.Add(from);
         }
-        return new(result, ruleCarriers);
+
+        // An upgrade a later selection took from or attached to can't move: the later one stands on what it gave.
+        var gained = selections.Select(s => (s.Option?.Gains ?? []).Where(g => g.Name is not null).Select(g => g.Name!).ToList()).ToList();
+        for (var i = 0; i < instances.Count; i++)
+        {
+            var s = instances[i].Selection;
+            if (selections.Skip(s + 1).Any(later => (later.Upgrade?.Targets ?? []).Where(t => t is not null).Select(Target)
+                    .Any(t => gained[s].Any(g => g == t.Name || Singular(g) == Singular(t.Name)))))
+                instances[i] = instances[i] with { Fixed = true };
+        }
+        return new(result, ruleCarriers, origins, ruleOrigins, instances);
     }
 
     /// <summary>What tells two lines apart: type and name, and for an upgrade its content (a book's Combat Shield with Bash and a gained

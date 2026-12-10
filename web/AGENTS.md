@@ -15,7 +15,8 @@ The Svelte SPA for account, library and armies: SvelteKit 3 + Svelte 5, `adapter
 - `src/lib/library/` `folders.ts` (`moveTargets`), `selection.ts` (multi-select: `click`, `selectAll`, `keepOnly`), `bulk.ts` (`uploadTarget`,
   `folderOptions`, `holdersIn`, `runBulk` in chunks of `BULK_MAX` = 200, `ASSET_DRAG`), `volume-edit.ts` (`toDraft`, `fromDraft`), `offers.ts` (`playerContext`, `filterPlayers`, `offerSummary`, `STATE_LABELS`, `stateChip`, `alreadyHeld`, `appendPage`), `shared.ts` (`usernameProblem`, `sharedFolders`, `copySummary`).
 - `src/lib/download/` `platforms.ts` (`detectPlatform`, `orderDownloads`, `FIRST_RUN`): the Download page's OS pick and unsigned-build steps.
-- `src/lib/armies/` `import.ts` (`normaliseSource`, `reimport`), `patches.ts` (`PatchArmyRequest` builders).
+- `src/lib/armies/` `import.ts` (`normaliseSource`, `reimport`), `patches.ts` (`PatchArmyRequest` builders), `moves.ts` (`slotUpgrades`,
+  `plainMarks`, `movable`, `moveRows`, `movedStatus`: the army page's upgrade chips and move menu).
 - `src/lib/meshpicker/` the army page's mesh picker: `search.ts` (`words`, `wordScore`, `buildIndex`, `search`, `fits`), `suggest.ts`,
   `scope.ts` (`modelName`, `scopes`, `defaultScope`, `scopePatch`, `changeLine`), `nav.ts` (`gridMove`), `memory.ts` (recent picks and the
   open folder per account: `tabletop.meshRecent.<accountId>`, `tabletop.meshFolder.<accountId>`).
@@ -57,6 +58,11 @@ The Svelte SPA for account, library and armies: SvelteKit 3 + Svelte 5, `adapter
   `POST /v1/dev/armies/import` with an export body; `DELETE /v1/account` removes it all. Playwright's headless shell
   (`~/.cache/ms-playwright/chromium_headless_shell-*`) needs `libnspr4` and `libnss3`: `apt-get download` both, `dpkg-deb -x` each
   into a directory and set `LD_LIBRARY_PATH` to its `usr/lib/x86_64-linux-gnu`.
+- Army page, upgrades (spec `2026-12-10-move-upgrade-design.md`): a single-model row (its own row, or a **per model** row) draws a chip
+  per entry of the army's `upgrades` on its slot, and the marks less what they gave; a chip of an upgrade some model may take carries a
+  `Menu` (icon `swap`): "Move Sergeant to", the unit's other models, a refused one disabled with the server's reason under its name. A
+  pick posts the move and the page takes the army it answers. `Menu` walks its enabled choices with Up, Down, Home and End
+  (`components/menuKeys.ts`).
 - Army page: each slot row's mesh button opens the one `MeshPicker` (spec `2026-11-07-mesh-picker-design.md`). The page loads every
   miniature once (keyset pages of 200), `buildIndex`es it once and fetches `GET /v1/armies/meshes` for the suggestions; search,
   chips and folders filter in the browser, and the grid draws only the rows in view. A pick is one `PATCH` with a `SlotPatch` per
