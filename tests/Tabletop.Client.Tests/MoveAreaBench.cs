@@ -46,7 +46,7 @@ public class MoveAreaBench(ITestOutputHelper output)
             SteepVolumeIds: Ids(TerrainDeclarations.Steep), DangerousVolumeIds: Ids(TerrainDeclarations.Dangerous),
             UnstableVolumeIds: Ids(TerrainDeclarations.DangerousOnRushCharge), UnstableOver: 6);
         // The enemy is one unit, held to as its perimeter grown by the separation (p.7, MoveUnits), as MoveRegions.Of reads a game.
-        var units = new MoveUnits([.. others.Select(_ => Enemy)], Mine, legal.Separation);
+        var units = new MoveUnits([.. others.Select(_ => Enemy)], Mine);
         return (new MoveRegions(ids.Zip(unit).ToDictionary(p => p.First, p => p.Second), legal, volumes, new TableSize(72, 48), others, units), ids);
     }
 

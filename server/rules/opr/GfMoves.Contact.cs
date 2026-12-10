@@ -12,14 +12,14 @@ public static partial class GfMoves
     /// impossible locations": move_overlap, a landing on any other model's base, the moving unit's own landings included. "May never be within 1” of
     /// models from other units, unless they are taking a Charge action": move_separation, a landing within the region's Separation of another
     /// unit's model (Distance.BodyToBody), which a Charge's regions leave null; judged before the path, so a landing too close is never read as a
-    /// path through. Then the path (Route; owner ruling: both clauses hold along the whole path): "may never move through other models or units
-    /// (friendly or enemy), even if they are taking a Charge action": move_through_models, when no path round every other unit's perimeter and the
-    /// models of the mover's own unit and a charge's target fits the move but one through them does; move_separation, when one fits round the
-    /// perimeters only within the Separation of a unit. Neither for a region that PassesModels (p.13 Flying, Aircraft). Owner ruling: movement takes
-    /// elevation into account, so all are judged in three dimensions and a model can cross above a model on a lower level. A game without melee
-    /// separation (p.10: "players may agree not to separate units by 1" ... units can still freely activate, move, shoot, charge, etc. despite being
-    /// in contact") holds no model to the 1" from a unit the mover was in contact with, within that 1", when the move started (the path too: a model
-    /// starting within the separation of a unit is held only to its perimeter).
+    /// path through. Owner ruling (2026-12-10, #102): the 1" is held at the landing only, so a path may pass within 1" of a unit on the way. Then the
+    /// path (Route; owner ruling: "never move through" holds along the whole path): "may never move through other models or units (friendly or
+    /// enemy), even if they are taking a Charge action": move_through_models, when no path round every other unit's perimeter and the models of the
+    /// mover's own unit and a charge's target fits the move but one through them does; not for a region that PassesModels (p.13 Flying, Aircraft).
+    /// Owner ruling: movement takes elevation into account, so all are judged in three dimensions and a model can cross above a model on a lower
+    /// level. A game without melee separation (p.10: "players may agree not to separate units by 1" ... units can still freely activate, move,
+    /// shoot, charge, etc. despite being in contact") holds no model to the 1" from a unit the mover was in contact with, within that 1", when the
+    /// move started.
     /// </summary>
     public static AnswerBreachFound? ContactBreach(GameState state, MoveRegion region, Destinations answer) => ContactBreach(state, region, answer, TargetUnits(state, region));
 
@@ -68,8 +68,6 @@ public static partial class GfMoves
             var path = Route(state, region, m.ModelId, start, at.Placement.Position.Horizontal, others, bases);
             if (path.CrossesModels)
                 return new(GfNames.MoveThroughModelsRule, $"{name} would move through {UnitName(path.Unit)}: models may never move through other models or units");
-            if (path.NearModels)
-                return new(GfNames.MoveSeparationRule, $"{name} would pass within {region.Separation ?? 0:0.#}\" of {UnitName(path.Unit)}: models may never be within 1\" of models from other units");
         }
         return null;
     }

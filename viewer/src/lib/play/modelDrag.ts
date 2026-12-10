@@ -43,12 +43,12 @@ export function stationaryUnits(p: Projection, held: ReadonlySet<string>, ghosts
 }
 
 /** DragBodies.Units: p.7 as the server's GfMoves.Route holds a move Ask's paths: the Ask's unit and its ContactWith models' units (a charge's target)
- *  as their models' bases, every other unit of `standingUnits` as its perimeter grown by the Ask's Separation. */
+ *  as their models' bases, every other unit of `standingUnits` as its perimeter. */
 export function unitsOf(p: Projection, legal: MoveRegion, standingUnits: readonly string[]): MoveUnits {
   const own = legal.modelIds.map((id) => p.models.get(id)?.unitId).find((u) => u !== undefined) ?? '00000000-0000-0000-0000-000000000000';
   const bases = legal.contactWith !== undefined && legal.contactWith.length > 0
     ? [...new Set(legal.contactWith.flatMap((id) => { const u = p.models.get(id)?.unitId; return u === undefined ? [] : [u]; }))] : undefined;
-  return { of: standingUnits, own, ...(legal.separation === undefined ? {} : { separation: legal.separation }), ...(bases === undefined ? {} : { bases }) };
+  return { of: standingUnits, own, ...(bases === undefined ? {} : { bases }) };
 }
 
 /** DragBodies.Abutment: a charge's landing pull, the Ask's ContactWith models where they stand, its ContactGrace and its ContactVertical (a

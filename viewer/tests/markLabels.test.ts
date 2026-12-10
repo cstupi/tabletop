@@ -11,8 +11,6 @@ describe('mark words', () => {
     ['path crosses a model', 'Through a model'],
     ['path crosses Orc Warriors', 'Through a unit'],
     ['A 1 would move through F: models may never move through other models or units', 'Through a unit'],
-    ['passes within 1" of Orc Warriors', 'Too close 1"'],
-    ['A 1 would pass within 1" of F: models may never be within 1" of models from other units', 'Too close 1"'],
     ['Flayer Cavalry would move through another model: models may never move through other models or units', 'Through a model'],
     ['ends in impassable terrain', 'In impassable terrain'],
     ['Orc 2 would end its move in impassable terrain', 'In impassable terrain'],

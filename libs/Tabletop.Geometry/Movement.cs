@@ -9,20 +9,19 @@ public sealed record MovementRegion(Point2 Origin, double Allowance, bool Capped
 /// <summary>
 /// One move judged against the same parameters, along the path the base takes (Path, from the start to the destination). Distance is that path's
 /// length (the ruler readout). CrossesModels: no path within the allowance goes round the other models and units, but one through them does (Path is
-/// that one). NearModels: none goes round the units' perimeters grown by the separation, but one round the plain perimeters does (Path is that one).
-/// Unit: with MoveUnits, the unit such a path first goes through or comes within the separation of.
+/// that one). Unit: with MoveUnits, the unit such a path first goes through.
 /// </summary>
 public sealed record MoveCheck(double Distance, double EffectiveAllowance, bool WithinAllowance, bool CrossesImpassable, bool EntersDifficult, bool LeavesTable,
-    IReadOnlyList<Point2> Path, bool CrossesModels = false, bool NearModels = false, Guid? Unit = null);
+    IReadOnlyList<Point2> Path, bool CrossesModels = false, Guid? Unit = null);
 
 /// <summary>
-/// The units of the models a move goes round (p.7: models "may never move through other models or units (friendly or enemy)" and "may never be within
-/// 1” of models from other units, unless they are using a Charge action"): Of[i] is the unit of the i-th model given with it. Each unit other than
-/// `Own` and those in `Bases` blocks a path as its perimeter, the convex hull of its models' bases from its lowest base to its tallest top, grown by
-/// `Separation` when set (null in a Charge). `Own` and `Bases` (a charge's target) block as their models' bases. A base that starts inside a unit's
-/// grown perimeter is held to its plain perimeter, and one that starts inside that to its models' bases, so where a model stands never traps it.
+/// The units of the models a move goes round (p.7: models "may never move through other models or units (friendly or enemy)"; the 1" is held at the
+/// landing only, so a path may pass within it): Of[i] is the unit of the i-th model given with it. Each unit other than `Own` and those in `Bases`
+/// blocks a path as its perimeter, the convex hull of its models' bases from its lowest base to its tallest top. `Own` and `Bases` (a charge's
+/// target) block as their models' bases. A base that starts inside a unit's perimeter is held to its models' bases, so where a model stands never
+/// traps it.
 /// </summary>
-public sealed record MoveUnits(IReadOnlyList<Guid> Of, Guid Own, double? Separation = null, IReadOnlyList<Guid>? Bases = null);
+public sealed record MoveUnits(IReadOnlyList<Guid> Of, Guid Own, IReadOnlyList<Guid>? Bases = null);
 
 /// <summary>
 /// Renders the server's move parameters — allowance, the volumes that cannot be crossed, the difficult volumes and the cap
@@ -53,9 +52,8 @@ public static class Movement
     /// dangerous one within the cap; any within the cap (the cap is the allowance where there is none, and then dangerous ground is avoided first).
     /// A player going round a wood or a pit never chose to enter it, and the cap binds the whole unit (p.11), so keeping out of difficult ground
     /// comes first. `steep` volumes count as difficult for this move when the start's base shares no interior with their footprint (SteepEntering), and as
-    /// open ground when the base stands on one. With `units`, each other unit is held to as its perimeter, grown by the separation (MoveUnits). When
-    /// none fits: with a separation, the same choice round the plain perimeters (NearModels); with models, the same choice without them
-    /// (CrossesModels), each naming the unit met first (Unit); else the shortest path at any length, for its length, with CrossesImpassable when the
+    /// open ground when the base stands on one. With `units`, each other unit is held to as its perimeter (MoveUnits). When none fits: with models,
+    /// the same choice without them (CrossesModels), naming the unit met first (Unit); else the shortest path at any length, for its length, with CrossesImpassable when the
     /// straight line meets an impassable volume or no path gets there at all.
     /// </summary>
     public static MoveCheck Check(PlacedModel start, Point2 destination, double allowance, IReadOnlyList<WorldVolume> impassable,
@@ -83,10 +81,8 @@ public static class Movement
                 (wide.Present & MoveSpace.Difficult) != 0 && wide.Touched(line, MoveSpace.Difficult).Count > 0, true, line);
         }
         if (Fit(space, destination, allowance, difficultCap, MoveSpace.Held, leaves) is { } fits) return fits;
-        if ((space.Present & MoveSpace.Spacing) != 0 && Fit(space, destination, allowance, difficultCap, MoveSpace.Walls | MoveSpace.Bodies | MoveSpace.Perimeter, leaves) is { } near)
-            return near with { NearModels = true, Unit = UnitOf(space.FirstMet(near.Path, MoveSpace.Spacing)) };
         if ((space.Present & MoveSpace.Models) != 0 && Fit(space, destination, allowance, difficultCap, MoveSpace.Walls, leaves) is { } through)
-            return through with { CrossesModels = true, Unit = UnitOf(space.FirstMet(through.Path, MoveSpace.Bodies | MoveSpace.Perimeter)) };
+            return through with { CrossesModels = true, Unit = UnitOf(space.FirstMet(through.Path, MoveSpace.Bodies)) };
         var outer = Wide();
         bool Through(IReadOnlyList<Point2> path) => (outer.Present & MoveSpace.Difficult) != 0 && outer.Touched(path, MoveSpace.Difficult).Count > 0;
         var crosses = !outer.Clear(origin, destination, MoveSpace.Walls, fromStart: true);
@@ -145,7 +141,7 @@ public static class Movement
             _space = new MoveSpace(start, Math.Max(allowance, 0) + 1e-3, impassable, difficult, [], table, models, surfaces, units: units);
         }
 
-        /// <summary>Check(...) is { WithinAllowance: true, CrossesImpassable: false, LeavesTable: false, CrossesModels: false, NearModels: false }.</summary>
+        /// <summary>Check(...) is { WithinAllowance: true, CrossesImpassable: false, LeavesTable: false, CrossesModels: false }.</summary>
         public bool Fits(Point2 destination) =>
             !Leaves(_base, _start.Placement.Position.Horizontal, destination, _table)
             && Fit(_space, destination, _allowance, _cap, MoveSpace.Held, false) is not null;
@@ -246,7 +242,7 @@ public static class Movement
             var there = start with { Placement = start.Placement with { Position = new Point3(at.X, at.Y, level) } };
             if (Math.Abs(Collision.RestNear(there, near, level) - level) > vertical + Tolerance.Distance) continue;
             if (Check(start, at, reach, impassable, slowing, cap, table, models, volumes, units: units)
-                is { WithinAllowance: true, CrossesImpassable: false, LeavesTable: false, CrossesModels: false, NearModels: false }) return true;
+                is { WithinAllowance: true, CrossesImpassable: false, LeavesTable: false, CrossesModels: false }) return true;
         }
         return false;
     }

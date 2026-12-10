@@ -49,7 +49,6 @@ export function words(c: Contact, separation: number | undefined, unitName: (id:
   switch (c.kind) {
     case 'on_base': return 'overlaps a base';
     case 'crosses': return c.unitId !== undefined ? `path crosses ${unitName(c.unitId)}` : 'path crosses a model';
-    case 'passes_near': return `passes within ${tenth(separation ?? 0)}" of ${c.unitId !== undefined ? unitName(c.unitId) : 'another unit'}`;
     case 'in_impassable': return 'ends in impassable terrain';
     default: return `within ${tenth(separation ?? 0)}" of ${c.unitId !== undefined ? unitName(c.unitId) : 'another unit'}`;
   }
@@ -64,7 +63,6 @@ export function sentence(words: string, subject: string): string {
     case 'ends in impassable terrain': return `${subject} would end its move in impassable terrain`;
     case 'would leave the table': return `${subject} would leave the table`;
     default: return words.startsWith('path crosses ') ? `${subject} would move through ${words.slice('path crosses '.length)}`
-      : words.startsWith('passes within ') ? `${subject} would pass ${words.slice('passes '.length)}`
       : words.startsWith('within ') ? `${subject} would end ${words}` : words.startsWith('placed ') ? `${subject} would be ${words}`
       : words.startsWith('beyond ') ? `${subject} would be placed ${words}` : words;
   }

@@ -6,18 +6,16 @@ namespace Tabletop.Geometry;
 /// One base's moves from where it stands, in its configuration space: every obstacle as a <see cref="MoveShape"/>, the table as the box the base
 /// centre must stay in, and the corners round each obstacle (<see cref="MoveShape.Ring"/>) that a shortest path bends at. Built once per base and
 /// asked many times (MoveSpace.Search.cs). Obstacles come in groups a search turns on or off: impassable walls, other models' bodies (a base, or a
-/// unit's perimeter), a unit's perimeter grown by the separation and, beside it, its plain perimeter; and the difficult, dangerous and unstable
-/// (dangerous only to a path over a length) volumes a path avoids when it can.
+/// unit's perimeter); and the difficult, dangerous and unstable (dangerous only to a path over a length) volumes a path avoids when it can.
 /// </summary>
 internal sealed partial class MoveSpace
 {
-    /// <summary>`Bodies`: bases, and a unit's perimeter with no grown one beside it. `Spacing`: a unit's perimeter grown by the separation.
-    /// `Perimeter`: the plain perimeter of a unit whose grown one is in Spacing, which only the search that lets the separation go reads.</summary>
-    public const int Walls = 1, Bodies = 2, Difficult = 4, Dangerous = 8, Unstable = 16, Spacing = 32, Perimeter = 64;
+    /// <summary>`Bodies`: bases, and units' perimeters.</summary>
+    public const int Walls = 1, Bodies = 2, Difficult = 4, Dangerous = 8, Unstable = 16;
     /// <summary>The groups whose obstacles are models' bodies, met in plan and height.</summary>
-    public const int Models = Bodies | Spacing | Perimeter;
-    /// <summary>What holds every move: walls, bodies and the separation.</summary>
-    public const int Held = Walls | Bodies | Spacing;
+    public const int Models = Bodies;
+    /// <summary>What holds every move: walls and bodies.</summary>
+    public const int Held = Walls | Bodies;
     /// <summary>How far outside an obstacle its graph corners stand.</summary>
     const double Margin = 1e-3;
 
@@ -50,9 +48,8 @@ internal sealed partial class MoveSpace
     /// the slab, unless the base is already off it (only a hand move puts it there). A model whose body the base already overlaps is left out, as a
     /// body it starts in does not stop it; a model meets the base only where their heights overlap too, the base rested on `surfaces` where it stands.
     /// With `units` (MoveUnits), each unit other than the mover's own and those held as bases is one obstacle, its perimeter (the convex hull of its
-    /// bases, UnitCore, from its lowest base to its tallest top): grown by the separation in Spacing, with the plain one in Perimeter; the plain one
-    /// alone in Bodies when the base starts inside the grown one, or there is no separation; its bases in Bodies when the base starts inside the
-    /// plain one. Each body obstacle carries its unit's id.
+    /// bases, UnitCore, from its lowest base to its tallest top) in Bodies; its bases instead when the base starts inside the perimeter. Each body
+    /// obstacle carries its unit's id.
     /// </summary>
     public MoveSpace(PlacedModel start, double reach, IReadOnlyList<WorldVolume> impassable, IReadOnlyList<WorldVolume> difficult,
         IReadOnlyList<WorldVolume> dangerous, TableSize? table, IReadOnlyList<PlacedModel>? models, IReadOnlyList<WorldVolume>? surfaces,
@@ -94,7 +91,7 @@ internal sealed partial class MoveSpace
         foreach (var unit in Enumerable.Range(0, models.Count).GroupBy(i => units.Of[i]))
         {
             if (unit.Key == units.Own || units.Bases?.Contains(unit.Key) == true) foreach (var i in unit) AddBase(models[i], unit.Key, reach);
-            else AddUnit([.. unit.Select(i => models[i])], unit.Key, units.Separation ?? 0, reach);
+            else AddUnit([.. unit.Select(i => models[i])], unit.Key, reach);
         }
     }
 
@@ -108,25 +105,12 @@ internal sealed partial class MoveSpace
         Add(Body(shape, Bodies, unit, m.Bottom(), m.Top()));
     }
 
-    /// <summary>A unit's perimeter (UnitCore), grown by `grow` where the base starts outside the grown one; the plain one where it starts outside
-    /// that; else its bases.</summary>
-    void AddUnit(IReadOnlyList<PlacedModel> members, Guid unit, double grow, double reach)
+    /// <summary>A unit's perimeter (UnitCore) where the base starts outside it; else its bases.</summary>
+    void AddUnit(IReadOnlyList<PlacedModel> members, Guid unit, double reach)
     {
         var (core, radius) = UnitCore(members);
         double bottom = members.Min(m => m.Bottom()), top = members.Max(m => m.Top());
         var plain = MoveShape.Of(core, radius, _base, Origin);
-        if (grow > Tolerance.Distance)
-        {
-            var grown = MoveShape.Of(core, radius + grow, _base, Origin);
-            if (Beyond(grown, reach)) return;
-            var outer = Body(grown, Spacing, unit, bottom - grow, top + grow);
-            if (!HoldsAt(outer, Origin))
-            {
-                Add(outer);
-                if (!Beyond(plain, reach)) Add(Body(plain, Perimeter, unit, bottom, top));
-                return;
-            }
-        }
         if (Beyond(plain, reach)) return;
         var body = Body(plain, Bodies, unit, bottom, top);
         if (!HoldsAt(body, Origin)) { Add(body); return; }

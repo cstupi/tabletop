@@ -151,12 +151,12 @@ public static partial class GfMoves
     /// <summary>
     /// p.15: the containers a model of this unit could reach — a friendly container (IsFriendlyContainer) within the move's
     /// remaining allowance of one of the unit's models, by a path to base contact round every impassable volume (Movement.ContactDistance, the same
-    /// reading as charge-target's) and, unless the unit `passesModels`, round the other models: each other unit's perimeter grown by `separation`, the
+    /// reading as charge-target's) and, unless the unit `passesModels`, round the other models: each other unit's perimeter, the
     /// container's unit as its bases (p.7). Only one model has to reach it, so the answer is per container, not per model. Under 3.6.0 p.15
     /// ("If the Transport is unreachable (for example because it’s flying), then units can’t embark in it", OprCore.AircraftTransportUnreachable)
     /// an Aircraft container is never in reach; deploying inside one (MayDeployInside) stays allowed.
     /// </summary>
-    public static IReadOnlyList<Guid> ContainersInReach(StepContext ctx, Guid unit, double remaining, IReadOnlyList<WorldVolume> impassable, double? separation = null,
+    public static IReadOnlyList<Guid> ContainersInReach(StepContext ctx, Guid unit, double remaining, IReadOnlyList<WorldVolume> impassable,
         bool passesModels = false)
     {
         var movers = Lookup.LivingModels(ctx.State, unit);
@@ -169,7 +169,7 @@ public static partial class GfMoves
             .Where(c => !(unreachableAircraft && IsAircraft(ctx, c.UnitId)))
             .Where(c => movers.Any(m => Battlefield.Distance(ctx.State, m, c.Id) <= remaining
                 && Movement.ContactDistance(Battlefield.Placed(ctx.State, m)!.Value, Battlefield.Placed(ctx.State, c.Id)!.Value, remaining, impassable, ctx.State.Board.Table.Size,
-                    standing.Models, standing.For(unit, separation, [c.UnitId]), terrain) is not null))
+                    standing.Models, standing.For(unit, [c.UnitId]), terrain) is not null))
             .Select(c => c.Id).ToList();
     }
 
@@ -278,7 +278,7 @@ public static partial class GfMoves
     /// Tested is the models these dice are for, which the caller marks (MarkTested). Each is read along the path the model's base takes within
     /// `remaining` (what this segment had left; the whole allowance when not given). `usedBefore` is what earlier segments of the same move used
     /// (the move step's distance_used_tenths): 3.6.0 p.12 Unstable reads "moves over 6”" over the whole movement, as p.11's cap does. `region`, the
-    /// move Ask answered: its Separation and a charge's target (ContactWith) shape the path round other units as the answer was judged (Route).</summary>
+    /// move Ask answered: a charge's target (ContactWith) shapes the path round other units as the answer was judged (Route).</summary>
     public static (List<StateChange> Changes, int SegmentTenths, int DangerousDice, bool EnteredDifficult, IReadOnlyList<Guid> Tested) ApplyMove(StepContext ctx, Guid unit, LiveSet live, double allowance, IReadOnlyList<ModelRelocation> proposed, string? action, double? remaining = null, double usedBefore = 0,
         MoveRegion? region = null)
     {
@@ -303,7 +303,7 @@ public static partial class GfMoves
         var moving = proposed.Select(m => m.ModelId).ToHashSet();
         var standing = rules.PassesModels ? Others.None : Others.Except(ctx.State, moving);
         var bases = region is null ? null : TargetUnits(ctx.State, region);
-        var units = standing.For(unit, region?.Separation, bases);
+        var units = standing.For(unit, bases);
         var traversing = Traversing(ctx.State, rules, moving);
         var traversed = false;
         foreach (var m in proposed)
@@ -333,7 +333,7 @@ public static partial class GfMoves
             if (Movement.VolumesOnPath(start, path.Path, byDistance ? DangerousFor36(terrain, usedBefore + path.Distance) : dangerous).Count > 0) exposed.Add(m.ModelId);
             crossedDifficult |= Movement.VolumesOnPath(start, path.Path, [.. difficult, .. Movement.SteepEntering(start, steep)]).Count > 0;
             traversed |= traversing is not null && !traversed && Traversed(ctx.State, unit, start, settled.Position.Horizontal, remaining ?? allowance, walls, difficult,
-                strider ? null : GfNames.DifficultCap, steep, traversing, region?.Separation, bases);
+                strider ? null : GfNames.DifficultCap, steep, traversing, bases);
             moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
         }
         if (traversed) ctx.Applied.Add(GfNames.Traversal);
