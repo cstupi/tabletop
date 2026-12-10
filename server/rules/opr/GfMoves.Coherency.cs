@@ -68,7 +68,7 @@ public static partial class GfMoves
             region.PassesModels, GfNames.CoherencyChain, GfNames.CoherencyElevated, GfNames.CoherencySpread,
             region.SteepVolumeIds is { Count: > 0 } steep ? terrain.Where(v => steep.Contains(v.Id)).ToList() : null,
             standing.Where(s => s.UnitId != unit).Select(s => s.At).ToList(), region.Separation ?? 0,
-            Units: new MoveUnits([.. standing.Select(s => s.UnitId)], unit, region.Separation, TargetUnits(state, region)));
+            Units: new MoveUnits([.. standing.Select(s => s.UnitId)], unit, TargetUnits(state, region)));
         return (movers, standing.Where(s => s.UnitId == unit).Select(s => s.At).ToList(), terms);
     }
 

@@ -138,7 +138,7 @@ public static class MovePaths
         var (impassable, difficult, steep, dangerous, unstable) = (Named(legal.ImpassableVolumeIds), Named(legal.DifficultVolumeIds), Named(legal.SteepVolumeIds),
             Named(legal.DangerousVolumeIds), Named(legal.UnstableVolumeIds));
         MoveUnits? units = standingUnits is null || unitOf is null || segment.Moves.Count == 0 ? null
-            : new(standingUnits, unitOf(segment.Moves[0].ModelId) ?? Guid.Empty, legal.Separation,
+            : new(standingUnits, unitOf(segment.Moves[0].ModelId) ?? Guid.Empty,
                 legal.ContactWith is { Count: > 0 } c ? [.. c.Select(unitOf).OfType<Guid>().Distinct()] : null);
         var paths = new List<ModelPath>();
         foreach (var m in segment.Moves)

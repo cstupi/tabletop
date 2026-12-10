@@ -25,9 +25,9 @@ public static class DragBodies
         p.Models.Values.Where(m => !held.Contains(m.Id) && (ghosts?.ContainsKey(m.Id) == true || m.Location is OnTable)).Select(m => m.UnitId).ToList();
 
     /// <summary>p.7 as the server's GfMoves.Route holds a move Ask's paths (MoveUnits): the Ask's unit and its ContactWith models' units (a charge's
-    /// target) as their models' bases, every other unit of `standingUnits` as its perimeter grown by the Ask's Separation.</summary>
+    /// target) as their models' bases, every other unit of `standingUnits` as its perimeter.</summary>
     public static MoveUnits Units(Projection p, MoveRegion legal, IReadOnlyList<Guid> standingUnits) =>
-        new(standingUnits, legal.ModelIds.Select(id => p.Models.GetValueOrDefault(id)?.UnitId).OfType<Guid>().FirstOrDefault(), legal.Separation,
+        new(standingUnits, legal.ModelIds.Select(id => p.Models.GetValueOrDefault(id)?.UnitId).OfType<Guid>().FirstOrDefault(),
             legal.ContactWith is { Count: > 0 } c ? [.. c.Select(id => p.Models.GetValueOrDefault(id)?.UnitId).OfType<Guid>().Distinct()] : null);
 
     /// <summary>Where each picked-up piece starts: a proposed model (a move step's or a placement's ghost) where it is drawn and facing the way it

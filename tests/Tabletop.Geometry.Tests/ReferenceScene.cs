@@ -38,11 +38,11 @@ internal sealed record ReferenceScene(long Seq, TableSize Size, List<WorldVolume
         return Models.Where(m => !ids.Contains(m.Id)).Select(m => m.Placed).ToList();
     }
 
-    /// <summary>Others' units, in Others' order, with the unit as the mover's own (MoveUnits), held to the scene's separation.</summary>
+    /// <summary>Others' units, in Others' order, with the unit as the mover's own (MoveUnits).</summary>
     public MoveUnits OthersUnits(IReadOnlyList<Model> unit)
     {
         var ids = unit.Select(m => m.Id).ToHashSet();
-        return new MoveUnits([.. Models.Where(m => !ids.Contains(m.Id)).Select(m => m.UnitId)], unit[0].UnitId, Separation);
+        return new MoveUnits([.. Models.Where(m => !ids.Contains(m.Id)).Select(m => m.UnitId)], unit[0].UnitId);
     }
 
     public List<WorldVolume> DifficultVolumes => Volumes.Where(v => Difficult.Contains(v.Id)).ToList();

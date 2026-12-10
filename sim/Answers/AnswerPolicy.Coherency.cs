@@ -104,7 +104,7 @@ public sealed partial class AnswerPolicy
                 m.IgnoresTerrain ? [] : view.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable)).ToList(), view.Volumes, view.Table,
                 standing.Select(x => x.At!.Value).ToList(), m.PassesModels, CoherencyChain, CoherencyElevated, CoherencySpread, SteepOf(m, view),
                 standing.Where(x => view.ModelOf(x.Id).UnitId != unit).Select(x => x.At!.Value).ToList(), m.Separation ?? 0,
-                Units: new MoveUnits([.. standing.Select(x => view.ModelOf(x.Id).UnitId)], unit, m.Separation));
+                Units: new MoveUnits([.. standing.Select(x => view.ModelOf(x.Id).UnitId)], unit));
             if (UnitFormation.Regroup(movers, held, terms) is { } back)
                 return back.Where(kv => movers.First(x => x.Id == kv.Key).Start.Placement.Position.Horizontal.DistanceTo(kv.Value) > 1e-9).ToDictionary(kv => kv.Key, kv => kv.Value);
             if (UnitFormation.Closer(movers, held, terms) is var (id, at)) return new Dictionary<Guid, Point2> { [id] = at };
@@ -128,7 +128,7 @@ public sealed partial class AnswerPolicy
             m.IgnoresTerrain ? [] : view.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable)).ToList(), view.Volumes, view.Table,
             standing.Select(x => x.At!.Value).ToList(), m.PassesModels, CoherencyChain, CoherencyElevated, CoherencySpread, SteepOf(m, view),
             ContactVertical: m.ContactVertical,
-            Units: new MoveUnits([.. standing.Select(x => view.ModelOf(x.Id).UnitId)], units.First(), m.Separation, [.. m.ContactWith!.Select(id => view.ModelOf(id).UnitId).Distinct()]));
+            Units: new MoveUnits([.. standing.Select(x => view.ModelOf(x.Id).UnitId)], units.First(), [.. m.ContactWith!.Select(id => view.ModelOf(id).UnitId).Distinct()]));
         return UnitFormation.InContact(chargers, standing.Where(x => units.Contains(view.ModelOf(x.Id).UnitId)).Select(x => x.At!.Value).ToList(), targets, terms);
     }
 

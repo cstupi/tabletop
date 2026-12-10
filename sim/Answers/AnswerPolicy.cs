@@ -330,7 +330,7 @@ public sealed partial class AnswerPolicy(Chooser chooser, PolicyOptions? options
 
     /// <summary>A move along the path its base takes (Movement.Check), as GfMoves.Route judges it: the region's impassable volumes, these difficult
     /// volumes and cap (with the region's steep volumes; none with no cap, a path the unit is held to), the table, and the standing models in plan and
-    /// height over the board's volumes, each other unit as its perimeter grown by the region's Separation (MoveUnits; a charge's target as bases).</summary>
+    /// height over the board's volumes, each other unit as its perimeter (MoveUnits; a charge's target as bases).</summary>
     private static MoveCheck Route(PlacedModel start, Point2 to, MoveRegion m, PolicyView view, double allowance, IReadOnlyList<WorldVolume> difficult, double? cap,
         Standing? standing = null) =>
         Movement.Check(start, to, allowance, view.VolumesById(m.ImpassableVolumeIds), difficult, cap, view.Table, standing?.Models, view.Volumes,
@@ -340,9 +340,9 @@ public sealed partial class AnswerPolicy(Chooser chooser, PolicyOptions? options
     private sealed record Standing(IReadOnlyList<PlacedModel> Models, IReadOnlyList<Guid> Units);
 
     /// <summary>p.7 as GfMoves.Route holds a path: the region's unit as bases, a charge's target (ContactWith) as bases, every other unit as its
-    /// perimeter grown by the region's Separation.</summary>
+    /// perimeter.</summary>
     private static MoveUnits UnitsOf(MoveRegion m, PolicyView view, Standing standing) =>
-        new(standing.Units, m.ModelIds.Count > 0 ? view.ModelOf(m.ModelIds[0]).UnitId : Guid.Empty, m.Separation,
+        new(standing.Units, m.ModelIds.Count > 0 ? view.ModelOf(m.ModelIds[0]).UnitId : Guid.Empty,
             m.ContactWith is { Count: > 0 } c ? [.. c.Select(id => view.ModelOf(id).UnitId).Distinct()] : null);
 
     /// <summary>The region's steep volumes (MoveRegion.SteepVolumeIds), difficult for a model that starts outside one (Movement.SteepEntering).</summary>
@@ -379,6 +379,6 @@ public sealed partial class AnswerPolicy(Chooser chooser, PolicyOptions? options
         if (m.Separation is { } gap && !everyone.All(o => view.ModelOf(o.Id).UnitId == unit || Distance.BodyToBody(landing, o.At) >= gap + 1e-6)) return false;
         return start is not { } s || m.PassesModels
             || Route(s, at, m, view, m.Allowance, view.VolumesById(m.DifficultVolumeIds), m.DifficultCap,
-                new Standing([.. standing.Select(o => o.At)], [.. standing.Select(o => view.ModelOf(o.Id).UnitId)])) is { CrossesModels: false, NearModels: false };
+                new Standing([.. standing.Select(o => o.At)], [.. standing.Select(o => view.ModelOf(o.Id).UnitId)])) is { CrossesModels: false };
     }
 }

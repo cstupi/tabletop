@@ -28,7 +28,6 @@ public static class ContactCheck
     {
         ContactKind.OnBase => "overlaps a base",
         ContactKind.Crosses => c.UnitId is { } through ? $"path crosses {unitName(through)}" : "path crosses a model",
-        ContactKind.PassesNear => $"passes within {separation ?? 0:0.#}\" of {(c.UnitId is { } near ? unitName(near) : "another unit")}",
         ContactKind.InImpassable => "ends in impassable terrain",
         _ => $"within {separation ?? 0:0.#}\" of {(c.UnitId is { } u ? unitName(u) : "another unit")}",
     };
@@ -40,7 +39,6 @@ public static class ContactCheck
         "overlaps a base" => $"{subject} would be placed on another model's base",
         "path crosses a model" => $"{subject} would move through another model",
         _ when words.StartsWith("path crosses ", StringComparison.Ordinal) => $"{subject} would move through {words["path crosses ".Length..]}",
-        _ when words.StartsWith("passes within ", StringComparison.Ordinal) => $"{subject} would pass {words["passes ".Length..]}",
         "ends in impassable terrain" => $"{subject} would end its move in impassable terrain",
         _ when words.StartsWith("within ", StringComparison.Ordinal) => $"{subject} would end {words}",
         _ when words.StartsWith("placed ", StringComparison.Ordinal) => $"{subject} would be {words}",   // placed within 9" of a unit, beyond 9" of its zone, outside its zone

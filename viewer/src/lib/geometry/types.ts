@@ -13,10 +13,10 @@ export interface HeldEnd { readonly id: string; readonly drawn: Point3; readonly
  *  or below a model's base the landing may rest for it (absent: any height). */
 export interface Abutment { readonly models: readonly PlacedModel[]; readonly within: number; readonly vertical?: number }
 export interface PieceEnd { readonly drawn: Point3; readonly lands: Point3 }
-export type ContactKind = 'on_base' | 'crosses' | 'too_close' | 'in_impassable' | 'passes_near';
-/** MoveUnits: the unit of each stationary model, in order (`of`), the mover's unit, how far a path keeps from other units (absent in a Charge) and
- *  the units held as bases (a charge's target); every other unit blocks a path as its perimeter, grown by the separation (p.7). */
-export interface MoveUnits { readonly of: readonly string[]; readonly own: string; readonly separation?: number; readonly bases?: readonly string[] }
+export type ContactKind = 'on_base' | 'crosses' | 'too_close' | 'in_impassable';
+/** MoveUnits: the unit of each stationary model, in order (`of`), the mover's unit and the units held as bases (a charge's target); every other
+ *  unit blocks a path as its perimeter (p.7: never through it; the 1" is held at the landing only). */
+export interface MoveUnits { readonly of: readonly string[]; readonly own: string; readonly bases?: readonly string[] }
 /** A model on the table (`at` set) or off it; proposed placements go in `contacts`' map. */
 export interface ContactBody { readonly id: string; readonly unitId: string; readonly body: ModelBody; readonly at?: Placement }
 export interface ContactMove {

@@ -271,11 +271,11 @@ public static class AgreementCases
                 var swept = SweptPath.Of(m.Start, path.Path, Volumes([smog]));
                 return new RouteFound(m.Id, [.. path.Path], path.Distance, path.EntersDifficult, [.. swept.Footprints], [.. swept.Dangerous], [.. swept.Stretches]);
             }).ToArray());
-        // MoveRoutes and MoveBands round another unit (MoveUnits): two models 3.2" apart, a base fitting between them goes round their perimeter,
-        // grown by the separation; and Contacts naming the unit a path goes through or passes within the separation of.
+        // MoveRoutes and MoveBands round another unit (MoveUnits): two models 3.2" apart, a base fitting between them goes round their perimeter;
+        // and Contacts naming the unit a path goes through, and none for a path round it within 1" of it (the 1" holds at the landing only).
         Guid ownUnit = Id(), pairUnit = Id();
         PlacedModel[] pair = [Model(10, 19.4), Model(10, 22.6)];
-        var pairUnits = new MoveUnits([pairUnit, pairUnit], ownUnit, 1);
+        var pairUnits = new MoveUnits([pairUnit, pairUnit], ownUnit);
         RouteModel[] pairMovers = [new(Id(), Model(5, 21), new Point2(15, 21)), new(Id(), Model(5, 21), new Point2(14, 21))];
         Add("move_routes_round_a_unit", "MoveRoutes", new RoutesRequest(pairMovers, 14, [], [], null, [], size, pair, Units: pairUnits),
             pairMovers.Select(m =>

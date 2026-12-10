@@ -2,6 +2,17 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-10, a move may pass within 1" of a unit
+
+Issue #102; spec `2026-11-27-move-through-units-design.md`.
+
+Rulings:
+- p.7's "may never be within 1” of models from other units" holds at the landing only: a path may come within 1" of another unit on the way, never through it, and may never end within 1" of one. "Never move through other models or units" still holds along the whole path (the 2026-11-27 ruling). The detour round a unit still counts against the allowance.
+
+- **Engine.** `GfMoves.ContactBreach` no longer judges the path for `move_separation`; a landing within 1" stays `move_separation`, a path through a unit `move_through_models`. Every path the server measures (`Route`, `ApplyMove`, the difficult cap, charge targets, containers in reach, regroup and charge formations, forced moves) goes round each unit's plain perimeter. AoF Traversal is applied only by a path that would go through a unit.
+- **Geometry.** `MoveUnits` loses `Separation`; `MoveSpace` drops the grown-perimeter groups; `MoveCheck.NearModels` and `ContactKind.PassesNear` are gone.
+- **Clients.** Godot's and the browser's reach area, clamp, ruler, footprint path and contact marks go round the plain perimeters; "passes within 1"" is no longer a mark. A landing within 1" is still marked.
+
 ## 2026-11-30, Age of Fantasy 3.6.1 plays its own rules
 
 Age of Fantasy (`age-of-fantasy-3.6`) plays its own core document, hand part and spells instead of Grimdark Future 3.6's; specs

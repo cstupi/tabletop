@@ -13,8 +13,9 @@ namespace Tabletop.GameServer.Tests;
 
 /// <summary>
 /// p.7: "Models may never be within 1” of models from other units, unless they are using a Charge action, and may never move through other models
-/// or units (friendly or enemy), even if they are using a Charge action." Owner ruling (2026-11-27): both hold along the whole path; a path that
-/// slips between two models of another unit moves through that unit.
+/// or units (friendly or enemy), even if they are using a Charge action." Owner ruling (2026-11-27): "never move through" holds along the whole path;
+/// a path that slips between two models of another unit moves through that unit. Owner ruling (2026-12-10, #102): the 1" is held at the landing
+/// only, so a path may pass within 1" of another unit on the way.
 /// </summary>
 public class GfMoveThroughUnitsTests
 {
@@ -57,14 +58,11 @@ public class GfMoveThroughUnitsTests
     }
 
     [Theory, MemberData(nameof(Editions))]
-    public void A_path_round_the_unit_but_within_an_inch_of_it_breaks_the_separation(string rules)
+    public void A_path_round_the_unit_within_an_inch_of_it_is_legal(string rules)
     {
         var sim = Rushing(rules, Enforcement.Strict, out var a);
-        var found = Breach(sim, At(sim, a, 8, -10));                                        // round F about 10.8"; an inch out, about 13.3"
-        Assert.Equal(GfNames.MoveSeparationRule, found?.Rule);
-        Assert.Equal("A 1 would pass within 1\" of F: models may never be within 1\" of models from other units", found?.Detail);
-        Assert.IsType<Refused>(Move(sim, At(sim, a, 8, -10)));
-        Assert.Null(Breach(sim, At(sim, a, 0, -10)));                                       // a move away from F
+        Assert.Null(Breach(sim, At(sim, a, 8, -10)));                                       // round F about 10.8", hugging its perimeter; landing over 1" away
+        Assert.IsType<Applied>(Move(sim, At(sim, a, 8, -10)));
     }
 
     [Theory, MemberData(nameof(Editions))]

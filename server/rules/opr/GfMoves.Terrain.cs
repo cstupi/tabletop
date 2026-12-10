@@ -59,11 +59,11 @@ public static partial class GfMoves
         rules.Traversal && !rules.Aircraft && !rules.Flying ? Others.Except(state, moving) : null;
 
     /// <summary>AoF Traversal is applied by a model's path that, judged against the standing models as a unit without it would be (Route), goes through a
-    /// unit or within the separation of one.</summary>
+    /// unit.</summary>
     static bool Traversed(GameState state, Guid unit, PlacedModel start, Point2 to, double allowance, IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> difficult,
-        double? cap, IReadOnlyList<WorldVolume> steep, Others others, double? separation, IReadOnlyList<Guid>? bases) =>
+        double? cap, IReadOnlyList<WorldVolume> steep, Others others, IReadOnlyList<Guid>? bases) =>
         Movement.Check(start, to, allowance, walls, difficult, cap, state.Board.Table.Size, others.Models, Battlefield.Terrain(state), steep: steep,
-            units: others.For(unit, separation, bases)) is { } round && (round.CrossesModels || round.NearModels);
+            units: others.For(unit, bases)).CrossesModels;
 
     /// <summary>
     /// The difficult ground a charge offer holds the unit to, as its charge move would (GfMelee.ChargeTargets): the Difficult volumes, the Steep ones,
@@ -151,9 +151,9 @@ public static partial class GfMoves
         var difficult = Declared(terrain, TerrainDeclarations.Difficult);
         var steep = Declared(terrain, TerrainDeclarations.Steep);
         var moves = new List<ModelRelocation>();
-        // Round the other models as ForcedMoveRegion's Ask is judged (Route: p.7, each other unit's perimeter grown by its Separation).
+        // Round the other models as ForcedMoveRegion's Ask is judged (Route: p.7, each other unit's perimeter).
         var standing = rules.PassesModels ? Others.None : Others.Except(ctx.State, proposed.Select(m => m.ModelId).ToHashSet());
-        var units = standing.For(unit, rules.Aircraft ? null : GfNames.Separation, null);
+        var units = standing.For(unit, null);
         var traversing = Traversing(ctx.State, rules, proposed.Select(m => m.ModelId).ToHashSet());
         var traversed = false;
         foreach (var m in proposed.Where(m => m.To is OnTable && ctx.Projection.Models.TryGetValue(m.ModelId, out var mm) && mm.UnitId == unit))
@@ -165,7 +165,7 @@ public static partial class GfMoves
             if (!check.WithinAllowance || check.CrossesImpassable || check.LeavesTable || LandsInImpassable(ctx.State, m.ModelId, settled, landing)) continue;
             moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
             traversed |= traversing is not null && !traversed && Traversed(ctx.State, unit, start, settled.Position.Horizontal, allowance, impassable, difficult,
-                rules.DifficultCap, steep, traversing, rules.Aircraft ? null : GfNames.Separation, null);
+                rules.DifficultCap, steep, traversing, null);
         }
         if (traversed) ctx.Applied.Add(GfNames.Traversal);
         return (moves.Count == 0 ? [] : [new ModelsMoved(moves)], new Dictionary<string, int>());

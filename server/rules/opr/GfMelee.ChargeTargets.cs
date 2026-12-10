@@ -69,7 +69,7 @@ public static partial class GfMelee
             return own.Any(m => enemies.Any(e => Battlefield.Placed(state, m) is { } from && Battlefield.Placed(state, e) is { } to
                 && Battlefield.Distance(state, m, e) <= distance
                 && Movement.ContactInReach(from, to, distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep,
-                    standing.Models, standing.For(unit, null, [t]))));
+                    standing.Models, standing.For(unit, [t]))));
         }).ToList();
     }
 

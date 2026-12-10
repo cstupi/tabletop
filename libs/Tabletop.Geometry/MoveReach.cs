@@ -48,7 +48,7 @@ public sealed class MoveReach
     public bool CappedByDifficultTerrain => _avoiding is not null;
 
     /// <summary>`models` stop the base where its body meets theirs, in plan and in height, the base rested on `surfaces` where it is; one it starts on
-    /// does not. With `units`, each other unit stops it at its perimeter, grown by the separation (MoveUnits). `dangerous` volumes are dangerous to any path that enters them, `unstable` ones only to a path longer than `unstableOver`; they
+    /// does not. With `units`, each other unit stops it at its perimeter (MoveUnits). `dangerous` volumes are dangerous to any path that enters them, `unstable` ones only to a path longer than `unstableOver`; they
     /// change the bands (Bands, BandAt) and the route (a path goes round them when that fits, as Movement.Check's does), never what is reached or the
     /// clamp.</summary>
     public static MoveReach Build(PlacedModel start, double allowance, IReadOnlyList<WorldVolume> impassable, IReadOnlyList<WorldVolume> difficult,

@@ -134,7 +134,6 @@ public class ContactCheckTests
         Assert.Equal("overlaps a base", ContactCheck.Words(new Contact(ContactKind.OnBase, TableUx.Orcs.Id), null, Name));
         Assert.Equal("path crosses a model", ContactCheck.Words(new Contact(ContactKind.Crosses, null), null, Name));
         Assert.Equal("path crosses Orc Boyz", ContactCheck.Words(new Contact(ContactKind.Crosses, TableUx.Orcs.Id), null, Name));
-        Assert.Equal("passes within 1\" of Orc Boyz", ContactCheck.Words(new Contact(ContactKind.PassesNear, TableUx.Orcs.Id), 1, Name));
         Assert.Equal("within 1\" of Orc Boyz", ContactCheck.Words(new Contact(ContactKind.TooClose, TableUx.Orcs.Id), 1, Name));
     }
 
@@ -146,7 +145,6 @@ public class ContactCheckTests
         Assert.Equal("APC 1 would be placed on another model's base", ContactCheck.Sentence("overlaps a base", "APC 1"));
         Assert.Equal("APC 1 would move through another model", ContactCheck.Sentence("path crosses a model", "APC 1"));
         Assert.Equal("APC 1 would move through Orcs", ContactCheck.Sentence("path crosses Orcs", "APC 1"));
-        Assert.Equal("APC 1 would pass within 1\" of Orcs", ContactCheck.Sentence("passes within 1\" of Orcs", "APC 1"));
         Assert.Equal("APC 1 would end its move in impassable terrain", ContactCheck.Sentence("ends in impassable terrain", "APC 1"));
         Assert.Equal("something else", ContactCheck.Sentence("something else", "APC 1"));
     }

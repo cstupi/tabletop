@@ -129,7 +129,7 @@ export function measured(g: Geometry, segment: MoveSegment, bodyOf: (id: string)
     ? [...new Set(legal.contactWith.flatMap((id) => { const u = unitOf(id); return u === undefined ? [] : [u]; }))] : undefined;
   const units: MoveUnits | undefined = standingUnits === undefined || unitOf === undefined || legal.passesModels ? undefined : {
     of: standingUnits, own: own ?? '00000000-0000-0000-0000-000000000000',
-    ...(legal.separation === undefined ? {} : { separation: legal.separation }), ...(bases === undefined ? {} : { bases }),
+    ...(bases === undefined ? {} : { bases }),
   };
   const request: RoutesRequest = {
     models, allowance: Math.max(0, legal.allowance), impassable: legal.impassableVolumeIds, difficult: legal.difficultVolumeIds, size,
