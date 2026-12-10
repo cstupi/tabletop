@@ -23,8 +23,8 @@ public class ArmyForgeImportTests
     {
         var army = ArmyForgeImport.ToArmy(Fixture(), "https://army-forge.onepagerules.com/share?id=c2-6YsWRH3py", Catalog, RuleSets.Gf360);
         Assert.Equal(("grimdark-future", "Wormhole Daemons of War", 5), (army.GameSystem, army.Name, army.Units.Count));
-        var warriors = army.Units.Where(u => u.Name == "Blood Warriors").ToList();
-        Assert.Equal(2, warriors.Count);
+        var warriors = army.Units.Where(u => u.Name.StartsWith("Blood Warriors", StringComparison.Ordinal)).ToList();
+        Assert.Equal(["Blood Warriors #1", "Blood Warriors #2"], warriors.Select(u => u.Name));          // alike, so numbered (issue #88)
         Assert.All(warriors, u => { Assert.Equal(10, u.Models.Count); Assert.All(u.Models, m => Assert.Equal(["Great Weapon"], m.Weapons.Select(w => w.Name))); });
         Assert.Equal(Enumerable.Range(1, 5), army.Units.Select(u => u.Ordinal));
     }
@@ -48,7 +48,7 @@ public class ArmyForgeImportTests
         var claws = riders.Models[0].Weapons.Single(w => w.Name == "Heavy Claws");
         Assert.Equal(new Dictionary<string, string> { ["Attacks"] = "1" }, claws.Stats);        // melee: no Range
         Assert.Equal([new Tabletop.Content.PropertyInstance("AP", 1)], claws.Properties);
-        var hounds = army.Units.First(u => u.Name == "Blood Hounds");
+        var hounds = army.Units.First(u => u.Name == "Blood Hounds #1");
         Assert.Contains(hounds.Properties, p => p.Name == "Fast");                            // item content, count == size → unit level
         Assert.Contains(hounds.Properties, p => p is { Name: "Ravage", Parameter: 1 });
     }

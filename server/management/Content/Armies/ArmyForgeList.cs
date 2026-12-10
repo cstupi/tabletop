@@ -9,7 +9,12 @@ namespace Tabletop.Management.Content.Armies;
 public sealed record AfList(string Id, string Name, string GameSystem, List<AfUnit> Units);
 public sealed record AfUnit(string SelectionId, string Name, int Size, JsonElement Quality, JsonElement Defense,
     List<AfRule>? Rules, List<AfLoadoutItem>? Loadout, AfBases? Bases, bool Combined, string? JoinToUnit, string? ArmyId = null,
-    JsonElement? Weapons = null, JsonElement? Items = null, JsonElement? SelectedUpgrades = null, JsonElement? Cost = null, string? Id = null, AfProduct? Product = null);
+    JsonElement? Weapons = null, JsonElement? Items = null, JsonElement? SelectedUpgrades = null, JsonElement? Cost = null, string? Id = null, AfProduct? Product = null,
+    string? CustomName = null)
+{
+    /// <summary>The name the unit takes: the player's custom name from Army Forge when they gave one (issue #88), else the entry's.</summary>
+    public string DisplayName => string.IsNullOrWhiteSpace(CustomName) ? Name : CustomName.Trim();
+}
 /// <summary>The official products Army Forge lists for an entry, read for their labels alone. The owner, 2026-11-22: "Don't store army forge links or
 /// images or use them as I don't own them." So a store link's `url` and the product's `imageUrls`, `avatarImageUrl` and `description` are never read.</summary>
 public sealed record AfProduct(List<AfStoreLink?>? StoreLinksDigital, List<AfStoreLink?>? StoreLinksPhysical);

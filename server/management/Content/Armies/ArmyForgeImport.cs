@@ -58,7 +58,8 @@ public static class ArmyForgeImport
         Validate(list, source);
         var merged = Merge(list.Units);
         if (merged.Count > ArmyLimits.MaxUnits) throw new InvalidArmyException($"The list has {merged.Count} units; at most {ArmyLimits.MaxUnits} import.");
-        var units = merged.Select((m, i) => Unit(m, i + 1, catalog)).ToList();
+        // Named before the reserves are added, so a Reinforcement copy takes its original's told-apart name (issue #88).
+        var units = UnitNames.Distinguish(merged.Select((m, i) => Unit(m, i + 1, catalog)).ToList()).ToList();
         units = ArmyBookReserves.Add(units, merged.Select(m => (IReadOnlyList<AfUnit>)[m.Host, .. m.Combined, .. m.Joined]).ToList(), (entry, ordinal) => Unit(new Merged(entry, [], []), ordinal, catalog), ruleSet.Id);
         return new Army(Guid.CreateVersion7(), list.Name, ruleSet.GameSystem, source, units) { Edition = ruleSet.Edition };
     }
@@ -75,6 +76,7 @@ public static class ArmyForgeImport
         {
             if (string.IsNullOrEmpty(u.SelectionId)) throw new InvalidArmyException("Every entry needs a selectionId.");
             Check(Limits.Text(u.Name, "Unit name", Limits.Name));
+            if (!string.IsNullOrWhiteSpace(u.CustomName)) Check(Limits.Text(u.CustomName.Trim(), "Unit custom name", Limits.Name));
             var unit = $"Unit '{u.Name}': ";
             if (!ids.Add(u.SelectionId)) throw new InvalidArmyException($"The list names entry '{Quoted(u.SelectionId)}' twice.");
             if (u.Size is < 1 or > ArmyLimits.MaxEntrySize) throw new InvalidArmyException($"{unit}size {u.Size} is outside 1–{ArmyLimits.MaxEntrySize}.");
@@ -174,7 +176,7 @@ public static class ArmyForgeImport
         var models = new List<ModelSlot>();
         Section([host, .. m.Combined], catalog, unitProps, models);
         foreach (var joined in m.Joined) Section([joined], catalog, null, models);
-        return new Unit(Guid.CreateVersion7(), ordinal, host.Name, stats, Stacked(unitProps), models, Points: Points([host, .. m.Combined, .. m.Joined]))
+        return new Unit(Guid.CreateVersion7(), ordinal, host.DisplayName, stats, Stacked(unitProps), models, Points: Points([host, .. m.Combined, .. m.Joined]))
             { ProductNames = ProductNames([host, .. m.Combined, .. m.Joined]) };
     }
 
