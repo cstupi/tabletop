@@ -6,18 +6,20 @@ namespace Tabletop.Client.Table;
 /// I act for (kept while I select and place my own units, ThreatRings.Pinned) and of the hovered one; and with T on, every such team's Charge and Shoot areas (ThreatRings.All),
 /// in deployment and play alike; and while I place a unit held over a distance from enemy units (the deploy pick's or the move Ask's KeepAway:
 /// an Ambusher, a 3.6 Scout, Reinforcement copy, Fanatic or Vanguard), the area it may not reach (KeepAwayArea) in a dark shade; and while I place a
-/// unit held within a reach of my zone (the deploy pick's ZoneReach: a Scout), the area it may stand in (ZoneReachArea) in my team colour. Readable rings plan:
+/// unit held within a reach of my zone (the deploy pick's ZoneReach: a Scout), the area it may stand in (ZoneReachArea) in my team colour; and while I
+/// pick a spell's or a Buff's, Mark's or Debuff's target, its range from the caster (TargetRangeArea) in my team colour, and while I look a spell or a
+/// Buff, Mark or Debuff over before choosing it (Preview: an expanding card's expanded or hovered spell or Buff, Mark or Debuff), that spell's range the same way. Readable rings plan:
 /// each ring fills its area in its kind's opacity (RingLook) under a screen-constant outline (RingMesh), and carries a screen-space label, the
 /// kind's icon and its words in the team colour, under the outline's point lowest on the screen (RingLabels), never over another label.</summary>
 public partial class RangeRingNode : Node3D
 {
     Session _s = null!; TableInput _input = null!;
-    readonly Layer _picked = new(), _hovered = new(), _range = new(), _keepAway = new(), _reach = new(); readonly List<Layer> _all = new();
+    readonly Layer _picked = new(), _hovered = new(), _range = new(), _keepAway = new(), _reach = new(), _target = new(); readonly List<Layer> _all = new();
     bool _allOn; Guid? _pinned;
     readonly CanvasLayer _canvas = new(); readonly Control _labels = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     Action<RenderCause>? _onFrame; Action? _onChanged, _onTheme; Action<Intent>? _onIntent; Action<Guid?>? _onHover;
     // Built on the thread pool (RingBuilds): a unit's outline takes tens of milliseconds, T's union more. A layer shows nothing until its build lands.
-    readonly RingBuilds<Guid, Shaped> _threats = new(), _ranges = new(), _kept = new(capacity: 4); readonly RingBuilds<Guid, IReadOnlyList<(int Ordinal, Shaped Rings)>> _allThreats = new(capacity: 4);
+    readonly RingBuilds<Guid, Shaped> _threats = new(), _ranges = new(), _kept = new(capacity: 4); readonly RingBuilds<TargetRange, Shaped> _previews = new(capacity: 12); readonly RingBuilds<Guid, IReadOnlyList<(int Ordinal, Shaped Rings)>> _allThreats = new(capacity: 4);
     Action? _onBuilt;
     readonly List<(float X, float Y)> _projected = new(); readonly List<HudRect> _wanted = new(); readonly List<Control> _order = new();
 
@@ -25,7 +27,7 @@ public partial class RangeRingNode : Node3D
     {
         _s = session; _input = input;
         AddChild(_canvas); _canvas.AddChild(_labels); _labels.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _picked.Attach(this, _labels); _hovered.Attach(this, _labels); _range.Attach(this, _labels); _keepAway.Attach(this, _labels); _reach.Attach(this, _labels);
+        _picked.Attach(this, _labels); _hovered.Attach(this, _labels); _range.Attach(this, _labels); _keepAway.Attach(this, _labels); _reach.Attach(this, _labels); _target.Attach(this, _labels);
         _onFrame = c => { if ((c & (RenderCause.Events | RenderCause.Facts | RenderCause.Game)) != 0) Draw(); }; _onChanged = Draw; _onHover = _ => Draw();
         _onTheme = () => { _labels.Theme = Ui.Theme; foreach (var l in Layers) l.Forget(); Draw(); };                           // the themed team colour, font and icons
         _onIntent = i =>
@@ -34,14 +36,14 @@ public partial class RangeRingNode : Node3D
             else if (i == Intent.ToggleAllThreats) { _allOn = !_allOn; Draw(); }
         };
         _onBuilt = () => Callable.From(() => { if (IsInstanceValid(this)) Draw(); }).CallDeferred();                          // a build landed, on a pool thread
-        _threats.Built += _onBuilt; _ranges.Built += _onBuilt; _allThreats.Built += _onBuilt; _kept.Built += _onBuilt;
+        _threats.Built += _onBuilt; _ranges.Built += _onBuilt; _allThreats.Built += _onBuilt; _kept.Built += _onBuilt; _previews.Built += _onBuilt;
         session.Frame.Render += _onFrame; session.SettingsChanged += _onChanged; Ui.Changed += _onTheme;                       // the Settings dialog's toggle
         input.SelectionChanged += _onChanged; input.IntentPressed += _onIntent; input.HoveredUnitChanged += _onHover; _onTheme();
     }
     public override void _ExitTree()
     {
         Ui.Changed -= _onTheme;
-        _threats.Built -= _onBuilt; _ranges.Built -= _onBuilt; _allThreats.Built -= _onBuilt; _kept.Built -= _onBuilt;
+        _threats.Built -= _onBuilt; _ranges.Built -= _onBuilt; _allThreats.Built -= _onBuilt; _kept.Built -= _onBuilt; _previews.Built -= _onBuilt;
         if (_s is null) return; _s.Frame.Render -= _onFrame; _s.SettingsChanged -= _onChanged;
         if (IsInstanceValid(_input)) { _input.SelectionChanged -= _onChanged; _input.IntentPressed -= _onIntent; _input.HoveredUnitChanged -= _onHover; }
     }
@@ -49,7 +51,7 @@ public partial class RangeRingNode : Node3D
     /// <summary>Every layer, in the order their labels claim room: the selected and hovered units' first, then T's areas, then V's rings. Rebuilt
     /// only when T adds a layer, so a frame walks it without allocating.</summary>
     Layer[] _layers = [];
-    Layer[] Layers => _layers.Length == _all.Count + 5 ? _layers : _layers = [_reach, _keepAway, _picked, _hovered, .. _all, _range];
+    Layer[] Layers => _layers.Length == _all.Count + 6 ? _layers : _layers = [_target, _reach, _keepAway, _picked, _hovered, .. _all, _range];
 
     void Draw()
     {
@@ -67,6 +69,26 @@ public partial class RangeRingNode : Node3D
         _range.Show(RangeWanted());
         _keepAway.Show(KeepAwayWanted(), Ui.Text, Ui.Of(KeepAwayArea.Rim));
         _reach.Show(ReachWanted());
+        _target.Show(TargetWanted());
+    }
+
+    TargetRange? _preview;
+    /// <summary>The option an expanding card shows now (expanded, else under the pointer): its range is drawn as a target's is, until null.</summary>
+    public void Preview(TargetRange? range) { if (Equals(range, _preview)) return; _preview = range; Draw(); }
+
+    /// <summary>The range of the spell or rule whose target my team picks now (TargetRangeArea), from the model it is measured from, in my team colour;
+    /// else the option an expanding card looks over (Preview); rebuilt when that model's unit moves.</summary>
+    (Shaped Rings, Color Colour)? TargetWanted()
+    {
+        if (_s.IsWatching || _s.Projection is not { } p || _s.Game is not { } game || _s.MyTeamId is not { } team) return null;
+        if (AskViewModel.Mine(p, game, team)?.Ask is not { } ask) return null;
+        var picking = TargetRangeArea.For(ask);
+        if ((picking ?? _preview) is not { } range || TargetRangeArea.Stamp(p, range) is not { } stamp) return null;
+        var colour = Palette.Team(game.Teams.First(t => t.Id == team).Ordinal);
+        var build = TargetRangeArea.Builder(p, range);
+        Shaped Made() => Shape(build() is { } ring ? [ring] : [], colour);
+        var rings = picking is not null ? _kept.Get(ask.Id, [stamp], Made) : _previews.Get(range, [stamp], Made);
+        return rings is { Rings.Count: > 0 } ? (rings, colour) : null;
     }
 
     /// <summary>My team's deploy pick's MidDeploy, a pick by any team of mine.</summary>

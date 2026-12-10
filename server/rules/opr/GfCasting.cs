@@ -51,7 +51,7 @@ public static partial class GfCasting
         var tried = TriedPicks(state, unit);
         return Casters(state, unit).SelectMany(m => props.SpellsOf(state.Projection.Models[m].Slot.ArmyBook)
                 .Where(e => !tried.Contains((e.Name, m)) && e.Cost <= GfSpellSupport.Available(state, m) && HasTarget(state, m, e))
-            .Select(e => new AskOption($"{e.Name}|{m}", $"{e.Name} ({e.Cost})", [m]))).ToList();
+            .Select(e => new AskOption($"{e.Name}|{m}", $"{e.Name} ({e.Cost})", [m], Range: e.Targeting is { } t ? new TargetRange(e.Name, t.Range, m) : null))).ToList();
     }
 
     /// <summary>A spell with no targeting needs no target; any other needs one in reach of the caster model or of a conduit it may cast from (OriginStep).</summary>
@@ -262,9 +262,11 @@ public static partial class GfCasting
             if (ctx.History.LastClosed() is not null) return new Complete([]);
             var (spellName, caster) = Picked(ctx.Frame);
             var spell = ctx.Properties.Entry(spellName)!;
-            var eligible = SpellTargets(ctx, Origin(ctx.State, ctx.Frame) ?? caster, spell);
+            var from = Origin(ctx.State, ctx.Frame) ?? caster;
+            var eligible = SpellTargets(ctx, from, spell);
             if (eligible.Count == 0) return new Finish([]);
-            return new OpenAsks([ctx.Ask("spell_targets", $"{spellName}: pick up to {spell.Targeting!.Count}", ctx.ActorTeam!.Value, new PieceSelection(eligible, 1, Math.Min(spell.Targeting.Count, eligible.Count)))]);
+            return new OpenAsks([ctx.Ask("spell_targets", $"{spellName}: pick up to {spell.Targeting!.Count}", ctx.ActorTeam!.Value,
+                new PieceSelection(eligible, 1, Math.Min(spell.Targeting.Count, eligible.Count), Range: new TargetRange(spellName, spell.Targeting.Range, from)))]);
         }
     }
 

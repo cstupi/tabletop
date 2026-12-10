@@ -107,6 +107,7 @@ export interface AskOption {
   readonly label: string;
   readonly pieces: readonly string[];
   readonly note?: string;
+  readonly range?: TargetRange;
 }
 
 export interface Assigned {
@@ -565,6 +566,7 @@ export interface PieceSelection {
   readonly keepAway?: { readonly [key: string]: KeepAway };
   readonly zoneReach?: { readonly [key: string]: number };
   readonly closest?: readonly string[];
+  readonly range?: TargetRange;
 }
 
 export interface Placement {
@@ -931,6 +933,12 @@ export interface TableState {
   readonly terrain: readonly TerrainPlacement[];
   readonly markers: readonly Marker[];
   readonly zones: readonly DeploymentZone[];
+}
+
+export interface TargetRange {
+  readonly name: string;
+  readonly inches: number;
+  readonly from: string;
 }
 
 export interface Team {

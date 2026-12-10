@@ -9,7 +9,7 @@ import { P1, P2, TEAM1, TEAM2, askOf, boardOf, gameOf, newId, option, sample, sl
 
 type Deferred = { id: string; resolve: (o: SendOutcome) => void; reject: (e: unknown) => void };
 
-function rig(over: { game?: GameInfo; board?: Board; maxWounds?: Record<string, number>; rules?: RuleTexts; participantId?: string; selected?: () => string | null } = {}) {
+function rig(over: { game?: GameInfo; board?: Board; maxWounds?: Record<string, number>; rules?: RuleTexts; rulesOf?: () => RuleTexts; participantId?: string; selected?: () => string | null } = {}) {
   const s = sample();
   const game = over.game ?? s.game;
   const applier = new Applier(over.board ?? s.board, game);
@@ -28,7 +28,7 @@ function rig(over: { game?: GameInfo; board?: Board; maxWounds?: Record<string, 
     state,
     myTeams: () => teamsOf(game, participantId),
     acting: () => acting(applier.projection, teamsOf(game, participantId), applier.log),
-    rules: () => over.rules ?? RuleTexts.empty,
+    rules: over.rulesOf ?? (() => over.rules ?? RuleTexts.empty),
     send: (command) => new Promise<SendOutcome>((resolve, reject) => {
       sent.push(command);
       pending.push({ id: `m${sent.length}`, resolve, reject });
@@ -214,16 +214,97 @@ describe('the decision box controller', () => {
     expect(r.box.hoveredUnit).toBeNull();
   });
 
-  it('a cast option carries its spell\'s tooltip', () => {
-    const rules = RuleTexts.from([{ name: 'Hex', kind: 'spell', takesParameter: false, ruleText: 'Pick one enemy unit.' }]);
-    const r = rig({ rules });
-    r.apply(open(askOf(opts(option('Hex|m', 'Hex (3)', [r.s.model.id])), { question: 'cast' })));
+  const hexText = 'Pick one enemy unit within 18", which takes 2 hits.';
+  const spellRules = RuleTexts.from([
+    { name: 'Hex', kind: 'spell', takesParameter: false, ruleText: hexText },
+    { name: 'Bolt', kind: 'spell', takesParameter: false, ruleText: 'Pick one enemy unit within 12", which takes 1 hit.' }]);
+  const expanding = (r: ReturnType<typeof rig>) => r.panel.controls.find((c): c is Extract<Control, { kind: 'expanding' }> => c.kind === 'expanding');
+  const castAsk = (r: ReturnType<typeof rig>) => askOf(opts(
+    { ...option('Hex|m', 'Hex (3)', [r.s.model.id]), range: { name: 'Hex', inches: 18, from: r.s.model.id } },
+    { ...option('Bolt|m', 'Bolt (1)', [r.s.model.id]), range: { name: 'Bolt', inches: 12, from: r.s.model.id } }), { question: 'cast', allowPass: true });
+
+  it('the pick-spell card lists each spell with its range, casting value and key, and nothing is sent on a click', () => {
+    const r = rig({ rules: spellRules });
+    r.apply(open(castAsk(r)));
     r.box.render();
-    expect(r.tile('opt:Hex|m')!.tooltip).toBe('Hex\nCasting value 3\nPick one enemy unit.');
-    const plain = rig({ rules });
-    plain.apply(open(askOf(opts(option('Hex|m', 'Hex (3)')), { question: 'activate' })));
-    plain.box.render();
-    expect(plain.tile('opt:Hex|m')!.tooltip).toBeUndefined();
+    const card = expanding(r)!;
+    expect(card.open).toBeNull();
+    expect(card.rows.map((x) => [x.name, x.rangeText, x.costText, x.cap])).toEqual([['Hex', '18"', 'cast 3', '1'], ['Bolt', '12"', 'cast 1', '2']]);
+    expect(r.labels()).toEqual(['Pass [3]']);
+    r.box.press('row:Hex|m');
+    expect(r.sent).toEqual([]);
+    expect(expanding(r)!.open?.text).toBe(hexText);
+    expect(r.labels()).toEqual(['Cast [3]', 'All spells [4]', 'Pass [5]']);
+  });
+
+  it('an expanded spell shows its ring, a key switches spell, Esc goes back and Enter casts the one open', () => {
+    const r = rig({ rules: spellRules });
+    r.apply(open(castAsk(r)));
+    r.box.render();
+    r.box.hover('row:Bolt|m');
+    expect(r.panel.preview).toEqual({ name: 'Bolt', inches: 12, from: r.s.model.id });     // the pointer on a row shows its ring
+    r.box.hover(null);
+    expect(r.panel.preview).toBeNull();
+    r.box.number(1);
+    expect(r.panel.preview).toEqual({ name: 'Hex', inches: 18, from: r.s.model.id });
+    r.box.hover('row:Hex|m');                                                                // the pointer last on Hex's row, then a key opens Bolt
+    r.box.number(2);
+    expect(expanding(r)!.open?.name).toBe('Bolt');
+    expect(r.panel.preview?.name).toBe('Bolt');
+    expect(r.box.cancel()).toBe(true);
+    expect(expanding(r)!.open).toBeNull();
+    expect(r.box.cancel()).toBe(false);                                                       // the list: Esc is the game's
+    r.box.number(1);
+    r.box.enter();
+    expect(r.sent.map(answerOf)).toEqual([{ kind: 'chosen', optionId: 'Hex|m' }]);
+    expect(r.panel.preview).toBeNull();
+  });
+
+  it('an activation that offers spells keeps its tiles', () => {
+    const r = rig({ rules: spellRules });
+    r.apply(open(askOf(opts(option('Hex|m', 'Hex (3)')), { question: 'activate' })));
+    r.box.render();
+    expect(expanding(r)).toBeUndefined();
+    expect(r.tile('opt:Hex|m')!.tooltip).toBeUndefined();
+  });
+
+  const buffText = 'Once per activation, before attacking, pick one friendly unit within 12", which gets +1 to hit rolls when shooting once.';
+  const buffRules = RuleTexts.from([{ name: 'Precision Shooter Buff', kind: 'model', takesParameter: false, ruleText: buffText }]);
+  const reactAsk = (r: ReturnType<typeof rig>) => askOf(opts(
+    { ...option('Precision Shooter Buff|m', 'Precision Shooter Buff (Sgt): pick a target', [r.s.model.id]), range: { name: 'Precision Shooter Buff', inches: 12, from: r.s.model.id } },
+    option('cast', 'Cast a spell')), { question: 'react', allowPass: true });
+
+  it('before attacking expands a Buff with its text and Use, and Cast a spell is chosen at once', () => {
+    const r = rig({ rules: buffRules });
+    r.apply(open(reactAsk(r)));
+    r.box.render();
+    expect(expanding(r)!.rows.map((x) => [x.name, x.rangeText, x.costText])).toEqual([['Precision Shooter Buff', '12"', null], ['Cast a spell', null, null]]);
+    r.box.press('row:Precision Shooter Buff|m');
+    expect(expanding(r)!.open?.text).toBe(buffText);
+    expect(r.labels()).toEqual(['Use [3]', 'All options [4]', 'Pass [5]']);
+    r.box.press('row:cast');
+    expect(r.sent.map(answerOf)).toEqual([{ kind: 'chosen', optionId: 'cast' }]);
+  });
+
+  it('a window drawn before the rule texts land is drawn again with them, then expanding', () => {
+    let rules = RuleTexts.empty;
+    const r = rig({ rulesOf: () => rules });
+    r.apply(open(reactAsk(r)));
+    r.box.render();
+    expect(expanding(r)).toBeUndefined();
+    expect(r.tile('opt:Precision Shooter Buff|m')!.tooltip).toBeUndefined();
+    rules = buffRules;
+    r.box.render();
+    expect(expanding(r)!.rows[0]!.text).toBe(buffText);
+  });
+
+  it('a target pick with a range shows what its spell or rule does', () => {
+    const r = rig({ rules: buffRules });
+    r.apply(open(askOf({ kind: 'pieces', eligible: [r.s.squad.id], min: 1, max: 1, range: { name: 'Precision Shooter Buff', inches: 12, from: r.s.model.id } },
+      { question: 'rule_target', prompt: 'Precision Shooter Buff: pick a target' })));
+    r.box.render();
+    expect(r.panel.controls).toContainEqual({ kind: 'detail', text: buffText });
+    expect(r.labels()).toContain(buffText);
   });
 
   it('token spend offers a box per caster of mine and sends only non-zero spends', () => {

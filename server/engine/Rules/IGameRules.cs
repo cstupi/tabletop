@@ -8,7 +8,8 @@ using Tabletop.Protocol;
 namespace Tabletop.Engine.Rules;
 
 public sealed record RollSpec(string Roll, RollConvention Convention, Func<LiveSet, Side, TargetRead?> Threshold);
-public sealed record Reaction(Guid TeamId, string OptionId, string Label, string Sequence, SequenceContext Context);
+/// <summary>One team's offer at a window. Range, when set, is the option's reach from the model using it, which the react Ask's option carries (AskOption.Range).</summary>
+public sealed record Reaction(Guid TeamId, string OptionId, string Label, string Sequence, SequenceContext Context, TargetRange? Range = null);
 public sealed record SequenceStart(string Sequence, SequenceContext Context);
 
 /// <summary>A breach found in the engine's own proposal (enforcement spec → Who raises a breach). Under strict it always ends the game, with these winners.</summary>

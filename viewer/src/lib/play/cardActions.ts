@@ -5,6 +5,7 @@
 import type { Projection } from '../live/apply';
 import type { Ask } from '../protocol/wire.generated';
 import { confirmLabel, type AskMode } from './askView';
+import { wordsOf } from './expandingChoice';
 import { keyCap } from './decisionCard';
 import { stopLabel } from './decisionView';
 import { isDisembark } from './moveRuler';
@@ -37,6 +38,13 @@ export function actionsOf(ask: Ask, mode: AskMode, p: Projection): CardAction[] 
   }
   if (ask.allowPass) list.push(act('pass', ask.question === 'act_or_end_phase' ? 'End phase' : 'Pass', 'skip'));
   return list;
+}
+
+/** An expanding card's actions while one option is expanded (expandingChoice), ahead of the Ask's own: the primary sends it (Cast, Use), the way back
+ *  returns to the list (All spells, All options). */
+export function expandedActions(ask: Ask): CardAction[] {
+  const w = wordsOf(ask);
+  return [act('use', w.primary, ask.question === 'cast' ? 'cast' : 'ready', true), act('back', w.back, null)];
 }
 
 /** A placement's one action (a deploy pick placed on the table). */

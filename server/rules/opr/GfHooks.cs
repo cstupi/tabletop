@@ -126,7 +126,7 @@ public static class GfHooks
             if (point == GfNames.BeforeAttacking)
                 foreach (var (entry, model) in GfPick.Offers(state, props, unit))
                     reactions.Add(new Reaction(team, GfPick.Key(entry.Name, model), $"{entry.Name} ({state.Projection.Models[model].Slot.Name}): pick a target",
-                        GfNames.PickRuleSeq, new SequenceContext(unit, [], [], GfPick.Key(entry.Name, model))));
+                        GfNames.PickRuleSeq, new SequenceContext(unit, [], [], GfPick.Key(entry.Name, model)), new TargetRange(entry.Name, entry.Targeting!.Range, model)));
             // Spawn: "Once per game, when this model is activated, you may place a new unit of X" (GfReserves).
             if (point == GfNames.ActivationStart)
                 foreach (var (model, reserve) in GfReserves.SpawnOffers(state, unit))

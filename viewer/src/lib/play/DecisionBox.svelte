@@ -88,6 +88,42 @@
                 </button>
               {/if}
             </div>
+          {:else if control.kind === 'expanding'}
+            {#if control.open === null}
+              <div class="expand-list">
+                {#each control.rows as row (row.id)}
+                  <button type="button" class="tile row expand-row" class:lit={lit(panel, row.id)} tabindex="-1" disabled={row.disabled} onmousedown={noFocus}
+                    onclick={() => box.press(row.id)} onpointerenter={() => box.hover(row.id)} onpointerleave={() => box.hover(null)}>
+                    <span class="word"><strong>{row.name}</strong>{#if row.user !== null}<span class="dim">{row.user}</span>{/if}</span>
+                    {#if row.rangeText !== null}<span class="pill">{row.rangeText}</span>{/if}
+                    {#if row.costText !== null}<span class="pill">{row.costText}</span>{/if}
+                    {#if row.cap !== ''}<kbd>{row.cap}</kbd>{/if}
+                  </button>
+                {/each}
+              </div>
+            {:else}
+              {@const open = control.open}
+              <div class="expanded">
+                <div class="rail">
+                  <p class="rail-head">{control.heading}</p>
+                  {#each control.rows as row (row.id)}
+                    <button type="button" class="rail-item" class:flat={row.id !== open.id} class:on={row.id === open.id} tabindex="-1" disabled={row.disabled}
+                      title={row.user !== null ? `${row.name} · ${row.user}` : row.name} onmousedown={noFocus}
+                      onclick={() => box.press(row.id)} onpointerenter={() => box.hover(row.id)} onpointerleave={() => box.hover(null)}>
+                      <span class="rail-name">{row.name}</span>
+                      {#if row.cap !== ''}<kbd>{row.cap}</kbd>{/if}
+                    </button>
+                  {/each}
+                </div>
+                <div class="detail">
+                  <p class="detail-name">{open.name}{#if open.user !== null}<span class="dim"> · {open.user}</span>{/if}</p>
+                  {#if open.costText !== null || open.rangeText !== null}
+                    <p class="pills">{#if open.costText !== null}<span class="pill">{open.costText}</span>{/if}{#if open.rangeText !== null}<span class="pill">range {open.rangeText}</span>{/if}</p>
+                  {/if}
+                  {#if open.text !== null}<p class="rule">{open.text}</p>{/if}
+                </div>
+              </div>
+            {/if}
           {:else if control.kind === 'bar'}
             {#if control.bar !== null}
               <div class="bar" class:over={control.bar.over}>
@@ -115,6 +151,8 @@
             </label>
           {:else if control.kind === 'label'}
             <p class="label">{control.text}</p>
+          {:else if control.kind === 'detail'}
+            <p class="dim reason">{control.text}</p>
           {:else if control.kind === 'line' && control.text !== ''}
             <p class="line">{control.text}</p>
           {:else if (control.kind === 'note' || control.kind === 'reason') && control.text !== ''}
@@ -178,6 +216,22 @@
   .tile.chip { flex-direction: row; display: inline-flex; width: auto; align-self: flex-start; padding: var(--space-2) var(--space-2); }
   .tile.chip[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
   .target { color: var(--team); border-left: 5px solid var(--team); padding-left: var(--space-1); }
+  /* An expanding card (expandingChoice): the list's rows, then the open option beside the others. */
+  .expand-list { display: flex; flex-direction: column; gap: var(--space-2); }
+  .expand-row { align-items: center; padding: var(--space-2) var(--space-3); }
+  .expand-row .word strong { font-family: var(--font-display); font-weight: normal; }
+  .pill { font-family: var(--font-num); font-size: .8rem; line-height: 1; padding: var(--space-1) var(--space-2); border: 1px solid var(--accent); color: var(--accent); white-space: nowrap; flex: none; }
+  .expanded { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+  .rail { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+  .rail-head { color: var(--dim); text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; }
+  .rail-item { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--space-2); width: 100%; text-align: left; padding: var(--space-1) var(--space-2); }
+  .rail-item.flat { background: none; box-shadow: none; clip-path: none; border-image: none; border-color: transparent; }
+  .rail-item.on { background: color-mix(in srgb, var(--team) 22%, transparent); box-shadow: inset 4px 0 0 var(--team); }
+  .rail-item .rail-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  .detail { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+  .detail-name { font-family: var(--font-display); font-size: 1.1rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .rule { line-height: 1.35; }
   .bar { display: flex; align-items: center; gap: var(--space-2); }
   .track { position: relative; flex: 1; height: 10px; background: var(--bg); border: 1px solid var(--line, var(--dim)); }
   .fill { height: 100%; background: var(--accent); }

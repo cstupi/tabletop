@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using System.Text.RegularExpressions; using Tabletop.Protocol;
 
 namespace Tabletop.Client.Core;
 
@@ -32,4 +32,20 @@ public static partial class SpellText
 
     /// <summary>The tooltip of a pick-spell option, from its id and label.</summary>
     public static string? OfOption(RuleTexts rules, string optionId, string label) => Tooltip(rules, NameOfOption(optionId), Split(label).Cost);
+
+    /// <summary>The tooltip of a before-attacking option that names a rule (`{rule}|{model or unit}`: a Buff, Mark or Debuff, a reposition, a choice of
+    /// effect): its name and catalog text. Null when the catalog has no text for it (the cast option, a rule not loaded).</summary>
+    public static string? OfRule(RuleTexts rules, string optionId) =>
+        NameOfOption(optionId) is var name && rules.TextOf(name) is { Length: > 0 } ? Tooltip(rules, name) : null;
+
+    /// <summary>An option tile's tooltip: a spell's in the pick-spell Ask (`cast`), a rule's in the before-attacking window (`react`); null for any other Ask.</summary>
+    public static string? OfTile(RuleTexts rules, string question, string optionId, string label) => question switch
+    {
+        "cast" => OfOption(rules, optionId, label),
+        AskQuestions.React => OfRule(rules, optionId),
+        _ => null,
+    };
+
+    /// <summary>What the spell or rule picking a target does, for the target pick's card: its catalog text. Null for a pick with no Range or no text.</summary>
+    public static string? OfTarget(RuleTexts rules, PieceSelection pick) => pick.Range is { } r && rules.TextOf(r.Name) is { Length: > 0 } text ? text : null;
 }

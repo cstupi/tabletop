@@ -9,10 +9,10 @@ import { SendError, type ConnectionState } from '../connection/gameConnection';
 import type { Projection } from '../live/apply';
 import { playingAs } from '../lobby/seats';
 import type {
-  Ask, AskAnswer, AskOption, Assignment, Allocation, Command, GameEvent, GameInfo, Options, PieceSelection, Placement, Point3, Refused, TokenSpend,
+  Ask, AskAnswer, AskOption, Assignment, Allocation, Command, GameEvent, GameInfo, Options, PieceSelection, Placement, Point3, Refused, TargetRange, TokenSpend,
 } from '../protocol/wire.generated';
 import { confirmLabel, mine as myAsk, spendableBy, answeredBy, type AskView } from './askView';
-import { actionsOf, numberActions, type CardAction } from './cardActions';
+import { actionsOf, expandedActions, numberActions, type CardAction } from './cardActions';
 import { CasualtyPick } from './casualtyPick';
 import { closestOf, groupsOf, headOf, keyCap, targetText, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
 import { clickAnswers, narrowed, othersPiece, decisionOf, number as numberChoices, unitNamed, type Numbered } from './decisionView';
@@ -21,19 +21,22 @@ import { drawnKey, setAsideChipOf, setAsideCommand, type SetAsideChip } from './
 import { Names } from './names';
 import { SealedReveals } from './sealedReveals';
 import { RuleTexts } from './ruleTexts';
-import { ofOption } from './spellText';
+import { ofTarget, ofTile } from './spellText';
+import { costText, expandsAsk, rangeText, rowsOf, wordsOf, type ExpandRow } from './expandingChoice';
 import { TargetAssignment } from './targetAssignment';
 import { isWatching, waitHolds, waitingTeams } from './waiting';
 
 /** One option tile of a group, pressed by its id. */
 export interface TileControl extends OptionTile { readonly id: string; readonly disabled: boolean; readonly tooltip?: string }
+/** One option of an expanding card (expandingChoice), pressed by its id: its pills and key cap as the card draws them. */
+export interface ExpandRowControl extends ExpandRow { readonly id: string; readonly disabled: boolean; readonly cap: string; readonly rangeText: string | null; readonly costText: string | null }
 
 /** The card's parts (UX redesign part 2 → Decision box). A button is an action at the card's foot (the primary one lit, its key cap inside);
  *  everything else draws in the body. */
 export type Control =
   | { readonly kind: 'button'; readonly id: string; readonly label: string; readonly disabled: boolean; readonly key?: string; readonly icon?: string;
       readonly primary?: boolean; readonly tooltip?: string; readonly pieces?: readonly string[] }        // pieces: lit while the pointer is on it
-  | { readonly kind: 'note' | 'label' | 'reason' | 'line'; readonly text: string; readonly id?: string }   // note and reason in warning colour; a reason with no text draws nothing
+  | { readonly kind: 'note' | 'label' | 'reason' | 'detail' | 'line'; readonly text: string; readonly id?: string }   // note and reason in warning colour; a reason with no text draws nothing; detail dim
   | { readonly kind: 'chip'; readonly id: string; readonly label: string; readonly pressed: boolean; readonly disabled?: boolean;
       readonly target?: { readonly name: string; readonly ordinal: number } | null }
   | { readonly kind: 'spin'; readonly id: string; readonly label: string; readonly max: number; readonly value: number; readonly pips?: string }
@@ -44,6 +47,8 @@ export type Control =
       /** During deployment: the rule that lets the unit be held off the table (setAsideView), and the Set aside beside it: its control id and the rule's text. */
       readonly chip?: SetAsideChip; readonly aside?: { readonly id: string; readonly tip: string } }
   | { readonly kind: 'bar'; readonly id: string; readonly bar: AllowanceBar | null }
+  /** An expanding card's options: the list, or the open one beside the others under the heading. */
+  | { readonly kind: 'expanding'; readonly id: string; readonly heading: string; readonly rows: readonly ExpandRowControl[]; readonly open: ExpandRowControl | null }
   | { readonly kind: 'counter'; readonly id: string; readonly text: string; readonly pips: string };
 
 /** A quiet band: a team the game waits on, and what for. */
@@ -52,6 +57,8 @@ export interface QuietLine { readonly ordinal: number; readonly team: string; re
 export interface DecisionPanel {
   readonly seat: string; readonly head: CardHead | null; readonly ordinal: number; readonly revealed: readonly (readonly RevealChip[])[] | null; readonly note: string;
   readonly controls: readonly Control[]; readonly refusal: string | null; readonly quiet: readonly QuietLine[]; readonly visible: boolean;
+  /** The option an expanding card shows now, expanded or under the pointer: its ring is drawn as a target's is (RangeRingNode.Preview). */
+  readonly preview?: TargetRange | null;
 }
 
 /** Palette.Selected, Hovered, Ghost. */
@@ -128,6 +135,7 @@ export class DecisionBox {
   #refusal: string | null = null;
   /** The set-aside facts the drawn Ask was drawn with (drawnKey): facts that arrive after it draw it again. */
   #asideDrawn = '';
+  #rulesDrawn: RuleTexts | null = null;                                     // the rule texts the card was drawn with: tooltips and a target's text read them
   /** The server's words in #refusal, for the gate's line that says the same. */
   #refusalDetail: string | null = null;
   #lastToken = 0;
@@ -255,12 +263,14 @@ export class DecisionBox {
       const { key: _old, ...rest } = c;
       return key > 0 ? { ...rest, key: keyCap(key) } : rest;
     });
+    const preview = this.#previewOf();
     const controls = said === null || said === '' ? capped
       : capped.map((c) => (c.kind === 'reason' && c.text.includes(said) ? { ...c, text: '' } : c));
     this.#panel = {
       seat: this.#seat, head: this.#head, ordinal: this.#ordinal(), revealed: this.#revealed, note: this.#note, controls, refusal: this.#refusal,
       quiet: this.#head === null ? this.#quiet : [],
       visible: this.#head !== null || this.#note !== '' || this.#refusal !== null || this.#revealed !== null || this.#quiet.length > 0,
+      preview,
     };
     for (const l of [...this.#listeners]) l(this.#panel);
   }
@@ -293,15 +303,17 @@ export class DecisionBox {
     this.#quiet = [];
     this.#revealed = this.#reveals.shown(true);                             // a reveal is about the Ask that closed: never on this card
     const aside = drawnKey(st.maySetAside, st.setAsideRules);
-    if (this.#renderedAsk === mine.ask.id && aside === this.#asideDrawn) return;
-    this.#asideDrawn = aside;
+    // The rule texts land after the first card of a game is drawn (fetchRuleTexts): that card is drawn again with them.
+    const rules = this.#host.rules();
+    if (this.#renderedAsk === mine.ask.id && aside === this.#asideDrawn && rules === this.#rulesDrawn) return;
+    this.#asideDrawn = aside; this.#rulesDrawn = rules;
     this.#reset(); this.#renderedAsk = mine.ask.id; this.#answering = team; this.#note = '';
     this.#head = headOf(mine.ask, p, names);
     this.#numbered = model.numbered;
     this.#cardActions = actionsOf(mine.ask, mine.mode, p);
     this.glow(mine.highlights);
     switch (mine.mode) {
-      case 'choose': this.#renderChoose(mine, game, names); break;
+      case 'choose': if (expandsAsk(mine.ask, rules)) this.#renderExpanding(mine, names); else this.#renderChoose(mine, game, names); break;
       case 'move': this.#moves?.renderMove(this, mine, p, names); break;
       case 'tokenSpend': this.#renderSpend(mine, p, names); break;
       case 'confirm': {                                                      // "Continue" for a step gate, "End the round" at the round boundary
@@ -343,7 +355,7 @@ export class DecisionBox {
       if (p === null) return;
       const items: Array<readonly [Control, (() => void)?]> = groupsOf(mine.ask, shown, numbered, p, game, names, st.maxWounds).map((g, i) => {
         const tiles = g.tiles.map((t): TileControl => {
-          const tip = mine.ask.question === 'cast' ? ofOption(this.#host.rules(), t.optionId, t.label) : null;
+          const tip = ofTile(this.#host.rules(), mine.ask.question, t.optionId, t.label);
           this.#actions.set(`opt:${t.optionId}`, send(shown.find((c) => c.id === t.optionId)!));
           return { ...t, id: `opt:${t.optionId}`, disabled: false, ...(tip !== null ? { tooltip: tip } : {}) };
         });
@@ -373,6 +385,51 @@ export class DecisionBox {
     this.handlers.onCancel = () => { if (!isNarrowed) return false; isNarrowed = false; show(all, full); return true; };
   }
 
+  /**
+   * The pick-spell Ask and a before-attacking window as a list that expands (spec 2026-12-07-expanding-choice-design.md, expandingChoice): every option a
+   * row with its range, a spell's casting value and its key; a click or its key expands one with rule text, its text beside the other options and its
+   * ring on the board (DecisionPanel.preview). The primary (Cast, Use; Enter) sends it; the way back (All spells, All options; Esc) returns to the list.
+   * Nothing is sent until the primary; a row with no rule text is chosen at once.
+   */
+  #renderExpanding(mine: AskView, names: Names): void {
+    const rows = rowsOf(mine.ask, this.#host.rules(), this.#numbered, (id) => names.piece(id));
+    const heading = wordsOf(mine.ask).heading;
+    const own = this.#cardActions;                                           // the Ask's own (Pass), after the primary and the way back while expanded
+    const expanded = expandedActions(mine.ask);
+    let open: string | null = null;
+    const control = (r: ExpandRow): ExpandRowControl => ({ ...r, id: `row:${r.optionId}`, disabled: false, cap: keyCap(r.key), rangeText: rangeText(r), costText: costText(r) });
+    const choose = () => { if (open !== null) this.#send(mine.ask, { kind: 'chosen', optionId: open }); };
+    const pick = (id: string) => {
+      const row = rows.find((r) => r.optionId === id);
+      if (row === undefined) return;
+      if (!row.expands) { this.#send(mine.ask, { kind: 'chosen', optionId: id }); return; }   // nothing to look over ("Cast a spell"): chosen at once
+      open = id; draw();
+    };
+    const close = () => { open = null; draw(); };
+    const draw = () => {
+      if (this.#lit !== null) this.#light(null);
+      this.#hovered = null;                                                  // the row under the pointer is drawn anew: it hears no leave
+      const shown = rows.find((r) => r.optionId === open) ?? null;
+      this.#cardActions = shown === null ? own : [...expanded, ...own];
+      const items: Array<readonly [Control, (() => void)?]> = [[{ kind: 'expanding', id: 'expanding', heading, rows: rows.map(control), open: shown === null ? null : control(shown) }]];
+      if (shown !== null) items.push([button('use', expanded[0]!.word, undefined, true, expanded[0]!.icon ?? undefined), choose], [button('back', expanded[1]!.word), close]);
+      for (const r of rows) this.#actions.set(`row:${r.optionId}`, () => pick(r.optionId));
+      this.#segment(items);
+    };
+    this.handlers.onNumber = pick;
+    this.handlers.onEnter = () => { if (open !== null) choose(); };
+    this.handlers.onCancel = () => { if (open === null) return false; close(); return true; };
+    draw();
+  }
+
+  /** The option an expanding card shows: the row under the pointer, else the open one; none once the card is answered. */
+  #previewOf(): TargetRange | null {
+    const card = this.#controls.find((c): c is Extract<Control, { kind: 'expanding' }> => c.kind === 'expanding');
+    if (card === undefined || card.rows.some((r) => r.disabled)) return null;
+    const hovered = this.#hovered === null ? undefined : card.rows.find((r) => r.id === this.#hovered);
+    return (hovered ?? card.open)?.range ?? null;
+  }
+
   /** The glow a model draws in for the open Ask: lit by the hovered option, else a pick's ghost, else the Ask's glow. */
   glowOf(modelId: string, unitId: string): Glow | null {
     if (this.#lit !== null) return this.#lit.includes(modelId) || this.#lit.includes(unitId) ? 'hovered' : null;
@@ -394,6 +451,7 @@ export class DecisionBox {
     for (const c of this.#controls) {
       if ((c.kind === 'button' || c.kind === 'row') && c.id === controlId) return c.pieces ?? null;
       if (c.kind === 'group') { const t = c.tiles.find((x) => x.id === controlId); if (t !== undefined) return t.pieces; }
+      if (c.kind === 'expanding') { const r = c.rows.find((x) => x.id === controlId); if (r !== undefined) return r.pieces; }
     }
     return null;
   }
@@ -463,7 +521,8 @@ export class DecisionBox {
     if (controlId.startsWith('aside:') && this.#controls.some((x) => x.kind === 'row' && x.aside?.id === controlId)) { this.#actions.get(controlId)?.(); return; }
     const c = this.#controls.find((x) => 'id' in x && x.id === controlId);
     if (c !== undefined && (c.kind === 'button' || c.kind === 'chip' || c.kind === 'row') && c.disabled === true) return;
-    if (c === undefined && !this.#controls.some((x) => x.kind === 'group' && x.tiles.some((t) => t.id === controlId && !t.disabled))) return;
+    if (c === undefined && !this.#controls.some((x) => (x.kind === 'group' && x.tiles.some((t) => t.id === controlId && !t.disabled))
+      || (x.kind === 'expanding' && x.rows.some((r) => r.id === controlId && !r.disabled)))) return;
     this.#actions.get(controlId)?.();
   }
 
@@ -589,9 +648,12 @@ export class DecisionBox {
     const done = () => { if (picked.length >= sel.min && picked.length <= sel.max) this.#send(ask, { kind: 'selected_pieces', pieceIds: [...picked] }); };
     const eligible = pickable(p, ask);                                       // a deploy pick: units with a model on the shelf (passengers spec)
     const shelved = offTable(p, eligible);
+    const does = ofTarget(this.#host.rules(), sel);
     const refresh = () => {
-      const items: Array<readonly [Control, (() => void)?]> = sel.max > 1
-        ? [[{ kind: 'label', text: `${picked.length} of ${sel.min === sel.max ? sel.min : `${sel.min}–${sel.max}`}` }]] : [];
+      const items: Array<readonly [Control, (() => void)?]> = [];
+      // A spell's or a Buff's, Mark's or Debuff's target: what it does, under the prompt (its range is the ring on the board).
+      if (does !== null) items.push([{ kind: 'detail', text: does }]);
+      if (sel.max > 1) items.push([{ kind: 'label', text: `${picked.length} of ${sel.min === sel.max ? sel.min : `${sel.min}–${sel.max}`}` }]);
       const st = this.#host.state();
       for (const id of shelved) {
         const key = this.#numbered.find((n) => n.optionId === id)?.key ?? 0;
@@ -707,4 +769,5 @@ export const button = (id: string, label: string, key?: string, primary = false,
 export const dim = (disabled: boolean, reason: string | null): { disabled: boolean; tooltip?: string } =>
   disabled && reason !== null && reason !== '' ? { disabled, tooltip: reason } : { disabled };
 const disable = (c: Control): Control => (c.kind === 'button' || c.kind === 'chip' || c.kind === 'row' ? { ...c, disabled: true }
-  : c.kind === 'group' ? { ...c, tiles: c.tiles.map((t) => ({ ...t, disabled: true })) } : c);
+  : c.kind === 'group' ? { ...c, tiles: c.tiles.map((t) => ({ ...t, disabled: true })) }
+  : c.kind === 'expanding' ? { ...c, rows: c.rows.map((r) => ({ ...r, disabled: true })), open: c.open === null ? null : { ...c.open, disabled: true } } : c);

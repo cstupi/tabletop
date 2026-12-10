@@ -16,8 +16,11 @@ public sealed record Ask(
 /// A discrete choice. Pieces are the ids to highlight (for activate: the unit). Note, when set, is the ruleset's reason this
 /// choice's set is limited, in the book's words with its page (activate: every option of a limited unit carries the same note);
 /// null when nothing limits it. Clients show the text as sent.
+/// Range, on a spell option of the pick-spell question (`cast`) or a Buff, Mark or Debuff option of a before-attacking window (`react`), is its
+/// printed range from the caster or the carrying model, which the clients draw as a ring while the player looks it over, before choosing it; null
+/// for a spell that targets nothing and for any other option.
 /// </summary>
-public sealed record AskOption(string Id, string Label, IReadOnlyList<Guid> Pieces, string? Note = null);
+public sealed record AskOption(string Id, string Label, IReadOnlyList<Guid> Pieces, string? Note = null, TargetRange? Range = null);
 
 /// <summary>The engine-owned questions. Ruleset questions are GameRules' own names.</summary>
 public static class AskQuestions
@@ -64,9 +67,15 @@ public sealed record Options(IReadOnlyList<AskOption> Choices) : LegalSet;
 /// null, is held to no reach the Ask states.
 /// Closest, at a charge target question, is the eligible units that are the acting unit's closest valid target, sent when one of its rules reads
 /// "the closest valid target"; null otherwise.
+/// Range, at a spell's or a pick rule's target question (a Buff, Mark or Debuff), is the spell or rule, its range and the model it is measured
+/// from, which the clients draw as a ring; null otherwise.
 /// </summary>
 public sealed record PieceSelection(IReadOnlyList<Guid> Eligible, int Min, int Max, IReadOnlyDictionary<Guid, KeepAway>? KeepAway = null,
-    IReadOnlyDictionary<Guid, double>? ZoneReach = null, IReadOnlyList<Guid>? Closest = null) : LegalSet;
+    IReadOnlyDictionary<Guid, double>? ZoneReach = null, IReadOnlyList<Guid>? Closest = null, TargetRange? Range = null) : LegalSet;
+/// <summary>A target pick's reach: Name, the spell or rule picking (its rule text names what it does); Inches, its printed range; From, the model the
+/// range is measured from, base edge to base edge (the caster, a Spell Conduit it casts through, the model carrying the rule). A unit reached past
+/// it by another rule (Extended Buff Range) is still eligible.</summary>
+public sealed record TargetRange(string Name, double Inches, Guid From);
 /// <summary>Distribute Amount over Targets, exactly (wound assignment, casualty removal): the counts sum to Amount, and at most
 /// MaxTargets targets get a count above zero (null: any number).
 /// Batches, on a pooled wound card (a whole shooting's or strike's wounds), is the picks by kind in the order they are laid, Deadly
