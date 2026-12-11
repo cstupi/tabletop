@@ -35,9 +35,10 @@ public static class ArmyForgeModels
 
     /// <summary>One selection's gains on one model. Takes: a replace's targets, the lines that model gave up. Attaches: an attachment's
     /// targets. Fixed: the import knows it can't move: it reached every model, its targets came from several models (Split), or a later
-    /// selection took or attached to what it gave (Depended). Multi: its section lets one model take several of its options.</summary>
+    /// selection took or attached to what it gave (Depended). Multi: its section lets one model take several of its options. Gains: each
+    /// thing the option gains, by name with Army Forge's label for it ("Strike (A1)").</summary>
     public sealed record Instance(int Selection, int Model, string SectionUid, string SectionLabel, string OptionLabel, string Variant,
-        List<(string Name, int Copies)> Takes, List<string> Attaches, bool Fixed, bool Multi);
+        List<(string Name, int Copies)> Takes, List<string> Attaches, bool Fixed, bool Multi, List<(string Name, string Label)> Gains);
 
     public static Placement Place(AfUnit u)
     {
@@ -237,7 +238,8 @@ public static class ArmyForgeModels
                 ids.Add(id);
                 instances.Add(new Instance(si, chosen[c], s.Upgrade?.Uid ?? "", s.Upgrade?.Label ?? "", s.Option?.Label ?? string.Join(", ", gains.Select(g => g.Name).Concat(rules.Select(r => r.Name))),
                     s.Upgrade?.Variant ?? "upgrade", s.Upgrade?.Variant == "replace" ? targets : [], s.Upgrade?.Variant == "attachment" ? [.. targets.Select(t => t.Name)] : [],
-                    everyModel || split.ContainsKey(c), multi));
+                    everyModel || split.ContainsKey(c), multi,
+                    [.. (s.Option?.Gains ?? []).Where(g => g.Name is not null).Select(g => (g.Name, GainLabel(g)))]));
                 foreach (var m in to.Count > 0 ? to.Distinct() : rules.Count > 0 ? [chosen[c]] : []) changed[m]++;
                 for (var gi = 0; gi < gains.Count; gi++) for (var k = 0; k < Math.Max(1, gains[gi].Count); k++) held[to[gi]].Add((gains[gi].Name, gainKeys[gi], Kind(gains[gi]), id));
             }
@@ -275,6 +277,10 @@ public static class ArmyForgeModels
         }
         return new(result, ruleCarriers, origins, ruleOrigins, instances);
     }
+
+    /// <summary>Army Forge's label for a gain ("Strike (A1)"), trimmed, when it passes as text of at most Limits.Notes characters; else its name.</summary>
+    static string GainLabel(AfLoadoutItem g) =>
+        g.Label?.Trim() is { Length: > 0 } l && Http.Limits.Text(l, "label", Http.Limits.Notes) is null ? l : g.Name;
 
     /// <summary>What tells two lines apart: type and name, and for an upgrade its content (a book's Combat Shield with Bash and a gained
     /// Combat Shield with Shielded only are different things).</summary>

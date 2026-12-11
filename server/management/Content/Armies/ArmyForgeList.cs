@@ -26,5 +26,5 @@ public sealed record AfRule(string Name, JsonElement? Rating, string? Type = nul
 }
 /// <summary>A weapon, or an upgrade (`ArmyBookItem`) whose `content` holds rules and weapons and whose `bases`, on a mount, are its carriers'.</summary>
 /// `rating` is read on a rule gain (`type` "ArmyBookRule") of a selected upgrade.
-public sealed record AfLoadoutItem(string Name, string Type, int Count, JsonElement? Range, int? Attacks, List<AfRule>? SpecialRules, List<AfRule>? Content, AfBases? Bases = null, JsonElement? Rating = null);
+public sealed record AfLoadoutItem(string Name, string Type, int Count, JsonElement? Range, int? Attacks, List<AfRule>? SpecialRules, List<AfRule>? Content, AfBases? Bases = null, JsonElement? Rating = null, string? Label = null);
 public sealed record AfBases(string? Round, string? Square);
