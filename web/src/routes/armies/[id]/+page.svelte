@@ -4,13 +4,15 @@
   import { tick } from 'svelte';
   import { api } from '#lib/api/client';
   import { errorMessage } from '#lib/api/errors';
-  import type { Army, ArmyMeshUse, AssetDto, FolderDto, Guid, ModelSlot, PatchArmyRequest, Unit } from '#lib/api/types';
+  import type { Army, ArmyMeshUse, ArmyUpgrade, AssetDto, FolderDto, Guid, ModelSlot, PatchArmyRequest, Unit } from '#lib/api/types';
   import BasePicker from '#lib/components/BasePicker.svelte';
   import Icon from '#lib/components/Icon.svelte';
+  import Menu from '#lib/components/Menu.svelte';
   import MeshPicker from '#lib/components/MeshPicker.svelte';
   import Thumb from '#lib/components/Thumb.svelte';
   import { meshLine, shownUnits, slotGroups, statBadges, systemIcon } from '#lib/armies/cards';
   import { importErrorMessage, reimport } from '#lib/armies/import';
+  import { movable, movedStatus, moveRows, plainMarks, slotUpgrades } from '#lib/armies/moves';
   import { rename, slotBase, slotHeight, slotSummary } from '#lib/armies/patches';
   import { buildIndex } from '#lib/meshpicker/search';
   import { scopePatch, type RowKind, type Scope } from '#lib/meshpicker/scope';
@@ -58,6 +60,12 @@
     try { army = await api.armies.patch(id, p); status = 'Saved.'; }
     catch (e) { status = ''; fail(e); }
   }
+  // Moves one upgrade to another model of its unit (spec 2026-12-10-move-upgrade-design.md); the answer is the army after it.
+  async function move(u: ArmyUpgrade, to: ModelSlot) {
+    status = 'Moving…'; error = null;
+    try { army = await api.armies.moveUpgrade(id, u.id, to.id); status = movedStatus(u, to); }
+    catch (e) { status = ''; fail(e); }
+  }
   async function startRename() { editing = true; await tick(); nameInput?.focus(); nameInput?.select(); }
   function saveName(e?: SubmitEvent) {
     e?.preventDefault();
@@ -84,8 +92,29 @@
   {@const m = slots[0]!}
   {@const ids = slots.map((x) => x.id)}
   {@const mesh = m.assetId ? byId.get(m.assetId) : undefined}
+  {@const ups = slots.length === 1 && army ? slotUpgrades(army, m.id) : []}
+  {@const plain = plainMarks(marks, ups)}
   <div class="slot" class:sub>
-    <span class="slot-name" title={slotSummary(m)}>{label}{#if marks.length}<small class="marks">{marks.join(' · ')}</small>{/if}</span>
+    <div class="slot-name" title={slotSummary(m)}>{label}{#if plain.length}<small class="marks">{plain.join(' · ')}</small>{/if}
+      {#if ups.length}
+        <span class="ups">
+          {#each ups as u (u.id)}
+            <span class="chip up">{u.label}
+              {#if movable(u)}
+                <Menu label="Move {u.label}" icon="swap">
+                  <p class="menu-head">Move {u.label} to</p>
+                  {#each moveRows(unit, u) as r (r.slot.id)}
+                    <button type="button" class="to" disabled={!!r.refused} onclick={() => move(u, r.slot)}>
+                      <span>{r.slot.name}</span>{#if r.refused}<small>{r.refused}</small>{/if}
+                    </button>
+                  {/each}
+                </Menu>
+              {/if}
+            </span>
+          {/each}
+        </span>
+      {/if}
+    </div>
     <button type="button" class="mesh-btn" class:none={!m.assetId} aria-haspopup="dialog" aria-label="Mesh for {label}: {mesh?.name ?? 'none'}" title="Pick a mesh"
       onclick={() => (target = { unit, slots, row: slots.length > 1 ? 'shared' : sub ? 'sub' : 'single', label })}>
       <Thumb url={mesh?.thumbnail} alt="" size="2.75rem" />
@@ -174,6 +203,15 @@
   .slot.sub { margin-left: var(--space-4) }
   .slot-name { overflow-wrap: anywhere }
   .marks { display: block }
+  .ups { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1) }
+  .slot-name { min-width: 0 }
+  .up { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+  /* the menu opens inside the chip: it takes the page's type, not the chip's */
+  .up :global(.menu-list) { left: 0; right: auto; min-width: 20rem; font-family: var(--font-body); font-size: var(--body-size); font-weight: var(--body-weight);
+    letter-spacing: normal; text-transform: none; color: var(--text) }
+  .menu-head { margin: 0; padding: var(--space-1) var(--space-2); color: var(--dim) }
+  .to { flex-direction: column; align-items: flex-start; gap: var(--space-1); text-align: left; white-space: normal }
+  .to small { font-size: .85em }
   .cell { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; flex-wrap: wrap }
   .cell :global(.icon) { color: var(--dim) }
   .mesh-btn { justify-content: flex-start; gap: var(--space-3); min-height: 3.25rem; padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); min-width: 0; max-width: 100%; text-align: left; white-space: normal }

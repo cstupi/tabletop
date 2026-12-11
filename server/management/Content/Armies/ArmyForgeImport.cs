@@ -51,7 +51,11 @@ public static class ArmyForgeImport
     public static RuleSet ImportRuleSet(AfList list) => RuleSets.Of(SystemOf(list).ImportsAs);
 
     /// <summary>The army of the list under ruleSet (its system and edition). A rule set of another system than the list's is refused.</summary>
-    public static Army ToArmy(AfList list, string source, IReadOnlyDictionary<string, PropertyLevel> catalog, RuleSet ruleSet)
+    public static Army ToArmy(AfList list, string source, IReadOnlyDictionary<string, PropertyLevel> catalog, RuleSet ruleSet) =>
+        ToStored(list, source, catalog, ruleSet).Army;
+
+    /// <summary>The army and each slot's recipe (what it holds and where each piece came from: the move-upgrade spec).</summary>
+    public static StoredArmy ToStored(AfList list, string source, IReadOnlyDictionary<string, PropertyLevel> catalog, RuleSet ruleSet)
     {
         var system = SystemOf(list);
         if (ruleSet.GameSystem != system.Id) throw new InvalidArmyException($"This list is {system.Name}; {RuleSets.DisplayName(ruleSet)} takes {RuleSets.SystemOf(ruleSet).Name} lists.");
@@ -59,9 +63,37 @@ public static class ArmyForgeImport
         var merged = Merge(list.Units);
         if (merged.Count > ArmyLimits.MaxUnits) throw new InvalidArmyException($"The list has {merged.Count} units; at most {ArmyLimits.MaxUnits} import.");
         // Named before the reserves are added, so a Reinforcement copy takes its original's told-apart name (issue #88).
-        var units = UnitNames.Distinguish(merged.Select((m, i) => Unit(m, i + 1, catalog)).ToList()).ToList();
-        units = ArmyBookReserves.Add(units, merged.Select(m => (IReadOnlyList<AfUnit>)[m.Host, .. m.Combined, .. m.Joined]).ToList(), (entry, ordinal) => Unit(new Merged(entry, [], []), ordinal, catalog), ruleSet.Id);
-        return new Army(Guid.CreateVersion7(), list.Name, ruleSet.GameSystem, source, units) { Edition = ruleSet.Edition };
+        var recipes = new Dictionary<Guid, SlotRecipe>();
+        var units = UnitNames.Distinguish(merged.Select((m, i) => Unit(m, i + 1, catalog, recipes)).ToList()).ToList();
+        units = ArmyBookReserves.Add(units, merged.Select(m => (IReadOnlyList<AfUnit>)[m.Host, .. m.Combined, .. m.Joined]).ToList(), (entry, ordinal) => Unit(new Merged(entry, [], []), ordinal, catalog, recipes), ruleSet.Id);
+        CopyRecipes(units, recipes);
+        return new StoredArmy(new Army(Guid.CreateVersion7(), list.Name, ruleSet.GameSystem, source, units) { Edition = ruleSet.Edition }, recipes);
+    }
+
+    /// <summary>A Reinforcement copy's slots take their originals' recipes, slot for slot: fresh upgrade ids, the copy's weapon ids, and
+    /// without Reinforcement, as the copy is (ArmyBookReserves.Copy).</summary>
+    private static void CopyRecipes(List<Unit> units, Dictionary<Guid, SlotRecipe> recipes)
+    {
+        foreach (var copy in units.Where(u => u.Reserve?.Property == ArmyBookReserves.Reinforcement))
+        {
+            if (units.FirstOrDefault(u => u.Id == copy.Reserve!.Of) is not { } of || of.Models.Count != copy.Models.Count) continue;
+            for (var i = 0; i < copy.Models.Count; i++)
+            {
+                if (!recipes.TryGetValue(of.Models[i].Id, out var r)) continue;
+                var weapons = of.Models[i].Weapons.Zip(copy.Models[i].Weapons).ToDictionary(p => p.First.Id, p => p.Second.Id);
+                var ids = r.Upgrades.ToDictionary(x => x.Id, _ => Guid.CreateVersion7());
+                recipes[copy.Models[i].Id] = r with
+                {
+                    Parts = [.. r.Parts.Select(p => p with
+                    {
+                        Upgrade = p.Upgrade is { } id ? ids[id] : null,
+                        Props = [.. p.Props.Where(x => x.Name != ArmyBookReserves.Reinforcement)],
+                        Weapons = [.. p.Weapons.Select(w => w with { Id = weapons.GetValueOrDefault(w.Id, Guid.CreateVersion7()) })],
+                    })],
+                    Upgrades = [.. r.Upgrades.Select(x => x with { Id = ids[x.Id] })],
+                };
+            }
+        }
     }
 
     /// <summary>Every entry against ArmyLimits, before anything is built. A name is checked before a message quotes it.</summary>
@@ -168,14 +200,14 @@ public static class ArmyForgeImport
         return result;
     }
 
-    private static Unit Unit(Merged m, int ordinal, IReadOnlyDictionary<string, PropertyLevel> catalog)
+    private static Unit Unit(Merged m, int ordinal, IReadOnlyDictionary<string, PropertyLevel> catalog, Dictionary<Guid, SlotRecipe> recipes)
     {
         var host = m.Host;
         var stats = new Dictionary<string, string> { ["Quality"] = Target(host.Quality), ["Defense"] = Target(host.Defense) };
         var unitProps = new List<PropertyInstance>();
         var models = new List<ModelSlot>();
-        Section([host, .. m.Combined], catalog, unitProps, models);
-        foreach (var joined in m.Joined) Section([joined], catalog, null, models);
+        Section([host, .. m.Combined], catalog, unitProps, models, 0, recipes);
+        for (var j = 0; j < m.Joined.Count; j++) Section([m.Joined[j]], catalog, null, models, j + 1, recipes);
         return new Unit(Guid.CreateVersion7(), ordinal, host.DisplayName, stats, Stacked(unitProps), models, Points: Points([host, .. m.Combined, .. m.Joined]))
             { ProductNames = ProductNames([host, .. m.Combined, .. m.Joined]) };
     }
@@ -223,7 +255,8 @@ public static class ArmyForgeImport
     /// Quality and Defense become slot stats, because the unit's own stats and properties stay the host's. Which models hold which loadout
     /// line is ArmyForgeModels' reading of each entry alone, so a joined hero's loadout never reaches a host slot, nor one combined
     /// entry's another's.</summary>
-    private static void Section(IReadOnlyList<AfUnit> entries, IReadOnlyDictionary<string, PropertyLevel> catalog, List<PropertyInstance>? unitProps, List<ModelSlot> into)
+    private static void Section(IReadOnlyList<AfUnit> entries, IReadOnlyDictionary<string, PropertyLevel> catalog, List<PropertyInstance>? unitProps, List<ModelSlot> into,
+        int section, Dictionary<Guid, SlotRecipe> recipes)
     {
         var u = entries[0];
         var size = entries.Sum(e => e.Size);
@@ -233,53 +266,105 @@ public static class ArmyForgeImport
         var slotVehicle = entries.SelectMany(e => Enumerable.Repeat(ParseBase(e.Bases) is null, e.Size)).ToList();   // no published base: on its hull
         var slotBooks = entries.SelectMany(e => Enumerable.Repeat(e.ArmyId, e.Size)).ToList();
         var slotGear = Enumerable.Range(0, size).Select(_ => new List<string>()).ToList();   // the upgrades only some models carry, by name
+        // The recipe: each slot's parts in placement order, the upgrades it holds, the upgrades a unit-level rule pins.
+        var entryBodies = slotBodies.ToList();
+        var entryVehicles = slotVehicle.ToList();
+        var slotEntry = entries.SelectMany((e, k) => Enumerable.Repeat(section * 16 + k, e.Size)).ToList();
+        var parts = Enumerable.Range(0, size).Select(_ => new List<RecipePart>()).ToList();
+        var upgrades = Enumerable.Range(0, size).Select(_ => new List<(Guid Id, ArmyForgeModels.Instance Instance)>()).ToList();
+        var pinned = new HashSet<Guid>();
+        var seq = 0;
 
         // A rule every model of the section carries alike is the unit's (unless the catalog says model), once per copy; anything else is
-        // its carriers'.
-        void Place(PropertyInstance p, List<int> carriers)
+        // its carriers'. True when it went to the unit.
+        bool Place(PropertyInstance p, List<int> carriers)
         {
             if (unitProps is not null && carriers.Count % size == 0 && carriers.Distinct().Count() == size && catalog.GetValueOrDefault(p.Name) != PropertyLevel.Model)
             {
                 for (var k = 0; k < carriers.Count / size; k++) unitProps.Add(p);
-                return;
+                return true;
             }
             foreach (var i in carriers) slotProps[i].Add(p);
+            return false;
         }
 
-        void Arm(List<int> carriers, string name, int? attacks, JsonElement? rangeValue, List<AfRule>? rules)
+        // The weapons made, one per carrier, in the carriers' order.
+        List<Weapon> Arm(List<int> carriers, string name, int? attacks, JsonElement? rangeValue, List<AfRule>? rules)
         {
             var wstats = new Dictionary<string, string> { ["Attacks"] = (attacks ?? 1).ToString(CultureInfo.InvariantCulture) };
             // Melee is `"range": 0` on some entries and `"range": null` on others in the same export; `is { } range and > 0` excludes both.
             if (Range(rangeValue, "") is { } range and > 0) wstats["Range"] = $"{range.ToString(CultureInfo.InvariantCulture)}\"";
             var props = Stacked((rules ?? []).Select(r => new PropertyInstance(r.Name, Rating(r.Rating))));
-            foreach (var i in carriers) slotWeapons[i].Add(new(Guid.CreateVersion7(), name, new Dictionary<string, string>(wstats), props));
+            var made = new List<Weapon>();
+            foreach (var i in carriers)
+            {
+                var w = new Weapon(Guid.CreateVersion7(), name, new Dictionary<string, string>(wstats), props);
+                slotWeapons[i].Add(w);
+                made.Add(w);
+            }
+            return made;
         }
 
-        foreach (var r in u.Rules ?? []) Place(new PropertyInstance(r.Name, Rating(r.Rating)), Enumerable.Range(0, size).ToList());
+        foreach (var r in u.Rules ?? [])
+        {
+            var p = new PropertyInstance(r.Name, Rating(r.Rating));
+            if (!Place(p, Enumerable.Range(0, size).ToList())) foreach (var i in Enumerable.Range(0, size)) parts[i].Add(new(seq, null, null, null, null, [p], []));
+            seq++;
+        }
         var offset = 0;
         foreach (var entry in entries)
         {
             var lines = entry.Loadout ?? [];
             var placement = ArmyForgeModels.Place(entry);
             var carriersOf = placement.Lines;
+            var ids = placement.Instances.Select(_ => Guid.CreateVersion7()).ToList();
+            Guid? Up(int origin) => origin < 0 ? null : ids[origin];
+            for (var k = 0; k < ids.Count; k++) upgrades[placement.Instances[k].Model + offset].Add((ids[k], placement.Instances[k]));
             for (var l = 0; l < lines.Count; l++)
             {
                 var item = lines[l];
                 var carriers = carriersOf[l].Select(i => i + offset).ToList();
-                if (item.Type == "ArmyBookWeapon") Arm(carriers, item.Name, item.Attacks, item.Range, item.SpecialRules);
+                var origins = placement.Origins[l];
+                if (item.Type == "ArmyBookWeapon")
+                {
+                    var made = Arm(carriers, item.Name, item.Attacks, item.Range, item.SpecialRules);
+                    for (var j = 0; j < carriers.Count; j++) parts[carriers[j]].Add(new(seq, Up(origins[j]), item.Name, null, null, [], [made[j]]));
+                }
                 else if (item.Type == "ArmyBookItem")
                 {
                     // One upgrade's rules and weapons go to the same models.
                     foreach (var i in carriers) if (!slotGear[i].Contains(item.Name)) slotGear[i].Add(item.Name);
-                    if (ParseBase(item.Bases) is { } mount) foreach (var i in carriers) (slotBodies[i], slotVehicle[i]) = (new ModelBody(mount, HeightFromBase(mount)), false);
+                    ModelBody? mounted = ParseBase(item.Bases) is { } mount ? new ModelBody(mount, HeightFromBase(mount)) : null;
+                    if (mounted is { } mb) foreach (var i in carriers) (slotBodies[i], slotVehicle[i]) = (mb, false);
+                    var props = carriers.Select(_ => new List<PropertyInstance>()).ToList();
+                    var weapons = carriers.Select(_ => new List<Weapon>()).ToList();
                     foreach (var content in item.Content ?? [])
-                        if (content.IsWeapon) Arm(carriers, content.Name, content.Attacks, content.Range, content.SpecialRules);
-                        else Place(new PropertyInstance(content.Name, Rating(content.Rating)), carriers);
+                        if (content.IsWeapon)
+                        {
+                            var made = Arm(carriers, content.Name, content.Attacks, content.Range, content.SpecialRules);
+                            for (var j = 0; j < carriers.Count; j++) weapons[j].Add(made[j]);
+                        }
+                        else
+                        {
+                            var p = new PropertyInstance(content.Name, Rating(content.Rating));
+                            if (Place(p, carriers)) foreach (var o in origins) { if (Up(o) is { } g) pinned.Add(g); }
+                            else for (var j = 0; j < carriers.Count; j++) props[j].Add(p);
+                        }
+                    for (var j = 0; j < carriers.Count; j++) parts[carriers[j]].Add(new(seq, Up(origins[j]), item.Name, item.Name, mounted, props[j], weapons[j]));
                 }
+                seq++;
             }
             // A rule an option gains (Sergeant, Musician, Banner) is its models'.
-            foreach (var (rule, models) in placement.Rules)
-                Place(new PropertyInstance(rule.Name, Rating(rule.Rating)), models.Select(i => i + offset).ToList());
+            for (var ri = 0; ri < placement.Rules.Count; ri++)
+            {
+                var (rule, models) = placement.Rules[ri];
+                var origins = placement.RuleOrigins[ri];
+                var carriers = models.Select(i => i + offset).ToList();
+                var p = new PropertyInstance(rule.Name, Rating(rule.Rating));
+                if (Place(p, carriers)) foreach (var o in origins) { if (Up(o) is { } g) pinned.Add(g); }
+                else for (var j = 0; j < carriers.Count; j++) parts[carriers[j]].Add(new(seq, Up(origins[j]), null, null, null, [p], []));
+                seq++;
+            }
             offset += entry.Size;
         }
 
@@ -299,8 +384,19 @@ public static class ArmyForgeImport
             // when a mesh is picked: "Infantry Squad (Company Standard) 2".
             var named = slotGear[i].Count > 0 ? $"{u.Name} ({string.Join(", ", slotGear[i])}) {i + 1}" : null;
             var slotName = named is { Length: <= Limits.Name } ? named : $"{u.Name} {i + 1}";
-            into.Add(new ModelSlot(Guid.CreateVersion7(), into.Count + 1, slotName, slotStats,
-                Stacked(slotProps[i]), slotBodies[i].Base, slotBodies[i].Height, null, slotWeapons[i], slotBooks[i]) { Vehicle = slotVehicle[i] });
+            var slot = new ModelSlot(Guid.CreateVersion7(), into.Count + 1, slotName, slotStats,
+                Stacked(slotProps[i]), slotBodies[i].Base, slotBodies[i].Height, null, slotWeapons[i], slotBooks[i]) { Vehicle = slotVehicle[i] };
+            into.Add(slot);
+            var held = upgrades[i].Select(x =>
+            {
+                var gave = parts.SelectMany(ps => ps).Where(p => p.Upgrade == x.Id).ToList();
+                var inst = x.Instance;
+                return new SlotUpgrade(x.Id, inst.Selection, inst.SectionUid, inst.SectionLabel, inst.OptionLabel, inst.Variant,
+                    [.. inst.Takes.Select(t => new UpgradeTake(t.Name, t.Copies))], inst.Attaches,
+                    [.. gave.Select(p => p.Line).OfType<string>().Concat(gave.SelectMany(p => p.Props.Select(r => r.Name))).Distinct()],
+                    !inst.Fixed && !pinned.Contains(x.Id) && !ArmyUpgrades.PlacesReserve(gave.SelectMany(p => p.Props)), inst.Multi);
+            }).ToList();
+            recipes[slot.Id] = new SlotRecipe(slotEntry[i], section, u.Name, i + 1, unitProps is not null, entryBodies[i], entryVehicles[i], parts[i], held);
         }
     }
 

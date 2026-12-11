@@ -32,6 +32,35 @@ public abstract partial class RepositoryContract
         Assert.Equal(edition, (await Armies.List(owner, new Keyset(10, null))).Single().Edition);
     }
 
+    /// <summary>Move-upgrade spec: the recipes read back as written, and a move rewrites its slots' rules and weapons in their order, as
+    /// ArmyUpgrades.Move says, across reads; another owner's army is not found.</summary>
+    [Fact]
+    public async Task An_upgrade_move_rewrites_its_slots_and_reads_back_in_order()
+    {
+        var owner = await NewAccount();
+        var stored = UpgradeFixtures.WitchesWithCatchpoleAndSergeant();
+        var id = stored.Army.Id;
+        await Armies.Insert(owner, stored.Army, stored.Recipes);
+        static string Recipes(StoredArmy a) => string.Join("\n", a.Army.Units.SelectMany(u => u.Models).Select(m => a.Recipes.TryGetValue(m.Id, out var r) ? ArmyUpgrades.Serialize(r) : "-"));
+        var got = (await Armies.GetStored(owner, id))!;
+        Assert.Equal(ContentJson.Serialize(stored.Army), ContentJson.Serialize(got.Army));
+        Assert.Equal(Recipes(stored), Recipes(got));
+
+        var expected = stored;
+        foreach (var (label, to) in new[] { ("Sergeant", 5), ("Spiked Catchpole", 1), ("Spiked Catchpole", 3), ("Sergeant", 2) })
+        {
+            var up = expected.Upgrade(label).Id;
+            var slot = expected.Slot(to).Id;
+            expected = ArmyUpgrades.Move(expected, up, slot).Moved!;
+            var moved = await Armies.MoveUpgrade(owner, id, up, slot);
+            Assert.Equal(ContentJson.Serialize(expected.Army), ContentJson.Serialize(moved.Moved!.Army));
+            var read = (await Armies.GetStored(owner, id))!;
+            Assert.Equal(ContentJson.Serialize(expected.Army), ContentJson.Serialize(read.Army));
+            Assert.Equal(Recipes(expected), Recipes(read));
+        }
+        Assert.True((await Armies.MoveUpgrade(await NewAccount(), id, expected.Upgrade("Sergeant").Id, expected.Slot(1).Id)).NotFound);
+    }
+
     [Fact]
     public async Task Army_count_is_the_owners_armies()
     {

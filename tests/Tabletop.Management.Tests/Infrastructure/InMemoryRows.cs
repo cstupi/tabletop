@@ -24,7 +24,7 @@ public sealed class InMemoryRows
         public List<TerrainVolume> Volumes = [];
     }
     public sealed class FolderRow { public required Guid Owner; public Guid? ParentId; public required string Name; public bool Shared; }
-    public sealed class ArmyRow { public required Guid Owner; public required Army Army; }
+    public sealed class ArmyRow { public required Guid Owner; public required Army Army; public Dictionary<Guid, Tabletop.Management.Content.Armies.SlotRecipe> Recipes = new(); }
     public sealed class LayoutRow { public required Guid Owner; public required TableState State; }
     public sealed record PropertiesRow(string Name, string GameRules, DateTimeOffset SeededAt);
     public sealed record CatalogEntryRow(string Hash, string Name, string Kind, bool TakesParameter, string RuleText, bool Played);

@@ -391,6 +391,12 @@ for the slot's entry (Army Forge's `bases` "none" or empty), so the import stood
 its move path as treads. Management's `035_model_slot_vehicle.sql` marks the slots imported before it that stand on that
 hull. Nothing in the rules reads it.
 
+`model_slot.recipe jsonb null` (management's `042_slot_upgrade.sql`, spec `2026-12-10-move-upgrade-design.md`) is what the slot holds
+and where each piece came from (`ArmyUpgrades.SlotRecipe`): its Army Forge entry and naming section, the body its entry stands on
+without a mount, each loadout copy and rule as a part (the upgrade that gave it, its weapons as imported, its rules, a mount's base),
+and the upgrades it holds (section, option, a replace's taken lines, whether it may move). An upgrade move rewrites the two slots'
+recipes, rules and weapons from it. Null for a slot imported before 042, which shows no move. Nothing in the rules reads it.
+
 `unit.reserve_property text null` and `unit.reserve_of uuid null`, both set or both null, mark a unit the army holds off
 the table until a rule places it (`Unit.Reserve`): the rule (Spawn, Split, Reinforcement) and the model slot or unit of
 the same army that holds it. The import writes them (army-book rules spec → Readings, batch 7); management's
@@ -563,11 +569,11 @@ dedup a property of the schema rather than a rule in code.
   two share a database. Hosting is still free to split them.
 - Indexes beyond primary and foreign keys. None are needed at this scale, but the game
   browser's listing query is the first candidate.
-- Ordering of an army's children. `weapon`, `unit_stat`, `unit_property`, `slot_stat`,
-  `slot_property`, `weapon_stat` and `weapon_property` carry no ordering column; they are written
-  once at import and `ArmyRepository.Get` reads them `order by ctid`, which reproduces insertion
-  order until a `VACUUM FULL` or an `UPDATE` moves a row. The durable fix is an `ordinal` column on
-  all seven, as a new migration (`001` is never edited after the fact).
+- Ordering of an army's children. `weapon` and `slot_property` carry `ordinal` since management's
+  `042_slot_upgrade.sql` (backfilled from `ctid` order), because an upgrade move rewrites them.
+  `unit_stat`, `unit_property`, `slot_stat`, `weapon_stat` and `weapon_property` still carry none;
+  they are written once at import and `ArmyRepository.Get` reads them `order by ctid`, which
+  reproduces insertion order until a `VACUUM FULL` or an `UPDATE` moves a row.
 - ~~Presence has never been designed.~~ **Settled** by
   [presence](superpowers/specs/2026-08-30-presence-design.md), which changes nothing here:
   cursors, pings, measurements, selection and live placements are relayed and never written,
