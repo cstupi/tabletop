@@ -394,7 +394,8 @@ public static class ArmyForgeImport
                 return new SlotUpgrade(x.Id, inst.Selection, inst.SectionUid, inst.SectionLabel, inst.OptionLabel, inst.Variant,
                     [.. inst.Takes.Select(t => new UpgradeTake(t.Name, t.Copies))], inst.Attaches,
                     [.. gave.Select(p => p.Line).OfType<string>().Concat(gave.SelectMany(p => p.Props.Select(r => r.Name))).Distinct()],
-                    !inst.Fixed && !pinned.Contains(x.Id) && !ArmyUpgrades.PlacesReserve(gave.SelectMany(p => p.Props)), inst.Multi);
+                    !inst.Fixed && !pinned.Contains(x.Id) && !ArmyUpgrades.PlacesReserve(gave.SelectMany(p => p.Props)), inst.Multi,
+                    [.. inst.Gains.Select(g => new UpgradeGain(g.Name, g.Label))]);
             }).ToList();
             recipes[slot.Id] = new SlotRecipe(slotEntry[i], section, u.Name, i + 1, unitProps is not null, entryBodies[i], entryVehicles[i], parts[i], held);
         }

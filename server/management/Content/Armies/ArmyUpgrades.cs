@@ -21,10 +21,13 @@ public sealed record SlotRecipe(int Entry, int Section, string BaseName, int Num
 public sealed record RecipePart(int Seq, Guid? Upgrade, string? Line, string? Item, ModelBody? Mount, List<PropertyInstance> Props, List<Weapon> Weapons);
 
 /// <summary>One selection's gains on one model. Selection: its index in the entry's `selectedUpgrades`. Gave: the names of what it gave
-/// (the page drops them from the slot's marks). Movable: false when the import ruled it out (every model, a split replace, a later
-/// selection depending on it, a rule that went to the unit, a reserve-placing rule).</summary>
+/// that the slot still holds (the page drops them from the slot's marks). Movable: false when the import ruled it out (every model, a
+/// split replace, a later selection depending on it, a rule that went to the unit, a reserve-placing rule). Gains: what the option gains,
+/// each with Army Forge's label; null for a recipe written before it was kept.</summary>
 public sealed record SlotUpgrade(Guid Id, int Selection, string SectionUid, string Section, string Label, string Variant,
-    List<UpgradeTake> Takes, List<string> Attaches, List<string> Gave, bool Movable, bool Multi);
+    List<UpgradeTake> Takes, List<string> Attaches, List<string> Gave, bool Movable, bool Multi, List<UpgradeGain>? Gains = null);
+
+public sealed record UpgradeGain(string Name, string Label);
 
 public sealed record UpgradeTake(string Name, int Copies);
 
@@ -75,11 +78,28 @@ public static class ArmyUpgrades
                     var targets = up.Movable && unit.Reserve is null
                         ? unit.Models.Where(m => m.Id != slot.Id && recipes.ContainsKey(m.Id)).Select(m => new MoveTarget(m.Id, Refusal(recipes, recipe, up, m, recipes[m.Id]))).ToList()
                         : [];
-                    views.Add(new UpgradeView(up.Id, slot.Id, up.Section, up.Label, up.Gave, targets));
+                    views.Add(new UpgradeView(up.Id, slot.Id, up.Section, ChipLabel(up), up.Gave, targets));
                 }
             }
         return views;
     }
+
+    /// <summary>What the page names an upgrade: its option's label, or, when a later replace took some of its gains from this model (one
+    /// Seeker Bow of "Seeker Bow, Strike" for a Splinter-Barb Bow), the labels of the gains it still holds there: "Strike (A1)" (issue #106).</summary>
+    internal static string ChipLabel(SlotUpgrade up)
+    {
+        if (up.Gains is not { Count: > 0 } gains) return up.Label;
+        var held = gains.Where(g => up.Gave.Contains(g.Name)).ToList();
+        return held.Count == gains.Count || held.Count == 0 ? up.Label : string.Join(", ", held.Select(g => g.Label));
+    }
+
+    /// <summary>A part a replace may take from a slot for a target: a book line, or a line an upgrade gave that cannot move itself (a
+    /// "replace all" a later selection replaced one of: issue #107), when the giving slot holds that upgrade too, so the line goes back
+    /// to it. Book lines first.</summary>
+    static IEnumerable<RecipePart> Takeable(SlotRecipe from, SlotRecipe to, string target) =>
+        from.Parts.Where(p => p.Line is { } l && Names(l, target) && (p.Upgrade is null || (from.Upgrades.FirstOrDefault(u => u.Id == p.Upgrade) is { Movable: false } gave
+                && to.Upgrades.Any(u => u.Selection == gave.Selection && u.SectionUid == gave.SectionUid))))
+            .OrderBy(p => p.Upgrade is null ? 0 : 1).ThenBy(p => p.Line == target ? 0 : 1);
 
     static bool Names(string held, string target) =>
         held == target || Singular(held) == Singular(target);
@@ -97,7 +117,7 @@ public static class ArmyUpgrades
         if (!up.Multi && target.Upgrades.FirstOrDefault(o => o.SectionUid == up.SectionUid && up.SectionUid != "") is { } same)
             return $"{to.Name} already has {same.Label} from the same upgrade.";
         foreach (var t in up.Takes)
-            if (target.Parts.Count(p => p.Upgrade is null && p.Line is { } l && Names(l, t.Name)) < t.Copies)
+            if (Takeable(target, source, t.Name).Count() < t.Copies)
                 return $"{to.Name} has no {t.Name} to give up.";
         foreach (var a in up.Attaches)
         {
@@ -144,16 +164,19 @@ public static class ArmyUpgrades
         var moving = source.Parts.Where(p => p.Upgrade == upgradeId).ToList();
         var fromParts = source.Parts.Except(moving).ToList();
         var toParts = to.Parts.Concat(moving).ToList();
-        // A replace: the new holder gives the lines it took back to the old.
+        // A replace: the new holder gives the lines it took back to the old. A line an earlier upgrade gave goes back as the old holder's
+        // own copy of that upgrade's.
         foreach (var t in up.Takes)
             for (var k = 0; k < t.Copies; k++)
             {
-                var back = toParts.FirstOrDefault(p => p.Upgrade is null && p.Line == t.Name) ?? toParts.First(p => p.Upgrade is null && p.Line is { } l && Names(l, t.Name));
+                var back = Takeable(to with { Parts = toParts }, source, t.Name).First();
                 toParts.Remove(back);
+                if (back.Upgrade is { } gaveId && to.Upgrades.First(u => u.Id == gaveId) is var gave)
+                    back = back with { Upgrade = source.Upgrades.First(u => u.Selection == gave.Selection && u.SectionUid == gave.SectionUid).Id };
                 fromParts.Add(back);
             }
-        recipes[fromId] = source with { Parts = [.. fromParts.OrderBy(p => p.Seq)], Upgrades = [.. source.Upgrades.Where(x => x.Id != upgradeId)] };
-        recipes[toId] = to with { Parts = [.. toParts.OrderBy(p => p.Seq)], Upgrades = [.. to.Upgrades.Append(up).OrderBy(x => x.Selection)] };
+        recipes[fromId] = source with { Parts = [.. fromParts.OrderBy(p => p.Seq)], Upgrades = Gave(source.Upgrades.Where(x => x.Id != upgradeId), fromParts) };
+        recipes[toId] = to with { Parts = [.. toParts.OrderBy(p => p.Seq)], Upgrades = Gave(to.Upgrades.Append(up).OrderBy(x => x.Selection), toParts) };
 
         var unit = army.Units.First(u => u.Id == unitId);
         var mount = moving.Select(p => p.Mount).FirstOrDefault(m => m is not null);
@@ -178,6 +201,14 @@ public static class ArmyUpgrades
         models = Named(models, recipes, unit, changed);
         army = army with { Units = army.Units.Select(u => u.Id == unitId ? u with { Models = models } : u).ToList() };
     }
+
+    /// <summary>Each upgrade's Gave again from the slot's parts, as the import writes it: lines, then rules, once each.</summary>
+    static List<SlotUpgrade> Gave(IEnumerable<SlotUpgrade> upgrades, List<RecipePart> parts) =>
+        [.. upgrades.Select(u =>
+        {
+            var gave = parts.Where(p => p.Upgrade == u.Id).ToList();
+            return u with { Gave = [.. gave.Select(p => p.Line).OfType<string>().Concat(gave.SelectMany(p => p.Props.Select(r => r.Name))).Distinct()] };
+        })];
 
     static bool Same(ModelSlot m, ModelBody b) =>
         m.Base.Shape == b.Base.Shape && Math.Abs(m.Base.A - b.Base.A) < 1e-9 && Math.Abs(m.Base.B - b.Base.B) < 1e-9 && Math.Abs(m.Height - b.Height) < 1e-9;

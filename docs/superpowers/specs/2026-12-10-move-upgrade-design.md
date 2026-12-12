@@ -52,7 +52,10 @@ B may take a movable upgrade when every one holds:
 1. B is another slot of the same unit and the same Army Forge entry (a combined unit's partner and a joined hero are other entries).
 2. B holds no other upgrade of the same section, unless the section lets one model take several. "Upgrade up to three models with one
    each" gives a model one of Sergeant, Musician or Banner. Upgrades of different sections stack: the catchpole and the Sergeant.
-3. For a replace: B holds every line it took (name and copies), each a book line no upgrade gave.
+3. For a replace: B holds every line it took (name and copies), each a book line no upgrade gave, or a line an upgrade that cannot
+   move gave B when A holds that upgrade too (issue #107: Snake Sisters take every Blood Glaive for a Seeker Bow and Strike, then one
+   Seeker Bow for a Splinter-Barb Bow; the Splinter-Barb Bow moves to another sister, whose Seeker Bow goes back to A as A's own copy of
+   the first upgrade's).
 4. For an attachment: B holds its target weapon and fewer of the attachment than of that weapon.
 
 A Reinforcement copy (`Army.CopiedBy`) is never moved itself: a move on its original makes the same move on it, slot for slot by ordinal.
@@ -82,6 +85,8 @@ repository and the in-memory fake alike.
 
 The import, `GET`, `PATCH` and the move answer an `ArmyView`: the `Army` plus `upgrades`,
 `[{ id, slotId, section, label, moveTo: [{ slotId, refused: string | null }] }]` (an unmovable upgrade has an empty `moveTo`).
+`label` is the option's label, unless a later replace took some of the upgrade's gains from its model: then the Army Forge labels of
+the gains it still holds there ("Strike (A1)" where a Splinter-Barb Bow replaced the Seeker Bow of "Seeker Bow, Strike", issue #106).
 `web/src/lib/api/types.ts` follows.
 
 ## Web army page

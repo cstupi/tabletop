@@ -54,9 +54,11 @@
   each slot's `SlotRecipe` (column `model_slot.recipe`): its parts in placement order and its upgrades, an upgrade unmovable when one of
   its rules went to the unit or it carries Spawn, Split or Reinforcement; a Reinforcement copy's slots take their originals' recipes.
   Import, `GET` and `PATCH /v1/armies/{id}` answer `ArmyView` (the army plus `upgrades`, each with `gave` and `moveTo` per other slot of
-  its unit, `refused` the sentence why not). `POST /v1/armies/{id}/upgrades/{upgradeId}/move` `{ toSlotId }` runs `ArmyUpgrades.Move`
+  its unit, `refused` the sentence why not; `label` the option's label, or, when a later replace took some of its gains from that model,
+  `ArmyUpgrades.ChipLabel`: the Army Forge labels of the gains it still holds there, `SlotUpgrade.Gains`, issue #106). `POST /v1/armies/{id}/upgrades/{upgradeId}/move` `{ toSlotId }` runs `ArmyUpgrades.Move`
   with the army row locked (`for update`): same unit and entry, no other upgrade of the same section (unless its select lets one model
-  take several), a replace's taken lines held as book lines (given back to the old holder), an attachment's free target; the two slots'
+  take several), a replace's taken lines held as book lines or as lines an unmovable upgrade gave that the old holder also holds (issue
+  #107; given back to the old holder, a gained line as its own copy of that upgrade's), an attachment's free target; the two slots'
   rules (stacked), weapons (Takedown weapons again) and the section's names are rebuilt from their recipes, a mount's base follows unless
   the player changed it, the mesh stays; the copy of a Reinforcement unit takes the same move. 404 for another owner's army or an
   unknown upgrade or slot, 422 with the reason. `weapon` and `slot_property` rows carry `ordinal` (042), since a move rewrites them.
