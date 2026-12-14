@@ -43,9 +43,16 @@ describe('orderDownloads', () => {
   });
 
   it('every platform has first-run steps that name the unsigned build where the OS warns', () => {
-    expect(FIRST_RUN.windows.join(' ')).toMatch(/SmartScreen.*Run anyway/);
-    expect(FIRST_RUN.macos.join(' ')).toMatch(/Open Tabletop\.command.*Open Anyway/);
-    expect(FIRST_RUN.linux.join(' ')).toMatch(/chmod \+x/);
+    const text = (p: keyof typeof FIRST_RUN) => FIRST_RUN[p].map((s) => s.text).join(' ');
+    expect(text('windows')).toMatch(/SmartScreen.*Run anyway/);
+    expect(text('macos')).toMatch(/not signed.*Terminal/);
+    expect(text('linux')).toMatch(/chmod \+x/);
+  });
+
+  it('gives macOS a Terminal line that clears quarantine and re-signs the app', () => {
+    const command = FIRST_RUN.macos.find((s) => s.command)?.command ?? '';
+    expect(command).toContain('xattr -dr com.apple.quarantine /Applications/Tabletop.app');
+    expect(command).toContain('codesign --force --deep --sign - /Applications/Tabletop.app');
   });
 });
 
