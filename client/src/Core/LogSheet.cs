@@ -94,9 +94,9 @@ public static partial class LogSheet
         return [$"{Who(group[0].InAttack!)}  H: {t.Hits}  W: {t.Wounds}{(t.Cover ? "  with cover" : "")}", .. group.Where(PerWound).Select(r => RollLine(r, null))];
     }
 
-    /// <summary>The unit a test is for, ahead of its line, when it is not the block's actor: `Blue unit 1 · `.</summary>
+    /// <summary>The unit a test is for, or that made a table roll, ahead of its line, when it is not the block's actor: `Blue unit 1 · `.</summary>
     static string Prefix(RollEntry r, Guid? actor) =>
-        RollEntry.IsTest(r.Record, r.Sequence) && r.Unit is { } unit && r.Context.ActorUnitId != actor ? $"{unit} · " : "";
+        RollEntry.IsTest(r.Record, r.Sequence) && r.Unit is { } unit && (r.Roller ?? r.Context.ActorUnitId) != actor ? $"{unit} · " : "";
 
     /// <summary>`{Label} {target}: rolled {faces}, {result}` (a roll its modifiers add to: `Cast Hex: rolled 1 +1 token = 2, needs 4+, failed`) and each live reroll or edit; a roll-off `Roll-off: Team 1 rolled 3 · Team 2 rolled 2, Team 1 wins`.</summary>
     public static string RollLine(RollEntry r, Guid? actor)

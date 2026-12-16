@@ -81,7 +81,7 @@ function attackSummary(group: readonly RollEntry[]): string[] {
 
 /** The unit a test is for, ahead of its line, when it is not the block's actor. */
 const prefix = (r: RollEntry, actor: string | null): string =>
-  isTest(r.record, r.sequence) && r.unit !== null && (r.context.actorUnitId ?? null) !== actor ? `${r.unit} · ` : '';
+  isTest(r.record, r.sequence) && r.unit !== null && (r.roller ?? r.context.actorUnitId ?? null) !== actor ? `${r.unit} · ` : '';
 
 const labelled = (r: RollEntry): readonly string[] | null =>
   r.dieLabels !== null && r.dieLabels.length > 0 && r.dieLabels.length === r.dice.length ? r.dieLabels : null;
@@ -120,7 +120,7 @@ export function modifierText(m: RollModifier): string {
 /** LogSheet.Threshold: what a roll is judged against, ` · ` between the parts. */
 export function threshold(r: RollRecord): string {
   if (r.requiredRaw !== undefined) return r.requiredRaw <= 1 ? '' : `unmodified ${r.requiredRaw}+`;
-  if (r.threshold === undefined) return '';
+  if (r.threshold === undefined || RollWords.table(r)) return '';
   const t = r.threshold;
   if (r.roll === 'dangerous-terrain' && t === 2 && r.basis === undefined && r.modifiers.length === 0) return '1 fails';
   if (RollWords.addsToRoll(r)) return [`needs ${t}+`, ...r.modifiers.map(RollWords.rollPart)].join(' · ');

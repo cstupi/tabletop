@@ -37,8 +37,9 @@ public sealed record RollEntry(long Seq, GameEvent Event, bool Undone, Guid Fram
     string? Sequence = null)
     : LogEntry(Seq, Event, Undone)
 {
-    /// <summary>The record has a target number or a required face (a roll-off or a property's own unjudged roll has neither).</summary>
-    public bool Judged => Record.Threshold is not null || Record.RequiredRaw is not null;
+    /// <summary>The record has a target number or a required face (a roll-off or a property's own unjudged roll has neither), and is no
+    /// table roll (RollWords.Table).</summary>
+    public bool Judged => RollWords.Judged(Record);
     public int Successes => Dice.Count(d => d.Success);
     /// <summary>The label and the target: the line before its dice, and what the dice tray titles the roll with.</summary>
     public string Title => Target.Length == 0 ? Label : $"{Label} · {Target}";
@@ -63,8 +64,13 @@ public sealed record RollEntry(long Seq, GameEvent Event, bool Undone, Guid Fram
     /// <summary>Set by CombatLog on a hit roll: what its step multiplied the hits by (`hit_multiplier`, Blast); 1 otherwise.</summary>
     public int HitMultiplier { get; init; } = 1;
 
-    /// <summary>Set by CombatLog: the unit the roll's frame acts for (the unit a morale test tests), else null.</summary>
+    /// <summary>Set by CombatLog: the unit that rolled (its step's `rolled_&lt;unit&gt;_&lt;rule&gt;` names the roll's index), else the unit the
+    /// roll's frame acts for (the unit a morale test tests), else null.</summary>
     public string? Unit { get; init; }
+
+    /// <summary>Set by CombatLog: the unit its step's `rolled_&lt;unit&gt;_&lt;rule&gt;` says made the roll (Unpredictable Fighter at melee-start,
+    /// either side's), else null.</summary>
+    public Guid? Roller { get; init; }
 
     /// <summary>One judged die read passed or failed (not a hit, a block or a roll per wound): what a Consequence follows.</summary>
     public static bool IsTest(RollRecord r, string? sequence) =>
@@ -110,7 +116,7 @@ public sealed record RollEntry(long Seq, GameEvent Event, bool Undone, Guid Fram
                 replaced.Select(d => d.Index).ToList(), replaced.Select(d => d.By).ToList()));
             if (!dead) foreach (var d in replaced.Where(d => d.Index >= 0 && d.Index < dice.Count)) dice[d.Index] = d.New;
         }
-        var judged = r.Threshold is not null || r.RequiredRaw is not null;
+        var judged = RollWords.Judged(r);
         var views = dice.Select(d => new DieView(d.Raw, d.Modified, d.Success, r.RequiredRaw is not null, judged, d.Triggered)).ToList();
         var details = new List<string>();
         if (c.WeaponIds.Count > 0) details.Add(string.Join(", ", c.WeaponIds.Select(n.Weapon).Distinct()));
@@ -124,6 +130,13 @@ public sealed record RollEntry(long Seq, GameEvent Event, bool Undone, Guid Fram
 /// wounds) and p.5's (`needs N`, never past 6 or below 2).</summary>
 public static class RollWords
 {
+    /// <summary>A roll that picks from a table (Unpredictable Fighter, Unpredictable Shooter, Unpredictable: "on a 1-3 … on a 4-6 …"): a target
+    /// of 1, every face reads, none fails. It has no target and no pass or fail.</summary>
+    public static bool Table(RollRecord r) => r is { Threshold: 1, RequiredRaw: null };
+
+    /// <summary>A target number or a required face, and no table roll.</summary>
+    public static bool Judged(RollRecord r) => (r.Threshold is not null || r.RequiredRaw is not null) && !Table(r);
+
     public static string Label(string roll) => roll switch
     {
         "hit" => "Hit", "defense" => "Block", "roll-off" => "Roll-off", _ => RollEntry.Capital(roll.Replace('-', ' ')),
@@ -147,7 +160,7 @@ public static class RollWords
     public static string Target(RollRecord r)
     {
         if (r.RequiredRaw is { } raw) return raw <= 1 ? "" : $"unmodified {raw}+";
-        if (r.Threshold is not { } t) return "";
+        if (r.Threshold is not { } t || Table(r)) return "";
         if (r is { Roll: "dangerous-terrain", Threshold: 2, Basis: null, Modifiers.Count: 0 }) return "1 fails";
         if (AddsToRoll(r)) return $"needs {t}+" + (r.Modifiers.Count == 0 ? "" : $" ({string.Join(", ", r.Modifiers.Select(RollPart))})");
         var printed = r.Basis is { } b ? $"{b.Stat} {b.Printed}+" : $"{t}+";
@@ -174,7 +187,7 @@ public static class RollWords
         if (r.Cover is { } v)
             lines.Add(v.IgnoredBy is { } by ? $"In cover ({v.Models} of {v.Of} models), ignored by {by}"
                 : $"{(v.InCover ? "In cover" : "Not in cover")}: {v.Models} of {v.Of} models");
-        if (r.Threshold is { } t) lines.Add($"Target {t}+");
+        if (r.Threshold is { } t && !Table(r)) lines.Add($"Target {t}+");
         return lines;
     }
 

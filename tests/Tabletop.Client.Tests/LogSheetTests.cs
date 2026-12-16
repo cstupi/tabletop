@@ -47,6 +47,33 @@ public class LogSheetTests
     static readonly RollRecord Block = Roll("defense", 5, [new RollModifier("AP", -1), new RollModifier("cover", 1)],
         [D(1, false), D(2, false), D(5, true), D(6, true), D(3, false), D(4, false), D(5, true)], new ThresholdBasis("Defense", 5, []), new CoverVerdict(true, 3, 4));
 
+    /// <summary>Issue 121: both sides' Unpredictable Fighter at melee-start. Each line names the unit that rolled (the step's
+    /// `rolled_&lt;unit&gt;_&lt;rule&gt;`) when it is not the block's actor, and a table roll (target 1) reads no pass or fail.</summary>
+    [Fact]
+    public void A_table_roll_names_the_unit_that_rolled_and_reads_no_pass_or_fail()
+    {
+        var melee = new SequenceContext(Samples.Unit, [Enemy], [], "Charge");
+        var mine = Roll("Unpredictable Fighter", 1, [], [D(5, true)]);
+        var theirs = Roll("Unpredictable Fighter", 1, [], [D(2, true)]);
+        var values = new Dictionary<string, int>
+        {
+            [$"face_{Samples.Unit:N}_Unpredictable Fighter"] = 5, [$"rolled_{Samples.Unit:N}_Unpredictable Fighter"] = 0,
+            [$"face_{Enemy:N}_Unpredictable Fighter"] = 2, [$"rolled_{Enemy:N}_Unpredictable Fighter"] = 1,
+        };
+        var entries = Build(
+            Round1,
+            new SequenceStarted(F(1), "charge", melee),
+            new SequenceStarted(F(2), "melee", melee),
+            new StepCompleted(F(2), "melee-start", null, [mine, theirs], [], ["Unpredictable Fighter"]) { Values = values },
+            new SequenceFinished(F(2)), new SequenceFinished(F(1)));
+        var lines = LogSheet.Text(entries, false).Split('\n');
+        Assert.Contains("  Unpredictable Fighter: rolled 5", lines);
+        Assert.Contains($"  {new Names(Samples.Game, null).Unit(Enemy)} · Unpredictable Fighter: rolled 2", lines);
+        var detailed = LogSheet.Text(entries, true);
+        Assert.DoesNotContain("pass", detailed, StringComparison.Ordinal);
+        Assert.DoesNotContain("1+", detailed, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void An_attack_is_one_summary_line_of_hits_wounds_and_cover()
     {
