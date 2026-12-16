@@ -18,7 +18,7 @@ describe('a table roll', () => {
     const { entries, names } = buildSample(Round1, started(charge, 'charge', c), started(melee, 'melee', c),
       { ...step(melee, 'melee-start', [mine, theirs], [], undefined, values), applied: ['Unpredictable Fighter'] }, finished(melee), finished(charge));
     const lines = sheetText(sheetOf(entries, false)).split('\n');
-    expect(lines).toContain('  Unpredictable Fighter: rolled 5 → +1 to hit');
+    expect(lines).toContain(`  ${names.unit(Unit)} · Unpredictable Fighter: rolled 5 → +1 to hit`);
     expect(lines).toContain(`  ${names.unit(Enemy)} · Unpredictable Fighter: rolled 2 → AP(+1)`);
     const detailed = sheetText(sheetOf(entries, true));
     expect(detailed).toContain('AP(+1)');

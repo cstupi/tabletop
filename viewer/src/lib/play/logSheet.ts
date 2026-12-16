@@ -79,9 +79,10 @@ function attackSummary(group: readonly RollEntry[]): string[] {
   return [`${who(group[0]!.inAttack!)}  H: ${t.hits}  W: ${t.wounds}${t.cover ? '  with cover' : ''}`, ...group.filter(perWound).map((r) => rollLine(r, null))];
 }
 
-/** The unit a test is for, ahead of its line, when it is not the block's actor. */
+/** The unit ahead of its line: always for a roll its step names a roller for (an attack-start table roll, where either side may roll),
+ *  else for a test whose unit is not the block's actor. */
 const prefix = (r: RollEntry, actor: string | null): string =>
-  isTest(r.record, r.sequence) && r.unit !== null && (r.roller ?? r.context.actorUnitId ?? null) !== actor ? `${r.unit} · ` : '';
+  isTest(r.record, r.sequence) && r.unit !== null && (r.roller !== null || (r.context.actorUnitId ?? null) !== actor) ? `${r.unit} · ` : '';
 
 const labelled = (r: RollEntry): readonly string[] | null =>
   r.dieLabels !== null && r.dieLabels.length > 0 && r.dieLabels.length === r.dice.length ? r.dieLabels : null;

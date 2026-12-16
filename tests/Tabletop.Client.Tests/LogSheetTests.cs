@@ -200,7 +200,7 @@ public class LogSheetTests
     }
 
     /// <summary>Issue 121: both sides' Unpredictable Fighter at melee-start, as the server records it (target 1, raw face 1+). Each line names the
-    /// unit that rolled (the step's `rolled_&lt;unit&gt;_&lt;rule&gt;`) when it is not the block's actor, and a table roll reads no pass or fail but what
+    /// unit that rolled (the step's `rolled_&lt;unit&gt;_&lt;rule&gt;`), the block's actor too, and a table roll reads no pass or fail but what
     /// its face picked (Die.Triggered).</summary>
     [Fact]
     public void A_table_roll_names_the_unit_that_rolled_and_reads_what_it_picked_not_pass_or_fail()
@@ -220,7 +220,7 @@ public class LogSheetTests
             new StepCompleted(F(2), "melee-start", null, [mine, theirs], [], ["Unpredictable Fighter"]) { Values = values },
             new SequenceFinished(F(2)), new SequenceFinished(F(1)));
         var lines = LogSheet.Text(entries, false).Split('\n');
-        Assert.Contains("  Unpredictable Fighter: rolled 5 → +1 to hit", lines);
+        Assert.Contains($"  {Unit} · Unpredictable Fighter: rolled 5 → +1 to hit", lines);
         Assert.Contains($"  {new Names(Samples.Game, null).Unit(Enemy)} · Unpredictable Fighter: rolled 2 → AP(+1)", lines);
         var detailed = LogSheet.Text(entries, true);
         Assert.Contains("AP(+1)", detailed, StringComparison.Ordinal);
