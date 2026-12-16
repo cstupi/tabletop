@@ -180,7 +180,7 @@ compose` needs it in `home.env`. Every container on `gateway_default` can then s
 
 **Client releases.** `--deploy home` runs `scripts/release-client --in-container`, which builds the image
 `tabletop-client-build:4.7.2` from `scripts/client-build/Dockerfile` (Godot 4.7.2 .NET headless, its Windows, Linux and
-macOS release templates, the .NET 10 SDK, zip, jq, the AWS CLI; downloads pinned and hash-checked; 1.7 GB, about two
+macOS release templates, the .NET 10 SDK, zip, jq, rcodesign, the AWS CLI; downloads pinned and hash-checked; 1.7 GB, about two
 minutes cold, cached after). Export and package run in it as the clone's owner, the clone mounted read-only, the output
 `build/release/<version>/` writable, NuGet cached in `build/nuget`, resolving through `TABLETOP_DNS_1`/`_2`. The upload
 runs in a second container on `tabletop-home_backend` (internal, no route out) against `http://tabletop-s3:9000`, given
@@ -224,8 +224,10 @@ creates the directory on the restart.
 ## Releases
 
 Spec: `docs/superpowers/specs/2026-10-17-client-releases-design.md`. A release is a `vX.Y.Z` tag. Its client builds
-(Windows x86_64, Linux x86_64, macOS universal for macOS 12 and later; unsigned; the macOS zip carries
-`Open Tabletop.command` beside the app, which clears the download quarantine from the bundle) go to the servers' bucket under `releases/`:
+(Windows x86_64, Linux x86_64, macOS universal for macOS 12 and later; unsigned, the macOS app ad-hoc signed by rcodesign
+after the export because macOS 27 refuses the entitlements Godot's own signer writes; the macOS zip carries
+`Open Tabletop.command` beside the app, which clears the download quarantine from the bundle and signs it again on the
+player's Mac) go to the servers' bucket under `releases/`:
 `releases/X.Y.Z/tabletop-X.Y.Z-<platform>.zip`, `releases/X.Y.Z/manifest.json`, and `releases/latest.json`, which
 `GET /v1/client/latest` reads and the web app's Download page shows. Asset keys (`{owner}/{hash}`, `staging/`) never
 collide with it. Old versions stay until deleted by hand (`aws s3 rm --recursive s3://<bucket>/releases/X.Y.Z/`).
