@@ -47,6 +47,23 @@ public class LogSheetTests
     static readonly RollRecord Block = Roll("defense", 5, [new RollModifier("AP", -1), new RollModifier("cover", 1)],
         [D(1, false), D(2, false), D(5, true), D(6, true), D(3, false), D(4, false), D(5, true)], new ThresholdBasis("Defense", 5, []), new CoverVerdict(true, 3, 4));
 
+    /// <summary>Issue 120: Heavy Impact's step lists `Impact` (which it grants) before `Heavy Impact`; the row takes the name of the rule that rolled.</summary>
+    [Fact]
+    public void A_heavy_impact_attack_is_named_heavy_impact()
+    {
+        var charge = new SequenceContext(Samples.Unit, [Enemy], [], "Charge");
+        var heavy = Roll("Heavy Impact", 2, [], [D(2, true), D(5, true), D(1, false)]);
+        var block = Roll("defense", 4, [new RollModifier("AP", -1)], [D(4, true), D(1, false)], new ThresholdBasis("Defense", 4, []));
+        var lines = LogSheet.Text(Build(
+            Round1,
+            new SequenceStarted(F(1), "melee", charge),
+            new StepCompleted(F(1), "impact", null, [heavy], [], ["Impact", "Heavy Impact"]),
+            new SequenceStarted(F(2), "resolve-hits", charge),
+            new StepCompleted(F(2), "roll-to-block", null, [block], []),
+            new SequenceFinished(F(2)), new SequenceFinished(F(1))), false).Split('\n');
+        Assert.Contains($"  {Unit} → {new Names(Samples.Game, null).Unit(Enemy)} (Heavy Impact)  H: 2  W: 1", lines);
+    }
+
     [Fact]
     public void An_attack_is_one_summary_line_of_hits_wounds_and_cover()
     {

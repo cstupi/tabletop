@@ -86,7 +86,7 @@ public static partial class CombatLog
             var c = _started.GetValueOrDefault(frame)?.Context is { ActorUnitId: not null } fc ? fc : rollContext;
             var melee = Up(frame).Any(f => Sequence(f) == "melee");
             var source = Sequence(frame) == "attack-sequence" ? null
-                : step.FrameId == frame && roll.Roll is not ("hit" or "defense") && step.Applied is [var own, ..] ? own
+                : step.FrameId == frame && roll.Roll is not ("hit" or "defense") && step.Applied is [var own, ..] ? (step.Applied.Contains(roll.Roll) ? roll.Roll : own)   // Heavy Impact's roll, not the Impact it grants
                 : _applied.GetValueOrDefault(frame);
             return new AttackTag(frame, c.ActorUnitId is { } a ? n.Unit(a) : "", string.Join(", ", c.TargetUnitIds.Select(n.Unit)), melee, source,
                 string.Join(", ", c.WeaponIds.Select(n.Weapon).Distinct()), _woundMultiplier.GetValueOrDefault(frame, 1));
