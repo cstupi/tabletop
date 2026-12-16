@@ -14,7 +14,8 @@ public static partial class CombatLog
     /// Each frame's parent and sequence, read ahead of the build: a frame started while others are open is a child of the innermost one
     /// still open; a finish or abandonment closes it and any opened inside it, an undo closes those started after its seq. Tag names the
     /// attack of a roll in a frame: the parent of the innermost `resolve-hits` frame at or above it (a block, a roll per wound), else the
-    /// frame itself (a hit roll, Impact's roll); a roll in a frame with no hits to resolve gets a tag no other roll shares. A pooled assign (a
+    /// frame itself (a hit roll, Impact's roll); a roll in a frame with no hits to resolve, or in the attack frame by a step that pushed no
+    /// `resolve-hits` frame (Unpredictable Fighter at melee-start), gets a tag no other roll shares. A pooled assign (a
     /// shooting's or strike's wounds dealt once) names the attack of each roll it made, `ignore_&lt;roll index&gt;_&lt;attack frame&gt;`.
     /// </summary>
     sealed class FrameTree
@@ -23,23 +24,28 @@ public static partial class CombatLog
         readonly Dictionary<Guid, SequenceStarted> _started = [];
         readonly Dictionary<Guid, string> _applied = [];   // the latest rule a roll-less step of the frame applied, so far in the build
         readonly Dictionary<Guid, int> _woundMultiplier = [];   // by attack frame, from its assign steps' `wound_multiplier`
+        readonly HashSet<(Guid Frame, string Step)> _pushers = [];   // the steps that pushed a `resolve-hits` frame: the last completed in its parent before it
 
         public static FrameTree Of(IReadOnlyList<GameEvent> log)
         {
             var t = new FrameTree();
             var open = new List<(Guid Frame, long Seq)>();
+            var lastStep = new Dictionary<Guid, string>();
             void CloseFrom(int i) { if (i >= 0) open.RemoveRange(i, open.Count - i); }
             foreach (var e in log)
                 switch (e.Payload)
                 {
                     case SequenceStarted s:
                         if (!t._started.ContainsKey(s.FrameId)) { t._parent[s.FrameId] = open.Count > 0 ? open[^1].Frame : null; t._started[s.FrameId] = s; }
+                        if (s.Sequence == "resolve-hits" && open.Count > 0 && lastStep.TryGetValue(open[^1].Frame, out var pusher)) t._pushers.Add((open[^1].Frame, pusher));
                         open.Add((s.FrameId, e.Seq));
                         break;
                     case SequenceFinished f: CloseFrom(open.FindLastIndex(x => x.Frame == f.FrameId)); break;
                     case SequenceAbandoned a: CloseFrom(open.FindLastIndex(x => x.Frame == a.FrameId)); break;
                     case Undone u: CloseFrom(open.FindIndex(x => x.Seq > u.ToSeq)); break;
-                    case StepCompleted { Values: { } v } step:
+                    case StepCompleted step:
+                        lastStep[step.FrameId] = step.Step;
+                        if (step.Values is not { } v) break;
                         if (v.TryGetValue("wound_multiplier", out var times) && times > 1) t._woundMultiplier[t.AttackFrame(step.FrameId)] = times;
                         foreach (var (key, x) in v)
                             if (x > 1 && key.StartsWith(PooledMultiplier, StringComparison.Ordinal) && Guid.TryParseExact(key[PooledMultiplier.Length..], "N", out var attack)) t._woundMultiplier[attack] = x;
@@ -83,6 +89,9 @@ public static partial class CombatLog
         public AttackTag Tag(StepCompleted step, RollRecord roll, SequenceContext rollContext, Names n)
         {
             var frame = PooledAttack(step, roll) is { } pooled && _started.ContainsKey(pooled) ? pooled : AttackFrame(step.FrameId);
+            // A rule's own roll in the attack frame by a step that dealt no hits (Unpredictable Fighter at melee-start, beside Impact's roll)
+            // is no part of the attack: its tag is its own.
+            if (step.FrameId == frame && roll.Roll is not ("hit" or "defense") && _started.ContainsKey(frame) && !_pushers.Contains((frame, step.Step))) frame = roll.Id;
             var c = _started.GetValueOrDefault(frame)?.Context is { ActorUnitId: not null } fc ? fc : rollContext;
             var melee = Up(frame).Any(f => Sequence(f) == "melee");
             var source = Sequence(frame) == "attack-sequence" ? null

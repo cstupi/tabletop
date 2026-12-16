@@ -47,6 +47,31 @@ public class LogSheetTests
     static readonly RollRecord Block = Roll("defense", 5, [new RollModifier("AP", -1), new RollModifier("cover", 1)],
         [D(1, false), D(2, false), D(5, true), D(6, true), D(3, false), D(4, false), D(5, true)], new ThresholdBasis("Defense", 5, []), new CoverVerdict(true, 3, 4));
 
+    /// <summary>Issue 114: a charge whose melee frame rolls Unpredictable Fighter at melee-start and then Impact. The Impact roll and its block are
+    /// one attack named `(Impact)`; Unpredictable Fighter's roll, which dealt no hits, is a line of its own.</summary>
+    [Fact]
+    public void A_rule_roll_at_melee_start_stays_out_of_the_impact_attack()
+    {
+        var melee = new SequenceContext(Samples.Unit, [Enemy], [], "Charge");
+        var hits = new SequenceContext(Samples.Unit, [Enemy], [], "Charge");
+        var unpredictable = Roll("Unpredictable Fighter", 1, [], [D(3, true)]);
+        var impact = Roll("Impact", 2, [], [D(2, true), D(5, true), D(1, false), D(6, true)]);
+        var block = Roll("defense", 4, [], [D(4, true), D(1, false), D(5, true)], new ThresholdBasis("Defense", 4, []));
+        var lines = LogSheet.Text(Build(
+            Round1,
+            new SequenceStarted(F(1), "charge", new SequenceContext(Samples.Unit, [Enemy], [], "Charge")),
+            new SequenceStarted(F(2), "melee", melee),
+            new StepCompleted(F(2), "melee-start", null, [unpredictable], [], ["Unpredictable Fighter"]),
+            new StepCompleted(F(2), "impact", null, [impact], [], ["Impact"]),
+            new SequenceStarted(F(3), "resolve-hits", hits),
+            new StepCompleted(F(3), "roll-to-block", null, [block], []),
+            new SequenceFinished(F(3)), new SequenceFinished(F(2)), new SequenceFinished(F(1))), false).Split('\n');
+        var enemy = new Names(Samples.Game, null).Unit(Enemy);
+        Assert.Contains(lines, l => l.Contains("Unpredictable Fighter", StringComparison.Ordinal) && l.Contains("rolled 3", StringComparison.Ordinal));
+        Assert.Contains($"  {Unit} → {enemy} (Impact)  H: 3  W: 1", lines);
+        Assert.DoesNotContain(lines, l => l.Contains("(Unpredictable Fighter)", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void An_attack_is_one_summary_line_of_hits_wounds_and_cover()
     {

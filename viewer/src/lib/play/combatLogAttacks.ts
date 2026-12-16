@@ -15,27 +15,34 @@ function guidOfN(hex: string): string | null {
 
 /** CombatLog.FrameTree: a frame started while others are open is a child of the innermost one still open; a finish or abandonment closes
  * it and any opened inside it, an undo closes those started after its seq. tag names the attack of a roll in a frame: the parent of the
- * innermost `resolve-hits` frame at or above it, else the frame itself. A pooled assign (a shooting's or strike's wounds dealt once) names
+ * innermost `resolve-hits` frame at or above it, else the frame itself; a roll in the attack frame by a step that pushed no `resolve-hits`
+ * frame (Unpredictable Fighter at melee-start, beside Impact's roll) gets a tag of its own. A pooled assign (a shooting's or strike's wounds dealt once) names
  * the attack of each roll it made, `ignore_<roll index>_<attack frame>`, and each Deadly attack's `wound_multiplier_<attack frame>`. */
 export class FrameTree {
   private readonly parent = new Map<string, string | null>();
   private readonly started = new Map<string, SequenceStarted>();
   private readonly applied = new Map<string, string>();
   private readonly woundMultiplier = new Map<string, number>();   // by attack frame, from its assign steps' `wound_multiplier`
+  private readonly pushers = new Set<string>();   // `${frame}|${step}`: the steps that pushed a `resolve-hits` frame, the last completed in its parent before it
 
   static of(log: readonly GameEvent[]): FrameTree {
     const t = new FrameTree();
     const open: { frame: string; seq: number }[] = [];
+    const lastStep = new Map<string, string>();
     const closeFrom = (i: number): void => { if (i >= 0) open.splice(i); };
     const lastIndex = (frame: string): number => { for (let i = open.length - 1; i >= 0; i--) if (open[i]!.frame === frame) return i; return -1; };
     for (const e of log) {
       const p = e.payload;
       if (p.kind === 'sequence_started') {
         if (!t.started.has(p.frameId)) { t.parent.set(p.frameId, open.length > 0 ? open[open.length - 1]!.frame : null); t.started.set(p.frameId, p); }
+        const inner = open.length > 0 ? open[open.length - 1]!.frame : null;
+        const pusher = inner !== null ? lastStep.get(inner) : undefined;
+        if (p.sequence === 'resolve-hits' && inner !== null && pusher !== undefined) t.pushers.add(`${inner}|${pusher}`);
         open.push({ frame: p.frameId, seq: e.seq });
       } else if (p.kind === 'sequence_finished' || p.kind === 'sequence_abandoned') closeFrom(lastIndex(p.frameId));
       else if (p.kind === 'undone') closeFrom(open.findIndex((x) => x.seq > p.toSeq));
       else if (p.kind === 'step_completed') {
+        lastStep.set(p.frameId, p.step);
         const times = p.values?.['wound_multiplier'];
         if (times !== undefined && times > 1) t.woundMultiplier.set(t.attackFrame(p.frameId), times);
         for (const [key, x] of Object.entries(p.values ?? {})) {
@@ -76,7 +83,8 @@ export class FrameTree {
 
   tag(step: StepCompleted, roll: RollRecord, rollContext: SequenceContext, n: Names): AttackTag {
     const pooled = FrameTree.pooledAttack(step, roll);
-    const frame = pooled !== null && this.started.has(pooled) ? pooled : this.attackFrame(step.frameId);
+    let frame = pooled !== null && this.started.has(pooled) ? pooled : this.attackFrame(step.frameId);
+    if (step.frameId === frame && roll.roll !== 'hit' && roll.roll !== 'defense' && this.started.has(frame) && !this.pushers.has(`${frame}|${step.step}`)) frame = roll.id;
     const own = this.started.get(frame)?.context;
     const c = own !== undefined && own.actorUnitId !== undefined ? own : rollContext;
     const melee = [...this.up(frame)].some((f) => this.sequence(f) === 'melee');
