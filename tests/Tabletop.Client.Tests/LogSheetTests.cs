@@ -199,14 +199,15 @@ public class LogSheetTests
         Assert.Contains("H: 7  W: 6", lines);
     }
 
-    /// <summary>Issue 121: both sides' Unpredictable Fighter at melee-start. Each line names the unit that rolled (the step's
-    /// `rolled_&lt;unit&gt;_&lt;rule&gt;`) when it is not the block's actor, and a table roll (target 1) reads no pass or fail.</summary>
+    /// <summary>Issue 121: both sides' Unpredictable Fighter at melee-start, as the server records it (target 1, raw face 1+). Each line names the
+    /// unit that rolled (the step's `rolled_&lt;unit&gt;_&lt;rule&gt;`) when it is not the block's actor, and a table roll reads no pass or fail but what
+    /// its face picked (Die.Triggered).</summary>
     [Fact]
-    public void A_table_roll_names_the_unit_that_rolled_and_reads_no_pass_or_fail()
+    public void A_table_roll_names_the_unit_that_rolled_and_reads_what_it_picked_not_pass_or_fail()
     {
         var melee = new SequenceContext(Samples.Unit, [Enemy], [], "Charge");
-        var mine = Roll("Unpredictable Fighter", 1, [], [D(5, true)]);
-        var theirs = Roll("Unpredictable Fighter", 1, [], [D(2, true)]);
+        var mine = Roll("Unpredictable Fighter", 1, [], [D(5, true, "+1 to hit")]) with { RequiredRaw = 1 };
+        var theirs = Roll("Unpredictable Fighter", 1, [], [D(2, true, "AP(+1)")]) with { RequiredRaw = 1 };
         var values = new Dictionary<string, int>
         {
             [$"face_{Samples.Unit:N}_Unpredictable Fighter"] = 5, [$"rolled_{Samples.Unit:N}_Unpredictable Fighter"] = 0,
@@ -219,9 +220,10 @@ public class LogSheetTests
             new StepCompleted(F(2), "melee-start", null, [mine, theirs], [], ["Unpredictable Fighter"]) { Values = values },
             new SequenceFinished(F(2)), new SequenceFinished(F(1)));
         var lines = LogSheet.Text(entries, false).Split('\n');
-        Assert.Contains("  Unpredictable Fighter: rolled 5", lines);
-        Assert.Contains($"  {new Names(Samples.Game, null).Unit(Enemy)} · Unpredictable Fighter: rolled 2", lines);
+        Assert.Contains("  Unpredictable Fighter: rolled 5 → +1 to hit", lines);
+        Assert.Contains($"  {new Names(Samples.Game, null).Unit(Enemy)} · Unpredictable Fighter: rolled 2 → AP(+1)", lines);
         var detailed = LogSheet.Text(entries, true);
+        Assert.Contains("AP(+1)", detailed, StringComparison.Ordinal);
         Assert.DoesNotContain("pass", detailed, StringComparison.Ordinal);
         Assert.DoesNotContain("1+", detailed, StringComparison.Ordinal);
     }

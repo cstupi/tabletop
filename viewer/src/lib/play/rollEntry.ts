@@ -99,8 +99,11 @@ export const sum = (r: RollEntry): string | null => {
   return `rolled ${d.raw}${mods.map((m) => ' ' + RollWords.rollPart(m)).join('')}${mods.length > 0 ? ` = ${d.modified}` : ''}`;
 };
 
-/** What follows the faces: the result, or an unjudged roll's consequence (a roll-off's winner). */
-export const outcome = (r: RollEntry): string => (judged(r) ? result(r) : r.consequence ?? '');
+/** What a table roll's dice picked, as the server named it on each (die.triggered): `AP(+1)`, `+1 to hit`; empty in logs written before it. */
+export const picked = (r: RollEntry): string => [...new Set(r.dice.flatMap((d) => d.triggered ?? []))].join(', ');
+
+/** What follows the faces: the result, or an unjudged roll's consequence (a roll-off's winner), or what a table roll's faces picked (`AP(+1)`). */
+export const outcome = (r: RollEntry): string => (judged(r) ? result(r) : r.consequence ?? (RollWords.table(r.record) ? picked(r) : ''));
 
 /** The whole line: title, faces, outcome, and each live amendment (`rerolled ⚀ → ⚄`). */
 export const collapsed = (r: RollEntry, face: (n: number) => string): string =>
@@ -195,9 +198,11 @@ export const RollWords = {
     return roll === 'hit' ? 'Hit' : roll === 'defense' ? 'Block' : roll === 'roll-off' ? 'Roll-off' : capital(roll.replaceAll('-', ' '));
   },
 
-  /** A roll that picks from a table (Unpredictable Fighter, Unpredictable Shooter, Unpredictable): a target of 1, every face reads, none
-   *  fails. It has no target and no pass or fail. */
-  table(r: RollRecord): boolean { return r.threshold === 1 && r.requiredRaw === undefined; },
+  /** A roll that picks from a table (Unpredictable Fighter, Unpredictable Shooter, Unpredictable): a rule's own roll at a target of 1 (the
+   *  server's raw face 1+), every face reads, none fails. It has no target and no pass or fail; its dice name what their face picked. */
+  table(r: RollRecord): boolean {
+    return r.threshold === 1 && (r.requiredRaw === undefined || r.requiredRaw === 1) && r.roll !== 'hit' && r.roll !== 'defense';
+  },
 
   /** A target number or a required face, and no table roll. */
   judged(r: RollRecord): boolean { return (r.threshold !== undefined || r.requiredRaw !== undefined) && !RollWords.table(r); },

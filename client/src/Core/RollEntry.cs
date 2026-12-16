@@ -88,8 +88,12 @@ public sealed record RollEntry(long Seq, GameEvent Event, bool Undone, Guid Fram
         ? $"rolled {Dice[0].Raw}{string.Concat(Record.Modifiers.Select(m => " " + RollWords.RollPart(m)))}{(Record.Modifiers.Count > 0 ? $" = {Dice[0].Modified}" : "")}"
         : null;
 
-    /// <summary>What follows the faces: the result, or an unjudged roll's consequence (a roll-off's winner).</summary>
-    public string Outcome => Judged ? Result : Consequence ?? "";
+    /// <summary>What follows the faces: the result, or an unjudged roll's consequence (a roll-off's winner), or what a table roll's faces
+    /// picked (`AP(+1)`).</summary>
+    public string Outcome => Judged ? Result : Consequence ?? (RollWords.Table(Record) ? Picked : "");
+
+    /// <summary>What a table roll's dice picked, as the server named it on each (Die.Triggered): `AP(+1)`, `+1 to hit`; empty in logs written before it.</summary>
+    public string Picked => string.Join(", ", Dice.SelectMany(d => d.Triggered ?? []).Distinct());
 
     /// <summary>The whole line: title, faces, outcome, and each live amendment (`rerolled ⚀ → ⚄`).</summary>
     public string Collapsed(Func<int, string> face) => string.Join(" · ", new[]
@@ -130,9 +134,10 @@ public sealed record RollEntry(long Seq, GameEvent Event, bool Undone, Guid Fram
 /// wounds) and p.5's (`needs N`, never past 6 or below 2).</summary>
 public static class RollWords
 {
-    /// <summary>A roll that picks from a table (Unpredictable Fighter, Unpredictable Shooter, Unpredictable: "on a 1-3 … on a 4-6 …"): a target
-    /// of 1, every face reads, none fails. It has no target and no pass or fail.</summary>
-    public static bool Table(RollRecord r) => r is { Threshold: 1, RequiredRaw: null };
+    /// <summary>A roll that picks from a table (Unpredictable Fighter, Unpredictable Shooter, Unpredictable: "on a 1-3 … on a 4-6 …"): a rule's
+    /// own roll at a target of 1 (the server's raw face 1+), every face reads, none fails. It has no target and no pass or fail; its dice name
+    /// what their face picked (Die.Triggered: `AP(+1)`).</summary>
+    public static bool Table(RollRecord r) => r is { Threshold: 1, RequiredRaw: null or 1, Roll: not ("hit" or "defense") };
 
     /// <summary>A target number or a required face, and no table roll.</summary>
     public static bool Judged(RollRecord r) => (r.Threshold is not null || r.RequiredRaw is not null) && !Table(r);

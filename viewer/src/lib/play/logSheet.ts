@@ -86,7 +86,7 @@ const prefix = (r: RollEntry, actor: string | null): string =>
 const labelled = (r: RollEntry): readonly string[] | null =>
   r.dieLabels !== null && r.dieLabels.length > 0 && r.dieLabels.length === r.dice.length ? r.dieLabels : null;
 
-/** LogSheet.RollLine: `{Label} {target}: rolled {faces}, {result}` (a roll its modifiers add to: `Cast Hex: rolled 1 +1 token = 2, needs 4+, failed`)
+/** LogSheet.RollLine: `{Label} {target}: rolled {faces}, {result}`, a table roll `Unpredictable Fighter: rolled 2 → AP(+1)` (a roll its modifiers add to: `Cast Hex: rolled 1 +1 token = 2, needs 4+, failed`)
  *  and each live reroll or edit. */
 export function rollLine(r: RollEntry, actor: string | null): string {
   const worked = rollSum(r);
@@ -99,7 +99,8 @@ export function rollLine(r: RollEntry, actor: string | null): string {
   const labels = labelled(r);
   const faces = labels !== null ? r.dice.map((d, i) => `${labels[i]} rolled ${d.raw}`).join(' · ') : `rolled ${r.dice.map((d) => d.raw).join(' ')}`;
   const o = outcome(r);
-  return `${prefix(r, actor)}${head}: ${faces}${o.length === 0 ? '' : `, ${o}`}` + r.amendments.filter((a) => !a.undone).map((a) => ` · ${amendmentLine(a, String)}`).join('');
+  const tail = o.length === 0 ? '' : RollWords.table(r.record) ? ` → ${o}` : `, ${o}`;
+  return `${prefix(r, actor)}${head}: ${faces}${tail}` + r.amendments.filter((a) => !a.undone).map((a) => ` · ${amendmentLine(a, String)}`).join('');
 }
 
 /** A header row of the faces 1–6 over a row of how many dice show each, columns two wide (wider for a count of 100), a space apart. */
