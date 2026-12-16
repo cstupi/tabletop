@@ -63,7 +63,7 @@
           <dt>SHA-256</dt><dd><code>{d.sha256}</code></dd>
         </dl>
         <h3>First run</h3>
-        <ol>{#each FIRST_RUN[d.platform] as step}<li class:unsigned={/not signed/.test(step)}>{#if /not signed/.test(step)}<span class="warn"><Icon name="warning" size="1.1em" label="Unsigned build" /></span>{/if}{step}</li>{/each}</ol>
+        <ol>{#each FIRST_RUN[d.platform] as step}<li class:unsigned={/not signed/.test(step.text)}>{#if /not signed/.test(step.text)}<span class="warn"><Icon name="warning" size="1.1em" label="Unsigned build" /></span>{/if}{step.text}{#if step.command}<code class="command">{step.command}</code>{/if}</li>{/each}</ol>
       </li>
     {/each}
   </ul>
@@ -84,9 +84,10 @@
   dt { color: var(--dim); font-size: .875em; }
   dd { margin: 0; min-width: 0; }
   /* File names and hashes are case-sensitive: a plain monospace, never the theme's small-caps number face. */
-  dd code { font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; font-variant: normal; text-transform: none; overflow-wrap: anywhere; }
+  dd code, code.command { font-family: ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; font-variant: normal; text-transform: none; overflow-wrap: anywhere; }
   h3 { font-size: 1rem; margin: var(--space-3) 0 var(--space-1); }
   ol { margin: 0; padding-left: var(--space-4); }
   ol li { margin: var(--space-1) 0; }
   ol li.unsigned { list-style: decimal; }
+  code.command { display: block; margin-top: var(--space-1); padding: var(--space-2); background: var(--panel-solid); border: 1px solid var(--panel-border); user-select: all; }
 </style>

@@ -26,19 +26,27 @@ export function orderDownloads(downloads: ClientDownload[], detected: ClientPlat
   return [...downloads].sort((a, b) => Number(b.platform === detected) - Number(a.platform === detected));
 }
 
+/** One first-run step: its text, and a Terminal command to paste when the step needs one. */
+export interface FirstRunStep { text: string; command?: string }
+
+/** The macOS Terminal line: clears the download quarantine and re-signs the bundle on the player's Mac. macOS 27 kills
+ *  the release's Linux-made ad-hoc signature at launch (issue #116), and refuses Open Tabletop.command even after
+ *  Open Anyway. */
+export const MACOS_UNBLOCK = 'xattr -dr com.apple.quarantine /Applications/Tabletop.app && codesign --force --deep --sign - /Applications/Tabletop.app';
+
 /** First-run steps for an unsigned build, per platform. */
-export const FIRST_RUN: Record<ClientPlatform, string[]> = {
+export const FIRST_RUN: Record<ClientPlatform, FirstRunStep[]> = {
   windows: [
-    'Extract the zip to a folder of its own, then run Tabletop.exe.',
-    'The build is not signed yet, so Windows SmartScreen may say it protected your PC: choose More info, then Run anyway.',
+    { text: 'Extract the zip to a folder of its own, then run Tabletop.exe.' },
+    { text: 'The build is not signed yet, so Windows SmartScreen may say it protected your PC: choose More info, then Run anyway.' },
   ],
   macos: [
-    'Open the zip; move Tabletop.app and Open Tabletop.command to Applications. Needs macOS 12 or later.',
-    'The build is not signed or notarised yet, so macOS blocks it. Double-click Open Tabletop.command; when macOS refuses it, open System Settings → Privacy & Security, choose Open Anyway beside it, then double-click it again.',
-    'It unblocks Tabletop and starts it. From then on, open Tabletop.app.',
+    { text: 'Open the zip and move Tabletop.app to Applications. Needs macOS 12 or later.' },
+    { text: 'The build is not signed or notarised yet, so macOS blocks it. Open Terminal (Applications → Utilities), paste this line and press Return:', command: MACOS_UNBLOCK },
+    { text: 'Then open Tabletop.app. Run the line again after installing each new version.' },
   ],
   linux: [
-    'Extract the zip to a folder of its own.',
-    'If the file manager lost the executable bit: chmod +x Tabletop.x86_64, then run ./Tabletop.x86_64.',
+    { text: 'Extract the zip to a folder of its own.' },
+    { text: 'If the file manager lost the executable bit: chmod +x Tabletop.x86_64, then run ./Tabletop.x86_64.' },
   ],
 };
