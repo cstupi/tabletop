@@ -29,10 +29,6 @@ const COVER = 'cover';
 /** The three a unit can stand in, in TerrainEffects' order. */
 const STANDING = ['cover', 'difficult', 'dangerous'] as const;
 
-/** UnitMarkers.IconColour: a terrain icon's fill, colour-blind safe (Okabe–Ito), sky blue cover, yellow difficult, vermillion dangerous. Only the icons:
- *  the terrain volumes keep TerrainEffects' tints. Any other effect keeps its own. */
-const ICON_COLOURS: Readonly<Record<string, string>> = { cover: '#56B4E9', difficult: '#F0E442', dangerous: '#D55E00' };
-export const iconColour = (name: string): string => ICON_COLOURS[name] ?? effectOf(name).colour;
 /** UnitMarkers.BadgeInk: a badge's dark edge and glyph. */
 export const BADGE_INK = '#101418';
 
@@ -51,7 +47,7 @@ export function chipText(c: StandingChip): string {
 
 function chip(kind: StandingKind, name: string, words?: TerrainWords | null): StandingChip {
   const e = effectOf(name);
-  return { kind, name, icon: e.icon, colour: kind === 'gains' ? iconColour(name) : OPEN_GROUND.colour, word: wordOf(name, words) };
+  return { kind, name, icon: e.icon, colour: kind === 'gains' ? e.colour : OPEN_GROUND.colour, word: wordOf(name, words) };
 }
 
 /**

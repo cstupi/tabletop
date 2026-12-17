@@ -62,9 +62,9 @@ The row over a focused unit (selected or hovered) adds one badge per `Standing` 
 unit shows none. From a server that sends no `Standing`, `InCover` stands for `cover`.
 
 A badge is the effect's icon in dark ink on a solid fill with a dark edge and a soft shadow, so it reads over any terrain, zone or model. The fills
-are colour-blind safe (Okabe–Ito) and differ from the terrain tints for now: sky blue `#56B4E9` cover, yellow `#F0E442` difficult, vermillion
-`#D55E00` dangerous (`UnitMarkers.IconColour`, viewer `iconColour`). They stay apart under red-green and blue-yellow colour blindness, where
-`TerrainEffects`' green, yellow and orange collapse into one olive. The terrain tints move to the same palette in their own change.
+are colour-blind safe (Okabe–Ito): sky blue `#56B4E9` cover, yellow `#F0E442` difficult, vermillion `#D55E00` dangerous. They stay apart under
+red-green and blue-yellow colour blindness, where the old green, yellow and orange collapsed into one olive. Since issue #125 the badges read
+`TerrainEffects`' colours, which every terrain tint shares, so a badge matches its terrain.
 
 Where the row stands (owner's ruling, 2026-12-16, to keep the table clear for fine placement):
 

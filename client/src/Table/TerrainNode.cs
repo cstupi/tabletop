@@ -13,7 +13,7 @@ public partial class TerrainNode : Node3D, IDrawn<TerrainPlacement>
     public TerrainPlacement Drawn { get; set; } = null!;
     readonly List<MeshInstance3D> _proxies = new();
     Node3D? _mesh;
-    bool _show = true, _editing;
+    bool _show = true, _editing, _faded;
     readonly List<Color> _colours = new();
 
     /// <summary>Every proxy draws one of two unit meshes scaled to its volume: a new mesh per proxy cost a mesh upload each, 2 ms a piece
@@ -42,7 +42,18 @@ public partial class TerrainNode : Node3D, IDrawn<TerrainPlacement>
         Position = WorldFrame.ToGodot(p.Position); Rotation = new Vector3(0, WorldFrame.Radians(p.Yaw), 0); Scale = Vector3.One * (float)p.Scale;
     }
 
-    public void SetMesh(Node3D? scene) { _mesh?.QueueFree(); _mesh = scene; if (scene is not null) AddChild(scene); Apply(); }
+    public void SetMesh(Node3D? scene) { _mesh?.QueueFree(); _mesh = scene; if (scene is not null) AddChild(scene); Apply(); Fade(); }
+
+    /// <summary>Whether a model stands in the piece where it would be hidden (TerrainFade): its mesh then draws see-through, the volumes as they are.</summary>
+    public void SetFaded(bool faded) { if (faded == _faded) return; _faded = faded; Fade(); }
+
+    void Fade()
+    {
+        if (_mesh is null) return;
+        var t = _faded ? TerrainFade.Transparency : 0;
+        if (_mesh is GeometryInstance3D root) root.Transparency = t;
+        foreach (var g in _mesh.FindChildren("*", "GeometryInstance3D", true, false).OfType<GeometryInstance3D>()) g.Transparency = t;
+    }
 
     /// <summary>Show terrain hitboxes (ClientSettings.ShowTerrainHitboxes) and whether setup is editing this piece, live: see <see cref="HitboxLook.Terrain"/>.</summary>
     public void SetLook(bool showHitboxes, bool editing) { if (showHitboxes == _show && editing == _editing) return; _show = showHitboxes; _editing = editing; Apply(); }
@@ -53,7 +64,7 @@ public partial class TerrainNode : Node3D, IDrawn<TerrainPlacement>
         for (var i = 0; i < _proxies.Count; i++)
         {
             _proxies[i].Visible = look != TerrainProxy.Hidden;
-            _proxies[i].MaterialOverride = Palette.Translucent(look == TerrainProxy.Faint ? _colours[i] with { A = 0.12f } : _colours[i]);
+            _proxies[i].MaterialOverride = Palette.Translucent(look == TerrainProxy.Faint ? _colours[i] with { A = HitboxLook.TerrainFaintAlpha } : _colours[i]);
         }
     }
 

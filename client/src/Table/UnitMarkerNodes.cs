@@ -55,7 +55,7 @@ public partial class UnitMarkerNodes : Control
         _previewAt = WorldFrame.ToGodot(view.Anchor) + Vector3.Up * 0.8f;
     }
 
-    /// <summary>A terrain icon in the dark ink on a badge of its IconColour (Ui.TerrainBadge), its word the tooltip.</summary>
+    /// <summary>A terrain icon in the dark ink on a badge of its TerrainEffects colour (Ui.TerrainBadge), its word the tooltip.</summary>
     static Control TerrainBadge(string key, Rgba fill, string word)
     {
         var chip = new PanelContainer { TooltipText = word, MouseFilter = MouseFilterEnum.Ignore };

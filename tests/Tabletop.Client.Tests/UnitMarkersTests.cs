@@ -25,7 +25,7 @@ public class UnitMarkersTests
         var standing = new Dictionary<Guid, IReadOnlyList<string>> { [TableUx.Squad.Id] = ["cover", "difficult"] };
         var focused = UnitMarkers.Of(p, Icons, [TableUx.Squad.Id], standing).Single().Icons;
         Assert.Equal(["activated", "cover", "difficult"], focused.Select(i => i.Key));
-        Assert.Equal([UnitMarkers.IconColour("cover"), UnitMarkers.IconColour("difficult")], focused.Skip(1).Select(i => i.Tint!.Value));
+        Assert.Equal([TerrainEffects.Of(TerrainDeclarations.Cover).Colour, TerrainEffects.Of(TerrainDeclarations.Difficult).Colour], focused.Skip(1).Select(i => i.Tint!.Value));
         Assert.Equal(new MarkerIcon[] { new("activated", "✓") }, UnitMarkers.Of(p, Icons, standing: standing).Single().Icons);   // not in focus: the table stays quiet
         Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, standing: standing));
         var worded = UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, [TableUx.Squad.Id],
@@ -45,10 +45,9 @@ public class UnitMarkersTests
     }
 
     [Fact]
-    public void Terrain_icons_take_colour_blind_safe_fills_and_other_effects_keep_their_tints()
+    public void A_terrain_icon_is_filled_with_its_effects_colour_the_one_its_volumes_are_tinted()
     {
-        Assert.Equal([Rgba.Hex("#56B4E9"), Rgba.Hex("#F0E442"), Rgba.Hex("#D55E00")], new[] { "cover", "difficult", "dangerous" }.Select(UnitMarkers.IconColour));
-        Assert.Equal(TerrainEffects.Of(TerrainDeclarations.Impassable).Colour, UnitMarkers.IconColour("impassable"));
+        foreach (var e in TerrainEffects.All) Assert.Equal(e.Colour, UnitMarkers.Terrain(e.Name)!.Tint);
     }
 
     static bool Icons(string condition) => condition is "shaken" or "fatigued";

@@ -86,7 +86,7 @@ public static class StandingPreview
     static StandingChip Chip(StandingKind kind, string name, IReadOnlyDictionary<string, string>? words)
     {
         var e = TerrainEffects.All.First(x => x.Name == name);
-        return new StandingChip(kind, name, e.Icon, kind == StandingKind.Gains ? UnitMarkers.IconColour(name) : TerrainEffects.Open.Colour, TerrainLabel.WordOf(e.Flag, e.Word, words));
+        return new StandingChip(kind, name, e.Icon, kind == StandingKind.Gains ? e.Colour : TerrainEffects.Open.Colour, TerrainLabel.WordOf(e.Flag, e.Word, words));
     }
 
     static string Name(TerrainDeclarations flag) => TerrainEffects.Of(flag).Name;

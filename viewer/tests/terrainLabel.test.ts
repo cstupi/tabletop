@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import packed from '@builtin-catalog';
-import { effectOf } from '../src/lib/play/terrainEffects';
+import { effectOf, OPEN_GROUND } from '../src/lib/play/terrainEffects';
 import { terrainHoverOf } from '../src/lib/play/terrainHover';
 import { terrainLabelOf } from '../src/lib/play/terrainLabel';
 import type { TableState, TerrainPlacement, TerrainVolume } from '../src/lib/protocol/wire.generated';
@@ -73,6 +73,6 @@ describe('the play terrain card', () => {
     const buildings = piece({ builtin: 'small-buildings' }, [v(0, 4, 'impassable, blocks_line_of_sight'), v(0, 1, 'none')]);
     const card = terrainCardOf(tableOf(buildings), 'playing', 'p1', catalog, null, { impassable: 'Units may not move through it.' })!;
     expect(card.effects.map((e) => [e.word, e.rule])).toEqual([['Impassable', 'Units may not move through it.'], ['Blocks line of sight', null]]);
-    expect(card.volumes.map((x) => x.colour)).toEqual([effectOf('impassable').colour, '#8B93A1']);
+    expect(card.volumes.map((x) => x.colour)).toEqual([effectOf('impassable').colour, OPEN_GROUND.colour]);
   });
 });
