@@ -394,6 +394,7 @@ export interface ModelFacts {
   readonly inCover?: readonly string[];
   readonly setAsideRules?: { readonly [key: string]: SetAsideRule };
   readonly objectives?: readonly ObjectiveStanding[];
+  readonly standing?: { readonly [key: string]: readonly string[] };
 }
 
 export interface ModelRelocation {
@@ -462,6 +463,7 @@ export interface MoveRegion {
   readonly contactVertical?: number;
   readonly objectives?: readonly ObjectiveIfMoved[];
   readonly cannotHoldReason?: string;
+  readonly standing?: StandingTerms;
 }
 
 export interface MoveSetupMarker {
@@ -567,6 +569,7 @@ export interface PieceSelection {
   readonly zoneReach?: { readonly [key: string]: number };
   readonly closest?: readonly string[];
   readonly range?: TargetRange;
+  readonly standing?: { readonly [key: string]: StandingTerms };
 }
 
 export interface Placement {
@@ -881,6 +884,14 @@ export interface SpellTokensSet {
   readonly kind: 'spell_tokens_set';
   readonly modelId: string;
   readonly tokens: number;
+}
+
+export interface StandingTerms {
+  readonly coverVolumeIds: readonly string[];
+  readonly coverWholeBase: boolean;
+  readonly coverNeeded: number;
+  readonly difficultVolumeIds: readonly string[];
+  readonly dangerousVolumeIds: readonly string[];
 }
 
 export interface StartSetup {

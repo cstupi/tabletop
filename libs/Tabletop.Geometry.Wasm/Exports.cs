@@ -36,4 +36,5 @@ public static partial class Exports
     [JSExport] public static string MoveAskArea(string json) => Facade.MoveAskArea(json);
     [JSExport] public static string MoveAskFrame(string json) => Facade.MoveAskFrame(json);
     [JSExport] public static string MoveAskClose(string json) => Facade.MoveAskClose(json);
+    [JSExport] public static string StandingMeasure(string json) => Facade.StandingMeasure(json);
 }

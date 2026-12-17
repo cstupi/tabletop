@@ -27,6 +27,8 @@ namespace Tabletop.Geometry.Wasm;
 [JsonSerializable(typeof(CoherencyGap[]))]
 [JsonSerializable(typeof(ZoneRequest))]
 [JsonSerializable(typeof(TableRequest))]
+[JsonSerializable(typeof(StandingRequest))]
+[JsonSerializable(typeof(StandingMeasure))]
 [JsonSerializable(typeof(ExitRequest))]
 [JsonSerializable(typeof(BandsRequest))]
 [JsonSerializable(typeof(BandsAnswer))]

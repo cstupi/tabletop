@@ -71,6 +71,7 @@ public sealed class FakeRules : IGameRules, IOprRules
     public IReadOnlyDictionary<Guid, UnitThreat> Threats(GameState state, PropertySet properties) => Inner.Threats(state, properties);
     public IReadOnlyList<Guid> InCover(GameState state) => InCoverHook?.Invoke(state) ?? Inner.InCover(state);
     public IReadOnlyList<ObjectiveStanding> ObjectiveStandings(GameState state, PropertySet properties) => ObjectiveStandingsHook?.Invoke(state) ?? Inner.ObjectiveStandings(state, properties);
+    public IReadOnlyDictionary<Guid, IReadOnlyList<string>> TerrainStanding(GameState state, PropertySet properties) => Inner.TerrainStanding(state, properties);
 
     // The interpreter plan's members.
     public Func<string, Sequence>? SequenceHook { get; set; }

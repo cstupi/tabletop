@@ -1,4 +1,4 @@
-import type { CoherencyGap, Contact, Geometry, MoveBands, Nearest, PieceEnd, RouteFound, Segment, XY, HeldEnd } from './types';
+import type { CoherencyGap, Contact, Geometry, MoveBands, Nearest, PieceEnd, RouteFound, Segment, StandingMeasure, XY, HeldEnd } from './types';
 import type { Point3, Yaw } from './types';
 import { DownloadProgress } from './progress';
 
@@ -77,6 +77,8 @@ function wrap(exports: Exports): Geometry {
     zoneHoldsBase: (shape, size, model, legs, reach) => ask<boolean>('ZoneHoldsBase', { shape, size, model, legs, reach }),
     zoneReachOutline: (shape, size, reach, legs) => ask<Segment[]>('ZoneReachOutline', { shape, size, reach, legs }),
     tableHoldsBase: (size, model) => ask<boolean>('TableHoldsBase', { size, model }),
+    standingMeasure: (models, cover, wholeBase, difficult, dangerous, terrain) =>
+      ask<StandingMeasure>('StandingMeasure', { models, cover, wholeBase, difficult, dangerous, terrain: pieces(terrain) }),
     exitYaw: (body, container, within, at, terrain, impassable, size) =>
       ask<Yaw | null>('ExitYaw', { body, container, within, at, impassable, terrain: pieces(terrain), size }),
     moveBands: (request, terrain) => ask<MoveBands>('MoveBands', { ...request, terrain: pieces(terrain) }),

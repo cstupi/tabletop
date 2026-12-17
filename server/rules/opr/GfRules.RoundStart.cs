@@ -26,6 +26,6 @@ public sealed partial class GrimdarkFutureRules
             if (state.Projection.Stack.Any(f => f.Sequence == GfSpellSupport.PickSeq)) return new HookWaiting();
         }
         // Reinforcement: "at the beginning of the next round after Ambushers have been deployed".
-        return AmbushBoundary(state, props, round, order) is HookDone ? ReinforcementBoundary(state, round, order) : AmbushBoundary(state, props, round, order);
+        return AmbushBoundary(state, props, round, order) is HookDone ? ReinforcementBoundary(state, props, round, order) : AmbushBoundary(state, props, round, order);
     }
 }

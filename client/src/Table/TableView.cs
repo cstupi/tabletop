@@ -141,6 +141,19 @@ public partial class TableView : Node3D
             x => { var n = new MarkerNode { MarkerId = x.Marker.Id }; n.Build(x.Marker, x.Team, x.Range, x.Look); return n; }, (n, x) => n.Place(x.Marker));
     }
 
+    /// <summary>The open placement's terrain preview over its ghosts (terrain standing spec), drawn by UnitMarkerNodes; null while no ghosts are down.</summary>
+    public StandingView? Standing { get; private set; }
+    public event Action? StandingChanged;
+
+    /// <summary>Show the placement's terrain preview, or null to take it down (the Ask closed, the placement ended).</summary>
+    public void PreviewStanding(StandingView? view)
+    {
+        if (view is null && Standing is null) return;
+        if (view is not null && view.Equals(Standing)) return;
+        Standing = view;
+        StandingChanged?.Invoke();
+    }
+
     /// <summary>The open move's objective preview, or null to draw the server's standing again (the Ask closed).</summary>
     public void PreviewObjectives(IReadOnlyDictionary<Guid, ObjectiveForecast>? preview)
     {

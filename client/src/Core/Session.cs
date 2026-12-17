@@ -99,6 +99,9 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
     public IReadOnlyDictionary<Guid, UnitThreat> Threats => _threats;
     /// <summary>The units in cover where they stand, from the latest ModelFacts (the unit card's shield).</summary>
     public IReadOnlySet<Guid> InCover => _inCover;
+    /// <summary>Per unit, the terrain effects that apply where it stands (ModelFacts.Standing, terrain standing spec: cover, difficult, dangerous); from a
+    /// server that sends none, cover alone from InCover. An absent unit stands in none.</summary>
+    public IReadOnlyDictionary<Guid, IReadOnlyList<string>> Standing { get; private set; } = new Dictionary<Guid, IReadOnlyList<string>>();
     /// <summary>Per objective marker, what the round end would decide now, from the latest ModelFacts (objective standing spec); empty from a server that sends none.</summary>
     public IReadOnlyList<ObjectiveStanding> Objectives { get; private set; } = [];
     /// <summary>From a board until the join's log has arrived: the first ModelFacts after it, or an empty page (the end of setup).
@@ -480,6 +483,7 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
                 _setAsideRules = f.SetAsideRules is { } rules ? new Dictionary<Guid, SetAsideRule>(rules) : new Dictionary<Guid, SetAsideRule>();
                 _threats = f.Threats is { } threats ? new Dictionary<Guid, UnitThreat>(threats) : new Dictionary<Guid, UnitThreat>();
                 _inCover = new HashSet<Guid>(f.InCover ?? []);
+                Standing = f.Standing ?? _inCover.ToDictionary(u => u, IReadOnlyList<string> (_) => [UnitMarkers.Cover]);
                 Objectives = f.Objectives ?? [];
                 CatchingUp = false;
                 RaiseFacts();
@@ -599,6 +603,7 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
         _setAsideRules = new Dictionary<Guid, SetAsideRule>();
         _threats = new Dictionary<Guid, UnitThreat>();
         _inCover = new HashSet<Guid>();
+        Standing = new Dictionary<Guid, IReadOnlyList<string>>();
         Objectives = [];
         CatchingUp = true;
         RaiseBoard();

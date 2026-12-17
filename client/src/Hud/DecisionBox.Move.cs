@@ -106,6 +106,8 @@ public partial class DecisionBox
         var reason = new Label { ThemeTypeVariation = Variation.Warning, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin, Visible = false }; Add(reason);
         // The objective standing spec: what this move does to each marker's round end, informing and never holding the commit.
         var objectives = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin, Visible = false }; Add(objectives);
+        // The terrain standing spec: where the unit would stand, always shown while the ghosts are down, never holding the commit.
+        var standing = StandingLabel(); Add(standing);
         var commit = Act(CardActions.Commit, Commit); Foot(commit);
         Button? stop = null;
         if (legal.Stoppable && !MoveRuler.IsDisembark(legal))
@@ -144,14 +146,13 @@ public partial class DecisionBox
             commit.Disabled = !_gate.Allowed; if (stop is not null) stop.Disabled = !_gate.Allowed;
             var why = _gate.Allowed ? "" : _gate.Reason ?? ""; commit.TooltipText = why; if (stop is not null) stop.TooltipText = why;
             reason.Text = _gate.Reason ?? ""; reason.Visible = _gate.Reason is not null && !RepeatsRefusal(_gate.Reason);
+            var moverUnit = p.Models[legal.ModelIds[0]].UnitId;
+            var models = DeployView.UnitWith(p, moverUnit, placed);
+            // Where the unit would stand (StandingPreview over the Ask's terms): over the ghosts on the table and as lines here.
+            ShowStanding(standing, legal.Standing, models, DeployView.Ghosts(p, placed), _s.Standing.GetValueOrDefault(moverUnit), StandingView.Move);
             // Each marker as it would stand after the move (ObjectiveReach over the Ask's two outcomes), on the table and as lines here.
             if (_s.MarkerRange is { } range && _s.Game is { } g && (legal.Objectives is not null || legal.CannotHoldReason is not null))
             {
-                var unitId = p.Models[legal.ModelIds[0]].UnitId;
-                var models = p.Units[unitId].Definition.Models.Select(m => p.Models[m.Id])
-                    .Select(PlacedModel? (m) => placed.TryGetValue(m.Id, out var at) ? new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), at)
-                        : m.Location is OnTable t ? new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), t.Placement) : null)
-                    .OfType<PlacedModel>().ToList();
                 var previews = ObjectiveReach.Of(p, g, legal, models, range, _s.Objectives);
                 _view.PreviewObjectives(ObjectiveReach.Forecasts(previews));
                 var lines = ObjectiveReach.Lines(p, g, legal, previews, _s.Objectives, models, range);
@@ -177,6 +178,19 @@ public partial class DecisionBox
             _input.CancelDrag();
             Send(ask, AskAnswers.Embark(p, legal, container));
         };
+    }
+
+    /// <summary>The card's "Where it ends" / "Where it lands" lines (terrain standing spec), hidden until a gate fills them.</summary>
+    static Label StandingLabel() => new() { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin, Visible = false };
+
+    /// <summary>The placement's terrain preview, over the ghosts (TableView.PreviewStanding) and as the card's lines; nothing when the Ask carries no terms.</summary>
+    void ShowStanding(Label label, StandingTerms? terms, IReadOnlyList<PlacedModel> models, IReadOnlyList<PlacedModel> ghosts, IReadOnlyList<string>? now, string heading)
+    {
+        var view = terms is null ? null : StandingPreview.Of(terms, models, ghosts, _view.Volumes, now, _s.TerrainWords) is { } v ? v with { Heading = heading } : null;
+        _view.PreviewStanding(view);
+        if (!IsInstanceValid(label)) return;
+        label.Visible = view is not null;
+        label.Text = view is null ? "" : $"{(heading == StandingView.Move ? "Where it ends" : "Where it lands")}\n{string.Join("\n", StandingPreview.Lines(view, _s.TerrainRules))}";
     }
 
     Yaw? NodeYaw(Guid modelId) => _view.PieceAt(modelId) is { } n && IsInstanceValid(n) ? WorldFrame.YawFrom(n.Rotation.Y) : null;
@@ -345,6 +359,7 @@ public partial class DecisionBox
         _onCancel = () => { Reset(); Render(); return true; };                    // Reset drops _deployUnit, so Render arms a fresh click
         // A ghost on another model's base is named, only while it holds; under strict Place waits until none is.
         var reason = new Label { ThemeTypeVariation = Variation.Warning, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin, Visible = false }; Add(reason);
+        var standing = StandingLabel(); Add(standing);
         _cardActions = CardActions.Placing;
         var place = Act(CardActions.Place, PlaceDeploy); Foot(place); Rekey();
         _regate = () =>
@@ -358,6 +373,7 @@ public partial class DecisionBox
             var coherency = CoherencyView.Of(p, placed, _s.Coherency, id => _input.Violations.Subject?.Invoke(id) ?? p.Models[id].Slot.Name, judged: false);
             _view.Coherency.Show(coherency, Palette.Team(MyOrdinal));
             _input.Violations.Warn(at.Keys, coherency.Words);
+            ShowStanding(standing, _deployMid?.Standing, DeployView.UnitWith(p, _deployMid!.UnitId, placed), DeployView.Ghosts(p, placed), null, StandingView.Deploy);
             _gate = MoveRuler.Gate([], game.Enforcement, MarkedOf(at.Keys), coherency.Words.Values.ToList());
             place.Disabled = !_gate.Allowed; place.TooltipText = _gate.Allowed ? "" : _gate.Reason ?? "";
             reason.Text = _gate.Reason ?? ""; reason.Visible = _gate.Reason is not null && !RepeatsRefusal(_gate.Reason);
