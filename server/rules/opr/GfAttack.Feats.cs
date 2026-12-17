@@ -23,9 +23,22 @@ public static partial class GfAttack
     /// an entry name. Protection Feat's `use_&lt;entry&gt;` on its deal-wounds frame is another key.</summary>
     public static string FeatKey(Guid unit, string entry) => $"use_{unit:N}_{entry}";
 
-    /// <summary>A rule's own die read by its raw face against the row's threshold (Unpredictable's table, Reckless Piercing's 2+): never modified, so p.5's natural 1 does not decide it.</summary>
-    public static RollRecord RawRoll(StepContext ctx, string entry, Effect row) =>
-        ctx.Roll(new Tabletop.Engine.Dice.RollPlan(entry, row.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, RequiredRaw: row.Threshold, new HashSet<int>()), Math.Max(1, row.Amount ?? 1));
+    /// <summary>A rule's own die read by its raw face against the row's threshold (Unpredictable's table, Reckless Piercing's 2+): never modified, so p.5's natural 1 does not decide it.
+    /// `picks`: the roll is a table, each face stamped (Die.Triggered) with what it picks (Picks).</summary>
+    public static RollRecord RawRoll(StepContext ctx, string entry, Effect row, bool picks = false) =>
+        ctx.Roll(new Tabletop.Engine.Dice.RollPlan(entry, row.Threshold, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, RequiredRaw: row.Threshold, new HashSet<int>()), Math.Max(1, row.Amount ?? 1),
+            picks ? d => Picks(entry, row, d.Raw) : null);
+
+    /// <summary>What a table roll's face picks, for the log: each child of the row whose roll_result on the row's own roll holds against the face,
+    /// in p.13's words (Unpredictable's 1-3 `AP(+1)`, its 4-6 `+1 to hit`). A child of another kind is not named.</summary>
+    public static IReadOnlyList<string> Picks(string entry, Effect row, int face) =>
+        row.Children.Where(ch => ch.Conditions.Where(c => c.Kind == ConditionKind.RollResult && c.Values.Count > 0 && c.Values[0] == entry).ToList() is { Count: > 0 } own && own.All(c => c.Compare(face)))
+            .Select(ch => ch switch
+            {
+                { Kind: EffectKind.GrantProperty, TargetEntry: { } granted } => $"{granted}({ch.EffectiveAmount(null):+0;-0;0})",
+                { Kind: EffectKind.ModifyRoll, TargetRoll: { } roll } => $"{ch.EffectiveAmount(null):+0;-0;0} to {roll}",
+                _ => null,
+            }).OfType<string>().ToList();
 
     /// <summary>The nearest shooting or melee frame: the attack whose start asked the Feats.</summary>
     static FrameView? AttackFrame(FrameView? frame)

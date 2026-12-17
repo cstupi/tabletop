@@ -79,14 +79,15 @@ function attackSummary(group: readonly RollEntry[]): string[] {
   return [`${who(group[0]!.inAttack!)}  H: ${t.hits}  W: ${t.wounds}${t.cover ? '  with cover' : ''}`, ...group.filter(perWound).map((r) => rollLine(r, null))];
 }
 
-/** The unit a test is for, ahead of its line, when it is not the block's actor. */
+/** The unit ahead of its line: always for a roll its step names a roller for (an attack-start table roll, where either side may roll),
+ *  else for a test whose unit is not the block's actor. */
 const prefix = (r: RollEntry, actor: string | null): string =>
-  isTest(r.record, r.sequence) && r.unit !== null && (r.context.actorUnitId ?? null) !== actor ? `${r.unit} · ` : '';
+  isTest(r.record, r.sequence) && r.unit !== null && (r.roller !== null || (r.context.actorUnitId ?? null) !== actor) ? `${r.unit} · ` : '';
 
 const labelled = (r: RollEntry): readonly string[] | null =>
   r.dieLabels !== null && r.dieLabels.length > 0 && r.dieLabels.length === r.dice.length ? r.dieLabels : null;
 
-/** LogSheet.RollLine: `{Label} {target}: rolled {faces}, {result}` (a roll its modifiers add to: `Cast Hex: rolled 1 +1 token = 2, needs 4+, failed`)
+/** LogSheet.RollLine: `{Label} {target}: rolled {faces}, {result}`, a table roll `Unpredictable Fighter: rolled 2 → AP(+1)` (a roll its modifiers add to: `Cast Hex: rolled 1 +1 token = 2, needs 4+, failed`)
  *  and each live reroll or edit. */
 export function rollLine(r: RollEntry, actor: string | null): string {
   const worked = rollSum(r);
@@ -99,7 +100,8 @@ export function rollLine(r: RollEntry, actor: string | null): string {
   const labels = labelled(r);
   const faces = labels !== null ? r.dice.map((d, i) => `${labels[i]} rolled ${d.raw}`).join(' · ') : `rolled ${r.dice.map((d) => d.raw).join(' ')}`;
   const o = outcome(r);
-  return `${prefix(r, actor)}${head}: ${faces}${o.length === 0 ? '' : `, ${o}`}` + r.amendments.filter((a) => !a.undone).map((a) => ` · ${amendmentLine(a, String)}`).join('');
+  const tail = o.length === 0 ? '' : RollWords.table(r.record) ? ` → ${o}` : `, ${o}`;
+  return `${prefix(r, actor)}${head}: ${faces}${tail}` + r.amendments.filter((a) => !a.undone).map((a) => ` · ${amendmentLine(a, String)}`).join('');
 }
 
 /** A header row of the faces 1–6 over a row of how many dice show each, columns two wide (wider for a count of 100), a space apart. */
@@ -120,7 +122,7 @@ export function modifierText(m: RollModifier): string {
 /** LogSheet.Threshold: what a roll is judged against, ` · ` between the parts. */
 export function threshold(r: RollRecord): string {
   if (r.requiredRaw !== undefined) return r.requiredRaw <= 1 ? '' : `unmodified ${r.requiredRaw}+`;
-  if (r.threshold === undefined) return '';
+  if (r.threshold === undefined || RollWords.table(r)) return '';
   const t = r.threshold;
   if (r.roll === 'dangerous-terrain' && t === 2 && r.basis === undefined && r.modifiers.length === 0) return '1 fails';
   if (RollWords.addsToRoll(r)) return [`needs ${t}+`, ...r.modifiers.map(RollWords.rollPart)].join(' · ');

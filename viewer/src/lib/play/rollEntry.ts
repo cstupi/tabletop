@@ -58,6 +58,8 @@ export interface RollEntry {
   readonly hitMultiplier: number;
   /** Set by the log build: the unit the roll's frame acts for (the unit a morale test tests), else null. */
   readonly unit: string | null;
+  /** Set by CombatLog: the unit its step's `rolled_<unit>_<rule>` says made the roll, else null. */
+  readonly roller: string | null;
 }
 
 /** CombatLog's AttackTag: the frame whose hits the roll resolves, who attacks whom, a melee, the rule that dealt the hits when no weapon
@@ -68,8 +70,8 @@ export interface AttackTag {
   readonly woundMultiplier: number;
 }
 
-/** The record has a target number or a required face (a roll-off or a property's own unjudged roll has neither). */
-export const judged = (r: RollEntry): boolean => r.record.threshold !== undefined || r.record.requiredRaw !== undefined;
+/** The record has a target number or a required face (a roll-off or a property's own unjudged roll has neither), and is no table roll. */
+export const judged = (r: RollEntry): boolean => RollWords.judged(r.record);
 export const successes = (r: RollEntry): number => r.dice.filter((d) => d.success).length;
 /** The label and the target: the line before its dice, and what the dice tray titles the roll with. */
 export const title = (r: RollEntry): string => (r.target.length === 0 ? r.label : `${r.label} · ${r.target}`);
@@ -97,8 +99,11 @@ export const sum = (r: RollEntry): string | null => {
   return `rolled ${d.raw}${mods.map((m) => ' ' + RollWords.rollPart(m)).join('')}${mods.length > 0 ? ` = ${d.modified}` : ''}`;
 };
 
-/** What follows the faces: the result, or an unjudged roll's consequence (a roll-off's winner). */
-export const outcome = (r: RollEntry): string => (judged(r) ? result(r) : r.consequence ?? '');
+/** What a table roll's dice picked, as the server named it on each (die.triggered): `AP(+1)`, `+1 to hit`; empty in logs written before it. */
+export const picked = (r: RollEntry): string => [...new Set(r.dice.flatMap((d) => d.triggered ?? []))].join(', ');
+
+/** What follows the faces: the result, or an unjudged roll's consequence (a roll-off's winner), or what a table roll's faces picked (`AP(+1)`). */
+export const outcome = (r: RollEntry): string => (judged(r) ? result(r) : r.consequence ?? (RollWords.table(r.record) ? picked(r) : ''));
 
 /** The whole line: title, faces, outcome, and each live amendment (`rerolled ⚀ → ⚄`). */
 export const collapsed = (r: RollEntry, face: (n: number) => string): string =>
@@ -133,7 +138,7 @@ export function rollEntryOf(
     });
     if (!dead) for (const d of replaced.filter((x) => x.index >= 0 && x.index < dice.length)) dice[d.index] = d.new;
   }
-  const isJudged = r.threshold !== undefined || r.requiredRaw !== undefined;
+  const isJudged = RollWords.judged(r);
   const views = dice.map((d): DieView => ({
     raw: d.raw, modified: d.modified, success: d.success, rawJudged: r.requiredRaw !== undefined, judged: isJudged, triggered: d.triggered ?? null,
   }));
@@ -143,7 +148,7 @@ export function rollEntryOf(
   return {
     type: 'roll', seq: e.seq, event: e, undone, frameId: step.frameId, record: { ...r, dice }, context: c, label: RollWords.label(r.roll),
     target: RollWords.target(r), dice: views, amendments: amended, applied: step.applied ?? [], details, sequence, consequence: null, dieLabels: null,
-    attack: null, stepIgnored: null, inAttack: null, hitMultiplier: 1, unit: null,
+    attack: null, stepIgnored: null, inAttack: null, hitMultiplier: 1, unit: null, roller: null,
   };
 }
 
@@ -193,6 +198,15 @@ export const RollWords = {
     return roll === 'hit' ? 'Hit' : roll === 'defense' ? 'Block' : roll === 'roll-off' ? 'Roll-off' : capital(roll.replaceAll('-', ' '));
   },
 
+  /** A roll that picks from a table (Unpredictable Fighter, Unpredictable Shooter, Unpredictable): a rule's own roll at a target of 1 (the
+   *  server's raw face 1+), every face reads, none fails. It has no target and no pass or fail; its dice name what their face picked. */
+  table(r: RollRecord): boolean {
+    return r.threshold === 1 && (r.requiredRaw === undefined || r.requiredRaw === 1) && r.roll !== 'hit' && r.roll !== 'defense';
+  },
+
+  /** A target number or a required face, and no table roll. */
+  judged(r: RollRecord): boolean { return (r.threshold !== undefined || r.requiredRaw !== undefined) && !RollWords.table(r); },
+
   /** A roll made once per wound being dealt: one in a deal-wounds frame. */
   perWound(roll: string, sequence: string | null): boolean { return sequence === 'deal-wounds' && roll !== 'hit' && roll !== 'defense'; },
 
@@ -209,7 +223,7 @@ export const RollWords = {
   /** The printed value, the changes in parentheses, `→ needs N` when anything changed it. */
   target(r: RollRecord): string {
     if (r.requiredRaw !== undefined) return r.requiredRaw <= 1 ? '' : `unmodified ${r.requiredRaw}+`;
-    if (r.threshold === undefined) return '';
+    if (r.threshold === undefined || RollWords.table(r)) return '';
     const t = r.threshold;
     if (r.roll === 'dangerous-terrain' && t === 2 && r.basis === undefined && r.modifiers.length === 0) return '1 fails';
     if (RollWords.addsToRoll(r)) return `needs ${t}+` + (r.modifiers.length === 0 ? '' : ` (${r.modifiers.map(RollWords.rollPart).join(', ')})`);
@@ -240,7 +254,7 @@ export const RollWords = {
     if (v !== undefined)
       lines.push(v.ignoredBy !== undefined ? `In cover (${v.models} of ${v.of} models), ignored by ${v.ignoredBy}`
         : `${v.inCover ? 'In cover' : 'Not in cover'}: ${v.models} of ${v.of} models`);
-    if (r.threshold !== undefined) lines.push(`Target ${r.threshold}+`);
+    if (r.threshold !== undefined && !RollWords.table(r)) lines.push(`Target ${r.threshold}+`);
     return lines;
   },
 

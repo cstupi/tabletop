@@ -97,7 +97,8 @@ public static partial class CombatLog
                                 Consequence = after.Consequence(roll.Id), DieLabels = after.Labels.GetValueOrDefault(roll.Id),
                                 Attack = first && roll.Roll == "hit" && attacked.Add((step.FrameId, dead)) ? WorkedLines.Attack(context, n) : null, StepIgnored = first ? ignored : null,
                                 InAttack = tree.Tag(step, roll, context, n), HitMultiplier = roll.Roll == "hit" ? multiplier : 1,
-                                Unit = context.ActorUnitId is { } unit ? n.Unit(unit) : null,
+                                Unit = Roller(step, roll) is { } roller ? n.Unit(roller) : context.ActorUnitId is { } unit ? n.Unit(unit) : null,
+                                Roller = Roller(step, roll),
                             };
                         if (roll.Roll == "casting" && drafts.LastOrDefault(d => d.Spell is not null)?.Spell is { } spell) entry = entry with { Label = $"Cast {spell}" };
                         into.Add(entry); Chain(entry.Chain);
@@ -178,6 +179,17 @@ public static partial class CombatLog
     };
 
     /// <summary>The step's removed rules (StepCompleted.Ignored) that none of its records names as ignored; null when none.</summary>
+    /// <summary>The unit that made the roll: the step's `rolled_&lt;unit&gt;_&lt;rule&gt;` whose value is the roll's index in the step (an
+    /// attack-start or melee-start property roll, GfAttack.AttackStart); a roll-off's `rolled_&lt;ordinal&gt;_&lt;k&gt;` names no unit. Null without one.</summary>
+    static Guid? Roller(StepCompleted step, RollRecord roll)
+    {
+        if (step.Values is not { } v) return null;
+        var index = step.Rolls.ToList().FindIndex(r => r.Id == roll.Id);
+        foreach (var (key, x) in v)
+            if (x == index && key.StartsWith("rolled_", StringComparison.Ordinal) && key.Length > 39 && key[39] == '_' && Guid.TryParseExact(key[7..39], "N", out var unit)) return unit;
+        return null;
+    }
+
     static IReadOnlyList<IgnoredEffect>? StepIgnored(StepCompleted step)
     {
         var named = step.Rolls.SelectMany(r => (r.Ignored ?? []).Concat(r.Basis?.Ignored ?? [])).Select(x => (x.Source, x.By)).ToHashSet();

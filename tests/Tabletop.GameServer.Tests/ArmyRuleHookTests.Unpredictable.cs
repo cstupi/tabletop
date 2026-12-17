@@ -26,6 +26,7 @@ public partial class ArmyRuleHookTests
         var start = sim.Steps("attack-start").Single();
         Assert.Equal(("Unpredictable Shooter", face), (start.Rolls.Single().Roll, start.Values![Face("Unpredictable Shooter", a.Id)]));
         Assert.True(start.Rolls.Single().Dice[0].Success);                                              // a table roll, not a test: no face fails it, a 1 included
+        Assert.Equal([ap ? "AP(+1)" : "+1 to hit"], start.Rolls.Single().Dice[0].Triggered!);               // what the face picked, for the log
         Assert.All(sim.Steps("roll-to-hit"), s => Assert.Equal(toHit, s.Rolls.SelectMany(r => r.Modifiers).Any(m => m.Source == "Unpredictable Shooter")));
         Assert.All(sim.Steps("roll-to-block"), s => Assert.Equal(ap, s.Rolls.SelectMany(r => r.Modifiers).Any(m => m.Source == "AP")));
         Assert.Single(sim.Steps("attack-start"));
@@ -39,6 +40,7 @@ public partial class ArmyRuleHookTests
         sim.Start(GfNames.Melee, new SequenceContext(c.Id, [d.Id], GfMelee.MeleeWeapons(sim.State, c.Id), GfNames.Charge));
         var start = sim.Steps("melee-start").Single();
         Assert.Equal((2, 5), (start.Values![Face("Unpredictable Fighter", c.Id)], start.Values[Face("Unpredictable Fighter", d.Id)]));
+        Assert.Equal(["AP(+1)", "+1 to hit"], start.Rolls.Select(r => Assert.Single(r.Dice[0].Triggered!)));
     }
 
     static EntryDocument MarkSpell(string rule, EffectSubject subject) => new("Test Mark " + rule, CatalogKind.Spell, false, null, 1, null, "Mark.", new SpellTargeting(TargetSide.Enemy, TargetGrain.Unit, 1, 18),

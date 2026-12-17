@@ -24,7 +24,7 @@ public static partial class LogSheet
     public static string Threshold(RollRecord r)
     {
         if (r.RequiredRaw is { } raw) return raw <= 1 ? "" : $"unmodified {raw}+";
-        if (r.Threshold is not { } t) return "";
+        if (r.Threshold is not { } t || RollWords.Table(r)) return "";
         if (r is { Roll: "dangerous-terrain", Threshold: 2, Basis: null, Modifiers.Count: 0 }) return "1 fails";
         if (RollWords.AddsToRoll(r)) return string.Join(" · ", r.Modifiers.Select(RollWords.RollPart).Prepend($"needs {t}+"));
         var parts = new List<string> { r.Basis is { } b ? $"{b.Stat} {b.Printed}+" : $"{t}+" };

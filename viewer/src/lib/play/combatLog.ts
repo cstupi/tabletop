@@ -7,7 +7,7 @@
 import { effectiveLog } from '../live/apply';
 import type { EventPayload, GameEvent, IgnoredEffect, SequenceContext, SequenceStarted, StepCompleted } from '../protocol/wire.generated';
 import { attackLines } from './workedLines';
-import { FrameTree } from './combatLogAttacks';
+import { FrameTree, guidOfN } from './combatLogAttacks';
 import { Aftermath, Draft, WoundsBefore, changeEntries, deployed } from './combatLogWords';
 import { describe, handEdit, roundChange } from './logText';
 import type { Names } from './names';
@@ -127,7 +127,8 @@ export function build(log: readonly GameEvent[], n: Names): LogEntry[] {
           ...base, consequence: after.consequence(roll.id), dieLabels: after.labels.get(roll.id) ?? null,
           attack: first && roll.roll === 'hit' && firstOf(attacked, `${p.frameId}|${dead}`) ? attackLines(context, n) : null, stepIgnored: first ? ignored : null,
           inAttack: tree.tag(p, roll, context, n), hitMultiplier: roll.roll === 'hit' ? multiplier : 1,
-          unit: context.actorUnitId !== undefined ? n.unit(context.actorUnitId) : null,
+          unit: roller(p, roll.id) !== null ? n.unit(roller(p, roll.id)!) : context.actorUnitId !== undefined ? n.unit(context.actorUnitId) : null,
+          roller: roller(p, roll.id),
           ...(roll.roll === 'casting' ? castLabel(drafts) : {}),
         };
         here.push(entry);
@@ -162,6 +163,18 @@ export function build(log: readonly GameEvent[], n: Names): LogEntry[] {
 }
 
 /** CombatLog.StepIgnored: the step's removed rules that none of its records names as ignored; null when none. */
+/** CombatLog.Roller: the unit that made the roll, the step's `rolled_<unit>_<rule>` whose value is the roll's index in the step; a roll-off's
+ * `rolled_<ordinal>_<k>` names no unit. Null without one. */
+function roller(step: StepCompleted, rollId: string): string | null {
+  const index = step.rolls.findIndex((r) => r.id === rollId);
+  for (const [key, x] of Object.entries(step.values ?? {}))
+    if (x === index && key.startsWith('rolled_') && key[39] === '_') {
+      const unit = guidOfN(key.slice(7, 39));
+      if (unit !== null) return unit;
+    }
+  return null;
+}
+
 function stepIgnored(step: StepCompleted): readonly IgnoredEffect[] | null {
   const named = new Set(step.rolls.flatMap((r) => [...(r.ignored ?? []), ...(r.basis?.ignored ?? [])]).map((x) => `${x.source}\u0000${x.by}`));
   const left = (step.ignored ?? []).filter((x) => !named.has(`${x.source}\u0000${x.by}`));

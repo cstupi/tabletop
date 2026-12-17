@@ -94,11 +94,12 @@ public static partial class LogSheet
         return [$"{Who(group[0].InAttack!)}  H: {t.Hits}  W: {t.Wounds}{(t.Cover ? "  with cover" : "")}", .. group.Where(PerWound).Select(r => RollLine(r, null))];
     }
 
-    /// <summary>The unit a test is for, ahead of its line, when it is not the block's actor: `Blue unit 1 · `.</summary>
+    /// <summary>The unit ahead of its line, `Blue unit 1 · `: always for a roll its step names a roller for (an attack-start table roll, where
+    /// either side may roll), else for a test whose unit is not the block's actor.</summary>
     static string Prefix(RollEntry r, Guid? actor) =>
-        RollEntry.IsTest(r.Record, r.Sequence) && r.Unit is { } unit && r.Context.ActorUnitId != actor ? $"{unit} · " : "";
+        RollEntry.IsTest(r.Record, r.Sequence) && r.Unit is { } unit && (r.Roller is not null || r.Context.ActorUnitId != actor) ? $"{unit} · " : "";
 
-    /// <summary>`{Label} {target}: rolled {faces}, {result}` (a roll its modifiers add to: `Cast Hex: rolled 1 +1 token = 2, needs 4+, failed`) and each live reroll or edit; a roll-off `Roll-off: Team 1 rolled 3 · Team 2 rolled 2, Team 1 wins`.</summary>
+    /// <summary>`{Label} {target}: rolled {faces}, {result}`, a table roll `Unpredictable Fighter: rolled 2 → AP(+1)` (a roll its modifiers add to: `Cast Hex: rolled 1 +1 token = 2, needs 4+, failed`) and each live reroll or edit; a roll-off `Roll-off: Team 1 rolled 3 · Team 2 rolled 2, Team 1 wins`.</summary>
     public static string RollLine(RollEntry r, Guid? actor)
     {
         if (r.Sum is { } sum && r.Record.Threshold is { } t)
@@ -107,7 +108,7 @@ public static partial class LogSheet
         var faces = Labelled(r) is { } labels
             ? string.Join(" · ", r.Dice.Select((d, i) => $"{labels[i]} rolled {d.Raw}"))
             : $"rolled {string.Join(" ", r.Dice.Select(d => d.Raw))}";
-        var outcome = r.Outcome.Length == 0 ? "" : $", {r.Outcome}";
+        var outcome = r.Outcome.Length == 0 ? "" : RollWords.Table(r.Record) ? $" → {r.Outcome}" : $", {r.Outcome}";
         return $"{Prefix(r, actor)}{head}: {faces}{outcome}" + string.Concat(r.Amendments.Where(a => !a.Undone).Select(a => " · " + a.Text));
     }
 

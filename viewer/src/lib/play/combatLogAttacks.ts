@@ -8,7 +8,7 @@ import type { AttackTag } from './rollEntry';
 const POOLED_MULTIPLIER = 'wound_multiplier_', POOLED_ROLL = 'ignore_';
 
 /** A Guid written as 32 hex digits ("N"), as frame ids are written: null when it is not one. */
-function guidOfN(hex: string): string | null {
+export function guidOfN(hex: string): string | null {
   if (!/^[0-9a-f]{32}$/.test(hex)) return null;
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
