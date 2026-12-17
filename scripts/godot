@@ -1,17 +1,29 @@
 #!/usr/bin/env bash
-# Launch the Windows-host Godot editor against the Godot project in client/, which lives in WSL.
+# Launch the Godot .NET editor on the Godot project in client/. Under WSL, the Windows host's (the project opens over \\wsl.localhost);
+# elsewhere (macOS, Linux), a godot-mono, godot4 or godot on PATH, else the Godot_mono.app in /Applications or ~/Applications.
 # Set GODOT_EXE to override the editor location.
 set -euo pipefail
 
+wsl=false; if command -v wslpath >/dev/null 2>&1; then wsl=true; fi
 if [[ -z "${GODOT_EXE:-}" ]]; then
-    candidates=(/mnt/c/Users/*/AppData/Local/Microsoft/WinGet/Packages/GodotEngine.GodotEngine.Mono_*/Godot_v*_mono_win64/Godot_v*_mono_win64.exe)
-    GODOT_EXE="${candidates[0]}"
+    if $wsl; then
+        candidates=(/mnt/c/Users/*/AppData/Local/Microsoft/WinGet/Packages/GodotEngine.GodotEngine.Mono_*/Godot_v*_mono_win64/Godot_v*_mono_win64.exe)
+        GODOT_EXE="${candidates[0]}"
+    else
+        for name in godot-mono godot4 godot; do
+            if command -v "$name" >/dev/null 2>&1; then GODOT_EXE="$(command -v "$name")"; break; fi
+        done
+        for app in /Applications/Godot_mono.app "$HOME/Applications/Godot_mono.app"; do
+            if [[ -z "${GODOT_EXE:-}" && -x "$app/Contents/MacOS/Godot" ]]; then GODOT_EXE="$app/Contents/MacOS/Godot"; fi
+        done
+    fi
 fi
 
-if [[ ! -f "$GODOT_EXE" ]]; then
-    echo "Godot not found. Install the Godot .NET build on the Windows host, or set GODOT_EXE." >&2
+if [[ ! -f "${GODOT_EXE:-}" ]]; then
+    echo "Godot not found. Install the Godot .NET build (on the Windows host under WSL), or set GODOT_EXE." >&2
     exit 1
 fi
 
 project_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../client" && pwd)"
-exec "$GODOT_EXE" --path "$(wslpath -w "$project_root")" "$@"
+if $wsl && [[ "$GODOT_EXE" == /mnt/* ]]; then exec "$GODOT_EXE" --path "$(wslpath -w "$project_root")" "$@"; fi
+exec "$GODOT_EXE" --path "$project_root" "$@"

@@ -21,7 +21,7 @@ specifics.
 | `viewer/` | A 2D web viewer for sim recordings and live games. Its hosted build is production's browser play and replay app at `/viewer/`, open to every signed-in player. |
 | `libs/` | Shared, Godot-free, persistence-free: `Tabletop.Geometry`, `Tabletop.Content`, `Tabletop.Protocol`; `Tabletop.Geometry.Wasm` is Geometry compiled to WebAssembly for the viewer. |
 | `tests/` | One xUnit project per library, per server, for the client's core, the sim, the viewer and the army books. |
-| `scripts/` | Launch scripts, the Postgres init schema, `ArmyBooks/` (the army-book generator), `TerrainMeshes/`, `TableTextures/`, `ThemeTextures/` and `Sounds/` (the built-in terrain meshes, the table textures, the themes' panel, button, input and backdrop images, and the sound effects), `release` and `release-client` (`deploy/README.md` → Releases). |
+| `scripts/` | Launch scripts, the Postgres init schema, `ArmyBooks/` (the army-book generator), `TerrainMeshes/`, `TableTextures/`, `ThemeTextures/` and `Sounds/` (the built-in terrain meshes, the table textures, the themes' panel, button, input and backdrop images, and the sound effects), `release` and `release-client` (`deploy/README.md` → Releases), `shots` (the client's screenshots from a script, `client/AGENTS.md` → Screenshots for a pull request). |
 | `.github/workflows/` | `release.yml` (a `vX.Y.Z` tag publishes the client). |
 | `docs/` | Design, specs, plans, schema. See below. |
 | `deploy/` | The production path: `docker-compose.prod.yml`, systemd units, `prod.env.example`. |

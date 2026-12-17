@@ -31,9 +31,10 @@ public partial class Main : Node
         var data = UserData.Open(BuildInfo.Current, OS.GetUserDataDir());
         _settingsPath = data.Settings; _warmupPath = Path.Combine(data.Dir, "graphics-warmup.txt");
         var settings = ClientSettings.Load(_settingsPath);
-        var store = new SessionStore(data.Session);
+        var shots = ShotRunner.ScriptPath is not null;   // a shot script's run: its login in memory, the player's files untouched
+        var store = shots ? SessionStore.InMemory() : new SessionStore(data.Session);
         var management = new ManagementClient(Http, new Uri(settings.ManagementUrl));
-        Session = new Session(management, new ClientGameSocketFactory(), store, settings, s => s.Save(_settingsPath), _dispatcher);
+        Session = new Session(management, new ClientGameSocketFactory(), store, settings, s => { if (!shots) s.Save(_settingsPath); }, _dispatcher);
         // A first start's Quality follows the GPU: Low where it shares the CPU's memory.
         if (!ClientSettings.NamesQuality(_settingsPath)) Session.UpdateSettings(s => s with { Quality = GraphicsSettings.FirstQuality(GraphicsApplier.Gpu()) });
         Hotkeys.Bindings = Session.Settings.Keys;
@@ -71,6 +72,7 @@ public partial class Main : Node
         AddChild(refresh);
         var rect = new Godot.Timer { WaitTime = 1, Autostart = true }; rect.Timeout += SaveWindowRect; AddChild(rect);
         if (PerfProbe.OutPath is not null) AddChild(new PerfProbe());
+        if (shots) AddChild(new ShotRunner { Store = store });
         _ = Boot();
     }
 

@@ -8,6 +8,7 @@ The Godot 4.7 / C# game client and the only project with a Godot dependency. A r
 - `Tabletop.sln`: the client and the three libs, the solution Godot builds and exports (`<assembly_name>.sln` beside `project.godot`). `export_presets.cfg`: `Windows` (x86_64), `Linux` (x86_64), `macOS` (universal, ad-hoc signed, macOS 12 and later: the .NET runtime's floor; `scripts/release-client` signs the app again with rcodesign and `scripts/client-build/macos/Tabletop.entitlements`, since macOS 27 refuses the entitlements Godot's built-in signer writes); `scripts/release-client` runs them. A release build sets `TabletopVersion` and `TabletopWebUrl` (environment or `-p:`), which the csproj writes as assembly metadata.
 - `src/Main.cs`: root node. Builds `Session`, `AssetCache`, `ClientSettings`, `SessionStore`; runs the shader warm-up when its stamp changed, then routes by `SessionPhase` to a scene.
 - `src/PerfProbe.cs`, `src/PerfScript.cs`: a development build's frame recorder (performance spec â†’ The Godot client): `TABLETOP_PERF_OUT` (a CSV row per frame), `TABLETOP_PERF_GAME` (enter a game at start; `TABLETOP_PERF_REPLAY=1` its replay, `TABLETOP_PERF_REPLAY_FROM` moved to that position from 8 s in, then `TABLETOP_PERF_REPLAY_STEP` an animated action forward every that many seconds of game time, `TABLETOP_PERF_ZOOM` the table camera's distance at each), `TABLETOP_PERF_SECONDS`, `TABLETOP_PERF_BENCH` (the graphics bench); `<csv>.mark` and `<csv>.shot` for a driving script; each row also carries the frame number, Godot's pipeline-compilation counters, the process and physics monitors, `script_ms` (the main thread's `_Process` span), `flush_ms` (from there to the draw), `draw_ms` (the draw's submission), `physics_steps`, `before_physics_ms` and `after_physics_ms` (the physics step's deferred calls, where the dispatcher's turn and the Hud's notifications land) and `probes` (`PerfProbe.Time`/`Timed` around a suspect, per frame `name=ms@kbxN`: milliseconds, kilobytes allocated, calls); `TABLETOP_PERF_SCRIPT=play` runs `PerfScript`, the scripted play session, an activation then the next team's (Measuring frame times, below). A release build never reads them.
+- `src/ShotRunner.cs`, `src/TableDriver.cs`, `src/Core/ShotScript.cs`: a development build's screenshots from a script (spec `2026-12-16-client-shot-script-design.md`): `TABLETOP_SHOTS=<script>` signs in as the script's `account` in memory (`SessionStore.InMemory`, `POST /v1/dev/sessions`; the player's login and settings are never written), opens its `game`, runs `window`, `focus`, `zoom`, `hover`, `click`, `key`, `place`, `wait` and `shot` (a full frame, and a crop `around` a unit) each until its condition holds, saves to `TABLETOP_SHOTS_OUT` (default `shots/` beside the script) and quits 0, or 1 at the first failed step with its line. `TableDriver` is the table's input as a hand gives it, which `PerfScript` shares. A release build never reads it. `scripts/shots <script> [--out DIR]` builds and runs it (`scripts/godot` finds Godot; `GODOT_EXE` overrides); see Screenshots for a pull request.
 - `src/Core/`: Godot-free logic.
   - `Session`: the one object that outlives screens: login, `ManagementClient`, the socket, `EventApplier`, draft, presence; `Session.Replay.cs` the replay.
   - `ReplayTimeline` (`ReplayUnit`, `Stops`), `ReplayClock`: a replay's position in the log and its playback. `ReplayBarView`: the bar's labelled step buttons, the round ticks, the caption (the latest live block header).
@@ -222,3 +223,20 @@ differs from the published `releases/latest.json`'s `source` (deploy/README.md â
 - `docs/design/client/design.md`, `docs/design/client/replay.md`
 - `docs/superpowers/specs/2026-09-04-client-shell-design.md`
 - `docs/superpowers/specs/2026-08-30-presence-design.md`
+
+## Screenshots for a pull request
+
+A change a player sees carries pictures in its pull request, taken by a shot script (spec `2026-12-16-client-shot-script-design.md`).
+
+1. The dev stack up (management on 5100, game on 5200), and a game already in the state the picture needs: the runner joins and opens it,
+   never makes or advances one. Its `account` is any dev account name; the runner joins it to the game.
+2. Write the script beside the pictures, `docs/superpowers/specs/assets/<feature>/<feature>.shots`, and run
+   `scripts/shots docs/superpowers/specs/assets/<feature>/<feature>.shots --out docs/superpowers/specs/assets/<feature>`. Exit 1 names the
+   failed line on stderr. It needs a display: a headless Godot draws nothing.
+3. Look at every picture before it goes in. Keep the crops (`<name>.crop.png`) for detail and one full frame for where it sits; shrink a full
+   frame (`sips -Z 1600`, `magick -resize`) when it is over a megabyte.
+4. Commit the pictures and the script on the branch, push, and put them in the pull request's description as
+   `![what it shows](https://github.com/cstupi/tabletop/blob/<branch>/docs/superpowers/specs/assets/<feature>/<name>.png?raw=true)`, each
+   with a line saying what to look at. Never upload through GitHub's web form from a script.
+5. Open the pull request and check every picture renders.
+

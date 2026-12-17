@@ -23,7 +23,7 @@ public partial class PerfScript : Node
 
     const double PerUnit = 0.8, Settle = 4, DragSeconds = 3;
     readonly Queue<(string Name, double Seconds, Action? Start)> _phases = new();
-    GameScreen? _screen; double _ready = -1, _clock, _phaseEnd; List<Guid> _sweep = []; int _sweepAt; double _sweepNext;
+    GameScreen? _screen; TableDriver? _driver; double _ready = -1, _clock, _phaseEnd; List<Guid> _sweep = []; int _sweepAt; double _sweepNext;
     readonly RandomNumberGenerator _rng = new() { Seed = 7 };
     Vector2? _pointer; double _shotAt;
     (Vector2 From, Vector2 To, double Start)? _drag;
@@ -63,15 +63,16 @@ public partial class PerfScript : Node
         _clock += delta;
         _screen ??= GetTree().Root.FindChildren("*", "", true, false).OfType<GameScreen>().FirstOrDefault();
         if (_screen is null || !IsInstanceValid(_screen) || Main.Instance.Session.Projection is null) return;
+        _driver ??= new TableDriver(_screen);
         if (_ready < 0)
         {
-            if (!_screen.Table.SlabReady || _screen.Table.MeshProgress is { } m && m.Done < m.Total) return;
+            if (!_driver.Ready) return;
             _ready = _clock + Settle; return;
         }
         if (_clock < _ready) return;
         if (_clock >= _phaseEnd && (_sweep.Count == 0 || _sweepAt >= _sweep.Count && _clock >= _sweepNext)) Next();
         if (_shotAt > 0 && _clock >= _shotAt && PerfProbe.OutPath is { } path) { _shotAt = 0; GetViewport().GetTexture().GetImage().SavePng($"{path}.{Phase}.png"); }
-        if (_sweep.Count > 0 && _sweepAt < _sweep.Count && _clock >= _sweepNext) { _pointer = At(_sweep[_sweepAt]); _sweepAt++; _sweepNext = _clock + PerUnit; }
+        if (_sweep.Count > 0 && _sweepAt < _sweep.Count && _clock >= _sweepNext) { _pointer = _driver.At(_sweep[_sweepAt]); _sweepAt++; _sweepNext = _clock + PerUnit; }
         if (_drag is { } d) { Dragging(d); return; }
         if (_pointer is { } p) Motion(p + new Vector2(_rng.RandfRange(-3, 3), _rng.RandfRange(-3, 3)));
     }
@@ -92,7 +93,7 @@ public partial class PerfScript : Node
     /// <see cref="DragSeconds"/>, then the release.</summary>
     void StartDrag()
     {
-        if (Mine() is not { } me || At(me) is not { } from || Nearest() is not { } them || At(them) is not { } to) { GD.Print("perf script: nothing to drag"); return; }
+        if (Mine() is not { } me || _driver!.At(me) is not { } from || Nearest() is not { } them || _driver.At(them) is not { } to) { GD.Print("perf script: nothing to drag"); return; }
         _pointer = null; Motion(from, true);
         Button(from, true);
         _drag = (from, from + (to - from).Normalized() * 24, _clock);
@@ -137,38 +138,17 @@ public partial class PerfScript : Node
     /// <summary>A unit the open Ask lets me pick (a shooting Ask's targets), else the nearest unit of another team.</summary>
     Guid? Target() => Enemies().Where(_screen!.Input.Eligible.Contains).Cast<Guid?>().FirstOrDefault() ?? Nearest();
 
-    Vector3? Centre(Guid unit)
-    {
-        var nodes = _screen!.Table.Pieces.OfType<PieceNode>().Where(n => n.UnitId == unit).ToList();
-        return nodes.Count == 0 ? null : nodes.Aggregate(Vector3.Zero, (a, n) => a + n.Bounds.GetCenter()) / nodes.Count;
-    }
+    Vector3? Centre(Guid unit) => _driver!.Centre(unit);
+    Vector2 EmptyTable() => _driver!.EmptyTable();
 
-    /// <summary>A unit's first model's centre in window pixels (the table's container stretches its viewport 1:1).</summary>
-    Vector2? At(Guid unit)
-    {
-        var node = _screen!.Table.Pieces.OfType<PieceNode>().FirstOrDefault(n => n.UnitId == unit);
-        if (node is null || _screen.Table.Camera.IsPositionBehind(node.Bounds.GetCenter())) return null;
-        return Box().Position + _screen.Table.Camera.UnprojectPosition(node.Bounds.GetCenter());
-    }
-    Rect2 Box() => _screen!.FindChildren("*", "SubViewportContainer", true, false).OfType<SubViewportContainer>().First().GetGlobalRect();
-    Vector2 EmptyTable() => Box().Position + new Vector2(Box().Size.X * 0.5f, Box().Size.Y * 0.08f);
-
-    static void Motion(Vector2 at, bool left = false) =>
-        Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at, ButtonMask = left ? MouseButtonMask.Left : 0 });
-    static void Button(Vector2 at, bool down) =>
-        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = down, Position = at, GlobalPosition = at, ButtonMask = down ? MouseButtonMask.Left : 0 });
+    static void Motion(Vector2 at, bool left = false) => TableDriver.Motion(at, left);
+    static void Button(Vector2 at, bool down) => TableDriver.Button(at, down);
     void Click(Guid? unit)
     {
-        if (unit is not { } u || At(u) is not { } at) { GD.Print("perf script: nothing to click"); return; }
-        _pointer = at; Motion(at);
-        Button(at, true); Button(at, false);
+        if (unit is not { } u || _driver!.Click(u) is not { } at) { GD.Print("perf script: nothing to click"); return; }
+        _pointer = at;
     }
-    /// <summary>The visible Hud button with this text, pressed as a click would.</summary>
-    void Press(string text)
-    {
-        if (_screen!.FindChildren("*", "Button", true, false).OfType<Button>().FirstOrDefault(b => b.IsVisibleInTree() && (b.Text == text || b.FindChildren("*", "Label", true, false).OfType<Label>().Any(l => l.Text == text))) is { } button) button.EmitSignal(BaseButton.SignalName.Pressed);
-        else GD.Print($"perf script: no {text} button");
-    }
-    static void Key(Key k) { Hold(k, true); Hold(k, false); }
-    static void Hold(Key k, bool down) => Input.ParseInputEvent(new InputEventKey { Keycode = k, PhysicalKeycode = k, Pressed = down });
+    void Press(string text) { if (!_driver!.Press(text)) GD.Print($"perf script: no {text} button"); }
+    static void Key(Key k) => TableDriver.Key(k);
+    static void Hold(Key k, bool down) => TableDriver.Hold(k, down);
 }
