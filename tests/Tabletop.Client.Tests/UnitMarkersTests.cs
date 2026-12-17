@@ -25,7 +25,7 @@ public class UnitMarkersTests
         var standing = new Dictionary<Guid, IReadOnlyList<string>> { [TableUx.Squad.Id] = ["cover", "difficult"] };
         var focused = UnitMarkers.Of(p, Icons, [TableUx.Squad.Id], standing).Single().Icons;
         Assert.Equal(["activated", "cover", "difficult"], focused.Select(i => i.Key));
-        Assert.Equal([TerrainEffects.Of(TerrainDeclarations.Cover).Colour, TerrainEffects.Of(TerrainDeclarations.Difficult).Colour], focused.Skip(1).Select(i => i.Tint!.Value));
+        Assert.Equal([UnitMarkers.IconColour("cover"), UnitMarkers.IconColour("difficult")], focused.Skip(1).Select(i => i.Tint!.Value));
         Assert.Equal(new MarkerIcon[] { new("activated", "✓") }, UnitMarkers.Of(p, Icons, standing: standing).Single().Icons);   // not in focus: the table stays quiet
         Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, standing: standing));
         var worded = UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, [TableUx.Squad.Id],
@@ -34,13 +34,21 @@ public class UnitMarkersTests
     }
 
     [Fact]
-    public void A_hovered_units_row_stands_above_its_name_label_and_otherwise_where_its_anchor_puts_it()
+    public void A_hovered_units_row_stands_beside_its_name_as_tall_as_its_text()
     {
-        var label = new UnitLabel(Bottom: 300, Height: 20);
-        Assert.Equal(276, UnitMarkers.RowBottom(310, label, 4));    // under the label: lifted the gap above its top
-        Assert.Equal(276, UnitMarkers.RowBottom(290, label, 4));    // overlapping it
-        Assert.Equal(250, UnitMarkers.RowBottom(250, label, 4));    // already clear above it
-        Assert.Equal(310, UnitMarkers.RowBottom(310, null, 4));     // no label shown
+        var name = new UnitMarkers.NameLine(Right: 400, Middle: 300, Height: 40);
+        var (x, y, k) = UnitMarkers.BesideName(name, rowHeight: 34, gap: 8);
+        Assert.Equal(1f, k, 3);                                  // 34 px of row fills 85% of a 40 px line
+        Assert.Equal((408f, 283f), (x, y));                      // a gap right of the name, centred on its line
+        Assert.Equal(2f, UnitMarkers.BesideName(name with { Height = 80 }, 34, 8).Scale, 3);   // a larger label, larger icons
+        Assert.Equal(1f, UnitMarkers.ScaleTo(40, 0));            // an unmeasured row stays as it is
+    }
+
+    [Fact]
+    public void Terrain_icons_take_colour_blind_safe_fills_and_other_effects_keep_their_tints()
+    {
+        Assert.Equal([Rgba.Hex("#56B4E9"), Rgba.Hex("#F0E442"), Rgba.Hex("#D55E00")], new[] { "cover", "difficult", "dangerous" }.Select(UnitMarkers.IconColour));
+        Assert.Equal(TerrainEffects.Of(TerrainDeclarations.Impassable).Colour, UnitMarkers.IconColour("impassable"));
     }
 
     static bool Icons(string condition) => condition is "shaken" or "fatigued";

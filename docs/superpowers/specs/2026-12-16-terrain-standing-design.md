@@ -58,8 +58,19 @@ measures ground only.
 
 ### Over the table (Godot `UnitMarkers`, viewer `unitMarkers.ts`)
 
-The row over a focused unit (selected or hovered) adds one icon per `Standing` effect after activated, in `TerrainEffects` order, each tinted in
-its `TerrainEffects` colour. An unfocused unit shows none. From a server that sends no `Standing`, `InCover` stands for `cover`.
+The row over a focused unit (selected or hovered) adds one badge per `Standing` effect after activated, in `TerrainEffects` order. An unfocused
+unit shows none. From a server that sends no `Standing`, `InCover` stands for `cover`.
+
+A badge is the effect's icon in dark ink on a solid fill with a dark edge and a soft shadow, so it reads over any terrain, zone or model. The fills
+are colour-blind safe (Okabe–Ito) and differ from the terrain tints for now: sky blue `#56B4E9` cover, yellow `#F0E442` difficult, vermillion
+`#D55E00` dangerous (`UnitMarkers.IconColour`, viewer `iconColour`). They stay apart under red-green and blue-yellow colour blindness, where
+`TerrainEffects`' green, yellow and orange collapse into one olive. The terrain tints move to the same palette in their own change.
+
+Where the row stands (owner's ruling, 2026-12-16, to keep the table clear for fine placement):
+
+- Godot: beside the hovered unit's name, on its first line, scaled so the row is as tall as the name's text (`UnitMarkers.BesideName`); a focused
+  unit with no name shown (selected, not hovered) keeps the row over the unit at the same size.
+- Viewer: above the name label, 18 px icons.
 
 ### The placement preview (`StandingPreview`, Core and viewer)
 
@@ -73,10 +84,10 @@ rest where they stand), `now` the unit's current `Standing` (none for a deployme
 
 Drawn twice, always while the ghosts are down:
 
-- over the ghosts' centroid on the table, a dashed panel "Ends here" (a move) or "Placed here" (a deployment) with a chip per effect, icon and
-  word in the effect's colour, a struck chip per left effect, and the open-ground chip; it is never decluttered away;
+- over the ghosts' centroid on the table, a badge per effect they would stand in, the same badges as over a unit, and nothing when they would
+  stand in none (owner's ruling, 2026-12-16: icons only, the words on the card); it is never decluttered away;
 - on the decision card under the gate, "Where it ends" / "Where it lands" with one line per chip: the word and the server's sentence for the
-  declaration (`Session.TerrainRules`), the cover line with its count.
+  declaration (`Session.TerrainRules`), the cover line with its count, what it would leave, cover short of its count, and open ground.
 
 It informs and never holds the commit.
 
@@ -84,5 +95,5 @@ It informs and never holds the commit.
 
 - Server: `GfStandingTests`, paired 3.5.1 / 3.6: each fact, ignoring units, a single-model unit's cover, the terms on the move region and the
   deploy pick, a `ModelFacts` change after a move.
-- Client: `UnitMarkersTests` (focus only, the colours' keys), `StandingPreviewTests` (cover count, short, left, open, whole base against centre).
+- Client: `UnitMarkersTests` (focus only, the badge fills, the row beside the name), `StandingPreviewTests` (cover count, short, left, open, whole base against centre).
 - Viewer: `standingPreview.test.ts`, its port, and the row in the board's drawing.

@@ -7,24 +7,49 @@ public sealed record UnitMarker(Guid UnitId, Point3 Anchor, IReadOnlyList<Marker
 public sealed record FloatingResult(Guid UnitId, string Text, Point3? At);
 
 /// <summary>Spec → Markers: over each unit on the table, at its models' centroid above the tallest model: activated, the terrain it stands in while it is
-/// in focus (selected or hovered; ModelFacts.Standing, terrain standing spec: cover, difficult, dangerous, each its TerrainEffects icon and colour), and
+/// in focus (selected or hovered; ModelFacts.Standing, terrain standing spec: cover, difficult, dangerous, each its TerrainEffects icon on its IconColour), and
 /// each condition the roster shows (not Bookkeeping's). A unit in focus shows every such condition; any other only those the theme has an icon for, and
 /// no terrain, so the table stays quiet. Per-model marks are ModelMarks.</summary>
 public static class UnitMarkers
 {
     public const string Cover = "cover";
 
-    /// <summary>A terrain icon's size on the table, in pixels: larger than the other markers, on a chip, so it reads over any zone's colour.</summary>
-    public const int TerrainIconSize = 24;
+    /// <summary>A terrain icon's size on the table before its row is scaled to the name's text (BesideName), in pixels.</summary>
+    public const int TerrainIconSize = 18;
 
-    /// <summary>Where a row's bottom edge stands on screen: where its anchor puts it, or the gap above the unit's name label when the label is
-    /// shown and the row would sit under any part of it (the label stands higher over the models than the row does).</summary>
-    public static float RowBottom(float bottom, UnitLabel? shownName, float gap) =>
-        shownName is { } name && bottom > name.Top - gap ? name.Top - gap : bottom;
+    /// <summary>How much of the name label's line height a focused row's icons fill.</summary>
+    public const float TextShare = 0.85f;
 
-    /// <summary>A terrain effect's icon by its declaration name: the TerrainEffects icon, word and colour; null for a name the client does not draw.</summary>
+    /// <summary>The dark edge and glyph of a terrain badge: the badge is filled with the effect's IconColour, so it reads over any terrain or zone.</summary>
+    public static readonly Rgba BadgeInk = Rgba.Hex("#101418");
+
+    /// <summary>A terrain icon's fill: colour-blind safe (Okabe–Ito), sky blue cover, yellow difficult and vermillion dangerous, which stay apart under
+    /// red-green and blue-yellow colour blindness. Only the icons: the terrain volumes keep TerrainEffects' tints. Any other effect keeps its own.</summary>
+    public static Rgba IconColour(string name) => name switch
+    {
+        Cover => Rgba.Hex("#56B4E9"),
+        "difficult" => Rgba.Hex("#F0E442"),
+        "dangerous" => Rgba.Hex("#D55E00"),
+        _ => TerrainEffects.All.First(e => e.Name == name).Colour,
+    };
+
+    /// <summary>The first line of a unit's shown name label, in the table viewport's pixels: its right edge, its vertical middle and its height.</summary>
+    public readonly record struct NameLine(float Right, float Middle, float Height);
+
+    /// <summary>The scale that makes a row of this height as tall as TextShare of a name line of this height.</summary>
+    public static float ScaleTo(float lineHeight, float rowHeight) => rowHeight > 0 ? lineHeight * TextShare / rowHeight : 1;
+
+    /// <summary>A focused row beside its unit's shown name: scaled to the name's text, a scaled gap right of its first line and centred on it.</summary>
+    public static (float X, float Y, float Scale) BesideName(NameLine name, float rowHeight, float gap)
+    {
+        var k = ScaleTo(name.Height, rowHeight);
+        return (name.Right + gap * k, name.Middle - rowHeight * k / 2, k);
+    }
+
+    /// <summary>A terrain effect's icon by its declaration name: the TerrainEffects icon and word, filled with its IconColour; null for a name the
+    /// client does not draw.</summary>
     public static MarkerIcon? Terrain(string name, IReadOnlyDictionary<string, string>? words = null) =>
-        TerrainEffects.All.FirstOrDefault(e => e.Name == name) is { } e ? new(e.Icon, TerrainLabel.WordOf(e.Flag, e.Word, words), e.Colour) : null;
+        TerrainEffects.All.FirstOrDefault(e => e.Name == name) is { } e ? new(e.Icon, TerrainLabel.WordOf(e.Flag, e.Word, words), IconColour(e.Name)) : null;
 
     public static IReadOnlyList<UnitMarker> Of(Projection p, Func<string, bool> hasIcon, IReadOnlyCollection<Guid>? focus = null,
         IReadOnlyDictionary<Guid, IReadOnlyList<string>>? standing = null, IReadOnlyDictionary<string, string>? words = null)

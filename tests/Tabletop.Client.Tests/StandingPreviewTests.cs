@@ -37,6 +37,7 @@ public class StandingPreviewTests
         var view = StandingPreview.Of(Terms(2), models, models, Volumes, now: ["cover", "difficult"]);
         Assert.Equal(["Dangerous", "Leaves cover", "Leaves difficult ground"], Texts(view));
         Assert.Equal([StandingKind.Gains, StandingKind.Leaves, StandingKind.Leaves], view!.Chips.Select(c => c.Kind));
+        Assert.Equal([UnitMarkers.IconColour("dangerous"), TerrainEffects.Open.Colour, TerrainEffects.Open.Colour], view.Chips.Select(c => c.Colour));   // what it gains on its badge colour
     }
 
     [Fact]

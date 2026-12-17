@@ -2,8 +2,10 @@ using Godot; using Tabletop.Client.Core; using Tabletop.Client.Hud; using Tablet
 namespace Tabletop.Client.Table;
 
 /// <summary>A row of icons over each unit (UnitMarkers): activated and conditions, a text chip only over the selected or hovered unit; wounds and tokens are per model (ModelMarkNodes).
-/// Hidden at table level (End), behind the camera, and where a nearer row already stands (MarkerDeclutter). Over a placement's ghosts, the terrain preview
-/// (TableView.Standing, terrain standing spec) as a panel of chips, always shown and kept clear of the rows. Its CanvasLayer inherits no theme, so it sets its own.</summary>
+/// Hidden at table level (End), behind the camera, and where a nearer row already stands (MarkerDeclutter). A focused row is scaled to the name label's
+/// text and stands beside the hovered unit's name (UnitMarkers.BesideName), else over the unit. Over a placement's ghosts, the terrain it would stand in
+/// (TableView.Standing, terrain standing spec) as the same badges, always shown and kept clear of the rows; the card gives the words. Its CanvasLayer
+/// inherits no theme, so it sets its own.</summary>
 public partial class UnitMarkerNodes : Control
 {
     Session _s = null!; TableView _view = null!; TableInput _input = null!; Guid? _hovered;
@@ -11,7 +13,7 @@ public partial class UnitMarkerNodes : Control
     readonly Dictionary<Guid, (IReadOnlyList<MarkerIcon> Icons, Vector3 At, HBoxContainer Row, bool Focus)> _rows = new();
     readonly List<PlacedMarker> _placed = new();
     Action<RenderCause>? _onFrame; Action? _onTheme, _onSelection, _onStanding; Action<Guid?>? _onHover;
-    PanelContainer? _preview; Vector3 _previewAt; HoverLabels? _labels;
+    HBoxContainer? _preview; Vector3 _previewAt; HoverLabels? _labels;
 
     HoverLabels? Labels()
     {
@@ -41,34 +43,24 @@ public partial class UnitMarkerNodes : Control
 
     void Clear() { foreach (var (_, _, row, _) in _rows.Values) row.QueueFree(); _rows.Clear(); ShowPreview(); }
 
-    /// <summary>The placement's preview panel, made again from TableView.Standing: its heading, then a chip per effect, icon and word in the effect's colour
-    /// (what it would leave and open ground in the dim colour).</summary>
+    /// <summary>The placement's preview, made again from TableView.Standing: a badge per effect the ghosts would stand in, none when they would stand in
+    /// none. What it would leave, cover short of its count and open ground are the card's lines (StandingPreview.Lines).</summary>
     void ShowPreview()
     {
         _preview?.QueueFree(); _preview = null;
-        if (_view?.Standing is not { } view) return;
-        _preview = new PanelContainer { ThemeTypeVariation = Variation.Card, MouseFilter = MouseFilterEnum.Ignore };
-        var box = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; box.AddThemeConstantOverride("separation", Space.XS); _preview.AddChild(box);
-        box.AddChild(new Label { Text = view.Heading, ThemeTypeVariation = Variation.Dim });
-        var chips = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; chips.AddThemeConstantOverride("separation", Space.S); box.AddChild(chips);
-        foreach (var c in view.Chips)
-        {
-            var colour = c.Kind == StandingKind.Gains ? Ui.Of(c.Colour) : Ui.DimText;
-            var chip = new PanelContainer { ThemeTypeVariation = Variation.Chip, MouseFilter = MouseFilterEnum.Ignore };
-            var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; row.AddThemeConstantOverride("separation", Space.XS); chip.AddChild(row);
-            if (c.Kind != StandingKind.Open && Ui.Icon(c.Icon) is not null) row.AddChild(HudBits.Icon(c.Icon, colour, 18));
-            var word = new Label { Text = c.Text }; word.AddThemeColorOverride("font_color", colour); row.AddChild(word);
-            chips.AddChild(chip);
-        }
+        if (_view?.Standing is not { } view || view.Chips.Where(c => c.Kind == StandingKind.Gains && Ui.Icon(c.Icon) is not null).ToList() is not { Count: > 0 } gains) return;
+        _preview = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        foreach (var c in gains) _preview.AddChild(TerrainBadge(c.Icon, c.Colour, c.Text));
         AddChild(_preview);
         _previewAt = WorldFrame.ToGodot(view.Anchor) + Vector3.Up * 0.8f;
     }
 
-    /// <summary>A terrain icon in its effect's colour on the theme's chip box, its word the tooltip.</summary>
-    static Control TerrainChip(string key, Color tint, string word)
+    /// <summary>A terrain icon in the dark ink on a badge of its IconColour (Ui.TerrainBadge), its word the tooltip.</summary>
+    static Control TerrainBadge(string key, Rgba fill, string word)
     {
-        var chip = new PanelContainer { ThemeTypeVariation = Variation.Chip, TooltipText = word };
-        chip.AddChild(HudBits.Icon(key, tint, UnitMarkers.TerrainIconSize, word));
+        var chip = new PanelContainer { TooltipText = word, MouseFilter = MouseFilterEnum.Ignore };
+        chip.AddThemeStyleboxOverride("panel", Ui.TerrainBadge(fill));
+        var icon = HudBits.Icon(key, Ui.Of(UnitMarkers.BadgeInk), UnitMarkers.TerrainIconSize, word); icon.MouseFilter = MouseFilterEnum.Ignore; chip.AddChild(icon);
         return chip;
     }
 
@@ -86,7 +78,7 @@ public partial class UnitMarkerNodes : Control
             var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             foreach (var i in m.Icons)
             {
-                var c = i.Key is { } k && Ui.Icon(k) is not null ? i.Tint is { } tint ? TerrainChip(k, Ui.Of(tint), i.Text) : Roster.Icon(k) : Roster.Chip(i.Text);
+                var c = i.Key is { } k && Ui.Icon(k) is not null ? i.Tint is { } tint ? TerrainBadge(k, tint, i.Text) : Roster.Icon(k) : Roster.Chip(i.Text);
                 c.MouseFilter = MouseFilterEnum.Ignore; row.AddChild(c);
             }
             AddChild(row); _rows[m.UnitId] = (m.Icons, at, row, m.Focus);
@@ -97,21 +89,31 @@ public partial class UnitMarkerNodes : Control
     public override void _Process(double delta)
     {
         var cam = _view.Camera; var level = CameraFocus.TableLevel(cam.Pitch); var eye = cam.GlobalPosition;
+        var labels = Labels(); var line = labels?.NameLineHeight();
         _placed.Clear();
         // The preview first, as a row in focus: always drawn, and no other row stands over it.
-        if (_preview is { } panel)
+        if (_preview is { } ghosts)
         {
-            panel.Visible = !level && !cam.IsPositionBehind(_previewAt);
-            panel.Position = cam.UnprojectPosition(_previewAt) - new Vector2(panel.Size.X / 2, panel.Size.Y);
-            if (panel.Visible) _placed.Add(new PlacedMarker(Guid.Empty, new HudRect(panel.Position.X, panel.Position.Y, panel.Size.X, panel.Size.Y), 0, true));
+            ghosts.Visible = !level && !cam.IsPositionBehind(_previewAt);
+            var k = line is { } l ? UnitMarkers.ScaleTo(l, ghosts.Size.Y) : 1; ghosts.Scale = new Vector2(k, k);
+            ghosts.Position = cam.UnprojectPosition(_previewAt) - new Vector2(ghosts.Size.X * k / 2, ghosts.Size.Y * k);
+            if (ghosts.Visible) _placed.Add(new PlacedMarker(Guid.Empty, new HudRect(ghosts.Position.X, ghosts.Position.Y, ghosts.Size.X * k, ghosts.Size.Y * k), 0, true));
         }
         foreach (var (unit, (_, at, row, focus)) in _rows)
         {
             if (level || cam.IsPositionBehind(at)) { row.Visible = false; continue; }
             var over = cam.UnprojectPosition(at);
-            var bottom = UnitMarkers.RowBottom(over.Y, Labels()?.ShownNameBox(unit), Space.XS);   // a hovered unit's row clears its name label
-            row.Position = new Vector2(over.X - row.Size.X / 2, bottom - row.Size.Y);
-            _placed.Add(new PlacedMarker(unit, new HudRect(row.Position.X, row.Position.Y, row.Size.X, row.Size.Y), eye.DistanceTo(at), focus));
+            if (focus && labels?.ShownNameLine(unit) is { } name)   // beside the hovered unit's name, as tall as its text
+            {
+                var (x, y, k) = UnitMarkers.BesideName(name, row.Size.Y, Space.S);
+                row.Scale = new Vector2(k, k); row.Position = new Vector2(x, y);
+            }
+            else
+            {
+                var k = focus && line is { } l ? UnitMarkers.ScaleTo(l, row.Size.Y) : 1;   // a focused row keeps the name's size
+                row.Scale = new Vector2(k, k); row.Position = new Vector2(over.X - row.Size.X * k / 2, over.Y - row.Size.Y * k);
+            }
+            _placed.Add(new PlacedMarker(unit, new HudRect(row.Position.X, row.Position.Y, row.Size.X * row.Scale.X, row.Size.Y * row.Scale.Y), eye.DistanceTo(at), focus));
         }
         var shown = MarkerDeclutter.Shown(_placed);
         foreach (var m in _placed) if (m.UnitId != Guid.Empty) _rows[m.UnitId].Row.Visible = shown.Contains(m.UnitId);

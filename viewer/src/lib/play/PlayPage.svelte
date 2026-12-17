@@ -268,7 +268,7 @@
     const focus = [...new Set([selection !== null && p.units.has(selection.pieceId) ? selection.pieceId : null, hoveredUnit ?? null])]
       .filter((u): u is string => u !== null && p.units.has(u));
     const icons = focus.map((u) => standingIconsOverlay(scene, u, standingIcons(s.standing.get(u), s.terrainWords), u === hoveredUnit ? 2 : 0));
-    return [...icons.filter((o): o is Overlay => o !== null), ...(preview === null ? [] : [standingPreviewOverlay(preview)])];
+    return [...icons, preview === null ? null : standingPreviewOverlay(preview)].filter((o): o is Overlay => o !== null);
   });
   const overlays = $derived.by(() => {
     void panel; void version;

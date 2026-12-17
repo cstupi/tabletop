@@ -29,6 +29,13 @@ const COVER = 'cover';
 /** The three a unit can stand in, in TerrainEffects' order. */
 const STANDING = ['cover', 'difficult', 'dangerous'] as const;
 
+/** UnitMarkers.IconColour: a terrain icon's fill, colour-blind safe (Okabe–Ito), sky blue cover, yellow difficult, vermillion dangerous. Only the icons:
+ *  the terrain volumes keep TerrainEffects' tints. Any other effect keeps its own. */
+const ICON_COLOURS: Readonly<Record<string, string>> = { cover: '#56B4E9', difficult: '#F0E442', dangerous: '#D55E00' };
+export const iconColour = (name: string): string => ICON_COLOURS[name] ?? effectOf(name).colour;
+/** UnitMarkers.BadgeInk: a badge's dark edge and glyph. */
+export const BADGE_INK = '#101418';
+
 const wordOf = (name: string, words?: TerrainWords | null): string => new Map(declarationWords(words)).get(name) ?? name;
 
 /** StandingChip.Text: "In cover · 3 of 5", "Difficult", "Leaves cover", "Leaves difficult ground", "Not in cover · 2 of 5, needs 3", "Open ground". */
@@ -44,7 +51,7 @@ export function chipText(c: StandingChip): string {
 
 function chip(kind: StandingKind, name: string, words?: TerrainWords | null): StandingChip {
   const e = effectOf(name);
-  return { kind, name, icon: e.icon, colour: kind === 'gains' ? e.colour : OPEN_GROUND.colour, word: wordOf(name, words) };
+  return { kind, name, icon: e.icon, colour: kind === 'gains' ? iconColour(name) : OPEN_GROUND.colour, word: wordOf(name, words) };
 }
 
 /**
@@ -90,10 +97,9 @@ export function standingIcons(standing: readonly string[] | undefined, words?: T
   return STANDING.filter((n) => standing?.includes(n) === true).map((n) => chip('gains', n, words));
 }
 
-/** ICON: a chip's icon with words (the preview panel); TERRAIN_ICON: the focused unit's icons alone (UnitMarkers.TerrainIconSize). */
-const ICON = 16, PAD = 4, GAP = 8, LINE = 16;
-export const TERRAIN_ICON = 24;
-const FONT = '600 12px system-ui, sans-serif';
+/** The terrain badges' icon, over a focused unit and over a placement's ghosts (UnitMarkers.TerrainIconSize). */
+export const TERRAIN_ICON = 18;
+const PAD = 4, GAP = 8, LINE = 16;
 
 function drawIcon(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, colour: string, size: number): void {
   const paths = HUD_ICONS[name as HudIconName] as readonly string[] | undefined;
@@ -106,23 +112,22 @@ function drawIcon(ctx: CanvasRenderingContext2D, name: string, x: number, y: num
   ctx.restore();
 }
 
-/** Chips in a row centred on `x`, their bottom at `bottom`, icons `size` px; with `text` each draws its words after its icon. */
-function drawChips(ctx: CanvasRenderingContext2D, chips: readonly StandingChip[], x: number, bottom: number, text: boolean, size = ICON): number {
-  ctx.font = FONT;
-  const widths = chips.map((c) => size + (text ? PAD + ctx.measureText(chipText(c)).width : 0) + 2 * PAD);
-  const total = widths.reduce((s, w) => s + w, 0) + GAP * (chips.length - 1);
-  let left = x - total / 2;
-  const top = bottom - (size + 2 * PAD);
-  chips.forEach((c, i) => {
-    ctx.fillStyle = 'rgba(12, 14, 20, 0.85)';
-    ctx.strokeStyle = c.kind === 'gains' ? c.colour : 'rgba(139, 147, 161, 0.6)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect?.(left, top, widths[i]!, size + 2 * PAD, 4); ctx.fill(); ctx.stroke();
-    drawIcon(ctx, c.icon, left + PAD, top + PAD, c.colour, size);
-    if (text) { ctx.fillStyle = c.colour; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(chipText(c), left + PAD + size + PAD, top + PAD + size / 2); }
-    left += widths[i]! + GAP;
-  });
-  return top;
+/** Ui.TerrainBadge: badges in a row centred on `x`, their bottom at `bottom`, each filled with its colour, a dark edge and glyph and a soft shadow, so
+ *  it reads over any terrain, zone or model. */
+function drawBadges(ctx: CanvasRenderingContext2D, chips: readonly StandingChip[], x: number, bottom: number): void {
+  const side = TERRAIN_ICON + 2 * PAD;
+  let left = x - (chips.length * side + GAP * (chips.length - 1)) / 2;
+  const top = bottom - side;
+  for (const c of chips) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'; ctx.shadowBlur = 3;
+    ctx.fillStyle = c.colour; ctx.strokeStyle = BADGE_INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect?.(left, top, side, side, 6); ctx.fill();
+    ctx.shadowColor = 'transparent'; ctx.stroke();
+    ctx.restore();
+    drawIcon(ctx, c.icon, left + PAD, top + PAD, BADGE_INK, TERRAIN_ICON);
+    left += side + GAP;
+  }
 }
 
 /** The terrain icons over the focused unit (UnitMarkerNodes: only the selected or hovered unit), above its first model and the name label. */
@@ -134,20 +139,20 @@ export function standingIconsOverlay(scene: Scene, unitId: string, icons: readon
     const at = project(first.centre);
     const r = (first.circle.kind === 'circle' ? first.circle.radius : 0.5) * pixelsPerInch;
     ctx.save();
-    drawChips(ctx, icons, at.x, at.y - r - 8 - labelLines * LINE - PAD, false, TERRAIN_ICON);
+    drawBadges(ctx, icons, at.x, at.y - r - 8 - labelLines * LINE - PAD);
     ctx.restore();
   };
 }
 
-/** The preview panel over the ghosts' centroid: the heading, then its chips with their words. Always drawn while the ghosts are down. */
-export function standingPreviewOverlay(view: StandingView): Overlay {
+/** The preview over the ghosts' centroid: a badge per effect they would stand in, the same as over a unit; none when they would stand in none. What
+ *  it would leave, cover short of its count and open ground are the card's lines (standingLines). Always drawn while the ghosts are down. */
+export function standingPreviewOverlay(view: StandingView): Overlay | null {
+  const gains = view.chips.filter((c) => c.kind === 'gains');
+  if (gains.length === 0) return null;
   return (ctx, project) => {
     const at = project(view.anchor);
     ctx.save();
-    const top = drawChips(ctx, view.chips, at.x, at.y - 24, true);
-    ctx.font = FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)'; ctx.strokeText(view.heading, at.x, top - PAD);
-    ctx.fillStyle = '#c9ced8'; ctx.fillText(view.heading, at.x, top - PAD);
+    drawBadges(ctx, gains, at.x, at.y - 24);
     ctx.restore();
   };
 }
