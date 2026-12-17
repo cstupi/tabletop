@@ -11,8 +11,10 @@ public partial class PresenceOverlay : Node3D
     TableView _view = null!; Session _session = null!;
     readonly CylinderMesh _coneMesh = new() { TopRadius = 0, BottomRadius = 0.25f, Height = 0.8f };
     readonly Dictionary<Guid, (MeshInstance3D Cone, Label3D Name)> _cursors = new();
-    readonly Dictionary<Guid, RulerNode> _measures = new(), _rulers = new();
-    readonly Dictionary<Guid, Node3D> _ghosts = new();
+    readonly Dictionary<Guid, RulerNode> _measures = new();
+    // By who placed it as well as the piece: two teammates can each hold a placement of the same unit, and each one's nodes go with their own presence.
+    readonly Dictionary<(Guid By, Guid Piece), RulerNode> _rulers = new();
+    readonly Dictionary<(Guid By, Guid Piece), Node3D> _ghosts = new();
     readonly Dictionary<Guid, Presence> _drawn = new();          // what this overlay last drew per participant
     readonly Dictionary<Guid, HashSet<Guid>> _lit = new();       // the models each participant lights, an overlay over the Ask's glow and the selection
 
@@ -55,8 +57,8 @@ public partial class PresenceOverlay : Node3D
         var keptRulers = new Dictionary<Guid, RulerNode>(); var kept = new Dictionary<Guid, Node3D>();
         foreach (var placement in previous)
         {
-            if (_rulers.Remove(placement.PieceId, out var r)) keptRulers[placement.PieceId] = r;
-            if (_ghosts.Remove(placement.PieceId, out var g)) kept[placement.PieceId] = g;
+            if (_rulers.Remove((participantId, placement.PieceId), out var r)) keptRulers[placement.PieceId] = r;
+            if (_ghosts.Remove((participantId, placement.PieceId), out var g)) kept[placement.PieceId] = g;
         }
         try { DrawPlacements(value, colour, lit, keptRulers, kept); }
         finally { foreach (var r in keptRulers.Values) r.QueueFree(); foreach (var g in kept.Values) g.QueueFree(); }
@@ -94,20 +96,20 @@ public partial class PresenceOverlay : Node3D
                 if (node is PieceNode) lit.Add(placement.PieceId);
                 if (StartOf(placement.PieceId) is not { } s) continue;
                 if (!keptRulers.Remove(placement.PieceId, out var ruler)) AddChild(ruler = new RulerNode());
-                ruler.Show(s, placement.Position, MoveRuler.Read(s.Horizontal, placement.Position.Horizontal, null), colour); _rulers[placement.PieceId] = ruler;
+                ruler.Show(s, placement.Position, MoveRuler.Read(s.Horizontal, placement.Position.Horizontal, null), colour); _rulers[(value.ParticipantId, placement.PieceId)] = ruler;
             }
             else if (kept.Remove(placement.PieceId, out var ghost))
             {
                 if (ghost is PieceNode) { ghost.Position = WorldFrame.ToGodot(placement.Position); ghost.Rotation = new Vector3(0, WorldFrame.Radians(placement.Yaw), 0); }
                 else ghost.Position = WorldFrame.ToGodot(placement.Position) + Vector3.Up * 0.75f;
-                _ghosts[placement.PieceId] = ghost;
+                _ghosts[(value.ParticipantId, placement.PieceId)] = ghost;
             }
             else
             {
                 // The model's own ghost, mesh and all, where and as they turned it; a piece the projection lacks keeps the plain marker.
                 ghost = GhostLooks.Proposed(_session.Projection, placement) is { } look ? (Node3D)_view.Ghost(look, Palette.Ghost)
                     : new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.6f, BottomRadius = 0.6f, Height = 1.5f }, Position = WorldFrame.ToGodot(placement.Position) + Vector3.Up * 0.75f, MaterialOverride = Palette.Translucent(Palette.Ghost) };
-                AddChild(ghost); _ghosts[placement.PieceId] = ghost;
+                AddChild(ghost); _ghosts[(value.ParticipantId, placement.PieceId)] = ghost;
             }
         }
     }
@@ -126,7 +128,7 @@ public partial class PresenceOverlay : Node3D
         if (_measures.Remove(participantId, out var m)) m.QueueFree();
         if (_drawn.Remove(participantId, out var previous))
             foreach (var placement in previous.Placements)
-            { if (_rulers.Remove(placement.PieceId, out var r)) r.QueueFree(); if (_ghosts.Remove(placement.PieceId, out var g)) g.QueueFree(); }
+            { if (_rulers.Remove((participantId, placement.PieceId), out var r)) r.QueueFree(); if (_ghosts.Remove((participantId, placement.PieceId), out var g)) g.QueueFree(); }
         Light(participantId, [], default);
     }
 

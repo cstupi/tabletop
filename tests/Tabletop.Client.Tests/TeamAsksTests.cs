@@ -1,6 +1,7 @@
 using Tabletop.Client.Core;
 using Tabletop.Content;
 using Tabletop.Content.Tests;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
 
@@ -54,5 +55,40 @@ public class TeamAsksTests
         var p = With(ask, new AskAnswered(ask.Id, Samples.Team1, new SelectedPieces([Cids]), false), new AskClosed(ask.Id, [new TeamAnswer(Samples.Team1, new SelectedPieces([Cids]))]));
         var log = new[] { new GameEvent(1, null, new AskOpened(ask), null), new GameEvent(3, Cid, new AskClosed(ask.Id, [new TeamAnswer(Samples.Team1, new SelectedPieces([Cids]))]), null) };
         Assert.Equal(Cids, DeployView.MidDeploy(p, log, Samples.Team1)!.UnitId);
+    }
+
+    static Guid Shelved => CidsArmy.Units[0].Models[0].Id;
+    static readonly MidDeploy Mid = new(CidsArmy.Units[0].Id, AskQuestions.Deploy, [CidsArmy.Units[0].Models[0].Id]);
+    static Presence Proposing(Guid who, Guid piece, PlacementKind kind = PlacementKind.Proposed) =>
+        new(who, null, null, [new PresencePlacement(piece, new Point3(10, 10, 0), new Yaw(0), kind)], null);
+
+    /// <summary>Issue #109: both teammates laid the same unit out, so the table showed it twice.</summary>
+    [Fact]
+    public void A_teammate_with_the_picks_ghosts_down_is_its_placer_until_they_let_go()
+    {
+        var p = With(Activate);
+        Assert.Equal(Cid, DeployView.Placer(p, Game, Mid, [Proposing(Cid, Shelved)], Samples.P1, mine: false));
+        Assert.Null(DeployView.Placer(p, Game, Mid, [Proposing(Cid, Shelved) with { Placements = [] }], Samples.P1, mine: false));
+        Assert.Null(DeployView.Placer(p, Game, Mid, [], Samples.P1, mine: false));
+    }
+
+    [Fact]
+    public void Only_a_teammates_proposal_of_the_picks_own_models_counts()
+    {
+        var p = With(Activate);
+        var bob = Guid.CreateVersion7();
+        var game = Game with { Participants = [.. Game.Participants, new Participant(bob, Guid.CreateVersion7(), "Bob", Samples.Team2, null)] };
+        Assert.Null(DeployView.Placer(p, game, Mid, [Proposing(bob, Shelved)], Samples.P1, mine: false));
+        Assert.Null(DeployView.Placer(p, game, Mid, [Proposing(Cid, Guid.CreateVersion7())], Samples.P1, mine: false));
+        Assert.Null(DeployView.Placer(p, game, Mid, [Proposing(Cid, Shelved, PlacementKind.Held)], Samples.P1, mine: false));
+    }
+
+    [Fact]
+    public void When_both_have_ghosts_down_both_clients_settle_on_the_same_player()
+    {
+        var p = With(Activate);
+        var (low, high) = Samples.P1.CompareTo(Cid) < 0 ? (Samples.P1, Cid) : (Cid, Samples.P1);
+        Assert.Null(DeployView.Placer(p, Game, Mid, [Proposing(high, Shelved)], low, mine: true));
+        Assert.Equal(low, DeployView.Placer(p, Game, Mid, [Proposing(low, Shelved)], high, mine: true));
     }
 }

@@ -69,9 +69,12 @@ public sealed record Options(IReadOnlyList<AskOption> Choices) : LegalSet;
 /// "the closest valid target"; null otherwise.
 /// Range, at a spell's or a pick rule's target question (a Buff, Mark or Debuff), is the spell or rule, its range and the model it is measured
 /// from, which the clients draw as a ring; null otherwise.
+/// Standing, at a deploy question, is each eligible unit's terrain standing test (StandingTerms), keyed by the unit, for the placement's preview;
+/// null otherwise.
 /// </summary>
 public sealed record PieceSelection(IReadOnlyList<Guid> Eligible, int Min, int Max, IReadOnlyDictionary<Guid, KeepAway>? KeepAway = null,
-    IReadOnlyDictionary<Guid, double>? ZoneReach = null, IReadOnlyList<Guid>? Closest = null, TargetRange? Range = null) : LegalSet;
+    IReadOnlyDictionary<Guid, double>? ZoneReach = null, IReadOnlyList<Guid>? Closest = null, TargetRange? Range = null,
+    IReadOnlyDictionary<Guid, StandingTerms>? Standing = null) : LegalSet;
 /// <summary>A target pick's reach: Name, the spell or rule picking (its rule text names what it does); Inches, its printed range; From, the model the
 /// range is measured from, base edge to base edge (the caster, a Spell Conduit it casts through, the model carrying the rule). A unit reached past
 /// it by another rule (Extended Buff Range) is still eligible.</summary>
@@ -132,14 +135,24 @@ public sealed record Assignment(IReadOnlyList<AskOption> Items, IReadOnlyList<Gu
 /// KeepAway: how far from enemy units the moving models are placed (3.6 Fanatic, Vanguard: "over 9” away from non-Vanguard enemy units"); null is none.
 /// Objectives: per objective marker, the round end's outcome if any of the moving models ends within range and if none does (objective standing
 /// spec); null when the game has no markers or the unit may not seize or contest. CannotHoldReason: the rules' reason the unit may not (Shaken,
-/// Aircraft…), null when it may or the game has no markers.
+/// Aircraft…), null when it may or the game has no markers. Standing: the moving unit's terrain standing test (StandingTerms), for the move's
+/// preview; null for a move that carries none (another team's forced move).
 /// </summary>
 public sealed record MoveRegion(IReadOnlyList<Guid> ModelIds, double Allowance, IReadOnlyList<Guid> ImpassableVolumeIds,
     IReadOnlyList<Guid> DifficultVolumeIds, double? DifficultCap, MoveContainment? Containment = null, double? MinDistance = null, bool Stoppable = false,
     double? Separation = null, bool PassesModels = false, bool IgnoresTerrain = false, IReadOnlyList<Guid>? ContactWith = null, double? ContactGrace = null,
     IReadOnlyList<Guid>? SteepVolumeIds = null, IReadOnlyList<Guid>? DangerousVolumeIds = null, IReadOnlyList<Guid>? UnstableVolumeIds = null,
     double? UnstableOver = null, KeepAway? KeepAway = null, double? ContactVertical = null, IReadOnlyList<ObjectiveIfMoved>? Objectives = null,
-    string? CannotHoldReason = null) : LegalSet;
+    string? CannotHoldReason = null, StandingTerms? Standing = null) : LegalSet;
+/// <summary>
+/// The rules' terrain standing test in geometry, for one unit (terrain standing spec), so a client can apply it to its ghosts. Cover: the unit's
+/// models whose base is in one of CoverVolumeIds (fully inside when CoverWholeBase, Tabletop.Geometry.Containment.VolumesFullyContaining; else its
+/// base centre, Containment.VolumesContaining) number at least CoverNeeded. Difficult: any model's base touches one of DifficultVolumeIds
+/// (Tabletop.Geometry.Movement.VolumesOnPath along a path of no length). Dangerous: any model's base centre is in one of DangerousVolumeIds
+/// (Containment.VolumesContaining). An empty list is an effect the unit cannot have there.
+/// </summary>
+public sealed record StandingTerms(IReadOnlyList<Guid> CoverVolumeIds, bool CoverWholeBase, int CoverNeeded, IReadOnlyList<Guid> DifficultVolumeIds,
+    IReadOnlyList<Guid> DangerousVolumeIds);
 /// <summary>
 /// What containment allows on one move (rulebook p.15 Transport(X), p.21 solid buildings). Enterable are the containers a
 /// model reaching one embarks the whole unit into, so the answer is Inside(container) for every model of the unit. ExitingId

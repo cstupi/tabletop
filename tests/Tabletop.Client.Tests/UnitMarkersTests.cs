@@ -1,4 +1,4 @@
-using Tabletop.Client.Core; using Tabletop.Geometry; using Tabletop.Protocol;
+using Tabletop.Client.Core; using Tabletop.Content; using Tabletop.Geometry; using Tabletop.Protocol;
 namespace Tabletop.Client.Tests;
 
 public class UnitMarkersTests
@@ -19,13 +19,36 @@ public class UnitMarkersTests
     }
 
     [Fact]
-    public void A_unit_in_cover_shows_the_cover_shield_after_activated()
+    public void The_terrain_a_unit_stands_in_shows_after_activated_only_while_it_is_in_focus()
     {
         var p = TableUx.After(TableUx.Deploy, new ActionRecorded(TableUx.Squad.Id, "Hold"));
-        var inCover = new HashSet<Guid> { TableUx.Squad.Id };
-        Assert.Equal(new MarkerIcon[] { new("activated", "✓"), new(UnitMarkers.Cover, "Cover") }, UnitMarkers.Of(p, Icons, inCover: inCover).Single().Icons);
-        Assert.Equal(new MarkerIcon[] { new(UnitMarkers.Cover, "Cover") }, UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, inCover: inCover).Single().Icons);
-        Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons));
+        var standing = new Dictionary<Guid, IReadOnlyList<string>> { [TableUx.Squad.Id] = ["cover", "difficult"] };
+        var focused = UnitMarkers.Of(p, Icons, [TableUx.Squad.Id], standing).Single().Icons;
+        Assert.Equal(["activated", "cover", "difficult"], focused.Select(i => i.Key));
+        Assert.Equal([UnitMarkers.IconColour("cover"), UnitMarkers.IconColour("difficult")], focused.Skip(1).Select(i => i.Tint!.Value));
+        Assert.Equal(new MarkerIcon[] { new("activated", "✓") }, UnitMarkers.Of(p, Icons, standing: standing).Single().Icons);   // not in focus: the table stays quiet
+        Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, standing: standing));
+        var worded = UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, [TableUx.Squad.Id],
+            new Dictionary<Guid, IReadOnlyList<string>> { [TableUx.Squad.Id] = ["dangerous"] }, new Dictionary<string, string> { ["dangerous"] = "Hazard" });
+        Assert.Equal("Hazard", worded.Single().Icons.Single().Text);   // the server's word for the declaration
+    }
+
+    [Fact]
+    public void A_hovered_units_row_stands_beside_its_name_as_tall_as_its_text()
+    {
+        var name = new UnitMarkers.NameLine(Right: 400, Middle: 300, Height: 40);
+        var (x, y, k) = UnitMarkers.BesideName(name, rowHeight: 34, gap: 8);
+        Assert.Equal(1f, k, 3);                                  // 34 px of row fills 85% of a 40 px line
+        Assert.Equal((408f, 283f), (x, y));                      // a gap right of the name, centred on its line
+        Assert.Equal(2f, UnitMarkers.BesideName(name with { Height = 80 }, 34, 8).Scale, 3);   // a larger label, larger icons
+        Assert.Equal(1f, UnitMarkers.ScaleTo(40, 0));            // an unmeasured row stays as it is
+    }
+
+    [Fact]
+    public void Terrain_icons_take_colour_blind_safe_fills_and_other_effects_keep_their_tints()
+    {
+        Assert.Equal([Rgba.Hex("#56B4E9"), Rgba.Hex("#F0E442"), Rgba.Hex("#D55E00")], new[] { "cover", "difficult", "dangerous" }.Select(UnitMarkers.IconColour));
+        Assert.Equal(TerrainEffects.Of(TerrainDeclarations.Impassable).Colour, UnitMarkers.IconColour("impassable"));
     }
 
     static bool Icons(string condition) => condition is "shaken" or "fatigued";

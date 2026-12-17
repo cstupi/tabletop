@@ -72,7 +72,7 @@ public static partial class GfMoves
                     var region = new MoveRegion(Lookup.AliveModels(ctx.State, unit), remaining, impassable, difficult, cap, containment, aircraft ? GfNames.AircraftMove : null, stoppable,
                         ignoreSeparation || aircraft ? null : GfNames.Separation, rules.PassesModels, rules.IgnoresAllTerrain,
                         contact, contact is null ? null : GfNames.ChargeContactGrace, steep, dangerous, unstable, unstableOver,
-                        ContactVertical: contact is null ? null : OprCore.Of(ctx.State).MeleeVertical);
+                        ContactVertical: contact is null ? null : OprCore.Of(ctx.State).MeleeVertical, Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit));
                     // The objective standing spec: each marker's round end whether or not the move ends within range, for the mover's preview.
                     if (GfObjectives.Markers(ctx.State).Count > 0)
                         region = region with { Objectives = GfObjectives.IfMoved(ctx.State, ctx.Properties, unit), CannotHoldReason = GfObjectives.CannotHold(ctx.State, ctx.Properties, unit) };

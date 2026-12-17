@@ -47,6 +47,9 @@ export interface ConnectionState {
   readonly threats: ReadonlyMap<string, UnitThreat>;
   /** The units in cover where they stand (ModelFacts.inCover): the unit card's shield. */
   readonly inCover: ReadonlySet<string>;
+  /** Each unit's terrain where it stands, of cover, difficult and dangerous (ModelFacts.standing, terrain standing spec): the icons over the focused
+   *  unit and what a placement's preview leaves; a unit in none is absent. A server that sends none gives cover from inCover. */
+  readonly standing: ReadonlyMap<string, readonly string[]>;
   /** Each objective's round-end forecast (ModelFacts.objectives, objective standing spec): the board's rings and chips, the hover panel. */
   readonly objectives: readonly ObjectiveStanding[];
   /** From a board until a model_facts frame or an empty events page (Session.CatchingUp). */
@@ -120,7 +123,7 @@ type Send = {
 
 const INITIAL: ConnectionState = {
   phase: 'connecting', game: null, participantId: null, options: NO_OPTIONS, zones: null, terrainWords: null, terrainRules: null, markerRange: null, coherency: null, draft: null, board: null, log: [], projection: null,
-  maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), objectives: [], catchingUp: true, closeReason: null,
+  maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), standing: new Map(), objectives: [], catchingUp: true, closeReason: null,
 };
 
 export function connectGame(options: ConnectionOptions): GameConnection {
@@ -168,7 +171,7 @@ export function connectGame(options: ConnectionOptions): GameConnection {
     settled.clear();
     publish({
       game: null, participantId: null, draft: null, board: null, log: [], projection: null,
-      maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), objectives: [], catchingUp: true,
+      maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), standing: new Map(), objectives: [], catchingUp: true,
     });
   }
 
@@ -326,6 +329,7 @@ export function connectGame(options: ConnectionOptions): GameConnection {
           setAsideRules: new Map(Object.entries(frame.setAsideRules ?? {})),
           threats: new Map(Object.entries(frame.threats ?? {})),
           inCover: new Set(frame.inCover ?? []),
+          standing: new Map(frame.standing !== undefined ? Object.entries(frame.standing) : (frame.inCover ?? []).map((u) => [u, ['cover']] as const)),
           objectives: frame.objectives ?? [],
           catchingUp: false,
         });

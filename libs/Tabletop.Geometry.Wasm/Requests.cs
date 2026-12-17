@@ -37,6 +37,9 @@ public sealed record ClearanceRequest(IReadOnlyList<PlacedModel> From, IReadOnly
 /// (PieceSelection.ZoneReach: a Scout's); null or 0 is the zone itself.</summary>
 public sealed record ZoneRequest(string Shape, TableSize Size, Point2? Point, PlacedModel? Model, ZoneLegs? Legs = null, double? Reach = null);
 public sealed record TableRequest(TableSize Size, PlacedModel Model);
+/// <summary>A unit's models where they would stand, and the terrain volumes the server's StandingTerms names (ids into Terrain).</summary>
+public sealed record StandingRequest(IReadOnlyList<PlacedModel> Models, IReadOnlyList<Guid> Cover, bool WholeBase, IReadOnlyList<Guid> Difficult, IReadOnlyList<Guid> Dangerous,
+    IReadOnlyList<Piece> Terrain);
 public sealed record ExitRequest(ModelBody Body, PlacedModel Container, double Within, Point2 At, IReadOnlyList<Guid> Impassable, IReadOnlyList<Piece> Terrain, TableSize Size);
 
 /// <summary>One model's move area in bands: the move Ask's parameters (MoveRegion's volume ids, cap, MinDistance), the board's terrain, the table and

@@ -82,6 +82,7 @@ public sealed class WithSequences(IGameRules inner, params Sequence[] extra) : I
     public IReadOnlyDictionary<Guid, UnitThreat> Threats(GameState state, PropertySet properties) => inner.Threats(state, properties);
     public IReadOnlyList<Guid> InCover(GameState state) => inner.InCover(state);
     public IReadOnlyList<ObjectiveStanding> ObjectiveStandings(GameState state, PropertySet properties) => inner.ObjectiveStandings(state, properties);
+    public IReadOnlyDictionary<Guid, IReadOnlyList<string>> TerrainStanding(GameState state, PropertySet properties) => inner.TerrainStanding(state, properties);
     public AnswerBreachFound? AnswerBreach(GameState state, Ask ask, AskAnswer answer) => inner.AnswerBreach(state, ask, answer);
     public AnswerBreachFound? PlacementBreach(GameState state, IReadOnlyList<ModelRelocation> moves) => inner.PlacementBreach(state, moves);
     public RulesOptionCatalog OptionCatalog => inner.OptionCatalog;

@@ -106,6 +106,9 @@ public interface IGameRules
     /// <summary>Per objective marker, what the round end would decide if the round ended now (objective standing spec), for the clients' rings,
     /// chips and hover. Empty by default. Wrapping rulesets must forward it.</summary>
     IReadOnlyList<ObjectiveStanding> ObjectiveStandings(GameState state, PropertySet properties) => [];
+    /// <summary>Per unit with a living model on the table, the terrain effects that apply where it stands now, as declaration names in order (terrain
+    /// standing spec), a unit with none left out, for the icons over a unit. Empty by default. Wrapping rulesets must forward it.</summary>
+    IReadOnlyDictionary<Guid, IReadOnlyList<string>> TerrainStanding(GameState state, PropertySet properties) => new Dictionary<Guid, IReadOnlyList<string>>();
 
     // Optional rules (optional-rules spec). The map is GameInfo.OptionalRules; nothing outside the ruleset reads its keys.
     /// <summary>The ruleset's optional rules and presets, sent in Welcome for the lobby. Empty by default. Wrapping rulesets must forward it.</summary>

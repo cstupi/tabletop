@@ -98,6 +98,16 @@ public static class Ui
     }
 
     /// <summary>A terrain effect's chip (TerrainEffects): its colour faintly behind, a border in it.</summary>
+    /// <summary>A terrain icon's badge over a unit (UnitMarkers.IconColour): filled with the colour, a dark edge and a soft shadow so it reads over any
+    /// terrain, zone or model; XS inside.</summary>
+    public static StyleBoxFlat TerrainBadge(Rgba colour)
+    {
+        var b = new StyleBoxFlat { BgColor = Of(colour), BorderColor = Of(UnitMarkers.BadgeInk), CornerDetail = 6, ShadowColor = new Color(0, 0, 0, 0.55f), ShadowSize = 3 };
+        b.SetBorderWidthAll(2); b.SetCornerRadiusAll(Math.Max(3, Math.Min(Current.Shape.CornerRadius, 6)));
+        b.SetContentMarginAll(Space.XS);
+        return b;
+    }
+
     public static StyleBoxFlat EffectChip(Rgba colour)
     {
         var c = Of(colour);

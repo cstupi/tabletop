@@ -96,10 +96,24 @@ public partial class HoverLabels : Node3D
     {
         var cam = _view.Camera;
         if (NameAt(unit) is not { } at || cam.IsPositionBehind(at)) return null;
-        var font = _name.Font ?? ThemeDB.FallbackFont;
-        var perUnit = GetViewport().GetVisibleRect().Size.Y / 2 / MathF.Tan(Mathf.DegToRad(cam.Fov) / 2);
-        var line = (font.GetHeight(_name.FontSize) + _name.LineSpacing) * _name.PixelSize * perUnit;
-        return new UnitLabel(cam.UnprojectPosition(at).Y, lines * line + _name.OutlineSize * _name.PixelSize * perUnit);
+        return new UnitLabel(cam.UnprojectPosition(at).Y, lines * NameLineHeight() + _name.OutlineSize * _name.PixelSize * PerUnit());
+    }
+
+    /// <summary>Pixels per world unit at one unit from the camera: a fixed-size label's scale.</summary>
+    float PerUnit() => GetViewport().GetVisibleRect().Size.Y / 2 / MathF.Tan(Mathf.DegToRad(_view.Camera.Fov) / 2);
+
+    /// <summary>The height of one line of a unit's name label, in the table viewport's pixels: the same wherever the label stands.</summary>
+    public float NameLineHeight() => ((_name.Font ?? ThemeDB.FallbackFont).GetHeight(_name.FontSize) + _name.LineSpacing) * _name.PixelSize * PerUnit();
+
+    /// <summary>The first line of the hovered unit's name label as drawn now, in the table viewport's pixels (the label is centred over its anchor and
+    /// grows up from it); null when the label is not over this unit or is behind the camera.</summary>
+    public UnitMarkers.NameLine? ShownNameLine(Guid unit)
+    {
+        if (!_name.Visible || _named.Count == 0 || _named[0].UnitId != unit || NameAt(unit) is not { } at || _view.Camera.IsPositionBehind(at)) return null;
+        var lines = _name.Text.Split('\n'); var line = NameLineHeight();
+        var width = (_name.Font ?? ThemeDB.FallbackFont).GetStringSize(lines[0], HorizontalAlignment.Left, -1, _name.FontSize).X * _name.PixelSize * PerUnit();
+        var p = _view.Camera.UnprojectPosition(at);
+        return new UnitMarkers.NameLine(p.X + width / 2, p.Y - lines.Length * line + line / 2, line);
     }
 
     void Draw()

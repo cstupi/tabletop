@@ -19,6 +19,15 @@ public class FacadeTests
     static IReadOnlyList<WorldVolume> Volumes(params Piece[] ps) => ps.SelectMany(p => p.WorldVolumes()).ToList();
 
     [Fact]
+    public void Every_facade_method_is_exported_to_the_browser_under_its_own_name()
+    {
+        static string[] Names(Type t) => t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
+            .Where(m => m.ReturnType == typeof(string) && m.GetParameters() is [{ ParameterType: var p }] && p == typeof(string)).Select(m => m.Name).Order().ToArray();
+        var exports = typeof(Facade).Assembly.GetType("Tabletop.Geometry.Wasm.Exports")!;
+        Assert.Equal(Names(typeof(Facade)), Names(exports));
+    }
+
+    [Fact]
     public void LandModels_equals_Land_and_Hover()
     {
         var block = PieceAt(10, 10, Box(4, 4, 0, 3, TerrainDeclarations.Impassable));

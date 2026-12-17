@@ -5,14 +5,28 @@ namespace Tabletop.Client.Core;
 
 /// <summary>A deploy activation the server is waiting on: the unit picked at a deploy Ask, the models of it still on the shelf, and the distance from
 /// enemy units the pick carried for it (PieceSelection.KeepAway: an Ambusher, a 3.6 Scout, a 3.6 Reinforcement copy), or null, and its reach from the
-/// team's deployment zone (PieceSelection.ZoneReach: a Scout's), or null.</summary>
-public sealed record MidDeploy(Guid UnitId, string Question, IReadOnlyList<Guid> ShelvedModelIds, KeepAway? KeepAway = null, double? ZoneReach = null);
+/// team's deployment zone (PieceSelection.ZoneReach: a Scout's), or null, and its terrain standing test for the placement's preview
+/// (PieceSelection.Standing), or null.</summary>
+public sealed record MidDeploy(Guid UnitId, string Question, IReadOnlyList<Guid> ShelvedModelIds, KeepAway? KeepAway = null, double? ZoneReach = null,
+    StandingTerms? Standing = null);
 
 /// <summary>Deploying from the shelf. The deploy Asks pick a unit, and the activation ends only when every model of it is placed (scheduler → Deployment).</summary>
 public static class DeployView
 {
     static readonly HashSet<string> Questions = [AskQuestions.Deploy, AskQuestions.DeployScouts, AskQuestions.DeployAmbusher, AskQuestions.DeployReinforcement];
     const int PerRow = 5, MaxRings = 64; const double Gap = 0.2;
+
+    /// <summary>Every model of the unit in play where it would stand: a ghost where it is drawn, the rest where they stand on the table; models elsewhere
+    /// (the shelf, inside a container) are left out. The models a placement preview (StandingPreview, ObjectiveReach) measures.</summary>
+    public static IReadOnlyList<PlacedModel> UnitWith(Projection p, Guid unit, IReadOnlyDictionary<Guid, Placement> ghosts) =>
+        p.Units[unit].Definition.Models.Select(m => p.Models[m.Id])
+            .Select(PlacedModel? (m) => ghosts.TryGetValue(m.Id, out var at) ? new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), at)
+                : m.Location is OnTable t ? new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), t.Placement) : null)
+            .OfType<PlacedModel>().ToList();
+
+    /// <summary>The ghosts alone, as placed models.</summary>
+    public static IReadOnlyList<PlacedModel> Ghosts(Projection p, IReadOnlyDictionary<Guid, Placement> ghosts) =>
+        ghosts.Where(kv => p.Models.ContainsKey(kv.Key)).Select(kv => new PlacedModel(new ModelBody(p.Models[kv.Key].Slot.Base, p.Models[kv.Key].Slot.Height), kv.Value)).ToList();
 
     /// <summary>One MoveModels from where each ghost's model is now to its ghost, in the ghosts' order.</summary>
     public static MoveModels Place(Projection p, IReadOnlyList<(Guid ModelId, Placement At)> ghosts) =>
@@ -41,7 +55,22 @@ public static class DeployView
         var shelved = p.Models.Values.Where(m => m.UnitId == unit && m.Location is OnShelf).OrderBy(m => m.Slot.Ordinal).Select(m => m.Id).ToList();
         var pick = last.Legal as PieceSelection;
         return shelved.Count == 0 ? null : new MidDeploy(unit, last.Question, shelved, pick?.KeepAway?.GetValueOrDefault(unit),
-            pick?.ZoneReach is { } reach && reach.TryGetValue(unit, out var r) ? r : null);
+            pick?.ZoneReach is { } reach && reach.TryGetValue(unit, out var r) ? r : null, pick?.Standing?.GetValueOrDefault(unit));
+    }
+
+    /// <summary>
+    /// The teammate placing my team's deploy pick now: another player of the unit's team whose presence proposes a placement of one of its
+    /// shelved models. Either player may place it, but one at a time, or the table shows the unit once per player. With ghosts of my own down
+    /// (<paramref name="mine"/>: both clicked before either saw the other) the lower participant id keeps the placement, so both clients settle on
+    /// the same player. Null when the placement is mine to make.
+    /// </summary>
+    public static Guid? Placer(Projection p, GameInfo game, MidDeploy mid, IEnumerable<Presence> others, Guid? me, bool mine)
+    {
+        Guid? TeamOf(Guid participant) => game.Participants.FirstOrDefault(x => x.Id == participant)?.TeamId;
+        if (p.Units.GetValueOrDefault(mid.UnitId) is not { } unit || TeamOf(unit.ParticipantId) is not { } team) return null;
+        return others.Where(o => o.ParticipantId != me && TeamOf(o.ParticipantId) == team
+                && o.Placements.Any(x => x.Kind == PlacementKind.Proposed && mid.ShelvedModelIds.Contains(x.PieceId)))
+            .Select(o => (Guid?)o.ParticipantId).Where(id => !mine || me is not { } self || id!.Value.CompareTo(self) < 0).Min();
     }
 
     /// <summary>
