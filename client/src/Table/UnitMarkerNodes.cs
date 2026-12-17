@@ -11,7 +11,14 @@ public partial class UnitMarkerNodes : Control
     readonly Dictionary<Guid, (IReadOnlyList<MarkerIcon> Icons, Vector3 At, HBoxContainer Row, bool Focus)> _rows = new();
     readonly List<PlacedMarker> _placed = new();
     Action<RenderCause>? _onFrame; Action? _onTheme, _onSelection, _onStanding; Action<Guid?>? _onHover;
-    PanelContainer? _preview; Vector3 _previewAt;
+    PanelContainer? _preview; Vector3 _previewAt; HoverLabels? _labels;
+
+    HoverLabels? Labels()
+    {
+        if (_labels is not null && IsInstanceValid(_labels)) return _labels;
+        _labels = _view.GetChildren().OfType<HoverLabels>().FirstOrDefault();
+        return _labels;
+    }
 
     public void Bind(Session session, TableView view, TableInput input)
     {
@@ -57,6 +64,14 @@ public partial class UnitMarkerNodes : Control
         _previewAt = WorldFrame.ToGodot(view.Anchor) + Vector3.Up * 0.8f;
     }
 
+    /// <summary>A terrain icon in its effect's colour on the theme's chip box, its word the tooltip.</summary>
+    static Control TerrainChip(string key, Color tint, string word)
+    {
+        var chip = new PanelContainer { ThemeTypeVariation = Variation.Chip, TooltipText = word };
+        chip.AddChild(HudBits.Icon(key, tint, UnitMarkers.TerrainIconSize, word));
+        return chip;
+    }
+
     void Render()
     {
         if (_s.Projection is not { } p) { Clear(); return; }
@@ -71,7 +86,7 @@ public partial class UnitMarkerNodes : Control
             var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
             foreach (var i in m.Icons)
             {
-                var c = i.Key is { } k && Ui.Icon(k) is not null ? i.Tint is { } tint ? HudBits.Icon(k, Ui.Of(tint), 16, i.Text) : Roster.Icon(k) : Roster.Chip(i.Text);
+                var c = i.Key is { } k && Ui.Icon(k) is not null ? i.Tint is { } tint ? TerrainChip(k, Ui.Of(tint), i.Text) : Roster.Icon(k) : Roster.Chip(i.Text);
                 c.MouseFilter = MouseFilterEnum.Ignore; row.AddChild(c);
             }
             AddChild(row); _rows[m.UnitId] = (m.Icons, at, row, m.Focus);
@@ -93,7 +108,9 @@ public partial class UnitMarkerNodes : Control
         foreach (var (unit, (_, at, row, focus)) in _rows)
         {
             if (level || cam.IsPositionBehind(at)) { row.Visible = false; continue; }
-            row.Position = cam.UnprojectPosition(at) - new Vector2(row.Size.X / 2, row.Size.Y);
+            var over = cam.UnprojectPosition(at);
+            var bottom = UnitMarkers.RowBottom(over.Y, Labels()?.ShownNameBox(unit), Space.XS);   // a hovered unit's row clears its name label
+            row.Position = new Vector2(over.X - row.Size.X / 2, bottom - row.Size.Y);
             _placed.Add(new PlacedMarker(unit, new HudRect(row.Position.X, row.Position.Y, row.Size.X, row.Size.Y), eye.DistanceTo(at), focus));
         }
         var shown = MarkerDeclutter.Shown(_placed);

@@ -102,6 +102,10 @@ public partial class HoverLabels : Node3D
         return new UnitLabel(cam.UnprojectPosition(at).Y, lines * line + _name.OutlineSize * _name.PixelSize * perUnit);
     }
 
+    /// <summary>The hovered unit's name label as drawn now, in the table viewport's pixels; null when the label is not over this unit.</summary>
+    public UnitLabel? ShownNameBox(Guid unit) =>
+        _name.Visible && _named.Count > 0 && _named[0].UnitId == unit ? NameBox(unit, _name.Text.Split('\n').Length) : null;
+
     void Draw()
     {
         _name.Visible = false; _line.Mesh = null; _named = [];

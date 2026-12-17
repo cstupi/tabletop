@@ -33,6 +33,16 @@ public class UnitMarkersTests
         Assert.Equal("Hazard", worded.Single().Icons.Single().Text);   // the server's word for the declaration
     }
 
+    [Fact]
+    public void A_hovered_units_row_stands_above_its_name_label_and_otherwise_where_its_anchor_puts_it()
+    {
+        var label = new UnitLabel(Bottom: 300, Height: 20);
+        Assert.Equal(276, UnitMarkers.RowBottom(310, label, 4));    // under the label: lifted the gap above its top
+        Assert.Equal(276, UnitMarkers.RowBottom(290, label, 4));    // overlapping it
+        Assert.Equal(250, UnitMarkers.RowBottom(250, label, 4));    // already clear above it
+        Assert.Equal(310, UnitMarkers.RowBottom(310, null, 4));     // no label shown
+    }
+
     static bool Icons(string condition) => condition is "shaken" or "fatigued";
 
     [Fact]

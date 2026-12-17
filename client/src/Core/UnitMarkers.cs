@@ -14,6 +14,14 @@ public static class UnitMarkers
 {
     public const string Cover = "cover";
 
+    /// <summary>A terrain icon's size on the table, in pixels: larger than the other markers, on a chip, so it reads over any zone's colour.</summary>
+    public const int TerrainIconSize = 24;
+
+    /// <summary>Where a row's bottom edge stands on screen: where its anchor puts it, or the gap above the unit's name label when the label is
+    /// shown and the row would sit under any part of it (the label stands higher over the models than the row does).</summary>
+    public static float RowBottom(float bottom, UnitLabel? shownName, float gap) =>
+        shownName is { } name && bottom > name.Top - gap ? name.Top - gap : bottom;
+
     /// <summary>A terrain effect's icon by its declaration name: the TerrainEffects icon, word and colour; null for a name the client does not draw.</summary>
     public static MarkerIcon? Terrain(string name, IReadOnlyDictionary<string, string>? words = null) =>
         TerrainEffects.All.FirstOrDefault(e => e.Name == name) is { } e ? new(e.Icon, TerrainLabel.WordOf(e.Flag, e.Word, words), e.Colour) : null;
