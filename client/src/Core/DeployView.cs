@@ -59,6 +59,21 @@ public static class DeployView
     }
 
     /// <summary>
+    /// The teammate placing my team's deploy pick now: another player of the unit's team whose presence proposes a placement of one of its
+    /// shelved models. Either player may place it, but one at a time, or the table shows the unit once per player. With ghosts of my own down
+    /// (<paramref name="mine"/>: both clicked before either saw the other) the lower participant id keeps the placement, so both clients settle on
+    /// the same player. Null when the placement is mine to make.
+    /// </summary>
+    public static Guid? Placer(Projection p, GameInfo game, MidDeploy mid, IEnumerable<Presence> others, Guid? me, bool mine)
+    {
+        Guid? TeamOf(Guid participant) => game.Participants.FirstOrDefault(x => x.Id == participant)?.TeamId;
+        if (p.Units.GetValueOrDefault(mid.UnitId) is not { } unit || TeamOf(unit.ParticipantId) is not { } team) return null;
+        return others.Where(o => o.ParticipantId != me && TeamOf(o.ParticipantId) == team
+                && o.Placements.Any(x => x.Kind == PlacementKind.Proposed && mid.ShelvedModelIds.Contains(x.PieceId)))
+            .Select(o => (Guid?)o.ParticipantId).Where(id => !mine || me is not { } self || id!.Value.CompareTo(self) < 0).Min();
+    }
+
+    /// <summary>
     /// One relocation per model to a tight grid at yaw 0 — rows of five, a row spaced by the widest base across the facing (B) and the rows by
     /// the longest along it (A), each plus a small gap, so an oval or oblong base sits within p.7's 1" of its neighbours — centred on the point
     /// and pushed in so the whole grid is on the table. The player drags the models into position afterwards.

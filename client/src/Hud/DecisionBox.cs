@@ -53,7 +53,7 @@ public partial class DecisionBox : PanelContainer
     /// <summary>What glows on the table for the open Ask: model ids, unit ids, or both. A unit id lights every model of the unit.</summary>
     readonly HashSet<Guid> _glow = new();
     // Session and the input outlive the box: every subscription is a field and comes off in _ExitTree.
-    Action<IReadOnlyList<GameEvent>>? _onEvents; Action<RenderCause>? _onFrame; Action<Refused>? _onRefused;
+    Action<IReadOnlyList<GameEvent>>? _onEvents; Action<RenderCause>? _onFrame; Action<Refused>? _onRefused; Action<Guid>? _onPresence;
     Action<Guid>? _onTargetClicked; Action<Guid, bool>? _onModelClicked; Action<IReadOnlyList<(Guid Id, Geometry.Point3 At)>>? _onDragged; Action<Guid>? _onUnitClicked; Action<IReadOnlyList<Guid>>? _onPickedUp; Action? _onSelection;
 
     /// <summary>The card's ⌨: the screen opens the key overlay.</summary>
@@ -104,7 +104,8 @@ public partial class DecisionBox : PanelContainer
         _onTargetClicked = id => _onTarget?.Invoke(id); _onModelClicked = (id, right) => _onModel?.Invoke(id, right); _onDragged = OnDragged;
         _onUnitClicked = id => _onUnit?.Invoke(id); _onPickedUp = ShowRegions;
         _onSelection = () => { if (_input.Selected is null) _onDeselect?.Invoke(); };
-        s.EventsApplied += _onEvents; s.Frame.Render += _onFrame; s.RefusedReceived += _onRefused;
+        _onPresence = _ => { if (_deployUnit is not null && _deployMid is { } mid && PlacerOf(mid) != _deployPlacer) Render(); };   // presence comes 20 times a second: drawn only when the placer changes
+        s.PresenceChanged += _onPresence; s.EventsApplied += _onEvents; s.Frame.Render += _onFrame; s.RefusedReceived += _onRefused;
         input.TargetClicked += _onTargetClicked; input.ModelClicked += _onModelClicked; input.ModelsDragged += _onDragged; input.UnitClicked += _onUnitClicked; input.PickedUp += _onPickedUp; input.SelectionChanged += _onSelection;
         BindActions();
         Render();
@@ -114,7 +115,7 @@ public partial class DecisionBox : PanelContainer
     {
         Ui.Changed -= Restyle;
         if (_s is null) return;
-        _s.EventsApplied -= _onEvents; _s.Frame.Render -= _onFrame; _s.RefusedReceived -= _onRefused;
+        _s.PresenceChanged -= _onPresence; _s.EventsApplied -= _onEvents; _s.Frame.Render -= _onFrame; _s.RefusedReceived -= _onRefused;
         if (IsInstanceValid(_input)) { _input.TargetClicked -= _onTargetClicked; _input.ModelClicked -= _onModelClicked; _input.ModelsDragged -= _onDragged; _input.UnitClicked -= _onUnitClicked; _input.PickedUp -= _onPickedUp; _input.SelectionChanged -= _onSelection; }
         Unhook();
         if (_region is not null && IsInstanceValid(_region)) _region.QueueFree();
@@ -246,7 +247,13 @@ public partial class DecisionBox : PanelContainer
             _revealed = _reveals.Shown(card: mid is not null);                  // a sealed Ask's reveal stays up until my next card
             if (mid is null && _s.WaitingTeams is { Count: > 0 }) Quiet([]);   // the waiting columns hold the slot (WaitingPanel)
             else if (mid is null) Quiet(DecisionCard.Quiet(p, game, _s.MyTeamIds).Select(b => (b.Ordinal, b.Mine ? "Your move" : DecisionCard.WaitingFor(b.Team), b.Doing)).ToList());
-            else { Quiet([]); if (_deployUnit is null) StartDeploy(mid, names); }
+            else
+            {
+                Quiet([]);
+                var placer = PlacerOf(mid);
+                if (_deployUnit is not null && placer != _deployPlacer) { Reset(); ClearHead(); }   // a teammate took the placement, or let it go
+                if (_deployUnit is null) StartDeploy(mid, names, placer);
+            }
             return;
         }
         Quiet([]);
@@ -466,7 +473,7 @@ public partial class DecisionBox : PanelContainer
     {
         _onTile = null; _onEnter = null; _onStop = null; _onCancel = null; _cancels = null; _onNumber = null; _onTarget = null; _onModel = null; _onUnit = null; _onDeselect = null; _glow.Clear();
         if (_lit is not null && IsInstanceValid(_view)) Light(null);                 // a button freed under the pointer never hears its exit
-        _proposed = null; _deployAt = null; _deployUnit = null; _turned.Clear(); _regate = null; _gate = new(true, null); _regions = null;
+        _proposed = null; _deployAt = null; _deployUnit = null; _deployPlacer = null; _turned.Clear(); _regate = null; _gate = new(true, null); _regions = null;
         if (_input is not null && IsInstanceValid(_input)) _input.Violations.Clear();   // a refused commit's marks come back with its ghosts (ApplyVerdict)
         if (_input is not null && IsInstanceValid(_input)) _input.PlacementPoint = null;   // a deploy's unused point pick would eat the next table click
         UnhookPicks();
