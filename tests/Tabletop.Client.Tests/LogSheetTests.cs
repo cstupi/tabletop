@@ -259,4 +259,21 @@ public class LogSheetTests
         Assert.Equal("Cover +1", LogSheet.Modifier(new RollModifier("cover", 1)));
         Assert.Equal("Stealth -1", LogSheet.Modifier(new RollModifier("Stealth", -1)));
     }
+
+    /// <summary>Issue 120: Heavy Impact's step lists `Impact` (which it grants) before `Heavy Impact`; the row takes the name of the rule that rolled.</summary>
+    [Fact]
+    public void A_heavy_impact_attack_is_named_heavy_impact()
+    {
+        var charge = new SequenceContext(Samples.Unit, [Enemy], [], "Charge");
+        var heavy = Roll("Heavy Impact", 2, [], [D(2, true), D(5, true), D(1, false)]);
+        var block = Roll("defense", 4, [new RollModifier("AP", -1)], [D(4, true), D(1, false)], new ThresholdBasis("Defense", 4, []));
+        var lines = LogSheet.Text(Build(
+            Round1,
+            new SequenceStarted(F(1), "melee", charge),
+            new StepCompleted(F(1), "impact", null, [heavy], [], ["Impact", "Heavy Impact"]),
+            new SequenceStarted(F(2), "resolve-hits", charge),
+            new StepCompleted(F(2), "roll-to-block", null, [block], []),
+            new SequenceFinished(F(2)), new SequenceFinished(F(1))), false).Split('\n');
+        Assert.Contains($"  {Unit} → {new Names(Samples.Game, null).Unit(Enemy)} (Heavy Impact)  H: 2  W: 1", lines);
+    }
 }

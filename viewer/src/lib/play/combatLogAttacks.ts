@@ -81,7 +81,8 @@ export class FrameTree {
     const c = own !== undefined && own.actorUnitId !== undefined ? own : rollContext;
     const melee = [...this.up(frame)].some((f) => this.sequence(f) === 'melee');
     const source = this.sequence(frame) === 'attack-sequence' ? null
-      : step.frameId === frame && roll.roll !== 'hit' && roll.roll !== 'defense' && step.applied !== undefined && step.applied.length > 0 ? step.applied[0]!
+      : step.frameId === frame && roll.roll !== 'hit' && roll.roll !== 'defense' && step.applied !== undefined && step.applied.length > 0
+        ? (step.applied.includes(roll.roll) ? roll.roll : step.applied[0]!)   // Heavy Impact's roll, not the Impact it grants
         : this.applied.get(frame) ?? null;
     return {
       frame, actor: c.actorUnitId !== undefined ? n.unit(c.actorUnitId) : '', targets: c.targetUnitIds.map((u) => n.unit(u)).join(', '), melee, source,
