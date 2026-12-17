@@ -1,3 +1,4 @@
+using Tabletop.Engine.Properties;
 using Tabletop.Engine.Effects;
 using Tabletop.Engine.Interpreter;
 using Tabletop.Engine.Rules;
@@ -16,4 +17,7 @@ public sealed partial class GrimdarkFutureRules
     public IReadOnlyList<Guid> InCover(GameState state) =>
         state.Projection.Units.Keys.Where(u => Lookup.LivingModels(state, u).Count > 0
             && GfRolls.Cover(state, u, [], ignoresSightObstructions: true).Majority).ToList();
+
+    /// <summary>The terrain each unit stands in now: cover, difficult, dangerous (GfStanding, terrain standing spec).</summary>
+    public IReadOnlyDictionary<Guid, IReadOnlyList<string>> TerrainStanding(GameState state, PropertySet properties) => GfStanding.Of(state, properties);
 }

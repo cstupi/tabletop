@@ -1,3 +1,4 @@
+using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
 using Tabletop.Engine.Scheduler;
 using Tabletop.Protocol;
@@ -12,7 +13,7 @@ public sealed partial class GrimdarkFutureRules
     /// removes a Shaken original "from the table as destroyed", then waits while the copy's models come off the shelf by hand. A pass stands for this
     /// boundary; read from the Asks since round_started.
     /// </summary>
-    HookResult ReinforcementBoundary(GameState state, int round, IReadOnlyList<Guid> order)
+    HookResult ReinforcementBoundary(GameState state, PropertySet props, int round, IReadOnlyList<Guid> order)
     {
         if (round < 1 || state.Projection.Scheduler.Round < 2) return new HookDone();   // "the next round": none before round two
         var since = SchedulerLog.Of(state).SinceRound.Select(e => e.Payload).ToList();
@@ -38,7 +39,7 @@ public sealed partial class GrimdarkFutureRules
             next = eligible.FirstOrDefault(t => TeamUnits.IndexOf(order, t) > lastIndex, eligible[0]);
         }
         var ask = new Ask(Guid.CreateVersion7(), AskQuestions.DeployReinforcement, "Reinforcement: deploy a new copy of a unit, or pass", [next],
-            Selection(GfReserves.Reinforcements(state, next), u => GfKeepAway.Reinforcement(state, u)), AllowPass: true, Sealed: false, WindowKind: null, FrameId: null);
+            Selection(state, props, GfReserves.Reinforcements(state, next), u => GfKeepAway.Reinforcement(state, u)), AllowPass: true, Sealed: false, WindowKind: null, FrameId: null);
         return new HookEmit([new AskOpened(ask)]);
     }
 }

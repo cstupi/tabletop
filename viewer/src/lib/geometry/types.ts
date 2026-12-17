@@ -63,6 +63,8 @@ export interface RouteFound {
   readonly id: string; readonly points: readonly XY[]; readonly distance: number; readonly entersDifficult: boolean;
   readonly footprints: readonly PathFootprint[]; readonly dangerous: readonly string[]; readonly stretches: readonly PathStretch[];
 }
+/** Standing.Measure's answer: the models in cover, and whether any is in difficult or dangerous ground. */
+export interface StandingMeasure { readonly coverInside: number; readonly difficult: boolean; readonly dangerous: boolean }
 /** The area in its bands, each as triangles (three points each): clear, only through difficult ground, only into ground dangerous to the move. */
 export interface MoveBands { readonly clear: readonly XY[]; readonly difficult: readonly XY[]; readonly dangerous: readonly XY[] }
 type Terrain = readonly TerrainPlacement[];
@@ -106,6 +108,9 @@ export interface Geometry {
   /** ZoneReach.Outline: the zone grown by `reach`, cut to the table, as outline segments. */
   zoneReachOutline(shape: string, size: TableSize, reach: number, legs?: ZoneLegs): Segment[];
   tableHoldsBase(size: TableSize, model: PlacedModel): boolean;
+  /** Standing.Measure (terrain standing spec): how many models are in the cover volumes (whole base or centre), and whether any base touches a
+   *  difficult volume or has its centre in a dangerous one; the ids name volumes of `terrain`. */
+  standingMeasure(models: readonly PlacedModel[], cover: readonly string[], wholeBase: boolean, difficult: readonly string[], dangerous: readonly string[], terrain: Terrain): StandingMeasure;
   /** Containment.ExitYaw (p.7, p.15): a facing a disembarking model's position is legal at, or null; `impassable` are the volume ids the Ask names. */
   exitYaw(body: ModelBody, container: PlacedModel, within: number, at: XY, terrain: Terrain, impassable: readonly string[], size: TableSize): Yaw | null;
   /** A model's move area in bands (MoveReach.Bands, as Godot's MoveRegions builds it). */

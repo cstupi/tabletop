@@ -241,4 +241,13 @@ public static class Facade
     public static string MoveAskClose(string json) => Write(MoveAsks.Remove(Read<MoveKeyRequest>(json).Key));
 
     public static string TableHoldsBase(string json) { var r = Read<TableRequest>(json); return Write(Table.ContainsBase(r.Size, r.Model)); }
+
+    /// <summary>Standing.Measure over the volumes of Terrain each id list names: the terrain standing preview's measure.</summary>
+    public static string StandingMeasure(string json)
+    {
+        var r = Read<StandingRequest>(json);
+        var volumes = Volumes(r.Terrain);
+        List<WorldVolume> Of(IReadOnlyList<Guid> ids) => volumes.Where(v => ids.Contains(v.Id)).ToList();
+        return Write(Standing.Measure(r.Models, Of(r.Cover), r.WholeBase, Of(r.Difficult), Of(r.Dangerous)));
+    }
 }

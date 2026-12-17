@@ -1,19 +1,25 @@
 using Tabletop.Geometry; using Tabletop.Protocol;
 namespace Tabletop.Client.Core;
 
-/// <summary>Key looks up the theme's icon; Text shows when the theme has none.</summary>
-public sealed record MarkerIcon(string? Key, string Text);
+/// <summary>Key looks up the theme's icon; Text shows when the theme has none; Tint colours the icon (a terrain effect's, TerrainEffects), null its own.</summary>
+public sealed record MarkerIcon(string? Key, string Text, Rgba? Tint = null);
 public sealed record UnitMarker(Guid UnitId, Point3 Anchor, IReadOnlyList<MarkerIcon> Icons, bool Focus = false);
 public sealed record FloatingResult(Guid UnitId, string Text, Point3? At);
 
-/// <summary>Spec → Markers: over each unit on the table, at its models' centroid above the tallest model: activated, the cover shield while the
-/// server names the unit in cover where it stands (ModelFacts.InCover, the unit card's badge), and each condition the roster shows (not Bookkeeping's). A unit in focus (selected or hovered) shows every such condition; any other only those the theme has an
-/// icon for, so no text chip stands over the table unasked. Per-model marks are ModelMarks.</summary>
+/// <summary>Spec → Markers: over each unit on the table, at its models' centroid above the tallest model: activated, the terrain it stands in while it is
+/// in focus (selected or hovered; ModelFacts.Standing, terrain standing spec: cover, difficult, dangerous, each its TerrainEffects icon and colour), and
+/// each condition the roster shows (not Bookkeeping's). A unit in focus shows every such condition; any other only those the theme has an icon for, and
+/// no terrain, so the table stays quiet. Per-model marks are ModelMarks.</summary>
 public static class UnitMarkers
 {
     public const string Cover = "cover";
 
-    public static IReadOnlyList<UnitMarker> Of(Projection p, Func<string, bool> hasIcon, IReadOnlyCollection<Guid>? focus = null, IReadOnlySet<Guid>? inCover = null)
+    /// <summary>A terrain effect's icon by its declaration name: the TerrainEffects icon, word and colour; null for a name the client does not draw.</summary>
+    public static MarkerIcon? Terrain(string name, IReadOnlyDictionary<string, string>? words = null) =>
+        TerrainEffects.All.FirstOrDefault(e => e.Name == name) is { } e ? new(e.Icon, TerrainLabel.WordOf(e.Flag, e.Word, words), e.Colour) : null;
+
+    public static IReadOnlyList<UnitMarker> Of(Projection p, Func<string, bool> hasIcon, IReadOnlyCollection<Guid>? focus = null,
+        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? standing = null, IReadOnlyDictionary<string, string>? words = null)
     {
         var list = new List<UnitMarker>();
         foreach (var u in p.Units.Values)
@@ -22,7 +28,7 @@ public static class UnitMarkers
             var focused = focus?.Contains(u.Id) == true;
             var icons = new List<MarkerIcon>();
             if (u.Actions.Count > 0) icons.Add(new("activated", "✓"));
-            if (inCover?.Contains(u.Id) == true) icons.Add(new(Cover, "Cover"));
+            if (focused && standing?.GetValueOrDefault(u.Id) is { } effects) icons.AddRange(effects.Select(n => Terrain(n, words)).OfType<MarkerIcon>());
             icons.AddRange(u.Conditions.Concat(on.SelectMany(m => m.Conditions)).Where(Bookkeeping.Shown).Where(c => focused || hasIcon(c)).Distinct()
                 .Order(StringComparer.Ordinal).Select(c => new MarkerIcon(c, RosterView.Words(c))));
             if (on.Count == 0 || icons.Count == 0) continue;

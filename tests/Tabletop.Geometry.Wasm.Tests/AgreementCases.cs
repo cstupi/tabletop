@@ -321,6 +321,18 @@ public static class AgreementCases
                 Geometry.Contacts.Of(keptBodies, keptProposed, routeVolumes, new ContactTerms(1, false, true, new ContactMove(9, [], [routeWood.Volumes[0].Id], 6), size, 6))
                     .Select(kv => new ContactFound(kv.Key, kv.Value.Kind, kv.Value.UnitId)).ToArray()));
         Add("move_ask_close", "MoveAskClose", new MoveKeyRequest("agreement"), true);
+        // StandingMeasure (terrain standing spec): a ruin (cover and difficult) and a marsh (dangerous); a squad three in and one with its rim over the
+        // ruin's edge, whole bases and centres, and one model in the marsh.
+        var standRuin = Ruin(40, 10); var standMarsh = PieceAt(50, 10, 0, 1, Vol(VolumeKind.Area, Footprint.Rect(4, 4), 1, TerrainDeclarations.Dangerous));
+        var standTerrain = new[] { standRuin, standMarsh };
+        var ruinId = standRuin.Volumes[0].Id; var marshId = standMarsh.Volumes[0].Id;
+        PlacedModel[] squad = [Model(39, 10), Model(40, 10), Model(41.8, 10), Model(50, 10)];
+        foreach (var whole in new[] { true, false })
+            Add("standing_measure_" + (whole ? "whole_bases" : "centres"), "StandingMeasure", new StandingRequest(squad, [ruinId], whole, [ruinId], [marshId], standTerrain),
+                Standing.Measure(squad, Volumes([standRuin]), whole, Volumes([standRuin]), Volumes([standMarsh])));
+        PlacedModel[] open = [Model(60, 30)];
+        Add("standing_measure_open_ground", "StandingMeasure", new StandingRequest(open, [ruinId], false, [ruinId], [marshId], standTerrain),
+            Standing.Measure(open, Volumes([standRuin]), false, Volumes([standRuin]), Volumes([standMarsh])));
         return cases;
     }
 

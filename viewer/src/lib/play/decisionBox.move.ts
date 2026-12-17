@@ -10,7 +10,7 @@
 
 import { placed, type Geometry, type MoveBands, type XY } from '../geometry';
 import type { Projection } from '../live/apply';
-import type { Enforcement, KeepAway, ModelRelocation, MoveRegion, Placement, Point3, Yaw } from '../protocol/wire.generated';
+import type { Enforcement, KeepAway, ModelRelocation, MoveRegion, Placement, Point3, StandingTerms, Yaw } from '../protocol/wire.generated';
 import type { AskView } from './askView';
 import { allWords, move as contactsOfMove, placement as contactsOfPlacement } from './contactCheck';
 import { withKeepAway } from './keepAwayArea';
@@ -29,6 +29,7 @@ import { lines as warningLines, marks as warningMarks, pathOf, type ModelPath } 
 import { inlineMoveWork, routeAt, type MoveFrameAnswer, type MoveWork } from './moveWork';
 import type { Names } from './names';
 import { edgeToPointOf, forecastsOf, objectiveLines, previewsOf, type ObjectiveForecast } from './objectiveView';
+import { DEPLOY_HEADING, MOVE_HEADING, standingLines, standingOf, type StandingView } from './standingPreview';
 import type { PendingDrops } from './pendingDrops';
 import type { Violations } from './violations';
 
@@ -66,6 +67,9 @@ export type MoveBoxHooks = MoveHooks & {
   /** Each marker's round-end forecast if the move lands as placed (ObjectiveReach, objective standing spec), read again on every gate; null
    *  outside a move Ask that names markers. */
   objectives(): ReadonlyMap<string, ObjectiveForecast> | null;
+  /** Where the placed unit would stand (StandingPreview, terrain standing spec), read again on every gate: the panel over its ghosts; null outside
+   *  a placement whose Ask carries terms, or before any ghost is down. */
+  standing(): StandingView | null;
 };
 
 const xy = (p: { x: number; y: number }): XY => ({ x: p.x, y: p.y });
@@ -91,6 +95,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
   let paths: readonly ModelPath[] = [];
   let coherency: CoherencyPicture = NO_COHERENCY;
   let forecasts: ReadonlyMap<string, ObjectiveForecast> | null = null;
+  let standingView: StandingView | null = null;
   /** The Ask whose reaches the work keeps: the one drawn now. */
   let kept: string | null = null;
   const work = deps.work ?? inlineMoveWork(deps.geometry);
@@ -100,6 +105,25 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
   const contactAt = (answer: MoveFrameAnswer | null, id: string, to: XY) => {
     const asked = answer?.targets.get(id);
     return asked !== undefined && Math.abs(asked.x - to.x) <= 1e-6 && Math.abs(asked.y - to.y) <= 1e-6 ? answer!.contacts.get(id) : undefined;
+  };
+
+  /** Every model of the unit in play where it would stand (a ghost where it is drawn, the rest where they stand), and the ghosts alone. */
+  const unitWith = (p: Projection, unitId: string, ghosts: ReadonlyMap<string, Placement>) => {
+    const models = [...p.models.values()].filter((m) => m.unitId === unitId).flatMap((m) => {
+      const ghost = ghosts.get(m.id);
+      return ghost !== undefined ? [placed(m.slot, ghost)] : m.location.kind === 'table' ? [placed(m.slot, m.location.placement)] : [];
+    });
+    const drawn = [...ghosts].flatMap(([id, at]) => { const m = p.models.get(id); return m === undefined ? [] : [placed(m.slot, at)]; });
+    return { models, drawn };
+  };
+
+  /** The placement's terrain preview (terrain standing spec) and its lines on the card; nothing without terms or geometry. */
+  const previewStanding = (box: DecisionBox, g: Geometry | null, p: Projection, terms: StandingTerms | null | undefined, unitId: string, heading: string,
+    now: readonly string[] | undefined): void => {
+    const st = box.host.state();
+    const { models, drawn } = unitWith(p, unitId, box.ghosts);
+    standingView = g === null || terms == null ? null : standingOf(g, terms, models, drawn, p.board.table.terrain, heading, now, st.terrainWords);
+    box.replace('standing', { kind: 'line', id: 'standing', text: standingView === null ? '' : standingLines(standingView, st.terrainRules) });
   };
 
   const marked = (ids: Iterable<string>): Map<string, string> => {
@@ -210,6 +234,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     // The objective standing spec: what this move does to each marker's round end, informing and never holding the commit.
     const objectivesShown = legal.objectives !== undefined || legal.cannotHoldReason !== undefined;
     if (objectivesShown) box.add({ kind: 'line', id: 'objectives', text: '' });
+    if (legal.standing !== undefined) box.add({ kind: 'line', id: 'standing', text: '' });   // where the unit would stand, never holding the commit
     box.add(button('commit', 'Commit', undefined, true, 'ready'), () => relocate(false));
     const ids = ['commit'];
     const stop = legal.stoppable && !isDisembark(legal) ? stopLabel(p, legal) : null;
@@ -258,8 +283,9 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       current = gateOf(readouts, deps.enforcement(), marked(legal.modelIds), warnings);
       if (unit !== null) box.replace('bar', { kind: 'bar', id: 'bar', bar: barOf(readouts, unit, minimum) });
       show(box, current, ids);
-      // Each marker as it would stand after the move (ObjectiveReach over the Ask's two outcomes), on the board and as lines here.
       const st = box.host.state();
+      if (legal.standing !== undefined) previewStanding(box, g, p, legal.standing, lead.unitId, MOVE_HEADING, st.standing.get(lead.unitId));
+      // Each marker as it would stand after the move (ObjectiveReach over the Ask's two outcomes), on the board and as lines here.
       if (objectivesShown && g !== null && st.markerRange != null && st.game != null) {
         const unitId = lead.unitId;
         const models = [...p.models.values()].filter((m) => m.unitId === unitId).flatMap((m) => {
@@ -362,6 +388,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     box.handlers.onCancel = () => { box.rebuild(); return true; };          // the rebuild drops the deploy unit, so the render arms a fresh click
     box.add(reasonOf(null));
     box.cardActions = PLACING;
+    if (deployMid?.standing != null) box.add({ kind: 'line', id: 'standing', text: '' });
     box.add(button('place', 'Place', undefined, true, 'ready'), place);
     // A ghost on another model's base is named; under strict Place waits until none is.
     regate = () => {
@@ -377,6 +404,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       deps.violations.warn(ids, coherency.words);
       current = gateOf([], deps.enforcement(), marked(ids), [...coherency.words.values()]);
       show(box, current, ['place']);
+      if (deployMid?.standing != null) previewStanding(box, g, st.projection, deployMid.standing, deployMid.unitId, DEPLOY_HEADING, undefined);
     };
     regate();
     applyVerdict();
@@ -406,7 +434,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       regate?.();
     },
     unhook() {
-      regate = null; rings = null; moving = null; minimum = null; paths = []; coherency = NO_COHERENCY; forecasts = null;
+      regate = null; rings = null; moving = null; minimum = null; paths = []; coherency = NO_COHERENCY; forecasts = null; standingView = null;
       deps.violations.clear();                                              // a refused commit's marks come back with its ghosts (applyVerdict)
     },
     allowance() {
@@ -442,6 +470,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     paths() { return moving === null ? [] : paths; },
     coherency() { return coherency; },
     objectives() { return moving === null ? null : forecasts; },
+    standing() { return standingView; },
     picked(ids) {
       if (rings !== null) rings = { ...rings, ids: [...new Set([...rings.ids.slice(0, 1), ...ids])].filter((id) => rings!.legal.modelIds.includes(id)) };
     },

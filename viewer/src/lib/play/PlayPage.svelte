@@ -55,6 +55,7 @@
   import { looksOf, objectiveHoverOf } from './objectiveView';
   import packedCatalog from '@builtin-catalog';
   import { loadCatalog, nameOf, parseCatalog, type Catalog } from '../setup/catalog';
+  import { standingIcons, standingIconsOverlay, standingPreviewOverlay } from './standingPreview';
   import { selectedModels, type Selection } from './selectionView';
   import { ModelPicks } from './modelPicks';
   import { loadSettings, saveSettings, type PlaySettings, type StorageLike } from './settings';
@@ -257,6 +258,18 @@
   const warned = $derived.by(() => { void version; return new Set([...violations.marked.keys(), ...violations.warned.keys()]); });
   /** The bar over the acting unit where it stands (UnitActions), which the labels over the board keep off. */
   let unitBar = $state<Rect | null>(null);
+  // The terrain standing spec: the icons of the terrain the focused unit stands in (the selected unit, and the hovered one; never the whole table),
+  // and the panel over a placement's ghosts saying where it would stand.
+  const standingDrawn = $derived.by((): Overlay[] => {
+    void panel; void version;
+    const s = snap, p = shown;
+    if (scene === null || s === null || p === null) return [];
+    const preview = moves.standing();
+    const focus = [...new Set([selection !== null && p.units.has(selection.pieceId) ? selection.pieceId : null, hoveredUnit ?? null])]
+      .filter((u): u is string => u !== null && p.units.has(u));
+    const icons = focus.map((u) => standingIconsOverlay(scene, u, standingIcons(s.standing.get(u), s.terrainWords), u === hoveredUnit ? 2 : 0));
+    return [...icons.filter((o): o is Overlay => o !== null), ...(preview === null ? [] : [standingPreviewOverlay(preview)])];
+  });
   const overlays = $derived.by(() => {
     void panel; void version;
     if (scene === null) return [];
@@ -599,7 +612,7 @@
     {#if scene === null || snap === null}
       <Loading text={waitText(snap)} />
     {:else}
-      <Board {scene} bind:view {extent} {interaction} selected={drawnSelection} overlays={[...(keptDrawn === null ? [] : [keptDrawn]), ...overlays, ...(ringsDrawn === null ? [] : [ringsDrawn]), ...(sightDrawn === null ? [] : [sightDrawn]), ...(infoOverlay === null ? [] : [infoOverlay])]} {warned} dimmed={sightView?.dimmed} models="bases" {glow} {marks} floating={woundFloats} {resetAt}>
+      <Board {scene} bind:view {extent} {interaction} selected={drawnSelection} overlays={[...(keptDrawn === null ? [] : [keptDrawn]), ...overlays, ...(ringsDrawn === null ? [] : [ringsDrawn]), ...(sightDrawn === null ? [] : [sightDrawn]), ...(infoOverlay === null ? [] : [infoOverlay]), ...standingDrawn]} {warned} dimmed={sightView?.dimmed} models="bases" {glow} {marks} floating={woundFloats} {resetAt}>
         {#snippet above(project, scale, size)}
           {#if unitActions !== null && box !== null}<UnitActions actions={unitActions} targets={unitTargets} {box} {panel} {scene} woundLine={actionWoundLine} {project} {scale} {size}
             names={unitName} onHoverUnit={(u) => { pointedUnit = u; }} obstacles={frame.obstacles} onPlaced={(r) => { unitBar = r; }} />{/if}

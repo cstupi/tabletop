@@ -1,4 +1,4 @@
-using Tabletop.Client.Core; using Tabletop.Geometry; using Tabletop.Protocol;
+using Tabletop.Client.Core; using Tabletop.Content; using Tabletop.Geometry; using Tabletop.Protocol;
 namespace Tabletop.Client.Tests;
 
 public class UnitMarkersTests
@@ -19,13 +19,18 @@ public class UnitMarkersTests
     }
 
     [Fact]
-    public void A_unit_in_cover_shows_the_cover_shield_after_activated()
+    public void The_terrain_a_unit_stands_in_shows_after_activated_only_while_it_is_in_focus()
     {
         var p = TableUx.After(TableUx.Deploy, new ActionRecorded(TableUx.Squad.Id, "Hold"));
-        var inCover = new HashSet<Guid> { TableUx.Squad.Id };
-        Assert.Equal(new MarkerIcon[] { new("activated", "✓"), new(UnitMarkers.Cover, "Cover") }, UnitMarkers.Of(p, Icons, inCover: inCover).Single().Icons);
-        Assert.Equal(new MarkerIcon[] { new(UnitMarkers.Cover, "Cover") }, UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, inCover: inCover).Single().Icons);
-        Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons));
+        var standing = new Dictionary<Guid, IReadOnlyList<string>> { [TableUx.Squad.Id] = ["cover", "difficult"] };
+        var focused = UnitMarkers.Of(p, Icons, [TableUx.Squad.Id], standing).Single().Icons;
+        Assert.Equal(["activated", "cover", "difficult"], focused.Select(i => i.Key));
+        Assert.Equal([TerrainEffects.Of(TerrainDeclarations.Cover).Colour, TerrainEffects.Of(TerrainDeclarations.Difficult).Colour], focused.Skip(1).Select(i => i.Tint!.Value));
+        Assert.Equal(new MarkerIcon[] { new("activated", "✓") }, UnitMarkers.Of(p, Icons, standing: standing).Single().Icons);   // not in focus: the table stays quiet
+        Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, standing: standing));
+        var worded = UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, [TableUx.Squad.Id],
+            new Dictionary<Guid, IReadOnlyList<string>> { [TableUx.Squad.Id] = ["dangerous"] }, new Dictionary<string, string> { ["dangerous"] = "Hazard" });
+        Assert.Equal("Hazard", worded.Single().Icons.Single().Text);   // the server's word for the declaration
     }
 
     static bool Icons(string condition) => condition is "shaken" or "fatigued";
