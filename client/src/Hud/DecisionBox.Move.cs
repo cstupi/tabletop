@@ -13,6 +13,7 @@ public partial class DecisionBox
 {
     Dictionary<Guid, Point3>? _proposed, _deployAt; Guid? _deployUnit; KeepAway? _deployKeep;   // the pick's distance from enemy units (an Ambusher, a 3.6 Scout or Reinforcement copy)
     MidDeploy? _deployMid;                                                   // the pick, for its reach from the zone (a Scout's, ZoneReachArea)
+    Guid? _deployPlacer;                                                     // the teammate placing the pick (DeployView.Placer): the card waits on them
     /// <summary>The facings the player gave the ghosts, read at each drop, and the ghosts kept across a reconnect.</summary>
     readonly Dictionary<Guid, Yaw> _turned = new(); readonly GhostStash _stash = new();
     // What AskAnswers.FacingOf needs from the disembark render: the exit distance, the board's volumes and its size.
@@ -310,10 +311,15 @@ public partial class DecisionBox
 
     /// <summary>Deployment placement: the server waits for every model of the unit just picked (MidDeploy). A click on the table drops
     /// the shelved models there as ghosts in a row; they drag and take formations like a move; Enter places them with one MoveModels
-    /// from the shelf. Nothing is sent before Enter.</summary>
-    void StartDeploy(MidDeploy mid, Names names)
+    /// from the shelf. Nothing is sent before Enter. While a teammate places it the card names them and takes no click.</summary>
+    void StartDeploy(MidDeploy mid, Names names, Guid? placer)
     {
-        _deployUnit = mid.UnitId; _deployKeep = mid.KeepAway; _deployMid = mid;
+        _deployUnit = mid.UnitId; _deployKeep = mid.KeepAway; _deployMid = mid; _deployPlacer = placer;
+        if (placer is { } teammate)                                                // no point pick: my click on the table would lay the unit out a second time
+        {
+            Head(new CardHead("army", "Place", names.Unit(mid.UnitId), $"{names.Participant(teammate)} is placing this unit"), MyOrdinal);
+            return;
+        }
         Head(new CardHead("army", "Place", names.Unit(mid.UnitId), "Click the table where the unit goes"), MyOrdinal);
         var unit = mid.UnitId;
         _input.PlacementPoint = at => DropDeploy(unit, at);                        // its own slot: a menu point pick cannot take it
@@ -324,6 +330,10 @@ public partial class DecisionBox
             if (layout.Count > 0) ShowDeploy(layout);
         }
     }
+
+    /// <summary>The teammate placing the pick, else null. My own Place on its way to the server stands: no teammate's ghosts take it back.</summary>
+    Guid? PlacerOf(MidDeploy mid) => _s.Projection is { } p && _s.Game is { } game && !(_deployAt is not null && !_flight.Redraws(mid.UnitId))
+        ? DeployView.Placer(p, game, mid, _s.Others.All, _s.ParticipantId, _deployAt is not null) : null;
 
     void DropDeploy(Guid unit, Point3 at)
     {

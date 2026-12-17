@@ -67,7 +67,8 @@ asset's scale and orientation, and swaps in when it loads. The mesh is drawn see
 (`GeometryInstance3D.Transparency`) under one shared overlay material, casting no shadow, so a ghost
 costs no material or mesh of its own. `MeshLoader` keeps each resolved asset, so a ghost drawn again
 gets its mesh in the same frame. Q/E turn the node and the mesh with it. `PresenceOverlay` keeps a
-proposed ghost's node across presence updates and only moves it.
+proposed ghost's node across presence updates and only moves it, per participant and piece: two
+teammates may each propose the same model.
 
 The look (spec `docs/superpowers/specs/2026-10-19-tabletop-look-design.md`): `SlabNode` draws the board at its real size,
 1" thick, its top a gaming-mat print through `board.gdshader` (`PrintTextures`: the print's albedo, the normal map
