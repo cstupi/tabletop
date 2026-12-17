@@ -90,34 +90,36 @@ export function standingIcons(standing: readonly string[] | undefined, words?: T
   return STANDING.filter((n) => standing?.includes(n) === true).map((n) => chip('gains', n, words));
 }
 
+/** ICON: a chip's icon with words (the preview panel); TERRAIN_ICON: the focused unit's icons alone (UnitMarkers.TerrainIconSize). */
 const ICON = 16, PAD = 4, GAP = 8, LINE = 16;
+export const TERRAIN_ICON = 24;
 const FONT = '600 12px system-ui, sans-serif';
 
-function drawIcon(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, colour: string): void {
+function drawIcon(ctx: CanvasRenderingContext2D, name: string, x: number, y: number, colour: string, size: number): void {
   const paths = HUD_ICONS[name as HudIconName] as readonly string[] | undefined;
   if (paths === undefined || typeof Path2D === 'undefined') return;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(ICON / 32, ICON / 32);
+  ctx.scale(size / 32, size / 32);
   ctx.strokeStyle = colour; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const d of paths) ctx.stroke(new Path2D(d));
   ctx.restore();
 }
 
-/** Chips in a row centred on `x`, their bottom at `bottom`; with `text` each draws its words after its icon. */
-function drawChips(ctx: CanvasRenderingContext2D, chips: readonly StandingChip[], x: number, bottom: number, text: boolean): number {
+/** Chips in a row centred on `x`, their bottom at `bottom`, icons `size` px; with `text` each draws its words after its icon. */
+function drawChips(ctx: CanvasRenderingContext2D, chips: readonly StandingChip[], x: number, bottom: number, text: boolean, size = ICON): number {
   ctx.font = FONT;
-  const widths = chips.map((c) => ICON + (text ? PAD + ctx.measureText(chipText(c)).width : 0) + 2 * PAD);
+  const widths = chips.map((c) => size + (text ? PAD + ctx.measureText(chipText(c)).width : 0) + 2 * PAD);
   const total = widths.reduce((s, w) => s + w, 0) + GAP * (chips.length - 1);
   let left = x - total / 2;
-  const top = bottom - (ICON + 2 * PAD);
+  const top = bottom - (size + 2 * PAD);
   chips.forEach((c, i) => {
     ctx.fillStyle = 'rgba(12, 14, 20, 0.85)';
     ctx.strokeStyle = c.kind === 'gains' ? c.colour : 'rgba(139, 147, 161, 0.6)';
     ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect?.(left, top, widths[i]!, ICON + 2 * PAD, 4); ctx.fill(); ctx.stroke();
-    drawIcon(ctx, c.icon, left + PAD, top + PAD, c.colour);
-    if (text) { ctx.fillStyle = c.colour; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(chipText(c), left + PAD + ICON + PAD, top + PAD + ICON / 2); }
+    ctx.beginPath(); ctx.roundRect?.(left, top, widths[i]!, size + 2 * PAD, 4); ctx.fill(); ctx.stroke();
+    drawIcon(ctx, c.icon, left + PAD, top + PAD, c.colour, size);
+    if (text) { ctx.fillStyle = c.colour; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(chipText(c), left + PAD + size + PAD, top + PAD + size / 2); }
     left += widths[i]! + GAP;
   });
   return top;
@@ -132,7 +134,7 @@ export function standingIconsOverlay(scene: Scene, unitId: string, icons: readon
     const at = project(first.centre);
     const r = (first.circle.kind === 'circle' ? first.circle.radius : 0.5) * pixelsPerInch;
     ctx.save();
-    drawChips(ctx, icons, at.x, at.y - r - 8 - labelLines * LINE - PAD, false);
+    drawChips(ctx, icons, at.x, at.y - r - 8 - labelLines * LINE - PAD, false, TERRAIN_ICON);
     ctx.restore();
   };
 }

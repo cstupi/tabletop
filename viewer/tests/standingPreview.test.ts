@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PlacedModel } from '../src/lib/geometry';
 import type { StandingTerms } from '../src/lib/protocol/wire.generated';
-import { chipText, DEPLOY_HEADING, MOVE_HEADING, OPEN_WORD, readStanding, standingIcons, standingLines } from '../src/lib/play/standingPreview';
+import type { Scene } from '../src/lib/board/frame';
+import { chipText, DEPLOY_HEADING, MOVE_HEADING, OPEN_WORD, readStanding, standingIcons, standingIconsOverlay, standingLines, standingPreviewOverlay, TERRAIN_ICON } from '../src/lib/play/standingPreview';
 
 // StandingPreview.Read (client/src/Core/StandingPreview.cs), on measures given: the chips, their words and the card's lines.
 const terms = (needed: number): StandingTerms => ({ coverVolumeIds: ['wood'], coverWholeBase: true, coverNeeded: needed, difficultVolumeIds: ['wood'], dangerousVolumeIds: ['marsh'] });
@@ -37,5 +38,24 @@ describe('standing preview', () => {
     expect(standingIcons(['dangerous', 'cover'], { dangerous: 'Hazard' }).map((c) => [c.icon, c.word, c.colour]))
       .toEqual([['cover', 'Cover', '#4FB86A'], ['dangerous', 'Hazard', '#F0722E']]);
     expect(standingIcons(undefined)).toEqual([]);
+  });
+
+  it('draws the focused unit\'s icons at the client\'s size, above its name label, and the panel\'s worded chips smaller', () => {
+    const rects: { x: number; y: number; w: number; h: number }[] = [];
+    const ctx = new Proxy({ roundRect: (x: number, y: number, w: number, h: number) => { rects.push({ x, y, w, h }); }, measureText: () => ({ width: 40 }) }, {
+      get: (t, k) => k in t ? (t as Record<string | symbol, unknown>)[k] : () => {}, set: () => true,
+    }) as unknown as CanvasRenderingContext2D;
+    const scene = { models: [{ unitId: 'u', centre: { x: 0, y: 0 }, circle: { kind: 'circle', centre: { x: 0, y: 0 }, radius: 0.5 } }] } as unknown as Scene;
+    const project = (p: { x: number; y: number }) => ({ x: p.x * 10 + 200, y: p.y * 10 + 200 });
+    const icons = standingIcons(['cover', 'difficult']);
+    standingIconsOverlay(scene, 'u', icons, 0)!(ctx, project as never, 10);
+    expect(rects.map((r) => r.h)).toEqual([TERRAIN_ICON + 8, TERRAIN_ICON + 8]);
+    const bare = rects[0]!.y;
+    rects.length = 0;
+    standingIconsOverlay(scene, 'u', icons, 2)!(ctx, project as never, 10);
+    expect(rects[0]!.y).toBe(bare - 32);
+    rects.length = 0;
+    standingPreviewOverlay(readStanding(terms(3), { coverInside: 3, difficult: false, dangerous: false }, 5, [at(9)], DEPLOY_HEADING)!)(ctx, project as never, 10);
+    expect(rects.map((r) => r.h)).toEqual([16 + 8]);
   });
 });
