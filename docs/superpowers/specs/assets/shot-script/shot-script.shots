@@ -1,0 +1,11 @@
+# An example: the hover shots of a deployment game on the dev stack (its id is a local game; use your own).
+account standing-demo
+game 01a2816a-ec3f-77bc-8e15-c499f528b9be
+window 1600x1000
+focus "Battle Brothers"
+zoom 16
+hover "Battle Brothers"
+shot bb-hover around "Battle Brothers" 420x200
+focus "Veterans"
+hover "Veterans"
+shot vet-hover around "Veterans" 420x200

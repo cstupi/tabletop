@@ -18,6 +18,8 @@ public sealed class ManagementClient(HttpClient http, Uri baseUrl)
     public Task<SessionResponse> VerifyOtp(string methodId, string code) => Post<SessionResponse>("/v1/auth/otp/verify", new { methodId, code }, anonymous: true);
     public Task<SessionResponse> LoginWithPassword(string email, string password) => Post<SessionResponse>("/v1/auth/password", new { email, password }, anonymous: true);
     public Task<SessionResponse> SignUp(string email, string password) => Post<SessionResponse>("/v1/auth/password/signup", new { email, password }, anonymous: true);
+    /// <summary>A dev stack's session for a named account (<c>POST /v1/dev/sessions</c>): a shot script's login. Refused outside development.</summary>
+    public Task<SessionResponse> DevSession(string name) => Post<SessionResponse>("/v1/dev/sessions", new { name }, anonymous: true);
     public Task<SessionResponse> Refresh(string sessionJwt) => Post<SessionResponse>("/v1/auth/session/refresh", new { sessionJwt }, anonymous: true);
     public Task Logout() => Send(HttpMethod.Delete, "/v1/auth/session", null, false);
 

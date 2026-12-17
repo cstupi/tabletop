@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Take the client's screenshots from a shot script (docs/superpowers/specs/2026-12-16-client-shot-script-design.md): build the client,
+# import it when it never was, run it with TABLETOP_SHOTS and exit with the run's code (0 every step ran, 1 a step failed). Needs the dev
+# stack (management and game servers) up, a display (a headless Godot draws nothing), and Godot (scripts/godot finds it; GODOT_EXE overrides).
+#   scripts/shots <script> [--out DIR]     DIR defaults to shots/ beside the script
+set -euo pipefail
+cd "$(dirname "$0")/.."
+script="${1:?usage: scripts/shots <script> [--out DIR]}"; shift
+[[ -f "$script" ]] || { echo "no script $script" >&2; exit 1; }
+script="$(cd "$(dirname "$script")" && pwd)/$(basename "$script")"
+out="$(dirname "$script")/shots"
+if [[ ${1:-} == --out ]]; then out="${2:?--out needs a directory}"; fi
+mkdir -p "$out"; out="$(cd "$out" && pwd)"
+if [[ ! -d client/.godot/imported ]]; then ./scripts/godot --headless --import; fi
+dotnet build client/Tabletop.csproj --nologo -v q
+export TABLETOP_SHOTS="$script" TABLETOP_SHOTS_OUT="$out"
+# Under WSL the Windows-host Godot sees only the variables WSLENV names; /p hands the paths over as Windows paths.
+export WSLENV="${WSLENV:+$WSLENV:}TABLETOP_SHOTS/p:TABLETOP_SHOTS_OUT/p"
+./scripts/godot && code=0 || code=$?
+echo "shots: exit $code, pictures in $out"
+exit $code
