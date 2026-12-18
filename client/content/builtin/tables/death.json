@@ -199,7 +199,7 @@
             },
             "bottom": 0,
             "top": 2,
-            "declarations": "cover, steep"
+            "declarations": "blocks_line_of_sight, cover, steep"
           }
         }
       ]
@@ -238,7 +238,7 @@
             },
             "bottom": 0,
             "top": 2,
-            "declarations": "cover, steep"
+            "declarations": "blocks_line_of_sight, cover, steep"
           }
         }
       ]
@@ -277,7 +277,7 @@
             },
             "bottom": 0,
             "top": 3,
-            "declarations": "cover, steep"
+            "declarations": "blocks_line_of_sight, cover, steep"
           }
         }
       ]
@@ -316,7 +316,7 @@
             },
             "bottom": 0,
             "top": 3,
-            "declarations": "cover, steep"
+            "declarations": "blocks_line_of_sight, cover, steep"
           }
         }
       ]
@@ -550,7 +550,7 @@
             },
             "bottom": 0,
             "top": 2,
-            "declarations": "difficult"
+            "declarations": "blocks_line_of_sight, difficult"
           }
         }
       ]

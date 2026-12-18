@@ -21,7 +21,8 @@ public class SetupRedesignTests
         Assert.Equal("blocks-sight", KeyOf("large-forest"));
         Assert.Equal("impassable", KeyOf("large-lake"));
         Assert.Equal("dangerous", KeyOf("quicksand"));
-        Assert.Equal("cover", KeyOf("hill"));
+        Assert.Equal("cover", KeyOf("barricade"));
+        Assert.Equal("blocks-sight", KeyOf("hill"));
         Assert.Equal("difficult", KeyOf("shallow-river"));
         Assert.Equal("open-ground", KeyOf("hill-small"));
         // The groups agree with the terrain list's.

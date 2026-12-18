@@ -10,13 +10,247 @@
   },
   "terrain": [
     {
-      "id": "e04135dc-60f4-4e9b-a12b-482f45a457e2",
+      "id": "61bf566c-05d9-4c3d-a66d-d26678e9f06f",
       "mesh": {
         "builtin": "toxic-smog"
       },
       "position": {
-        "x": 29.504736511737452,
-        "y": 40.3470507377512,
+        "x": 14.364482208324821,
+        "y": 20.158263342528727,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 105
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "7dc5d2a4-1875-4db8-99ea-154f97602ab1",
+          "volume": {
+            "kind": "area",
+            "footprint": {
+              "kind": "circle",
+              "a": 4,
+              "b": 4
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 6,
+            "declarations": "blocks_line_of_sight, see_in_and_out, cover, dangerous"
+          }
+        }
+      ]
+    },
+    {
+      "id": "1eac430a-236f-4fa4-a895-7eaaa3a63fef",
+      "mesh": {
+        "builtin": "toxic-smog"
+      },
+      "position": {
+        "x": 57.63551779167518,
+        "y": 27.841736657471273,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 285
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "35f9a568-445e-4f9e-ac6b-1063fc00bb15",
+          "volume": {
+            "kind": "area",
+            "footprint": {
+              "kind": "circle",
+              "a": 4,
+              "b": 4
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 6,
+            "declarations": "blocks_line_of_sight, see_in_and_out, cover, dangerous"
+          }
+        }
+      ]
+    },
+    {
+      "id": "7fafdf34-fb85-4c20-a955-e61d5a5d3f3f",
+      "mesh": {
+        "builtin": "large-building"
+      },
+      "position": {
+        "x": 35.93364441205451,
+        "y": 6.142787220954331,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 120
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "3f9ac978-4025-42bc-87cc-a6e64bc5d901",
+          "volume": {
+            "kind": "solid",
+            "footprint": {
+              "kind": "rect",
+              "a": 6,
+              "b": 6
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 8,
+            "declarations": "impassable, blocks_line_of_sight"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c4b941bd-23ab-4bba-aea9-0eeb3f9461ea",
+      "mesh": {
+        "builtin": "large-building"
+      },
+      "position": {
+        "x": 36.06635558794549,
+        "y": 41.85721277904567,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 300
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "2a6c2f85-da70-4458-b8e6-5e7249135b54",
+          "volume": {
+            "kind": "solid",
+            "footprint": {
+              "kind": "rect",
+              "a": 6,
+              "b": 6
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 8,
+            "declarations": "impassable, blocks_line_of_sight"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bfcf0b4a-3d2d-413d-b5ae-f16dd78fb2d4",
+      "mesh": {
+        "builtin": "large-building"
+      },
+      "position": {
+        "x": 12.685414368605901,
+        "y": 41.10012752241461,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 120
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "7cbd6f92-3162-4c70-a693-b4d2b8f1ac3b",
+          "volume": {
+            "kind": "solid",
+            "footprint": {
+              "kind": "rect",
+              "a": 6,
+              "b": 6
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 8,
+            "declarations": "impassable, blocks_line_of_sight"
+          }
+        }
+      ]
+    },
+    {
+      "id": "6c29c5a4-d998-494f-9b31-9d83712e9817",
+      "mesh": {
+        "builtin": "small-buildings"
+      },
+      "position": {
+        "x": 59.314585631394095,
+        "y": 6.89987247758539,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 300
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "f4fe7dd5-ea0f-491f-bf0e-0ae1625fa878",
+          "volume": {
+            "kind": "solid",
+            "footprint": {
+              "kind": "rect",
+              "a": 6,
+              "b": 6
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 4,
+            "declarations": "impassable, blocks_line_of_sight"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ae5075f2-0082-41ee-8494-d815beedcde9",
+      "mesh": {
+        "builtin": "ruins"
+      },
+      "position": {
+        "x": 44.50520484359246,
+        "y": 26.953984101747153,
         "z": 0
       },
       "yaw": {
@@ -25,241 +259,7 @@
       "scale": 1,
       "volumes": [
         {
-          "id": "df1f6815-a5df-4ae7-8ed3-1e448b7a4108",
-          "volume": {
-            "kind": "area",
-            "footprint": {
-              "kind": "circle",
-              "a": 4,
-              "b": 4
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 6,
-            "declarations": "blocks_line_of_sight, see_in_and_out, cover, dangerous"
-          }
-        }
-      ]
-    },
-    {
-      "id": "577343c2-be50-4feb-a1cc-b47997aba2a9",
-      "mesh": {
-        "builtin": "toxic-smog"
-      },
-      "position": {
-        "x": 42.49526348826255,
-        "y": 7.6529492622487965,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 0
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "adf60e9e-ccad-4278-aca3-1e548e7f2666",
-          "volume": {
-            "kind": "area",
-            "footprint": {
-              "kind": "circle",
-              "a": 4,
-              "b": 4
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 6,
-            "declarations": "blocks_line_of_sight, see_in_and_out, cover, dangerous"
-          }
-        }
-      ]
-    },
-    {
-      "id": "94245c27-23fd-4ff9-b8e1-000075d853e8",
-      "mesh": {
-        "builtin": "large-building"
-      },
-      "position": {
-        "x": 13.908396067986448,
-        "y": 36.62178372061894,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 270
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "a33c32ce-bc30-4dd5-aa0c-e105e2d7d161",
-          "volume": {
-            "kind": "solid",
-            "footprint": {
-              "kind": "rect",
-              "a": 6,
-              "b": 6
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 8,
-            "declarations": "impassable, blocks_line_of_sight"
-          }
-        }
-      ]
-    },
-    {
-      "id": "d148e717-3a6d-48a6-bc39-d5da30bc6051",
-      "mesh": {
-        "builtin": "large-building"
-      },
-      "position": {
-        "x": 58.091603932013555,
-        "y": 11.378216279381057,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 90
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "91fbb437-11f3-4120-9215-76bfd374b5d4",
-          "volume": {
-            "kind": "solid",
-            "footprint": {
-              "kind": "rect",
-              "a": 6,
-              "b": 6
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 8,
-            "declarations": "impassable, blocks_line_of_sight"
-          }
-        }
-      ]
-    },
-    {
-      "id": "26ef55b4-2506-4a00-8eb1-38f846f4fe59",
-      "mesh": {
-        "builtin": "large-building"
-      },
-      "position": {
-        "x": 27.833614079204207,
-        "y": 9.348387081803935,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 60
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "4026842c-2c2e-4cf0-bcad-24b20efbd81d",
-          "volume": {
-            "kind": "solid",
-            "footprint": {
-              "kind": "rect",
-              "a": 6,
-              "b": 6
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 8,
-            "declarations": "impassable, blocks_line_of_sight"
-          }
-        }
-      ]
-    },
-    {
-      "id": "7783fb4c-be59-4039-8b83-5e7bf633aa47",
-      "mesh": {
-        "builtin": "large-building"
-      },
-      "position": {
-        "x": 44.16638592079579,
-        "y": 38.651612918196065,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 240
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "3a1ffc12-51ae-438e-b460-7c4a4f34149d",
-          "volume": {
-            "kind": "solid",
-            "footprint": {
-              "kind": "rect",
-              "a": 6,
-              "b": 6
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 8,
-            "declarations": "impassable, blocks_line_of_sight"
-          }
-        }
-      ]
-    },
-    {
-      "id": "80c3f9b2-9ae0-4fc2-86cd-4f889800b634",
-      "mesh": {
-        "builtin": "ruins"
-      },
-      "position": {
-        "x": 64.67522349240036,
-        "y": 24,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 225
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "78eeffc5-cc78-4bc7-80c4-8a90b1999c9b",
+          "id": "db950579-01ae-490e-ba5b-e52e39b87265",
           "volume": {
             "kind": "area",
             "footprint": {
@@ -283,22 +283,61 @@
       ]
     },
     {
-      "id": "0bfa8aaa-3d4d-40e5-9f55-23f661b3b759",
+      "id": "3e7f3d79-b931-4058-9316-746cd6b44f0c",
       "mesh": {
-        "builtin": "sludge-field"
+        "builtin": "small-dunes"
       },
       "position": {
-        "x": 14.045180748237847,
-        "y": 6.359369586389219,
+        "x": 27.49479515640754,
+        "y": 21.046015898252847,
         "z": 0
       },
       "yaw": {
-        "degrees": 120
+        "degrees": 0
       },
       "scale": 1,
       "volumes": [
         {
-          "id": "800e55f4-2cde-46fd-8e0d-7652a3072213",
+          "id": "2b5b5607-7ef7-4de9-8ed2-e582d4449e98",
+          "volume": {
+            "kind": "solid",
+            "footprint": {
+              "kind": "rect",
+              "a": 6,
+              "b": 4
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 1.5,
+            "declarations": "blocks_line_of_sight, cover, steep"
+          }
+        }
+      ]
+    },
+    {
+      "id": "69f608bc-3541-4ddb-a833-3dc99bbb2296",
+      "mesh": {
+        "builtin": "sludge-field"
+      },
+      "position": {
+        "x": 54.1900967276609,
+        "y": 41.57156992404329,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 135
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "497cbb73-7bb9-4e38-bdd2-5d1754f3b683",
           "volume": {
             "kind": "area",
             "footprint": {
@@ -322,22 +361,22 @@
       ]
     },
     {
-      "id": "0c29f303-9eb8-4232-be6f-54d7bb7f9c1a",
+      "id": "4be99e4b-d7ae-4907-aee0-0a487c449c41",
       "mesh": {
         "builtin": "sludge-field"
       },
       "position": {
-        "x": 57.95481925176215,
-        "y": 41.64063041361078,
+        "x": 17.8099032723391,
+        "y": 6.428430075956712,
         "z": 0
       },
       "yaw": {
-        "degrees": 300
+        "degrees": 315
       },
       "scale": 1,
       "volumes": [
         {
-          "id": "fdc7588d-59c7-46e6-a75d-e4d9d8aa8c90",
+          "id": "156319fb-4e36-4852-b245-3836a48fd30a",
           "volume": {
             "kind": "area",
             "footprint": {
@@ -361,13 +400,210 @@
       ]
     },
     {
-      "id": "c0b3bb44-d525-4fe9-b2cf-2ae8c1ca84bb",
+      "id": "7bf77a2f-7ec2-43f9-80ad-6410478bb9e5",
       "mesh": {
         "builtin": "sludge-field"
       },
       "position": {
-        "x": 48.188089348463386,
-        "y": 24,
+        "x": 62.30552931051027,
+        "y": 16.891011298117697,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 255
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "aad5e357-637d-4490-ad40-b2e08b0ef88b",
+          "volume": {
+            "kind": "area",
+            "footprint": {
+              "kind": "rect",
+              "a": 6,
+              "b": 6
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 0.5,
+            "declarations": "difficult"
+          }
+        }
+      ]
+    },
+    {
+      "id": "e053931e-d2fd-4de8-92ea-96b519134821",
+      "mesh": {
+        "builtin": "toxic-river"
+      },
+      "position": {
+        "x": 9.694470689489727,
+        "y": 31.108988701882303,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 75
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "3cf37de9-15e1-4588-a74c-b19b9bb74113",
+          "volume": {
+            "kind": "area",
+            "footprint": {
+              "kind": "rect",
+              "a": 3,
+              "b": 12
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 0.5,
+            "declarations": "difficult, dangerous",
+            "notes": "Optionally one 3\u0022-6\u0022 wide bridge per full 24\u0022"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a47c93c1-9626-4dec-8bd5-f7a0f96d3b4e",
+      "mesh": {
+        "builtin": "crater"
+      },
+      "position": {
+        "x": 68.31900142334355,
+        "y": 42.59611185388459,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 90
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "65620734-9e0e-4e97-8e37-395973af1d34",
+          "volume": {
+            "kind": "area",
+            "footprint": {
+              "kind": "circle",
+              "a": 3,
+              "b": 3
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 1,
+            "declarations": "cover"
+          }
+        }
+      ]
+    },
+    {
+      "id": "6ba7be3e-0157-4c3f-a41a-28c9163d9de0",
+      "mesh": {
+        "builtin": "crater"
+      },
+      "position": {
+        "x": 3.6809985766564495,
+        "y": 5.403888146115413,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 270
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "9ed62a74-38b2-4d4e-8012-011c658fe8ff",
+          "volume": {
+            "kind": "area",
+            "footprint": {
+              "kind": "circle",
+              "a": 3,
+              "b": 3
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 1,
+            "declarations": "cover"
+          }
+        }
+      ]
+    },
+    {
+      "id": "9b504080-24fb-42f5-8ba1-383701d7fa1c",
+      "mesh": {
+        "builtin": "sludge-stream"
+      },
+      "position": {
+        "x": 24.72543533552691,
+        "y": 41.15089713463136,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 195
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "83837f6e-346b-41dd-b095-627d592f4543",
+          "volume": {
+            "kind": "area",
+            "footprint": {
+              "kind": "rect",
+              "a": 2,
+              "b": 12
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 0.5,
+            "declarations": "dangerous",
+            "notes": "Optionally one 3\u0022-6\u0022 wide bridge per full 24\u0022"
+          }
+        }
+      ]
+    },
+    {
+      "id": "188a8b20-c203-4587-a189-6392336adbd8",
+      "mesh": {
+        "builtin": "sludge-stream"
+      },
+      "position": {
+        "x": 47.27456466447309,
+        "y": 6.849102865368643,
         "z": 0
       },
       "yaw": {
@@ -376,13 +612,13 @@
       "scale": 1,
       "volumes": [
         {
-          "id": "ae94ba44-54a4-42df-a8f6-0df4c892ea37",
+          "id": "b9553ad0-18a4-4680-b8b7-aa547056d2e4",
           "volume": {
             "kind": "area",
             "footprint": {
               "kind": "rect",
-              "a": 6,
-              "b": 6
+              "a": 2,
+              "b": 12
             },
             "offset": {
               "x": 0,
@@ -394,184 +630,107 @@
             },
             "bottom": 0,
             "top": 0.5,
-            "declarations": "difficult"
+            "declarations": "dangerous",
+            "notes": "Optionally one 3\u0022-6\u0022 wide bridge per full 24\u0022"
           }
         }
       ]
     },
     {
-      "id": "9aa3b99c-c7ca-40cf-a1e4-d0d64d9bed3e",
-      "mesh": {
-        "builtin": "crater"
-      },
-      "position": {
-        "x": 68.92916196441705,
-        "y": 3.772867264120312,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 45
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "3651209a-2c27-4fa9-85b5-5d21d4e642d9",
-          "volume": {
-            "kind": "area",
-            "footprint": {
-              "kind": "circle",
-              "a": 3,
-              "b": 3
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 1,
-            "declarations": "cover"
-          }
-        }
-      ]
-    },
-    {
-      "id": "1d9ee264-b6bb-496c-b151-b84757185bea",
-      "mesh": {
-        "builtin": "crater"
-      },
-      "position": {
-        "x": 3.070838035582952,
-        "y": 44.227132735879685,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 225
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "db6fc625-e742-4058-98a0-0ae296d461af",
-          "volume": {
-            "kind": "area",
-            "footprint": {
-              "kind": "circle",
-              "a": 3,
-              "b": 3
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 1,
-            "declarations": "cover"
-          }
-        }
-      ]
-    },
-    {
-      "id": "945ddf30-4b17-4221-bac8-baf6aa7320b9",
+      "id": "e8cd118e-166c-4c6e-affb-cc52bac7dda7",
       "mesh": {
         "builtin": "small-dunes"
       },
       "position": {
-        "x": 19.895926425185017,
-        "y": 44.728522962298484,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 330
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "61f544f8-e080-44ea-a26f-1c19f3d30d0a",
-          "volume": {
-            "kind": "solid",
-            "footprint": {
-              "kind": "rect",
-              "a": 6,
-              "b": 4
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 1.5,
-            "declarations": "cover, steep"
-          }
-        }
-      ]
-    },
-    {
-      "id": "de439043-90c2-4449-9222-7e18c63d402f",
-      "mesh": {
-        "builtin": "small-dunes"
-      },
-      "position": {
-        "x": 52.10407357481498,
-        "y": 3.2714770377015157,
-        "z": 0
-      },
-      "yaw": {
-        "degrees": 150
-      },
-      "scale": 1,
-      "volumes": [
-        {
-          "id": "547bc505-82fe-4794-a02b-72eeac292225",
-          "volume": {
-            "kind": "solid",
-            "footprint": {
-              "kind": "rect",
-              "a": 6,
-              "b": 4
-            },
-            "offset": {
-              "x": 0,
-              "y": 0,
-              "length": 0
-            },
-            "yaw": {
-              "degrees": 0
-            },
-            "bottom": 0,
-            "top": 1.5,
-            "declarations": "cover, steep"
-          }
-        }
-      ]
-    },
-    {
-      "id": "1866e2dc-2891-467b-b25f-806ecda2eb43",
-      "mesh": {
-        "builtin": "large-rock"
-      },
-      "position": {
-        "x": 21.398434436599924,
+        "x": 2.7432641735036256,
         "y": 24,
         "z": 0
       },
       "yaw": {
-        "degrees": 150
+        "degrees": 285
       },
       "scale": 1,
       "volumes": [
         {
-          "id": "c5780e07-8795-464b-8f1f-a4f37450a594",
+          "id": "bcae779b-e6a2-41f2-b0e1-20ee8d85bf74",
+          "volume": {
+            "kind": "solid",
+            "footprint": {
+              "kind": "rect",
+              "a": 6,
+              "b": 4
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 1.5,
+            "declarations": "blocks_line_of_sight, cover, steep"
+          }
+        }
+      ]
+    },
+    {
+      "id": "f01bce4c-e194-4761-8665-1ee3f8906a97",
+      "mesh": {
+        "builtin": "large-rock"
+      },
+      "position": {
+        "x": 8.43690747042974,
+        "y": 12.731919614938981,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 120
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "1772bf79-f08c-49ed-a4e5-49c75a13407c",
+          "volume": {
+            "kind": "solid",
+            "footprint": {
+              "kind": "rect",
+              "a": 4,
+              "b": 4
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "length": 0
+            },
+            "yaw": {
+              "degrees": 0
+            },
+            "bottom": 0,
+            "top": 4,
+            "declarations": "impassable, blocks_line_of_sight"
+          }
+        }
+      ]
+    },
+    {
+      "id": "266d222c-28ed-4c83-9b5d-b28a6d86f554",
+      "mesh": {
+        "builtin": "large-rock"
+      },
+      "position": {
+        "x": 63.56309252957026,
+        "y": 35.26808038506102,
+        "z": 0
+      },
+      "yaw": {
+        "degrees": 300
+      },
+      "scale": 1,
+      "volumes": [
+        {
+          "id": "8827cd37-66ef-4847-a990-dacf373ea245",
           "volume": {
             "kind": "solid",
             "footprint": {
@@ -597,7 +756,7 @@
   ],
   "markers": [
     {
-      "id": "15a5dfda-e74e-431e-848b-7a4108e04135",
+      "id": "bae9101e-232e-4703-b714-3923e94e124f",
       "kind": "objective",
       "position": {
         "x": 18,
@@ -613,7 +772,7 @@
       }
     },
     {
-      "id": "dc60f47e-9b61-4b48-af45-a457e2adf60e",
+      "id": "5376485d-a5c9-4adb-a57d-c5d2a418750d",
       "kind": "objective",
       "position": {
         "x": 54,
@@ -629,7 +788,7 @@
       }
     },
     {
-      "id": "9eccad72-78ac-431e-948e-7f2666577343",
+      "id": "b8d9ea15-4f97-402a-b161-bf566c05d9dc",
       "kind": "objective",
       "position": {
         "x": 54,
@@ -645,7 +804,7 @@
       }
     },
     {
-      "id": "c2be50cf-eba1-4cb4-b997-aba2a97c3b97",
+      "id": "3d266dd2-6678-49f0-af35-f9a568445edf",
       "kind": "objective",
       "position": {
         "x": 18,
@@ -663,12 +822,12 @@
   ],
   "zones": [
     {
-      "id": "2ac8c1c9-5bd7-4a27-aebd-34c31858868b",
+      "id": "814e40ef-221b-49be-bc8e-68a5ff5fb584",
       "shape": "frontline/1",
       "teamOrdinal": 1
     },
     {
-      "id": "6d28adc4-b2e1-497c-a404-f42d30df1f68",
+      "id": "58c965b7-6aa5-49c3-aa4f-76c149afd68e",
       "shape": "frontline/2",
       "teamOrdinal": 2
     }
