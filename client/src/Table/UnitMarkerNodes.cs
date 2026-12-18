@@ -1,7 +1,7 @@
 using Godot; using Tabletop.Client.Core; using Tabletop.Client.Hud; using Tabletop.Client.Theming; using Tabletop.Protocol;
 namespace Tabletop.Client.Table;
 
-/// <summary>A row of icons over each unit (UnitMarkers): activated and conditions, a text chip only over the selected or hovered unit; wounds and tokens are per model (ModelMarkNodes).
+/// <summary>A row of icons over each unit (UnitMarkers): activated and conditions (fatigued as a badge, UnitMarkers.ConditionBadges), a text chip only over the selected or hovered unit; wounds and tokens are per model (ModelMarkNodes).
 /// Hidden at table level (End), behind the camera, and where a nearer row already stands (MarkerDeclutter). A focused row is scaled to the name label's
 /// text and stands beside the hovered unit's name (UnitMarkers.BesideName), else over the unit. Over a placement's ghosts, the terrain it would stand in
 /// (TableView.Standing, terrain standing spec) as the same badges, always shown and kept clear of the rows; the card gives the words. Its CanvasLayer
@@ -55,7 +55,8 @@ public partial class UnitMarkerNodes : Control
         _previewAt = WorldFrame.ToGodot(view.Anchor) + Vector3.Up * 0.8f;
     }
 
-    /// <summary>A terrain icon in the dark ink on a badge of its TerrainEffects colour (Ui.TerrainBadge), its word the tooltip.</summary>
+    /// <summary>An icon in the dark ink on a badge of its colour (Ui.TerrainBadge): a terrain effect's TerrainEffects colour or a condition's
+    /// UnitMarkers.ConditionBadges fill, its word the tooltip.</summary>
     static Control TerrainBadge(string key, Rgba fill, string word)
     {
         var chip = new PanelContainer { TooltipText = word, MouseFilter = MouseFilterEnum.Ignore };

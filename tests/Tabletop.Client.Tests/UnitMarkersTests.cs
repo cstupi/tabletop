@@ -51,16 +51,27 @@ public class UnitMarkersTests
     }
 
     static bool Icons(string condition) => condition is "shaken" or "fatigued";
+    static readonly MarkerIcon Fatigued = new("fatigued", "Fatigued", Rgba.Hex("#BBBBBB"));
+
+    [Fact]
+    public void A_fatigued_unit_wears_a_grey_badge_over_it_in_focus_or_not_and_other_conditions_stay_plain()
+    {
+        var unit = new Subject(SubjectKind.Unit, TableUx.Squad.Id);
+        var p = TableUx.After(TableUx.Deploy, new ConditionSet(unit, "fatigued", true), new ConditionSet(unit, "shaken", true));
+        Assert.Equal(new MarkerIcon[] { Fatigued, new("shaken", "Shaken") }, UnitMarkers.Of(p, Icons).Single().Icons);
+        Assert.Equal(new MarkerIcon[] { Fatigued, new("shaken", "Shaken") }, UnitMarkers.Of(p, Icons, [TableUx.Squad.Id]).Single().Icons);
+        Assert.DoesNotContain(UnitMarkers.ConditionBadges["fatigued"], TerrainEffects.All.Select(e => e.Colour));   // tells apart from every terrain badge
+    }
 
     [Fact]
     public void Bookkeeping_conditions_never_show_and_a_word_chip_shows_only_over_the_unit_in_focus()
     {
         var unit = new Subject(SubjectKind.Unit, TableUx.Squad.Id);
         var p = TableUx.After(TableUx.Deploy, new ConditionSet(unit, "moved this round", true), new ConditionSet(unit, "moved", true), new ConditionSet(unit, "pinned", true), new ConditionSet(unit, "fatigued", true));
-        Assert.Equal(new MarkerIcon[] { new("fatigued", "Fatigued") }, UnitMarkers.Of(p, Icons).Single().Icons);
+        Assert.Equal(new MarkerIcon[] { Fatigued }, UnitMarkers.Of(p, Icons).Single().Icons);
         var focused = UnitMarkers.Of(p, Icons, [TableUx.Squad.Id]).Single();
         Assert.True(focused.Focus);
-        Assert.Equal(new MarkerIcon[] { new("fatigued", "Fatigued"), new("pinned", "Pinned") }, focused.Icons);
+        Assert.Equal(new MarkerIcon[] { Fatigued, new("pinned", "Pinned") }, focused.Icons);
         Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy, new ConditionSet(unit, "moved this round", true)), Icons));
     }
 

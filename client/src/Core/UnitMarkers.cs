@@ -9,7 +9,8 @@ public sealed record FloatingResult(Guid UnitId, string Text, Point3? At);
 /// <summary>Spec → Markers: over each unit on the table, at its models' centroid above the tallest model: activated, the terrain it stands in while it is
 /// in focus (selected or hovered; ModelFacts.Standing, terrain standing spec: cover, difficult, dangerous, each its TerrainEffects icon and colour), and
 /// each condition the roster shows (not Bookkeeping's). A unit in focus shows every such condition; any other only those the theme has an icon for, and
-/// no terrain, so the table stays quiet. Per-model marks are ModelMarks.</summary>
+/// no terrain, so the table stays quiet. A condition with a ConditionBadges colour (fatigued) is a badge as the terrain's are, over every unit it is on.
+/// Per-model marks are ModelMarks.</summary>
 public static class UnitMarkers
 {
     public const string Cover = "cover";
@@ -36,6 +37,16 @@ public static class UnitMarkers
         return (name.Right + gap * k, name.Middle - rowHeight * k / 2, k);
     }
 
+    /// <summary>The conditions drawn as a badge, by name, with the badge's fill. Fatigued (p.9: it hits only on unmodified 6s in melee, until the
+    /// round ends) is Paul Tol's grey, a colour-blind-safe neutral no terrain effect uses, behind the theme's hourglass.</summary>
+    public static readonly IReadOnlyDictionary<string, Rgba> ConditionBadges = new Dictionary<string, Rgba>(StringComparer.Ordinal)
+    {
+        ["fatigued"] = Rgba.Hex("#BBBBBB"),
+    };
+
+    /// <summary>A condition's icon: its badge colour from ConditionBadges, else the theme's icon as it is.</summary>
+    public static MarkerIcon Condition(string condition) => new(condition, RosterView.Words(condition), ConditionBadges.TryGetValue(condition, out var fill) ? fill : null);
+
     /// <summary>A terrain effect's icon by its declaration name: the TerrainEffects icon and word, filled with its colour; null for a name the
     /// client does not draw.</summary>
     public static MarkerIcon? Terrain(string name, IReadOnlyDictionary<string, string>? words = null) =>
@@ -53,7 +64,7 @@ public static class UnitMarkers
             if (u.Actions.Count > 0) icons.Add(new("activated", "✓"));
             if (focused && standing?.GetValueOrDefault(u.Id) is { } effects) icons.AddRange(effects.Select(n => Terrain(n, words)).OfType<MarkerIcon>());
             icons.AddRange(u.Conditions.Concat(on.SelectMany(m => m.Conditions)).Where(Bookkeeping.Shown).Where(c => focused || hasIcon(c)).Distinct()
-                .Order(StringComparer.Ordinal).Select(c => new MarkerIcon(c, RosterView.Words(c))));
+                .Order(StringComparer.Ordinal).Select(Condition));
             if (on.Count == 0 || icons.Count == 0) continue;
             var at = on.Select(m => ((OnTable)m.Location).Placement.Position).ToList();
             list.Add(new(u.Id, new Point3(at.Average(q => q.X), at.Average(q => q.Y), on.Max(m => ((OnTable)m.Location).Placement.Position.Z + m.Slot.Height)), icons, focused));
