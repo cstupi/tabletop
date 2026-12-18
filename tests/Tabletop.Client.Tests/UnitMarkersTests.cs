@@ -52,6 +52,19 @@ public class UnitMarkersTests
     }
 
     static bool Icons(string condition) => condition is "shaken" or "fatigued";
+    [Fact]
+    public void An_activated_unit_that_did_not_move_wears_the_hold_bars_where_the_rule_set_marks_moves()
+    {
+        const string Mark = "activated and moved this round";
+        var held = TableUx.After(TableUx.Deploy, new ActionRecorded(TableUx.Squad.Id, "Hold"));
+        var stood = new MarkerIcon("hold", "Didn't move", UiThemes.SciFi.Success);
+        Assert.Equal(new[] { stood }, UnitMarkers.Of(held, Icons, movedMark: Mark).Single().Icons);                 // 3.6: activated, didn't move
+        var moved = TableUx.After(TableUx.Deploy, new ActionRecorded(TableUx.Squad.Id, "Advance"), new ConditionSet(new Subject(SubjectKind.Unit, TableUx.Squad.Id), Mark, true));
+        Assert.Equal(new[] { Activated }, UnitMarkers.Of(moved, Icons, movedMark: Mark).Single().Icons);           // moved inside its activation: the check
+        Assert.Equal(new[] { Activated }, UnitMarkers.Of(held, Icons).Single().Icons);                              // 3.5.1 writes no mark: the check, never the bars
+        Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, movedMark: Mark));                        // not activated: nothing
+    }
+
     static readonly MarkerIcon Activated = new("activated", "Activated", UiThemes.SciFi.Success);
     static readonly MarkerIcon Fatigued = new("fatigued", "Fatigued", Rgba.Hex("#BBBBBB"));
 

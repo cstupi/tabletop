@@ -36,6 +36,7 @@ public sealed record OprCore(
     bool AttackRangeRecorded,                                     // determine-attacks records `range_hundredths`, which a morale test after shooting reads ("when shot from over 9\" away")
     bool HasParry,                                                // Parry's roll opens resolve-hits under a melee (GfParry); 3.6 books carry the rule
     bool ImmobileNotMoved,                                        // Immobile "may not move or be moved" (GfMoves.MayNotBeMoved)
+    bool MarksActivationMoves,                                    // a move inside the unit's own activation sets GfNames.ActivatedAndMoved: 3.6 books' Sturdy, Guarded ("activated but didn't move")
     double SideBattleLong, double SideBattleShort,                // M1
     string? ArtilleryNote,
     string ImmobileNote,
@@ -84,6 +85,7 @@ public sealed record OprCore(
         AttackRangeRecorded: false,
         HasParry: false,
         ImmobileNotMoved: false,
+        MarksActivationMoves: false,
         SideBattleLong: 0.75, SideBattleShort: 0.625,
         ArtilleryNote: "Artillery: may only use Hold actions",
         ImmobileNote: "Immobile: may only use Hold actions",
@@ -132,6 +134,7 @@ public sealed record OprCore(
         AttackRangeRecorded: true,
         HasParry: true,
         ImmobileNotMoved: true,
+        MarksActivationMoves: true,
         SideBattleLong: 2.0 / 3, SideBattleShort: 0.75,
         ArtilleryNote: null,
         ImmobileNote: "Immobile: may not move or be moved, and may only use Hold actions",

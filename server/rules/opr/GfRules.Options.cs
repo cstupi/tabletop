@@ -22,6 +22,8 @@ public sealed partial class GrimdarkFutureRules
     public double? MarkerRange => GfObjectives.SeizeRange;
     /// <summary>p.7 UNIT COHERENCY (3.6.0 p.7) and p.11's 3" at different elevation, as GfMoves.CoherencyBreach judges a move.</summary>
     public UnitCoherency? Coherency { get; } = new(GfNames.CoherencyChain, GfNames.CoherencyElevated, GfNames.CoherencySpread);
+    /// <summary>GfNames.ActivatedAndMoved where OprCore.MarksActivationMoves (3.6: GF 3.6 and AoF 3.6), else none.</summary>
+    public string? ActivationMoveCondition => Core.MarksActivationMoves ? GfNames.ActivatedAndMoved : null;
     public IReadOnlyList<string> OptionProblems(IReadOnlyDictionary<string, string> optionalRules) => GfOptions.Problems(optionalRules);
     public Tabletop.Engine.Interpreter.ISightPolicy SightPolicy(GameState state) => GfSight.For(state);
 }

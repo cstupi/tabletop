@@ -15,9 +15,9 @@ using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 namespace Tabletop.GameServer.Tests;
 
 /// <summary>
-/// OprGame.MarksActivationMoves (AoF 3.6.1 rules diff → ruling 4): "haven't activated and moved during their activation this round" is false once a
+/// OprCore.MarksActivationMoves (AoF 3.6.1 rules diff → ruling 4; GF 3.6 books' Sturdy and Guarded, "activated but didn't move"): "haven't activated and moved during their activation this round" is false once a
 /// model of the unit was relocated by a move applied inside the unit's own activation. A Hold, a move outside the activation (a charged unit's close-in,
-/// a consolidation) and a move answered in place do not count; the condition clears as a round starts. Grimdark Future writes none.
+/// a consolidation) and a move answered in place do not count; the condition clears as a round starts. Grimdark Future 3.6 writes it too; 3.5.1 writes none.
 /// </summary>
 public class GfAofActivatedAndMovedTests
 {
@@ -69,7 +69,8 @@ public class GfAofActivatedAndMovedTests
 
     [Theory]
     [InlineData(RuleSets.Aof36Id, true)]
-    [InlineData(RuleSets.Gf360Id, false)]
+    [InlineData(RuleSets.Gf360Id, true)]
+    [InlineData(RuleSets.Gf351Id, false)]
     public void An_Advance_in_its_activation_marks_the_unit(string rules, bool marked)
     {
         var a = Unit("A", "4+", "4+", [], 2, []);
@@ -79,7 +80,7 @@ public class GfAofActivatedAndMovedTests
         sim.Answer(Samples.Team1, By(sim, a.Models.Select(m => m.Id), 4));
         Assert.Equal(marked, Marked(sim, a.Id));
         Assert.Contains(GfNames.MovedThisRound, sim.Unit(a.Id).Conditions);
-        Assert.Equal(marked, Written(sim.State.Applier.Log.Select(e => e.Payload)));     // Grimdark Future's log holds no ConditionSet naming it
+        Assert.Equal(marked, Written(sim.State.Applier.Log.Select(e => e.Payload)));     // a 3.5.1 log holds no ConditionSet naming it
     }
 
     [Fact]
