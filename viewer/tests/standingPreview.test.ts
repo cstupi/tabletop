@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlacedModel } from '../src/lib/geometry';
 import type { StandingTerms } from '../src/lib/protocol/wire.generated';
 import type { Scene } from '../src/lib/board/frame';
-import { chipText, DEPLOY_HEADING, MOVE_HEADING, OPEN_WORD, readStanding, standingIcons, standingIconsOverlay, standingLines, standingPreviewOverlay, TERRAIN_ICON } from '../src/lib/play/standingPreview';
+import { chipText, conditionBadges, conditionBadgesOf, DEPLOY_HEADING, MOVE_HEADING, OPEN_WORD, readStanding, standingIcons, standingIconsOverlay, standingLines, standingPreviewOverlay, TERRAIN_ICON } from '../src/lib/play/standingPreview';
 import { effectOf } from '../src/lib/play/terrainEffects';
 
 // StandingPreview.Read (client/src/Core/StandingPreview.cs), on measures given: the chips, their words and the card's lines.
@@ -66,5 +66,20 @@ describe('standing preview', () => {
 
   it('fills each icon with its effect\'s colour, the one its volumes are tinted', () => {
     expect(standingIcons(['cover', 'difficult', 'dangerous']).map((c) => c.colour)).toEqual(['cover', 'difficult', 'dangerous'].map((n) => effectOf(n).colour));
+  });
+
+  it('badges a fatigued unit in grey with the hourglass, whether the unit or one of its models on the table carries it', () => {
+    expect(conditionBadges(['shaken', 'fatigued', 'fatigued'])).toEqual([{ kind: 'gains', name: 'fatigued', icon: 'fatigued', colour: '#BBBBBB', word: 'Fatigued' }]);
+    expect(conditionBadges(['shaken', 'pinned'])).toEqual([]);
+    const terrain = ['cover', 'difficult', 'dangerous'].map((n) => effectOf(n).colour);
+    expect(terrain).not.toContain(conditionBadges(['fatigued'])[0]!.colour);   // tells apart from every terrain badge
+    const unit = (conditions: string[], model: string[], where: 'table' | 'shelf') => ({
+      units: new Map([['u', { id: 'u', conditions: new Set(conditions) }]]),
+      models: new Map([['m', { id: 'm', unitId: 'u', location: { kind: where }, conditions: new Set(model) }]]),
+    }) as never;
+    expect(conditionBadgesOf(unit(['fatigued'], [], 'table'), 'u').map((c) => c.name)).toEqual(['fatigued']);
+    expect(conditionBadgesOf(unit([], ['fatigued'], 'table'), 'u').map((c) => c.name)).toEqual(['fatigued']);
+    expect(conditionBadgesOf(unit([], ['fatigued'], 'shelf'), 'u')).toEqual([]);
+    expect(conditionBadgesOf(unit([], [], 'table'), 'missing')).toEqual([]);
   });
 });

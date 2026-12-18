@@ -1,0 +1,16 @@
+account fatigue-demo
+game 01a287d9-3353-78fb-844b-c52fd204adcb
+window 1600x1000
+focus "Strike unit 1"
+zoom 30
+wait 1
+shot overview
+focus "Strike unit 1"
+zoom 16
+hover "Strike unit 1"
+wait 0.5
+shot forest around "Strike unit 1" 560x300
+focus "Strike unit 3"
+hover "Strike unit 3"
+wait 0.5
+shot moved around "Strike unit 3" 560x300

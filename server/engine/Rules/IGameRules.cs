@@ -127,6 +127,9 @@ public interface IGameRules
     /// <summary>The unit coherency a move is judged by, sent in Welcome so the clients measure their ghosts as the server does. Null by default:
     /// none. Wrapping rulesets must forward it.</summary>
     UnitCoherency? Coherency => null;
+    /// <summary>The unit condition this rule set writes when a unit moves inside its own activation, sent in Welcome so the clients can show an
+    /// activated unit that didn't move. Null by default: none is written, and nothing is shown. Wrapping rulesets must forward it.</summary>
+    string? ActivationMoveCondition => null;
     /// <summary>What is wrong with an optional-rules map: an unknown key or value. A set_configuration with any is refused. Wrapping rulesets must forward it.</summary>
     IReadOnlyList<string> OptionProblems(IReadOnlyDictionary<string, string> optionalRules) => optionalRules.Keys.Select(k => $"unknown option {k}").ToList();
     /// <summary>What blocks sight in this state under the game's optional rules (Sight.From reads it). Each model's body, by default. Wrapping rulesets must forward it.</summary>

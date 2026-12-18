@@ -352,11 +352,11 @@ public static partial class GfMoves
         return (changes, (int)Math.Round(used * 10), OwedDice(ctx.State, unit, testing), crossedDifficult && !strider, testing);
     }
 
-    /// <summary>OprGame.MarksActivationMoves: the unit is the actor of the innermost open activation (its action's frame, or its activation-end window) and a
+    /// <summary>OprCore.MarksActivationMoves (3.6: GF 3.6 and AoF 3.6): the unit is the actor of the innermost open activation (its action's frame, or its activation-end window) and a
     /// model's table position changed or it left a Transport. ApplyMove and a place row (RepositionStep.Place) write it. A move of another unit inside that activation (a spell's, a defender's) is outside its own.</summary>
     internal static IReadOnlyList<StateChange> MarkActivationMove(StepContext ctx, Guid unit, IReadOnlyList<ModelRelocation> moves)
     {
-        if (!OprGame.Of(ctx.State).MarksActivationMoves || ctx.Projection.Units[unit].Conditions.Contains(GfNames.ActivatedAndMoved)) return [];
+        if (!OprCore.Of(ctx.State).MarksActivationMoves || ctx.Projection.Units[unit].Conditions.Contains(GfNames.ActivatedAndMoved)) return [];
         var activation = ctx.Frame;
         while (activation is not null && activation.Frame.Sequence is not (GfNames.HoldSeq or GfNames.AdvanceSeq or GfNames.RushSeq or GfNames.ChargeSeq or GfNames.IdleSeq or GfNames.ActivationEndSeq))
             activation = activation.Parent;

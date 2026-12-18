@@ -55,7 +55,7 @@
   import { looksOf, objectiveHoverOf } from './objectiveView';
   import packedCatalog from '@builtin-catalog';
   import { loadCatalog, nameOf, parseCatalog, type Catalog } from '../setup/catalog';
-  import { standingIcons, standingIconsOverlay, standingPreviewOverlay } from './standingPreview';
+  import { conditionBadgesOf, standingIcons, standingIconsOverlay, standingPreviewOverlay } from './standingPreview';
   import { selectedModels, type Selection } from './selectionView';
   import { ModelPicks } from './modelPicks';
   import { loadSettings, saveSettings, type PlaySettings, type StorageLike } from './settings';
@@ -267,7 +267,10 @@
     const preview = moves.standing();
     const focus = [...new Set([selection !== null && p.units.has(selection.pieceId) ? selection.pieceId : null, hoveredUnit ?? null])]
       .filter((u): u is string => u !== null && p.units.has(u));
-    const icons = focus.map((u) => standingIconsOverlay(scene, u, standingIcons(s.standing.get(u), s.terrainWords), u === hoveredUnit ? 2 : 0));
+    // A condition badge (fatigued) stands over every unit carrying it, focused or not; the terrain only over the focused.
+    const badged = [...p.units.values()].filter((u) => conditionBadgesOf(p, u.id).length > 0).map((u) => u.id);
+    const icons = [...new Set([...focus, ...badged])].map((u) => standingIconsOverlay(scene, u,
+      [...(focus.includes(u) ? standingIcons(s.standing.get(u), s.terrainWords) : []), ...conditionBadgesOf(p, u)], u === hoveredUnit ? 2 : 0));
     return [...icons, preview === null ? null : standingPreviewOverlay(preview)].filter((o): o is Overlay => o !== null);
   });
   const overlays = $derived.by(() => {

@@ -57,3 +57,6 @@ Thumbs.db
 
 # downloaded and decoded sound recordings (scripts/Sounds/Sources.cs)
 scripts/Sounds/sources/
+
+# Screenshots stay out of the tree: a pull request links them from one of its own commits.
+docs/**/*.png
