@@ -48,7 +48,7 @@ selection change at once.
 A terrain piece a model or placement ghost stands in draws its mesh see-through (`TerrainFade`, issue #129), so the models show: only volumes
 that hide a model count, cover or blocks line of sight (a forest, a ruin), and in is the base centre inside the footprint within the volume's
 heights (`Containment.VolumesContaining`). `TableView._Process` measures again whenever the terrain or a model or ghost node moves, a drag
-included, and `TerrainNode.SetFaded` sets every mesh instance's `Transparency` (`TerrainFade.Transparency`, 0.6). The volumes and the
+included, and `TerrainNode.SetFaded` sets every mesh instance's `Transparency` (`TerrainFade.Transparency`, 0.85). The volumes and the
 Shift+B setting are untouched.
 
 A model that is not `OnTable` has no node. `TableView.Redraw()` diffs

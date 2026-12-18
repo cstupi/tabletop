@@ -12,7 +12,7 @@ namespace Tabletop.Client.Core;
 public static class TerrainFade
 {
     /// <summary>A faded piece's mesh: this see-through (0 opaque, 1 gone), per instance.</summary>
-    public const float Transparency = 0.6f;
+    public const float Transparency = 0.85f;
 
     /// <summary>The volumes a model standing in would be hidden by.</summary>
     public static bool Hides(TerrainDeclarations d) => (d & (TerrainDeclarations.Cover | TerrainDeclarations.BlocksLineOfSight)) != 0;
