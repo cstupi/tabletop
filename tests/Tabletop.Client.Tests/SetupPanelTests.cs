@@ -21,7 +21,8 @@ public class SetupPanelTests
         Assert.Equal("Impassable", TitleOf("large-lake"));
         Assert.Equal("Dangerous", TitleOf("mine-field"));
         Assert.Equal("Dangerous", TitleOf("quicksand"));
-        Assert.Equal("Cover", TitleOf("hill"));
+        Assert.Equal("Cover", TitleOf("barricade"));
+        Assert.Equal("Blocks line of sight", TitleOf("hill"));   // p.5: a hill is a solid obstacle (#115)
         Assert.Equal("Difficult", TitleOf("shallow-river"));
         Assert.Equal(TerrainGroups.Open, TitleOf("hill-small"));
         foreach (var g in groups) Assert.Equal(g.Entries.Select(e => e.Label).Order(StringComparer.CurrentCulture), g.Entries.Select(e => e.Label));

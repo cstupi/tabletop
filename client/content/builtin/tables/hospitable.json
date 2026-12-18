@@ -395,7 +395,7 @@
             },
             "bottom": 0,
             "top": 2,
-            "declarations": "cover, steep"
+            "declarations": "blocks_line_of_sight, cover, steep"
           }
         }
       ]

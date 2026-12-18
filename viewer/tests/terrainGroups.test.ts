@@ -16,7 +16,8 @@ describe('the terrain list', () => {
     expect(titleOf('large-lake')).toBe('Impassable');
     expect(titleOf('mine-field')).toBe('Dangerous');
     expect(titleOf('quicksand')).toBe('Dangerous');
-    expect(titleOf('hill')).toBe('Cover');
+    expect(titleOf('barricade')).toBe('Cover');
+    expect(titleOf('hill')).toBe('Blocks line of sight');
     expect(titleOf('shallow-river')).toBe('Difficult');
     expect(titleOf('hill-small')).toBe(OPEN_GROUP);
   });

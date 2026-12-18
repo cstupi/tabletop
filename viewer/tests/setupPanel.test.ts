@@ -15,7 +15,8 @@ describe('the terrain tiles (TerrainTiles.cs)', () => {
     expect(tiles.length).toBe(catalog.terrain.size);
     expect([...new Set(tiles.map((t) => t.kind.key))]).toEqual(['blocks-sight', 'impassable', 'dangerous', 'cover', 'difficult', 'open-ground']);
     const keyOf = (id: string) => tiles.find((t) => t.entry.id === id)!.kind.key;
-    expect([keyOf('large-forest'), keyOf('large-lake'), keyOf('quicksand'), keyOf('hill'), keyOf('shallow-river'), keyOf('hill-small')])
+    expect(keyOf('hill')).toBe('blocks-sight');
+    expect([keyOf('large-forest'), keyOf('large-lake'), keyOf('quicksand'), keyOf('barricade'), keyOf('shallow-river'), keyOf('hill-small')])
       .toEqual(['blocks-sight', 'impassable', 'dangerous', 'cover', 'difficult', 'open-ground']);
     for (const g of terrainGroups(catalog)) expect(new Set(g.entries.map((e) => tiles.find((t) => t.entry === e)!.kind.key)).size).toBe(1);
   });

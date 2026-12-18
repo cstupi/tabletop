@@ -48,15 +48,33 @@ public class BuiltinContentTests
     }
 
     [Fact]
-    public void Hills_are_steep()
+    public void Hills_are_steep_and_opaque()
     {
         // 3.6.0 p.30 "Hill Counts as Cover and Steep terrain"; 3.5.1 p.12 Hills "Difficult when moving up".
+        // p.5 "Models can't see through solid obstacles": a hill is opaque, so it blocks a line through it and never one over it (#115).
         // The terrain card carries no note for them: 3.5.1's line-of-sight allowance for units on top is not enforced and 3.6.0 drops it.
         foreach (var id in new[] { "hill", "large-hill", "small-dunes", "steep-hill" })
         {
-            Assert.Equal(TerrainDeclarations.Cover | TerrainDeclarations.Steep, BuiltinContent.Terrain[id].Volume.Declarations);
+            Assert.Equal(TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Cover | TerrainDeclarations.Steep, BuiltinContent.Terrain[id].Volume.Declarations);
             Assert.Null(BuiltinContent.Terrain[id].Volume.Notes);
         }
+        Assert.Equal(TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Difficult, BuiltinContent.Terrain["crumbly-rock"].Volume.Declarations);
+    }
+
+    /// <summary>Issue #115: a monster on a hill rests 2" up, so its body blocks only from there; the hill under it must block the rest.</summary>
+    [Fact]
+    public void A_monster_on_a_hill_hides_the_one_behind_it()
+    {
+        var hill = new WorldVolume(Guid.CreateVersion7(), BuiltinContent.Terrain["large-hill"].Volume, new TerrainTransform(new Point3(12, 0, 0), new Yaw(0), 1));
+        var archer = new PlacedModel(new ModelBody(Base.Circle(1.26), 1.5), new Placement(new Point3(0, 0, 0), new Yaw(0)));
+        var onHill = new PlacedModel(new ModelBody(Base.Circle(3.94), 4), new Placement(new Point3(12, 0, 2), new Yaw(0)));
+        var behind = new PlacedModel(new ModelBody(Base.Circle(3.94), 4), new Placement(new Point3(22, 0, 0), new Yaw(0)));
+        var onHillId = Guid.CreateVersion7();
+        var blockers = new SightBlockers([hill, Bodies.AsBlockingVolume(onHillId, onHill)]);
+        Assert.False(blockers.Measure(archer, behind).Clear);
+        Assert.True(blockers.Measure(archer, onHill, onHillId).Clear);   // the one on top is still seen
+        var tall = new PlacedModel(new ModelBody(Base.Circle(1.26), 1.5), new Placement(new Point3(0, 0, 4), new Yaw(0)));
+        Assert.True(new SightBlockers([hill]).Measure(tall, behind).Clear);   // and the hill is seen over
     }
 
     [Fact]
