@@ -25,7 +25,7 @@ public static class TerrainEffects
         new(TerrainDeclarations.DangerousOnRushCharge, "dangerous_on_rush_charge", "unstable", Rgba.Hex("#E69F00"), "Dangerous on Rush/Charge"),
         new(TerrainDeclarations.Steep, "steep", "steep", Rgba.Hex("#8C6D46"), "Steep"),
         new(TerrainDeclarations.Impassable, "impassable", "impassable", Rgba.Hex("#CC79A7"), "Impassable"),
-        new(TerrainDeclarations.BlocksLineOfSight, "blocks_line_of_sight", "blocks-sight", Rgba.Hex("#0072B2"), "Blocks LOS"),
+        new(TerrainDeclarations.BlocksLineOfSight, "blocks_line_of_sight", "blocks-sight", Rgba.Hex("#B5179E"), "Blocks LOS"),
         new(TerrainDeclarations.SeeInAndOut, "see_in_and_out", "see-in-out", Rgba.Hex("#009E73"), "See in/out"),
     ];
 

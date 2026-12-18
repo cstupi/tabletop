@@ -19,7 +19,7 @@ export const TERRAIN_EFFECTS: readonly TerrainEffect[] = [
   { name: 'dangerous_on_rush_charge', icon: 'unstable', colour: '#E69F00' },
   { name: 'steep', icon: 'steep', colour: '#8C6D46' },
   { name: 'impassable', icon: 'impassable', colour: '#CC79A7' },
-  { name: 'blocks_line_of_sight', icon: 'blocks-sight', colour: '#0072B2' },
+  { name: 'blocks_line_of_sight', icon: 'blocks-sight', colour: '#B5179E' },
   { name: 'see_in_and_out', icon: 'see-in-out', colour: '#009E73' },
 ];
 

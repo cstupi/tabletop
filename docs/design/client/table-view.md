@@ -41,7 +41,7 @@ Two settings, each default on and each in the Settings dialog, decide what draws
 hitboxes (`ClientSettings.ShowHitboxes`; B) governs models: on, a model with a mesh keeps its faint volume; off, it draws
 the mesh and a thin base ring in its team colour (the highlight colour while highlighted). Show terrain hitboxes
 (`ClientSettings.ShowTerrainHitboxes`; Shift+B) governs terrain: on, terrain with a mesh shows its volumes faintly
-(`HitboxLook.TerrainFaintAlpha`, 5%); off, it draws the mesh alone, except the piece selected in setup, which shows its volumes in full. A model or piece
+(`HitboxLook.TerrainFaintAlpha`, 15%); off, it draws the mesh alone, except the piece selected in setup, which shows its volumes in full. A model or piece
 without a mesh always draws its volume; a placement ghost keeps its look. `TableView.RefreshLooks` applies a setting or
 selection change at once.
 
