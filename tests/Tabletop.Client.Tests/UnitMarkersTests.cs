@@ -14,7 +14,7 @@ public class UnitMarkersTests
         var p = TableUx.After(TableUx.Deploy, new ActionRecorded(TableUx.Squad.Id, "Advance"), new ConditionSet(new Subject(SubjectKind.Model, A), "shaken", true), new WoundsSet(B, 1));
         var m = UnitMarkers.Of(p, Icons).Single();                 // Orcs carry nothing; Reserve is off the table
         Assert.Equal((TableUx.Squad.Id, new Point3(12, 10, 1.5)), (m.UnitId, m.Anchor));
-        Assert.Equal(new MarkerIcon[] { new("activated", "✓"), new("shaken", "Shaken") }, m.Icons);                // wounds are per model (ModelMarks)
+        Assert.Equal(new MarkerIcon[] { Activated, new("shaken", "Shaken") }, m.Icons);                // wounds are per model (ModelMarks)
         Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy, new WoundsSet(B, 1)), Icons));
     }
 
@@ -26,7 +26,8 @@ public class UnitMarkersTests
         var focused = UnitMarkers.Of(p, Icons, [TableUx.Squad.Id], standing).Single().Icons;
         Assert.Equal(["activated", "cover", "difficult"], focused.Select(i => i.Key));
         Assert.Equal([TerrainEffects.Of(TerrainDeclarations.Cover).Colour, TerrainEffects.Of(TerrainDeclarations.Difficult).Colour], focused.Skip(1).Select(i => i.Tint!.Value));
-        Assert.Equal(new MarkerIcon[] { new("activated", "✓") }, UnitMarkers.Of(p, Icons, standing: standing).Single().Icons);   // not in focus: the table stays quiet
+        Assert.Equal(UiThemes.SciFi.Success, focused[0].Tint);                                  // activated: a badge in the green of the activated band
+        Assert.Equal(new MarkerIcon[] { Activated }, UnitMarkers.Of(p, Icons, standing: standing).Single().Icons);   // not in focus: the table stays quiet
         Assert.Empty(UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, standing: standing));
         var worded = UnitMarkers.Of(TableUx.After(TableUx.Deploy), Icons, [TableUx.Squad.Id],
             new Dictionary<Guid, IReadOnlyList<string>> { [TableUx.Squad.Id] = ["dangerous"] }, new Dictionary<string, string> { ["dangerous"] = "Hazard" });
@@ -51,6 +52,7 @@ public class UnitMarkersTests
     }
 
     static bool Icons(string condition) => condition is "shaken" or "fatigued";
+    static readonly MarkerIcon Activated = new("activated", "Activated", UiThemes.SciFi.Success);
     static readonly MarkerIcon Fatigued = new("fatigued", "Fatigued", Rgba.Hex("#BBBBBB"));
 
     [Fact]

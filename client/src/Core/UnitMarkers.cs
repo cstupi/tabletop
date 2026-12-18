@@ -6,7 +6,8 @@ public sealed record MarkerIcon(string? Key, string Text, Rgba? Tint = null);
 public sealed record UnitMarker(Guid UnitId, Point3 Anchor, IReadOnlyList<MarkerIcon> Icons, bool Focus = false);
 public sealed record FloatingResult(Guid UnitId, string Text, Point3? At);
 
-/// <summary>Spec → Markers: over each unit on the table, at its models' centroid above the tallest model: activated, the terrain it stands in while it is
+/// <summary>Spec → Markers: over each unit on the table, at its models' centroid above the tallest model: activated (a badge in the theme's success
+/// green, the activated band's colour), the terrain it stands in while it is
 /// in focus (selected or hovered; ModelFacts.Standing, terrain standing spec: cover, difficult, dangerous, each its TerrainEffects icon and colour), and
 /// each condition the roster shows (not Bookkeeping's). A unit in focus shows every such condition; any other only those the theme has an icon for, and
 /// no terrain, so the table stays quiet. A condition with a ConditionBadges colour (fatigued) is a badge as the terrain's are, over every unit it is on.
@@ -44,6 +45,10 @@ public static class UnitMarkers
         ["fatigued"] = Rgba.Hex("#BBBBBB"),
     };
 
+    /// <summary>The activated icon: the theme's check on a badge of the fill, the theme's success green (Palette.ActivatedRing), so it matches the
+    /// green band round the unit's bases.</summary>
+    public static MarkerIcon Activated(Rgba fill) => new("activated", "Activated", fill);
+
     /// <summary>A condition's icon: its badge colour from ConditionBadges, else the theme's icon as it is.</summary>
     public static MarkerIcon Condition(string condition) => new(condition, RosterView.Words(condition), ConditionBadges.TryGetValue(condition, out var fill) ? fill : null);
 
@@ -53,7 +58,7 @@ public static class UnitMarkers
         TerrainEffects.All.FirstOrDefault(e => e.Name == name) is { } e ? new(e.Icon, TerrainLabel.WordOf(e.Flag, e.Word, words), e.Colour) : null;
 
     public static IReadOnlyList<UnitMarker> Of(Projection p, Func<string, bool> hasIcon, IReadOnlyCollection<Guid>? focus = null,
-        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? standing = null, IReadOnlyDictionary<string, string>? words = null)
+        IReadOnlyDictionary<Guid, IReadOnlyList<string>>? standing = null, IReadOnlyDictionary<string, string>? words = null, Rgba? activated = null)
     {
         var list = new List<UnitMarker>();
         foreach (var u in p.Units.Values)
@@ -61,7 +66,7 @@ public static class UnitMarkers
             var on = p.Models.Values.Where(m => m.UnitId == u.Id && m.Location is OnTable).ToList();
             var focused = focus?.Contains(u.Id) == true;
             var icons = new List<MarkerIcon>();
-            if (u.Actions.Count > 0) icons.Add(new("activated", "✓"));
+            if (u.Actions.Count > 0) icons.Add(Activated(activated ?? UiThemes.SciFi.Success));
             if (focused && standing?.GetValueOrDefault(u.Id) is { } effects) icons.AddRange(effects.Select(n => Terrain(n, words)).OfType<MarkerIcon>());
             icons.AddRange(u.Conditions.Concat(on.SelectMany(m => m.Conditions)).Where(Bookkeeping.Shown).Where(c => focused || hasIcon(c)).Distinct()
                 .Order(StringComparer.Ordinal).Select(Condition));
