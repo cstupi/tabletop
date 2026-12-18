@@ -235,8 +235,11 @@ A change a player sees carries pictures in its pull request, taken by a shot scr
    failed line on stderr. It needs a display: a headless Godot draws nothing.
 3. Look at every picture before it goes in. Keep the crops (`<name>.crop.png`) for detail and one full frame for where it sits; shrink a full
    frame (`sips -Z 1600`, `magick -resize`) when it is over a megabyte.
-4. Commit the pictures and the script on the branch, push, and put them in the pull request's description as
-   `![what it shows](https://github.com/cstupi/tabletop/blob/<branch>/docs/superpowers/specs/assets/<feature>/<name>.png?raw=true)`, each
-   with a line saying what to look at. Never upload through GitHub's web form from a script.
+4. Pictures stay out of the tree (`docs/**/*.png` is ignored), so link them by commit. Commit the script and the pictures (`git add -f`)
+   on the branch, push, then take the pictures out again in the next commit (`git rm --cached`) and push that. Put them in the pull
+   request's description as
+   `![what it shows](https://github.com/cstupi/tabletop/blob/<sha>/docs/superpowers/specs/assets/<feature>/<name>.png?raw=true)`, `<sha>`
+   the commit that added them, each with a line saying what to look at. The pull request keeps that commit reachable after it merges.
+   Never link by branch name, and never upload through GitHub's web form from a script.
 5. Open the pull request and check every picture renders.
 
