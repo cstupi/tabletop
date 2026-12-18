@@ -28,6 +28,9 @@ public static class HitboxLook
     public static TerrainProxy Terrain(bool showTerrainHitboxes, bool hasMesh, bool editing) =>
         !hasMesh || editing ? TerrainProxy.Solid : showTerrainHitboxes ? TerrainProxy.Faint : TerrainProxy.Hidden;
 
+    /// <summary>A faint terrain volume's alpha (<see cref="TerrainProxy.Faint"/>): enough to show the area, little enough not to wash out the models in it (issue #129).</summary>
+    public const float TerrainFaintAlpha = 0.15f;
+
     /// <summary>The selected terrain piece, in setup or in play.</summary>
     public static bool Selected(Guid pieceId, Guid? selected) => selected == pieceId;
 }

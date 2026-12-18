@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PlacedModel } from '../src/lib/geometry';
 import type { StandingTerms } from '../src/lib/protocol/wire.generated';
 import type { Scene } from '../src/lib/board/frame';
-import { chipText, DEPLOY_HEADING, iconColour, MOVE_HEADING, OPEN_WORD, readStanding, standingIcons, standingIconsOverlay, standingLines, standingPreviewOverlay, TERRAIN_ICON } from '../src/lib/play/standingPreview';
+import { chipText, DEPLOY_HEADING, MOVE_HEADING, OPEN_WORD, readStanding, standingIcons, standingIconsOverlay, standingLines, standingPreviewOverlay, TERRAIN_ICON } from '../src/lib/play/standingPreview';
 import { effectOf } from '../src/lib/play/terrainEffects';
 
 // StandingPreview.Read (client/src/Core/StandingPreview.cs), on measures given: the chips, their words and the card's lines.
@@ -53,7 +53,7 @@ describe('standing preview', () => {
     const icons = standingIcons(['cover', 'difficult']);
     standingIconsOverlay(scene, 'u', icons, 0)!(ctx, project as never, 10);
     expect(rects.map((r) => r.h)).toEqual([TERRAIN_ICON + 8, TERRAIN_ICON + 8]);
-    expect(fills).toEqual([iconColour('cover'), iconColour('difficult')]);
+    expect(fills).toEqual([effectOf('cover').colour, effectOf('difficult').colour]);
     const bare = rects[0]!.y;
     rects.length = 0;
     standingIconsOverlay(scene, 'u', icons, 2)!(ctx, project as never, 10);
@@ -64,8 +64,7 @@ describe('standing preview', () => {
     expect(standingPreviewOverlay(readStanding(terms(2), { coverInside: 0, difficult: false, dangerous: false }, 2, [at(50)], DEPLOY_HEADING)!)).toBeNull();
   });
 
-  it('fills the icons colour-blind safe, and keeps other effects\' own tints', () => {
-    expect(standingIcons(['cover', 'difficult', 'dangerous']).map((c) => c.colour)).toEqual(['#56B4E9', '#F0E442', '#D55E00']);
-    expect(iconColour('impassable')).toBe(effectOf('impassable').colour);
+  it('fills each icon with its effect\'s colour, the one its volumes are tinted', () => {
+    expect(standingIcons(['cover', 'difficult', 'dangerous']).map((c) => c.colour)).toEqual(['cover', 'difficult', 'dangerous'].map((n) => effectOf(n).colour));
   });
 });

@@ -92,6 +92,23 @@ public partial class TableView : Node3D
         GraphicsApplier.ApplyViewport(GetViewport(), p); GraphicsApplier.ApplyKeyLight(_key, p); GraphicsApplier.ApplyEnvironment(_environment, p); _graphics = p;
     }
 
+    /// <summary>The fingerprint of what TerrainFade last measured: the terrain and every model and ghost node's position. A drag moves a node
+    /// without an event, so the table checks each frame and measures again only when it changed.</summary>
+    int _fadeStamp;
+
+    public override void _Process(double delta)
+    {
+        if (_session is null || Table is not { } table) return;
+        var stamp = new HashCode(); stamp.Add(table.Terrain.Count); foreach (var t in table.Terrain) stamp.Add(t);
+        var bodies = _pieces.GetChildren().OfType<PieceNode>().Concat(_ghosts.GetChildren().OfType<PieceNode>()).ToList();
+        foreach (var n in bodies) { stamp.Add(n.GlobalPosition); stamp.Add(n.Body); }
+        if (stamp.ToHashCode() is var h && h == _fadeStamp) return;
+        _fadeStamp = h;
+        var models = bodies.Select(n => new PlacedModel(n.Body, new Placement(WorldFrame.FromGodot(n.GlobalPosition), new Yaw(0)))).ToList();
+        var occupied = TerrainFade.Occupied(table.Terrain, models);
+        foreach (var n in _terrain.GetChildren().OfType<TerrainNode>()) n.SetFaded(occupied.Contains(n.PlacementId));
+    }
+
     /// <summary>Show hitboxes, Show terrain hitboxes and the selection, on every drawn model and terrain piece: a setting or selection change applies at once.</summary>
     public void RefreshLooks()
     {

@@ -40,10 +40,16 @@ appearance and nothing else.
 Two settings, each default on and each in the Settings dialog, decide what draws over a mesh, through `HitboxLook`. Show
 hitboxes (`ClientSettings.ShowHitboxes`; B) governs models: on, a model with a mesh keeps its faint volume; off, it draws
 the mesh and a thin base ring in its team colour (the highlight colour while highlighted). Show terrain hitboxes
-(`ClientSettings.ShowTerrainHitboxes`; Shift+B) governs terrain: on, terrain with a mesh shows its volumes faintly; off, it
-draws the mesh alone, except the piece selected in setup, which shows its volumes in full. A model or piece
+(`ClientSettings.ShowTerrainHitboxes`; Shift+B) governs terrain: on, terrain with a mesh shows its volumes faintly
+(`HitboxLook.TerrainFaintAlpha`, 15%); off, it draws the mesh alone, except the piece selected in setup, which shows its volumes in full. A model or piece
 without a mesh always draws its volume; a placement ghost keeps its look. `TableView.RefreshLooks` applies a setting or
 selection change at once.
+
+A terrain piece a model or placement ghost stands in draws its mesh see-through (`TerrainFade`, issue #129), so the models show: only volumes
+that hide a model count, cover or blocks line of sight (a forest, a ruin), and in is the base centre inside the footprint within the volume's
+heights (`Containment.VolumesContaining`). `TableView._Process` measures again whenever the terrain or a model or ghost node moves, a drag
+included, and `TerrainNode.SetFaded` sets every mesh instance's `Transparency` (`TerrainFade.Transparency`, 0.85). The volumes and the
+Shift+B setting are untouched.
 
 A model that is not `OnTable` has no node. `TableView.Redraw()` diffs
 `Projection.Models.Values.Where(m => m.Location is OnTable)` against its node dictionary and frees

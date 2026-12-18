@@ -21,6 +21,8 @@ public partial class PieceNode : Node3D, IDrawn<ModelInPlay>
     Color? _warning;
     Node3D? _ring;
     Base _footprint = Base.Circle(1);
+    /// <summary>The body SetBody gave it: TableView measures which terrain each model and ghost stands in from it (TerrainFade).</summary>
+    public ModelBody Body { get; private set; } = new(Base.Circle(1), 1);
     Vector3 _jolt;
 
     /// <summary>Moves what the model draws by <paramref name="offset"/> off its placement, the node itself staying put: a recoil, a jab,
@@ -35,7 +37,7 @@ public partial class PieceNode : Node3D, IDrawn<ModelInPlay>
     public void SetBody(Base b, double height)
     {
         _proxy?.QueueFree(); _ring?.QueueFree(); _ring = null;
-        _footprint = b;
+        _footprint = b; Body = new ModelBody(b, height);
         var h = (float)height;
         _proxy = new MeshInstance3D { Mesh = Palette.Body(b, height), Position = new Vector3(0, h / 2, 0), MaterialOverride = Palette.Translucent(_base) };
         if (b.Shape == BaseShape.Oval) _proxy.Scale = new Vector3((float)b.B, 1, (float)b.A);   // oval length along facing (+Y wire = −Z Godot)

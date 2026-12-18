@@ -13,18 +13,18 @@ export interface TerrainEffectRow extends TerrainEffect { readonly word: string;
 export type TerrainRules = { readonly [name: string]: string };
 
 export const TERRAIN_EFFECTS: readonly TerrainEffect[] = [
-  { name: 'cover', icon: 'cover', colour: '#4FB86A' },
-  { name: 'difficult', icon: 'difficult', colour: '#E0B43C' },
-  { name: 'dangerous', icon: 'dangerous', colour: '#F0722E' },
-  { name: 'dangerous_on_rush_charge', icon: 'unstable', colour: '#D9965A' },
-  { name: 'steep', icon: 'steep', colour: '#A8865C' },
-  { name: 'impassable', icon: 'impassable', colour: '#D2455A' },
-  { name: 'blocks_line_of_sight', icon: 'blocks-sight', colour: '#9A6CE0' },
-  { name: 'see_in_and_out', icon: 'see-in-out', colour: '#4E9CE6' },
+  { name: 'cover', icon: 'cover', colour: '#56B4E9' },
+  { name: 'difficult', icon: 'difficult', colour: '#F0E442' },
+  { name: 'dangerous', icon: 'dangerous', colour: '#D55E00' },
+  { name: 'dangerous_on_rush_charge', icon: 'unstable', colour: '#E69F00' },
+  { name: 'steep', icon: 'steep', colour: '#8C6D46' },
+  { name: 'impassable', icon: 'impassable', colour: '#CC79A7' },
+  { name: 'blocks_line_of_sight', icon: 'blocks-sight', colour: '#B5179E' },
+  { name: 'see_in_and_out', icon: 'see-in-out', colour: '#009E73' },
 ];
 
 /** A volume with no declaration. */
-export const OPEN_GROUND: TerrainEffect = { name: 'open', icon: 'open-ground', colour: '#8B93A1' };
+export const OPEN_GROUND: TerrainEffect = { name: 'open', icon: 'open-ground', colour: '#C9CED6' };
 
 /** Which effect tints a volume of several: what stops or harms a unit first, then sight, then cover and movement. */
 const STRENGTH = ['impassable', 'dangerous', 'dangerous_on_rush_charge', 'blocks_line_of_sight', 'cover', 'difficult', 'steep', 'see_in_and_out'];

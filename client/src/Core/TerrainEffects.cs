@@ -11,25 +11,26 @@ public sealed record TerrainEffect(TerrainDeclarations Flag, string Name, string
 public sealed record TerrainEffectRow(TerrainDeclarations Flag, string Icon, Rgba Colour, string Word, string? Rule);
 
 /// <summary>
-/// The one mapping from a terrain declaration to its icon and colour: the hover panel's chips, the terrain card's rows, the setup legend
-/// and the table's tint all read it (the browser's <c>terrainEffects.ts</c>). <see cref="All"/> is in the label's order.
+/// The one mapping from a terrain declaration to its icon and colour: the hover panel's chips, the terrain card's rows, the setup legend,
+/// the table's tint and the terrain badges over units all read it (the browser's <c>terrainEffects.ts</c>). <see cref="All"/> is in the label's order.
+/// The colours are Okabe–Ito's, colour-blind safe: no two collapse under red-green or blue-yellow colour blindness (issue #125).
 /// </summary>
 public static class TerrainEffects
 {
     public static IReadOnlyList<TerrainEffect> All { get; } =
     [
-        new(TerrainDeclarations.Cover, "cover", "cover", Rgba.Hex("#4FB86A"), "Cover"),
-        new(TerrainDeclarations.Difficult, "difficult", "difficult", Rgba.Hex("#E0B43C"), "Difficult"),
-        new(TerrainDeclarations.Dangerous, "dangerous", "dangerous", Rgba.Hex("#F0722E"), "Dangerous"),
-        new(TerrainDeclarations.DangerousOnRushCharge, "dangerous_on_rush_charge", "unstable", Rgba.Hex("#D9965A"), "Dangerous on Rush/Charge"),
-        new(TerrainDeclarations.Steep, "steep", "steep", Rgba.Hex("#A8865C"), "Steep"),
-        new(TerrainDeclarations.Impassable, "impassable", "impassable", Rgba.Hex("#D2455A"), "Impassable"),
-        new(TerrainDeclarations.BlocksLineOfSight, "blocks_line_of_sight", "blocks-sight", Rgba.Hex("#9A6CE0"), "Blocks LOS"),
-        new(TerrainDeclarations.SeeInAndOut, "see_in_and_out", "see-in-out", Rgba.Hex("#4E9CE6"), "See in/out"),
+        new(TerrainDeclarations.Cover, "cover", "cover", Rgba.Hex("#56B4E9"), "Cover"),
+        new(TerrainDeclarations.Difficult, "difficult", "difficult", Rgba.Hex("#F0E442"), "Difficult"),
+        new(TerrainDeclarations.Dangerous, "dangerous", "dangerous", Rgba.Hex("#D55E00"), "Dangerous"),
+        new(TerrainDeclarations.DangerousOnRushCharge, "dangerous_on_rush_charge", "unstable", Rgba.Hex("#E69F00"), "Dangerous on Rush/Charge"),
+        new(TerrainDeclarations.Steep, "steep", "steep", Rgba.Hex("#8C6D46"), "Steep"),
+        new(TerrainDeclarations.Impassable, "impassable", "impassable", Rgba.Hex("#CC79A7"), "Impassable"),
+        new(TerrainDeclarations.BlocksLineOfSight, "blocks_line_of_sight", "blocks-sight", Rgba.Hex("#B5179E"), "Blocks LOS"),
+        new(TerrainDeclarations.SeeInAndOut, "see_in_and_out", "see-in-out", Rgba.Hex("#009E73"), "See in/out"),
     ];
 
     /// <summary>A volume with no declaration.</summary>
-    public static TerrainEffect Open { get; } = new(TerrainDeclarations.None, "open", "open-ground", Rgba.Hex("#8B93A1"), "Open");
+    public static TerrainEffect Open { get; } = new(TerrainDeclarations.None, "open", "open-ground", Rgba.Hex("#C9CED6"), "Open");
 
     /// <summary>Which effect tints a volume of several: what stops or harms a unit first, then sight, then cover and movement.</summary>
     static readonly TerrainDeclarations[] Strength =

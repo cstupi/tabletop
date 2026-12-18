@@ -98,7 +98,7 @@ public static class Ui
     }
 
     /// <summary>A terrain effect's chip (TerrainEffects): its colour faintly behind, a border in it.</summary>
-    /// <summary>A terrain icon's badge over a unit (UnitMarkers.IconColour): filled with the colour, a dark edge and a soft shadow so it reads over any
+    /// <summary>A terrain icon's badge over a unit (TerrainEffects' colour): filled with the colour, a dark edge and a soft shadow so it reads over any
     /// terrain, zone or model; XS inside.</summary>
     public static StyleBoxFlat TerrainBadge(Rgba colour)
     {
