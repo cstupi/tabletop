@@ -2,7 +2,7 @@
 // client/src/Core/UnitCardContent.cs: what the unit card draws. Equal by value, lists element by element, so the card rebuilds only
 // when what it shows changed and otherwise keeps its scroll and tooltip.
 
-import type { SheetModel, SheetWeapon, UnitSheetModel } from './unitSheet';
+import { ACTIVATED_PREFIX, STOOD_PREFIX, type SheetModel, type SheetWeapon, type UnitSheetModel } from './unitSheet';
 
 /** Like models of a unit (SheetModel.kind equal), in the order of their first model. loadout is what sets the group apart from the
  * unit's main group (the most models, the first on a tie): its loadout items the main group lacks, empty for the main group. Wounds are
@@ -56,10 +56,17 @@ export function countNote(c: UnitCardContent): string {
   return (named ? `${count} · ${wounds} on ${tough[0]!.label}` : `${count} · ${wounds}`) + points;
 }
 
-const ACTIVATED_PREFIX = 'Activated: ';
-/** UnitCardContent.ChipText: the activated chip names only its actions (its icon says activated). */
+/** UnitCardContent.ChipText: the activated chip names only its actions (its icon says activated), and "· didn't move" after them when the
+ * unit activated but didn't move during its activation. */
 export const chipText = (c: { kind: string; text: string }): string =>
-  c.kind === 'activated' && c.text.startsWith(ACTIVATED_PREFIX) ? c.text.slice(ACTIVATED_PREFIX.length) : c.text;
+  c.kind !== 'activated' ? c.text
+    : c.text.startsWith(STOOD_PREFIX) ? `${c.text.slice(STOOD_PREFIX.length)} · didn't move`
+    : c.text.startsWith(ACTIVATED_PREFIX) ? c.text.slice(ACTIVATED_PREFIX.length) : c.text;
+
+/** UnitCardContent.ChipIcon for the activated chip: the Hold icon for a unit that didn't move during its activation, else activated; null for
+ * any other chip. */
+export const chipIcon = (c: { kind: string; text: string }): 'activated' | 'hold' | null =>
+  c.kind !== 'activated' ? null : c.text.startsWith(STOOD_PREFIX) ? 'hold' : 'activated';
 
 /** UnitCardContent.Marked: the group holds a picked model (the selection's model ids), so its row is marked. */
 export const groupMarked = (g: ModelGroup, picked: readonly string[]): boolean => g.standing.some((id) => picked.includes(id));

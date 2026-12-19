@@ -29,6 +29,9 @@ export interface ConnectionState {
   readonly markerRange: number | null;
   /** Welcome's unit coherency: what the decision box measures its ghosts with, as the server judges a move; null measures none. */
   readonly coherency: UnitCoherency | null;
+  /** Welcome's activation-move condition: the server writes it on a unit that moved inside its own activation; an activated unit without it
+   * didn't move (the card's chip). Null before the welcome or when the rule set writes none (3.5.1). */
+  readonly activationMoveCondition: string | null;
   /** Setup: the last board's table. */
   readonly draft: TableState | null;
   /** From playing on: the snapshot the log applies to. */
@@ -122,7 +125,7 @@ type Send = {
 };
 
 const INITIAL: ConnectionState = {
-  phase: 'connecting', game: null, participantId: null, options: NO_OPTIONS, zones: null, terrainWords: null, terrainRules: null, markerRange: null, coherency: null, draft: null, board: null, log: [], projection: null,
+  phase: 'connecting', game: null, participantId: null, options: NO_OPTIONS, zones: null, terrainWords: null, terrainRules: null, markerRange: null, coherency: null, activationMoveCondition: null, draft: null, board: null, log: [], projection: null,
   maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), standing: new Map(), objectives: [], catchingUp: true, closeReason: null,
 };
 
@@ -285,12 +288,12 @@ export function connectGame(options: ConnectionOptions): GameConnection {
         attempt = 0;
         serverFailures = 0;
         clearTimeout(welcomeTimer);
-        publish({ phase: 'connected', participantId: frame.participantId, game: frame.game, options: frame.options ?? NO_OPTIONS, zones: frame.zones ?? null, terrainWords: frame.terrainWords ?? null, terrainRules: frame.terrainRules ?? null, markerRange: frame.markerRange ?? null, coherency: frame.coherency ?? null, closeReason: null });
+        publish({ phase: 'connected', participantId: frame.participantId, game: frame.game, options: frame.options ?? NO_OPTIONS, zones: frame.zones ?? null, terrainWords: frame.terrainWords ?? null, terrainRules: frame.terrainRules ?? null, markerRange: frame.markerRange ?? null, coherency: frame.coherency ?? null, activationMoveCondition: frame.activationMoveCondition ?? null, closeReason: null });
         reauthTimer = setInterval(() => void reauth(), reauthEvery);
         flush();
         return;
       case 'rules_options':
-        publish({ options: frame.options, zones: frame.zones ?? null, terrainWords: frame.terrainWords ?? null, terrainRules: frame.terrainRules ?? null, markerRange: frame.markerRange ?? null, coherency: frame.coherency ?? null });   // before the 'game' that follows
+        publish({ options: frame.options, zones: frame.zones ?? null, terrainWords: frame.terrainWords ?? null, terrainRules: frame.terrainRules ?? null, markerRange: frame.markerRange ?? null, coherency: frame.coherency ?? null, activationMoveCondition: frame.activationMoveCondition ?? null });   // before the 'game' that follows
         return;
       case 'game':
         publish({ game: frame.game });

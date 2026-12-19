@@ -95,6 +95,21 @@ public class UnitSheetTests
     }
 
     [Fact]
+    public void The_activated_chip_says_didnt_move_where_the_rule_set_marks_moves_and_the_unit_has_no_mark()
+    {
+        const string Mark = "activated and moved this round";
+        var held = Applier(Samples.Board, new ActionRecorded(Samples.Unit, "Hold"));
+        var stood = UnitSheet.Of(held.Projection, new Names(Game, held.Projection), Samples.Unit, Catalog, NoFacts, Mark).Chips[0];
+        Assert.Equal(new SheetChip(ChipKind.Activated, "Activated, didn't move: Hold"), stood);
+        Assert.Equal(("Hold · didn't move", "hold"), (UnitCardContent.ChipText(stood), UnitCardContent.ChipIcon(stood)));   // the badge's bars
+
+        var moved = Applier(Samples.Board, new ActionRecorded(Samples.Unit, "Advance"), new ConditionSet(new Subject(SubjectKind.Unit, Samples.Unit), Mark, true));
+        var chip = UnitSheet.Of(moved.Projection, new Names(Game, moved.Projection), Samples.Unit, Catalog, NoFacts, Mark).Chips[0];
+        Assert.Equal(("Advance", "activated"), (UnitCardContent.ChipText(chip), UnitCardContent.ChipIcon(chip)));
+        Assert.Equal(new SheetChip(ChipKind.Activated, "Activated: Hold"), Sheet(held, Samples.Unit, NoFacts).Chips[0]);  // 3.5.1: no mark, the check
+    }
+
+    [Fact]
     public void Moved_and_moved_this_round_show_as_one_chip()
     {
         var unit = new Subject(SubjectKind.Unit, Samples.Unit);

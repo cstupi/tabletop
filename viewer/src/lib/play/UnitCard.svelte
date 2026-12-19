@@ -6,7 +6,7 @@
 <script lang="ts">
   import { teamColour } from '../board/palette';
   import { WEAPON_HEADINGS, ruleChip, ruleTooltip, weaponName } from './cardText';
-  import { cardPips, chipText, coverTip, countNote, groupLine, groupMarked, groupName, groupPips, groupWoundCount, groupWoundPips, nextModel, type UnitCardContent } from './unitCard';
+  import { cardPips, chipIcon, chipText, coverTip, countNote, groupLine, groupMarked, groupName, groupPips, groupWoundCount, groupWoundPips, nextModel, type UnitCardContent } from './unitCard';
   import { HERO_LABEL } from './unitSheet';
   import Icon from '../../../../web/src/lib/components/Icon.svelte';
   import HudIcon from './HudIcon.svelte';
@@ -29,7 +29,7 @@
     {#if coverTip(card) !== null}<span class="stat" title={coverTip(card)}><HudIcon name="cover" size={15} /></span>{/if}
     {#each sheet.chips as chip, i (i)}
       <span class="chip" class:warn={chip.kind === 'condition'} class:dim={chip.kind === 'activated'} title={chip.text}>
-        {#if chip.kind === 'activated'}<Icon name="activated" size=".95rem" />{/if}{chipText(chip)}
+        {#if chipIcon(chip) !== null}<Icon name={chipIcon(chip)!} size=".95rem" />{/if}{chipText(chip)}
       </span>
     {/each}
   </div>
