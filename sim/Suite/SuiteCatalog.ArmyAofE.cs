@@ -61,13 +61,6 @@ public static partial class SuiteCatalog
             // Good Fighter: Precision Fighter's rows.
             Game(BooksAof.Halflings, "halflings-good-fighter", Play.Charges, ["Good Fighter"], All3("Good Fighter"), [],
                 [GrantedModifier("Good Fighter", By("Good Fighter", when: When.Charging), "Good Fighter", "hit", 1, "\"This model gets +1 to hit rolls in melee.\"")]).InAof(),
-            // Ignores Cover, Ignores Regeneration: Anti-Cover's and Anti-Regen's rows; the opponents stand in ruins, or carry Regeneration
-            // (the first volley's first three hit dice 6s, so its block rolls the three fixed 1s).
-            Game(BooksAof.Ratmen, "ratmen-ignores-cover", Play.Shoots, ["Ignores Cover"], [], [],
-                [NoCover("Ignores Cover", With("Ignores Cover"), "\"This weapon ignores Cover.\"")], weapon: [R(0, "Ignores Cover")], units: 2, board: EnemyRuins).InAof(),
-            Game(BooksAof.DaemonsOfChange, "daemons-of-change-ignores-regeneration", Play.Shoots, ["Ignores Regeneration"], [], [Fix("hit", 6, 6, 6), Fix("defense", 1, 1, 1)],
-                [NoRoll("Ignores Regeneration", With("Ignores Regeneration"), "Regeneration", "\"This weapon ignores Regeneration.\"")],
-                weapon: [R(0, "Ignores Regeneration")], units: 2, enemy: [R(1, "Tough", 3), R(2, "Tough", 3), R(1, "Regeneration"), R(2, "Regeneration")]).InAof(),
             // Surge Mark: Bane Mark's pick, granting Surge. The carrier's first hit roll (at the marked unit, the only one) is fixed to three 6s.
             AnchoredH(Pick(BooksAof.ChivalrousKingdoms, "chivalrous-kingdoms-surge-mark", Play.Shoots, "Surge Mark",
                 [ExtraHits("Surge Mark", Granted("Surge Mark", onTarget: true), [6],

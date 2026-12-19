@@ -29,11 +29,16 @@ public class ArmyRules36Tests
     [InlineData("Piercing Charge")]
     [InlineData("Counter in Melee")]
     [InlineData("Unique Hero")]
+    [InlineData("Ignores Regeneration")]             // Army Forge's 3.6 books name Anti-Regen and Anti-Cover so again (Dec 2026); the Anti- entries stay for armies imported before
+    [InlineData("Ignores Cover")]
+    [InlineData("Ignores Cover Aura")]
+    [InlineData("Ignores Cover when Shooting")]
+    [InlineData("Ignores Cover when Shooting Aura")]
+    [InlineData("Defense")]                          // Army Forge's name for Armor since Dec 2026; Armor stays for armies imported before
+    [InlineData("Armor")]
     public void A_renamed_rule_is_in_the_3_6_set_under_its_3_6_name(string name) => Assert.NotNull(Core36.Entry(name));
 
     [Theory]
-    [InlineData("Ignores Regeneration")]
-    [InlineData("Ignores Cover")]
     [InlineData("Courage Aura")]
     [InlineData("Strafing")]
     [InlineData("Piercing Assault")]

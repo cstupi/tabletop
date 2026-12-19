@@ -34,7 +34,7 @@
       "kind": "spell",
       "takesParameter": false,
       "cost": 1,
-      "ruleText": "Pick one enemy unit within 6\u0022, which takes 3 hits with AP(1) and Reap. Roll as many dice as hits to see if \u0022on rolls of 6\u0022 effects trigger.",
+      "ruleText": "Pick one enemy unit within 6\u0022, which takes 3 hits with AP(1) and Reap.",
       "targeting": {
         "side": "enemy",
         "grain": "unit",

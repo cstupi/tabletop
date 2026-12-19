@@ -48,7 +48,7 @@ public static partial class SuiteCatalog
             ("goblin-reclaimers-instinctive", BooksAof.Goblins.Uid), ("infected-colonies-deathstrike", BooksAof.KingdomOfAngels.Uid),
             ("blood-prime-brothers-retaliate", BooksAof.DaemonsOfLust.Uid), ("high-elf-fleets-caster-group", BooksAof.Goblins.Uid),
             ("wormhole-daemons-of-change-spell-accumulator", BooksAof.DaemonsOfChange.Uid), ("blessed-sisters-spell-conduit", BooksAof.DragonEmpire.Uid),
-            ("robot-legions-reanimation", BooksAof.VampiricUndead.Uid), ("saurian-starhost-armor", BooksAof.Beastmen.Uid),
+            ("robot-legions-reanimation", BooksAof.VampiricUndead.Uid), ("saurian-starhosts-defense", BooksAof.Beastmen.Uid), ("ratmen-clans-ignores-cover", BooksAof.Ratmen.Uid), ("daemons-of-change-ignores-regeneration", BooksAof.DaemonsOfChange.Uid),
             ("saurian-starhost-heavy-impact", BooksAof.ChangeDisciples.Uid), ("dark-elf-raiders-agile", BooksAof.DaemonsOfLust.Uid),
             ("jackals-morale-debuff", BooksAof.Beastmen.Uid), ("daemons-of-plague-difficult-terrain-debuff", BooksAof.DaemonsOfPlague.Uid),
             ("wormhole-daemons-of-war-fatigue-debuff", BooksAof.DaemonsOfWar.Uid), ("robot-legions-infiltrate", BooksAof.Dwarves.Uid),
@@ -171,6 +171,9 @@ public static partial class SuiteCatalog
             Game(BooksAof.DragonEmpire, "dragon-empire-unpredictable-shooter", Play.Shoots, ["Unpredictable Shooter"],
                 [R(1, "Unpredictable Shooter"), R(2, "Unpredictable Shooter")], [],
                 [Requoted(Unpredictable("Unpredictable Shooter"), [(Unpredictable36, UnpredictableAof)])]).InAof(),
+            // Armor: Army Forge prints it as Defense now (the kept saurian-starhosts-defense), so no AoF book carries Armor; the entry stays for armies
+            // imported before, played here on a book that printed it.
+            Game(BooksAof.Beastmen, "beastmen-armor", Play.Shot, ["Armor"], [R(1, "Armor", 3)], [], [DefenseAt("Armor", 3, "\"Counts as having Defense X+.\" (X 3)")]).InAof(),
         ];
     }
 }

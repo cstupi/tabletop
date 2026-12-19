@@ -45,6 +45,6 @@ public class ArmyRules36Tests
     {
         var (books, hand, _) = Load();
         var used = books.SelectMany(b => b.SpecialRules ?? []).Select(r => r.Name).Concat(books.SelectMany(b => RuleWriter.NamesInScope(b).Keys)).ToHashSet(StringComparer.Ordinal);
-        Assert.Equal([], hand.Entries.Select(e => e.Name).Where(n => !used.Contains(n)));
+        Assert.Equal([], hand.Entries.Select(e => e.Name).Where(n => !used.Contains(n) && !ArmyRulesAof36Tests.KeptAfterRename.Contains(n)));
     }
 }

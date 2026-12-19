@@ -8,6 +8,10 @@ namespace Tabletop.ArmyBooks.Tests;
 /// book describes or carries, and its text is that book's. Skips without the dump (git-ignored).</summary>
 public class ArmyRulesAof36Tests
 {
+    /// <summary>Names Army Forge has renamed that a hand part keeps for armies imported before, since a stored army or a game's snapshot still holds them:
+    /// Armor became Defense (same id and text), and the 3.6 books' Anti-Cover and Anti-Regen became Ignores Cover and Ignores Regeneration (Dec 2026).</summary>
+    internal static readonly string[] KeptAfterRename = ["Armor", "Anti-Cover", "Anti-Cover Aura", "Anti-Cover when Shooting", "Anti-Cover when Shooting Aura", "Anti-Regen"];
+
     static string? Up(string relative)
     {
         for (var d = new DirectoryInfo(Directory.GetCurrentDirectory()); d is not null; d = d.Parent)
@@ -40,6 +44,6 @@ public class ArmyRulesAof36Tests
     {
         var (books, hand, _) = Load();
         var used = books.SelectMany(b => b.SpecialRules ?? []).Select(r => r.Name).Concat(books.SelectMany(b => RuleWriter.NamesInScope(b).Keys)).ToHashSet(StringComparer.Ordinal);
-        Assert.Empty(hand.Entries.Select(e => e.Name).Where(n => !used.Contains(n)));
+        Assert.Empty(hand.Entries.Select(e => e.Name).Where(n => !used.Contains(n) && !KeptAfterRename.Contains(n)));
     }
 }
