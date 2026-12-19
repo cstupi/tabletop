@@ -90,6 +90,32 @@ public class GfPooledWoundsTests
         Assert.True(PlacedOn(sim, m1));                                                                 // the Rifle's is, on a 6
     }
 
+    /// <summary>#138: a lone Tough(3) model with Regeneration takes 8 wounds; every wound rolls to ignore, not only the 3 it has room for.</summary>
+    [Fact]
+    public void Every_wound_past_a_lone_models_room_rolls_to_ignore()
+    {
+        var a = Unit("A", "2+", "4+", [], 1, [], Gun("Rifle", "24\"", 8));
+        var t = Unit("T", "4+", "4+", [P("Regeneration")], 1, [P("Tough", 3)]);
+        var sim = Shoot(a, [t], new() { ["Rifle"] = t.Id }, [.. Enumerable.Repeat(2, 8), .. Enumerable.Repeat(1, 8), 5, 5, 5, 5, 5, 1, 1, 1]);
+        var roll = Assert.Single(sim.Steps("assign").SelectMany(s => s.Rolls));
+        Assert.Equal(("Regeneration", 8), (roll.Roll, roll.Dice.Count));
+        Assert.IsType<OnShelf>(sim.Model(t.Models[0].Id).Location);                                     // three failures kill it
+    }
+
+    /// <summary>#138: in a unit, wounds past every model's room roll too, and a wound ignored on one model lets a failed excess wound land there.</summary>
+    [Fact]
+    public void Excess_failures_fill_the_room_an_ignored_wound_left()
+    {
+        var a = Unit("A", "2+", "4+", [], 1, [], Gun("Rifle", "24\"", 5));
+        var t = Unit("T", "4+", "4+", [P("Regeneration")], 2, [P("Tough", 2)]);
+        var (m0, m1) = (t.Models[0].Id, t.Models[1].Id);
+        var sim = Shoot(a, [t], new() { ["Rifle"] = t.Id }, [.. Enumerable.Repeat(2, 5), .. Enumerable.Repeat(1, 5), 6, 1, 1, 1, 1, .. Enumerable.Repeat(1, 10)]);
+        if (sim.State.Projection.OpenAsks.Values.Any(x => x.Ask.Question == "remove_casualties"))
+            sim.Answer(Samples.Team2, new Allocated(new Dictionary<Guid, int> { [m0] = 2, [m1] = 3 }));
+        Assert.Equal(5, sim.Steps("assign").SelectMany(s => s.Rolls).Sum(r => r.Dice.Count));             // all five wounds roll
+        Assert.Equal(0, sim.Alive(t.Id));                                                               // m0 ignores one; m1's third failure carries to m0
+    }
+
     [Fact]
     public void A_takedown_wound_lands_on_its_model_before_the_card_offers_the_rest()
     {
