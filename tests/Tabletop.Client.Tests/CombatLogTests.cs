@@ -253,7 +253,7 @@ public class CombatLogTests
         Assert.Equal(2, entries.Count);
         var block = Assert.IsType<ActivationBlock>(entries[1]);
         Assert.Equal($"R2 · Team 1 · Battle Brothers · Advance → {Names.Short(Enemy)}", block.Header);
-        Assert.Equal("Hit 1 → 1 model wounded → Battle Brothers · Shaken", block.Chain);
+        Assert.Equal("Hit 1 → Battle Brothers: 1 model wounded → Battle Brothers · Shaken", block.Chain);
     }
 
     [Fact]
@@ -307,7 +307,7 @@ public class CombatLogTests
             new SequenceStarted(Samples.Frame, "advance", new SequenceContext(Samples.Unit, [Enemy], [], "Advance")),
             new StepCompleted(Samples.Frame, "remove", null, [], [new WoundsSet(Samples.Model, 3), new ModelsMoved([shelved]), new WoundsSet(second.Id, 1)]),
             new SequenceFinished(Samples.Frame));
-        Assert.Equal("1 model wounded → 1 model removed", entries.OfType<ActivationBlock>().Single().Chain);
+        Assert.Equal("Battle Brothers: 1 model wounded → Battle Brothers lose 1 model · 1 of 2 left", entries.OfType<ActivationBlock>().Single().Chain);
     }
 
     [Fact]

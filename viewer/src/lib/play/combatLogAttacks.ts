@@ -81,6 +81,17 @@ export class FrameTree {
     return null;
   }
 
+  static profile(c: SequenceContext, n: Names): string {
+    const seen = new Set<string>(); const out: string[] = [];
+    for (const { weapon } of n.weaponsOf(c.weaponIds)) {
+      if (seen.has(weapon.name)) continue;
+      seen.add(weapon.name);
+      const text = weapon.properties.map((p) => (p.parameter !== undefined ? `${p.name}(${p.parameter})` : p.name)).join(', ');
+      if (text.length > 0 && !out.includes(text)) out.push(text);
+    }
+    return out.join(' / ');
+  }
+
   tag(step: StepCompleted, roll: RollRecord, rollContext: SequenceContext, n: Names): AttackTag {
     const pooled = FrameTree.pooledAttack(step, roll);
     let frame = pooled !== null && this.started.has(pooled) ? pooled : this.attackFrame(step.frameId);
@@ -95,6 +106,7 @@ export class FrameTree {
     return {
       frame, actor: c.actorUnitId !== undefined ? n.unit(c.actorUnitId) : '', targets: c.targetUnitIds.map((u) => n.unit(u)).join(', '), melee, source,
       weapons: [...new Set(c.weaponIds.map((w) => n.weapon(w)))].join(', '), woundMultiplier: this.woundMultiplier.get(frame) ?? 1,
+      profile: source === null ? FrameTree.profile(c, n) : '', actorId: c.actorUnitId ?? null,
     };
   }
 }

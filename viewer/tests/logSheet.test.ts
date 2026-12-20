@@ -38,14 +38,23 @@ describe('logSheet', () => {
     expect(modifierText({ source: 'cover', amount: 1 })).toBe('Cover +1');
   });
 
-  it('an attack in the summary is one line of hits, wounds and cover', () => {
-    const lines = sheetOf(entriesOf('worked'), false).flatMap((p) => p.lines);
-    expect(lines).toContain('Marksmen → Blue unit 1  H: 2  W: 2  with cover');
+  it('an attack in the summary is a ledger row of its weapon and profile under the column heads, and a block header drops its round and team', () => {
+    const sheet = sheetOf(entriesOf('worked'), false);
+    const lines = sheet.flatMap((p) => p.lines);
+    expect(lines.some((l) => l.endsWith('\tHits\tBlocks\tWounds'))).toBe(true);
+    expect(lines).toContain('Plasma Rifle · AP(4), Unstoppable · cover\t2\t0\t2');
+    expect(lines).toContain('Blue unit 1 lose 1 model · 2 of 3 left');
+    expect(lines).toContain('Marksmen · Hold → Blue unit 1\tHits\tBlocks\tWounds');
+    expect(sheetOf(entriesOf('worked'), true).flatMap((p) => p.lines).some((l) => l.startsWith('R2 · Team 1 · Marksmen · Hold'))).toBe(true);
   });
 
   it('a Deadly attack counts each unblocked wound times what the server multiplied it by', () => {
     const entries = entriesOf('deadly');
-    expect(sheetOf(entries, false).flatMap((p) => p.lines)).toContain('Red unit 1 → Blue unit 2  H: 2  W: 3');
+    // One volley, a row per weapon profile (the two Sniper Rifle attacks share one) and their total.
+    const volley = sheetOf(entries, false).find((p) => p.lines.includes('Lascannon · Deadly(3)\t2\t1\t3'))!;
+    expect(volley.lines).toEqual([
+      'Sniper Rifle · Takedown\t2\t0\t2', 'Lascannon · Deadly(3)\t2\t1\t3', 'Frag Launcher · Blast(3)\t3\t2\t1', 'Total\t7\t3\t6',
+    ]);
     const detailed = sheetOf(entries, true).find((p) => p.lines.includes('Wounds ×3'))!;
     expect(detailed.lines).toContain('H: 2  W: 3');
   });

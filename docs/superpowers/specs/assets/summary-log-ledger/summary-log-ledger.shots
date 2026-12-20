@@ -1,0 +1,9 @@
+account lifecycle-player-0
+game 01a2909a-2841-7cc4-8c28-a6cd9dbf15d0
+window 1600x1000
+wait 2
+key Escape
+wait 1
+key G
+wait 2
+shot log-summary

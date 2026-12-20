@@ -1,6 +1,6 @@
 <!-- viewer/src/lib/play/CombatLogPanel.svelte -->
 <!-- CombatLogPanel.cs: the play log, a filter over the combat log's entries drawn as logSheet.ts's text, summary or Detailed (monospace).
-     The whole log is one <pre>: a span per paragraph holding its lines and their line ends, so a drag selects across any number of entries
+     The whole log is one <pre>: a span per paragraph holding its lines and their line ends (a ledger line, one with tabs, is a flex row of its label and cells), so a drag selects across any number of entries
      and a copy holds plain lines laid out as shown (strike, fading, the team edge and the picked tint are CSS, never text). A click that
      selects nothing picks the entry under it (lit; its pieces lit on the board); Undo to here undoes to the picked entry, Copy puts the whole
      log as shown on the clipboard. Renders only; every word is logSheet.ts's. -->
@@ -44,9 +44,6 @@
   const keyOf = (e: LogEntry): string => (e.type === 'roll' ? `r${e.record.id}` : `${e.type}${e.seq}`);
   const pickedEntry = $derived(paragraphs.find((p) => keyOf(p.entry) === picked)?.entry ?? null);
   const canUndo = $derived(pickedEntry !== null && undoHere(pickedEntry, watching));
-
-  /** A paragraph's text: its indented lines, each ending its line, so the <pre> reads (and copies) one line each. */
-  const textOf = (p: LogParagraph): string => indented(p).map((l) => `${l}\n`).join('');
 
   /** A paragraph's click, unless it ended a drag that selected text: picks it, or lets go of it. */
   function pick(p: LogParagraph): void {
@@ -118,7 +115,8 @@
   <pre class="sheet" class:mono={detailed} bind:this={scroller} onscroll={onScroll}>{#each paragraphs as p, i (`${i}:${keyOf(p.entry)}`)}{@const band = p.entry.type === 'block' ? bandOf(p.entry) : 0}<span
     class="p" class:dim={faded(p.entry, pendingUndoTo)} class:struck={p.entry.undone} class:picked={keyOf(p.entry) === picked} class:band={band > 0}
     style:--team={band > 0 ? teamColour(band) : null} data-p={i} title={titleOf(p.entry)} role="presentation"
-    onclick={() => pick(p)}>{textOf(p)}</span>{/each}</pre>
+    onclick={() => pick(p)}>{#each indented(p) as line, j (j)}{#if line.includes('\t')}{@const cells = line.split('\t')}<span
+      class="row"><span class="lab">{cells[0]}</span>{#each cells.slice(1) as cell, k (k)}<span class="cell">{'\t'}{cell}</span>{/each}</span>{'\n'}{:else}{line}{'\n'}{/if}{/each}</span>{/each}</pre>
   {#if paragraphs.length === 0}<p class="none">No entries yet.</p>{/if}
 </section>
 
@@ -135,6 +133,10 @@
   .sheet { flex: 1; min-height: 0; margin: 0; padding-right: var(--space-1); overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
   .sheet.mono { font-family: ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace; font-size: .78rem; line-height: 1.3; }
   .p { cursor: pointer; }
+  /* A ledger line (logSheet.ts ledger): its label, then a cell per tab, right-aligned in columns; the tab stays in the text a copy holds. */
+  .row { display: inline-flex; width: 100%; align-items: baseline; }
+  .lab { flex: 1; min-width: 0; }
+  .cell { flex: none; width: 4rem; text-align: right; tab-size: 0; font-variant-numeric: tabular-nums; }
   .p:hover { background: var(--rule); }
   .p.band { box-shadow: inset 3px 0 0 var(--team); padding-left: var(--space-2); }
   .p.picked { background: color-mix(in srgb, var(--accent) 22%, transparent); }

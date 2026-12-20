@@ -184,7 +184,7 @@ describe('CombatLog', () => {
     expect(entries).toHaveLength(2);
     const b = block(entries[1]);
     expect(b.header).toBe(`R2 · Team 1 · Battle Brothers · Advance → ${Names.short(Enemy)}`);
-    expect(b.chainParts.join(' → ')).toBe('Hit 1 → 1 model wounded → Battle Brothers · Shaken');
+    expect(b.chainParts.join(' → ')).toBe('Hit 1 → Battle Brothers: 1 model wounded → Battle Brothers · Shaken');
   });
 
   it('an undone activation closes struck through and an undo inside one keeps it open', () => {
@@ -228,7 +228,7 @@ describe('CombatLog', () => {
     const { entries } = buildOn(board, GameSample, [Round1, move(deploy), started(Frame, 'advance', ctx(Unit, [Enemy], [], 'Advance')),
       step(Frame, 'remove', [], [{ kind: 'wounds_set', modelId: Model, wounds: 3 }, { kind: 'models_moved', moves: [shelved] }, { kind: 'wounds_set', modelId: second.id, wounds: 1 }]),
       finished(Frame)]);
-    expect(blocks(entries)[0]!.chainParts.join(' → ')).toBe('1 model wounded → 1 model removed');
+    expect(blocks(entries)[0]!.chainParts.join(' → ')).toBe('Battle Brothers: 1 model wounded → Battle Brothers lose 1 model · 1 of 2 left');
   });
 
   it('an undo into a finished activation reopens it until its live finish', () => {
