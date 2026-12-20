@@ -30,11 +30,36 @@ public class LogBbcodeTests
         Assert.Equal(paragraphs[0].Lines.Count, lineOf[1]);
     }
 
+    /// <summary>A ledger line whose label does not end short of the first tab stop is drawn as its label over its cells, and the paragraphs
+    /// after it start a line later; one that fits is drawn as it reads.</summary>
+    [Fact]
+    public void A_ledger_label_too_wide_for_its_column_is_drawn_over_its_cells()
+    {
+        var paragraphs = LogSheet.Of(Entries(), false);
+        var ledger = paragraphs[^1];
+        Assert.Equal(["Hits\t1\t\t"], ledger.Lines);
+        var split = LogBbcode.Plain(LogBbcode.Of(paragraphs, _ => new ParagraphLook(), label => label.Trim() != "Hits", out var lineOf)).Split('\n');
+        Assert.Equal(LogSheet.Text(paragraphs).Split('\n').Length + 1, split.Length);
+        Assert.Equal(["  Hits", "\t1\t\t"], split[^2..]);
+        Assert.Equal(lineOf[^1] + 2, split.Length);
+        Assert.Equal(LogSheet.Text(paragraphs), LogBbcode.Plain(LogBbcode.Of(paragraphs, _ => new ParagraphLook(), _ => true, out _)));
+    }
+
+    [Fact]
+    public void Inked_runs_draw_in_their_colour_and_leave_the_text_as_it_reads()
+    {
+        var paragraphs = LogSheet.Of(Entries(), false);
+        var bbcode = LogBbcode.Of(paragraphs, _ => new ParagraphLook(), label => label.Trim() != "Hits", (_, line) => line.StartsWith("Round") ? [(0, 5, "#112233")] : [(line.Length - 2, 2, "#445566")], out _);
+        Assert.StartsWith("[url=0][color=#112233]Round[/color] 1[/url]", bbcode);
+        Assert.Contains("\t1[color=#445566]\t\t[/color]", bbcode);   // a run past the split lands in the cells' line
+        Assert.Equal(LogSheet.Text(paragraphs).Replace("Hits\t1", "Hits\n\t1"), LogBbcode.Plain(bbcode));
+    }
+
     [Fact]
     public void A_bracket_is_written_so_it_draws_as_itself_and_each_line_links_to_its_paragraph()
     {
         var line = new LineEntry(1, new GameEvent(1, null, Round1, null), false, "Team [1] deployed");
-        var bbcode = LogBbcode.Of(LogSheet.Of([line], false), _ => new ParagraphLook(), out _);
+        var bbcode = LogBbcode.Of(LogSheet.Of([line], true), _ => new ParagraphLook(), out _);
         Assert.Equal("[url=0]Team [lb]1] deployed[/url]", bbcode);
         Assert.Equal("Team [1] deployed", LogBbcode.Plain(bbcode));
     }

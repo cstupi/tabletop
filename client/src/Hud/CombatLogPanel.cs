@@ -68,6 +68,7 @@ public partial class CombatLogPanel : VBoxContainer
         _onFrame = c => { if ((c & (RenderCause.Events | RenderCause.Board)) != 0) Render(); };
         s.Frame.Render += _onFrame;
         _onTheme = () => { _drawn = ""; Render(); }; Ui.Changed += _onTheme;   // the colours are the theme's
+        _text.Resized += () => { if (_shown && !_s.Settings.LogDetailed) { _drawn = ""; Render(); } };   // the stops and the labels that fit follow the width
         Render();
     }
 
@@ -133,6 +134,7 @@ public partial class CombatLogPanel : VBoxContainer
         _undo.TooltipText = _undo.Disabled ? "Undo to here: pick an entry first" : "Undo to here";
         _undo.Visible = !_s.IsWatching;
         _text.ThemeTypeVariation = detailed ? Variation.Mono : "";
+        _text.TabStops = detailed ? [] : LedgerStops();
         var bbcode = Bbcode(state, out var lineOf);
         if (bbcode == _drawn && revealAt is null) return;
         var bar = _text.GetVScrollBar(); var was = bar.Value;
@@ -148,12 +150,38 @@ public partial class CombatLogPanel : VBoxContainer
     string Bbcode(CombatLogState? state, out IReadOnlyList<int> lineOf)
     {
         var faded = $"#{(Ui.Text with { A = 0.45f }).ToHtml()}"; var lit = $"#{(Ui.Accent with { A = 0.22f }).ToHtml()}";
+        Func<string, bool>? fits = null;
+        if (!_s.Settings.LogDetailed)
+        {
+            var font = _text.GetThemeFont("normal_font"); var size = _text.GetThemeFontSize("normal_font_size"); var stop = LedgerStops()[0] - Space.S;
+            fits = label => font.GetStringSize(label, fontSize: size).X <= stop;
+        }
+        // The summary's inline colours (LogInk): unit names by team, qualifiers dim, results in their colours; a dimmed paragraph keeps one colour.
+        var summary = !_s.Settings.LogDetailed; var units = summary && state is not null ? state.Names.UnitTeams() : null;
+        bool Dim(LogParagraph p) => p.Undone || _s.PendingUndoTo is { } to && p.Entry.Seq > to;
+        string Hex(InkRun r) => "#" + (r.Ink switch
+        {
+            Ink.Team => Ui.Team(r.Team), Ink.Muted => Ui.DimText, Ink.Good => Ui.Success, Ink.Bad => Ui.Failure, Ink.Warn => Ui.Warning, _ => Ui.Accent,
+        }).ToHtml(false);
+        Func<LogParagraph, string, IReadOnlyList<(int, int, string)>>? ink = units is null ? null
+            : (p, line) => Dim(p) ? [] : [.. LogInk.Of(p, line, units).Select(r => (r.Start, r.Length, Hex(r)))];
         return LogBbcode.Of(_paragraphs, p =>
         {
-            var dim = p.Undone || _s.PendingUndoTo is { } to && p.Entry.Seq > to;
+            var dim = Dim(p);
             var band = p.Entry is ActivationBlock && state is not null && _s.Game is { } game ? CombatLogRows.Band(p.Entry, state.Names, game) : 0;
-            return new ParagraphLook(p.Undone, dim ? faded : band > 0 ? $"#{Ui.Team(band).ToHtml(false)}" : null, Key(p.Entry) == _picked ? lit : null);
-        }, out lineOf);
+            var round = p.Entry is LineEntry { Event.Payload: Tabletop.Protocol.RoundStarted };   // `Round N` stands out: the summary's headers no longer say the round
+            return new ParagraphLook(p.Undone, dim ? faded : units is not null ? null : band > 0 ? $"#{Ui.Team(band).ToHtml(false)}" : round ? $"#{Ui.Accent.ToHtml(false)}" : null, Key(p.Entry) == _picked ? lit : null);
+        }, fits, ink, out lineOf);
+    }
+
+    /// <summary>The summary ledger's tab stops (LogSheet.Ledger): three columns as wide as the widest column head and a gap, ending at the
+    /// text's right edge; RichTextLabel reads each stop as a distance from the one before it.</summary>
+    float[] LedgerStops()
+    {
+        var font = _text.GetThemeFont("normal_font"); var size = _text.GetThemeFontSize("normal_font_size");
+        var column = LogSheet.LedgerHeads.Max(h => font.GetStringSize(h, fontSize: size).X) + Space.M;
+        var width = _text.Size.X - _text.GetVScrollBar().Size.X - Space.S;
+        return [Mathf.Max(column, width - 3 * column), column, column];
     }
 
     void ToEnd() { if (IsInstanceValid(_text)) _text.GetVScrollBar().Value = _text.GetVScrollBar().MaxValue; }

@@ -1,6 +1,7 @@
 // viewer/src/lib/play/logSheet.ts
 // client/src/Core/LogSheet.cs and LogSheet.Detail.cs: the log as plain text, what the panel draws and what a copy holds, one entry per
-// paragraph. The summary gives each entry one line (an attack `{unit} → {target}  H: {hits}  W: {wounds}`, then `  with cover` when cover applied); the detailed log
+// paragraph. The summary gives a block its summary header (no round or team) and a volley (a unit's attacks at the same targets, one after
+// another) a ledger: a row per weapon profile, tabs before its hits, blocked and wounds (summary-log-ledger spec); the detailed log
 // gives an attack 1–6 tables of its faces, each block's modifiers over its table and `H: X  W: Y`. Words come from the log's entries.
 
 import type { RollModifier, RollRecord } from '../protocol/wire.generated';
@@ -24,27 +25,77 @@ export function sheetOf(entries: readonly LogEntry[], detailed: boolean): LogPar
 export const sheetText = (paragraphs: readonly LogParagraph[]): string => paragraphs.flatMap(indented).join('\n');
 
 function add(into: LogParagraph[], entries: readonly LogEntry[], depth: number, actor: string | null, detailed: boolean): void {
+  // The summary keeps an empty line after an activation, ahead of what follows it, so each activation stands apart.
+  const gap = { on: false };
   const para = (e: LogEntry, group: readonly LogEntry[], lines: readonly string[]): void => {
-    into.push({ entry: e, entries: group, depth, lines: detailed && lines.length > 1 ? [...lines, ''] : lines });
+    into.push({ entry: e, entries: group, depth, lines: detailed && lines.length > 1 ? [...lines, ''] : gap.on ? ['', ...lines] : lines });
+    gap.on = false;
   };
+  // The targets the block's own unit attacks: one, and its header has named it.
+  const aims = new Set(entries.flatMap((x) => (x.type === 'roll' && x.inAttack !== null && x.inAttack.targets.length > 0 && actor !== null && x.inAttack.actorId === actor ? [x.inAttack.targets] : []))).size;
+  const head = (t: AttackTag): string | null =>
+    actor !== null && t.actorId === actor ? (aims <= 1 || t.targets.length === 0 ? null : `→ ${t.targets}`)
+      : actor !== null && t.melee && t.source === null ? `${t.actor} · strike back` : who(t);
+  // A condition several units of one activation take (both sides of a melee Fatigued) reads once, where the last took it: `A, B · Fatigued`.
+  const shared = new Map<LogEntry, { text: string; lines: LogEntry[] } | null>();
+  if (!detailed && depth > 0) {
+    const byCondition = new Map<string, { line: LogEntry; unit: string }[]>();
+    for (const l of entries) {
+      if (l.type !== 'line' || l.undone) continue;
+      const m = CONDITION_LINE.exec(l.text);
+      if (m === null) continue;
+      byCondition.set(m[2]!, [...(byCondition.get(m[2]!) ?? []), { line: l, unit: m[1]! }]);
+    }
+    for (const [condition, g] of byCondition) {
+      if (g.length < 2) continue;
+      for (const x of g) shared.set(x.line, null);
+      shared.set(g[g.length - 1]!.line, { text: `${[...new Set(g.map((x) => x.unit))].join(', ')} · ${condition}`, lines: g.map((x) => x.line) });
+    }
+  }
   for (let i = 0; i < entries.length; i++) {
     const e = entries[i]!;
+    gap.on = !detailed && depth === 0 && i > 0 && entries[i - 1]!.type === 'block';
     if (e.type === 'block') {
-      para(e, [e], [e.header]);
+      para(e, [e], [detailed ? e.header : depth === 0 && attacks(e) ? row(e.summary ?? e.header, LEDGER_HEADS[0]!, LEDGER_HEADS[1]!, LEDGER_HEADS[2]!) : e.summary ?? e.header]);
       add(into, e.entries, depth + 1, e.actor ?? actor, detailed);
     } else if (e.type === 'roll') {
-      const group: RollEntry[] = [e];
-      const tag = e.inAttack;
-      while (tag !== null && i + 1 < entries.length) {
-        const next = entries[i + 1]!;
-        if (next.type !== 'roll' || next.inAttack?.frame !== tag.frame || next.undone !== e.undone) break;
-        group.push(next); i++;
+      const group = run(entries, i); i += group.length - 1;
+      if (!isAttack(group)) for (const x of group) para(x, [x], detailed ? rollDetail(x, actor) : test(x, actor));
+      else if (detailed) para(e, group, attackDetail(group));
+      else {
+        // A volley: the attacks that follow of the same unit at the same targets (each weapon is an attack), and the rolls per wound of any of them.
+        const volley = [...group]; const frames = new Set([e.inAttack!.frame]); const name = who(e.inAttack!);
+        while (i + 1 < entries.length) {
+          const next = entries[i + 1]!;
+          if (next.type !== 'roll' || next.inAttack === null || next.undone !== e.undone) break;
+          const more = run(entries, i + 1);
+          if (!frames.has(next.inAttack.frame) && !(isAttack(more) && who(next.inAttack) === name)) break;
+          frames.add(next.inAttack.frame); volley.push(...more); i += more.length;
+        }
+        para(e, volley, ledger(volley, head(e.inAttack!)));
       }
-      if (group.some((x) => x.record.roll === 'hit' || x.record.roll === 'defense')) para(e, group, detailed ? attackDetail(group) : attackSummary(group));
-      else for (const x of group) para(x, [x], detailed ? rollDetail(x, actor) : [rollLine(x, actor)]);
+    } else if (shared.has(e)) {
+      const w = shared.get(e) ?? null;
+      if (w !== null) para(e, w.lines, [w.text]);
     } else para(e, [e], detailed && e.worked !== null ? e.worked : [e.text]);
   }
 }
+
+/** LogSheet.Test: a test its frame gives a reason for as two lines, `Looters lose melee` over `  Morale Quality 5+: rolled 3, failed → Fled!`. */
+function test(r: RollEntry, actor: string | null): string[] {
+  const reason = why(r.context.action ?? null);
+  if (!isTest(r.record, r.sequence) || r.roller !== null || r.unit === null || reason === null) return [rollLine(r, actor)];
+  return [`${r.unit} ${reason}`, '  ' + rollLine(r, r.context.actorUnitId ?? null).replace(` → ${r.unit} · `, ' → ').replace(` → ${r.unit} `, ' → ')];
+}
+
+const why = (action: string | null): string | null => (action === 'melee' ? 'lose melee' : action === 'wounds' ? 'at half strength' : null);
+
+/** `{unit} · {Condition}`: a change line that sets a condition on a unit. */
+const CONDITION_LINE = /^([^·:]+) · ([A-Z][A-Za-z ]*)$/;
+
+/** The block, or a block in it, holds an attack: its summary header carries the column heads. */
+const attacks = (b: Extract<LogEntry, { type: 'block' }>): boolean =>
+  b.entries.some((e) => (e.type === 'roll' && e.inAttack !== null && (e.record.roll === 'hit' || e.record.roll === 'defense')) || (e.type === 'block' && attacks(e)));
 
 const perWound = (r: RollEntry): boolean => RollWords.perWound(r.record.roll, r.sequence);
 const isDefense = (r: RollEntry): boolean => r.record.roll === 'defense';
@@ -74,9 +125,68 @@ function totals(group: readonly RollEntry[]): Totals {
   return { rolled, bonus: Math.max(0, hits - rolled), hits, wounds: Math.max(0, wounds), cover };
 }
 
-function attackSummary(group: readonly RollEntry[]): string[] {
-  const t = totals(group);
-  return [`${who(group[0]!.inAttack!)}  H: ${t.hits}  W: ${t.wounds}${t.cover ? '  with cover' : ''}`, ...group.filter(perWound).map((r) => rollLine(r, null))];
+/** LogSheet.Run: the rolls from index start on that share its attack (and its undone state); a roll of no attack alone. */
+function run(entries: readonly LogEntry[], start: number): RollEntry[] {
+  const first = entries[start] as RollEntry; const out = [first];
+  for (let i = start + 1; first.inAttack !== null && i < entries.length; i++) {
+    const next = entries[i]!;
+    if (next.type !== 'roll' || next.inAttack?.frame !== first.inAttack.frame || next.undone !== first.undone) break;
+    out.push(next);
+  }
+  return out;
+}
+
+const isAttack = (group: readonly RollEntry[]): boolean => group.some((x) => x.record.roll === 'hit' || x.record.roll === 'defense');
+
+/** LogSheet.LedgerHeads: the ledger's column heads, each after a tab on a volley's first line. */
+export const LEDGER_HEADS: readonly string[] = ['Hits', 'Blocks', 'Wounds'];
+
+const row = (label: string, a: string | number | null, b: string | number | null, c: string | number | null): string => `${label}\t${a ?? ''}\t${b ?? ''}\t${c ?? ''}`;
+
+interface LedgerRow { key: string; names: string[]; hits: number; blocked: number | null; wounds: number | null }
+
+/** LogSheet.Ledger: a volley as `{unit} → {targets}` over the column heads, then a row per weapon profile, tab between its label
+ * (`{weapons} · {profile}[ · {granted modifiers}][ · cover]`) and its hits, blocked and wounds; blocks alike in everything but their weapons'
+ * names are one row; an attack no block followed reads its hits alone; then a row per roll per wound and `Total` past one row. */
+function ledger(volley: readonly RollEntry[], head: string | null): string[] {
+  const rows: LedgerRow[] = [];
+  const at = (tag: AttackTag, key: string): LedgerRow => {
+    const name = tag.source ?? tag.weapons;
+    let r = rows.find((x) => x.key === key && x.names.includes(name));
+    if (r === undefined) { r = { key, names: [name], hits: 0, blocked: null, wounds: null }; rows.push(r); }
+    return r;
+  };
+  const attacks = new Map<string, RollEntry[]>();
+  for (const x of volley) { const f = x.inAttack!.frame; if (!attacks.has(f)) attacks.set(f, []); attacks.get(f)!.push(x); }
+  for (const attack of attacks.values()) {
+    const tag = attack[0]!.inAttack!; const blocks = attack.filter(isDefense);
+    if (blocks.length === 0 && attack.some((x) => !perWound(x))) at(tag, tag.profile).hits += totals(attack).hits;
+    for (const b of blocks) {
+      const mods = b.record.modifiers;
+      const own = mods.filter((m) => m.via === undefined && m.source !== 'cover' && (tag.profile.length === 0 || m.source !== 'AP')).map(RollWords.modifier);
+      const cover = mods.some((m) => m.source === 'cover') || (b.record.cover !== undefined && b.record.cover.inCover && b.record.cover.ignoredBy === undefined);
+      const key = [tag.profile, own.join(', '), mods.filter((m) => m.via !== undefined).map(RollWords.modifier).join(', '), cover ? 'cover' : ''].filter((x) => x.length > 0).join(' · ');
+      const r = at(tag, key);
+      r.hits += b.dice.length;
+      r.blocked = (r.blocked ?? 0) + successes(b);
+      r.wounds = (r.wounds ?? 0) + (b.dice.filter((d) => !d.success).length + extra(b.dice, 'wound')) * tag.woundMultiplier;
+    }
+  }
+  const lines: string[] = head === null ? [] : [head]; const pad = head === null ? '' : '  ';
+  for (const r of rows) {
+    const label = [r.names.join(', '), r.key].filter((x) => x.length > 0).join(' · ');
+    lines.push(row(pad + (label.length === 0 ? 'Hits' : label), r.hits, r.blocked, r.wounds));
+  }
+  const ignores = volley.filter(perWound);
+  for (const r of ignores) {
+    const what = r.target.length === 0 ? r.label : `${r.label} ${r.target}`;
+    lines.push(row(`${pad}${what}: rolled ${r.dice.map((d) => d.raw).join(' ')}, ${successes(r)} ignored`
+      + r.amendments.filter((a) => !a.undone).map((a) => ` · ${amendmentLine(a, String)}`).join(''), null, null, `-${successes(r)}`));
+  }
+  if (rows.length + ignores.length > 1)
+    lines.push(row(pad + 'Total', sum(rows.map((x) => x.hits)), sum(rows.map((x) => x.blocked ?? 0)),
+      Math.max(0, sum(rows.map((x) => x.wounds ?? 0)) - sum(ignores.map(successes)))));
+  return lines;
 }
 
 /** The unit ahead of its line: always for a roll its step names a roller for (an attack-start table roll, where either side may roll),

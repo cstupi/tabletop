@@ -68,6 +68,10 @@ export interface AttackTag {
   readonly frame: string; readonly actor: string; readonly targets: string; readonly melee: boolean; readonly source: string | null; readonly weapons: string;
   /** What the server multiplied each of the attack's wounds by (`wound_multiplier`, Deadly); 1 without. */
   readonly woundMultiplier: number;
+  /** Its weapons' special rules as the army lists them (`AP(1), Rending`), ` / ` between weapons that differ; empty for hits a rule dealt. */
+  readonly profile: string;
+  /** The attacking unit. */
+  readonly actorId: string | null;
 }
 
 /** The record has a target number or a required face (a roll-off or a property's own unjudged roll has neither), and is no table roll. */

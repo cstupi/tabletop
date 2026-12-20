@@ -8,7 +8,7 @@ import { effectiveLog } from '../live/apply';
 import type { EventPayload, GameEvent, IgnoredEffect, SequenceContext, SequenceStarted, StepCompleted } from '../protocol/wire.generated';
 import { attackLines } from './workedLines';
 import { FrameTree, guidOfN } from './combatLogAttacks';
-import { Aftermath, Draft, WoundsBefore, changeEntries, deployed } from './combatLogWords';
+import { Aftermath, Draft, Standing, WoundsBefore, changeEntries, deployed } from './combatLogWords';
 import { describe, handEdit, roundChange } from './logText';
 import type { Names } from './names';
 import { type LineEntry, type LogEntry, type RollEntry, rollEntryOf } from './rollEntry';
@@ -25,6 +25,8 @@ export interface ActivationBlock {
   readonly type: 'block'; readonly seq: number; readonly event: GameEvent; readonly undone: boolean;
   readonly header: string; readonly actor: string | null; readonly targets: readonly string[]; readonly entries: readonly LogEntry[];
   readonly chainParts: readonly string[]; readonly nested: boolean; readonly spell: string | null; readonly spellCost: number | null;
+  /** The header as the summary log draws it, without the round and team (`{Unit} · {Action}…`); null on a nested block, which draws header. */
+  readonly summary: string | null;
 }
 
 /** ChainParts joined with ` → `. */
@@ -68,6 +70,7 @@ export function build(log: readonly GameEvent[], n: Names): LogEntry[] {
   }
   const wounds = WoundsBefore.of(log);
   const after = Aftermath.of(log, frames, isDead, n, amendments, wounds);
+  const standing = Standing.of(log, n);
   const tree = FrameTree.of(log);
 
   const top: LogEntry[] = [];
@@ -136,7 +139,7 @@ export function build(log: readonly GameEvent[], n: Names): LogEntry[] {
       }
       if (!after.absorbed.has(e.seq)) {
         let lead = p.rolls.length === 0 && ignored !== null ? ignored.map((x) => `${x.source} ignored: ${x.by}`) : null;
-        for (const c of changeEntries(p.changes, n, drafts.length === 0, null, (m) => wounds.before(e.seq, m))) {
+        for (const c of changeEntries(p.changes, n, drafts.length === 0, null, (m) => wounds.before(e.seq, m), (u) => standing.after(e.seq, u))) {
           here.push(line(c.text, lead === null ? c.worked : [...lead, ...(c.worked ?? [c.text])]));
           chain(c.text);
           lead = null;

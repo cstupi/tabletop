@@ -47,6 +47,64 @@ public class LogSheetTests
     static readonly RollRecord Block = Roll("defense", 5, [new RollModifier("AP", -1), new RollModifier("cover", 1)],
         [D(1, false), D(2, false), D(5, true), D(6, true), D(3, false), D(4, false), D(5, true)], new ThresholdBasis("Defense", 5, []), new CoverVerdict(true, 3, 4));
 
+    /// <summary>The block's header names who attacks whom, so its unit's rows stand under it bare; the other unit's attack in the melee is
+    /// headed `{unit} · strike back`, its rows under that.</summary>
+    [Fact]
+    public void A_melee_reads_the_actors_rows_bare_and_the_other_units_under_strike_back()
+    {
+        var charge = new SequenceContext(Samples.Unit, [Enemy], [], "Charge");
+        IEnumerable<EventPayload> Attack(int f, SequenceContext c) =>
+        [
+            new SequenceStarted(F(f), "attack-sequence", c),
+            new StepCompleted(F(f), "roll-to-hit", null, [Roll("hit", 4, [], [D(5, true), D(2, false)], new ThresholdBasis("Quality", 4, []))], []),
+            new SequenceStarted(F(f + 1), "resolve-hits", c),
+            new StepCompleted(F(f + 1), "roll-to-block", null, [Roll("defense", 5, [], [D(2, false)], new ThresholdBasis("Defense", 5, []))], []),
+            new SequenceFinished(F(f + 1)), new SequenceFinished(F(f)),
+        ];
+        var lines = LogSheet.Text(Build(
+        [
+            Round1,
+            new SequenceStarted(F(1), "charge", charge),
+            new SequenceStarted(F(2), "melee", charge),
+            .. Attack(10, new SequenceContext(Samples.Unit, [Enemy], [Rifle], "Charge")),
+            new StepCompleted(F(2), "fatigue", null, [], [new ConditionSet(new Subject(SubjectKind.Unit, Samples.Unit), "fatigued", true)]),
+            .. Attack(20, new SequenceContext(Enemy, [Samples.Unit], [], "Charge")),
+            new StepCompleted(F(2), "fatigue-back", null, [], [new ConditionSet(new Subject(SubjectKind.Unit, Samples.Unit), "fatigued", true)]),
+            new SequenceFinished(F(2)), new SequenceFinished(F(1)),
+        ]), false).Split('\n');
+        Assert.Equal(
+        [
+            "Round 1",
+            $"{Unit} · Charge → {EnemyName}\tHits\tBlocks\tWounds",
+            "  Heavy Rifle · AP(1)\t1\t0\t1",
+            $"  {EnemyName} · strike back",
+            "    Hits\t1\t0\t1",
+            $"  {Unit} · Fatigued",   // set after each attack: said once, where the last was (two units read `A, B · Fatigued`)
+        ], lines);
+    }
+
+    /// <summary>LogInk: unit names in their team's colour, a header's other words and a row's profile muted, a granted modifier a warning,
+    /// the loss line's count left muted, the round in the accent over muted heads, a zero under Wnds muted.</summary>
+    [Fact]
+    public void The_summary_inks_units_by_team_and_mutes_what_only_qualifies()
+    {
+        var units = new Dictionary<string, int> { ["Looters"] = 1, ["Berserkers"] = 2 };
+        var block = new ActivationBlock(1, new GameEvent(1, null, Round1, null), false, "", null, [], [], []);
+        var round = new LineEntry(1, new GameEvent(1, null, Round1, null), false, "Round 1");
+        var roll = LogSheet.Of(Build(Shooting(Hit, Block)), false).First(p => p.Entry is RollEntry);
+        string Read(LogParagraph p, string line) => string.Join("|", LogInk.Of(p, line, units).Select(r => $"{r.Ink}{(r.Team > 0 ? r.Team : "")}:{line.Substring(r.Start, r.Length)}"));
+        LogParagraph P(LogEntry e) => new(e, [e], 0, []);
+        Assert.Equal("Team1:Looters|Muted: · Charge → |Team2:Berserkers|Muted: · moved 3\"", Read(P(block), "Looters · Charge → Berserkers · moved 3\""));
+        Assert.EndsWith("|Muted: · moved 3\"\tHits\tBlocks\tWounds", Read(P(block), "Looters · Charge → Berserkers · moved 3\"\tHits\tBlocks\tWounds"));
+        Assert.Equal("Accent:Round 1", Read(P(round), "Round 1"));
+        Assert.Equal("Muted: · AP(1) · |Warn:Rending AP(+4)|Muted:0", Read(roll, "  Rifle · AP(1) · Rending AP(+4)\t2\t2\t0"));
+        Assert.Equal("Muted:  Total", Read(roll, "  Total\t7\t3\t4"));
+        Assert.Equal("Team2:Berserkers|Muted: · strike back", Read(roll, "  Berserkers · strike back"));
+        Assert.Equal("Team1:Looters|Muted: · 1 of 3 left", Read(P(round with { Event = new GameEvent(1, null, new SequenceFinished(F(1)), null) }), "  Looters lose 2 models · 1 of 3 left"));
+        Assert.Equal("Good:passed", Read(roll, "Morale Quality 4+: rolled 5, passed"));
+        Assert.Equal("Bad:failed|Warn: → |Team1:Looters|Warn: Fled!", Read(roll, "Morale Quality 5+: rolled 3, failed → Looters Fled!"));
+    }
+
     /// <summary>Issue 114: a charge whose melee frame rolls Unpredictable Fighter at melee-start and then Impact. The Impact roll and its block are
     /// one attack named `(Impact)`; Unpredictable Fighter's roll, which dealt no hits, is a line of its own.</summary>
     [Fact]
@@ -68,19 +126,73 @@ public class LogSheetTests
             new SequenceFinished(F(3)), new SequenceFinished(F(2)), new SequenceFinished(F(1))), false).Split('\n');
         var enemy = new Names(Samples.Game, null).Unit(Enemy);
         Assert.Contains(lines, l => l.Contains("Unpredictable Fighter", StringComparison.Ordinal) && l.Contains("rolled 3", StringComparison.Ordinal));
-        Assert.Contains($"  {Unit} → {enemy} (Impact)  H: 3  W: 1", lines);
+        Assert.Contains("  Impact\t3\t2\t1", lines);
         Assert.DoesNotContain(lines, l => l.Contains("(Unpredictable Fighter)", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void An_attack_is_one_summary_line_of_hits_wounds_and_cover()
+    public void An_attack_is_a_ledger_row_of_its_weapon_and_profile_under_the_column_heads()
     {
         var lines = LogSheet.Text(Build(Shooting(Hit, Block)), false).Split('\n');
-        Assert.Equal(3, lines.Length);
-        Assert.Equal("Round 1", lines[0]);
-        Assert.StartsWith($"R1 · Team 1 · {Unit} · Hold", lines[1]);
-        Assert.Equal($"  {Unit} → {new Names(Samples.Game, null).Unit(Enemy)}  H: 7  W: 4  with cover", lines[2]);
+        Assert.Equal(
+        [
+            "Round 1",
+            $"{Unit} · Hold → {EnemyName}\tHits\tBlocks\tWounds",                       // the summary's header: no round, no team
+            "  Heavy Rifle · AP(1) · cover\t7\t3\t4",
+        ], lines);
+        Assert.StartsWith($"R1 · Team 1 · {Unit} · Hold", LogSheet.Text(Build(Shooting(Hit, Block)), true).Split('\n')[1]);
     }
+
+    /// <summary>Three attacks of one shooting, each weapon its own attack frame: the two whose blocks are alike share a row, the block a granted
+    /// modifier changed (Rending's AP on a 6) is a row of its own, and the rows are totalled.</summary>
+    [Fact]
+    public void A_volley_is_one_ledger_with_a_row_per_profile_and_a_total()
+    {
+        var attack = new SequenceContext(Samples.Unit, [Enemy], [Rifle], "Hold");
+        var hit = Roll("hit", 4, [], [D(5, true), D(6, true)], new ThresholdBasis("Quality", 4, []));
+        RollRecord Blocked(params RollModifier[] mods) => Roll("defense", 5, mods, [D(1, false), D(6, true)], new ThresholdBasis("Defense", 5, []));
+        IEnumerable<EventPayload> Attack(int f, RollRecord block) =>
+        [
+            new SequenceStarted(F(f), "attack-sequence", attack),
+            new StepCompleted(F(f), "roll-to-hit", null, [hit with { Id = Guid.CreateVersion7() }], []),
+            new SequenceStarted(F(f + 1), "resolve-hits", attack),
+            new StepCompleted(F(f + 1), "roll-to-block", null, [block], []),
+            new SequenceFinished(F(f + 1)), new SequenceFinished(F(f)),
+        ];
+        var ap = new RollModifier("AP", -1);
+        var entries = Build(
+        [
+            Round1,
+            new SequenceStarted(F(1), "hold", new SequenceContext(Samples.Unit, [], [], "Hold")),
+            new SequenceStarted(F(2), "shooting", new SequenceContext(Samples.Unit, [], [], "Hold")),
+            .. Attack(10, Blocked(ap)), .. Attack(20, Blocked(ap, new RollModifier("AP", -4, "Rending"))), .. Attack(30, Blocked(ap)),
+            new SequenceFinished(F(2)), new SequenceFinished(F(1)),
+        ]);
+        var volley = LogSheet.Of(entries, false).Single(p => p.Entries.Count == 6);
+        Assert.Equal(
+        [
+            "Heavy Rifle · AP(1)\t4\t2\t2",
+            "Heavy Rifle · AP(1) · Rending AP(+4)\t2\t1\t1",
+            "Total\t6\t3\t3",
+        ], volley.Lines);
+        Assert.Equal(3, LogSheet.Of(entries, true).Count(p => p.Entries.Count == 2));   // the detailed log keeps an attack a paragraph
+    }
+
+    [Fact]
+    public void An_attack_that_scored_no_hits_is_a_row_of_its_hits_alone()
+    {
+        var miss = Roll("hit", 4, [], [D(1, false), D(2, false)], new ThresholdBasis("Quality", 4, []));
+        var attack = new SequenceContext(Samples.Unit, [Enemy], [Rifle], "Hold");
+        var lines = LogSheet.Text(Build(
+            Round1,
+            new SequenceStarted(F(1), "hold", new SequenceContext(Samples.Unit, [], [], "Hold")),
+            new SequenceStarted(F(2), "attack-sequence", attack),
+            new StepCompleted(F(2), "roll-to-hit", null, [miss], []),
+            new SequenceFinished(F(2)), new SequenceFinished(F(1))), false).Split('\n');
+        Assert.Equal("  Heavy Rifle · AP(1)\t0\t\t", lines[^1]);
+    }
+
+    static string EnemyName => new Names(Samples.Game, null).Unit(Enemy);
 
     [Fact]
     public void A_detailed_attack_tables_the_faces_adds_what_the_faces_set_off_in_a_line_and_lists_the_block_modifiers_with_their_signs()
@@ -141,8 +253,12 @@ public class LogSheetTests
         var events = Shooting(Hit, Block);
         events[7] = new StepCompleted(F(4), "assign", null, [regen], []);
         var summary = LogSheet.Of(Build(events), false).Single(p => p.Entries.Count == 3).Lines;
-        Assert.Equal($"{Unit} → {new Names(Samples.Game, null).Unit(Enemy)}  H: 7  W: 3  with cover", summary[0]);
-        Assert.Equal("Regeneration 5+: rolled 6 2 3 1, 1 ignored, 3 wounds stand", summary[1]);
+        Assert.Equal(
+        [
+            "Heavy Rifle · AP(1) · cover\t7\t3\t4",
+            "Regeneration 5+: rolled 6 2 3 1, 1 ignored\t\t\t-1",
+            "Total\t7\t3\t3",
+        ], summary);
         var detailed = LogSheet.Of(Build(events), true).Single(p => p.Entries.Count == 3).Lines;
         Assert.Contains("Regeneration · 5+ (4 wounds)", detailed);
         Assert.Contains("1 ignored", detailed);
@@ -153,7 +269,7 @@ public class LogSheetTests
     {
         var events = Shooting(Hit, Block);   // four blocks fail
         events[7] = new StepCompleted(F(4), "assign", null, [], []) { Values = new Dictionary<string, int> { ["wound_multiplier"] = 3 } };
-        Assert.Equal($"{Unit} → {new Names(Samples.Game, null).Unit(Enemy)}  H: 7  W: 12  with cover", LogSheet.Of(Build(events), false).Single(p => p.Entries.Count == 2).Lines[0]);
+        Assert.Equal("Heavy Rifle · AP(1) · cover\t7\t3\t12", LogSheet.Of(Build(events), false).Single(p => p.Entries.Count == 2).Lines[0]);
         Assert.Contains("Wounds ×3", LogSheet.Of(Build(events), true).Single(p => p.Entries.Count == 2).Lines);
 
         var regen = Roll("Regeneration", 5, [], [D(6, true), D(5, true), D(2, false)]);
@@ -161,7 +277,7 @@ public class LogSheetTests
         events[7] = new StepCompleted(F(4), "assign", null, [regen], []);
         var after = new StepCompleted(F(4), "assign", null, [], []) { Values = new Dictionary<string, int> { ["wound_multiplier"] = 3 } };
         var summary = LogSheet.Of(Build([.. events[..8], after, .. events[8..]]), false).Single(p => p.Entries.Count == 3).Lines;
-        Assert.Contains("H: 7  W: 10  with cover", summary[0]);
+        Assert.Equal("Total\t7\t3\t10", summary[^1]);
     }
 
     /// <summary>A shooting's pooled deal-wounds (owner ruling 2026-12-05) sits under the shooting, not under the attack: its assign names each roll's
@@ -187,7 +303,7 @@ public class LogSheetTests
             new SequenceFinished(F(4)), new SequenceFinished(F(5)), new SequenceFinished(F(1)),
         ];
         var summary = LogSheet.Of(Build(events), false).Single(p => p.Entries.Count == 3).Lines;
-        Assert.Contains("H: 7  W: 11  with cover", summary[0]);                                         // four failed blocks ×3, one ignored
+        Assert.Equal("Total\t7\t3\t11", summary[^1]);                                               // four failed blocks ×3, one ignored
         Assert.Contains("Wounds ×3", LogSheet.Of(Build(events), true).Single(p => p.Entries.Count == 3).Lines);
     }
 
@@ -199,7 +315,7 @@ public class LogSheetTests
         var later = Shooting(Hit, Block, [new WoundsSet(Samples.Model, 1)]).ToList();
         later.Insert(8, new StepCompleted(F(4), "assign", null, [], [new WoundsSet(Samples.Model, 1)]));
         var lines = LogSheet.Of(Build([.. later]), false).SelectMany(p => p.Lines).Where(l => l.EndsWith("wounded", StringComparison.Ordinal)).ToList();
-        Assert.Equal(["1 model wounded"], lines);   // the second step left it at 1
+        Assert.Equal([$"{Unit}: 1 model wounded"], lines);   // the second step left it at 1
     }
 
     [Fact]
@@ -268,6 +384,34 @@ public class LogSheetTests
         Assert.EndsWith($"  {new Names(Samples.Game, null).Unit(Enemy)} · Morale Quality 4+: rolled 3, failed", text);
     }
 
+    /// <summary>The summary keeps an empty line after an activation, so the next one stands apart; a melee's loser is named over its morale
+    /// test (`{unit} lose melee`), the roll indented under it and what it led to without the unit's name again.</summary>
+    [Fact]
+    public void Activations_stand_a_line_apart_and_a_melees_loser_is_named_over_its_test()
+    {
+        var morale = Roll("morale", 4, [], [D(3, false)], new ThresholdBasis("Quality", 4, []));
+        var lines = LogSheet.Text(Build(
+        [
+            Round1,
+            new SequenceStarted(F(1), "charge", new SequenceContext(Samples.Unit, [], [], "Charge")),
+            new SequenceStarted(F(5), "morale-test", new SequenceContext(Samples.Unit, [], [], "melee")),
+            new StepCompleted(F(5), "test", null, [morale], []),
+            new StepCompleted(F(5), "consequence", null, [], [new ConditionSet(new Subject(SubjectKind.Unit, Samples.Unit), "shaken", true)]),
+            new SequenceFinished(F(5)), new SequenceFinished(F(1)),
+            new SequenceStarted(F(7), "hold", new SequenceContext(Samples.Unit, [], [], "Hold")),
+            new SequenceFinished(F(7)),
+        ]), false).Split('\n');
+        Assert.Equal(
+        [
+            "Round 1",
+            $"{Unit} · Charge",
+            $"  {Unit} lose melee",
+            "    Morale Quality 4+: rolled 3, failed → Shaken",
+            "",
+            $"{Unit} · Hold",
+        ], lines);
+    }
+
     [Fact]
     public void Paragraphs_indent_two_spaces_a_depth_and_the_text_is_one_line_each()
     {
@@ -299,6 +443,6 @@ public class LogSheetTests
             new SequenceStarted(F(2), "resolve-hits", charge),
             new StepCompleted(F(2), "roll-to-block", null, [block], []),
             new SequenceFinished(F(2)), new SequenceFinished(F(1))), false).Split('\n');
-        Assert.Contains($"  {Unit} → {new Names(Samples.Game, null).Unit(Enemy)} (Heavy Impact)  H: 2  W: 1", lines);
+        Assert.Contains("  Heavy Impact · AP(1)\t2\t1\t1", lines);
     }
 }
