@@ -1,7 +1,7 @@
 {
   "uid": "zz3kp5ry7ks6mxcx",
   "name": "Soul-Snatcher Cults",
-  "version": "3.6.0",
+  "version": "3.6.1",
   "gameRules": "grimdark-future-3.6",
   "spells": [
     {
@@ -9,7 +9,7 @@
       "kind": "spell",
       "takesParameter": false,
       "cost": 1,
-      "ruleText": "Pick one enemy unit within 18\u0022 in line of sight, which must take a Morale Test. If failed you may move it by up to 6\u0022 in a straight line in any direction. Units may only be moved once per round in this way.",
+      "ruleText": "Pick one enemy unit within 18\u0022 in line of sight, which must take a Morale Test. If failed you may move it by up to 6\u0022 in a straight line in any direction. Each unit may only be moved once per round in this way.",
       "targeting": {
         "side": "enemy",
         "grain": "unit",

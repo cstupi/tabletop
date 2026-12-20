@@ -19,7 +19,7 @@ public partial class ArmyGamesTests
     /// <summary>The AoF army games that are neither kept games nor a batch's: Mischievous and Unpredictable Shooter, which no AoF book prints together,
     /// each on its own; the pattern games Aura, Buff and Mark on AoF books (Debuff's is a kept game).</summary>
     static readonly string[] OwnAof =
-        ["goblins-mischievous@aof-3.6", "dragon-empire-unpredictable-shooter@aof-3.6", "pattern-aura-stealth@aof-3.6", "pattern-buff-stealth@aof-3.6", "pattern-mark-quick-shot@aof-3.6"];
+        ["goblins-mischievous@aof-3.6", "dragon-empire-unpredictable-shooter@aof-3.6", "pattern-aura-stealth@aof-3.6", "pattern-buff-stealth@aof-3.6", "pattern-mark-quick-shot@aof-3.6", "beastmen-armor@aof-3.6"];
 
     /// <summary>Every game of the batches A–G, by name with @aof-3.6.</summary>
     internal static IEnumerable<string> BatchGamesAof => BatchesAof.SelectMany(b => b.Games);
