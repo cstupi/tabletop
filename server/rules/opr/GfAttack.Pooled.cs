@@ -154,6 +154,10 @@ public static partial class GfAttack
             }
             // Whatever is left goes in p.15's order (the wounds of a forced removal, an answer's surplus); past the last model it is lost.
             while (picks.Count > 0 && Eligible() is [var next, ..] && Lay(next, picks.Peek())) picks.Dequeue();
+            // #138: an ordinary wound past every model's room still rolls to ignore when its attack does (p.8 one roll per wound taken), laid on the last
+            // model laid; its failure lands where an ignored wound left room (ApplyPooled), else it is lost.
+            while (picks.TryDequeue(out var over))
+                if (laid.Count > 0 && batches[over] is { Multiplier: 1, Regen.Roll: not null }) laid.Add(new Laid(laid[^1].Model, over, 1));
 
             var merged = Merge(laid);
             if (merged.Any(l => batches[l.Batch].Regen.Roll is not null))
@@ -238,6 +242,7 @@ public static partial class GfAttack
             var changes = new List<StateChange>(); var landed = 0; var moves = new List<ModelRelocation>(); var dead = new HashSet<Guid>();
             var values = new Dictionary<string, int>();
             var incoming = new List<(Guid Model, int Wounds)>();
+            var spill = new List<(int Batch, int Count)>();
             var next = 0;
             foreach (var l in laid)
             {
@@ -253,7 +258,16 @@ public static partial class GfAttack
                 var room = Size(ctx.State, l.Model) - ctx.Projection.Models[l.Model].Wounds - incoming.Where(x => x.Model == l.Model).Sum(x => x.Wounds) + w;
                 if (Math.Min(Math.Max(0, room), w) is > 0 and var landedHere && l.Batch < batches.Count)
                     values[$"dealt_{batches[l.Batch].Source.Frame:N}_{l.Model:N}"] = values.GetValueOrDefault($"dealt_{batches[l.Batch].Source.Frame:N}_{l.Model:N}") + landedHere;
+                // An ordinary wound that found no room carries over (p.8) to a model an ignored wound left room on; a Deadly wound's excess is lost (p.14).
+                if (ignoreRolls is not null && l.Batch < batches.Count && batches[l.Batch].Multiplier == 1 && w - Math.Max(0, room) is > 0 and var excess)
+                    spill.Add((l.Batch, excess));
             }
+            foreach (var (b, count) in spill)
+                for (var n = 0; n < count && EligibleForNextWound(ctx.State, target, m => ctx.Projection.Models[m].Wounds + Math.Min(Size(ctx.State, m) - ctx.Projection.Models[m].Wounds, incoming.Where(x => x.Model == m).Sum(x => x.Wounds))) is [var to, ..]; n++)
+                {
+                    if (incoming.FindIndex(x => x.Model == to) is var i and >= 0) incoming[i] = (to, incoming[i].Wounds + 1); else incoming.Add((to, 1));
+                    values[$"dealt_{batches[b].Source.Frame:N}_{to:N}"] = values.GetValueOrDefault($"dealt_{batches[b].Source.Frame:N}_{to:N}") + 1;
+                }
             foreach (var (modelId, w) in incoming)
             {
                 var model = ctx.Projection.Models[modelId];
