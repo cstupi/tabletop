@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { loadGeometry, placed, wallsOf } from '../src/lib/geometry';
+import { landingWallsOf, loadGeometry, placed, wallsOf } from '../src/lib/geometry';
 import type { Geometry, TerrainPlacement } from '../src/lib/geometry';
 import { loadTestGeometry } from './geometry';
 
@@ -40,6 +40,17 @@ describe('the typed Geometry', () => {
     const wall = solid(ID(1), 10, 10, 3, 'impassable'), hill = solid(ID(2), 30, 10, 3, 'none');
     expect(wallsOf([wall, hill])).toEqual([ID(1)]);
     expect(wallsOf([wall, hill], [ID(2)])).toEqual([ID(2)]);
+  });
+
+  it('landingWallsOf keeps every Impassable volume out of a landing, even a flyer\'s, but none out of an aircraft\'s', () => {
+    const wall = solid(ID(1), 10, 10, 3, 'impassable'), hill = solid(ID(2), 30, 10, 3, 'none');
+    expect(landingWallsOf([wall, hill])).toEqual([ID(1)]);
+    expect(landingWallsOf([wall, hill], { impassableVolumeIds: [] })).toEqual([ID(1)]);                       // Flying lists none
+    expect(landingWallsOf([wall, hill], { impassableVolumeIds: [ID(2)] })).toEqual([ID(1), ID(2)]);
+    expect(landingWallsOf([wall, hill], { impassableVolumeIds: [], ignoresTerrain: true })).toEqual([]);      // Aircraft
+    const [end] = g.landModels([{ id: ID(5), at: model(2, 2), to: { x: 10, y: 10 } }], [], landingWallsOf([wall], { impassableVolumeIds: [] }), [wall]);
+    expect(end!.lands.z).toBeCloseTo(0, 9);
+    expect(end!.lands.x).toBeCloseTo(12.5, 9);
   });
 
   it('landModels lands beside an Impassable solid', () => {

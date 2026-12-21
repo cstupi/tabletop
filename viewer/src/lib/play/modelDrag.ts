@@ -7,7 +7,7 @@
 // before it lands.
 
 import type { Abutment, Geometry, HeldEnd, HeldModel, MoveUnits, PlacedModel, Placement, Point3, XY } from '../geometry';
-import { wallsOf } from '../geometry';
+import { landingWallsOf } from '../geometry';
 import type { Projection } from '../live/apply';
 import type { MoveRegion } from '../protocol/wire.generated';
 import { arrange as formation } from './formation';
@@ -121,7 +121,7 @@ export class ModelDrag {
   }
 
   /** Each held model to its grab plus the cursor's travel (or its formation spot), landed by landModels against stationary(p, held, ghosts),
-   *  walls (wallsOf(terrain, region?.impassableVolumeIds)) and terrain; with Alt, straight there and restModel. */
+   *  walls (landingWallsOf(terrain, region): a flyer goes over an Impassable wall but never lands in it) and terrain; with Alt, straight there and restModel. */
   move(p: Projection, at: XY, alt: boolean, region: MoveRegion | null, ghosts: ReadonlyMap<string, Placement>): Held | null {
     if (this.#held === null) return null;
     this.#cursor = at;
@@ -214,7 +214,7 @@ export class ModelDrag {
       const heldModels: HeldModel[] = now.ids.map((id) => ({ id, at: bodyOf(id, now.ends.get(id)!.lands), to: to.get(id)! }));
       // In a charge every held model is the Ask's: a landing near the target is drawn flush against it, as the server ends the charge.
       const abut = now.ids.every((id) => this.#proposing.has(id)) ? abutmentOf(p, region) : undefined;
-      ends = this.#geometry.landModels(heldModels, stationary(p, new Set(now.ids), ghosts), wallsOf(terrain, region?.impassableVolumeIds), terrain, abut);
+      ends = this.#geometry.landModels(heldModels, stationary(p, new Set(now.ids), ghosts), landingWallsOf(terrain, region), terrain, abut);
     }
     this.#held = { ...now, ends: new Map(ends.map((e) => [e.id, e] as const)) };
     return this.#held;
