@@ -60,14 +60,15 @@ public class ManagementFactory : WebApplicationFactory<Program>
             s.Replace(ServiceDescriptor.Singleton<IArmyRepository, InMemoryArmyRepository>());
             s.Replace(ServiceDescriptor.Singleton<ILayoutRepository, InMemoryLayoutRepository>());
             s.Replace(ServiceDescriptor.Singleton<IGameRepository, InMemoryGameRepository>());
+            s.Replace(ServiceDescriptor.Singleton<IGameArchive, InMemoryGameArchive>());
         });
     }
 
-    public async Task<HttpClient> AuthenticatedClient(Guid accountId, string name = "Test")
+    public async Task<HttpClient> AuthenticatedClient(Guid accountId, string name = "Test", IReadOnlyList<string>? roles = null)
     {
         await Services.GetRequiredService<IAccountRepository>().Insert(accountId, name);
         var client = CreateClient();
-        client.DefaultRequestHeaders.Authorization = new("Bearer", TestKeys.Mint(accountId));
+        client.DefaultRequestHeaders.Authorization = new("Bearer", TestKeys.Mint(accountId, roles: roles));
         return client;
     }
 

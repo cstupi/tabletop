@@ -56,6 +56,7 @@ builder.Services.AddSingleton<IArmyRepository, ArmyRepository>();
 builder.Services.AddSingleton<ILayoutRepository, LayoutRepository>();
 builder.Services.AddSingleton(Tabletop.Management.Content.Layouts.BuiltinLayouts.Embedded());
 builder.Services.AddSingleton<IGameRepository, GameRepository>();
+builder.Services.AddSingleton<IGameArchive, GameArchive>();
 builder.Services.AddSingleton<Sessions>();
 builder.Services.AddSingleton(sp => new Tabletop.Management.Releases.ClientReleases(sp.GetRequiredService<IBlobStore>(), TimeProvider.System,
     sp.GetRequiredService<ILogger<Tabletop.Management.Releases.ClientReleases>>()));
@@ -106,6 +107,7 @@ app.MapArmies();
 app.MapLayouts();
 app.MapProperties();
 app.MapGames();
+app.MapGameArchive();
 app.MapManifest();
 app.MapClientReleases();
 Tabletop.Management.Content.Builtin.BuiltinEndpoint.MapBuiltin(app);

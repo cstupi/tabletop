@@ -5,6 +5,12 @@ import type { DeploymentZone, Enforcement, GameInfo, GameStatus, RuleSetFacts, S
 
 export type { Enforcement, GameInfo, GameStatus, RuleSetFacts, SchedulerShape };
 
+/** POST /v1/games/import's answer: the new replay's game id, and what the import changed to fit this server. */
+export interface GameImportResult {
+  readonly id: string;
+  readonly warnings: readonly string[];
+}
+
 export interface CreateGameRequest {
   readonly name: string;
   readonly propertiesHash: string;

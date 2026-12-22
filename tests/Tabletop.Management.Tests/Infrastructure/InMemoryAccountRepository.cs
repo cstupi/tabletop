@@ -54,7 +54,7 @@ public sealed class InMemoryAccountRepository(InMemoryRows rows) : IAccountRepos
             {
                 var heir = rows.Participants.Where(p => p.GameId == id && p.AccountId is { } a && a != accountId).OrderBy(p => p.Left).ThenBy(p => p.Id).FirstOrDefault();
                 if (heir is not null) { game.CreatedBy = heir.AccountId!.Value; continue; }
-                rows.GameEvents.RemoveAll(e => e.GameId == id);
+                rows.RemoveGameEvents(id);
                 rows.RemoveGame(id);
             }
             foreach (var p in rows.Participants.Where(p => p.AccountId == accountId && p.Snapshot is not null)) { p.Name = account.Name; p.Left = true; }

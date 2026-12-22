@@ -11,6 +11,7 @@
   import { hrefOf } from '../shell/route';
   import { ACTION_LABEL, homeListsOf, type HomeAction, type HomeCard } from './homeView';
   import { STATUS_LABEL, ago } from './present';
+  import { saveText } from '../shell/download';
   import Icon from '../../../../web/src/lib/components/Icon.svelte';
 
   let { auth }: { auth: Auth } = $props();
@@ -30,6 +31,9 @@
 
   const lists = $derived(homeListsOf(games, me, search, endedToo));
   const admin = $derived(auth.access === 'admin');
+  /** The last import's game and what it changed to fit this server (game export spec). */
+  let imported: { id: string; warnings: readonly string[] } | null = $state(null);
+  let importInput: HTMLInputElement | undefined = $state();
 
   async function reload() {
     try {
@@ -91,6 +95,19 @@
     if (pending !== null) await pending.run().catch((e: Error) => { error = e.message; });
     await reload();
   }
+
+  /** Admin: a file another server exported becomes a replay here, ended and seatless; Watch opens it. */
+  async function importReplay(file: File) {
+    busy = 'import'; error = null; imported = null;
+    try { imported = await api.importGame(await file.text()); } catch (e) { error = (e as Error).message; }
+    busy = null;
+    await reload();
+  }
+
+  const download = (game: GameSummary) => act(game, async () => {
+    const file = await api.exportGame(game.id);
+    saveText(file.fileName, file.text, 'application/json');
+  });
 
   function created(gameId: string) {
     creating = false;
@@ -186,8 +203,22 @@
       <section class="panel all">
         <div class="head">
           <h2>All games</h2>
+          <span class="grow"></span>
+          <button class="small" disabled={busy !== null} title="Make a game exported from another server a replay here" onclick={() => importInput?.click()}>Import replay</button>
+          <input bind:this={importInput} type="file" accept="application/json,.json" hidden onchange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            if (file !== undefined) void importReplay(file);
+          }} />
           <button class="small" aria-pressed={showAll} onclick={() => (showAll = !showAll)}>{showAll ? 'Hide' : 'Show'} ({games.length})</button>
         </div>
+        {#if imported !== null}
+          <div class="imported" role="status">
+            <span>Imported.</span>
+            <a class="button small primary" href={hrefOf({ page: 'replay', gameId: imported.id })}>Watch</a>
+            {#each imported.warnings as warning (warning)}<span class="dim">{warning}</span>{/each}
+          </div>
+        {/if}
         {#if showAll}
           <ul class="rows">
             {#each games as game (game.id)}
@@ -195,7 +226,15 @@
                 {@render status(game, '')}
                 <span class="name">{game.name}</span>
                 <span class="when dim">{ago(game.createdAt)}</span>
-                <a class="button small" href={hrefOf({ page: 'replay', gameId: game.id })}>Watch</a>
+                <span class="actions">
+                  <a class="button small" href={hrefOf({ page: 'replay', gameId: game.id })}>Watch</a>
+                  {#if game.status === 'playing' || game.status === 'ended'}
+                    <button class="small" disabled={busy !== null} title="The game as a file another server imports as a replay" onclick={() => void download(game)}>Download</button>
+                  {/if}
+                  {#if game.createdBy === me}
+                    <button class="small" disabled={busy !== null} onclick={() => ask('Delete this game?', `${game.name} and its whole log are deleted for every player. This cannot be undone.`, 'Delete', () => api.deleteGame(game.id))}>Delete</button>
+                  {/if}
+                </span>
               </li>
             {/each}
           </ul>
@@ -263,6 +302,8 @@
   .all .row { grid-template-columns: 9.5rem 1fr 7.5rem auto; }
   .head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
   .head h2 { margin: 0; }
+  .actions { display: flex; gap: var(--space-2); justify-content: flex-end; }
+  .imported { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); }
   dialog { max-width: 28rem; }
   @media (max-width: 40rem) {
     .row { grid-template-columns: 1fr auto; }
