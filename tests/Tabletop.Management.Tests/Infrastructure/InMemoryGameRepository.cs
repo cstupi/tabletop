@@ -143,7 +143,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
     {
         lock (rows.Gate)
         {
-            rows.GameEvents.RemoveAll(e => e.GameId == id);
+            rows.RemoveGameEvents(id);
             if (!rows.Games.ContainsKey(id)) return Task.FromResult(false);
             rows.RemoveGame(id);
             return Task.FromResult(true);

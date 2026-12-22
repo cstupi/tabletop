@@ -27,6 +27,8 @@
   import { followReplay } from './replayFollow';
   import type { ReplayPlayer } from './replayPlayer';
   import { replayCardOf, replayHeaderOf, terrainNamer, unitSelection } from './replayView';
+  import { logFileName, replayLogText } from './replayLog';
+  import { saveText } from '../shell/download';
   import { parseCatalog } from '../setup/catalog';
   import { isVehicle, KeptPathCache } from '../play/movePaths';
   import { pathsOverlay } from '../play/moveOverlays';
@@ -54,6 +56,10 @@
   let selectedPiece = $state<string | null>(null);
   let touchedIds = $state.raw<ReadonlySet<string>>(new Set());
   let logFilter = $state<LogFilter>('all');
+  let logDetailed = $state(false);
+  let exporting = $state(false);
+  let exportError = $state<string | null>(null);
+  const admin = $derived(auth.access === 'admin');
 
   $effect(() => {
     const url = watchUrl(socketUrl);
@@ -145,6 +151,18 @@
     if (hit?.kind !== 'model' || projection === null) { selectedUnit = null; return; }
     selectedUnit = unitSelection(projection, hit.id)?.unitId ?? null;
   }
+  /** The whole game's log as text, wherever the position is, summary or detailed as the panel shows it. */
+  function downloadLog(): void {
+    if (player === null || game === null || snap?.board == null) return;
+    saveText(logFileName(game.name, logDetailed), replayLogText(game, snap.board, player.timeline.source, logDetailed), 'text/plain');
+  }
+  /** Admin: the game as a file another server imports as a replay (game export spec). */
+  async function downloadGame(): Promise<void> {
+    exporting = true; exportError = null;
+    try { const file = await api.exportGame(gameId); saveText(file.fileName, file.text, 'application/json'); }
+    catch (e) { exportError = (e as Error).message; }
+    exporting = false;
+  }
   function pickModel(id: string): void {
     const unit = projection?.models.get(id)?.unitId;
     if (unit !== undefined) selectedUnit = unit;
@@ -168,6 +186,15 @@
           <span class="team"><span class="swatch" style:background={teamColour(team.ordinal)}></span>{team.name}<strong>{team.score}</strong></span>
         {/each}
         {#if header.result !== null}<span class="chip ended result">{header.result}</span>{/if}
+      </div>
+    {/if}
+    {#if player !== null}
+      <div class="downloads">
+        {#if exportError !== null}<span class="error" role="alert">{exportError}</span>{/if}
+        <button class="small" title="The whole game's combat log as a text file" onclick={downloadLog}>Download log</button>
+        {#if admin}
+          <button class="small" disabled={exporting} title="The game as a file another server imports as a replay" onclick={() => void downloadGame()}>Download game</button>
+        {/if}
       </div>
     {/if}
   </header>
@@ -194,8 +221,8 @@
       <div class="log-slot">
         <h2>Combat log</h2>
         <CombatLogPanel
-          {entries} filter={logFilter} pendingUndoTo={null} watching={true} {rules}
-          onFilter={(f) => (logFilter = f)} onUndoTo={() => {}} onTouch={(ids) => { touchedIds = new Set(ids); }}
+          {entries} filter={logFilter} detailed={logDetailed} pendingUndoTo={null} watching={true} {rules}
+          onFilter={(f) => (logFilter = f)} onDetailed={(d) => (logDetailed = d)} onUndoTo={() => {}} onTouch={(ids) => { touchedIds = new Set(ids); }}
         />
       </div>
     </aside>
@@ -213,6 +240,8 @@
     padding: var(--space-2) var(--space-3); background: var(--panel-solid); border-bottom: 1px solid var(--rule);
   }
   .back { color: var(--dim); text-decoration: none; white-space: nowrap; }
+  .downloads { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+  .downloads .error { color: var(--danger-text); }
   .back:hover { color: var(--text); }
   .title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
   h1 { margin: 0; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22rem; }

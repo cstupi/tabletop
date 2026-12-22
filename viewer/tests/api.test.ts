@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apiOf } from '../src/lib/api/client';
+import { apiOf, fileNameOf } from '../src/lib/api/client';
 import { ManagementError } from '../src/lib/live/management';
 import { PROTOCOL_VERSION } from '../src/lib/protocol/wire.generated';
 
@@ -17,6 +17,33 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const jwt = async () => 'tok';
 
 describe('the management api', () => {
+  it('exportGame gets the file as text, named by the server', async () => {
+    const calls: Call[] = [];
+    const file = '{"format":"tabletop-game-export"}';
+    const api = apiOf(jwt, '', fake(() => new Response(file, { headers: { 'content-disposition': 'attachment; filename="friday-g1.tabletop.json"' } }), calls));
+    expect(await api.exportGame('g1')).toEqual({ fileName: 'friday-g1.tabletop.json', text: file });
+    expect(calls[0]).toMatchObject({ url: '/v1/games/g1/export', method: 'GET' });
+    const unnamed = apiOf(jwt, '', fake(() => new Response(file)));
+    expect((await unnamed.exportGame('g1')).fileName).toBe('game-g1.tabletop.json');
+  });
+
+  it('importGame posts the file as it is and answers the new game and its warnings', async () => {
+    const calls: Call[] = [];
+    const file = '{"format":"tabletop-game-export","version":1}';
+    const api = apiOf(jwt, '', fake(() => json({ id: 'g2', warnings: ['w'] }, 201), calls));
+    expect(await api.importGame(file)).toEqual({ id: 'g2', warnings: ['w'] });
+    expect(calls[0]).toMatchObject({ url: '/v1/games/import', method: 'POST', body: JSON.parse(file) });
+    expect(calls[0]!.headers.get('content-type')).toBe('application/json');
+  });
+
+  it('fileNameOf reads plain and RFC 5987 filenames', () => {
+    expect(fileNameOf('attachment; filename="a b.json"')).toBe('a b.json');
+    expect(fileNameOf('attachment; filename=a.json')).toBe('a.json');
+    expect(fileNameOf("attachment; filename=x.json; filename*=UTF-8''caf%C3%A9.json")).toBe('café.json');
+    expect(fileNameOf('inline')).toBeNull();
+    expect(fileNameOf(null)).toBeNull();
+  });
+
   it('createGame posts the request with the bearer and the client version', async () => {
     const calls: Call[] = [];
     const api = apiOf(jwt, '', fake(() => json({ id: 'g1' }), calls));
