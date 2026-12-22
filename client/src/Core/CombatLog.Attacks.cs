@@ -5,8 +5,9 @@ namespace Tabletop.Client.Core;
 /// <summary>The attack a roll belongs to (combat-log spec → Attack): the frame whose hits it resolves, who attacks whom, whether it is a
 /// melee, the rule that dealt the hits when no weapon did (Impact, a spell, Deathstrike), the weapons, and what the server multiplied each
 /// of its wounds by (`wound_multiplier` on its assign steps, or `wound_multiplier_&lt;attack frame&gt;` on a shooting's or strike's pooled assign,
-/// Deadly; 1 without). Rolls of one attack share Frame.</summary>
-public sealed record AttackTag(Guid Frame, string Actor, string Targets, bool Melee, string? Source, string Weapons, int WoundMultiplier = 1);
+/// Deadly; 1 without). Profile: its weapons' special rules as the army lists them (`AP(1), Rending`), ` / ` between weapons that differ; empty
+/// for hits a rule dealt. ActorId: the attacking unit. Rolls of one attack share Frame.</summary>
+public sealed record AttackTag(Guid Frame, string Actor, string Targets, bool Melee, string? Source, string Weapons, int WoundMultiplier = 1, string Profile = "", Guid? ActorId = null);
 
 public static partial class CombatLog
 {
@@ -86,6 +87,9 @@ public static partial class CombatLog
             return resolve is { } r && _parent.GetValueOrDefault(r) is { } p ? p : frame;
         }
 
+        static string Profile(SequenceContext c, Names n) => string.Join(" / ", n.WeaponsOf(c.WeaponIds).Select(w => w.Weapon).DistinctBy(w => w.Name)
+            .Select(w => string.Join(", ", w.Properties.Select(p => p.Parameter is { } x ? $"{p.Name}({x})" : p.Name))).Where(s => s.Length > 0).Distinct());
+
         public AttackTag Tag(StepCompleted step, RollRecord roll, SequenceContext rollContext, Names n)
         {
             var frame = PooledAttack(step, roll) is { } pooled && _started.ContainsKey(pooled) ? pooled : AttackFrame(step.FrameId);
@@ -98,7 +102,7 @@ public static partial class CombatLog
                 : step.FrameId == frame && roll.Roll is not ("hit" or "defense") && step.Applied is [var own, ..] ? (step.Applied.Contains(roll.Roll) ? roll.Roll : own)   // Heavy Impact's roll, not the Impact it grants
                 : _applied.GetValueOrDefault(frame);
             return new AttackTag(frame, c.ActorUnitId is { } a ? n.Unit(a) : "", string.Join(", ", c.TargetUnitIds.Select(n.Unit)), melee, source,
-                string.Join(", ", c.WeaponIds.Select(n.Weapon).Distinct()), _woundMultiplier.GetValueOrDefault(frame, 1));
+                string.Join(", ", c.WeaponIds.Select(n.Weapon).Distinct()), _woundMultiplier.GetValueOrDefault(frame, 1), source is null ? Profile(c, n) : "", c.ActorUnitId);
         }
     }
 }

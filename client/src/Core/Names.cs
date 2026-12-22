@@ -31,6 +31,13 @@ public sealed class Names(GameInfo game, Projection? projection, Guid? me = null
         : ids.Select(id => projection.Models.Values.Select(m => (m.Id, W: m.Slot.Weapons.FirstOrDefault(w => w.Id == id))).FirstOrDefault(x => x.W is not null))
             .Where(x => x.W is not null).Select(x => (x.Id, x.W!)).ToList();
     public Guid? TeamOfUnit(Guid unitId) => projection?.Units.GetValueOrDefault(unitId) is { } u ? game.Participants.FirstOrDefault(x => x.Id == u.ParticipantId)?.TeamId : null;
+    /// <summary>How many models the unit has, on the table or off it.</summary>
+    /// <summary>Each unit name to its team's ordinal; a name units of two teams share is left out.</summary>
+    public IReadOnlyDictionary<string, int> UnitTeams() => projection is null ? new Dictionary<string, int>()
+        : projection.Units.Keys.Select(id => (Name: Unit(id), Team: TeamOfUnit(id) is { } t ? game.Teams.FirstOrDefault(x => x.Id == t)?.Ordinal ?? 0 : 0))
+            .GroupBy(x => x.Name).Where(g => g.Select(x => x.Team).Distinct().Count() == 1 && g.First().Team > 0).ToDictionary(g => g.Key, g => g.First().Team);
+
+    public int ModelsIn(Guid unitId) => projection?.Models.Values.Count(m => m.UnitId == unitId) ?? 0;
     public Guid? UnitOfModel(Guid modelId) => projection?.Models.GetValueOrDefault(modelId)?.UnitId;
     public string Piece(Guid id) => projection is null ? Short(id)
         : projection.Units.ContainsKey(id) ? Unit(id) : projection.Models.ContainsKey(id) ? Model(id) : projection.Markers.ContainsKey(id) || projection.Board.Table.Markers.Any(m => m.Id == id) ? Marker(id) : Short(id);

@@ -62,7 +62,7 @@ public static partial class GfMoves
             var models = Holders(ctx, unit, entry);
             if (ctx.History.LastClosed("move") is not { } placed)
                 return new OpenAsks([ctx.Ask("move", $"{entry}: place anywhere fully within {distance:0.#}\"", ctx.ActorTeam!.Value,
-                    PlacementRegion(models, distance, IsAircraft(ctx, unit)) with { KeepAway = KeptBy(ctx, unit, entry) }, allowPass: true)]);
+                    PlacementRegion(models, distance, IsAircraft(ctx, unit), charging: ActionOf(ctx.Frame) == GfNames.Charge) with { KeepAway = KeptBy(ctx, unit, entry) }, allowPass: true)]);
             var changes = ApplyPlacement(ctx, unit, distance, models, GfAnswers.Moves(ctx.State, placed)).ToList();
             if (changes.Count == 0) return new Complete([]);
             changes.AddRange(MarkActivationMove(ctx, unit, changes.OfType<ModelsMoved>().SelectMany(m => m.Moves).ToList()));
@@ -110,8 +110,10 @@ public static partial class GfMoves
         /// <summary>3.6 Fanatic and Vanguard's "over 9” away from non-Vanguard enemy units" on the rule's move Ask (GrimdarkFutureRules.VanguardBreach judges it).</summary>
         static KeepAway? KeptBy(StepContext ctx, Guid unit, string entry) => GfNames.IsAfterDeployPlacement(entry) ? GfKeepAway.Vanguard(ctx.State, unit) : null;
 
-        internal static MoveRegion PlacementRegion(IReadOnlyList<Guid> models, double distance, bool aircraft) =>
-            new(models, distance, [], [], null, Separation: aircraft ? null : GfNames.Separation, PassesModels: true, IgnoresTerrain: aircraft);
+        /// <summary>A placement's region. On a Charge (Teleport before attacking) it keeps no 1" separation, as the charge move keeps none (p.7: charging
+        /// models move into base contact), so the placement may land in contact with the target; it may still not overlap a model.</summary>
+        internal static MoveRegion PlacementRegion(IReadOnlyList<Guid> models, double distance, bool aircraft, bool charging = false) =>
+            new(models, distance, [], [], null, Separation: aircraft || charging ? null : GfNames.Separation, PassesModels: true, IgnoresTerrain: aircraft);
 
         /// <summary>The first move or place row of the rule whose conditions other than at_point and usage_count hold.</summary>
         internal static (LiveProperty Source, Effect Row)? Offered(LiveSet live, string entry) =>

@@ -6,7 +6,7 @@ import { ManagementError } from '../live/management';
 import { PROTOCOL_VERSION } from '../protocol/wire.generated';
 import type { TableState, TerrainVolume } from '../protocol/wire.generated';
 import type {
-  ArmySummary, AssetDto, CreateGameRequest, GameInfo, GrantableEffectDto, LayoutSummary, Page, PropertiesSummary, RandomTable, RandomTableRequest, RuleTextDto,
+  ArmySummary, AssetDto, CreateGameRequest, GameImportResult, GameInfo, GrantableEffectDto, LayoutSummary, Page, PropertiesSummary, RandomTable, RandomTableRequest, RuleTextDto,
 } from './types';
 
 export interface Api {
@@ -37,18 +37,32 @@ export interface Api {
   grantableEffects(hash: string): Promise<GrantableEffectDto[]>;
   /** POST /v1/layouts/random. */
   randomTable(request: RandomTableRequest): Promise<RandomTable>;
+  /** GET /v1/games/{id}/export (admin): the game as a file, named as the server names it. */
+  exportGame(id: string): Promise<{ fileName: string; text: string }>;
+  /** POST /v1/games/import (admin): a file from exportGame, sent as it is, becomes a replay on this server. */
+  importGame(text: string): Promise<GameImportResult>;
 }
 
 const defaultBase = (): string => import.meta.env.VITE_API_BASE ?? '';
 
+/** The filename of a Content-Disposition header (`attachment; filename="x"`, or RFC 5987's `filename*=UTF-8''x`); null without one. */
+export function fileNameOf(header: string | null): string | null {
+  if (header === null) return null;
+  const star = /filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i.exec(header);
+  if (star !== null) return decodeURIComponent(star[1]!.trim().replace(/^"|"$/g, ''));
+  const plain = /filename\s*=\s*("?)([^";]+)\1/i.exec(header);
+  return plain === null ? null : plain[2]!.trim();
+}
+
 export function apiOf(jwt: () => Promise<string>, base: string = defaultBase(), fetchFn: typeof fetch = fetch): Api {
-  async function send(method: string, path: string, body?: unknown): Promise<Response> {
+  /** `body` is serialised to JSON; a string `raw` is sent as it is (a file that is already JSON). */
+  async function send(method: string, path: string, body?: unknown, raw?: string): Promise<Response> {
     const headers: Record<string, string> = {
       authorization: `Bearer ${await jwt()}`,
       'Tabletop-Client-Version': String(PROTOCOL_VERSION),
     };
-    if (body !== undefined) headers['content-type'] = 'application/json';
-    const response = await fetchFn(`${base}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    if (body !== undefined || raw !== undefined) headers['content-type'] = 'application/json';
+    const response = await fetchFn(`${base}${path}`, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) });
     if (!response.ok) {
       const problem = (await response.json().catch(() => ({}))) as { title?: string; detail?: string };
       throw new ManagementError(problem.detail ?? problem.title ?? `${path} answered ${response.status}`, response.status);
@@ -67,6 +81,11 @@ export function apiOf(jwt: () => Promise<string>, base: string = defaultBase(), 
     leaveGame: (id) => none('POST', `/v1/games/${id}/leave`),
     endGame: (id) => none('POST', `/v1/games/${id}/end`),
     deleteGame: (id) => none('DELETE', `/v1/games/${id}`),
+    async exportGame(id) {
+      const response = await send('GET', `/v1/games/${id}/export`);
+      return { fileName: fileNameOf(response.headers.get('content-disposition')) ?? `game-${id}.tabletop.json`, text: await response.text() };
+    },
+    importGame: async (text) => (await send('POST', '/v1/games/import', undefined, text)).json() as Promise<GameImportResult>,
     listProperties: () => read('GET', '/v1/properties'),
     ruleTexts: (hash) => read('GET', `/v1/properties/${hash}/rules`),
     grantableEffects: (hash) => read('GET', `/v1/properties/${hash}/grants`),

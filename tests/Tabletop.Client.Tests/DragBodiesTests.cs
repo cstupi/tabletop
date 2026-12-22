@@ -116,6 +116,27 @@ public class DragBodiesTests
     }
 
     [Fact]
+    public void A_flyer_dropped_on_an_impassable_wall_lands_clear_of_it_and_one_dropped_beyond_lands_there()
+    {
+        // p.13 Flying "may move through units and terrain", so its Ask lists no impassable volume; p.11 and p.7 still keep any landing out of one
+        // (the server's LandsInImpassable).
+        var wall = Wall(TerrainDeclarations.Impassable);                                                        // x 9.75..10.25, top 6
+        var flying = new MoveRegion([A], 12, [], [], null, PassesModels: true);
+        var onIt = Lifted(M(8, 10), new(10, 10), [], [wall], flying);
+        Assert.Equal(0, onIt.Lands.Z, 6);
+        Assert.True(Math.Abs(onIt.Lands.X - 10) >= 0.25 + 0.63 - 1e-3);                                          // the base clear of the wall
+        Assert.Equal(new Point3(12, 10, 0), Lifted(M(8, 10), new(12, 10), [], [wall], flying).Lands);         // over it
+    }
+
+    [Fact]
+    public void An_aircraft_may_land_on_impassable_terrain()
+    {
+        var wall = Wall(TerrainDeclarations.Impassable);
+        var aircraft = new MoveRegion([A], 30, [], [], null, PassesModels: true, IgnoresTerrain: true);
+        Assert.Equal(new Point3(10, 10, 6), Lifted(M(8, 10), new(10, 10), [], [wall], aircraft).Lands);         // p.13 "ignore all units and terrain when moving and stopping"
+    }
+
+    [Fact]
     public void A_lifted_model_over_another_hovers_over_it_and_lands_clear_of_it()
     {
         var other = M(12, 10);

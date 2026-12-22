@@ -72,6 +72,8 @@ public sealed class InMemoryRows
     /// <summary>A game's table_state: the draft the game server writes during setup.</summary>
     public readonly Dictionary<Guid, TableState> GameTables = new();
     public readonly List<(Guid GameId, long Seq)> GameEvents = new();
+    /// <summary>game_event.payload, for the events seeded with one (the archive's export reads it).</summary>
+    public readonly Dictionary<(Guid GameId, long Seq), string> GameEventPayloads = new();
 
     public Guid NextId()
     {
@@ -116,13 +118,21 @@ public sealed class InMemoryRows
         }
     }
 
-    public void SeedGameEvent(Guid gameId, long seq)
+    public void SeedGameEvent(Guid gameId, long seq, string? payload = null)
     {
         lock (Gate)
         {
             if (GameEvents.Contains((gameId, seq))) throw new InvalidOperationException($"duplicate key: game event {gameId}/{seq}");
             GameEvents.Add((gameId, seq));
+            if (payload is not null) GameEventPayloads[(gameId, seq)] = payload;
         }
+    }
+
+    /// <summary>delete from game.game_event where game_id = …</summary>
+    public void RemoveGameEvents(Guid gameId)
+    {
+        GameEvents.RemoveAll(e => e.GameId == gameId);
+        foreach (var k in GameEventPayloads.Keys.Where(k => k.GameId == gameId).ToList()) GameEventPayloads.Remove(k);
     }
 
     /// <summary>The lobby's army pick.</summary>

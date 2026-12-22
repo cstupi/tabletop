@@ -25,6 +25,7 @@ export function changeLines(changes: readonly StateChange[], n: Names, outside: 
  * a model the step left at those wounds is not wounded. A condition names its unit unless it is actor's (null: always). */
 export function changeEntries(
   changes: readonly StateChange[], n: Names, outside: boolean, actor: string | null, before: ((model: string) => number) | null = null,
+  left: ((unit: string) => { left: number; of: number } | null) | null = null,
 ): { text: string; worked: readonly string[] | null }[] {
   const entries: { text: string; worked: readonly string[] | null }[] = [];
   const moves = changes.filter((c): c is ModelsMoved => c.kind === 'models_moved').flatMap((m) => m.moves);
@@ -33,16 +34,67 @@ export function changeEntries(
   const lastWounds = new Map<string, number>();
   for (const c of changes) if (c.kind === 'wounds_set') lastWounds.set(c.modelId, c.wounds);
   const woundedNow = [...lastWounds].filter(([m, w]) => !shelved.has(m) && (before === null || before(m) !== w));
-  const removed = [...shelved].filter((m) => woundedIds.has(m)).length;
-  if (woundedNow.length > 0)
+  // A line per unit: `{unit}: 2 models wounded`, `{unit}: 3 models removed · 7 of 10 left` (the count where left gives it); a model of no known unit reads without one.
+  const of = (unit: string | null): string => (unit !== null ? `${n.unit(unit)}: ` : '');
+  const byUnit = <T>(items: readonly T[], model: (x: T) => string): [string | null, T[]][] => {
+    const groups = new Map<string | null, T[]>();
+    for (const x of items) { const u = n.unitOfModel(model(x)); if (!groups.has(u)) groups.set(u, []); groups.get(u)!.push(x); }
+    return [...groups];
+  };
+  for (const [unit, group] of byUnit(woundedNow, ([m]) => m))
     entries.push({
-      text: `${RollWords.plural(woundedNow.length, 'model')} wounded`,
-      worked: woundedNow.map(([m, w]) => `${n.model(m)} · ${RollWords.plural(w - (before?.(m) ?? 0), 'wound')}`),
+      text: `${of(unit)}${RollWords.plural(group.length, 'model')} wounded`,
+      worked: group.map(([m, w]) => `${n.model(m)} · ${RollWords.plural(w - (before?.(m) ?? 0), 'wound')}`),
     });
-  if (removed > 0)
-    entries.push({ text: `${RollWords.plural(removed, 'model')} removed`, worked: [...lastWounds.keys()].filter((m) => shelved.has(m)).map((m) => `${n.model(m)} · removed`) });
+  for (const [unit, group] of byUnit([...lastWounds.keys()].filter((m) => shelved.has(m)), (m) => m)) {
+    const l = unit !== null ? left?.(unit) ?? null : null;
+    entries.push({
+      text: `${unit !== null ? `${n.unit(unit)} lose ${RollWords.plural(group.length, 'model')}` : `${RollWords.plural(group.length, 'model')} removed`}${l !== null ? ` · ${l.left} of ${l.of} left` : ''}`,
+      worked: group.map((m) => `${n.model(m)} · removed`),
+    });
+  }
   for (const text of otherLines(changes, n, outside, actor, shelved, woundedIds)) entries.push({ text, worked: null });
   return entries;
+}
+
+/** CombatLog.Standing: how many of a unit's models are left after each event that takes one of them to the shelf, read ahead of the build
+ * in log order: its models less those that have left the table or a transport for the shelf and not come back; an undo drops what moved after its seq. */
+export class Standing {
+  readonly #after = new Map<string, { left: number; of: number }>();
+
+  after(seq: number, unit: string): { left: number; of: number } | null { return this.#after.get(`${seq}|${unit}`) ?? null; }
+
+  static of(log: readonly GameEvent[], n: Names): Standing {
+    const s = new Standing();
+    let history: { seq: number; model: string; gone: boolean }[] = [];
+    const gone = new Set<string>(); const sizes = new Map<string, number>();
+    const apply = (model: string, left: boolean): void => { if (left) gone.add(model); else gone.delete(model); };
+    for (const e of log) {
+      const p = e.payload;
+      if (p.kind === 'undone') {
+        history = history.filter((h) => h.seq <= p.toSeq);
+        gone.clear();
+        for (const h of history) apply(h.model, h.gone);
+      }
+      const moves = p.kind === 'step_completed' ? p.changes.flatMap((c) => (c.kind === 'models_moved' ? c.moves : [])) : p.kind === 'models_moved' ? p.moves : [];
+      const units = new Set<string>();
+      for (const m of moves) {
+        const to = m.to.kind === 'shelf';
+        if ((m.from.kind === 'shelf') === to) continue;
+        apply(m.modelId, to); history.push({ seq: e.seq, model: m.modelId, gone: to });
+        const unit = to ? n.unitOfModel(m.modelId) : null;
+        if (unit !== null) units.add(unit);
+      }
+      for (const unit of units) {
+        let size = sizes.get(unit);
+        if (size === undefined) { size = n.modelsIn(unit); sizes.set(unit, size); }
+        let lost = 0;
+        for (const m of gone) if (n.unitOfModel(m) === unit) lost++;
+        s.#after.set(`${e.seq}|${unit}`, { left: size - lost, of: size });
+      }
+    }
+    return s;
+  }
 }
 
 /** CombatLog.WoundsBefore: each model's wounds ahead of each event that sets them, read ahead of the build in log order; an undo drops
@@ -269,8 +321,8 @@ export class Draft {
     }
   }
 
-  /** The header with its targets and the farthest any of the actor's models moved, to 0.5". */
-  #header(): string {
+  /** The header with its targets and the farthest any of the actor's models moved, to 0.5"; brief: without the round and team. */
+  #header(brief = false): string {
     const n = this.#n;
     const targets = this.#targets.length === 0 ? '' : ` → ${this.#verb !== null ? this.#verb + ' ' : ''}${this.#targets.map((t) => n.piece(t)).join(', ')}`;
     if (this.#nested) {
@@ -281,7 +333,8 @@ export class Draft {
     let farthest = 0;
     for (const [model, d] of this.#moved) if (actor === null || n.unitOfModel(model) === actor) farthest = Math.max(farthest, d);
     const moved = Math.round(farthest * 2) / 2;
-    return this.baseHeader + targets + (moved > 0 ? ` · moved ${moved}"` : '');
+    const head = brief ? [actor !== null ? n.unit(actor) : null, this.#word].filter((x): x is string => x !== null).join(' · ') : this.baseHeader;
+    return head + targets + (moved > 0 ? ` · moved ${moved}"` : '');
   }
 
   close(undone: boolean): ActivationBlock {
@@ -291,6 +344,7 @@ export class Draft {
       entries: this.entries, chainParts: this.chain, nested: this.#nested,
       spell: this.#nested && this.#chosen !== null ? nameOfOption(this.#chosen) : null,
       spellCost: label !== undefined ? split(label).cost : null,
+      summary: this.#nested ? null : this.#header(true),
     };
   }
 }

@@ -40,6 +40,16 @@ public static class DragBodies
         ? volumes.Where(v => region.ImpassableVolumeIds.Contains(v.Id)).ToList()
         : volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable)).ToList();
 
+    /// <summary>What a lifted body may not land in: every volume declared Impassable, and inside a move Ask the ones it lists too, whatever it
+    /// passes on the way (p.13 Flying "may move through units and terrain", so its Ask lists none; p.11 and p.7 still keep a landing out of one, as
+    /// the server's LandsInImpassable does); nothing for an Ask that IgnoresTerrain (Aircraft, p.13 "when moving and stopping").</summary>
+    public static IReadOnlyList<WorldVolume> LandingWalls(IReadOnlyList<WorldVolume> volumes, MoveRegion? region) => region switch
+    {
+        { IgnoresTerrain: true } => [],
+        null => Walls(volumes, null),
+        _ => volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable) || region.ImpassableVolumeIds.Contains(v.Id)).ToList(),
+    };
+
     /// <summary>A charge's landing pull (Collision.Abut): the Ask's ContactWith models where they stand, its ContactGrace and its ContactVertical (a
     /// landing resting farther above or below a model's base than that is not drawn against it); null for any other move (and a disembark, which the
     /// server reads as it is).</summary>
@@ -52,7 +62,8 @@ public static class DragBodies
     /// <summary>
     /// Held pieces lift over spec → Held. Lifted (level null): each held model goes straight to its target, drawn <see cref="Collision.Lift"/> over
     /// the highest top under it, models included (Collision.Hover), and lands at the nearest spot where its base meets no other model's (the held
-    /// ones already landed included; a landing on a base is never right, so a region that passes models still counts them) and enters no wall,
+    /// ones already landed included; a landing on a base is never right, so a region that passes models still counts them) and enters no
+    /// <see cref="LandingWalls"/> (a flyer goes over an impassable wall but never lands in it),
     /// inside a move step only where `within` takes it (Collision.Land); in a charge (`abut`, <see cref="Abutment"/>) a landing within the grace of a
     /// target model is drawn flush against it, as the server ends the charge. At a level: today's drag at that height (Collision.Separate). Alt
     /// (`free`): straight to the target, resting on the open surface nearest the level (the highest when lifted).
@@ -68,7 +79,7 @@ public static class DragBodies
             var ends = Collision.Separate(held.Select(h => (h.At, h.To)).ToList(), region is { PassesModels: true } ? [] : stationary, Walls(volumes, region), volumes, l);
             return held.Select((h, i) => (h.Id, End: ends[i])).ToDictionary(x => x.Id, x => new HeldEnd(x.End, x.End));
         }
-        var lands = Collision.Land(held.Select(h => (h.At, h.To, within is null ? null : (Func<Point2, bool>)(p => within(h.Id, p)))).ToList(), stationary, Walls(volumes, region), volumes, abut);
+        var lands = Collision.Land(held.Select(h => (h.At, h.To, within is null ? null : (Func<Point2, bool>)(p => within(h.Id, p)))).ToList(), stationary, LandingWalls(volumes, region), volumes, abut);
         return held.Select((h, i) => (h, Lands: lands[i])).ToDictionary(x => x.h.Id, x => new HeldEnd(new Point3(x.h.To.X, x.h.To.Y, Collision.Hover(At(x.h), volumes, stationary)), x.Lands));
     }
 

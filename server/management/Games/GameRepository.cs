@@ -24,7 +24,7 @@ public sealed class GameRepository(Database db) : IGameRepository
     private sealed record SummaryRow(Guid Id, string Name, string Status, Guid CreatedBy, DateTime CreatedAt, int Participants, Array ParticipantNames, bool Joined, string? RuleSet, string GameRules,
         int Teams, int TeamsReady, int? Round, int? ActingTeam, Array WaitingOn, Array? Outcome, DateTime? EndedAt);   // Array: the reader reports text[] as System.Array
     private static readonly IReadOnlyDictionary<string, SchedulerShape> Shapes = new Dictionary<string, SchedulerShape> { ["player-turn"] = SchedulerShape.PlayerTurn, ["alternating-activation"] = SchedulerShape.AlternatingActivation };
-    private static string Wire(SchedulerShape s) => Shapes.First(kv => kv.Value == s).Key;
+    internal static string Wire(SchedulerShape s) => Shapes.First(kv => kv.Value == s).Key;
 
     public async Task<IReadOnlyList<PropertiesSummary>> ListProperties()
     {

@@ -53,6 +53,7 @@ public static partial class GfMelee
         var vertical = OprCore.Of(state).MeleeVertical;
         bool? standsIn = null;
         var assumed = GfMoves.ActivationConditions(state, props, unit);
+        var place = ChargePlacements(state, props, unit, own);
         var standing = live.Has(Side.Attacker, "Flying") || GfMoves.Traverses(state, props, unit) ? GfMoves.Others.None
             : GfMoves.Others.Except(state, state.Projection.Models.Values.Where(m => m.UnitId == unit).Select(m => m.Id).ToHashSet());
         return state.Projection.Units.Values.Where(u => Teams.Of(state, u.Id) != team && !GfMoves.IsAircraft(state, props, u.Id)).Select(u => u.Id).Where(t =>
@@ -66,11 +67,32 @@ public static partial class GfMelee
             // straight line": a path to base contact round every impassable volume (Movement.ContactDistance). The straight distance is a floor on the
             // path, and cheap: search only the pairs already within it.
             if (inside is { } container) return enemies.Any(e => Battlefield.Distance(state, container, e) <= GfNames.ExitWithin);
-            return own.Any(m => enemies.Any(e => Battlefield.Placed(state, m) is { } from && Battlefield.Placed(state, e) is { } to
-                && Battlefield.Distance(state, m, e) <= distance
-                && Movement.ContactInReach(from, to, distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep,
+            // p.7 "(including any additional movement from special rules)": a model's placement on the charge (Teleport) adds to its reach. The
+            // placement is no move, so it lengthens the difficult cap by as much (a 6" move in difficult ground, then the placement).
+            return own.Any(m => (place.GetValueOrDefault(m) is var extra) && enemies.Any(e => Battlefield.Placed(state, m) is { } from && Battlefield.Placed(state, e) is { } to
+                && Battlefield.Distance(state, m, e) <= distance + extra
+                && Movement.ContactInReach(from, to, distance + extra, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap + extra, slow?.Steep,
                     standing.Models, standing.For(unit, [t]))));
         }).ToList();
+    }
+
+    /// <summary>
+    /// Each living model's placement on a Charge before attacking, in inches (Teleport: "Once per activation, before attacking, you may place this model
+    /// anywhere fully within 3" of its position when using Advance/Charge actions"): the longest fixed-distance place row its live set holds at
+    /// before-attacking with the Charge taken; none for a unit that may not be moved. A rolled distance is unknown before the roll and adds nothing.
+    /// </summary>
+    static Dictionary<Guid, double> ChargePlacements(GameState state, PropertySet props, Guid unit, IReadOnlyList<Guid> models)
+    {
+        var reach = new Dictionary<Guid, double>();
+        if (GfMoves.MayNotBeMoved(state, props, unit)) return reach;
+        var terrain = Battlefield.TerrainUnder(state, unit);
+        foreach (var m in models)
+        {
+            var live = LiveProperties.Settle(new Interaction(state, props, Party.Of(state, unit, [m], []), null, null, GfNames.Charge, null, terrain, GfNames.BeforeAttacking));
+            var rows = live.AtPoint(Side.Attacker, GfNames.BeforeAttacking).Where(x => x.Effect is { Kind: EffectKind.Place, AmountDice: null }).ToList();
+            if (rows.Count > 0) reach[m] = rows.Max(x => (double)x.Effect.EffectiveAmount(null));
+        }
+        return reach;
     }
 
     sealed class ChargeTargetStep : IStep

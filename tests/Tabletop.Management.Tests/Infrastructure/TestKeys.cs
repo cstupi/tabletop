@@ -17,14 +17,15 @@ public static class TestKeys
     private static RsaSecurityKey NewKey(string kid) => new(RSA.Create(2048)) { KeyId = kid };
     public static void Rotate() => _key = NewKey("kid-" + Guid.NewGuid().ToString("N")[..6]);
 
-    public static string Mint(Guid accountId, string projectId = ProjectId, DateTimeOffset? expires = null, string? issuer = null, string? kid = null)
+    public static string Mint(Guid accountId, string projectId = ProjectId, DateTimeOffset? expires = null, string? issuer = null, string? kid = null, IReadOnlyList<string>? roles = null)
     {
         var key = kid is null ? _key : new RsaSecurityKey(RSA.Create(2048)) { KeyId = kid };
         var exp = expires ?? DateTimeOffset.UtcNow.AddMinutes(5);
         var nbf = exp < DateTimeOffset.UtcNow ? exp.AddMinutes(-1) : DateTimeOffset.UtcNow.AddMinutes(-1);
         var token = new JwtSecurityToken(
             issuer: issuer ?? $"stytch.com/{projectId}", audience: projectId,
-            claims: [new Claim("sub", "user-test-1"), new Claim(Identity.StytchAuthentication.AccountClaim, accountId.ToString())],
+            claims: [new Claim("sub", "user-test-1"), new Claim(Identity.StytchAuthentication.AccountClaim, accountId.ToString()),
+                .. (roles ?? []).Select(r => new Claim(Identity.StytchAuthentication.RolesClaim, r))],
             notBefore: nbf.UtcDateTime, expires: exp.UtcDateTime,
             signingCredentials: new SigningCredentials(key, SecurityAlgorithms.RsaSha256));
         return new JwtSecurityTokenHandler().WriteToken(token);

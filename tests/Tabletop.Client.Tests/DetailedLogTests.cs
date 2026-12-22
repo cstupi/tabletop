@@ -116,7 +116,7 @@ public class DetailedLogTests
         var model = Samples.Model;
         var paragraph = Assert.Single(Block(new StepCompleted(Samples.Frame, "assign", null, [], [new WoundsSet(model, 2)]) { Ignored = [new IgnoredEffect("Regeneration", "Rending")] }));
         var line = Assert.IsType<LineEntry>(paragraph.Entry);
-        Assert.Equal("1 model wounded", line.Text);
+        Assert.Equal("Battle Brothers: 1 model wounded", line.Text);
         Assert.Equal(["Regeneration ignored: Rending", $"{NameOf(model)} · 2 wounds", ""], paragraph.Lines);
     }
 

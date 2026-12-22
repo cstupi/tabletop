@@ -20,19 +20,21 @@ public static partial class CombatLog
     /// step (WoundsBefore); a model the step left at those wounds (a wound Regeneration ignored) is not wounded. A condition names its unit
     /// unless it is actor's (null: always).</summary>
     static IEnumerable<(string Text, IReadOnlyList<string>? Worked)> ChangeEntries(IReadOnlyList<StateChange> changes, Names n, bool outside, Guid? actor,
-        Func<Guid, int>? before = null)
+        Func<Guid, int>? before = null, Func<Guid, (int Left, int Of)?>? left = null)
     {
         var shelved = changes.OfType<ModelsMoved>().SelectMany(m => m.Moves).Where(m => m.To is OnShelf).Select(m => m.ModelId).ToHashSet();
         var woundedIds = changes.OfType<WoundsSet>().Select(w => w.ModelId).ToHashSet();
         var lastWounds = new Dictionary<Guid, int>();
         foreach (var w in changes.OfType<WoundsSet>()) lastWounds[w.ModelId] = w.Wounds;
         var woundedNow = lastWounds.Where(kv => !shelved.Contains(kv.Key) && (before is null || before(kv.Key) != kv.Value)).ToList();
-        var removed = shelved.Count(woundedIds.Contains);
-        if (woundedNow.Count > 0)
-            yield return ($"{RollWords.Plural(woundedNow.Count, "model")} wounded",
-                woundedNow.Select(kv => $"{n.Model(kv.Key)} · {RollWords.Plural(kv.Value - (before?.Invoke(kv.Key) ?? 0), "wound")}").ToList());
-        if (removed > 0)
-            yield return ($"{RollWords.Plural(removed, "model")} removed", lastWounds.Keys.Where(shelved.Contains).Select(m => $"{n.Model(m)} · removed").ToList());
+        // A line per unit: `{unit}: 2 models wounded`, `{unit} lose 3 models · 7 of 10 left` (the count where left gives it); a model of no known unit reads without one.
+        string Of(Guid? unit) => unit is { } u ? $"{n.Unit(u)}: " : "";
+        foreach (var g in woundedNow.GroupBy(kv => n.UnitOfModel(kv.Key)))
+            yield return ($"{Of(g.Key)}{RollWords.Plural(g.Count(), "model")} wounded",
+                g.Select(kv => $"{n.Model(kv.Key)} · {RollWords.Plural(kv.Value - (before?.Invoke(kv.Key) ?? 0), "wound")}").ToList());
+        foreach (var g in lastWounds.Keys.Where(shelved.Contains).GroupBy(n.UnitOfModel))
+            yield return ((g.Key is { } named ? $"{n.Unit(named)} lose {RollWords.Plural(g.Count(), "model")}" : $"{RollWords.Plural(g.Count(), "model")} removed") + (g.Key is { } u && left?.Invoke(u) is { } l ? $" · {l.Left} of {l.Of} left" : ""),
+                g.Select(m => $"{n.Model(m)} · removed").ToList());
         foreach (var line in OtherLines(changes, n, outside, actor, shelved, woundedIds)) yield return (line, null);
     }
 
@@ -61,6 +63,47 @@ public static partial class CombatLog
     /// <summary>One line per unit a player placed from the shelf: `{Team} · {unit} deployed`.</summary>
     static IEnumerable<string> Deployed(ModelsMoved m, Names n) => m.Moves.Select(x => n.UnitOfModel(x.ModelId) ?? x.ModelId).Distinct()
         .Select(u => string.Join(" · ", new[] { n.TeamOfUnit(u) is { } t ? n.Team(t) : null, n.Unit(u) }.OfType<string>()) + " deployed");
+
+    /// <summary>How many of a unit's models are left after each event that takes one of them to the shelf, read ahead of the build in log order:
+    /// its models less those that have left the table or a transport for the shelf and not come back; an undo drops what moved after its seq.</summary>
+    sealed class Standing
+    {
+        readonly Dictionary<(long Seq, Guid Unit), (int Left, int Of)> _after = [];
+
+        public (int Left, int Of)? After(long seq, Guid unit) => _after.TryGetValue((seq, unit), out var x) ? x : null;
+
+        public static Standing Of(IReadOnlyList<GameEvent> log, Names n)
+        {
+            var s = new Standing();
+            var history = new List<(long Seq, Guid Model, bool Gone)>(); var gone = new HashSet<Guid>(); var sizes = new Dictionary<Guid, int>();
+            void Apply(Guid model, bool left) { if (left) gone.Add(model); else gone.Remove(model); }
+            foreach (var e in log)
+            {
+                if (e.Payload is Undone u)
+                {
+                    history.RemoveAll(h => h.Seq > u.ToSeq);
+                    gone.Clear();
+                    foreach (var h in history) Apply(h.Model, h.Gone);
+                }
+                IEnumerable<ModelRelocation> moves = e.Payload switch
+                {
+                    StepCompleted step => step.Changes.OfType<ModelsMoved>().SelectMany(m => m.Moves), ModelsMoved m => m.Moves, _ => [],
+                };
+                var units = new HashSet<Guid>();
+                foreach (var m in moves.Where(m => m.From is OnShelf != m.To is OnShelf))
+                {
+                    Apply(m.ModelId, m.To is OnShelf); history.Add((e.Seq, m.ModelId, m.To is OnShelf));
+                    if (m.To is OnShelf && n.UnitOfModel(m.ModelId) is { } unit) units.Add(unit);
+                }
+                foreach (var unit in units)
+                {
+                    if (!sizes.TryGetValue(unit, out var size)) sizes[unit] = size = n.ModelsIn(unit);
+                    s._after[(e.Seq, unit)] = (size - gone.Count(m => n.UnitOfModel(m) == unit), size);
+                }
+            }
+            return s;
+        }
+    }
 
     /// <summary>Each model's wounds ahead of each event that sets them (a step's `WoundsSet`s, a hand edit), read ahead of the build in log
     /// order: an undo drops what was set after its seq, so an event reads the wounds its own timeline gave the model; 0 before any.</summary>
@@ -218,16 +261,17 @@ public static partial class CombatLog
                     _moved[m.ModelId] = _moved.GetValueOrDefault(m.ModelId) + a.Placement.Position.Horizontal.DistanceTo(b.Placement.Position.Horizontal);
         }
 
-        /// <summary>The header with its targets and the farthest any of the actor's models moved, to 0.5".</summary>
-        string Header()
+        /// <summary>The header with its targets and the farthest any of the actor's models moved, to 0.5"; brief: without the round and team.</summary>
+        string Header(bool brief = false)
         {
             var targets = _targets.Count == 0 ? "" : $" → {(_verb is { } verb ? verb + " " : "")}{string.Join(", ", _targets.Select(n.Piece))}";
             if (nested) return $"{word}{(_chosen is { } c && _labels.GetValueOrDefault(c) is { } label ? " " + label : "")}{targets}";
             var farthest = _moved.Where(kv => Actor is null || n.UnitOfModel(kv.Key) == Actor).Select(kv => kv.Value).DefaultIfEmpty(0).Max();
             var moved = Math.Round(farthest * 2, MidpointRounding.AwayFromZero) / 2;
-            return BaseHeader + targets + (moved > 0 ? $" · moved {moved.ToString("0.#", CultureInfo.InvariantCulture)}\"" : "");
+            var head = brief ? string.Join(" · ", new[] { Actor is { } unit ? n.Unit(unit) : null, word }.OfType<string>()) : BaseHeader;
+            return head + targets + (moved > 0 ? $" · moved {moved.ToString("0.#", CultureInfo.InvariantCulture)}\"" : "");
         }
 
-        public ActivationBlock Close(bool undone) => new(Start.Seq, Start, undone, Header(), Actor, _targets, Entries, Chain, nested, nested && _chosen is { } c ? SpellText.NameOfOption(c) : null, nested && _chosen is { } k && _labels.GetValueOrDefault(k) is { } l ? SpellText.Split(l).Cost : null);
+        public ActivationBlock Close(bool undone) => new(Start.Seq, Start, undone, Header(), Actor, _targets, Entries, Chain, nested, nested && _chosen is { } c ? SpellText.NameOfOption(c) : null, nested && _chosen is { } k && _labels.GetValueOrDefault(k) is { } l ? SpellText.Split(l).Cost : null, nested ? null : Header(brief: true));
     }
 }

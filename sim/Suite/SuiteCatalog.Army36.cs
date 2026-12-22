@@ -104,6 +104,23 @@ public static partial class SuiteCatalog
                 [new DiceFix("hit", 0, [6], new RollKey(Weapon: "Rifle")), new DiceFix("defense", 0, [1], new RollKey(Weapon: "Rifle"))],
                 [NoRoll("Anti-Regen", With("Anti-Regen"), "Regeneration", "\"This weapon ignores Regeneration.\"")],
                 weapon: [R(0, "Anti-Regen")], units: 2, enemy: [R(1, "Tough", 3), R(2, "Tough", 3), R(1, "Regeneration"), R(2, "Regeneration")]).In36(),
+            // Renamed by Army Forge after the Anti- entries were written (Dec 2026): its 3.6 books print Ignores Cover and Ignores Regeneration again, and
+            // Defense for Armor ("Counts as having Defense X+."). The Anti- and Armor games above stay for armies imported before.
+            Game(Books36.RatmenClans, "ratmen-clans-ignores-cover", Play.Shoots, ["Ignores Cover"], [], [],
+                [NoCover("Ignores Cover", With("Ignores Cover"), "\"This weapon ignores Cover.\"")], weapon: [R(0, "Ignores Cover")], units: 2, board: EnemyRuins).In36(),
+            Game(Books36.DwarfGuilds, "dwarf-guilds-ignores-cover-when-shooting", Play.Shoots, ["Ignores Cover when Shooting"],
+                [R(1, "Ignores Cover when Shooting"), R(2, "Ignores Cover when Shooting")], [],
+                [NoCover("Ignores Cover when Shooting", By("Ignores Cover when Shooting", when: When.Shooting), "\"This model gets Ignores Cover on its weapons when shooting.\"")], board: EnemyRuins).In36(),
+            Shooting(Books36.EternalDynasty, "eternal-dynasty-ignores-cover-aura", "Ignores Cover Aura",
+                NoCover("Ignores Cover Aura", Carrying("Ignores Cover Aura", When.Shooting), "\"This model and its unit get Ignores Cover on its weapons when shooting.\""), board: EnemyRuins).In36(),
+            Shooting(Books36.DwarfGuilds, "dwarf-guilds-ignores-cover-when-shooting-aura", "Ignores Cover when Shooting Aura",
+                NoCover("Ignores Cover when Shooting Aura", Carrying("Ignores Cover when Shooting Aura", When.Shooting), "\"This model and its unit get Ignores Cover on its weapons when shooting.\""), board: EnemyRuins).In36(),
+            Game(Books36.DaemonsOfChange, "daemons-of-change-ignores-regeneration", Play.Shoots, ["Ignores Regeneration"], [],
+                [new DiceFix("hit", 0, [6], new RollKey(Weapon: "Rifle")), new DiceFix("defense", 0, [1], new RollKey(Weapon: "Rifle"))],
+                [NoRoll("Ignores Regeneration", With("Ignores Regeneration"), "Regeneration", "\"This weapon ignores Regeneration.\"")],
+                weapon: [R(0, "Ignores Regeneration")], units: 2, enemy: [R(1, "Tough", 3), R(2, "Tough", 3), R(1, "Regeneration"), R(2, "Regeneration")]).In36(),
+            Game(Books36.SaurianStarhosts, "saurian-starhosts-defense", Play.Shot, ["Defense"], [R(1, "Defense", 3)], [],
+                [DefenseAt("Defense", 3, "\"Counts as having Defense X+.\" (X 3)")]).In36(),
             Morale(Books36.BattleBrothers, "battle-brothers-bravery-aura", "Bravery Aura", [R(1, "Bravery Aura")], 1, "\"This model and its unit get +1 to Morale Test rolls.\"").In36(),
             // p.10: the fixed hits leave the unit at half or less, so it tests morale after the Buff its first activation gave it.
             Pick(Books36.RebelGuerrillas, "rebel-guerrillas-bravery-buff", Play.Shot, "Bravery Buff",

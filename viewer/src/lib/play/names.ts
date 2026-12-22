@@ -82,6 +82,13 @@ export class Names {
     return this.#game.participants.find((x) => x.id === u.participantId)?.teamId ?? null;
   }
 
+  /** How many models the unit has, on the table or off it. */
+  modelsIn(unitId: string): number {
+    let k = 0;
+    for (const m of this.#projection?.models.values() ?? []) if (m.unitId === unitId) k++;
+    return k;
+  }
+
   unitOfModel(modelId: string): string | null { return this.#projection?.models.get(modelId)?.unitId ?? null; }
 
   piece(id: string): string {

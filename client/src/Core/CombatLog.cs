@@ -7,9 +7,10 @@ namespace Tabletop.Client.Core;
 /// Header: `R{round} · {Team} · {Unit} · {Action}[ → {verb }{targets}][ · moved {d}"]`; nested: `Cast {spell} → {targets}`.
 /// Targets: the action frame's, its nested frames' whose actor is the block's actor, and a piece its own steps were answered with.
 /// Entries hold RollEntry, LineEntry and nested ActivationBlock, in log order. ChainParts: its live rolls and changes, nested ones
-/// included, for the folded header.</summary>
+/// included, for the folded header. Summary: the header as the summary log draws it, without the round and team its `Round N` line and
+/// colour already give (`{Unit} · {Action}…`); null on a nested block, which draws Header.</summary>
 public sealed record ActivationBlock(long Seq, GameEvent Event, bool Undone, string Header, Guid? Actor, IReadOnlyList<Guid> Targets,
-    IReadOnlyList<LogEntry> Entries, IReadOnlyList<string> ChainParts, bool Nested = false, string? Spell = null, int? SpellCost = null) : LogEntry(Seq, Event, Undone)
+    IReadOnlyList<LogEntry> Entries, IReadOnlyList<string> ChainParts, bool Nested = false, string? Spell = null, int? SpellCost = null, string? Summary = null) : LogEntry(Seq, Event, Undone)
 {
     public string Chain => string.Join(" → ", ChainParts);
 }
@@ -40,6 +41,7 @@ public static partial class CombatLog
             .ToLookup(e => e.Payload is DiceRerolled r ? r.RollId : ((DiceEdited)e.Payload).RollId, e => (e, Dead(e)));
         var wounds = WoundsBefore.Of(log);
         var after = Aftermath.Of(log, frames, Dead, n, amendments, wounds);
+        var standing = Standing.Of(log, n);
         var tree = FrameTree.Of(log);
 
         var top = new List<LogEntry>(); var drafts = new List<Draft>(); var open = new Dictionary<Guid, GameEvent>(); var round = 0;
@@ -105,7 +107,7 @@ public static partial class CombatLog
                     }
                     if (after.Absorbed.Contains(e.Seq)) break;
                     var lead = step.Rolls.Count == 0 ? ignored?.Select(x => $"{x.Source} ignored: {x.By}").ToList() : null;
-                    foreach (var (text, worked) in ChangeEntries(step.Changes, n, drafts.Count == 0, null, m => wounds.Before(e.Seq, m)))
+                    foreach (var (text, worked) in ChangeEntries(step.Changes, n, drafts.Count == 0, null, m => wounds.Before(e.Seq, m), u => standing.After(e.Seq, u)))
                     {
                         into.Add(new LineEntry(e.Seq, e, dead, text, lead is null ? worked : [.. lead, .. worked ?? [text]])); Chain(text); lead = null;
                     }
