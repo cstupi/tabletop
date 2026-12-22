@@ -80,7 +80,7 @@ describe('ModelDrag', () => {
     expect(held.origins.get(r.a)).toEqual(at(10, 10));
   });
 
-  it('walls are the Ask\'s impassable ids inside a move, else every Impassable volume', () => {
+  it('a landing keeps out of every Impassable volume and the Ask\'s listed ones, a flyer\'s too; an aircraft\'s out of none', () => {
     const r = rig([wall('v1', 'impassable'), wall('v2', 'cover'), wall('v3', 'impassable')]);
     const { g, lands } = fake();
     const drag = new ModelDrag(g);
@@ -89,7 +89,11 @@ describe('ModelDrag', () => {
     expect(lands[0]!.walls).toEqual(['v1', 'v3']);
     const region: MoveRegion = { kind: 'move_region', modelIds: [r.a], allowance: 6, impassableVolumeIds: ['v2'], difficultVolumeIds: [], stoppable: false, passesModels: false, ignoresTerrain: false };
     drag.move(r.p, { x: 12, y: 10 }, false, region, none);
-    expect(lands[1]!.walls).toEqual(['v2']);
+    expect(lands[1]!.walls).toEqual(['v1', 'v2', 'v3']);
+    drag.move(r.p, { x: 13, y: 10 }, false, { ...region, impassableVolumeIds: [], passesModels: true }, none);   // p.13 Flying: listed none
+    expect(lands[2]!.walls).toEqual(['v1', 'v3']);
+    drag.move(r.p, { x: 14, y: 10 }, false, { ...region, impassableVolumeIds: [], passesModels: true, ignoresTerrain: true }, none);   // Aircraft
+    expect(lands[3]!.walls).toEqual([]);
   });
 
   it('clampToReach holds a target to the allowance on the straight line from the origin', () => {
