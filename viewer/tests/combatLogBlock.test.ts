@@ -51,6 +51,17 @@ describe('CombatLogBlock', () => {
     expect(b.targets).toEqual([Enemy]);
   });
 
+  it('an opened activation is headed by the action declared inside it', () => {
+    const wave = newId(), charge = newId();
+    const opened = started(Frame, 'activate', ctx(Unit, [], [], 'Activate'));
+    expect(only(blocks(buildSample(Round1, opened).entries)).header).toBe('R1 · Team 1 · Battle Brothers · Activate');
+    const { entries } = buildSample(Round1, opened, started(wave, 'reposition', ctx(Unit, [], [], 'Wave-Step')), finished(wave),
+      started(charge, 'charge', ctx(Unit, [], [], 'Charge')),
+      step(charge, 'charge-target', [], [], { kind: 'selected_pieces', pieceIds: [Enemy] }), finished(charge), finished(Frame));
+    const b = only(blocks(entries));
+    expect([b.header, b.targets]).toEqual([`R1 · Team 1 · Battle Brothers · Charge → ${Foe}`, [Enemy]]);
+  });
+
   it('a nested frame of another actor adds no target', () => {
     const back = newId();
     const { entries } = buildSample(Round1, hold(Frame), started(back, 'attack-sequence', ctx(Enemy, [Unit])), finished(back), finished(Frame));

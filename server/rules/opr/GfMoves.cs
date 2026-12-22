@@ -207,16 +207,20 @@ public static partial class GfMoves
         {
             if (ctx.History.Children.Count > 0) return new Complete([]);                               // the test has been run
             var unit = ctx.Frame.Context.ActorUnitId!.Value;
+            // An activation opened before its action (GfActivate) ran this step then. What is left is the volumes only a Rush or a Charge makes
+            // dangerous to be activated in (3.5.1 p.12), known once the action is.
+            var opened = GfActivate.Opened(ctx.Frame);
+            if (opened && !ActivatedInUnstable(ctx)) return new Complete([]);
             // A choice made at the unit's last activation lasts until this one (Versatile Defense: "until the units' next activation"): cleared first.
             // Instinctive's mark is written as the activation starts, when "it is able to shoot/charge an enemy unit" is read.
-            if (ctx.Frame.Value("dangerous_dice") == 0 && ctx.Frame.Value("activation_marked") == 0)
+            if (!opened && ctx.Frame.Value("dangerous_dice") == 0 && ctx.Frame.Value("activation_marked") == 0)
             {
                 // AoF Grounded Speed: "If most models in this unit are within 1” of terrain when activated": written first, on its own, so the
                 // activation's other reads (Instinctive's charge reach) see it.
                 if (!ctx.Projection.Units[unit].Conditions.Contains(GfNames.GroundedWhenActivated) && GroundedWhenActivated(ctx.State, ctx.Properties, unit))
                     return new Complete([new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.GroundedWhenActivated, true)], Repeat: true);
                 var marks = GfChoice.Cleared(ctx.State, ctx.Properties, unit).ToList();
-                if (GrimdarkFutureRules.InstinctiveAttack(ctx.State, ctx.Properties, ctx.Projection.Units[unit]) is not null)
+                if (ctx.Frame.Frame.Sequence != GfNames.ActivateSeq && GrimdarkFutureRules.InstinctiveAttack(ctx.State, ctx.Properties, ctx.Projection.Units[unit]) is not null)
                     marks.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.InstinctiveCondition, true));
                 // Reanimation: "When a unit … is activated, roll as many dice as … it could restore" (GfReanimation).
                 var restores = GfReanimation.Roll(ctx, unit);
@@ -242,6 +246,7 @@ public static partial class GfMoves
             if (ctx.Frame.Value("dangerous_dice") > 0) return new Push(DangerousSeq(ctx.State), ctx.Frame.Context);
             // p.11 "or is activated in it": a unit that counts as being in dangerous terrain tests every model, as if all stood in it.
             var standing = CountsAsIn(live, TargetTerrain.Dangerous) ? Lookup.LivingModels(ctx.State, unit) : StandingInDangerous(ctx.State, unit, ActivatedInUnstable(ctx));
+            if (opened) standing = Untested(ctx, unit, [.. standing.Except(StandingInDangerous(ctx.State, unit))]);
             if (standing.Count == 0) return new Complete([]);
             var values = new Dictionary<string, int> { ["dangerous_dice"] = OwedDice(ctx.State, unit, standing) };   // 3.6.0 p.12: the whole unit's wounds
             MarkTested(ctx.State, unit, values, standing);
@@ -358,7 +363,7 @@ public static partial class GfMoves
     {
         if (!OprCore.Of(ctx.State).MarksActivationMoves || ctx.Projection.Units[unit].Conditions.Contains(GfNames.ActivatedAndMoved)) return [];
         var activation = ctx.Frame;
-        while (activation is not null && activation.Frame.Sequence is not (GfNames.HoldSeq or GfNames.AdvanceSeq or GfNames.RushSeq or GfNames.ChargeSeq or GfNames.IdleSeq or GfNames.ActivationEndSeq))
+        while (activation is not null && activation.Frame.Sequence is not (GfNames.HoldSeq or GfNames.AdvanceSeq or GfNames.RushSeq or GfNames.ChargeSeq or GfNames.IdleSeq or GfNames.ActivateSeq or GfNames.ActivationEndSeq))
             activation = activation.Parent;
         if (activation?.Context.ActorUnitId != unit) return [];
         // Onto the table from inside a Transport (p.15's disembark) is a move; on the table, a changed X or Y (a turn in place is not).
@@ -429,7 +434,7 @@ public static partial class GfMoves
     {
         public string Name => name;
         /// <summary>A use taken here reopens the window with a fresh history, as the casting window does, so a unit holding several rules at the point is
-        /// offered each; a rule's own usage_count keeps it from being offered again. A rule's optional roll at the point is asked first (GfHooks.OptionalRoll).</summary>
-        public StepOutcome Run(StepContext ctx) => GfHooks.OptionalRoll(ctx, point) ?? Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
+        /// offered each; a rule's own usage_count keeps it from being offered again. An activation opened before its action ran the activation-start window then (GfActivate). A rule's optional roll at the point is asked first (GfHooks.OptionalRoll).</summary>
+        public StepOutcome Run(StepContext ctx) => point == GfNames.ActivationStart && GfActivate.Opened(ctx.Frame) ? new Complete([]) : GfHooks.OptionalRoll(ctx, point) ?? Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
     }
 }

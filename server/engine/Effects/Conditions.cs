@@ -105,9 +105,28 @@ public static class Conditions
     static bool Membership(EffectCondition c, string actual) => c.Comparison == Comparison.Neq ? !c.Values.Contains(actual) : c.Values.Contains(actual);
     static bool Membership(EffectCondition c, IReadOnlyList<string> actual, bool applies) => applies && (c.Comparison == Comparison.Neq ? !actual.Intersect(c.Values).Any() : actual.Intersect(c.Values).Any());
 
+    /// <summary>Where the unit's current activation began: its last action_recorded, or the sequence that opened the activation before its action was
+    /// declared (ActivationOption.Activate) when that action_recorded is the first since, or none has come yet. -1 when it never activated.</summary>
+    static int ActivationStart(IReadOnlyList<GameEvent> log, Guid unit)
+    {
+        var recorded = -1; var opened = -1;
+        for (var i = 0; i < log.Count; i++)
+            if (log[i].Payload is SequenceStarted { Context.Action: Scheduler.ActivationOption.Activate } s && s.Context.ActorUnitId == unit) opened = i;
+            else if (Records(log[i].Payload, unit)) { recorded = opened > recorded ? opened : i; opened = -1; }
+        return Math.Max(recorded, opened);
+    }
+
+    /// <summary>action_recorded for the unit, on its own or among a step's changes.</summary>
+    static bool Records(EventPayload p, Guid unit) => p switch
+    {
+        ActionRecorded a => a.UnitId == unit,
+        StepCompleted s => s.Changes.Any(c => c is ActionRecorded a && a.UnitId == unit),
+        _ => false,
+    };
+
     /// <summary>How many times the rule has been used. A weapon rule with no scope counts the sequences that used the weapon (Limited, "once per game").
     /// A scope of `round` or `activation` counts the sequences this rule started for its holder's unit (its name is their Action) since the
-    /// last round_started, or since the unit's activation began (its last action_recorded) (army-rule hooks spec), or with `game` over the whole log ("once per game").</summary>
+    /// last round_started, or since the unit's activation began (ActivationStart) (army-rule hooks spec), or with `game` over the whole log ("once per game").</summary>
     static int Usage(Interaction ix, LiveProperty source, EffectCondition c)
     {
         var log = EventApplier.EffectiveLog(ix.State.Applier.Log).ToList();
@@ -117,7 +136,7 @@ public static class Conditions
             var from = c.Values[0] switch
             {
                 "round" => log.FindLastIndex(e => e.Payload is RoundStarted),
-                "activation" => log.FindLastIndex(e => e.Payload is ActionRecorded a && a.UnitId == unit),
+                "activation" => ActivationStart(log, unit),
                 _ => 0,
             };
             return log.Skip(Math.Max(0, from)).Count(e => e.Payload is SequenceStarted s && s.Context.Action == source.Entry.Name && s.Context.ActorUnitId == unit);

@@ -19,6 +19,8 @@ public static class GfNames
     /// activation's end (GfChoice.ClearedAtActivationEnd). 3.5.1 Versatile Defense ("lasts until the units' next activation") is not one.</summary>
     public static readonly IReadOnlyList<string> ActivationEndChoices =
         ["Vinci Tech", "Enhanced Vinci Tech", "Versatile Warrior", "Versatile Expert", "Versatile Reach", "Versatile Attack", "Watchborn", "Enhanced Watchborn"];
+    /// <summary>An activation opened before its action is declared (GfActivate): its sequence, and the step that asks the action.</summary>
+    public const string ActivateSeq = "activate", DeclareActionStep = "declare-action";
     public const string BeforeAttacking = "before-attacking";
     /// <summary>Army-book rules spec → the pick: the sequence a Buff, Mark, Debuff or before-attacking active pushes, its Ask's question and its steps.</summary>
     public const string PickRuleSeq = "pick-rule", RuleTarget = "rule_target", RuleRollStep = "rule-roll", RuleTargetStep = "rule-target", RuleEffectsStep = "rule-effects";
@@ -31,6 +33,8 @@ public static class GfNames
     /// <summary>Army-book rules spec, batch 3: the point after a unit is deployed (Fanatic, Vanguard) and its window.</summary>
     public const string AfterDeploy = "after-deploy", AfterDeploySeq = "after-deploy";
     public const string Coordinate = "Coordinate", DelayedAction = "Delayed Action", Instinctive = "Instinctive", InstinctiveCondition = "instinctive";
+    /// <summary>The unit's move as it activated ended within 1" of another unit: it may not end its activation there (GfMoves.StartSpacing).</summary>
+    public const string CloseByStart = "within 1\" after its first move";
     public const string InquisitorialAgent = "Inquisitorial Agent", MartialProwess = "Martial Prowess";
     /// <summary>Army-book rules spec, batch 5: hits and wounds a rule deals outside an attack, and the rules that deal them.</summary>
     public const string RuleHitsSeq = "rule-hits", RuleWoundsSeq = "rule-wounds", StrikeRollsSeq = "strike-rolls";

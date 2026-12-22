@@ -9,6 +9,7 @@ import type { Base, GameEvent, ModelRelocation, MoveRegion, Placement, TableSize
 import { placed, type Geometry, type PathFootprint, type PathStretch, type MoveUnits, type PlacedModel, type RouteFound, type RoutesRequest, type XY } from '../geometry';
 import type { Projection } from '../live/apply';
 import { nameOf, type Catalog } from '../setup/catalog';
+import { OPENING } from './headerView';
 import { effectOf } from './terrainEffects';
 import type { PathMark } from './pathMarks';
 
@@ -81,17 +82,20 @@ const tableMoves = (e: GameEvent): readonly ModelRelocation[] | null => {
   return answer.moves;
 };
 
-/** The last activation's move, while it stands: every move step after the last action_recorded before one, each with the move Ask opened before
- *  it. Empty once an action_recorded follows the last move step (the next activation has started) or with no move step in the log. */
+/** An activation's start: its action recorded, or the activation opened before its action is picked (which its step then records). */
+const starts = (e: GameEvent): boolean => e.payload.kind === 'action_recorded' || (e.payload.kind === 'sequence_started' && e.payload.context.action === OPENING);
+
+/** The last activation's move, while it stands: every move step after the last activation's start before one, each with the move Ask opened before
+ *  it. Empty once an activation's start follows the last move step (the next activation has started) or with no move step in the log. */
 export function last(log: readonly GameEvent[]): MoveSegment[] {
   let lastMove = -1;
   for (let i = log.length - 1; i >= 0 && lastMove < 0; i--) {
-    if (log[i]!.payload.kind === 'action_recorded') return [];
+    if (starts(log[i]!)) return [];
     if (tableMoves(log[i]!) !== null) lastMove = i;
   }
   if (lastMove < 0) return [];
   let from = 0;
-  for (let i = lastMove; i >= 0; i--) if (log[i]!.payload.kind === 'action_recorded') { from = i; break; }
+  for (let i = lastMove; i >= 0; i--) if (starts(log[i]!)) { from = i; break; }
   const segments: MoveSegment[] = [];
   let legal: MoveRegion | null = null;
   for (let i = from; i <= lastMove; i++) {

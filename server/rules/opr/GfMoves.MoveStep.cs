@@ -78,7 +78,7 @@ public static partial class GfMoves
                         region = region with { Objectives = GfObjectives.IfMoved(ctx.State, ctx.Properties, unit), CannotHoldReason = GfObjectives.CannotHold(ctx.State, ctx.Properties, unit) };
                     // p.9: "Charging models must move by up to 12” to get into base contact"; p.7: only when "being within charge distance becomes
                     // impossible" may the unit "complete its move in any direction". So a charge that can still reach contact has no pass.
-                    var mayPass = !aircraft && ChargeContactBreach(ctx.State, region, null) is null;
+                    var mayPass = !aircraft && ChargeContactBreach(ctx.State, region, null) is null && (ignoreSeparation || !MustGetClear(ctx.State, unit));
                     return new OpenAsks([ctx.Ask("move", prompt, ctx.ActorTeam!.Value, region, allowPass: mayPass)]);
                 case 0:
                 {
@@ -93,6 +93,7 @@ public static partial class GfMoves
                         [GfNames.EnteredDifficultKey] = entered || ctx.Frame.Value(GfNames.EnteredDifficultKey) > 0 ? 1 : 0, ["continues"] = continues ? 1 : 0,
                     };
                     MarkTested(ctx.State, unit, values, tested);
+                    if (segment > 0 && ctx.Projection.Units[unit].Conditions.Contains(GfNames.CloseByStart)) changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.CloseByStart, false));
                     if (segment > 0)
                     {
                         GfCasting.MarkMovedOn(ctx, values);

@@ -18,8 +18,9 @@ public static class AskPicks
     /// <summary>The Yes of a Yes/No Ask (the extra attacks an optional row offers).</summary>
     public static AskAnswer? Yes(Ask ask) => Labeled(ask, "Yes");
 
-    /// <summary>An activate option, labelled "&lt;unit&gt;: &lt;action&gt;".</summary>
-    public static AskAnswer? Activate(Ask ask, string unit, string action) => Labeled(ask, $"{unit}: {action}");
+    /// <summary>An activate option, labelled "&lt;unit&gt;: &lt;action&gt;"; for a unit whose activation opens before its action is picked,
+    /// "&lt;unit&gt;: Activate", the action then picked from the Ask inside it.</summary>
+    public static AskAnswer? Activate(Ask ask, string unit, string action) => Labeled(ask, $"{unit}: {action}") ?? Labeled(ask, $"{unit}: Activate");
 
     /// <summary>A cast option for that spell, labelled "&lt;spell&gt; (&lt;cost&gt;)", optionally cast by a model of the named unit.</summary>
     public static AskAnswer? Spell(Ask ask, Projection projection, string spell, string? casterUnit = null) =>

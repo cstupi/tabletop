@@ -93,6 +93,9 @@ public sealed partial class GrimdarkFutureRules
         // Delayed Action: the turn passes with the unit unrecorded, so it may still be activated later.
         Chosen c when ActivationOption.TryParse(c.OptionId, out var unit, out var action) && state.Projection.Units.ContainsKey(unit) && action == Delay
             => new Activation(unit, action, false, []),
+        // The activation is opened: its sequence asks the action and records it (GfActivate).
+        Chosen c when ActivationOption.TryParse(c.OptionId, out var unit, out var action) && state.Projection.Units.ContainsKey(unit) && action == ActivationOption.Activate
+            => new Activation(unit, action, true, []),
         Chosen c when ActivationOption.TryParse(c.OptionId, out var unit, out var action) && state.Projection.Units.ContainsKey(unit)
             => new Activation(unit, action, true, ActivationChanges(state, unit, action)),
         _ => null,

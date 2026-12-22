@@ -24,7 +24,7 @@ public static partial class SuiteCatalog
             foreach (var p in log.Select(e => e.Payload))
             {
                 if (p is RoundStarted) seen.Clear();
-                if (p is ActionRecorded a && !seen.Add(a.UnitId)) return true;
+                if (LogQueries.ChangesOf(p).OfType<ActionRecorded>().Any(a => !seen.Add(a.UnitId))) return true;
             }
             return false;
         }

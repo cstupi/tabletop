@@ -70,11 +70,12 @@ internal sealed partial class MoveSpace
         return (path, bestGoal);
     }
 
-    /// <summary>Every corner reachable from the start within `limit` avoiding the groups in `mask`, with its distance and the corner before it.</summary>
+    /// <summary>Every corner reachable from the start within `limit` avoiding the groups in `mask`, with its distance and the corner before it; from
+    /// `from` when given (a landing a path is searched back from, which no obstacle holds) in place of the start.</summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    public Field Settle(int mask, double limit)
+    public Field Settle(int mask, double limit, Point2? from = null)
     {
-        var start = Origin;
+        var start = from ?? Origin;
         var nodes = new List<int>();
         for (var i = 0; i < Nodes.Count; i++)
             if ((Nodes[i].Inside & mask) == 0 && start.DistanceTo(Nodes[i].At) <= limit + Tolerance.Distance) nodes.Add(i);
@@ -83,7 +84,7 @@ internal sealed partial class MoveSpace
         Array.Fill(g, double.PositiveInfinity); Array.Fill(parent, -2);
         var open = new PriorityQueue<int, double>();
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        void Relax(int from, Point2 at, double gAt, bool fromStart)
+        void Relax(int before, Point2 at, double gAt, bool fromStart)
         {
             for (var k = 0; k < count; k++)
             {
@@ -92,13 +93,13 @@ internal sealed partial class MoveSpace
                 var cost = gAt + at.DistanceTo(n.At);
                 if (cost >= g[k] || cost > limit + Tolerance.Distance) continue;
                 // A line from the start may leave from inside a ring (a base touching or standing in an obstacle), so only corner-to-corner lines are held to tangents.
-                if (from >= 0 && (!Tangent(n, at) || !Tangent(Nodes[nodes[from]], n.At))) continue;
+                if (before >= 0 && (!Tangent(n, at) || !Tangent(Nodes[nodes[before]], n.At))) continue;
                 if (!Clear(at, n.At, mask, fromStart)) continue;
-                g[k] = cost; parent[k] = from;
+                g[k] = cost; parent[k] = before;
                 open.Enqueue(k, cost);
             }
         }
-        Relax(-1, start, 0, fromStart: true);
+        Relax(-1, start, 0, fromStart: from is null);
         var settled = new List<(Point2 At, double G, int Parent)>();
         var index = new int[count]; Array.Fill(index, -1);
         while (open.TryDequeue(out var u, out var cost))

@@ -205,7 +205,9 @@ public static partial class CombatLog
     /// block reads only live events; an undone one reads all of its own.</summary>
     sealed class Draft
     {
-        readonly SequenceStarted s; readonly bool startDead, nested; readonly Names n; readonly int round; readonly string word;
+        readonly SequenceStarted s; readonly bool startDead, nested; readonly Names n; readonly int round;
+        /// <summary>The action, and the frame whose picks are its targets: of an activation opened before its action is picked, the declared one's.</summary>
+        string word; Guid _frame;
         /// <summary>The inner sequences whose targets are the action's: a placement's (Spawn, Split) is the unit it places, not a target.</summary>
         static readonly HashSet<string> AttackSequences = ["shooting", "attack-sequence", "melee", "charge"];
         readonly List<Guid> _targets = [];
@@ -216,7 +218,7 @@ public static partial class CombatLog
         /// <summary>Word: the action, or `Cast` for a nested casting frame, whose own targets are not its header's.</summary>
         public Draft(GameEvent start, SequenceStarted s, bool startDead, Names n, int round, string word, bool nested = false)
         {
-            Start = start; this.s = s; this.startDead = startDead; this.n = n; this.round = round; this.word = word; this.nested = nested;
+            Start = start; this.s = s; this.startDead = startDead; this.n = n; this.round = round; this.word = word; this.nested = nested; _frame = s.FrameId;
             if (!nested) Target(s.Context.TargetUnitIds);
         }
 
@@ -234,6 +236,8 @@ public static partial class CombatLog
         public void See(GameEvent e, bool dead)
         {
             if (dead && !startDead) return;
+            if (!nested && word == HeaderView.Opening && e.Payload is SequenceStarted declared && HeaderView.Declares(declared.Sequence, declared.Context, Actor))
+                (word, _frame) = (declared.Context.Action!, declared.FrameId);
             switch (e.Payload)
             {
                 case SequenceStarted inner when inner.FrameId != s.FrameId && (nested || inner.Context.ActorUnitId == Actor && AttackSequences.Contains(inner.Sequence)):
@@ -241,7 +245,7 @@ public static partial class CombatLog
                     if (!nested && inner.Sequence == "shooting") _verb ??= "shoots";   // the server pushes `shooting` with no targets; its children carry them
                     break;
                 case StepCompleted step:
-                    if (step.FrameId == s.FrameId && step.Answer is SelectedPieces p) Target(p.PieceIds);
+                    if (step.FrameId == _frame && step.Answer is SelectedPieces p) Target(p.PieceIds);
                     if (nested && step.FrameId == s.FrameId && step.Answer is Chosen c) _chosen = c.OptionId;
                     if (!nested) Moved(step.Changes);
                     break;

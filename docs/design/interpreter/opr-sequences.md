@@ -14,6 +14,7 @@ or, where a step's logic differs, by a per-edition copy (`dangerous-terrain-36`,
 
 | Sequence | Steps | File | Started by |
 | --- | --- | --- | --- |
+| `activate` | `activation-terrain`, `activation-start`, `declare-action`, `act` | `GfActivate` | the scheduler, for a unit with a rule at `activation-start`; `act` pushes one of the next five, whose opening steps then stand aside |
 | `hold` | `activation-terrain`, `casting-window`, `shoot-or-not` | `GfMoves` | the scheduler, from the turn Ask |
 | `advance` | `activation-terrain`, `move`, `crossing`, `shoot-or-not` | `GfMoves` | the scheduler |
 | `rush` | `activation-terrain`, `move`, `crossing` | `GfMoves` | the scheduler |
@@ -499,7 +500,7 @@ Charge is offered (`GrimdarkFutureRules.ActivationChoices`) only when `GfMelee.C
 by `Movement.ContactInReach` under the move's own terrain: impassable volumes, and for a unit that does not ignore Difficult terrain
 (Strider, Flying, the Banner of Eternal Flame) the 6" cap of 3.5.1 p.11 / 3.6.0 p.12 (*"If any model in a unit moves in or through Difficult
 terrain at any point of its move, then all models in the unit may not move more than 6” for that movement"*): a path past 6" goes round the
-Difficult and Steep ground, and a unit counted as in difficult terrain, or with a model standing in it (`GfMoves.StandsIn`: that model moves
+Difficult and Steep ground (or over it by a placement, Teleport: the `jump`), and a unit counted as in difficult terrain, or with a model standing in it (`GfMoves.StandsIn`: that model moves
 in it as soon as it moves), reaches no farther than 6". A unit kept out only by the cap gets `DifficultNoChargeNote`, else `NoChargeNote`.
 
 The defender is asked three times in one charge (four under 3.6.0, with `counter`): close in, strike back, and allocation inside

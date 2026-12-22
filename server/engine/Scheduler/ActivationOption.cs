@@ -9,6 +9,10 @@ public static class ActivationOption
     /// <summary>Not an action row: a Shaken unit's only activation (page 10), resolved by the scheduler with no sequence.</summary>
     public const string Idle = "Idle";
 
+    /// <summary>Not an action row: opens a unit's activation before its action is declared. The ruleset offers it, its sequence asks the action, and
+    /// action_recorded follows inside that sequence.</summary>
+    public const string Activate = "Activate";
+
     public static string Id(Guid unitId, string action) => $"{unitId:N}/{action}";
 
     public static bool TryParse(string id, out Guid unitId, out string action)

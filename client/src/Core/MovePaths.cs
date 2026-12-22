@@ -99,7 +99,7 @@ public static class MovePaths
 
     /// <summary>
     /// The last activation's move, while it stands: every move step (a StepCompleted carrying Destinations, table to table) after the last
-    /// ActionRecorded that comes before one, each with the move Ask opened before it. Empty once an ActionRecorded follows the last move step (the
+    /// activation's start that comes before one, each with the move Ask opened before it. Empty once an activation's start follows the last move step (the
     /// next activation has started) or when no move step is in the log.
     /// </summary>
     public static IReadOnlyList<MoveSegment> Last(IReadOnlyList<GameEvent> log)
@@ -107,12 +107,12 @@ public static class MovePaths
         var lastMove = -1;
         for (var i = log.Count - 1; i >= 0 && lastMove < 0; i--)
         {
-            if (log[i].Payload is ActionRecorded) return [];
+            if (Starts(log[i].Payload)) return [];
             if (IsMove(log[i].Payload)) lastMove = i;
         }
         if (lastMove < 0) return [];
         var from = 0;
-        for (var i = lastMove; i >= 0; i--) if (log[i].Payload is ActionRecorded) { from = i; break; }
+        for (var i = lastMove; i >= 0; i--) if (Starts(log[i].Payload)) { from = i; break; }
         var segments = new List<MoveSegment>();
         MoveRegion? legal = null;
         for (var i = from; i <= lastMove; i++)
@@ -123,6 +123,9 @@ public static class MovePaths
         }
         return segments;
     }
+
+    /// <summary>An activation's start: its action recorded, or the activation opened before its action is picked (which its step then records).</summary>
+    static bool Starts(EventPayload e) => e is ActionRecorded or SequenceStarted { Context.Action: HeaderView.Opening };
 
     static bool IsMove(EventPayload e) => e is StepCompleted { Answer: Destinations d } && d.Moves.Any(m => m.From is OnTable && m.To is OnTable);
 
