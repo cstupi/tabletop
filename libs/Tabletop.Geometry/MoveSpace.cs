@@ -173,11 +173,11 @@ internal sealed partial class MoveSpace
     static IEnumerable<Point2> Around(Point2 centre, double radius)
     {
         if (radius < 1e-9) { yield return centre; yield break; }
-        var r = radius / Math.Cos(Math.PI / HullSides);
+        var r = radius / Trig.Cos(Math.PI / HullSides);
         for (var i = 0; i < HullSides; i++)
         {
             var t = 2 * Math.PI * i / HullSides;
-            yield return centre + new Point2(Math.Cos(t), Math.Sin(t)) * r;
+            yield return centre + new Point2(Trig.Cos(t), Trig.Sin(t)) * r;
         }
     }
 

@@ -6,9 +6,8 @@ whether a shape is on the table. Every answer is a **2D shape intersection plus 
 range**: collision shapes are extruded prisms, not convex hulls (`architecture.md` → Geometry). It
 knows nothing of Godot, of a ruleset, or of persistence: OPR's numbers arrive as parameters,
 and every result is a measurement, a flag, or a drawn region the caller interprets. **The
-client's copy is a cosmetic prediction and the server's is the answer**, so bit-exact
-cross-platform determinism is not a requirement and `Tolerance.Distance = 1e-6` is the whole
-numerical policy.
+client's copy is a cosmetic prediction and the server's is the answer**. The same inputs give the
+same bits on every platform (§16), and comparisons use `Tolerance.Distance = 1e-6`.
 
 ## Scope
 
@@ -780,22 +779,20 @@ malformed ids throw `ArgumentException` rather than returning empty, so a typo i
 
 ### 16. Determinism and tolerance
 
-`architecture.md` → Geometry: *"This is why bit-exact cross-platform determinism is not a
-requirement here, even though the client is Windows and the server is Linux. Divergence cannot
-compound, because the client holds no authoritative state to diverge into."*
+The same inputs give the same bits on x64, arm64 and WebAssembly (#144). Play does not depend on it
+(`architecture.md` → Geometry: the client holds no authoritative state to diverge into), but a last-bit
+difference beside a tolerance can change a reach area, and one set of fixtures has to pass everywhere.
 
-What that buys this design:
-
-- **`double` throughout**, and free use of `Math.SinCos`, `Math.Sqrt` and `Enumerable`. No
-  fixed-point arithmetic, no deterministic transcendental library, no ordering discipline
-  imposed on floating-point accumulation.
+- **`double` throughout, and `Trig` for sine, cosine, tangent and arctangent.** `Trig` ports fdlibm to
+  managed arithmetic; `Math`'s versions call the platform's C library, whose last bit differs.
+  `Math.Sqrt` is correctly rounded everywhere and stays. No fixed-point arithmetic.
 - **One tolerance, one constant.** `internal static class Tolerance { const double Distance =
   1e-6; }`, used for boundary inclusion, interval overlap, SAT slack, on-segment tests and
   range inclusivity alike. Tests compare with `Assert.Equal(expected, actual, 6)`.
 - **Approximations may be visible.** A 64-gon oval, a 0.25"-quantised region boundary,
   twenty-seven sampled sight lines, 180 rays. Each would be a correctness bug in a lockstep
   architecture. Here each is a tuning constant.
-- **Both sides may disagree.** Turn-based play means no rollback netcode
+- **The server's answer stands.** The two sides can still differ, on a stale board or another build. Turn-based play means no rollback netcode
   (`architecture.md` → Undo and the presence design). If the client says 4.7399", the server
   says 4.7401" and the range was 4.74", the server's answer stands. The visible consequence is
   a model snapping or a target greying out on the next event.
@@ -1157,9 +1154,9 @@ What the tests are for, by class:
 Coverage gaps:
 
 - **No performance test.** The movement timings in `movement.md` were measured by hand and are unguarded.
-- **No cross-platform comparison test.** Determinism is not a requirement, so this is by
-  choice. A convention mismatch between the Windows client and the Linux server would not be
-  caught here either. The frame is defended by prose and by `TableTests`, not by a differential
+- **No test compares two platforms in one run.** The digest and fixture tests pin the same bits
+  wherever the suite runs, so a platform that differs fails there. A convention mismatch between the
+  client and the server would not be caught here. The frame is defended by prose and by `TableTests`, not by a differential
   test.
 - **No property-based or fuzz testing.** Every fact is a hand-chosen case. The invariants that
   would benefit most are `Separation(a, b) == Separation(b, a)`,

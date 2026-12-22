@@ -59,8 +59,8 @@ public static class ZoneReach
         for (var i = 0; i < n; i++)
         {
             var prev = v[(i + n - 1) % n]; var at = v[i]; var next = v[(i + 1) % n];
-            var a0 = Math.Atan2(-(at.X - prev.X), at.Y - prev.Y);        // the incoming edge's outward normal (right of the direction, counter-clockwise)
-            var a1 = Math.Atan2(-(next.X - at.X), next.Y - at.Y);
+            var a0 = Trig.Atan2(-(at.X - prev.X), at.Y - prev.Y);        // the incoming edge's outward normal (right of the direction, counter-clockwise)
+            var a1 = Trig.Atan2(-(next.X - at.X), next.Y - at.Y);
             var sweep = a1 - a0;
             while (sweep < 0) sweep += 2 * Math.PI;
             while (sweep >= 2 * Math.PI) sweep -= 2 * Math.PI;
@@ -68,7 +68,7 @@ public static class ZoneReach
             for (var s = 0; s <= steps; s++)
             {
                 var angle = a0 + sweep * s / steps;
-                result.Add(new Point2(at.X + r * Math.Cos(angle), at.Y + r * Math.Sin(angle)));
+                result.Add(new Point2(at.X + r * Trig.Cos(angle), at.Y + r * Trig.Sin(angle)));
             }
         }
         return result;

@@ -16,7 +16,8 @@ public readonly record struct Point2(double X, double Y)
     /// <summary>Rotates about the origin. Yaw 0 faces +Y; positive yaw turns counter-clockwise seen from above.</summary>
     public Point2 Rotate(Yaw yaw)
     {
-        var (s, c) = Math.SinCos(yaw.Degrees * Math.PI / 180);
+        var radians = yaw.Degrees * Math.PI / 180;
+        var (s, c) = (Trig.Sin(radians), Trig.Cos(radians));
         return new(X * c - Y * s, X * s + Y * c);
     }
 }

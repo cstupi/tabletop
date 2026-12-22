@@ -66,7 +66,7 @@ public static class RangeOutline
     /// point is between range + Inner and range + Outer from the centre, where the edge distance only grows along the ray: regula falsi (Illinois) finds it.</summary>
     static Point2 Reach(BaseEdge e, double range, double angle)
     {
-        var c = e.Centre; var dir = new Point2(Math.Cos(angle), Math.Sin(angle));
+        var c = e.Centre; var dir = new Point2(Trig.Cos(angle), Trig.Sin(angle));
         if (e.Outer - e.Inner < 1e-12) return c + dir * (e.Outer + range);
         double a = range + e.Inner, b = range + e.Outer, fa = e.To(c + dir * a) - range, fb = e.To(c + dir * b) - range;
         if (fa >= 0) return c + dir * a; if (fb <= 0) return c + dir * b;

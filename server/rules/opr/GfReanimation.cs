@@ -95,7 +95,7 @@ public static class GfReanimation
             for (var d = 0.5; d <= 4; d += 0.25)
                 for (var a = 0; a < 360; a += 30)
                 {
-                    var p = new Placement(at.Position with { X = at.Position.X + d * Math.Cos(a * Math.PI / 180), Y = at.Position.Y + d * Math.Sin(a * Math.PI / 180) }, at.Yaw);
+                    var p = new Placement(at.Position with { X = at.Position.X + d * Trig.Cos(a * Math.PI / 180), Y = at.Position.Y + d * Trig.Sin(a * Math.PI / 180) }, at.Yaw);
                     if (OnTable(at, size) && !OnTable(p, size)) continue;
                     var body = Battlefield.At(state, model, p);
                     var gap = Distance.EdgeToEdge(body, Battlefield.Placed(state, anchor)!.Value);

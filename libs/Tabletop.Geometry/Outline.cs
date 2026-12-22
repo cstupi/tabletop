@@ -140,7 +140,7 @@ internal sealed record CircleOutline(Point2 Centre, double Radius) : Outline
     }
     public override bool IntersectsSegment(Point2 a, Point2 b) => Centre.DistanceTo(ClosestOnSegment(a, b, Centre)) <= Radius + Tolerance.Distance;
     public override IReadOnlyList<Point2> BoundaryPoints(int count) => Enumerable.Range(0, count)
-        .Select(i => { var t = 2 * Math.PI * i / count; return Centre + new Point2(Math.Cos(t), Math.Sin(t)) * Radius; })
+        .Select(i => { var t = 2 * Math.PI * i / count; return Centre + new Point2(Trig.Cos(t), Trig.Sin(t)) * Radius; })
         .ToList();
     internal override Outline Shift(Point2 delta) => new CircleOutline(Centre + delta, Radius);
 }
