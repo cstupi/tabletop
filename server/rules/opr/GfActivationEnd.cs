@@ -30,6 +30,7 @@ public static class GfActivationEnd
         if (activation is { Action: GfNames.Deploy } deployed)
             return HasRows(state, props, deployed.UnitId, GfNames.AfterDeploy, null) ? [new SequenceStart(GfNames.AfterDeploySeq, new SequenceContext(deployed.UnitId, [], [], null))] : [];
         if (activation is { Action: GfNames.Delay }) return [];
+        if (activation is not null) activation = GfActivate.Resolved(state, activation);
         var list = new List<SequenceStart>();
         if (activation is { } a && Coordinated(state, props, a.UnitId).Count > 0) list.Add(new SequenceStart(GfNames.CoordinateSeq, new SequenceContext(a.UnitId, [], [], GfNames.Coordinate)));
         list.AddRange(GfHooks.EndOfTurnSequences(state, props, actor));
@@ -75,13 +76,14 @@ public static class GfActivationEnd
             var unit = ctx.Frame.Context.ActorUnitId!.Value;
             var rows = ctx.Properties.Actions.Select(a => a.Name).ToList();
             var options = Coordinated(ctx.State, ctx.Properties, unit)
-                .SelectMany(u => { var (actions, note) = GrimdarkFutureRules.ActivationChoices(ctx.State, ctx.Properties, u, rows); return actions.Select(a => ActivationOption.For(u, a, note)); }).ToList();
+                .SelectMany(u => { var (actions, note) = GfActivate.Choices(ctx.State, ctx.Properties, u, rows); return actions.Select(a => ActivationOption.For(u, a, note)); }).ToList();
             if (ctx.History.LastClosed() is { } closed)
             {
                 if (GfAnswers.Option(closed) is not { } option || !options.Any(o => o.Id == option.Id) || !ActivationOption.TryParse(option.Id, out var picked, out var action)) return new Finish([]);
                 ctx.Applied.Add(GfNames.Coordinate);
                 var resets = ctx.Projection.Units.Values.Where(u => u.WoundsThisActivation > 0).Select(u => (StateChange)new WoundsThisActivationSet(u.Id, 0));
-                return new Complete([.. GrimdarkFutureRules.ActivationChanges(ctx.State, picked, action), .. resets]);
+                // An opened activation records its action once declared (GfActivate).
+                return new Complete([.. action == ActivationOption.Activate ? [] : GrimdarkFutureRules.ActivationChanges(ctx.State, picked, action), .. resets]);
             }
             if (options.Count == 0) return new Finish([]);
             return new OpenAsks([ctx.Ask("coordinate", "Coordinate: activate another unit", ctx.ActorTeam!.Value, new Options(options), allowPass: true)]);
@@ -110,7 +112,8 @@ public static class GfActivationEnd
         public string Name => "coordinate-end";
         public StepOutcome Run(StepContext ctx)
         {
-            if (Picked(ctx.Frame) is not var (unit, action)) return new Complete([]);
+            if (Picked(ctx.Frame) is not var (unit, picked)) return new Complete([]);
+            var action = GfActivate.ActionOf(ctx.State, unit, picked);
             var log = EventApplier.EffectiveLog(ctx.State.Applier.Log).ToList();
             var from = log.FindIndex(e => e.Payload is SequenceStarted s && s.FrameId == ctx.Frame.Id);
             var started = log.Skip(from + 1).Select(e => e.Payload).OfType<SequenceStarted>().ToList();

@@ -40,6 +40,14 @@ describe('HeaderView', () => {
     expect(actionFrame(p)).toBe(p.stack[0]);
   });
 
+  it('an opened activation reads as the action once it is declared', () => {
+    const at = (frameId: string, sequence: string, action: string): EventPayload =>
+      ({ kind: 'sequence_started', frameId, sequence, context: { actorUnitId: s.squad.id, targetUnitIds: [], weaponIds: [], action } });
+    expect(of(after(at(FRAME, 'activate', 'Activate'), at(NESTED, 'reposition', 'Wave-Step'))).action).toBe('Activate');
+    const p = after(at(FRAME, 'activate', 'Activate'), at(NESTED, 'advance', 'Advance'));
+    expect([of(p).action, actionFrame(p)]).toEqual(['Advance', p.stack[1]]);
+  });
+
   it('a step outside the outline moves nothing and the last step done leaves no current', () => {
     const internal = of(after(started(FRAME, 'Advance', OUTLINE), step(FRAME, 'bookkeeping')));
     expect(internal.outline.map((o) => o.state)).toEqual(['current', 'next', 'next']);

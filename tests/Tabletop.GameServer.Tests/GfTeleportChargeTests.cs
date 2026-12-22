@@ -1,6 +1,7 @@
 using Tabletop.Content;
 using Tabletop.Engine.Interpreter;
 using Tabletop.GameServer.Tests.Infrastructure;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Protocol.Tests;
 using Tabletop.Rules.Opr;
@@ -33,6 +34,20 @@ public class GfTeleportChargeTests
     {
         var a = Charger(); var t = Target();
         var s = State([a], [t], x1: x1, x2: 0).Under(RuleSets.Gf360.Id);
+        Assert.Equal(reached, GfMelee.ChargeTargets(s, TestProperties.Core36, a.Id).Contains(t.Id));
+    }
+
+    /// <summary>8" in the open, the placement over the wood, and on to the target: the charge never moves in difficult ground, so no cap holds it.</summary>
+    [Theory]
+    [InlineData("Teleport", 1, true)]
+    [InlineData("Teleport", 2, false)]      // 3.26" from clear ground to clear ground
+    [InlineData("Fearless", 1, false)]
+    public void A_teleport_over_a_wood_with_no_way_round_reaches_the_target_behind_it(string rule, double depth, bool reached)
+    {
+        var a = Charger(rule); var t = Target();
+        var wood = new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfBuiltin("wood"), new Point3(-6, -18.5, 0), new Yaw(0), 1,
+            [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Area, Footprint.Rect(depth, 60), new Point2(0, 0), new Yaw(0), 0, 3, TerrainDeclarations.Difficult, null))]);
+        var s = State([a], [t], x1: -13, x2: 0, terrain: [wood]).Under(RuleSets.Gf360.Id);          // 11.74" gap
         Assert.Equal(reached, GfMelee.ChargeTargets(s, TestProperties.Core36, a.Id).Contains(t.Id));
     }
 

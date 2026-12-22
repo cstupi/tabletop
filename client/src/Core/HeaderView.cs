@@ -101,8 +101,19 @@ public static class HeaderView
             frame is null ? [] : Outline(frame), Waiting(p, n), Result(p.Ended, n));
     }
 
-    /// <summary>The activation's top frame: the outermost one whose context names an action. Nested frames run under it.</summary>
-    public static Frame? ActionFrame(Projection p) => p.Stack.FirstOrDefault(f => f.Context.Action is not null);
+    /// <summary>The activation's top frame: the outermost one whose context names an action. Nested frames run under it. In an activation opened before
+    /// its action is picked (Opening), the action's own frame once it is declared.</summary>
+    public static Frame? ActionFrame(Projection p) =>
+        p.Stack.FirstOrDefault(f => f.Context.Action is not null) is not { } outer ? null
+        : outer.Context.Action == Opening ? p.Stack.FirstOrDefault(f => Declares(f.Sequence, f.Context, outer.Context.ActorUnitId)) ?? outer : outer;
+
+    /// <summary>The action of an activation opened before its action is picked: the unit's start-of-activation rules run first, and the action's
+    /// sequence is started inside it.</summary>
+    public const string Opening = "Activate";
+
+    /// <summary>Whether a sequence started inside an opened activation is the action its unit declared: an action's sequence is named as the action.</summary>
+    public static bool Declares(string sequence, SequenceContext c, Guid? actor) =>
+        c.ActorUnitId == actor && c.Action is { } a && a != Opening && string.Equals(sequence, a, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Per team: units in play (a model on the table, or inside a container on the table: p.15 "units may enter/exit by using any move
     /// action") with no action recorded this round. Who may activate is the scheduler's, not this count's.</summary>

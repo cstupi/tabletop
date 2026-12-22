@@ -5,6 +5,7 @@ import type {
   AskAnswer, GameEvent, ModelsMoved, SequenceStarted, StateChange, StepCompleted, Team,
 } from '../protocol/wire.generated';
 import type { ActivationBlock } from './combatLog';
+import { OPENING, declares } from './headerView';
 import { describe } from './logText';
 import { Names } from './names';
 import { type LogEntry, RollWords, capital, isTest } from './rollEntry';
@@ -247,7 +248,9 @@ export class Draft {
   readonly #nested: boolean;
   readonly #n: Names;
   readonly #round: number;
-  readonly #word: string;
+  /** The action, and the frame whose picks are its targets: of an activation opened before its action is picked, the declared one's. */
+  #word: string;
+  #frame: string;
   readonly #targets: string[] = [];
   readonly #labels = new Map<string, string>();
   readonly #moved = new Map<string, number>();
@@ -260,7 +263,7 @@ export class Draft {
 
   /** word: the action, or `Cast` for a nested casting frame, whose own targets are not its header's. */
   constructor(start: GameEvent, s: SequenceStarted, startDead: boolean, n: Names, round: number, word: string, nested = false) {
-    this.start = start; this.#s = s; this.#startDead = startDead; this.#n = n; this.#round = round; this.#word = word; this.#nested = nested;
+    this.start = start; this.#s = s; this.#startDead = startDead; this.#n = n; this.#round = round; this.#word = word; this.#nested = nested; this.#frame = s.frameId;
     if (!nested) this.#target(s.context.targetUnitIds);
   }
 
@@ -284,6 +287,9 @@ export class Draft {
   see(e: GameEvent, dead: boolean): void {
     if (dead && !this.#startDead) return;
     const p = e.payload;
+    if (!this.#nested && this.#word === OPENING && p.kind === 'sequence_started' && declares(p.sequence, p.context, this.actor)) {
+      this.#word = p.context.action!; this.#frame = p.frameId;
+    }
     switch (p.kind) {
       case 'sequence_started':
         if (p.frameId !== this.#s.frameId && (this.#nested || ((p.context.actorUnitId ?? null) === this.actor && ATTACK_SEQUENCES.has(p.sequence)))) {
@@ -293,7 +299,7 @@ export class Draft {
         break;
       case 'step_completed': {
         const answer: AskAnswer | undefined = p.answer;
-        if (p.frameId === this.#s.frameId && answer?.kind === 'selected_pieces') this.#target(answer.pieceIds);
+        if (p.frameId === this.#frame && answer?.kind === 'selected_pieces') this.#target(answer.pieceIds);
         if (this.#nested && p.frameId === this.#s.frameId && answer?.kind === 'chosen') this.#chosen = answer.optionId;
         if (!this.#nested) this.#moves(p.changes);
         break;

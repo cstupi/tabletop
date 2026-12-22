@@ -22,6 +22,7 @@ public sealed partial class GrimdarkFutureRules
         GfAttack.AttackSequence(Core),
         GfAttack.ResolveHits(Core),
         GfShooting.Shooting(),
+        GfActivate.Activate(),
         GfMoves.Hold(),
         GfMoves.Advance(),
         GfMoves.Rush(),
@@ -57,7 +58,7 @@ public sealed partial class GrimdarkFutureRules
     static readonly Sequence SpendFirstCasting = GfCasting.Casting(targetsFirst: false);
     public string? ActionSequence(string actionName) => actionName switch
     {
-        GfNames.Hold => GfNames.HoldSeq, GfNames.Advance => GfNames.AdvanceSeq, GfNames.Rush => GfNames.RushSeq, GfNames.Charge => GfNames.ChargeSeq, ActivationOption.Idle => GfNames.IdleSeq,
+        GfNames.Hold => GfNames.HoldSeq, GfNames.Advance => GfNames.AdvanceSeq, GfNames.Rush => GfNames.RushSeq, GfNames.Charge => GfNames.ChargeSeq, ActivationOption.Idle => GfNames.IdleSeq, ActivationOption.Activate => GfNames.ActivateSeq,
         _ => null,   // an out-of-set action accepted under warn/silent: recorded, no sequence
     };
     public RollSpec RollSpec(string roll) => GfRolls.Spec(roll);

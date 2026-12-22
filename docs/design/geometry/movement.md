@@ -107,6 +107,12 @@ model, round impassable volumes and, given `models`, round them and their units'
 `models`; its unit among `Bases`), when it is at most `limit` (p.9's "clear path to reach it"; p.15's container in reach).
 `Movement.ContactInReach` passes the same to it and to each landing's `Check`, which then fits only round the models.
 
+Its `jump` is a placement of the model anywhere within that distance, once at any point of the move (Teleport). A path longer by the jump always
+holds such a move, so that is asked first. What is left is a jump over something a path must go round (`JumpReach`): the corners settled from the
+start and those settled back from each landing (`MoveSpace.Settle(mask, limit, from)`) are joined by a jump on the straight line between two of them,
+or with one end or both at an obstacle's edge, the edges sampled every 0.25". Each search is made round the difficult ground within the limit, and
+through it within the cap. A path found is a path there is; one that fits by less than the sampling may be missed.
+
 ## The reach and the drawn area
 
 `MoveReach.Build(start, allowance, impassable, difficult, cap, table, models?, surfaces?, dangerous?, unstable?, unstableOver?, units?)`

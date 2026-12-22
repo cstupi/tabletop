@@ -55,7 +55,8 @@ public sealed class TurnCycle(PropertySet properties)
             return state.Rules.ActivationComplete(state, act) ? new ActivationEnded(act, closedAt, closedAt) : new WaitingCompletion(act, closedAt);
         }
         var start = after.FirstOrDefault(e => e.Payload is SequenceStarted s && s.Context.ActorUnitId == act.UnitId && s.Context.Action == act.Action);
-        if (start is null) return started ? new ActivationEnded(act, closedAt, closedAt) : new NeedsStart(act, closedAt);
+        // An activation that writes nothing as it starts (its sequence records the action) has started only once its sequence has.
+        if (start is null) return started && (act.Changes.Count > 0 || state.Rules.ActionSequence(act.Action) is null) ? new ActivationEnded(act, closedAt, closedAt) : new NeedsStart(act, closedAt);
         var frameId = ((SequenceStarted)start.Payload).FrameId;
         if (state.Projection.Stack.Any(f => f.Id == frameId)) return new Running(act, closedAt, frameId);
         var end = after.FirstOrDefault(e => (e.Payload is SequenceFinished f && f.FrameId == frameId) || (e.Payload is SequenceAbandoned a && a.FrameId == frameId));

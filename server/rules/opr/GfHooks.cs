@@ -35,6 +35,7 @@ public static class GfHooks
         changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.Moved)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.Moved, false)));
         // Instinctive's mark is the activation's: "that attack".
         changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.InstinctiveCondition)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.InstinctiveCondition, false)));
+        changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.CloseByStart)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.CloseByStart, false)));
         // AoF Ethereal ("until the end of that activation") and Grounded Speed ("during this activation").
         changes.AddRange(state.Projection.Models.Values.Where(m => m.Conditions.Contains(GfNames.Ethereal)).Select(m => (StateChange)new ConditionSet(new Subject(SubjectKind.Model, m.Id), GfNames.Ethereal, false)));
         changes.AddRange(state.Projection.Units.Values.Where(u => u.Conditions.Contains(GfNames.GroundedWhenActivated)).Select(u => (StateChange)new ConditionSet(new Subject(SubjectKind.Unit, u.Id), GfNames.GroundedWhenActivated, false)));
@@ -45,7 +46,8 @@ public static class GfHooks
         // p.10: "Shaken units must spend their activation being idle and doing nothing, which stops them from being Shaken at the end of their activation."
         // p.13: an Aircraft "may only use Advance actions … (even if Shaken)" and "their mandatory move doesn't break the staying idle requirement
         // to stop being Shaken" — so a Shaken Aircraft's Advance counts as having idled.
-        if (turn.Activation is { } act) changes.AddRange(IdledOffShaken(state, props, act));
+        if (turn.Activation is { } act) changes.AddRange(IdledOffShaken(state, props, GfActivate.Resolved(state, act)));
+        changes.AddRange(GfActivate.Undeclared(state, turn));
         // p.14 Scout (3.6.0 p.15 the same): "May be set aside before deployment. After all other units are deployed, may be deployed ..." — once deployed it is no longer set aside.
         if (turn.Activation is { Action: GfNames.Deploy } deployed) changes.AddRange(ArrivedFromSetAside(state, deployed.UnitId));
         return changes;
@@ -191,7 +193,7 @@ public static class GfHooks
         return new Complete([], new Dictionary<string, int> { [Key(entry)] = Rolled }, Repeat: true);
     }
 
-    static bool IsOptionalRoll(Effect e) => e is { Kind: EffectKind.Roll, Children.Count: > 0 } && e.Children.All(c => c.Kind == EffectKind.SetCondition);
+    internal static bool IsOptionalRoll(Effect e) => e is { Kind: EffectKind.Roll, Children.Count: > 0 } && e.Children.All(c => c.Kind == EffectKind.SetCondition);
 
     /// <summary>The set has a row of OptionalRoll's shape, so no point window of a set without one settles a unit for it. Cached per set.</summary>
     static bool HasOptionalRoll(PropertySet props) => OptionalRollSets.GetValue(props, p => new StrongBox<bool>(p.AllEffects().Any(IsOptionalRoll))).Value!;

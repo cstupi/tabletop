@@ -52,6 +52,17 @@ public class UnitActionsViewTests
     }
 
     [Fact]
+    public void An_action_asked_inside_the_activation_is_the_activated_units_whatever_is_selected()
+    {
+        var p = Open(AskOf(AskQuestions.Activate, Activation) with { FrameId = Guid.CreateVersion7() });
+        foreach (var selected in new Guid?[] { null, Orcs, Squad })
+        {
+            var v = UnitActionsView.Of(p, TableUx.Game, TableUx.T1, selected, watching: false)!;
+            Assert.Equal((Squad, 4), (v.UnitId, v.Options.Count));
+        }
+    }
+
+    [Fact]
     public void Hidden_for_other_asks_other_teams_watching_and_other_selections()
     {
         var mine = Open(AskOf(AskQuestions.Activate, Activation));

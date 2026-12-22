@@ -52,6 +52,9 @@ public static partial class SuiteCatalog
                                     : recorded.GetValueOrDefault(a.UnitId, -1) == round ? "activated a unit that had activated this round" : null);
                             foreach (var a in c.Changes.OfType<ActionRecorded>()) recorded[a.UnitId] = round;
                             break;
+                        case StepCompleted c:                                       // an action declared inside an opened activation
+                            foreach (var a in c.Changes.OfType<ActionRecorded>()) recorded[a.UnitId] = round;
+                            break;
                     }
                 }
                 return verdicts;

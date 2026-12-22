@@ -58,6 +58,21 @@ public class HeaderViewTests
         Assert.Same(p.Stack[0], HeaderView.ActionFrame(p));
     }
 
+    /// <summary>#133: a unit with a start-of-activation move is activated before its action is picked; the action's frame then runs inside.</summary>
+    [Fact]
+    public void An_opened_activation_reads_as_the_action_once_it_is_declared()
+    {
+        var move = Guid.CreateVersion7();
+        var opened = new SequenceStarted(Samples.Frame, "activate", new SequenceContext(Samples.Unit, [], [], "Activate"));
+        var step = new SequenceStarted(move, "reposition", new SequenceContext(Samples.Unit, [], [], "Wave-Step"));
+        var before = Of(After(opened, step));
+        Assert.Equal(("Battle Brothers", "Activate"), (before.ActiveUnit, before.Action));
+        var p = After(opened, step, new SequenceFinished(move), new SequenceStarted(Nested, "advance", new SequenceContext(Samples.Unit, [], [], "Advance"), AdvanceOutline));
+        Assert.Equal(("Battle Brothers", "Advance"), (Of(p).ActiveUnit, Of(p).Action));
+        Assert.Equal(Nested, HeaderView.ActionFrame(p)!.Id);
+        Assert.Equal(3, Of(p).Outline.Count);
+    }
+
     [Fact]
     public void A_step_outside_the_outline_moves_nothing_and_the_last_step_done_leaves_no_current()
     {

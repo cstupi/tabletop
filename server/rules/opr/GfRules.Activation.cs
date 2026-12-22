@@ -49,6 +49,10 @@ public sealed partial class GrimdarkFutureRules
             {
                 case RoundStarted: once.Clear(); break;
                 case ActionRecorded a when !once.Add(a.UnitId): twice.Add(a.UnitId); break;
+                // Recorded by a step: an opened activation's declare-action (GfActivate), Coordinate's pick.
+                case StepCompleted s:
+                    foreach (var a in s.Changes.OfType<ActionRecorded>()) if (!once.Add(a.UnitId)) twice.Add(a.UnitId);
+                    break;
             }
         return twice;
     }
@@ -74,13 +78,13 @@ public sealed partial class GrimdarkFutureRules
         var fresh = TeamUnits.Of(state, teamId).Where(u => u.Actions.Count == 0 && TeamUnits.AnyOnTable(state, u)).ToList();
         foreach (var u in fresh)
         {
-            var (actions, note) = ActivationChoices(state, props, u, actionRows);
+            var (actions, note) = GfActivate.Choices(state, props, u, actionRows);
             foreach (var a in actions) yield return ActivationOption.For(u, a, note);
             if (MayDelay(state, props, u, teamId)) yield return ActivationOption.For(u, Delay, DelayNote);
         }
         foreach (var u in SecondActivations(state, props, teamId).DistinctBy(u => u.Id))
         {
-            var (actions, note) = ActivationChoices(state, props, u, actionRows);
+            var (actions, note) = GfActivate.Choices(state, props, u, actionRows);
             foreach (var a in actions.Where(a => a != ActivationOption.Idle)) yield return ActivationOption.For(u, a, note ?? SecondNote);
         }
     }

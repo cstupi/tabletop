@@ -219,32 +219,55 @@ public static class Movement
     /// SteepEntering), each landing's path is judged as Check judges a move: round the difficult ground within the limit, else through it within the
     /// cap. Only where the shortest plan path is over the cap and difficult ground lies within the limit of the start is the landing search needed.
     /// Given `models` and `units`, every path goes round them as ContactDistance's and Check's do.
+    /// `jump`: a placement of the model anywhere within that distance, taken once at any point of the move, which counts toward neither the limit nor the
+    /// cap and meets nothing on its way (JumpReach). A path longer by the jump always holds such a move, as the jump can stand for a stretch of it; what
+    /// is left is a jump over something a path must go round.
     /// </summary>
     public static bool ContactInReach(PlacedModel start, PlacedModel target, double limit, IReadOnlyList<WorldVolume> impassable, TableSize? table,
         IReadOnlyList<WorldVolume> volumes, double vertical, IReadOnlyList<WorldVolume>? difficult = null, double? difficultCap = null,
-        IReadOnlyList<WorldVolume>? steep = null, IReadOnlyList<PlacedModel>? models = null, MoveUnits? units = null)
+        IReadOnlyList<WorldVolume>? steep = null, IReadOnlyList<PlacedModel>? models = null, MoveUnits? units = null, double jump = 0)
     {
+        if (jump > 0)
+            return ContactInReach(start, target, limit + jump, impassable, table, volumes, vertical, difficult, difficultCap + jump, steep, models, units)
+                || JumpReach.Any(start, ContactLandings(start, target, limit + jump, volumes, vertical), limit + UnitFormation.ContactGap, jump, impassable,
+                    [.. difficult ?? [], .. steep is { Count: > 0 } ? SteepEntering(start, steep) : []], difficultCap + UnitFormation.ContactGap, table, models, units, volumes);
         if (ContactDistance(start, target, limit, impassable, table, models, units, volumes) is not { } shortest) return false;
         var slowing = Slowing(start, limit, shortest, difficult, difficultCap, steep);
         var cap = slowing.Count > 0 ? difficultCap + UnitFormation.ContactGap : null;
         var level = target.Bottom();
-        var origin = start.Placement.Position.Horizontal;
-        var (centre, bound) = start.BaseOutline().BoundingCircle();
-        var across = 2 * (bound + centre.DistanceTo(origin));                // a landing touching the target lies within this of its base
-        var near = volumes.Where(v => Distance.EdgeToEdge(target, v) <= across + UnitFormation.ContactGap + Tolerance.Distance).ToList();
+        var near = AboutTarget(start, target, volumes);
         if (slowing.Count == 0 && level <= vertical + Tolerance.Distance
             && near.All(v => (v.Volume.Kind == VolumeKind.Solid ? v.WorldTop() : v.WorldBottom()) <= vertical + Tolerance.Distance))
             return true;
         var reach = limit + UnitFormation.ContactGap;
-        foreach (var at in Contacts(start, target, UnitFormation.ContactGap, 16))
-        {
-            if (origin.DistanceTo(at) > reach + Tolerance.Distance) continue;
-            var there = start with { Placement = start.Placement with { Position = new Point3(at.X, at.Y, level) } };
-            if (Math.Abs(Collision.RestNear(there, near, level) - level) > vertical + Tolerance.Distance) continue;
+        foreach (var at in ContactLandings(start, target, limit, volumes, vertical))
             if (Check(start, at, reach, impassable, slowing, cap, table, models, volumes, units: units)
                 is { WithinAllowance: true, CrossesImpassable: false, LeavesTable: false, CrossesModels: false }) return true;
-        }
         return false;
+    }
+
+    /// <summary>The volumes a landing touching the target can meet.</summary>
+    static List<WorldVolume> AboutTarget(PlacedModel start, PlacedModel target, IReadOnlyList<WorldVolume> volumes)
+    {
+        var (centre, bound) = start.BaseOutline().BoundingCircle();
+        var across = 2 * (bound + centre.DistanceTo(start.Placement.Position.Horizontal));
+        return volumes.Where(v => Distance.EdgeToEdge(target, v) <= across + UnitFormation.ContactGap + Tolerance.Distance).ToList();
+    }
+
+    /// <summary>ContactInReach's landings: on 16 bearings about the target, within the limit of the start in a straight line, each resting within
+    /// `vertical` of the target's base.</summary>
+    static IEnumerable<Point2> ContactLandings(PlacedModel start, PlacedModel target, double limit, IReadOnlyList<WorldVolume> volumes, double vertical)
+    {
+        var level = target.Bottom();
+        var near = AboutTarget(start, target, volumes);
+        var origin = start.Placement.Position.Horizontal;
+        foreach (var at in Contacts(start, target, UnitFormation.ContactGap, 16))
+        {
+            if (origin.DistanceTo(at) > limit + UnitFormation.ContactGap + Tolerance.Distance) continue;
+            var there = start with { Placement = start.Placement with { Position = new Point3(at.X, at.Y, level) } };
+            if (Math.Abs(Collision.RestNear(there, near, level) - level) > vertical + Tolerance.Distance) continue;
+            yield return at;
+        }
     }
 
     /// <summary>The difficult volumes (steep ones the start is off included) that could bind a reach: none without a cap, when the cap is not under the

@@ -38,13 +38,14 @@ public static partial class GfMoves
                 var (impassable, difficult, steep) = RegionVolumes(ctx.State, rules);
                 var (dangerous, unstable, unstableOver) = RegionDangers(ctx.State, rules, null);
                 return new OpenAsks([ctx.Ask("move", $"{entry}: move up to {allowance:0.#}\"", ctx.ActorTeam!.Value,
-                    new MoveRegion(movers, allowance, impassable, difficult, rules.DifficultCap, Separation: rules.Aircraft ? null : GfNames.Separation, PassesModels: rules.PassesModels, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep,
+                    new MoveRegion(movers, allowance, impassable, difficult, rules.DifficultCap, Separation: rules.Aircraft || MayEndClose(ctx, unit, allowance) ? null : GfNames.Separation, PassesModels: rules.PassesModels, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep,
                         DangerousVolumeIds: dangerous, UnstableVolumeIds: unstable, UnstableOver: unstableOver, KeepAway: KeptBy(ctx, unit, entry), Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit)), allowPass: true)]);   // the cap ApplyMove holds the move to
             }
             var (changes, _, dice, _, tested) = ApplyMove(ctx, unit, live, allowance, [.. GfAnswers.Moves(ctx.State, closed).Where(m => row.AmountDice is null || movers.Contains(m.ModelId))], null,
                 region: closed.Ask.Legal as MoveRegion);
             if (changes.Count == 0) return new Complete([]);                  // declined, or every landing refused: the grant waits for the next point
             changes.AddRange(ChildConditions(row, changes));
+            changes.AddRange(MarkClose(ctx.State, unit, closed.Ask.Legal as MoveRegion, changes));
             live.Read(source);
             var (spent, held) = ConsumeKeepingFlying(live);
             changes.AddRange(spent);
@@ -62,11 +63,12 @@ public static partial class GfMoves
             var models = Holders(ctx, unit, entry);
             if (ctx.History.LastClosed("move") is not { } placed)
                 return new OpenAsks([ctx.Ask("move", $"{entry}: place anywhere fully within {distance:0.#}\"", ctx.ActorTeam!.Value,
-                    PlacementRegion(models, distance, IsAircraft(ctx, unit), charging: ActionOf(ctx.Frame) == GfNames.Charge) with { KeepAway = KeptBy(ctx, unit, entry) }, allowPass: true)]);
+                    PlacementRegion(models, distance, IsAircraft(ctx, unit), charging: ActionOf(ctx.Frame) == GfNames.Charge || MayEndClose(ctx, unit, distance)) with { KeepAway = KeptBy(ctx, unit, entry) }, allowPass: true)]);
             var changes = ApplyPlacement(ctx, unit, distance, models, GfAnswers.Moves(ctx.State, placed)).ToList();
             if (changes.Count == 0) return new Complete([]);
             changes.AddRange(MarkActivationMove(ctx, unit, changes.OfType<ModelsMoved>().SelectMany(m => m.Moves).ToList()));
             changes.AddRange(ChildConditions(row, changes));
+            changes.AddRange(MarkClose(ctx.State, unit, placed.Ask.Legal as MoveRegion, changes));
             live.Read(source);
             changes.AddRange(ctx.Consume(live));
             return new Complete(changes);
@@ -111,7 +113,7 @@ public static partial class GfMoves
         static KeepAway? KeptBy(StepContext ctx, Guid unit, string entry) => GfNames.IsAfterDeployPlacement(entry) ? GfKeepAway.Vanguard(ctx.State, unit) : null;
 
         /// <summary>A placement's region. On a Charge (Teleport before attacking) it keeps no 1" separation, as the charge move keeps none (p.7: charging
-        /// models move into base contact), so the placement may land in contact with the target; it may still not overlap a model.</summary>
+        /// models move into base contact), nor does one made as the unit activates that it can walk back from (MayEndClose), so the placement may land in contact with the target; it may still not overlap a model.</summary>
         internal static MoveRegion PlacementRegion(IReadOnlyList<Guid> models, double distance, bool aircraft, bool charging = false) =>
             new(models, distance, [], [], null, Separation: aircraft || charging ? null : GfNames.Separation, PassesModels: true, IgnoresTerrain: aircraft);
 

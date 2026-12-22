@@ -26,7 +26,8 @@ public static partial class GfMoves
     }
 
     /// <summary>The unit conditions the unit's activation would write as it starts, for a read made before it (the activate Ask's charge reach,
-    /// GfMelee.ChargeDistance): GfNames.GroundedWhenActivated when the unit has taken no action this round and GroundedWhenActivated holds; else none.</summary>
+    /// GfMelee.ChargeDistance): GfNames.GroundedWhenActivated when the unit has taken no action this round and GroundedWhenActivated holds; else none (nor inside an activation
+    /// already opened, GfActivate, which wrote it where the unit stood).</summary>
     public static IReadOnlyList<string> ActivationConditions(GameState state, PropertySet props, Guid unit) =>
-        state.Projection.Units[unit].Actions.Count == 0 && GroundedWhenActivated(state, props, unit) ? [GfNames.GroundedWhenActivated] : [];
+        state.Projection.Units[unit].Actions.Count == 0 && !GfActivate.IsOpen(state, unit) && GroundedWhenActivated(state, props, unit) ? [GfNames.GroundedWhenActivated] : [];
 }

@@ -62,17 +62,18 @@ public static partial class GfMelee
             var distance = ChargeDistance(state, props, unit, t, assumed);
             // A unit counted as in difficult terrain, or with a model standing in it (which moves in it as soon as it moves, capping the whole unit; a charge
             // whose other models leave it behind in coherency past the cap is the move's to find, not the offer's), reaches no farther than the cap.
-            if (slow is { InDifficult: true } || (slow is { Cap: not null } terms && (standsIn ??= GfMoves.StandsIn(state, unit, terms.Difficult)))) distance = Math.Min(distance, GfNames.DifficultCap);
+            // A lone model standing in it with a placement may take that first and walk from clear ground, which the reach below judges.
+            if (slow is { InDifficult: true } || (slow is { Cap: not null } terms && !(own.Count == 1 && place.Count == 1) && (standsIn ??= GfMoves.StandsIn(state, unit, terms.Difficult)))) distance = Math.Min(distance, GfNames.DifficultCap);
             // p.9: "within charge distance of one model from the target unit, and has a clear path to reach it", and "charge moves don't have to be in a
             // straight line": a path to base contact round every impassable volume (Movement.ContactDistance). The straight distance is a floor on the
             // path, and cheap: search only the pairs already within it.
             if (inside is { } container) return enemies.Any(e => Battlefield.Distance(state, container, e) <= GfNames.ExitWithin);
-            // p.7 "(including any additional movement from special rules)": a model's placement on the charge (Teleport) adds to its reach. The
-            // placement is no move, so it lengthens the difficult cap by as much (a 6" move in difficult ground, then the placement).
+            // p.7 "(including any additional movement from special rules)": a model's placement on the charge (Teleport) adds to its reach, at any point
+            // of the move and over whatever stands between ("anywhere fully within"); it is no move, so it counts toward neither the distance nor the cap.
             return own.Any(m => (place.GetValueOrDefault(m) is var extra) && enemies.Any(e => Battlefield.Placed(state, m) is { } from && Battlefield.Placed(state, e) is { } to
                 && Battlefield.Distance(state, m, e) <= distance + extra
-                && Movement.ContactInReach(from, to, distance + extra, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap + extra, slow?.Steep,
-                    standing.Models, standing.For(unit, [t]))));
+                && Movement.ContactInReach(from, to, distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep,
+                    standing.Models, standing.For(unit, [t]), jump: extra)));
         }).ToList();
     }
 

@@ -5,7 +5,7 @@
 import type { Frame, Projection } from '../live/apply';
 import { byId } from '../lobby/seats';
 import { doing, waitingFor } from './decisionCard';
-import type { GameEnded, GameInfo, Location } from '../protocol/wire.generated';
+import type { GameEnded, GameInfo, Location, SequenceContext } from '../protocol/wire.generated';
 import { Names } from './names';
 import type { TeamWaiting } from './waiting';
 
@@ -34,8 +34,21 @@ export function headerOf(p: Projection, game: GameInfo, n: Names): HeaderModel {
   };
 }
 
-/** The activation's top frame: the outermost one whose context names an action. Nested frames run under it. */
-export function actionFrame(p: Projection): Frame | null { return p.stack.find((f) => f.context.action !== undefined) ?? null; }
+/** The activation's top frame: the outermost one whose context names an action. Nested frames run under it. In an activation opened before its
+ *  action is picked (OPENING), the action's own frame once it is declared. */
+export function actionFrame(p: Projection): Frame | null {
+  const outer = p.stack.find((f) => f.context.action !== undefined) ?? null;
+  if (outer === null || outer.context.action !== OPENING) return outer;
+  return p.stack.find((f) => declares(f.sequence, f.context, outer.context.actorUnitId ?? null)) ?? outer;
+}
+
+/** The action of an activation opened before its action is picked: the unit's start-of-activation rules run first, and the action's sequence is
+ *  started inside it. */
+export const OPENING = 'Activate';
+
+/** Whether a sequence started inside an opened activation is the action its unit declared: an action's sequence is named as the action. */
+export const declares = (sequence: string, c: SequenceContext, actor: string | null): boolean =>
+  (c.actorUnitId ?? null) === actor && c.action !== undefined && c.action !== OPENING && sequence.toLowerCase() === c.action.toLowerCase();
 
 /** Per team: units in play (a model on the table, or inside a container on the table: p.15 "units may enter/exit by using any move
  * action") with no action recorded this round. Who may activate is the scheduler's, not this count's. */

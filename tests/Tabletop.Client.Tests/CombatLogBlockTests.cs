@@ -61,6 +61,22 @@ public class CombatLogBlockTests
         Assert.Equal([Enemy], block.Targets);
     }
 
+    [Fact]
+    public void An_opened_activation_is_headed_by_the_action_declared_inside_it()
+    {
+        Guid step = Guid.CreateVersion7(), charge = Guid.CreateVersion7();
+        var opened = new SequenceStarted(Samples.Frame, "activate", new SequenceContext(Samples.Unit, [], [], "Activate"));
+        var (before, _, _) = Build(Round1, opened);
+        Assert.Equal("R1 · Team 1 · Battle Brothers · Activate", Assert.Single(before.OfType<ActivationBlock>()).Header);
+        var (entries, _, _) = Build(Round1, opened, new SequenceStarted(step, "reposition", new SequenceContext(Samples.Unit, [], [], "Wave-Step")), new SequenceFinished(step),
+            new StepCompleted(Samples.Frame, "declare-action", new Chosen("x"), [], [new ActionRecorded(Samples.Unit, "Charge")]),
+            new SequenceStarted(charge, "charge", new SequenceContext(Samples.Unit, [], [], "Charge")),
+            new StepCompleted(charge, "charge-target", new SelectedPieces([Enemy]), [], []), new SequenceFinished(charge), new SequenceFinished(Samples.Frame));
+        var block = Assert.Single(entries.OfType<ActivationBlock>());
+        Assert.Equal($"R1 · Team 1 · Battle Brothers · Charge → {Foe}", block.Header);
+        Assert.Equal([Enemy], block.Targets);
+    }
+
     /// <summary>A strike-back is a nested frame whose actor is the target: it adds no target to the charger's header.</summary>
     [Fact]
     public void A_nested_frame_of_another_actor_adds_no_target()

@@ -8,7 +8,7 @@ import type { AskOption, GameInfo, Point3 } from '../protocol/wire.generated';
 import { mine as myAsk } from './askView';
 import { actionsOf, numberActions, type CardAction } from './cardActions';
 import { ACTIVATIONS, groupsOf, keyCap, type OptionTile } from './decisionCard';
-import { choicesOf, decisionOf, number as numberChoices, type Numbered } from './decisionView';
+import { choicesOf, decisionOf, unitNamed, number as numberChoices, type Numbered } from './decisionView';
 import { actionFrame } from './headerView';
 import { Names } from './names';
 import { teamOf } from './sheetFocus';
@@ -44,6 +44,8 @@ export function unitActionsOf(p: Projection, game: GameInfo, myTeam: string | nu
   let shown: readonly AskOption[];
   let keys: readonly Numbered[];
   if (ACTIVATIONS.has(ask.question)) {
+    // An action asked inside the activation (after the unit's start-of-activation move) is that unit's, whatever is selected.
+    if (ask.frameId !== undefined && ask.legal.kind === 'options') selected = unitNamed(ask.legal.choices.flatMap((c) => c.pieces), p) ?? selected;
     if (selected === null || !p.units.has(selected) || ask.legal.kind !== 'options') return null;
     shown = choicesOf(ask.legal, p, selected);
     if (shown.length === 0) return null;

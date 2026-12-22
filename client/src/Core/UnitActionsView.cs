@@ -19,7 +19,7 @@ public static class UnitActionsView
     static readonly IReadOnlyDictionary<Guid, int> NoWounds = new Dictionary<Guid, int>();
 
     /// <summary>
-    /// The bar for my open Ask, over its acting unit: for an activation (activate, act_or_end_phase) the selected unit, with its options;
+    /// The bar for my open Ask, over its acting unit: for an activation (activate, act_or_end_phase) the selected unit, with its options (the activated unit where the Ask is asked inside its activation);
     /// for any other Ask the unit of mine acting now (the action frame's), else the selected unit of mine the Ask names, with all the Ask's
     /// options. Then the card's foot actions, numbered after the tiles. Null while watching or replaying, for another team's Ask, with no such
     /// unit or one with no model on the table. The keys are the box's numbering when given (numbered), else the box's own (an activation's
@@ -34,6 +34,8 @@ public static class UnitActionsView
         Guid unit; IReadOnlyList<AskOption> shown;
         if (DecisionCard.Activations.Contains(ask.Question))
         {
+            // An action asked inside the activation (after the unit's start-of-activation move) is that unit's, whatever is selected.
+            if (ask is { FrameId: not null, Legal: Options own } && DecisionView.UnitNamed([.. own.Choices.SelectMany(c => c.Pieces)], p) is { } acting) selected = acting;
             if (selected is not { } s || !p.Units.ContainsKey(s) || ask.Legal is not Options o) return null;
             shown = DecisionView.ChoicesOf(o, p, s);
             if (shown.Count == 0) return null;
