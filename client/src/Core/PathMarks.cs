@@ -41,7 +41,7 @@ public static class PathMarks
         [new(-TrackWidth / 2, -0.06), new(0, -0.02), new(TrackWidth / 2, -0.06), new(TrackWidth / 2, 0.02), new(0, 0.06), new(-TrackWidth / 2, 0.02)];
 
     static IReadOnlyList<Point2> Oval(Point2 c, double rx, double ry, int n) =>
-        Enumerable.Range(0, n).Select(i => { var t = Math.Tau * i / n; return new Point2(c.X + rx * Math.Cos(t), c.Y + ry * Math.Sin(t)); }).ToList();
+        Enumerable.Range(0, n).Select(i => { var t = Math.Tau * i / n; return new Point2(c.X + rx * Trig.Cos(t), c.Y + ry * Trig.Sin(t)); }).ToList();
 
     /// <summary>A pivot or bend of feet: a print every TurnStep radians of it at most; a turn under PivotMin radians shows none.</summary>
     public const double TurnStep = Math.PI / 4, PivotMin = Math.PI / 18;
@@ -85,7 +85,7 @@ public static class PathMarks
         // short of the route's, a bend lays only the facings between, the end's pivot runs on to the end's facing.
         void Pivot(Point2 at, Point2 from, Point2 to, double station, bool first, bool last = true)
         {
-            var turn = Math.Atan2(from.Cross(to), from.Dot(to));
+            var turn = Trig.Atan2(from.Cross(to), from.Dot(to));
             if (Math.Abs(turn) < PivotMin) return;
             var n = (int)Math.Ceiling(Math.Abs(turn) / TurnStep);
             var (lo, hi) = first ? (0, n - 1) : last ? (1, n) : (1, n - 1);
@@ -136,10 +136,10 @@ public static class PathMarks
         for (var i = 0; i + 1 < legs.Count; i++)
         {
             var (dir, next) = (legs[i].Dir, legs[i + 1].Dir);
-            var angle = Math.Atan2(dir.Cross(next), dir.Dot(next));
+            var angle = Trig.Atan2(dir.Cross(next), dir.Dot(next));
             if (legs[i].SmoothEnd) { turns.Add((0, 0, angle)); continue; }   // a point on a curve: no corner to turn
             var room = Math.Min(legs[i].Length * (i == 0 ? 1 : 0.5), legs[i + 1].Length * (i + 2 == legs.Count ? 1 : 0.5));
-            var tan = Math.Tan(Math.Abs(angle) / 2);
+            var tan = Trig.Tan(Math.Abs(angle) / 2);
             var radius = tan <= 1e-9 ? gauge : Math.Min(gauge, room / tan);
             turns.Add((radius * tan, radius, angle));
         }
@@ -194,7 +194,7 @@ public static class PathMarks
         // Backing up (the route runs against the facing at both ends, by more than 120°): the vehicle reverses, its tracks run straight along the
         // route, and the trail ends at the hull's front, the end it backs away from.
         if (from.Dot(first) < -0.5 && into.Dot(last) < -0.5) (from, into) = (from * -1, into * -1);
-        static bool Differs(Point2 a, Point2 b) => Math.Abs(Math.Atan2(a.Cross(b), a.Dot(b))) > Math.PI / 90;
+        static bool Differs(Point2 a, Point2 b) => Math.Abs(Trig.Atan2(a.Cross(b), a.Dot(b))) > Math.PI / 90;
         var (blendIn, blendOut) = (Differs(from, first), Differs(last, into));
         var back = points[0] - from * half;
         var stop = points[^1] - into * half;
@@ -280,7 +280,7 @@ public static class PathMarks
                 var bisector = Left(dir + legs[i + 1].Dir);
                 var bend = Math.Abs(angle) <= 1e-9 ? double.PositiveInfinity : (length + legs[i + 1].Length) / 2 / Math.Abs(angle);
                 var inside = lane * angle > 0 && bend < Math.Abs(lane);
-                var beside = to + bisector * (lane / Math.Max(bisector.Length, 1e-9) / Math.Max(Math.Cos(angle / 2), 0.5));
+                var beside = to + bisector * (lane / Math.Max(bisector.Length, 1e-9) / Math.Max(Trig.Cos(angle / 2), 0.5));
                 var backwards = (beside - line[^1].At).Dot(dir) < 0;   // where the hull turns tighter than this track's offset, it runs backwards
                 line.Add((beside, corner, !inside && !backwards, true));
                 continue;
@@ -315,12 +315,12 @@ public static class PathMarks
     });
 
     /// <summary>A direction's yaw: +Y is 0, counter-clockwise.</summary>
-    static Yaw YawOf(Point2 dir) => new(Math.Atan2(-dir.X, dir.Y) * 180 / Math.PI);
+    static Yaw YawOf(Point2 dir) => new(Trig.Atan2(-dir.X, dir.Y) * 180 / Math.PI);
 
     /// <summary>The direction a facing points: yaw 0 along +Y, counter-clockwise.</summary>
     static Point2 Facing(Yaw yaw)
     {
-        var (s, c) = Math.SinCos(yaw.Degrees * Math.PI / 180);
+        var (s, c) = (Trig.Sin(yaw.Degrees * Math.PI / 180), Trig.Cos(yaw.Degrees * Math.PI / 180));
         return new(-s, c);
     }
 
@@ -334,7 +334,7 @@ public static class PathMarks
     /// <summary>A direction turned counter-clockwise by `radians`.</summary>
     static Point2 Turned(Point2 d, double radians)
     {
-        var (s, c) = Math.SinCos(radians);
+        var (s, c) = (Trig.Sin(radians), Trig.Cos(radians));
         return new(d.X * c - d.Y * s, d.X * s + d.Y * c);
     }
 

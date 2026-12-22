@@ -86,7 +86,7 @@ public static class MoveRuler
         for (var r = 0; r < Movement.Rays; r++)
         {
             var angle = 2 * Math.PI * r / Movement.Rays;
-            var dir = new Point2(Math.Cos(angle), Math.Sin(angle));
+            var dir = new Point2(Trig.Cos(angle), Trig.Sin(angle));
             var reached = 0.0;
             for (var k = 1; ; k++)
             {

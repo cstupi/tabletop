@@ -57,7 +57,7 @@ public static class Formation
     public static Dictionary<Guid, Placement> Spun(IReadOnlyDictionary<Guid, Placement> grabs, double degrees, double dx, double dy)
     {
         var cx = grabs.Values.Average(g => g.Position.X); var cy = grabs.Values.Average(g => g.Position.Y);
-        var r = degrees * Math.PI / 180; var (sin, cos) = Math.SinCos(r);
+        var r = degrees * Math.PI / 180; var (sin, cos) = (Trig.Sin(r), Trig.Cos(r));
         return grabs.ToDictionary(kv => kv.Key, kv =>
         {
             var x = kv.Value.Position.X - cx; var y = kv.Value.Position.Y - cy;

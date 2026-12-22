@@ -269,7 +269,7 @@ public static class Movement
     {
         var centre = target.Placement.Position.Horizontal;
         var facing = start.Placement.Position.Horizontal - centre;
-        var bearing = facing.Length > 1e-9 ? Math.Atan2(facing.Y, facing.X) : 0;
+        var bearing = facing.Length > 1e-9 ? Trig.Atan2(facing.Y, facing.X) : 0;
         var other = target.BaseOutline();
         var probe = ContactProbe.For(start, target);
         var offsets = probe is null ? start.BaseOffsets() : null;
@@ -277,7 +277,7 @@ public static class Movement
         for (var k = 0; k < bearings; k++)
         {
             var angle = bearing + (k + 1) / 2 * (k % 2 == 0 ? -1 : 1) * Math.Tau / bearings;
-            var dir = new Point2(Math.Cos(angle), Math.Sin(angle));
+            var dir = new Point2(Trig.Cos(angle), Trig.Sin(angle));
             // Under gap of the target with the base centred r along dir: Distance.EdgeToEdge(start there, target) < gap, the outline built as BaseOutline builds it.
             bool Under(double r)
             {

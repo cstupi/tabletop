@@ -123,7 +123,7 @@ public static partial class Collision
             for (var i = 0; i < n; i++)
             {
                 var t = 2 * Math.PI * i / n;
-                var by = new Point2(Math.Cos(t), Math.Sin(t)) * r;
+                var by = new Point2(Trig.Cos(t), Trig.Sin(t)) * r;
                 if (free(by)) return by;
             }
         }

@@ -80,12 +80,12 @@ public class FormationSearchReferenceTests
     {
         var centre = target.Placement.Position.Horizontal;
         var facing = start.Placement.Position.Horizontal - centre;
-        var bearing = facing.Length > 1e-9 ? Math.Atan2(facing.Y, facing.X) : 0;
+        var bearing = facing.Length > 1e-9 ? Trig.Atan2(facing.Y, facing.X) : 0;
         var points = new List<Point2>(bearings);
         for (var k = 0; k < bearings; k++)
         {
             var angle = bearing + (k + 1) / 2 * (k % 2 == 0 ? -1 : 1) * Math.Tau / bearings;
-            var dir = new Point2(Math.Cos(angle), Math.Sin(angle));
+            var dir = new Point2(Trig.Cos(angle), Trig.Sin(angle));
             PlacedModel There(double r) => start with { Placement = start.Placement with { Position = new Point3(centre.X + dir.X * r, centre.Y + dir.Y * r, start.Placement.Position.Z) } };
             double lo = 0, hi = 1;
             while (Distance.EdgeToEdge(There(hi), target) < gap && hi < 1024) hi *= 2;

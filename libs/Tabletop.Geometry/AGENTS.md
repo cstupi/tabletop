@@ -75,7 +75,8 @@ dotnet test tests/Tabletop.Geometry.Tests
 
 - One world unit is one inch.
 - The table frame has its origin at the table's corner: `0 <= x <= width`, `0 <= y <= length`, Z up, top face of the slab at Z = 0. The wire, the server and this library use it; nothing converts. Godot converts in the client (`WorldFrame`).
-- Cross-platform floating-point determinism is not required; comparisons use `Tolerance.Distance`.
+- The same inputs give the same bits on every platform (x64, arm64, WebAssembly), so one set of fixtures serves all. Use `Trig`, never `Math`'s
+  trigonometry: that calls the platform's C library, whose last bit differs, and `TrigTests` fails on it. Comparisons still use `Tolerance.Distance`.
 - `Table.ContainsPoint` is edge inclusive; it is the server's `OnSlab` rule.
 - Circle `Footprint` stores the radius in `A` and `B`; a circle `Base` stores the diameter. Oval and rect: `A` is length along facing, `B` is width.
 - `Tabletop.Geometry.csproj` sets `Optimize` in every configuration: unoptimized, a charge move Ask's formation search and a move area take

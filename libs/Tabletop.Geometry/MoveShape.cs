@@ -46,7 +46,7 @@ internal sealed class MoveShape
         }
         _inner = Math.Max(0, _inner);
         var normals = Enumerable.Range(0, CoarseSides)
-            .Select(k => new Point2(Math.Cos(2 * Math.PI * k / CoarseSides), Math.Sin(2 * Math.PI * k / CoarseSides))).ToArray();
+            .Select(k => new Point2(Trig.Cos(2 * Math.PI * k / CoarseSides), Trig.Sin(2 * Math.PI * k / CoarseSides))).ToArray();
         var support = normals.Select(n => core.Max(v => v.Dot(n))).ToArray();
         var around = new Point2[CoarseSides];
         for (var k = 0; k < CoarseSides; k++)
@@ -402,14 +402,14 @@ internal sealed class MoveShape
             var next = Core[(i + 1) % Core.Length];
             var nIn = Normal(prev, v);
             var nOut = Normal(v, next);
-            var a0 = Math.Atan2(nIn.Y, nIn.X);
-            var sweep = Math.Atan2(nIn.Cross(nOut), nIn.Dot(nOut));
+            var a0 = Trig.Atan2(nIn.Y, nIn.X);
+            var sweep = Trig.Atan2(nIn.Cross(nOut), nIn.Dot(nOut));
             if (sweep < 0) sweep += 2 * Math.PI;
             if (Radius <= Tolerance.Distance)
             {
                 var bisector = nIn + nOut;
                 var len = bisector.Length;
-                ring.Add(len < 1e-9 ? v + nIn * margin : v + bisector * (margin / Math.Cos(sweep / 2) / len));
+                ring.Add(len < 1e-9 ? v + nIn * margin : v + bisector * (margin / Trig.Cos(sweep / 2) / len));
             }
             else AddArc(ring, v, a0, sweep, r);
         }
@@ -428,11 +428,11 @@ internal sealed class MoveShape
         var k = Math.Max(1, (int)Math.Ceiling(sweep / (2 * half)));
         k = Math.Min(k, (int)Math.Ceiling(64 * sweep / (2 * Math.PI)));
         var step = sweep / k;
-        var reach = radius / Math.Cos(step / 2);
+        var reach = radius / Trig.Cos(step / 2);
         for (var j = 0; j < k; j++)
         {
             var angle = start + (j + 0.5) * step;
-            ring.Add(centre + new Point2(Math.Cos(angle), Math.Sin(angle)) * reach);
+            ring.Add(centre + new Point2(Trig.Cos(angle), Trig.Sin(angle)) * reach);
         }
     }
 }

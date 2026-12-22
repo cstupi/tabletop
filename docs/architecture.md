@@ -333,10 +333,10 @@ only one of them is right.
 correct. It is a prediction of what the server will say. If the two disagree, the server wins and
 the client resyncs from server state — a model snaps back, and that is the entire cost.
 
-This is why bit-exact cross-platform determinism is *not* a requirement here, even though the
-client is a desktop build and the server is Linux. Divergence cannot compound, because the client holds
-no authoritative state to diverge *into*. That constraint belongs to lockstep architectures,
-which this deliberately is not.
+Play does not depend on the two agreeing bit for bit: divergence cannot compound, because the client
+holds no authoritative state to diverge *into*. The library is bit-exact across platforms all the
+same (`Tabletop.Geometry.Trig` replaces the platform's trigonometry), so a preview matches the server's
+answer and one set of fixtures passes on x64 and arm64 (#144).
 
 ## Table and layout
 

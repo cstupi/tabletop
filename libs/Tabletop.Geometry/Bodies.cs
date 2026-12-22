@@ -69,7 +69,7 @@ public static class Bodies
                 var local = Enumerable.Range(0, OvalVertices).Select(i =>
                 {
                     var t = 2 * Math.PI * i / OvalVertices;
-                    return new Point2(b.B / 2 * Math.Cos(t), b.A / 2 * Math.Sin(t));
+                    return new Point2(b.B / 2 * Trig.Cos(t), b.A / 2 * Trig.Sin(t));
                 });
                 return [.. local.Select(p => p.Rotate(yaw))];
             }
@@ -103,7 +103,7 @@ public static class Bodies
             CircleOutline c => Enumerable.Range(0, PerimeterCircleSides).Select(i =>
             {
                 var t = 2 * Math.PI * i / PerimeterCircleSides;
-                return c.Centre + new Point2(Math.Cos(t), Math.Sin(t)) * (c.Radius / Math.Cos(Math.PI / PerimeterCircleSides));
+                return c.Centre + new Point2(Trig.Cos(t), Trig.Sin(t)) * (c.Radius / Trig.Cos(Math.PI / PerimeterCircleSides));
             }),
             PolygonOutline poly => poly.Vertices,
             _ => throw new ArgumentOutOfRangeException(nameof(models)),
