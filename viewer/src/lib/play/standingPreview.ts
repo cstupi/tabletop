@@ -6,6 +6,7 @@
 import type { Scene } from '../board/frame';
 import type { Overlay } from '../board/interaction';
 import type { Geometry, PlacedModel } from '../geometry';
+import type { Projection } from '../live/apply';
 import type { StandingMeasure } from '../geometry/types';
 import type { StandingTerms, TerrainPlacement } from '../protocol/wire.generated';
 import { declarationWords, type TerrainWords } from '../setup/terrainCard';
@@ -93,6 +94,25 @@ export function standingIcons(standing: readonly string[] | undefined, words?: T
   return STANDING.filter((n) => standing?.includes(n) === true).map((n) => chip('gains', n, words));
 }
 
+/** UnitMarkers.ConditionBadges: the conditions drawn as a badge, as the terrain's are, over every unit carrying one (focused or not), with the
+ *  badge's fill. Fatigued is Paul Tol's grey, a colour-blind-safe neutral no terrain effect uses, behind the hourglass. */
+export const CONDITION_BADGES: Readonly<Record<string, { readonly colour: string; readonly word: string }>> = {
+  fatigued: { colour: '#BBBBBB', word: 'Fatigued' },
+};
+
+/** UnitMarkers.Condition: the badges of a unit's conditions (its own and its models'), in name order. */
+export function conditionBadges(conditions: Iterable<string>): StandingChip[] {
+  return [...new Set(conditions)].filter((c) => c in CONDITION_BADGES).sort()
+    .map((c) => ({ kind: 'gains', name: c, icon: c, colour: CONDITION_BADGES[c]!.colour, word: CONDITION_BADGES[c]!.word }));
+}
+
+/** conditionBadges of a unit in the projection: its own conditions and those of its models on the table. */
+export function conditionBadgesOf(p: Projection, unitId: string): StandingChip[] {
+  const u = p.units.get(unitId);
+  if (u === undefined) return [];
+  return conditionBadges([...u.conditions, ...[...p.models.values()].filter((m) => m.unitId === unitId && m.location.kind === 'table').flatMap((m) => [...m.conditions])]);
+}
+
 /** The terrain badges' icon, over a focused unit and over a placement's ghosts (UnitMarkers.TerrainIconSize). */
 export const TERRAIN_ICON = 18;
 const PAD = 4, GAP = 8, LINE = 16;
@@ -126,7 +146,7 @@ function drawBadges(ctx: CanvasRenderingContext2D, chips: readonly StandingChip[
   }
 }
 
-/** The terrain icons over the focused unit (UnitMarkerNodes: only the selected or hovered unit), above its first model and the name label. */
+/** A unit's badges (UnitMarkerNodes): the terrain it stands in while focused, then its condition badges, above its first model and the name label. */
 export function standingIconsOverlay(scene: Scene, unitId: string, icons: readonly StandingChip[], labelLines: number): Overlay | null {
   if (icons.length === 0) return null;
   return (ctx, project, pixelsPerInch) => {

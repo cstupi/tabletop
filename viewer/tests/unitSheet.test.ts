@@ -4,6 +4,7 @@ import { Names } from '../src/lib/play/names';
 import { RuleTexts } from '../src/lib/play/ruleTexts';
 import { onCard, reserveOf } from '../src/lib/play/rosterReserve';
 import { unitSheetOf, type SheetChip } from '../src/lib/play/unitSheet';
+import { chipIcon, chipText } from '../src/lib/play/unitCard';
 import type { Board, EventPayload, GameInfo, ModelSlot, Unit, Weapon } from '../src/lib/protocol/wire.generated';
 import { BoardSample, Model, Unit as UnitId, grant } from './logSamples';
 import { P1, at, boardOf, ev, gameOf, slotOf, unitOf, weaponOf } from './play';
@@ -94,6 +95,19 @@ describe('UnitSheet', () => {
       { kind: 'spell_tokens', text: '2 spell tokens' }, { kind: 'grant', text: 'Regeneration from Battle Brothers · 1 use' },
     ];
     expect(sheetOf(a, game, UnitId, noFacts).chips).toEqual(chips);
+  });
+
+  it("the activated chip says didn't move where the rule set marks moves and the unit has no mark", () => {
+    const mark = 'activated and moved this round';
+    const held = applier(sampleBoard, game, { kind: 'action_recorded', unitId: UnitId, action: 'Hold' });
+    const stood = unitSheetOf(held.projection, new Names(game, held.projection), UnitId, catalog, noFacts, mark).chips[0]!;
+    expect(stood).toEqual({ kind: 'activated', text: "Activated, didn't move: Hold" });
+    expect([chipText(stood), chipIcon(stood)]).toEqual(["Hold · didn't move", 'hold']);
+    const moved = applier(sampleBoard, game, { kind: 'action_recorded', unitId: UnitId, action: 'Advance' },
+      { kind: 'condition_set', subject: { kind: 'unit', id: UnitId }, condition: mark, present: true });
+    const chip = unitSheetOf(moved.projection, new Names(game, moved.projection), UnitId, catalog, noFacts, mark).chips[0]!;
+    expect([chipText(chip), chipIcon(chip)]).toEqual(['Advance', 'activated']);
+    expect(sheetOf(held, game, UnitId, noFacts).chips[0]).toEqual({ kind: 'activated', text: 'Activated: Hold' });   // 3.5.1: no mark, the check
   });
 
   it('activated and moved this round is bookkeeping, left off the card', () => {

@@ -27,6 +27,7 @@ export const ICONS = {
   texture: ['M6 6 H26 V26 H6 Z', 'M6 16 H26 M16 6 V26'],
   alert: ['M16 5 L28 26 H4 Z', 'M16 13 V19 M16 23 V23.2'],
   activated: [circle(16, 16, 12), 'M10 16 L14 21 L22 11'],
+  hold: ['M11 8 V24 M21 8 V24'], // the client themes' hold.svg: an activated unit that didn't move
   ready: [circle(16, 16, 12.5), 'M10 16.5 L14 20.5 L22 11.5'],
   warning: ['M16 4 L29 27 H3 Z', 'M16 12 V19', 'M16 23 V23.2'],
   player: [circle(16, 10, 5.5), 'M5.5 28 C5.5 22 10.2 18 16 18 C21.8 18 26.5 22 26.5 28'],

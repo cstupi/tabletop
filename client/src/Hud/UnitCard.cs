@@ -101,7 +101,7 @@ public partial class UnitCard : VBoxContainer
         Visible = unit is not null;
         if (unit is not { } u) { _sheet = null; _names = null; _content = null; _pending.Clear(); return; }
         var names = new Names(game!, p!);
-        var sheet = UnitSheet.Of(p!, names, u, _s.Rules, _s.MaxWounds);
+        var sheet = UnitSheet.Of(p!, names, u, _s.Rules, _s.MaxWounds, _s.ActivationMoveCondition);
         _sheet = sheet; _names = names;
         var content = new UnitCardContent(sheet, SheetFocus.TeamOf(p!, game!, u)?.Ordinal ?? 0,
             _input.Selected is { } sel && sel.PieceId == u ? sel.ModelIds : null, _s.InCover.Contains(u));
@@ -182,7 +182,7 @@ public partial class UnitCard : VBoxContainer
     {
         if (_unit is not null || _s.Projection is not { } p || _s.Game is not { } game) return;
         var names = new Names(game, p);
-        var largest = p.Units.Keys.Select(u => UnitSheet.Of(p, names, u, _s.Rules, _s.MaxWounds))
+        var largest = p.Units.Keys.Select(u => UnitSheet.Of(p, names, u, _s.Rules, _s.MaxWounds, _s.ActivationMoveCondition))
             .MaxBy(s => s.Weapons.Count + s.Weapons.Sum(w => w.Rules.Count) + s.Rules.Count + s.Models.Count + s.Chips.Count);
         if (largest is null) return;
         RenderCard(new UnitCardContent(largest, SheetFocus.TeamOf(p, game, largest.UnitId)?.Ordinal ?? 0, null, true), Enum.GetValues<UnitCardPart>());
@@ -410,7 +410,7 @@ public partial class UnitCard : VBoxContainer
         _strip.Visible = false;
         var measured = EnemyStrip.Measured(p, game, _s.MyTeamId, mine.UnitId);   // the distance from the acting shooter, whatever the card shows
         if (_hovered is not { } h || !p.Units.ContainsKey(h) || !EnemyStrip.Shows(p, game, _s.MyTeamId, measured, h)) return;
-        var m = EnemyStrip.Of(UnitSheet.Of(p, names, h, _s.Rules, _s.MaxWounds), HoverView.Of(p, game, names, h, measured, _s.MaxWounds)?.Distance);
+        var m = EnemyStrip.Of(UnitSheet.Of(p, names, h, _s.Rules, _s.MaxWounds, _s.ActivationMoveCondition), HoverView.Of(p, game, names, h, measured, _s.MaxWounds)?.Distance);
         var band = SheetFocus.TeamOf(p, game, h)?.Ordinal ?? 0;
         var edge = band > 0 ? Ui.Team(band) : Ui.DimText;
         if (_stripFrame.BorderColor != edge) _stripFrame.BorderColor = edge;

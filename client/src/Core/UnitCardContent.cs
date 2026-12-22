@@ -83,12 +83,23 @@ public sealed record UnitCardContent(UnitSheetModel Sheet, int Team, IReadOnlyLi
     const int RosterPipsMax = 12;
     public static string PipsOf(int left, int max) => max <= RosterPipsMax ? RosterView.Pips(left, max) : $"{left}/{max}";
 
-    /// <summary>A state chip's words: the activated chip names only its actions (its icon says activated).</summary>
-    public static string ChipText(SheetChip c) => c.Kind == ChipKind.Activated && c.Text.StartsWith(ActivatedPrefix, StringComparison.Ordinal) ? c.Text[ActivatedPrefix.Length..] : c.Text;
-    const string ActivatedPrefix = "Activated: ";
+    /// <summary>A state chip's words: the activated chip names only its actions (its icon says activated), and "· didn't move" after them when the
+    /// unit activated but didn't move during its activation (StoodPrefix).</summary>
+    public static string ChipText(SheetChip c) => c.Kind != ChipKind.Activated ? c.Text
+        : c.Text.StartsWith(StoodPrefix, StringComparison.Ordinal) ? $"{c.Text[StoodPrefix.Length..]} · didn't move"
+        : c.Text.StartsWith(ActivatedPrefix, StringComparison.Ordinal) ? c.Text[ActivatedPrefix.Length..] : c.Text;
+    public const string ActivatedPrefix = "Activated: ";
+    /// <summary>The activated chip of a unit that activated but didn't move during its activation (UnitSheet.Of's movedMark).</summary>
+    public const string StoodPrefix = "Activated, didn't move: ";
 
-    /// <summary>The theme icon a state chip leads with: activated, the condition's own; null for the rest.</summary>
-    public static string? ChipIcon(SheetChip c) => c.Kind switch { ChipKind.Activated => "activated", ChipKind.Condition => c.Condition, _ => null };
+    /// <summary>The theme icon a state chip leads with: activated (the Hold bars for a unit that didn't move, as over the unit, UnitMarkers.Stood),
+    /// the condition's own; null for the rest.</summary>
+    public static string? ChipIcon(SheetChip c) => c.Kind switch
+    {
+        ChipKind.Activated => c.Text.StartsWith(StoodPrefix, StringComparison.Ordinal) ? "hold" : "activated",
+        ChipKind.Condition => c.Condition,
+        _ => null,
+    };
 
     /// <summary>The group holds a picked model: its row is marked.</summary>
     public bool Marked(ModelGroup group) => Picked is { Count: > 0 } picked && group.Standing.Any(picked.Contains);

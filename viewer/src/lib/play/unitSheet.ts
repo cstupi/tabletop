@@ -12,6 +12,8 @@ import type { RuleTexts } from './ruleTexts';
 /** A rule as the sheet shows it: its label with the parameter, its catalog text, and the *not automated* tag (a loaded catalog without it). */
 export interface SheetRule { readonly label: string; readonly text: string | null; readonly notAutomated: boolean }
 export type ChipKind = 'activated' | 'condition' | 'spell_tokens' | 'grant' | 'reserve';
+/** UnitCardContent.ActivatedPrefix and StoodPrefix: the activated chip's text, and that of a unit that activated but didn't move during its activation. */
+export const ACTIVATED_PREFIX = 'Activated: ', STOOD_PREFIX = "Activated, didn't move: ";
 /** A status chip; a condition keeps the raw condition name, the key an icon is looked up by. */
 export interface SheetChip { readonly kind: ChipKind; readonly text: string; readonly condition?: string }
 export interface SheetWeapon {
@@ -58,8 +60,9 @@ function groupBy<T>(xs: readonly T[], key: (x: T) => string): T[][] {
   return [...groups.values()];
 }
 
-/** Throws for a unit the projection does not hold; the caller shows a sheet only for a unit it can see. */
-export function unitSheetOf(p: Projection, n: Names, unitId: string, rules: RuleTexts, maxWounds: ReadonlyMap<string, number>): UnitSheetModel {
+/** Throws for a unit the projection does not hold; the caller shows a sheet only for a unit it can see. movedMark: the condition the rule set
+ * writes on a unit that moved inside its own activation (Welcome.activationMoveCondition); an activated unit without it gets the didn't-move chip. */
+export function unitSheetOf(p: Projection, n: Names, unitId: string, rules: RuleTexts, maxWounds: ReadonlyMap<string, number>, movedMark: string | null = null): UnitSheetModel {
   const unit = p.units.get(unitId);
   if (unit === undefined) throw new Error(`unit ${unitId} is not in the projection`);
   const slots = byOrdinal(unit.definition.models);
@@ -70,7 +73,7 @@ export function unitSheetOf(p: Projection, n: Names, unitId: string, rules: Rule
   return {
     unitId, team: t !== null ? n.team(t) : '', name: n.unit(unitId), alive: models.filter((m) => !m.removed).length, size: slots.length,
     quality: stat(unit.definition, first, 'Quality'), defense: stat(unit.definition, first, 'Defense'),
-    chips: chipsOf(p, n, unit), weapons: weaponsOf(standing, rules), rules: rulesOf(unit.definition, standing, rules), models,
+    chips: chipsOf(p, n, unit, movedMark), weapons: weaponsOf(standing, rules), rules: rulesOf(unit.definition, standing, rules), models,
     ...(unit.definition.points === undefined ? {} : { points: unit.definition.points }),
   };
 }
@@ -95,11 +98,14 @@ function modelOf(m: ModelInPlay, unit: Unit, first: ModelSlot | undefined, maxWo
   };
 }
 
-function chipsOf(p: Projection, n: Names, unit: UnitInPlay): SheetChip[] {
+function chipsOf(p: Projection, n: Names, unit: UnitInPlay, movedMark: string | null): SheetChip[] {
   const chips: SheetChip[] = [];
   const reserve = reserveOf(p, unit);
   if (reserve !== null) chips.push({ kind: 'reserve', text: reserve });
-  if (unit.actions.size > 0) chips.push({ kind: 'activated', text: `Activated: ${[...unit.actions].sort(ordinal).join(', ')}` });
+  if (unit.actions.size > 0) {
+    const prefix = movedMark !== null && !unit.conditions.has(movedMark) ? STOOD_PREFIX : ACTIVATED_PREFIX;
+    chips.push({ kind: 'activated', text: `${prefix}${[...unit.actions].sort(ordinal).join(', ')}` });
+  }
   for (const c of onCard(unit.conditions).sort(ordinal)) chips.push({ kind: 'condition', text: words(c), condition: c });
   let tokens = 0;
   for (const m of p.models.values()) if (m.unitId === unit.id) tokens += m.spellTokens;

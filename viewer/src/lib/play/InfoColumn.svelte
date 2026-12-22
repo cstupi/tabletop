@@ -85,7 +85,7 @@
 
   const sheet = $derived.by(() => {
     if (focus === null || shown === null || snap.game === null) return null;
-    return unitSheetOf(shown, new Names(snap.game, shown), focus, rules, snap.maxWounds);
+    return unitSheetOf(shown, new Names(snap.game, shown), focus, rules, snap.maxWounds, snap.activationMoveCondition);
   });
 
   /** Rebuilt only when what it shows changed (sameCard), so an open tooltip and the scroll survive other frames. */
@@ -105,7 +105,7 @@
     if (!stripShows(p, game, myTeam, measured, hoveredUnit)) return null;
     const names = new Names(game, p);
     const distance = hoverOf(geometry, p, game, names, hoveredUnit, measured, snap.maxWounds, distances)?.distance ?? null;
-    return enemyStripOf(unitSheetOf(p, names, hoveredUnit, rules, snap.maxWounds), distance);
+    return enemyStripOf(unitSheetOf(p, names, hoveredUnit, rules, snap.maxWounds, snap.activationMoveCondition), distance);
   });
 
   /** HoverLabels: the distance follows the name only with one of my units selected. */

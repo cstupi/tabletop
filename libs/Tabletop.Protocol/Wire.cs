@@ -58,6 +58,9 @@ public sealed record Welcome(Guid ParticipantId, GameInfo Game) : SocketMessage
     /// <summary>The unit coherency the game's rule set judges a move by (IGameRules.Coherency), which a client measures its ghosts with as the
     /// server does (Coherency.Check). Null: the rule set holds no coherency, and nothing is measured.</summary>
     public UnitCoherency? Coherency { get; init; }
+    /// <summary>The unit condition the game's rule set writes when a unit moves inside its own activation (IGameRules.ActivationMoveCondition):
+    /// an activated unit without it didn't move. Null: the rule set writes none, and a client shows nothing for it.</summary>
+    public string? ActivationMoveCondition { get; init; }
 }
 /// <summary>A rule set's unit coherency, in inches, edge to edge: every model within Chain of another, one chain, and within Spread of every
 /// other; Elevated in place of Chain to a model at a different elevation.</summary>
@@ -78,6 +81,8 @@ public sealed record RulesOptionsMessage(RulesOptionCatalog Options) : SocketMes
     public double? MarkerRange { get; init; }
     /// <summary>As Welcome.Coherency, under the new rule set.</summary>
     public UnitCoherency? Coherency { get; init; }
+    /// <summary>As Welcome.ActivationMoveCondition, under the new rule set.</summary>
+    public string? ActivationMoveCondition { get; init; }
 }
 /// <summary>On connect from setup on, and after every setup edit (the whole draft).</summary>
 public sealed record BoardMessage(Board Board) : SocketMessage;

@@ -58,6 +58,9 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
     public double? MarkerRange { get; private set; }
     /// <summary>The unit coherency the server judges moves by, from Welcome.Coherency; the decision box measures its ghosts with it. Null measures none.</summary>
     public UnitCoherency? Coherency { get; private set; }
+    /// <summary>The condition the server writes on a unit that moved inside its own activation, from Welcome.ActivationMoveCondition; an activated
+    /// unit without it didn't move (UnitMarkers). Null: the rule set writes none.</summary>
+    public string? ActivationMoveCondition { get; private set; }
     public TableState? Draft { get; private set; }
     public EventApplier? Applier { get; private set; }
     /// <summary>What the table shows: an undo's prediction, else the replay's position (Session.Replay), else the live projection.</summary>
@@ -429,14 +432,14 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
         {
             case Welcome w:
                 _welcomed = true; _attempt = 0; _serverFailures = 0;
-                ParticipantId = w.ParticipantId; Game = w.Game; Options = w.Options; Zones = w.Zones; TerrainWords = w.TerrainWords; TerrainRules = w.TerrainRules; MarkerRange = w.MarkerRange; Coherency = w.Coherency;
+                ParticipantId = w.ParticipantId; Game = w.Game; Options = w.Options; Zones = w.Zones; TerrainWords = w.TerrainWords; TerrainRules = w.TerrainRules; MarkerRange = w.MarkerRange; Coherency = w.Coherency; ActivationMoveCondition = w.ActivationMoveCondition;
                 SetPhase(SessionPhase.Connected);
                 RaiseGame();
                 EnsureRuleTexts();
                 if (_queued.Count > 0 && _socket is { } welcomed) _ = FlushQueued(welcomed);
                 break;
             case RulesOptionsMessage r:
-                Options = r.Options; Zones = r.Zones; TerrainWords = r.TerrainWords; TerrainRules = r.TerrainRules; MarkerRange = r.MarkerRange; Coherency = r.Coherency;   // sent before the GameInfo that follows, which raises the change
+                Options = r.Options; Zones = r.Zones; TerrainWords = r.TerrainWords; TerrainRules = r.TerrainRules; MarkerRange = r.MarkerRange; Coherency = r.Coherency; ActivationMoveCondition = r.ActivationMoveCondition;   // sent before the GameInfo that follows, which raises the change
                 break;
             case GameInfoMessage g:
                 Game = g.Game;

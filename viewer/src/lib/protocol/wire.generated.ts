@@ -710,6 +710,7 @@ export interface RulesOptionsMessage {
   readonly terrainRules: { readonly [key: string]: string };
   readonly markerRange?: number;
   readonly coherency?: UnitCoherency;
+  readonly activationMoveCondition?: string;
 }
 
 export interface RulesPreset {
@@ -1098,6 +1099,7 @@ export interface Welcome {
   readonly terrainRules: { readonly [key: string]: string };
   readonly markerRange?: number;
   readonly coherency?: UnitCoherency;
+  readonly activationMoveCondition?: string;
 }
 
 export interface WoundBatch {

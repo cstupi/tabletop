@@ -24,8 +24,10 @@ public sealed record UnitSheetModel(Guid UnitId, string Team, string Name, int A
 /// </summary>
 public static partial class UnitSheet
 {
-    /// <summary>Throws KeyNotFoundException for a unit the projection does not hold; the caller shows a sheet only for a unit it can see.</summary>
-    public static UnitSheetModel Of(Projection p, Names n, Guid unitId, RuleTexts rules, IReadOnlyDictionary<Guid, int> maxWounds)
+    /// <summary>Throws KeyNotFoundException for a unit the projection does not hold; the caller shows a sheet only for a unit it can see.
+    /// movedMark: the condition the rule set writes on a unit that moved inside its own activation (Session.ActivationMoveCondition); an activated
+    /// unit without it gets the didn't-move chip, as its marker row gets the Hold bars (UnitMarkers.Stood).</summary>
+    public static UnitSheetModel Of(Projection p, Names n, Guid unitId, RuleTexts rules, IReadOnlyDictionary<Guid, int> maxWounds, string? movedMark = null)
     {
         var unit = p.Units[unitId];
         var first = unit.Definition.Models.OrderBy(s => s.Ordinal).FirstOrDefault();
@@ -34,7 +36,7 @@ public static partial class UnitSheet
         var team = first is not null && n.TeamOfModel(first.Id) is { } t ? n.Team(t) : "";
         return new UnitSheetModel(unitId, team, n.Unit(unitId), models.Count(m => !m.Removed), unit.Definition.Models.Count,
             Stat(unit.Definition, first, "Quality"), Stat(unit.Definition, first, "Defense"),
-            Chips(p, n, unit), Weapons(standing, rules), Rules(unit.Definition, standing, rules), models, unit.Definition.Points);
+            Chips(p, n, unit, movedMark), Weapons(standing, rules), Rules(unit.Definition, standing, rules), models, unit.Definition.Points);
     }
 
     static SheetModel Model(ModelInPlay m, Unit unit, ModelSlot? first, IReadOnlyDictionary<Guid, int> maxWounds)
@@ -74,11 +76,12 @@ public static partial class UnitSheet
     /// <summary>The printed army list's AP column label: the card moves this property's parameter into its own column and computes nothing from it.</summary>
     public const string ApLabel = "AP";
 
-    static IReadOnlyList<SheetChip> Chips(Projection p, Names n, UnitInPlay unit)
+    static IReadOnlyList<SheetChip> Chips(Projection p, Names n, UnitInPlay unit, string? movedMark)
     {
         var chips = new List<SheetChip>();
         if (RosterView.ReserveOf(p, unit) is { } reserve) chips.Add(new(ChipKind.Reserve, reserve));
-        if (unit.Actions.Count > 0) chips.Add(new(ChipKind.Activated, $"Activated: {string.Join(", ", unit.Actions.Order(StringComparer.Ordinal))}"));
+        if (unit.Actions.Count > 0)
+            chips.Add(new(ChipKind.Activated, $"{(movedMark is not null && !unit.Conditions.Contains(movedMark) ? UnitCardContent.StoodPrefix : UnitCardContent.ActivatedPrefix)}{string.Join(", ", unit.Actions.Order(StringComparer.Ordinal))}"));
         chips.AddRange(Bookkeeping.OnCard(unit.Conditions).Order(StringComparer.Ordinal).Select(c => new SheetChip(ChipKind.Condition, RosterView.Words(c), c)));
         var tokens = p.Models.Values.Where(m => m.UnitId == unit.Id).Sum(m => m.SpellTokens);
         if (tokens > 0) chips.Add(new(ChipKind.SpellTokens, $"{tokens} spell token{(tokens == 1 ? "" : "s")}"));

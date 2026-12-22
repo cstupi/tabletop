@@ -145,7 +145,7 @@ public sealed partial class GameSession
             foreach (var p in Info.Participants.Where(p => p.ArmyId is not null))
                 if (await rows.ReadArmyAsync(p.ArmyId!.Value, ct) is { } owned && RuleSets.Breach(owned.Army.GameSystem, owned.Army.Edition, RuleSets.Of(newId)) is not null)
                     await rows.SetParticipantArmyAsync(p.Id, null, ct);
-            await BroadcastAsync(new RulesOptionsMessage(Rules.OptionCatalog) { Zones = Rules.Zones, TerrainWords = Rules.TerrainWords, TerrainRules = Rules.TerrainRules, MarkerRange = Rules.MarkerRange, Coherency = Rules.Coherency });
+            await BroadcastAsync(new RulesOptionsMessage(Rules.OptionCatalog) { Zones = Rules.Zones, TerrainWords = Rules.TerrainWords, TerrainRules = Rules.TerrainRules, MarkerRange = Rules.MarkerRange, Coherency = Rules.Coherency, ActivationMoveCondition = Rules.ActivationMoveCondition });
         }
         await ReloadInfoAsync();
     }
