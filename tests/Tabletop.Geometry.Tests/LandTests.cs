@@ -52,6 +52,90 @@ public class LandTests
         Assert.False(Overlap.Bases(At(ends[0]), At(ends[1])));
     }
 
+    // Fx.Model's base is 1.26" across: centres 2.26" apart are bases 1" apart.
+    static readonly Guid Enemy = Guid.CreateVersion7();
+    static LandGap Gap(PlacedModel? start, double? farthest = null, params PlacedModel[] others) => new(1, [start], [.. others.Select(o => new UnitBody(Enemy, o))], farthest is { } f ? [f] : null);
+    static Point3 Landed(PlacedModel from, Point2 to, PlacedModel other, LandGap? gap, Func<Point2, bool>? within = null) =>
+        Collision.Land([(from, to, within)], [other], [], [], gap: gap)[0];
+
+    [Fact]
+    public void A_landing_too_close_to_another_unit_moves_to_the_nearest_spot_that_keeps_the_gap()
+    {
+        var other = Fx.Model(10, 10);
+        var end = Landed(Fx.Model(20, 10), new(11.5, 10), other, Gap(Fx.Model(20, 10), null, other));
+        Assert.True(Distance.BodyToBody(At(end), other) >= 1 - 1e-6, $"at {end}");
+        Assert.InRange(end.Horizontal.DistanceTo(new Point2(11.5, 10)), 0.76 - 1e-6, 0.76 + 0.3);
+    }
+
+    [Fact]
+    public void A_landing_that_keeps_the_gap_stays_where_it_was_dropped()
+    {
+        var other = Fx.Model(10, 10);
+        Assert.Equal(new Point3(12.3, 10, 0), Landed(Fx.Model(20, 10), new(12.3, 10), other, Gap(Fx.Model(20, 10), null, other)));
+    }
+
+    [Fact]
+    public void A_unit_the_model_began_within_the_gap_of_is_not_kept_from()
+    {
+        var other = Fx.Model(10, 10); var start = Fx.Model(11.8, 10);
+        Assert.Equal(new Point3(11.5, 10, 0), Landed(start, new(11.5, 10), other, Gap(start, null, other)));
+    }
+
+    [Fact]
+    public void Where_no_spot_keeps_the_gap_it_lands_as_without_one()
+    {
+        var other = Fx.Model(10, 10); var from = Fx.Model(20, 10);
+        bool Near(Point2 p) => p.DistanceTo(new Point2(10, 10)) <= 2;
+        Assert.Equal(Landed(from, new(10.5, 10), other, null, Near), Landed(from, new(10.5, 10), other, Gap(from, null, other), Near));
+    }
+
+    [Fact]
+    public void In_a_crowd_with_no_such_spot_near_it_lands_as_without_a_gap()
+    {
+        var crowd = (from i in Enumerable.Range(0, 9) from j in Enumerable.Range(0, 9) select Fx.Model(10 + i * 2.6, 10 + j * 2.6)).ToArray();   // room between bases, none 1" off
+        var from = Fx.Model(5, 20);
+        Point3 Land(LandGap? gap) => Collision.Land([(from, new Point2(20.4, 20.4), null)], crowd, [], [], gap: gap)[0];
+        Assert.Equal(Land(null), Land(Gap(from, null, crowd)));
+    }
+
+    [Fact]
+    public void The_gap_moves_no_model_past_its_reach()
+    {
+        var other = Fx.Model(10, 10); var start = Fx.Model(5.5, 10);   // at its 6" the drop is past the enemy: the nearest gap spot is farther still
+        var free = Landed(start, new(11.5, 10), other, Gap(start, null, other));
+        Assert.True(free.Horizontal.DistanceTo(new Point2(5.5, 10)) > 6);
+        var held = Landed(start, new(11.5, 10), other, Gap(start, 6, other));
+        Assert.True(held.Horizontal.DistanceTo(new Point2(5.5, 10)) <= 6 + 1e-6, $"at {held}");
+        Assert.True(Distance.BodyToBody(At(held), other) >= 1 - 1e-6, $"at {held}");
+    }
+
+    /// <summary>A Hero that may jump and a model that may not, dropped on either side of the same enemy: each is held to its own reach.</summary>
+    [Fact]
+    public void The_gap_holds_each_model_of_a_drag_to_its_own_reach()
+    {
+        var other = Fx.Model(20, 10);
+        PlacedModel?[] starts = [Fx.Model(7, 10), Fx.Model(20, 21)];
+        IReadOnlyList<Point3> Land(double[]? farthest) => Collision.Land([(starts[0]!.Value, new Point2(18.4, 10), null), (starts[1]!.Value, new Point2(20, 11.6), null)], [other], [], [],
+            gap: new LandGap(1, starts, [new UnitBody(Enemy, other)], farthest));
+        var free = Land(null);
+        Assert.True(free[0].Horizontal.DistanceTo(new Point2(7, 10)) > 10 && free[1].Horizontal.DistanceTo(new Point2(20, 21)) > 8);
+        Assert.Equal(free, Land([18, 12]));
+        var held = Land([18, 8]);
+        Assert.Equal(free[0], held[0]);
+        Assert.True(held[1].Horizontal.DistanceTo(new Point2(20, 21)) <= 8 + 1e-6, $"at {held[1]}");
+    }
+
+    [Fact]
+    public void A_group_keeps_the_gap_and_its_own_bases()
+    {
+        var other = Fx.Model(10, 10);
+        PlacedModel?[] starts = [Fx.Model(20, 9), Fx.Model(20, 11), Fx.Model(21.5, 10)];
+        var ends = Collision.Land([(starts[0]!.Value, new Point2(11.4, 9.3), null), (starts[1]!.Value, new Point2(11.4, 10.7), null), (starts[2]!.Value, new Point2(12.9, 10), null)], [other], [], [],
+            gap: new LandGap(1, starts, [new UnitBody(Enemy, other)]));
+        foreach (var e in ends) Assert.True(Distance.BodyToBody(At(e), other) >= 1 - 1e-6, $"at {e}");
+        Assert.False(Overlap.Bases(At(ends[0]), At(ends[1])) || Overlap.Bases(At(ends[0]), At(ends[2])) || Overlap.Bases(At(ends[1]), At(ends[2])));
+    }
+
     [Fact]
     public void The_hover_is_half_an_inch_over_the_highest_thing_under_it()
     {

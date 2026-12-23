@@ -2,11 +2,12 @@
 // TableInput's model drag (OnLeftDown's pick-up, Place, Arrange, Turn, OnLeftUp) over DragBodies, in the browser: held models are always
 // lifted (spec → Heights: no level keys), each landed by Geometry.landModels against the stationary models, the walls and the terrain. Alt
 // places freely: straight to the cursor, resting on the highest surface. In a charge Ask a landing within the Ask's ContactGrace of a target
-// model is drawn flush against it (abutmentOf, Collision.Abut). The drag is not held to the reach (the area in its bands is drawn, decisionBox.move.ts): inside a move's Ask (not a
+// model is drawn flush against it (abutmentOf, Collision.Abut); in any other move a landing keeps the Ask's separation from other units where a
+// spot does (gapOf). The drag is not held to the reach (the area in its bands is drawn, decisionBox.move.ts): inside a move's Ask (not a
 // disembark or a shelf placement) each held model's target is held to the Ask's allowance from its origin on the straight line (clampToReach),
 // or to as far as its walk and the jump the Ask offers it go together, before it lands.
 
-import type { Abutment, Geometry, HeldEnd, HeldModel, MoveUnits, PlacedModel, Placement, Point3, XY } from '../geometry';
+import type { Abutment, Geometry, HeldEnd, HeldModel, LandGap, MoveUnits, PlacedModel, Placement, Point3, UnitBody, XY } from '../geometry';
 import { landingWallsOf } from '../geometry';
 import type { Projection } from '../live/apply';
 import type { MoveRegion } from '../protocol/wire.generated';
@@ -63,6 +64,25 @@ export function abutmentOf(p: Projection, region: MoveRegion | null): Abutment |
     if (m?.location.kind === 'table') models.push({ body: { base: m.slot.base, height: m.slot.height }, placement: m.location.placement });
   }
   return region.contactVertical === undefined ? { models, within: region.contactGrace } : { models, within: region.contactGrace, vertical: region.contactVertical };
+}
+
+/** DragBodies.Gap: what a move's landings keep from other units: the Ask's separation, the other units where they stand and where each held model
+ *  began; undefined for an Ask with none (a charge) or a held model the Ask does not move. The drag is not held to the reach here, so the gap
+ *  carries how far each goes, its jump with it (farthestOf; none for a disembark or a shelf placement, which have no start). */
+export function gapOf(p: Projection, region: MoveRegion | null, held: readonly string[]): LandGap | undefined {
+  if (region === null || region.separation === undefined || !held.every((id) => region.modelIds.includes(id) && p.models.has(id))) return undefined;
+  const own = new Set(held.map((id) => p.models.get(id)!.unitId));
+  const standing = (id: string): PlacedModel | null => {
+    const m = p.models.get(id)!;
+    return m.location.kind === 'table' ? { body: { base: m.slot.base, height: m.slot.height }, placement: m.location.placement } : null;
+  };
+  const others: UnitBody[] = [];
+  for (const m of p.models.values()) {
+    const at = own.has(m.unitId) ? null : standing(m.id);
+    if (at !== null) others.push({ unitId: m.unitId, at });
+  }
+  const gap = { within: region.separation, starts: held.map(standing), others };
+  return isDisembark(region) ? gap : { ...gap, farthest: held.map((id) => farthestOf(region, id)) };
 }
 
 /** DragBodies.Grabs: where each picked-up model starts: a proposed model where it is drawn, anything else where the projection has it. */
@@ -215,7 +235,7 @@ export class ModelDrag {
       const heldModels: HeldModel[] = now.ids.map((id) => ({ id, at: bodyOf(id, now.ends.get(id)!.lands), to: to.get(id)! }));
       // In a charge every held model is the Ask's: a landing near the target is drawn flush against it, as the server ends the charge.
       const abut = now.ids.every((id) => this.#proposing.has(id)) ? abutmentOf(p, region) : undefined;
-      ends = this.#geometry.landModels(heldModels, stationary(p, new Set(now.ids), ghosts), landingWallsOf(terrain, region), terrain, abut);
+      ends = this.#geometry.landModels(heldModels, stationary(p, new Set(now.ids), ghosts), landingWallsOf(terrain, region), terrain, abut, gapOf(p, region, now.ids));
     }
     this.#held = { ...now, ends: new Map(ends.map((e) => [e.id, e] as const)) };
     return this.#held;

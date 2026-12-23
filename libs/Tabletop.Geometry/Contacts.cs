@@ -74,5 +74,5 @@ public static class Contacts
     }
 
     /// <summary>Body to body under `gap`; bases farther apart in plan than that are never measured (the plan gap is no more than the 3D one).</summary>
-    static bool Closer(PlacedModel a, PlacedModel b, double gap) => !Bodies.Apart(a, b, gap) && Distance.BodyToBody(a, b) < gap - 1e-6;
+    internal static bool Closer(PlacedModel a, PlacedModel b, double gap) => !Bodies.Apart(a, b, gap) && Distance.BodyToBody(a, b) < gap - 1e-6;
 }

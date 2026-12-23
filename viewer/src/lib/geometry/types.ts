@@ -12,6 +12,11 @@ export interface HeldEnd { readonly id: string; readonly drawn: Point3; readonly
 /** A charge's landing pull (Collision.Abut): the target's models, how near a landing must end to be drawn flush against one, and how far above
  *  or below a model's base the landing may rest for it (absent: any height). */
 export interface Abutment { readonly models: readonly PlacedModel[]; readonly within: number; readonly vertical?: number }
+/** A model of another unit, where it stands. */
+export interface UnitBody { readonly unitId: string; readonly at: PlacedModel }
+/** Geometry's LandGap: the distance a move's landings keep from other units, each held model's start (null off the table) in drag order, and how
+ *  far from it in a straight line each may be moved to keep the gap, a jump the move offers it counted in. */
+export interface LandGap { readonly within: number; readonly starts: readonly (PlacedModel | null)[]; readonly others: readonly UnitBody[]; readonly farthest?: readonly number[] }
 export interface PieceEnd { readonly drawn: Point3; readonly lands: Point3 }
 export type ContactKind = 'on_base' | 'crosses' | 'too_close' | 'in_impassable';
 /** MoveUnits: the unit of each stationary model, in order (`of`), the mover's unit and the units held as bases (a charge's target); every other
@@ -75,7 +80,7 @@ type Terrain = readonly TerrainPlacement[];
 /** Tabletop.Geometry in the browser. Every call is synchronous once loaded; inches, table frame, Z up. */
 export interface Geometry {
   /** Lifted held models in drag order (DragBodies.Models, lifted): `walls` are volume ids (wallsOf); `abut` a charge's pull (abutmentOf). */
-  landModels(held: readonly HeldModel[], stationary: readonly PlacedModel[], walls: readonly string[], terrain: Terrain, abut?: Abutment): HeldEnd[];
+  landModels(held: readonly HeldModel[], stationary: readonly PlacedModel[], walls: readonly string[], terrain: Terrain, abut?: Abutment, gap?: LandGap): HeldEnd[];
   /** A lifted setup piece held at `at` (its yaw included), cursor at `to` (DragBodies.Piece, lifted). */
   landPiece(terrain: Terrain, pieceId: string, at: Placement, to: XY): PieceEnd;
   /** A piece turned in place to `yaw`: where it stands, or the nearest spot clear of Impassable pieces, rested. */

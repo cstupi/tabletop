@@ -20,6 +20,16 @@ Rulings:
 - **Clients.** The fourth band (dotted), the dashed jump and its label, the card and bar with walk and jump apart, the log line `moved 8" · Teleport 3"`, and the glide in three parts. Godot's dangerous band is striped diagonally at last (its stripes had no table coordinates). The viewer fills each band as outlines and not triangles, which froze the first drag frame. Shot scripts can `drag` and `drop`. A dim flat action on Godot's card looks dim.
 - **Simulator.** `AnswerPolicy` jumps on every other move that offers it; a ninth invariant holds each jump to its offer.
 
+## 2026-12-22, a dragged model lands at the nearest legal spot
+
+Issue #150; spec `2026-10-24-held-pieces-lift-over-design.md` → Landing.
+
+Rulings:
+- A model dropped within 1" of another unit lands at the nearest spot in reach that is not, under every enforcement setting; Alt places it exactly.
+- Each held model finds its own spot, so a formation bends; the player adjusts it from there. Coherency is never snapped.
+
+- **Geometry.** `LandGap` on `Collision.Land`, judged with `Contacts`' own test. **Clients.** `DragBodies.Gap` and the viewer's `gapOf` build it from the Ask's `Separation`; the server is unchanged.
+
 ## 2026-12-10, a move may pass within 1" of a unit
 
 Issue #102; spec `2026-11-27-move-through-units-design.md`.

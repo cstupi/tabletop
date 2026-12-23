@@ -9,6 +9,27 @@ public sealed record Abutment(IReadOnlyList<PlacedModel> Models, double Within, 
     public bool Reaches(PlacedModel model, double z) => Vertical is not { } v || Math.Abs(model.Bottom() - z) <= v + Tolerance.Distance;
 }
 
+/// <summary>A model of another unit, where it stands.</summary>
+public sealed record UnitBody(Guid UnitId, PlacedModel At);
+
+/// <summary>The gap a move Ask's landings keep from other units (MoveRegion.Separation, p.7), as <see cref="Contacts.Of"/> judges it: `Others` are the
+/// other units' models, `Starts` where each held model began its move, in drag order (null off the table); a unit a model began within the gap of is
+/// not kept from. `Farthest`, when set, is how far from its start in a straight line each held model may be moved to keep the gap, a jump the move offers it
+/// counted in (a drag no reach holds).</summary>
+public sealed record LandGap(double Within, IReadOnlyList<PlacedModel?> Starts, IReadOnlyList<UnitBody> Others, IReadOnlyList<double>? Farthest = null)
+{
+    /// <summary>Whether the held model `index`, rested at `at`, keeps the gap.</summary>
+    internal Func<PlacedModel, bool> Keeps(int index)
+    {
+        var start = Starts[index];
+        var near = start is { } s ? Others.Where(o => Contacts.Closer(s, o.At, Within)).Select(o => o.UnitId).ToHashSet() : [];
+        var others = Others.Where(o => !near.Contains(o.UnitId)).Select(o => o.At).ToList();
+        var far = Farthest?[index] ?? double.PositiveInfinity;
+        return at => (start is not { } from || from.Placement.Position.Horizontal.DistanceTo(at.Placement.Position.Horizontal) <= far + Tolerance.Distance)
+            && !others.Exists(o => Contacts.Closer(at, o, Within));
+    }
+}
+
 public static partial class Collision
 {
     /// <summary>How far over the highest thing under it a lifted piece is drawn (held pieces lift over spec → Lifted).</summary>
@@ -16,6 +37,10 @@ public static partial class Collision
 
     /// <summary>How far from its target a lifted model's landing is searched: a drag frame's work stays bounded in a crowd (about 30,000 spots at most).</summary>
     const double LandReach = 24;
+
+    /// <summary>How far from its target a landing is moved to keep a <see cref="LandGap"/>: farther would surprise, and a drag among units with no such
+    /// spot near stays within its frame.</summary>
+    const double GapReach = 6;
 
     /// <summary>
     /// Held pieces lift over spec → Landing: a lifted model lands at the nearest spot to its target (rings outward, as <see cref="Clear"/> searches)
@@ -30,22 +55,33 @@ public static partial class Collision
     }
 
     static Point3 Land(PlacedModel moving, Point2 to, IReadOnlyList<PlacedModel> models, IReadOnlyList<Outline> solid, LandGround ground,
-        Func<Point2, bool>? within, Abutment? abut)
+        Func<Point2, bool>? within, Abutment? abut, Func<PlacedModel, bool>? keeps = null)
     {
-        var landed = Rested(moving, to + (Ring(by => Free(moving, to + by, solid, models, ground, within), LandReach) ?? new Point2(0, 0)), ground);
+        bool Clear(Point2 by) => Free(moving, to + by, solid, models, ground, within);
+        Point2? clear = null, kept = null;   // the nearest free spot; the nearest that keeps the gap too
+        if (keeps is not null)
+            kept = Ring(by =>
+            {
+                if (!Clear(by)) return false;
+                clear ??= by;
+                return keeps(moving with { Placement = moving.Placement with { Position = Rested(moving, to + by, ground) } });
+            }, GapReach);
+        var spot = kept ?? clear ?? Ring(Clear, LandReach) ?? new Point2(0, 0);
+        var landed = Rested(moving, to + spot, ground);
         return abut is null ? landed : Abut(moving, landed, abut, solid, models, ground, within);
     }
 
-    /// <summary>A lifted group lands in drag order: each against the stationary models and the held ones already landed.</summary>
+    /// <summary>A lifted group lands in drag order: each against the stationary models and the held ones already landed. With `gap`, each at the
+    /// nearest such spot within <see cref="GapReach"/> that also keeps it from other units; where none does, at the nearest without it.</summary>
     public static IReadOnlyList<Point3> Land(IReadOnlyList<(PlacedModel Moving, Point2 To, Func<Point2, bool>? Within)> held, IReadOnlyList<PlacedModel> stationary,
-        IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> volumes, Abutment? abut = null)
+        IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> volumes, Abutment? abut = null, LandGap? gap = null)
     {
         var placed = stationary.ToList();
         var ends = new List<Point3>(held.Count);
         var (solid, ground) = (Solids(walls), new LandGround(volumes));
         foreach (var (moving, to, within) in held)
         {
-            var end = Land(moving, to, placed, solid, ground, within, abut);
+            var end = Land(moving, to, placed, solid, ground, within, abut, gap?.Keeps(ends.Count));
             ends.Add(end);
             placed.Add(moving with { Placement = moving.Placement with { Position = end } });
         }
