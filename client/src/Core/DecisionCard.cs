@@ -2,8 +2,12 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Client.Core;
 
-/// <summary>The card's title band: the Ask's icon key, its title, the unit it is about, and the prompt as a body line when the title is not it.</summary>
-public sealed record CardHead(string Icon, string Title, string? Subject = null, string? Prompt = null);
+/// <summary>The card's title band: the Ask's icon key, its title, the unit it is about, and the prompt as a body line when the title is not it. Reach: a move's walk
+/// and the jump in it (`12" + Teleport 6"`), written after the title.</summary>
+public sealed record CardHead(string Icon, string Title, string? Subject = null, string? Prompt = null, string? Reach = null)
+{
+    public string Full => Reach is null ? Title : $"{Title} {Reach}";
+}
 
 /// <summary>One option as a tile: the word after the label's colon (the whole label with no unit), its icon key (null: none), its number key (0: none).</summary>
 public sealed record OptionTile(string OptionId, int Key, string Word, string? Icon, IReadOnlyList<Guid> Pieces, string Label);
@@ -11,13 +15,21 @@ public sealed record OptionTile(string OptionId, int Key, string Word, string? I
 /// <summary>A run of tiles: one unit's options under its name, pips and team band (Unit null: options naming no one unit), and the run's note once.</summary>
 public sealed record OptionGroup(Guid? UnitId, string? Unit, int TeamOrdinal, string? Pips, IReadOnlyList<OptionTile> Tiles, string? Note);
 
-/// <summary>A move's allowance as a bar: the farthest held model's distance over what the move allows, and the least it must go.</summary>
-public sealed record AllowanceBar(double Used, double Allowance, double? Minimum)
+/// <summary>A move's allowance as a bar: the farthest held model's distance over what the move allows, and the least it must go; and beside it the jump the move may
+/// take, never added to it.</summary>
+public sealed record AllowanceBar(double Used, double Allowance, double? Minimum, JumpBar? Jump = null)
 {
     public bool Over => Used > Allowance + 1e-6;
     public double Fraction => Allowance <= 0 ? (Used > 0 ? 1 : 0) : Math.Clamp(Used / Allowance, 0, 1);
     public double? MinimumFraction => Minimum is { } m && Allowance > 0 ? Math.Clamp(m / Allowance, 0, 1) : null;
     public string Text => $"{DecisionCard.Inches(Used)} of {DecisionCard.Inches(Allowance)}";
+}
+
+/// <summary>The jump's part of the bar: the longest any held model takes over the longest the rule allows.</summary>
+public sealed record JumpBar(string Rule, double Used, double Within)
+{
+    public double Fraction => Within <= 0 ? 0 : Math.Clamp(Used / Within, 0, 1);
+    public string Text => $"{DecisionCard.Inches(Used)} of {DecisionCard.Inches(Within)}";
 }
 
 /// <summary>An open Ask waiting on a team, as a quiet band: whose it is and what it does. Mine: a team this client holds.</summary>
@@ -76,7 +88,8 @@ public static class DecisionCard
             var own = frame is null || frame.Id == HeaderView.ActionFrame(p)?.Id && (leadUnit is null || leadUnit == acting?.ActorUnitId);
             if (!own && HeaderView.Outline(frame!).FirstOrDefault(o => o.State == OutlineState.Current) is { } step) return new CardHead("advance", step.Label, unit);
             var action = acting?.Action;
-            return new CardHead(ActionIcon(action) ?? "advance", action ?? "Move", unit);
+            var (reach, some) = Reach(m);
+            return new CardHead(ActionIcon(action) ?? "advance", action ?? "Move", unit, some, reach);
         }
         if (ask.Legal is Assignment) return new CardHead("shoot", "Shoot", Actor());
         var icon = ask.Question switch
@@ -137,9 +150,29 @@ public static class DecisionCard
         return UnitCardContent.PipsOf(left, models.Sum(x => x.Max));
     }
 
-    /// <summary>The bar over the held models' readouts (MoveRuler.Read): the farthest one's distance.</summary>
-    public static AllowanceBar Bar(IEnumerable<RulerReadout> readouts, double allowance, double? minimum) =>
-        new(readouts.Select(r => r.Distance).DefaultIfEmpty(0).Max(), allowance, minimum);
+    /// <summary>The bar over the held models' readouts (MoveRuler.Read): the farthest one's distance over what it may walk, one past that first; with the move's
+    /// jump (JumpOf), the longest one taken by its rule beside it.</summary>
+    public static AllowanceBar Bar(IEnumerable<RulerReadout> readouts, double allowance, double? minimum, JumpOffer? jump = null)
+    {
+        var all = readouts.ToList();
+        var farthest = all.MaxBy(r => (r.OverAllowance, r.Distance));
+        return new(farthest?.Distance ?? 0, farthest?.Own ?? allowance, minimum, jump is null ? null
+            : new JumpBar(jump.Rule, all.Where(r => r.Jump?.Rule == jump.Rule).Select(r => r.Jump!.Length).DefaultIfEmpty(0).Max(), jump.Within));
+    }
+
+    /// <summary>The jump a move's bar shows: the one most of its models are offered; null when none is.</summary>
+    public static JumpOffer? JumpOf(MoveRegion legal) => legal.Jumps?.MaxBy(o => o.ModelIds.Count);
+
+    /// <summary>A move's walk and jump as the card's title has them when every model has the same (`12" + Teleport 6"`), else a line for the models of each offer
+    /// (`4 of 5 models: 12" + Teleport 6"`); neither when it offers none.</summary>
+    static (string? Reach, string? Some) Reach(MoveRegion m)
+    {
+        if (m.Jumps is not { Count: > 0 } offers) return (null, null);
+        string Of(JumpOffer o) => $"{Inches(Math.Max(0, m.Allowance - o.Less))} + {o.Rule} {Inches(o.Within)}";
+        var same = offers.GroupBy(Of).Select(g => (Reach: g.Key, Models: g.SelectMany(o => o.ModelIds).Distinct().Count())).ToList();
+        if (same is [var only] && only.Models == m.ModelIds.Count) return (only.Reach, null);
+        return (null, string.Join("\n", same.Select(x => $"{x.Models} of {m.ModelIds.Count} models: {x.Reach}")));
+    }
 
     /// <summary>One band per team an open Ask waits on, in Ask order, each team and question once; my teams' first.</summary>
     public static IReadOnlyList<QuietBand> Quiet(Projection p, GameInfo game, IReadOnlyCollection<Guid> mine)

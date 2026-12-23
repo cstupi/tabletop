@@ -28,12 +28,14 @@ public sealed record SpellReach(double Range, double Distance);
 /// ClosestTarget: the defender is the attacker's closest valid target, which closest_target reads.
 /// AttackerConditions: unit conditions the attacking unit counts as holding though none is written yet (a read made before the activation that
 /// would write them, as the activate Ask's charge reach), which actor_state reads with the unit's own.
+/// WaivedConditions: conditions on the attacking unit or its models that actor_state reads as not held, for a read of what a rule was before a condition
+/// its own use set (a move's distance before a jump in it slowed the model).
 /// OnceUnused: entries whose once-per-game use (usage_count over `game`) this interaction did not take: their rows with that condition do not act.
 /// Null: the condition counts the log alone.</summary>
 public sealed record Interaction(GameState State, PropertySet Properties, Party Attacker, Party? Defender, AttackKind? Attack, string? ActionTaken, double? RangeInches, IReadOnlyList<string> DefenderTerrain,
     string? Point = null, IReadOnlyDictionary<Side, IReadOnlyDictionary<string, int>>? Faces = null,
     IReadOnlyList<(string Entry, int? Parameter)>? SpellRules = null, IReadOnlyList<string>? AttackerTerrain = null, SpellReach? SpellReach = null, bool UnarmedHits = false,
-    IReadOnlyDictionary<string, int>? RemovedTokens = null, bool ClosestTarget = false, IReadOnlyList<string>? AttackerConditions = null, IReadOnlySet<string>? OnceUnused = null)
+    IReadOnlyDictionary<string, int>? RemovedTokens = null, bool ClosestTarget = false, IReadOnlyList<string>? AttackerConditions = null, IReadOnlySet<string>? OnceUnused = null, IReadOnlyList<string>? WaivedConditions = null)
 {
     public Party Of(Side side) => side == Side.Attacker ? Attacker : Defender ?? throw new InvalidOperationException("no defender in this interaction");
     public static Side Other(Side side) => side == Side.Attacker ? Side.Defender : Side.Attacker;

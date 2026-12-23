@@ -180,6 +180,24 @@ public class MovePathsTests
     }
 
     [Fact]
+    public void An_undone_move_leaves_no_path()
+    {
+        var frame = Guid.CreateVersion7();
+        ModelRelocation[] Leg(double y0, double y1) => [new(FlayerRush.Ids[0], new OnTable(new Placement(new Point3(10, y0, 0), new Yaw(0))),
+            new OnTable(new Placement(new Point3(10, y1, 0), new Yaw(0))))];
+        AskOpened Ask(MoveRegion r) => new(new Ask(Guid.CreateVersion7(), "move", "Move", [], r, false, false, null, frame));
+        var onward = FlayerRush.Rush with { Allowance = 9 };
+        List<GameEvent> log =
+        [
+            E(1, new ActionRecorded(Guid.CreateVersion7(), "Rush")), E(2, Ask(FlayerRush.Rush)), E(3, new StepCompleted(frame, "move", new Destinations(Leg(0, 3)), [], [])),
+            E(4, Ask(onward)), E(5, new StepCompleted(frame, "move", new Destinations(Leg(3, 8)), [], [])), E(6, new Undone(4)),
+        ];
+        Assert.Equal([FlayerRush.Rush], MovePaths.Last(log).Select(s => s.Legal));                 // the second stop taken back: the first one's path stays
+        log.Add(E(7, new Undone(2)));
+        Assert.Empty(MovePaths.Last(log));
+    }
+
+    [Fact]
     public void Every_segment_of_the_last_activations_move_is_kept()
     {
         var unit = Guid.CreateVersion7(); var frame = Guid.CreateVersion7();

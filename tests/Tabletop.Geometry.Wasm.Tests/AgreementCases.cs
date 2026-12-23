@@ -227,19 +227,7 @@ public static class AgreementCases
         Exit("exit_yaw_in_a_volume_not_named", rider, new Point2(14, 10), false);
         Exit("exit_yaw_oval_within_reach", oval, new Point2(12, 11), false);
         Exit("exit_yaw_beyond_reach", rider, new Point2(30, 10), false);
-        // MoveBands: a 2.5" move capped at 1.5" past a wood, a pit and an unstable ruin (dangerous over 1.5"), round a standing model; small, as the
-        // answer is every triangle.
-        var wood = PieceAt(11.6, 10, 0, 1, Vol(VolumeKind.Area, Footprint.Circle(0.6), 4, TerrainDeclarations.Difficult));
-        var pit = PieceAt(10, 8.4, 0, 1, Vol(VolumeKind.Area, Footprint.Circle(0.5), 1, TerrainDeclarations.Dangerous));
-        var ruin = PieceAt(8.6, 11.2, 0, 1, Vol(VolumeKind.Area, Footprint.Rect(1, 1), 3, TerrainDeclarations.DangerousOnRushCharge));
-        Piece[] field = [wood, pit, ruin];
-        var mover = Model(10, 10);
-        PlacedModel[] standing = [Model(11, 11.6)];
-        var bands = MoveReach.Build(mover, 2.5, [], Volumes([wood]), 1.5, size, standing, Volumes(field), Volumes([pit]), Volumes([ruin]), 1.5).Bands();
-        Add("move_bands_wood_pit_and_ruin", "MoveBands",
-            new BandsRequest(mover, 2.5, [], [wood.Volumes[0].Id], 1.5, field, size, standing, Dangerous: [pit.Volumes[0].Id], Unstable: [ruin.Volumes[0].Id], UnstableOver: 1.5),
-            new BandsAnswer([.. bands.Clear], [.. bands.Difficult], [.. bands.Dangerous]));
-        // MoveRoutes: the same table, a 9" move past the wood and the pit, and the same moves capped.
+        // MoveRoutes: a 9" move past a wood, a pit and an unstable ruin (dangerous over 6"), and the same moves capped.
         var routeWood = PieceAt(16, 10, 0, 1, Vol(VolumeKind.Area, Footprint.Circle(2), 4, TerrainDeclarations.Difficult));
         var routePit = PieceAt(10, 4, 0, 1, Vol(VolumeKind.Area, Footprint.Circle(1.5), 1, TerrainDeclarations.Dangerous));
         var routeRuin = PieceAt(6, 16, 0, 1, Vol(VolumeKind.Area, Footprint.Rect(3, 3), 3, TerrainDeclarations.DangerousOnRushCharge));
@@ -271,7 +259,7 @@ public static class AgreementCases
                 var swept = SweptPath.Of(m.Start, path.Path, Volumes([smog]));
                 return new RouteFound(m.Id, [.. path.Path], path.Distance, path.EntersDifficult, [.. swept.Footprints], [.. swept.Dangerous], [.. swept.Stretches]);
             }).ToArray());
-        // MoveRoutes and MoveBands round another unit (MoveUnits): two models 3.2" apart, a base fitting between them goes round their perimeter;
+        // MoveRoutes and an Ask's area round another unit (MoveUnits): two models 3.2" apart, a base fitting between them goes round their perimeter;
         // and Contacts naming the unit a path goes through, and none for a path round it within 1" of it (the 1" holds at the landing only).
         Guid ownUnit = Id(), pairUnit = Id();
         PlacedModel[] pair = [Model(10, 19.4), Model(10, 22.6)];
@@ -284,11 +272,14 @@ public static class AgreementCases
                 var swept = SweptPath.Of(m.Start, path.Path, []);
                 return new RouteFound(m.Id, [.. path.Path], path.Distance, path.EntersDifficult, [.. swept.Footprints], [.. swept.Dangerous], [.. swept.Stretches]);
             }).ToArray());
-        var pairBands = MoveReach.Build(pairMovers[0].Start, 8, [], [], null, size, pair, [], units: pairUnits).Bands();
-        Add("move_bands_round_a_unit", "MoveBands", new BandsRequest(pairMovers[0].Start, 8, [], [], null, [], size, pair, Units: pairUnits),
-            new BandsAnswer([.. pairBands.Clear], [.. pairBands.Difficult], [.. pairBands.Dangerous]));
         var pairMover = new ContactBody(Id(), ownUnit, Model(5, 21).Body, Pl(5, 21));
         ContactBody[] pairBodies = [pairMover, new(Id(), pairUnit, pair[0].Body, pair[0].Placement), new(Id(), pairUnit, pair[1].Body, pair[1].Placement)];
+        var pairAsk = new AskModel(pairMover.Id, pairMovers[0].Start);
+        var pairBands = MoveReach.Build(pairAsk.Start, 8, [], [], null, size, pair, [], units: pairUnits).Bands();
+        static double[] Flat(IReadOnlyList<Point2> p) => p.SelectMany(q => new[] { q.X, q.Y }).ToArray();
+        Add("move_ask_open_by_a_unit", "MoveAskOpen", new MoveAskRequest("unit", [pairAsk], 8, [], [], null, [], size, pair, pairBodies, Separation: 1, Units: pairUnits), true);
+        Add("move_ask_area_round_a_unit", "MoveAskArea", new MoveAreaRequest("unit", pairAsk.Id), new FlatBands(Flat(pairBands.Clear), Flat(pairBands.Difficult), Flat(pairBands.Dangerous)));
+        Add("move_ask_close_by_a_unit", "MoveAskClose", new MoveKeyRequest("unit"), true);
         foreach (var (name, allowance) in new[] { ("through", 10.5), ("near", 12.0) })
         {
             var pairTerms = new ContactTerms(1, false, true, new ContactMove(allowance, [], [], null), size);
@@ -305,7 +296,6 @@ public static class AgreementCases
         Add("move_ask_open", "MoveAskOpen", new MoveAskRequest("agreement", [keptStart, keptOther], 9, [], [routeWood.Volumes[0].Id], 6, routeField, size, routeStanding, keptBodies,
             Separation: 1, Dangerous: [routePit.Volumes[0].Id], Unstable: [routeRuin.Volumes[0].Id], UnstableOver: 6), true);
         MoveReach KeptReach(AskModel m) => MoveReach.Build(m.Start, 9, [], Volumes([routeWood]), 6, size, routeStanding, routeVolumes, Volumes([routePit]), Volumes([routeRuin]), 6);
-        static double[] Flat(IReadOnlyList<Point2> p) => p.SelectMany(q => new[] { q.X, q.Y }).ToArray();
         foreach (var (part, parts) in new[] { (0, 1), (0, 2), (1, 2) })
         {
             var area = KeptReach(keptStart).Bands(null, part, parts);
@@ -321,6 +311,33 @@ public static class AgreementCases
                 Geometry.Contacts.Of(keptBodies, keptProposed, routeVolumes, new ContactTerms(1, false, true, new ContactMove(9, [], [routeWood.Volumes[0].Id], 6), size, 6))
                     .Select(kv => new ContactFound(kv.Key, kv.Value.Kind, kv.Value.UnitId)).ToArray()));
         Add("move_ask_close", "MoveAskClose", new MoveKeyRequest("agreement"), true);
+        // Jumps: a model walled in with a 2" walk and a 3" jump, one slowed by an earlier jump beside it; their area with the jumps, whole and in two shares (small,
+        // as the answer is every triangle); a frame over the wall; and the same jump, recorded, drawn on its path again.
+        var barrier = PieceAt(10, 31.5, 0, 1, Vol(VolumeKind.Solid, Footprint.Rect(6, 0.5), 4, TerrainDeclarations.Impassable));
+        Piece[] walled = [barrier];
+        var (leaper, slowed) = (new AskModel(Id(), Model(10, 30), Jump: new JumpTake(3)), new AskModel(Id(), Model(12, 30), Slowed: 1));
+        ContactBody[] leapBodies = [new(leaper.Id, ownUnit, leaper.Start.Body, leaper.Start.Placement), new(slowed.Id, ownUnit, slowed.Start.Body, slowed.Start.Placement)];
+        Add("move_ask_open_with_jumps", "MoveAskOpen", new MoveAskRequest("jumps", [leaper, slowed], 2, [barrier.Volumes[0].Id], [], null, walled, size, [], leapBodies, Separation: 1), true);
+        MoveReach[] leaps = [MoveReach.Build(leaper.Start, 2, Volumes(walled), [], null, size, [], Volumes(walled), jump: new JumpTerms(3)),
+            MoveReach.Build(slowed.Start, 1, Volumes(walled), [], null, size, [], Volumes(walled))];
+        foreach (var (part, parts) in new[] { (0, 1), (0, 2), (1, 2) })
+        {
+            var area = MoveReach.JumpUnion(leaps, null, (part, parts));
+            Add("move_ask_jump_area_" + part + "_of_" + parts, "MoveAskJumpArea", new MoveJumpAreaRequest("jumps", [leaper.Id, slowed.Id], part, parts),
+                new FlatBands(Flat(area.Clear), Flat(area.Difficult), Flat(area.Dangerous), Flat(area.Jump!)));
+        }
+        var over = new Point2(10.5, 33);
+        var leapt = leaps[0].Route(over);
+        var leaptSwept = SweptPath.Of(leaper.Start, leapt.Points, leapt.Jump, []);
+        Add("move_ask_frame_jumps_the_wall", "MoveAskFrame", new MoveFrameRequest("jumps", new Dictionary<Guid, Placement> { [leaper.Id] = Pl(over.X, over.Y) }),
+            new MoveFrame(2, [new RouteFound(leaper.Id, [.. leapt.Points], leapt.Distance, leapt.EntersDifficult, [.. leaptSwept.Footprints], [.. leaptSwept.Dangerous],
+                [.. leaptSwept.Stretches], leapt.Jump)], []));
+        var taken = new MoveJump(leapt.Points[leapt.Jump!.Value], leapt.Points[leapt.Jump.Value + 1]);
+        var drawn = Movement.Measured(leaper.Start, over, 1, Volumes(walled), [], null, size, [], Volumes(walled), [], [], 0, [], jump: taken);
+        var drawnSwept = SweptPath.Of(leaper.Start, drawn.Path, drawn.Jump, []);
+        Add("move_routes_a_recorded_jump", "MoveRoutes", new RoutesRequest([new RouteModel(leaper.Id, leaper.Start, over, Slowed: 1, Jump: taken)], 2, [barrier.Volumes[0].Id], [], null, walled, size, []),
+            new RouteFound[] { new(leaper.Id, [.. drawn.Path], drawn.Distance, drawn.EntersDifficult, [.. drawnSwept.Footprints], [.. drawnSwept.Dangerous], [.. drawnSwept.Stretches], drawn.Jump) });
+        Add("move_ask_close_with_jumps", "MoveAskClose", new MoveKeyRequest("jumps"), true);
         // StandingMeasure (terrain standing spec): a ruin (cover and difficult) and a marsh (dangerous); a squad three in and one with its rim over the
         // ruin's edge, whole bases and centres, and one model in the marsh.
         var standRuin = Ruin(40, 10); var standMarsh = PieceAt(50, 10, 0, 1, Vol(VolumeKind.Area, Footprint.Rect(4, 4), 1, TerrainDeclarations.Dangerous));

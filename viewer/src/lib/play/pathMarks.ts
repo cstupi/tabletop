@@ -4,13 +4,13 @@
 // left and right a stride apart, GAIT either side of the route, stride, gait and print size scaled with the base (sizeOf), following the measured
 // route and turning in place at each bend and where the model pivots at either end; a vehicle leaves two
 // tracks of tread links a TREAD_PITCH apart at the base's width, following the route; a mark on a stretch where the base touches dangerous ground
-// is dangerous.
+// is dangerous. A jump leaves no print: a dashed line runs from where it left to where it landed.
 // Inches; the shapes are drawn about the mark, +Y along its facing.
 
 import type { Base } from '../protocol/wire.generated';
 import type { PathStretch, XY } from '../geometry';
 
-export type MarkKind = 'foot' | 'tread';
+export type MarkKind = 'foot' | 'tread' | 'dash';
 /** One mark: where it stands, its facing in degrees (yaw 0 faces +Y, counter-clockwise), a left print or on the left track, dangerous, its
  *  station, the walked length along the route, and its size, how many times the shape's own size it draws. */
 export interface PathMark {
@@ -21,6 +21,8 @@ export interface PathMark {
 /** An infantryman's (a 32 mm base, REFERENCE across) prints STRIDE apart, GAIT either side of the route. */
 export const STRIDE = 0.4, GAIT = 0.07, REFERENCE = 32 / 25.4;
 export const TREAD_PITCH = 0.22, TRACK_WIDTH = 0.32;
+/** A jump's dashes: each this long and wide, about DASH_PITCH from one to the next. */
+export const DASH_LENGTH = 0.6, DASH_WIDTH = 0.1, DASH_PITCH = 0.9;
 
 /** A base's print size against an infantryman's: the square root of its mean width over REFERENCE, held to 0.8–2. */
 export const sizeOf = (b: Base): number => Math.min(2, Math.max(0.8, Math.sqrt(Math.sqrt(b.a * b.b) / REFERENCE)));
@@ -34,6 +36,11 @@ export const BOOT: readonly (readonly XY[])[] = [oval({ x: 0.004, y: 0.05 }, 0.0
 /** One tread link: a bar across the track with a chevron's point along the facing. */
 export const TREAD_LINK: readonly XY[] = [
   { x: -TRACK_WIDTH / 2, y: -0.06 }, { x: 0, y: -0.02 }, { x: TRACK_WIDTH / 2, y: -0.06 }, { x: TRACK_WIDTH / 2, y: 0.02 }, { x: 0, y: 0.06 }, { x: -TRACK_WIDTH / 2, y: 0.02 },
+];
+
+/** One dash, along +Y. */
+export const DASH: readonly XY[] = [
+  { x: -DASH_WIDTH / 2, y: -DASH_LENGTH / 2 }, { x: DASH_WIDTH / 2, y: -DASH_LENGTH / 2 }, { x: DASH_WIDTH / 2, y: DASH_LENGTH / 2 }, { x: -DASH_WIDTH / 2, y: DASH_LENGTH / 2 },
 ];
 
 const rotate = (p: XY, degrees: number): XY => {
@@ -61,6 +68,31 @@ const turned = (d: XY, radians: number): XY => rotate(d, (radians * 180) / Math.
 const leftOf = (d: XY): XY => ({ x: -d.y, y: d.x });
 const cross = (a: XY, b: XY): number => a.x * b.y - a.y * b.x;
 const dot = (a: XY, b: XY): number => a.x * b.x + a.y * b.y;
+
+/** PathMarks.Of(ModelPath): a route's marks with the jump in it from its point `jump` to the next: along the walk either side of it, and its dashes between. A
+ *  model turns where its move ends and not at the jump. */
+export function marksOfJump(route: readonly XY[], jump: number, b: Base, stretches: readonly PathStretch[], vehicle: boolean, start?: number, end?: number): PathMark[] {
+  const before = route.slice(0, jump + 1), after = route.slice(jump + 1);
+  let walked = 0;
+  for (let i = 1; i < before.length; i++) walked += len(sub(before[i]!, before[i - 1]!));
+  return [
+    ...marksOf(before, b, stretches.filter((s) => s.from < walked), vehicle, start),
+    ...dashes(route[jump]!, route[jump + 1]!, walked),
+    ...marksOf(after, b, stretches.filter((s) => s.to >= walked).map((s) => ({ from: s.from - walked, to: s.to - walked })), vehicle, undefined, end)
+      .map((m) => ({ ...m, station: m.station + walked })),
+  ];
+}
+
+/** The dashes from one point to another, one at either end and the rest evenly between; all at the walk's `station`, which a jump adds nothing to. */
+function dashes(from: XY, to: XY, station: number): PathMark[] {
+  const length = len(sub(to, from));
+  if (length <= 1e-9) return [];
+  const dir = unit(sub(to, from)), run = Math.max(0, length - DASH_LENGTH);
+  const gaps = Math.max(1, Math.round(run / DASH_PITCH));
+  return Array.from({ length: gaps + 1 }, (_, k) => ({
+    kind: 'dash' as const, at: add(from, dir, DASH_LENGTH / 2 + (run * k) / gaps), facing: yawOf(dir), left: false, dangerous: false, station, size: 1,
+  }));
+}
 
 /** A route's marks. Each leg's prints face along it and the feet turn in place at a bend; given the model's `start` and `end` facings in degrees,
  *  they pivot in place at either end where they differ from the route's. A vehicle's tracks follow the route (treads): its facing at either end
@@ -331,6 +363,6 @@ function clearance(at: XY, legs: readonly Leg[]): number {
 export function placed(m: PathMark, scale = 1): XY[][] {
   const s = scale * m.size;
   const mirror = m.kind === 'foot' && m.left ? -s : s;
-  const parts = m.kind === 'foot' ? BOOT : [TREAD_LINK];
+  const parts = m.kind === 'foot' ? BOOT : [m.kind === 'dash' ? DASH : TREAD_LINK];
   return parts.map((part) => part.map((p) => { const q = rotate({ x: p.x * mirror, y: p.y * s }, m.facing); return { x: q.x + m.at.x, y: q.y + m.at.y }; }));
 }

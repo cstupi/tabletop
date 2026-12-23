@@ -25,7 +25,7 @@ function close(a: unknown, b: unknown, path = '$'): string | null {
   return a === b ? null : `${path}: ${String(a)} vs ${String(b)}`;
 }
 
-const FACADE = ['BodyToBody', 'ClearanceBreaks', 'ClearanceOutline', 'CoherencyGaps', 'Contacts', 'EdgeToEdge', 'EdgeToMarker', 'EdgeToPoint', 'ExitYaw', 'LandModels', 'LandPiece', 'ModelSurfaces', 'MoveAskArea', 'MoveAskClose', 'MoveAskFrame', 'MoveAskOpen', 'MoveBands', 'MoveRoutes', 'NearestPair',
+const FACADE = ['BodyToBody', 'ClearanceBreaks', 'ClearanceOutline', 'CoherencyGaps', 'Contacts', 'EdgeToEdge', 'EdgeToMarker', 'EdgeToPoint', 'ExitYaw', 'LandModels', 'LandPiece', 'ModelSurfaces', 'MoveAskArea', 'MoveAskClose', 'MoveAskFrame', 'MoveAskJumpArea', 'MoveAskOpen', 'MoveRoutes', 'NearestPair',
   'OverlapBases', 'PieceSurfaces', 'RangeOutline', 'RestModel', 'RestPiece', 'StandingMeasure', 'TableHoldsBase', 'TurnPiece', 'ZoneContains', 'ZoneHoldsBase', 'ZonePolygons', 'ZoneReachOutline'];
 
 let g: Geometry;

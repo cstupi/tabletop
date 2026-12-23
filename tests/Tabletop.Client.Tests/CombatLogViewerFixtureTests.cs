@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Tabletop.Client.Core;
+using Tabletop.Geometry;
 using Tabletop.Protocol;
 
 namespace Tabletop.Client.Tests;
@@ -12,7 +13,7 @@ namespace Tabletop.Client.Tests;
 /// Vitest renders through its TypeScript port and compares line for line (browser play plan D3). `skirmish` and `terrain` are the viewer's
 /// whole sim games with their welcome and board; `charge` is the owner's game 01a126db with no projection; `worked` a built attack with every
 /// detailed-log field; `spears`, `gunline`, `indirect` and `spells` are 3.6 rules-suite games (viewer/tests/fixtures/log/, written by
-/// tests/Tabletop.Viewer.Tests/CombatLogFixtureLogTests.cs): Impact and melee, faces that set off rules, cover applied and ignored, spell hits; `deadly` a 3.5.1 Deadly and Blast game. Written only with
+/// tests/Tabletop.Viewer.Tests/CombatLogFixtureLogTests.cs): Impact and melee, faces that set off rules, cover applied and ignored, spell hits; `deadly` a 3.5.1 Deadly and Blast game; `jumps` a built Rush with a walk, a jump by a rule and a walk. Written only with
 /// TABLETOP_WRITE_FIXTURES=1; a plain run fails when the checked-in file differs.
 /// </summary>
 public class CombatLogViewerFixtureTests
@@ -97,7 +98,28 @@ public class CombatLogViewerFixtureTests
     }
 
     static JsonArray Cases() => [Recorded("skirmish"), Recorded("terrain"), CaseOf("charge", CombatLogFixtureTests.Game with { Id = Guid.Parse("01a126db-0000-7000-8000-000000000001"), CreatedBy = Guid.Parse("01a126db-1bb1-77b2-9c9e-cef42380f3c4") }, null, CombatLogFixtureTests.Log()), Worked(),
-        .. new[] { "spears", "gunline", "indirect", "spells", "deadly" }.Select(n => Recorded(n, "log"))];
+        .. new[] { "spears", "gunline", "indirect", "spells", "deadly" }.Select(n => Recorded(n, "log")), Jumps()];
+
+    /// <summary>The skirmish game with a Rush built after it: a model that walks, is placed by a rule and walks on, and another a second rule places.</summary>
+    static JsonObject Jumps()
+    {
+        var dir = Path.Combine(RepoRoot(), "viewer", "tests", "fixtures");
+        var welcome = (Welcome)WireJson.Deserialize(File.ReadAllText(Path.Combine(dir, "skirmish.welcome.json")));
+        var board = ((BoardMessage)WireJson.Deserialize(File.ReadAllText(Path.Combine(dir, "skirmish.board.json")))).Board;
+        var recorded = ((EventsMessage)WireJson.Deserialize(File.ReadAllText(Path.Combine(dir, "skirmish.events.json")))).Events;
+        var unit = board.Armies[0].Snapshot.Units[0];
+        var (first, second, frame) = (unit.Models[0].Id, unit.Models[1].Id, Guid.Parse("01a1213a-dddd-7000-8000-000000000001"));
+        static ModelRelocation Go(Guid m, double from, double to) => new(m, new OnTable(new Placement(new Point3(from, 5, 0), new Yaw(0))), new OnTable(new Placement(new Point3(to, 5, 0), new Yaw(0))));
+        EventPayload[] built =
+        [
+            new SequenceStarted(frame, "rush", new SequenceContext(unit.Id, [], [], "Rush")), new ActionRecorded(unit.Id, "Rush"),
+            new StepCompleted(frame, "move", null, [],
+                [new ModelsMoved([Go(first, 10, 18)]), new ModelsMoved([Go(first, 18, 23.8)], "Teleport"), new ModelsMoved([Go(second, 10, 13)], "Ethereal"), new ModelsMoved([Go(first, 23.8, 27)])]),
+            new ModelsMoved([Go(first, 27, 30)], "Teleport"), new SequenceFinished(frame),
+        ];
+        var seq = recorded[^1].Seq;
+        return CaseOf("jumps", welcome.Game, board, [.. recorded, .. built.Select(p => new GameEvent(++seq, null, p, null))]);
+    }
 
     /// <summary>The skirmish game with one shooting attack built after it that carries every detailed-log field (detailed-log spec): a Bad Shot unit
     /// firing Unstoppable rifles, a block in cover with a forced reroll, Regeneration removed on the deal-wounds step, a model removed, a morale test.</summary>

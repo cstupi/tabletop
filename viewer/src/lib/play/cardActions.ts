@@ -6,8 +6,9 @@ import type { Projection } from '../live/apply';
 import type { Ask } from '../protocol/wire.generated';
 import { confirmLabel, type AskMode } from './askView';
 import { wordsOf } from './expandingChoice';
-import { keyCap } from './decisionCard';
+import { barJump, keyCap } from './decisionCard';
 import { stopLabel } from './decisionView';
+import { actionFrame } from './headerView';
 import { isDisembark } from './moveRuler';
 
 /** One action at the card's foot: its id (the box's button id), word, icon, whether it is the primary, its key (0: none), and its state. */
@@ -30,6 +31,8 @@ export function actionsOf(ask: Ask, mode: AskMode, p: Projection): CardAction[] 
       if (legal.kind !== 'move_region') break;
       list.push(act('commit', 'Commit', 'ready', true));
       if (!isDisembark(legal)) { const word = stopLabel(p, legal); if (word !== null) list.push(act('stop', word, word.startsWith('Cast') ? 'cast' : 'hold')); }
+      // The move's two distances (moveHand.ts), each the button its bar stands on; the bar over the unit leaves them out.
+      { const jump = barJump(legal); if (jump !== undefined) list.push(act('walk', actionFrame(p)?.context.action ?? 'Move', null), act('jump', jump.rule, null)); }
       break;
     case 'assign': list.push(act('fire', 'Fire', 'shoot', true), act('clear', 'Clear', 'remove')); break;
     case 'allocate': list.push(act('confirm', 'Confirm', 'ready', true), act('auto', 'Auto', 'refresh'), act('clear', 'Clear', 'remove')); break;

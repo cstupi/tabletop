@@ -9,7 +9,7 @@ namespace Tabletop.Client.Tests;
 /// <summary>
 /// Writes viewer/tests/fixtures/movePaths.json: Godot's MovePaths over recorded logs, cut after each move step and at the next activation's start
 /// (the kept segments, each moved model's route, footprints, dangerous volumes and stretches, the marks and gate lines), the marks a path is drawn with
-/// (PathMarks: prints and treads), their shapes and colours.
+/// (PathMarks: prints and treads), their shapes and colours; and moves with a jump in them (Jumped), read off the step's record, with their labels and dashes.
 /// viewer/tests/movePaths.agreement.test.ts computes the same through the browser's port and the WebAssembly Geometry.
 /// Written only with TABLETOP_WRITE_FIXTURES=1 (--filter MovePathsViewerFixture); a plain run fails when the checked-in file differs.
 /// </summary>
@@ -22,20 +22,74 @@ public class MovePathsViewerFixtureTests
 
     static JsonArray Points(IEnumerable<Point2> points) => new(points.Select(p => (JsonNode?)new JsonArray(p.X, p.Y)).ToArray());
 
-    static JsonArray PathsOf(IEnumerable<ModelPath> paths) => new(paths.Select(x => (JsonNode?)new JsonObject
+    static JsonArray PathsOf(IEnumerable<ModelPath> paths) => new(paths.Select(PathOf).ToArray());
+
+    static JsonNode? PathOf(ModelPath x)
     {
-        ["modelId"] = x.ModelId.ToString(), ["route"] = Points(x.Route),
-        ["footprints"] = new JsonArray(x.Footprints.Select(f => (JsonNode?)new JsonObject { ["at"] = new JsonArray(f.At.X, f.At.Y), ["dangerous"] = f.Dangerous }).ToArray()),
-        ["dangerous"] = new JsonArray(x.Dangerous.Select(d => (JsonNode?)d.ToString()).ToArray()),
-        ["stretches"] = new JsonArray(x.Stretches.Select(t => (JsonNode?)new JsonArray(t.From, t.To)).ToArray()),
-        ["end"] = x.End?.Degrees,
-    }).ToArray());
+        var path = new JsonObject
+        {
+            ["modelId"] = x.ModelId.ToString(), ["route"] = Points(x.Route),
+            ["footprints"] = new JsonArray(x.Footprints.Select(f => (JsonNode?)new JsonObject { ["at"] = new JsonArray(f.At.X, f.At.Y), ["dangerous"] = f.Dangerous }).ToArray()),
+            ["dangerous"] = new JsonArray(x.Dangerous.Select(d => (JsonNode?)d.ToString()).ToArray()),
+            ["stretches"] = new JsonArray(x.Stretches.Select(t => (JsonNode?)new JsonArray(t.From, t.To)).ToArray()),
+            ["end"] = x.End?.Degrees,
+        };
+        if (x.JumpAt is { } at) path["jump"] = new JsonObject { ["at"] = at, ["rule"] = x.Rule };
+        return path;
+    }
 
     /// <summary>A path's marks, each [x, y, facing, left, dangerous, station, size].</summary>
     static JsonArray PrintsOf(IEnumerable<PathMark> marks) =>
         new(marks.Select(m => (JsonNode?)new JsonArray(m.At.X, m.At.Y, m.Facing.Degrees, m.Left, m.Dangerous, m.Station, m.Size)).ToArray());
 
     static JsonObject MarksOf(IEnumerable<ModelPath> paths) => new(MovePaths.Marks(paths).Select(kv => KeyValuePair.Create(kv.Key.ToString(), (JsonNode?)kv.Value)));
+
+    /// <summary>One move step on open ground and round nothing it need not be: over a wall and on through a smog; Ethereal's shorter walk beside a model that only
+    /// walks and one that jumps from where it stands; and a jump back to where the model began. Each with the log it is read from.</summary>
+    static JsonArray Jumped()
+    {
+        const string teleport = "Teleport", ethereal = "Ethereal";
+        static Guid G(int n) => Guid.Parse($"01a1213a-eeee-7000-8000-{n:D12}");
+        static Placement At(double x, double y, double yaw = 0) => new(new Point3(x, y, 0), new Yaw(yaw));
+        static ModelRelocation Go(Guid m, Placement from, Placement to) => new(m, new OnTable(from), new OnTable(to));
+        Tabletop.Content.TerrainPlacement Piece(int n, double x, double width, TerrainDeclarations d, VolumeKind kind) => new(G(100 + n), Tabletop.Content.VisualRef.OfBuiltin("crater"),
+            new Point3(x, 24, 0), new Yaw(0), 1, [new Tabletop.Content.TerrainVolume(G(200 + n), new Volume(kind, Footprint.Rect(width, 48), new Point2(0, 0), new Yaw(0), 0, 3, d, null))]);
+        Tabletop.Content.TerrainPlacement[] terrain = [Piece(1, 20, 1, TerrainDeclarations.Impassable, VolumeKind.Solid), Piece(2, 27, 2, TerrainDeclarations.Dangerous, VolumeKind.Area)];
+        var size = new TableSize(72, 48);
+        var body = new ModelBody(Base.Oval(60 / 25.4, 35 / 25.4), 1.5);
+        var (a, b, c) = (G(1), G(2), G(3));
+        MoveRegion Legal(string rule, double within, double less, params Guid[] ids) => new(ids, 12, [G(201)], [], null, DangerousVolumeIds: [G(202)],
+            Jumps: [new JumpOffer(rule, within, less, [.. ids.Where(id => id != b)])]);
+        JsonNode Case(string name, MoveRegion legal, ModelRelocation[] asked, ModelsMoved[] changes)
+        {
+            var frame = G(50);
+            IReadOnlyList<GameEvent> log = [.. new EventPayload[]
+            {
+                new AskOpened(new Ask(G(51), "move", "Move", [G(52)], legal, false, false, null, null) with { FrameId = frame }),
+                new StepCompleted(frame, "move", new Destinations(asked, false), [], changes),
+            }.Select((x, i) => new GameEvent(i + 1, null, x, null))];
+            var paths = MovePaths.Measured(MovePaths.Last(log).Single(), _ => body, terrain.SelectMany(t => t.WorldVolumes()).ToList(), size, []);
+            JsonArray Kinds(bool vehicle) => new(paths.Select(x => (JsonNode?)new JsonArray(PathMarks.Of(x, vehicle).Select(m => (JsonNode?)m.Kind.ToString().ToLowerInvariant()).ToArray())).ToArray());
+            return new JsonObject
+            {
+                ["name"] = name, ["terrain"] = CallCases.J(terrain), ["size"] = CallCases.J(size), ["body"] = CallCases.J(body), ["events"] = CallCases.J(log),
+                ["paths"] = PathsOf(paths), ["marks"] = MarksOf(paths),
+                ["prints"] = new JsonArray(paths.Select(x => (JsonNode?)PrintsOf(PathMarks.Of(x, false))).ToArray()), ["printKinds"] = Kinds(false),
+                ["treads"] = new JsonArray(paths.Select(x => (JsonNode?)PrintsOf(PathMarks.Of(x, true))).ToArray()), ["treadKinds"] = Kinds(true),
+                ["labels"] = new JsonArray(MovePaths.Labels(paths.Select(x => x.Jump).OfType<PathJump>()).Select(j => (JsonNode?)j.Label).ToArray()),
+            };
+        }
+        return
+        [
+            Case("over a wall and on through a smog", Legal(teleport, 6, 0, a), [Go(a, At(12, 24), At(29, 26, -90))],
+                [new([Go(a, At(12, 24), At(17.5, 24))]), new([Go(a, At(17.5, 24), At(22.5, 25))], teleport), new([Go(a, At(22.5, 25), At(29, 26, -90))])]),
+            Case("a shorter walk, a walker and a jump from the start", Legal(ethereal, 6, 6, a, b, c),
+                [Go(a, At(4, 10), At(13, 14)), Go(b, At(4, 16), At(4, 26)), Go(c, At(17, 40), At(22.75, 40))],
+                [new([Go(a, At(4, 10), At(8, 10)), Go(b, At(4, 16), At(4, 26))]), new([Go(a, At(8, 10), At(12, 13)), Go(c, At(17, 40), At(22.75, 40))], ethereal), new([Go(a, At(12, 13), At(13, 14))])]),
+            Case("a jump back to where it began", Legal(teleport, 6, 0, a), [Go(a, At(12, 24), At(12, 24, 45))],
+                [new([Go(a, At(12, 24), At(16, 24))]), new([Go(a, At(16, 24), At(12, 24, 45))], teleport)]),
+        ];
+    }
 
     public static JsonObject Fixture()
     {
@@ -126,10 +180,11 @@ public class MovePathsViewerFixtureTests
                     });
         return new JsonObject
         {
-            ["cases"] = cases, ["flayer"] = flayerCase, ["routes"] = routes,
+            ["cases"] = cases, ["flayer"] = flayerCase, ["routes"] = routes, ["jumps"] = Jumped(),
             ["shapes"] = new JsonObject
             {
                 ["boot"] = new JsonArray(PathMarks.Boot.Select(o => (JsonNode?)Points(o)).ToArray()), ["tread"] = Points(PathMarks.TreadLink),
+                ["dash"] = Points(PathMarks.Dash),
             },
             ["team"] = Colour(team), ["colours"] = colours,
             ["rims"] = new JsonArray(Colour(MovePaths.RimColour(false)), Colour(MovePaths.RimColour(true))), ["rimScale"] = MovePaths.RimScale,

@@ -107,11 +107,13 @@ model, round impassable volumes and, given `models`, round them and their units'
 `models`; its unit among `Bases`), when it is at most `limit` (p.9's "clear path to reach it"; p.15's container in reach).
 `Movement.ContactInReach` passes the same to it and to each landing's `Check`, which then fits only round the models.
 
-Its `jump` is a placement of the model anywhere within that distance, once at any point of the move (Teleport). A path longer by the jump always
-holds such a move, so that is asked first. What is left is a jump over something a path must go round (`JumpReach`): the corners settled from the
-start and those settled back from each landing (`MoveSpace.Settle(mask, limit, from)`) are joined by a jump on the straight line between two of them,
-or with one end or both at an obstacle's edge, the edges sampled every 0.25". Each search is made round the difficult ground within the limit, and
-through it within the cap. A path found is a path there is; one that fits by less than the sampling may be missed.
+Its `jump` (`JumpTerms`) is one jump at any point of the move (A jump in the move, below), read off the same `MoveReach` the drag uses, so a charge
+offered is one the drag, and `UnitFormation`, can finish.
+
+`Check`'s and `Measured`'s `jump` (`MoveJump(From, To)`) is a jump already chosen: the server's side of the same move. The move is a walk to `From` and
+one on from `To`, both by the same one of the choices above, their lengths together within its limit. What the jump passes over is not judged; where it
+lands is ground the move enters, and a body there blocks it as one on a path does. `MoveCheck.Distance` is the walk either side, `MoveCheck.Jump` the
+index in `Path` of where it leaves. The jump's own length, and what taking it costs the walk, are the caller's to judge.
 
 ## The reach and the drawn area
 
@@ -130,7 +132,8 @@ through it within the cap, and the client draws that one area.
 - `Clamp(target, cap?)`: the target when reachable, else the nearest point a path within the limit gets to (from the start
   and each settled corner, as far toward the target as the length left and the way allow). With `cap`, the unit is held to it.
 - `Triangles(least?)`: the area as triangles. `ReachMesh` walks a quadtree over the square of the allowance, from coarse cells
-  8" across (each walked on its own pool thread, the triangles joined in cell order, so the result is the same as one walk): a
+  8" across (each quarter of one walked by itself on the pool, since a cell among many models can be most of the work, the triangles joined in cell
+  order, so the result is the same as one walk; a browser's workers take the quarters q ≡ k mod n each, a share): a
   cell clear of the limit by more than its diagonal, with no shape or table edge crossing it, is drawn whole or dropped (a path
   length changes no faster than the distance moved); one inside a wall is dropped; the rest split down to about 0.25", which
   marching squares cut at the limit: interpolated along an edge where the field is smooth, bisected where an obstacle cuts
@@ -162,9 +165,39 @@ exact least), and a model whose straight line less its allowance cannot bring a 
 `ReachMeshReferenceTests` holds the walk to the plain walk it replaced (cells to 2", four triangles a fine cell, one thread: the same area and the
 same points inside) and the union to each model's `BandAt`.
 
+### A jump in the move
+
+A rule may place a model once in its move, at any point of it, "anywhere fully within" a distance (Teleport, Ethereal; spec
+`2026-12-22-teleport-in-one-drag-design.md`). `JumpTerms(Within, Less, Walked?)`: how long the jump is, what the walk loses when it is taken (Ethereal's
+6"), and the units this model had better walk over (Crossing Attack). The jump passes over whatever stands between and counts toward neither the
+allowance nor the cap.
+
+`JumpField` holds, for one model and one set of groups to avoid, every point's least walk with one jump in it. It is two layers of nodes: before the
+jump, the start, the corners the walk settled and points about 1" apart along every obstacle's edge; after it, the corners and edge points again, each
+with the least walk that lands there or goes on to it. A jump lies on a straight line between two nodes, or a node and the point asked for, and serves
+when all that holds the base on that line lies within one jump. The jump's end is clear of the groups; only where the move ends may it stand inside
+another unit's perimeter (`MoveSpace.Lands`). A route found is a route there is; one that fits by less than the sampling may be missed, so a drag stops
+slightly short there and never sends an illegal move.
+
+`MoveReach.Build(…, jump)` keeps up to four such fields (`MoveReach.Jump.cs`) and widens `Clamp`, `Route`, `BandAt` and `Reaches` with them. `Route`
+takes the first of these that gets there, each as a walk before it is tried with the jump, so the jump is spent before the cap or a test is taken and
+never where a clean walk will do:
+
+1. round difficult and dangerous ground, within the allowance;
+2. round difficult ground, within the allowance;
+3. round dangerous ground, within the cap;
+4. any way, within the cap.
+
+`MovePath.Jump` is the index of the point the jump leaves from, and `MovePath.Distance` the walk alone. `Bands` and `Union` stay the walk's own.
+`JumpBands` and `JumpUnion` are the whole area in four bands, `MoveBands.Jump` the ground only a jump reaches at no cost; what is left to Difficult and
+Dangerous is what neither a clean walk nor a clean jump reaches. They take several times the walk's bands, so both clients draw those first.
+`SweptPath.Of(start, path, jump, …)` leaves footprints on the walks only. `FormationTerms.Jumps` and `Slowed` give `UnitFormation` the same per model.
+
 ## The wire carries destinations, not paths
 
-`Destinations` stays a list of relocations; the path is not on the wire. Each side computes the same shortest path from the
+`Destinations` stays a list of relocations; the path is not on the wire. The one exception is a jump: `Destinations.Jumps` says for each model that
+took one which rule it was and where it left and landed, since which rule was spent, and where, is the player's choice and changes what the log holds.
+The server judges that jump and never searches for one. Each side computes the same shortest path from the
 same inputs: the Ask's own parameters, the board's volumes and the models where the projection has them. The rulebook asks
 whether a legal path of at most the allowance exists, not which one the player traced, so the server needs only the
 destination to judge: the shortest legal path is the most generous reading, and the order above settles which terrain it

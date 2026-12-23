@@ -45,7 +45,7 @@ public class InvariantTests
         var (scenario, loop, report, driver) = await Played();
         await using var _ = driver;
         var results = Invariants.Invariants.CheckAll(await driver.ProjectionAsync(CancellationToken.None), loop.Log, scenario);
-        Assert.Equal(8, results.Count);
+        Assert.Equal(9, results.Count);
         Assert.All(results, r => Assert.True(r.Held, $"{r.Name}: {r.Detail}"));
         Assert.Empty(report.Failures);
     }
@@ -278,5 +278,33 @@ public class InvariantTests
         Assert.Contains("seq 2", unknown.Detail);
 
         Assert.False(Invariants.Invariants.ControlFollowsTheMarkers([E(1, new ObjectiveControlSet(setup, Guid.CreateVersion7()))], c).Held);
+    }
+
+    [Fact]
+    public void A_jump_keeps_to_what_its_ask_offered()
+    {
+        var (model, team) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        static ModelRelocation Go(Guid m, double from, double to) => new(m, At(from), At(to));
+        static OnTable At(double x) => new(new Tabletop.Geometry.Placement(new Tabletop.Geometry.Point3(x, 5, 0), new Tabletop.Geometry.Yaw(0)));
+        InvariantResult Of(MoveRegion legal, params IReadOnlyList<ModelsMoved>[] segments)
+        {
+            var frame = Guid.CreateVersion7();
+            var log = segments.SelectMany(changes => new EventPayload[]
+            {
+                new AskOpened(new Ask(Guid.CreateVersion7(), "move", "Move", [team], legal, false, false, null, null) with { FrameId = frame }),
+                new StepCompleted(frame, "move", new Destinations([Go(model, 0, 1)]), [], changes),
+            }).Select((p, i) => E(i + 1, p)).ToList();
+            return Invariants.Invariants.JumpsKeepToTheirOffer(log);
+        }
+        var ethereal = new MoveRegion([model], 12, [], [], null, Jumps: [new JumpOffer("Ethereal", 6, 6, [model])]);
+        var held = Of(ethereal, [new ModelsMoved([Go(model, 0, 4)]), new ModelsMoved([Go(model, 4, 10)], "Ethereal"), new ModelsMoved([Go(model, 10, 12)])]);
+        Assert.True(held.Held, held.Detail);
+        Assert.True(Of(ethereal, [new ModelsMoved([Go(model, 0, 12)])]).Held);                                       // not taken: the whole walk
+
+        Assert.Contains("jumped 7.000", Of(ethereal, [new ModelsMoved([Go(model, 0, 7)], "Ethereal")]).Detail);
+        Assert.Contains("walked 7.000", Of(ethereal, [new ModelsMoved([Go(model, 0, 7)]), new ModelsMoved([Go(model, 7, 9)], "Ethereal")]).Detail);
+        Assert.Contains("did not offer", Of(ethereal, [new ModelsMoved([Go(model, 0, 2)], "Teleport")]).Detail);
+        Assert.Contains("twice", Of(ethereal, [new ModelsMoved([Go(model, 0, 2)], "Ethereal")], [new ModelsMoved([Go(model, 2, 4)], "Ethereal")]).Detail);
+        Assert.Contains("walked 7.000", Of(new MoveRegion([model], 12, [], [], null, Slowed: new Dictionary<Guid, double> { [model] = 6 }), [new ModelsMoved([Go(model, 0, 7)])]).Detail);
     }
 }

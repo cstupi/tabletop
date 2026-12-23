@@ -23,8 +23,10 @@ namespace Tabletop.Protocol;
 [JsonDerivedType(typeof(ObjectiveControlSet), "objective_control_set")]
 public abstract record StateChange : EventPayload;
 
-/// <summary>Start and stop for each model. Deployment, hand moves, casualties, embarking: all this one kind.</summary>
-public sealed record ModelsMoved(IReadOnlyList<ModelRelocation> Moves) : StateChange;
+/// <summary>Start and stop for each model. Deployment, hand moves, casualties, embarking: all this one kind. Rule: the rule that placed them there
+/// (Teleport, Ethereal) in a move, a jump over what lies between and no walk; null for everything else. A move with jumps is up to three of these in
+/// one step: the walk to them, the jumps, the walk on.</summary>
+public sealed record ModelsMoved(IReadOnlyList<ModelRelocation> Moves, string? Rule = null) : StateChange;
 public sealed record WoundsSet(Guid ModelId, int Wounds) : StateChange;
 public sealed record ConditionSet(Subject Subject, string Condition, bool Present) : StateChange;
 public sealed record ActionRecorded(Guid UnitId, string Action) : StateChange;

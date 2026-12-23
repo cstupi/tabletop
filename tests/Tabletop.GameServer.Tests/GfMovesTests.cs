@@ -130,7 +130,7 @@ public class GfMovesTests
         sim.Run();
         CastAndFail(sim);
         var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
-        Assert.Equal((3.0, 0.0), (region.Allowance, region.DifficultCap!.Value));
+        Assert.Equal((3.0, -3.0), (region.Allowance, region.DifficultCap!.Value));                                  // 3" past the cap already
         Assert.IsType<Refused>(Move(sim, Shifted(sim, wizard.Models[0].Id, -2)));
         Assert.IsType<Applied>(Move(sim, Shifted(sim, wizard.Models[0].Id, 2)));
     }

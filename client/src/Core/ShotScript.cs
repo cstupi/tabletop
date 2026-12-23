@@ -17,6 +17,10 @@ public sealed record HoverStep(int Line, string Unit) : ScriptStep(Line);
 public sealed record ClickStep(int Line, string Unit) : ScriptStep(Line);
 public sealed record KeyStep(int Line, string Key) : ScriptStep(Line);
 public sealed record PlaceStep(int Line, double X, double Y) : ScriptStep(Line);
+/// <summary>The unit picked up by its first model and carried until that model is over the point, then held there.</summary>
+public sealed record DragStep(int Line, string Unit, double X, double Y) : ScriptStep(Line);
+/// <summary>The held unit let go where it is.</summary>
+public sealed record DropStep(int Line) : ScriptStep(Line);
 public sealed record WaitStep(int Line, double Seconds) : ScriptStep(Line);
 /// <summary>A picture of the window as <c>Name.png</c>; with <c>Around</c>, also a <c>Width</c>×<c>Height</c> crop centred on that unit.</summary>
 public sealed record ShotStep(int Line, string Name, string? Around = null, int Width = 0, int Height = 0) : ScriptStep(Line);
@@ -71,6 +75,8 @@ public static class ShotScript
             case "click": return new ClickStep(line, UnitOf(args, "click \"<unit>\""));
             case "key": return new KeyStep(line, Word(args, "key <key>"));
             case "place": return args is [{ Quoted: false } px, { Quoted: false } py] ? new PlaceStep(line, Number(px.Text), Number(py.Text)) : throw new FormatException("`place` takes a point <x> <y>");
+            case "drag": return args is [{ Quoted: true } held, { Quoted: false } dx, { Quoted: false } dy] ? new DragStep(line, held.Text, Number(dx.Text), Number(dy.Text)) : throw new FormatException("`drag` takes a \"unit\" and a point <x> <y>");
+            case "drop": return args.Count == 0 ? new DropStep(line) : throw new FormatException("`drop` takes nothing");
             case "wait": return new WaitStep(line, Positive(One(args, "wait <seconds>").Text));
             case "shot":
                 if (args.Count == 0 || args[0].Quoted || !FileName.IsMatch(args[0].Text)) throw new FormatException("`shot` takes a name of letters, digits, '.', '-' and '_'");

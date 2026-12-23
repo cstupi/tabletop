@@ -41,8 +41,9 @@ public static partial class GfMoves
                     new MoveRegion(movers, allowance, impassable, difficult, rules.DifficultCap, Separation: rules.Aircraft || MayEndClose(ctx, unit, allowance) ? null : GfNames.Separation, PassesModels: rules.PassesModels, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep,
                         DangerousVolumeIds: dangerous, UnstableVolumeIds: unstable, UnstableOver: unstableOver, KeepAway: KeptBy(ctx, unit, entry), Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit)), allowPass: true)]);   // the cap ApplyMove holds the move to
             }
-            var (changes, _, dice, _, tested) = ApplyMove(ctx, unit, live, allowance, [.. GfAnswers.Moves(ctx.State, closed).Where(m => row.AmountDice is null || movers.Contains(m.ModelId))], null,
+            var applied = ApplyMove(ctx, unit, live, allowance, [.. GfAnswers.Moves(ctx.State, closed).Where(m => row.AmountDice is null || movers.Contains(m.ModelId))], null,
                 region: closed.Ask.Legal as MoveRegion);
+            var (changes, dice, tested) = (applied.Changes, applied.DangerousDice, applied.Tested);
             if (changes.Count == 0) return new Complete([]);                  // declined, or every landing refused: the grant waits for the next point
             changes.AddRange(ChildConditions(row, changes));
             changes.AddRange(MarkClose(ctx.State, unit, closed.Ask.Legal as MoveRegion, changes));
@@ -76,9 +77,9 @@ public static partial class GfMoves
 
         /// <summary>A taken move or place row's set_condition children, each set on every model the answer relocated (AoF Ethereal: "If you do, this model …").</summary>
         static IEnumerable<StateChange> ChildConditions(Effect row, IReadOnlyList<StateChange> changes) =>
-            from c in row.Children.Where(c => c is { Kind: EffectKind.SetCondition, TargetCondition: not null, OnFail: false })
+            from condition in SetByUse(row)
             from m in changes.OfType<ModelsMoved>().SelectMany(x => x.Moves).Select(x => x.ModelId).Distinct().ToList()
-            select (StateChange)new ConditionSet(new Subject(SubjectKind.Model, m), c.TargetCondition!, true);
+            select (StateChange)new ConditionSet(new Subject(SubjectKind.Model, m), condition, true);
 
         /// <summary>The roll of a rolled distance, recorded in tenths on the frame, then the step repeats to ask. The count is the row's plus the instance's
         /// parameter: Enhanced Wolfborn's `modify_parameter Wolfborn +1` rolls 2D3.</summary>

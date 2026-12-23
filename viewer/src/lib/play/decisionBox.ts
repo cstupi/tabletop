@@ -31,6 +31,12 @@ export interface TileControl extends OptionTile { readonly id: string; readonly 
 /** One option of an expanding card (expandingChoice), pressed by its id: its pills and key cap as the card draws them. */
 export interface ExpandRowControl extends ExpandRow { readonly id: string; readonly disabled: boolean; readonly cap: string; readonly rangeText: string | null; readonly costText: string | null }
 
+/** One of a move's two distances: its bar, the inches used of it, and whether the drag spends it (lit). */
+export interface DistanceControl {
+  readonly id: string; readonly label: string; readonly fraction: number; readonly text: string; readonly over: boolean; readonly lit: boolean;
+  readonly disabled: boolean; readonly tooltip?: string; readonly key?: string;
+}
+
 /** The card's parts (UX redesign part 2 → Decision box). A button is an action at the card's foot (the primary one lit, its key cap inside);
  *  everything else draws in the body. */
 export type Control =
@@ -47,6 +53,8 @@ export type Control =
       /** During deployment: the rule that lets the unit be held off the table (setAsideView), and the Set aside beside it: its control id and the rule's text. */
       readonly chip?: SetAsideChip; readonly aside?: { readonly id: string; readonly tip: string } }
   | { readonly kind: 'bar'; readonly id: string; readonly bar: AllowanceBar | null }
+  /** A move's two distances as buttons (moveHand.ts), each pressed by its id. */
+  | { readonly kind: 'distances'; readonly id: string; readonly items: readonly DistanceControl[] }
   /** An expanding card's options: the list, or the open one beside the others under the heading. */
   | { readonly kind: 'expanding'; readonly id: string; readonly heading: string; readonly rows: readonly ExpandRowControl[]; readonly open: ExpandRowControl | null }
   | { readonly kind: 'counter'; readonly id: string; readonly text: string; readonly pips: string };
@@ -178,6 +186,8 @@ export class DecisionBox {
     this.#controls.push(control);
     if (action !== undefined && control.id !== undefined) this.#actions.set(control.id, action);
   }
+  /** What a press of a part of a control does (one of its distances). */
+  bind(id: string, action: () => void): void { this.#actions.set(id, action); }
   /** Replace(id): the control with this id, in place. */
   replace(id: string, control: Control | ((old: Control) => Control)): void {
     const i = this.#controls.findIndex((c) => 'id' in c && c.id === id);
@@ -257,12 +267,12 @@ export class DecisionBox {
     const said = this.#refusalDetail;
     // A reason line that repeats the server's refusal is shown once, as the refusal.
     const keyed = numberActions(this.#cardActions, this.#numbered.length);
-    const capped = this.#controls.map((c) => {
-      if (c.kind !== 'button') return c;
+    const cap = <T extends { readonly id: string; readonly key?: string }>(c: T): T => {
       const key = keyed.find((a) => a.id === c.id)?.key ?? 0;
       const { key: _old, ...rest } = c;
-      return key > 0 ? { ...rest, key: keyCap(key) } : rest;
-    });
+      return (key > 0 ? { ...rest, key: keyCap(key) } : rest) as T;
+    };
+    const capped = this.#controls.map((c) => (c.kind === 'button' ? cap(c) : c.kind === 'distances' ? { ...c, items: c.items.map(cap) } : c));
     const preview = this.#previewOf();
     const controls = said === null || said === '' ? capped
       : capped.map((c) => (c.kind === 'reason' && c.text.includes(said) ? { ...c, text: '' } : c));
@@ -522,7 +532,8 @@ export class DecisionBox {
     const c = this.#controls.find((x) => 'id' in x && x.id === controlId);
     if (c !== undefined && (c.kind === 'button' || c.kind === 'chip' || c.kind === 'row') && c.disabled === true) return;
     if (c === undefined && !this.#controls.some((x) => (x.kind === 'group' && x.tiles.some((t) => t.id === controlId && !t.disabled))
-      || (x.kind === 'expanding' && x.rows.some((r) => r.id === controlId && !r.disabled)))) return;
+      || (x.kind === 'expanding' && x.rows.some((r) => r.id === controlId && !r.disabled))
+      || (x.kind === 'distances' && x.items.some((d) => d.id === controlId && !d.disabled)))) return;
     this.#actions.get(controlId)?.();
   }
 
@@ -540,11 +551,15 @@ export class DecisionBox {
   /** The foot's actions as the card shows them now: their keys, and enabled as their buttons are (a dim one's tooltip its reason). */
   get actions(): CardAction[] {
     const keyed = numberActions(this.#cardActions, this.#numbered.length);
-    const out: CardAction[] = [];
+    const shown = new Map<string, { readonly disabled: boolean; readonly tooltip?: string }>();
     for (const c of this.#controls) {
-      if (c.kind !== 'button') continue;
-      const a = keyed.find((x) => x.id === c.id);
-      if (a !== undefined) out.push({ ...a, enabled: !c.disabled, reason: c.disabled && c.tooltip !== undefined && c.tooltip !== '' ? c.tooltip : null });
+      if (c.kind === 'button') shown.set(c.id, c);
+      else if (c.kind === 'distances') for (const d of c.items) shown.set(d.id, d);
+    }
+    const out: CardAction[] = [];
+    for (const a of keyed) {
+      const c = shown.get(a.id);
+      if (c !== undefined) out.push({ ...a, enabled: !c.disabled, reason: c.disabled && c.tooltip !== undefined && c.tooltip !== '' ? c.tooltip : null });
     }
     return out;
   }
@@ -770,4 +785,5 @@ export const dim = (disabled: boolean, reason: string | null): { disabled: boole
   disabled && reason !== null && reason !== '' ? { disabled, tooltip: reason } : { disabled };
 const disable = (c: Control): Control => (c.kind === 'button' || c.kind === 'chip' || c.kind === 'row' ? { ...c, disabled: true }
   : c.kind === 'group' ? { ...c, tiles: c.tiles.map((t) => ({ ...t, disabled: true })) }
+  : c.kind === 'distances' ? { ...c, items: c.items.map((d) => ({ ...d, disabled: true })) }
   : c.kind === 'expanding' ? { ...c, rows: c.rows.map((r) => ({ ...r, disabled: true })), open: c.open === null ? null : { ...c.open, disabled: true } } : c);

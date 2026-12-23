@@ -1,0 +1,14 @@
+# Age of Fantasy: only the joined Hero has Ethereal, and the wood holds the whole unit's walk to 6".
+account sim-player-0
+game 01a2a3ef-1ed4-7fe2-a054-7d953f3cf6cc
+window 1600x1000
+focus 55 19
+zoom 24
+wait 1
+click "Ghosts unit 3"
+wait 1
+key 3
+wait 3
+drag "Ghosts unit 3" 53 17.8
+wait 1
+shot hero

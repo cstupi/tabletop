@@ -6,16 +6,27 @@ namespace Tabletop.Client.Core;
 
 /// <summary>One model's move path: where it stood (its base at the start's facing, as the server sweeps it), the route its move is measured along
 /// (Movement.Measured, MoveRegions.Route), the base swept along it (SweptPath: footprints and the dangerous volumes it enters or crosses) and the
-/// facing it ends at, where known (the ghost's or the answer's).</summary>
-public sealed record ModelPath(Guid ModelId, PlacedModel Start, IReadOnlyList<Point2> Route, SweptBase Swept, Yaw? End = null)
+/// facing it ends at, where known (the ghost's or the answer's). With a jump in it (`JumpAt`, the point of Route it leaves from, the next where it lands, by
+/// `Rule`), it is swept along the walk either side of the jump alone.</summary>
+public sealed record ModelPath(Guid ModelId, PlacedModel Start, IReadOnlyList<Point2> Route, SweptBase Swept, Yaw? End = null, int? JumpAt = null, string? Rule = null)
 {
+    public PathJump? Jump => JumpAt is { } at && Rule is { } rule ? new(rule, Route[at], Route[at + 1]) : null;
     public IReadOnlyList<PathFootprint> Footprints => Swept.Footprints;
     public IReadOnlyList<Guid> Dangerous => Swept.Dangerous;
     public IReadOnlyList<PathStretch> Stretches => Swept.Stretches;
 }
 
-/// <summary>One answered move Ask: its parameters and the models it moved, from where to where (the move step's Destinations).</summary>
-public sealed record MoveSegment(MoveRegion Legal, IReadOnlyList<ModelRelocation> Moves);
+/// <summary>A jump on a path: the rule it is by, where it leaves from and where it lands.</summary>
+public sealed record PathJump(string Rule, Point2 From, Point2 To)
+{
+    public double Length => From.DistanceTo(To);
+    /// <summary>What is written on it: `Teleport 6"`.</summary>
+    public string Label => $"{Rule} {DecisionCard.Inches(Length)}";
+}
+
+/// <summary>One answered move Ask: its parameters and the models it moved, from where to where (the move step's Destinations), and the jumps they took, as the
+/// server recorded them.</summary>
+public sealed record MoveSegment(MoveRegion Legal, IReadOnlyList<ModelRelocation> Moves, IReadOnlyList<ModelJump>? Jumps = null);
 
 /// <summary>
 /// The move path drawn as marks (PathMarks) and the dangerous terrain warning (spec 2026-11-21-move-path-and-dangerous-warning-design; owner ruling:
@@ -61,14 +72,20 @@ public static class MovePaths
             return new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement);
         });
 
-    /// <summary>The path of a model from its start along a route of this length, against the Ask's dangerous and unstable volumes, ending at `end`.</summary>
+    /// <summary>The path of a model from its start along a route of this length, against the Ask's dangerous and unstable volumes, ending at `end`; with the
+    /// jump by `rule` from the route's point `jump`, which the length leaves out.</summary>
     public static ModelPath Of(Guid id, PlacedModel start, IReadOnlyList<Point2> route, double distance, MoveRegion legal, IReadOnlyList<WorldVolume> volumes,
-        Yaw? end = null)
+        Yaw? end = null, int? jump = null, string? rule = null)
     {
         var dangerous = volumes.Where(v => legal.DangerousVolumeIds?.Contains(v.Id) == true).ToList();
         var unstable = volumes.Where(v => legal.UnstableVolumeIds?.Contains(v.Id) == true).ToList();
-        return new ModelPath(id, start, route, SweptPath.Of(start, route, SweptPath.DangerousTo(distance, dangerous, unstable, legal.UnstableOver ?? 0)), end);
+        return new ModelPath(id, start, route, SweptPath.Of(start, route, jump, SweptPath.DangerousTo(distance, dangerous, unstable, legal.UnstableOver ?? 0)), end, jump, rule);
     }
+
+    /// <summary>The path a move of this model to `to` takes (MoveRegions.Route); null when it stays where it stands.</summary>
+    public static ModelPath? To(MoveRegions regions, Guid id, PlacedModel start, Point2 to, MoveRegion legal, IReadOnlyList<WorldVolume> volumes, bool capped, Yaw? end) =>
+        start.Placement.Position.Horizontal.DistanceTo(to) <= 1e-6 || regions.Route(id, to, capped) is not { } route ? null
+            : Of(id, start, route.Points, route.Distance, legal, volumes, end, route.Jump, regions.Jump(id)?.Rule);
 
     /// <summary>An open move Ask's paths: each of its models a ghost has moved from where it stands, along MoveRegions.Route (`capped`: the unit held to
     /// the cap, MoveRegions.Allowance), in the Ask's order, each ending at its ghost's facing in `facings`.</summary>
@@ -79,11 +96,13 @@ public static class MovePaths
         foreach (var id in legal.ModelIds)
         {
             if (!starts.TryGetValue(id, out var start) || !to.TryGetValue(id, out var end)) continue;
-            if (start.Placement.Position.Horizontal.DistanceTo(end) <= 1e-6 || regions.Route(id, end, capped) is not { } route) continue;
-            paths.Add(Of(id, start, route.Points, route.Distance, legal, volumes, facings?.GetValueOrDefault(id)));
+            if (To(regions, id, start, end, legal, volumes, capped, facings?.GetValueOrDefault(id)) is { } path) paths.Add(path);
         }
         return paths;
     }
+
+    /// <summary>The jumps that carry their label: each rule's longest, so a unit that jumps reads once and not once a model.</summary>
+    public static IReadOnlyList<PathJump> Labels(IEnumerable<PathJump> jumps) => [.. jumps.GroupBy(j => j.Rule).Select(g => g.MaxBy(j => j.Length)!)];
 
     /// <summary>The label each crossing model carries (beside the contact marks): the test it owes.</summary>
     public static IReadOnlyDictionary<Guid, string> Marks(IEnumerable<ModelPath> paths) =>
@@ -100,10 +119,11 @@ public static class MovePaths
     /// <summary>
     /// The last activation's move, while it stands: every move step (a StepCompleted carrying Destinations, table to table) after the last
     /// activation's start that comes before one, each with the move Ask opened before it. Empty once an activation's start follows the last move step (the
-    /// next activation has started) or when no move step is in the log.
+    /// next activation has started) or when no move step is in the log. A move taken back by an undo is none.
     /// </summary>
     public static IReadOnlyList<MoveSegment> Last(IReadOnlyList<GameEvent> log)
     {
+        log = EventApplier.EffectiveLog(log);
         var lastMove = -1;
         for (var i = log.Count - 1; i >= 0 && lastMove < 0; i--)
         {
@@ -119,9 +139,25 @@ public static class MovePaths
         {
             if (log[i].Payload is AskOpened { Ask.Legal: MoveRegion region }) legal = region;
             else if (legal is not null && IsMove(log[i].Payload) && log[i].Payload is StepCompleted { Answer: Destinations d })
-                segments.Add(new MoveSegment(legal, d.Moves.Where(m => m.From is OnTable && m.To is OnTable).ToList()));
+                segments.Add(Segment(legal, d, ((StepCompleted)log[i].Payload).Changes));
         }
         return segments;
+    }
+
+    /// <summary>A move step's models and jumps: a model that jumped as the step recorded it (ModelsMoved.Rule), from where its first leg began to where its last
+    /// ended, any other as the answer has it.</summary>
+    static MoveSegment Segment(MoveRegion legal, Destinations answer, IReadOnlyList<StateChange> changes)
+    {
+        var moved = changes.OfType<ModelsMoved>().ToList();
+        var jumps = moved.Where(m => m.Rule is not null).SelectMany(m => m.Moves.Where(r => r is { From: OnTable, To: OnTable })
+            .Select(r => new ModelJump(r.ModelId, m.Rule!, ((OnTable)r.From).Placement, ((OnTable)r.To).Placement))).DistinctBy(j => j.ModelId).ToList();
+        ModelRelocation Recorded(ModelRelocation asked)
+        {
+            if (jumps.All(j => j.ModelId != asked.ModelId)) return asked;
+            var legs = moved.SelectMany(m => m.Moves).Where(r => r.ModelId == asked.ModelId).ToList();
+            return new ModelRelocation(asked.ModelId, legs[0].From, legs[^1].To);
+        }
+        return new MoveSegment(legal, [.. answer.Moves.Where(m => m.From is OnTable && m.To is OnTable).Select(Recorded)], jumps.Count > 0 ? jumps : null);
     }
 
     /// <summary>An activation's start: its action recorded, or the activation opened before its action is picked (which its step then records).</summary>
@@ -149,10 +185,13 @@ public static class MovePaths
             if (m.From is not OnTable from || m.To is not OnTable to || bodyOf(m.ModelId) is not { } body) continue;
             var start = new PlacedModel(body, from.Placement);
             var end = to.Placement.Position.Horizontal;
-            if (from.Placement.Position.Horizontal.DistanceTo(end) <= 1e-6) continue;
-            var path = Movement.Measured(start, end, Math.Max(0, legal.Allowance), impassable, difficult, legal.DifficultCap, size,
-                legal.PassesModels ? null : standing, volumes, dangerous, unstable, legal.UnstableOver ?? 0, steep, legal.PassesModels ? null : units);
-            paths.Add(Of(m.ModelId, start, path.Path, path.Distance, legal, volumes, to.Placement.Yaw));
+            var jump = segment.Jumps?.FirstOrDefault(j => j.ModelId == m.ModelId);
+            if (jump is null && from.Placement.Position.Horizontal.DistanceTo(end) <= 1e-6) continue;
+            var less = (legal.Slowed?.GetValueOrDefault(m.ModelId) ?? 0) + (jump is null ? 0 : legal.Jumps?.FirstOrDefault(o => o.Rule == jump.Rule && o.ModelIds.Contains(m.ModelId))?.Less ?? 0);
+            var path = Movement.Measured(start, end, Math.Max(0, legal.Allowance - less), impassable, difficult, legal.DifficultCap, size,
+                legal.PassesModels ? null : standing, volumes, dangerous, unstable, legal.UnstableOver ?? 0, steep, legal.PassesModels ? null : units,
+                jump is null ? null : new MoveJump(jump.From.Position.Horizontal, jump.To.Position.Horizontal));
+            paths.Add(Of(m.ModelId, start, path.Path, path.Distance, legal, volumes, to.Placement.Yaw, path.Jump, jump?.Rule));
         }
         return paths;
     }

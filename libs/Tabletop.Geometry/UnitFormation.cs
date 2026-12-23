@@ -7,12 +7,14 @@ namespace Tabletop.Geometry;
 /// `Elevated` between models at different heights, every model within `Spread` of the rest). `Steep` volumes are difficult for a model whose move
 /// starts outside them (Movement.SteepEntering). `ContactVertical`, when set, holds a contact landing to that height from the target's base, the
 /// landing resting on its open surface nearest the target's level (Collision.RestNear); null judges contact in plan. `Units`, the standing models'
-/// units (MoveUnits: Of runs over Standing): each path goes round every other unit's perimeter, and the contact paths too.
+/// units (MoveUnits: Of runs over Standing): each path goes round every other unit's perimeter, and the contact paths too. `Jumps`, by model: the jump
+/// its move may have in it. `Slowed`, by model: the inches it walks less than the allowance.
 /// </summary>
 public sealed record FormationTerms(double Allowance, IReadOnlyList<WorldVolume> Impassable, IReadOnlyList<WorldVolume> Difficult, double? DifficultCap,
     IReadOnlyList<WorldVolume> Landing, IReadOnlyList<WorldVolume> Volumes, TableSize Table, IReadOnlyList<PlacedModel> Standing, bool PassesModels,
     double Chain, double Elevated, double Spread, IReadOnlyList<WorldVolume>? Steep = null,
-    IReadOnlyList<PlacedModel>? Apart = null, double Separation = 0, double? ContactVertical = null, MoveUnits? Units = null);
+    IReadOnlyList<PlacedModel>? Apart = null, double Separation = 0, double? ContactVertical = null, MoveUnits? Units = null,
+    IReadOnlyDictionary<Guid, JumpTerms>? Jumps = null, IReadOnlyDictionary<Guid, double>? Slowed = null);
 
 /// <summary>
 /// A unit moved together: one model to a chosen landing and the rest formed up on it. Deterministic, so whoever asks gets the same answer: the
@@ -41,12 +43,13 @@ public static class UnitFormation
     public static IReadOnlyDictionary<Guid, Point3>? InContact(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members,
         IReadOnlyList<PlacedModel> targets, FormationTerms t)
     {
-        var paths = new Paths(t);
+        var paths = new Paths(t, unit);
         var tries = 0;
         foreach (var lead in unit.OrderBy(u => targets.Min(x => Distance.EdgeToEdge(u.Start, x))))
             foreach (var target in targets.OrderBy(x => Distance.EdgeToEdge(lead.Start, x)))
             {
-                if (Movement.ContactDistance(lead.Start, target, t.Allowance, t.Impassable, t.Table, Models(t), Units(t), t.Volumes) is null) continue;
+                if (paths.Jump(lead.Start) is not null ? Distance.EdgeToEdge(lead.Start, target) > paths.Farthest(lead.Start) + Tolerance.Distance
+                    : Movement.ContactDistance(lead.Start, target, paths.Allowance(lead.Start), t.Impassable, t.Table, Models(t), Units(t), t.Volumes) is null) continue;
                 double? level = t.ContactVertical is null ? null : target.Bottom();
                 foreach (var at in Movement.Contacts(lead.Start, target, ContactGap))
                 {
@@ -67,7 +70,7 @@ public static class UnitFormation
     /// its open surface nearest `leadLevel` (the highest when null), every other model on its highest.
     /// </summary>
     public static IReadOnlyDictionary<Guid, Point3>? Follow(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members, Guid lead,
-        Point2 leadAt, FormationTerms t, double? leadLevel = null) => Follow(unit, members, lead, leadAt, t, new Paths(t), leadLevel);
+        Point2 leadAt, FormationTerms t, double? leadLevel = null) => Follow(unit, members, lead, leadAt, t, new Paths(t, unit), leadLevel);
 
     static IReadOnlyDictionary<Guid, Point3>? Follow(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members, Guid lead,
         Point2 leadAt, FormationTerms t, Paths paths, double? leadLevel)
@@ -90,8 +93,9 @@ public static class UnitFormation
         if (!Coherency.Check([.. placed, .. members], t.Chain, t.Elevated, t.Spread).Coherent) return null;
         if (t.DifficultCap is { } cap && cap < t.Allowance)
         {
-            var checks = unit.Select(u => Path(u.Start, result[u.Id], t, t.Allowance, t.Difficult, cap, t.Steep)).ToList();
-            if (checks.Any(p => p.EntersDifficult) && unit.Any(u => Path(u.Start, result[u.Id], t, cap, [], null, null).Distance > cap + Tolerance.Distance)) return null;
+            var enters = unit.Select(u => paths.Of(u.Start).Jumping(result[u.Id], cap)?.Enters ?? Path(u.Start, result[u.Id], t, paths.Allowance(u.Start), t.Difficult, cap, t.Steep).EntersDifficult).ToList();
+            if (enters.Any(e => e) && unit.Any(u => !(paths.Of(u.Start).Jumping(result[u.Id], cap)?.Within
+                    ?? Path(u.Start, result[u.Id], t, cap, [], null, null).Distance <= cap + Tolerance.Distance))) return null;
         }
         var rests = placed.Zip(unit.Where(u => u.Id != lead).Select(u => u.Id).Prepend(lead)).ToDictionary(x => x.Second, x => x.First.Bottom());
         return result.ToDictionary(kv => kv.Key, kv => new Point3(kv.Value.X, kv.Value.Y, rests[kv.Key]));
@@ -134,7 +138,7 @@ public static class UnitFormation
     /// </summary>
     public static IReadOnlyDictionary<Guid, Point2>? Regroup(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members, FormationTerms t)
     {
-        var paths = new Paths(t);
+        var paths = new Paths(t, unit);
         IReadOnlyList<PlacedModel> all = [.. unit.Select(u => u.Start), .. members];
         var check = Coherency.Check(all, t.Chain, t.Elevated, t.Spread);
         var outOf = check.OutOfCoherency.ToHashSet();
@@ -147,9 +151,10 @@ public static class UnitFormation
         foreach (var (id, from) in outOf.Order().Select(i => unit[i]).OrderBy(u => chain.Min(o => Distance.EdgeToEdge(u.Start, o))))
         {
             var here = from.Placement.Position.Horizontal;
+            var far = paths.Farthest(from);
             Point2? at = chain.OrderBy(o => Distance.EdgeToEdge(from, o))
                 .SelectMany(o => Gaps.SelectMany(gap => Movement.Contacts(from, o, gap, 16)))
-                .Where(p => here.DistanceTo(p) <= t.Allowance + Tolerance.Distance)          // a straight line is the shortest path: beyond it, no path fits
+                .Where(p => here.DistanceTo(p) <= far + Tolerance.Distance)          // a straight line is the shortest path: beyond it, no path fits
                 .Select(p => (Point2?)p).FirstOrDefault(p => Fits(from, p!.Value, t, chain, paths));
             if (at is not { } there) return null;
             result[id] = there;
@@ -173,7 +178,7 @@ public static class UnitFormation
         var chain = all.Where((_, i) => !outOf.Contains(i)).ToList();
         if (chain.Count == 0 || t.Allowance <= Tolerance.Distance) return null;
         var others = all.Where((_, i) => outOf.Contains(i)).ToList();
-        var paths = new Paths(t);
+        var paths = new Paths(t, unit);
         var shortfall = Coherency.Shortfall(all, t.Chain, t.Elevated, t.Spread);
         bool Lowers(int i, Point2 at) =>
             Coherency.Shortfall([.. all.Select((m, j) => j == i ? Rest(m, at, t, paths) : m)], t.Chain, t.Elevated, t.Spread) < shortfall - Tolerance.Distance;
@@ -187,7 +192,7 @@ public static class UnitFormation
             if (line <= Tolerance.Distance) continue;
             foreach (var share in (double[])[1, 0.5, 0.25])
             {
-                var step = Math.Min(t.Allowance, gap - ContactGap) * share;
+                var step = Math.Min(paths.Allowance(from), gap - ContactGap) * share;
                 var at = new Point2(here.X + (to.X - here.X) / line * step, here.Y + (to.Y - here.Y) / line * step);
                 if (Fits(from, at, t, [.. chain, .. others.Where(o => o != from)], paths) && Lowers(i, at)) return (unit[i].Id, at);
             }
@@ -196,8 +201,23 @@ public static class UnitFormation
     }
 
     /// <summary>One search's moves judged per model against one MoveSpace each (Movement.Fitting), built on the model's first landing.</summary>
-    sealed class Paths(FormationTerms t)
+    sealed class Paths(FormationTerms t, IReadOnlyList<(Guid Id, PlacedModel Start)> unit)
     {
+        readonly Dictionary<PlacedModel, JumpTerms> _jumps = ByStart(unit, t.Jumps);
+        readonly Dictionary<PlacedModel, double> _slowed = ByStart(unit, t.Slowed);
+
+        static Dictionary<PlacedModel, T> ByStart<T>(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyDictionary<Guid, T>? of) => of is not { Count: > 0 } ? []
+            : unit.Where(u => of.ContainsKey(u.Id)).DistinctBy(u => u.Start).ToDictionary(u => u.Start, u => of[u.Id]);
+
+        /// <summary>The jump of the model that stands here (FormationTerms.Jumps); null when it has none.</summary>
+        public JumpTerms? Jump(PlacedModel start) => _jumps.GetValueOrDefault(start);
+
+        /// <summary>What the model that stands here walks at most (FormationTerms.Slowed).</summary>
+        public double Allowance(PlacedModel start) => Math.Max(0, t.Allowance - _slowed.GetValueOrDefault(start));
+
+        /// <summary>How far its move goes at most, the jump with it when it has one.</summary>
+        public double Farthest(PlacedModel start) => Allowance(start) is var walk && Jump(start) is { } jump ? Math.Max(walk, walk - jump.Less + jump.Within) : walk;
+
         readonly Dictionary<PlacedModel, Movement.Fitting> _of = [];
         (Point2 Centre, double Radius)[]? _landing;
         (Point2 Centre, double Radius)[]? _volumes;
@@ -230,8 +250,8 @@ public static class UnitFormation
         public Movement.Fitting Of(PlacedModel start)
         {
             if (!_of.TryGetValue(start, out var fitting))
-                _of[start] = fitting = new Movement.Fitting(start, t.Allowance, t.Impassable, t.Difficult, t.DifficultCap, t.Table,
-                    Models(t), t.Volumes, t.Steep, Units(t));
+                _of[start] = fitting = new Movement.Fitting(start, Allowance(start), t.Impassable, t.Difficult, t.DifficultCap, t.Table,
+                    Models(t), t.Volumes, t.Steep, Units(t), Jump(start));
             return fitting;
         }
     }

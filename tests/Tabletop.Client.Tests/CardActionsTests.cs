@@ -29,6 +29,10 @@ public class CardActionsTests
         Assert.Equal([CardActions.Commit, CardActions.Stop], Ids(CardActions.Of(AskOf(stoppable, "move"), AskMode.Move, P)));
         Assert.Equal("Stop here", CardActions.Of(AskOf(stoppable, "move"), AskMode.Move, P)[1].Word);
         Assert.Equal([CardActions.Commit], Ids(CardActions.Of(AskOf(new MoveRegion(squad, 6, [], [], null), "move"), AskMode.Move, P)));
+        var jumps = new MoveRegion(squad, 6, [], [], null, Jumps: [new JumpOffer("Teleport", 3, 0, squad)]);
+        var both = CardActions.Of(AskOf(jumps, "move"), AskMode.Move, P);                                     // no action open here: the walk is "Move"
+        Assert.Equal([(CardActions.Commit, "Commit"), (CardActions.Walk, "Move"), (CardActions.Jump, "Teleport")], both.Select(a => (a.Id, a.Word)));
+        Assert.Equal([CardActions.Commit, CardActions.Stop, CardActions.Walk, CardActions.Jump], Ids(CardActions.Of(AskOf(jumps with { Stoppable = true }, "move"), AskMode.Move, P)));
     }
 
     [Fact]

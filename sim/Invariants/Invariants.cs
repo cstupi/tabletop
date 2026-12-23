@@ -31,6 +31,7 @@ public static class Invariants
         NothingAdvancesAfterTheEnd(log),
         ControlFollowsTheMarkers(log, scenario),
         SpellsComeFromTheCastersBook(log, scenario),
+        JumpsKeepToTheirOffer(log),
     ];
 
     /// <summary>
@@ -61,6 +62,38 @@ public static class Invariants
                 return new InvariantResult(nameof(SpellsComeFromTheCastersBook), false, $"seq {e.Seq}: grant {g.Grant.Id:N} is '{g.Grant.EntryName}', which no caster's book lists");
         }
         return new InvariantResult(nameof(SpellsComeFromTheCastersBook), true, null);
+    }
+
+    /// <summary>
+    /// A move with a jump in it stays within what its Ask offered (MoveRegion.Jumps): each jump is by a rule the Ask offered that model, no longer than it
+    /// says, one a model and rule in an action's whole move; and the model's walk, read straight from point to point, is no longer than the allowance less
+    /// what the jump, or an earlier one (MoveRegion.Slowed), takes off it.
+    /// </summary>
+    public static InvariantResult JumpsKeepToTheirOffer(IReadOnlyList<GameEvent> log)
+    {
+        InvariantResult Broken(GameEvent e, string what) => new(nameof(JumpsKeepToTheirOffer), false, $"seq {e.Seq}: {what}");
+        static double Straight(ModelRelocation r) => r is { From: OnTable a, To: OnTable b } ? a.Placement.Position.Horizontal.DistanceTo(b.Placement.Position.Horizontal) : 0;
+        var asked = new Dictionary<Guid, MoveRegion>();
+        var taken = new HashSet<(Guid Frame, Guid Model, string Rule)>();
+        foreach (var e in EventApplier.EffectiveLog(log))
+        {
+            if (e.Payload is AskOpened { Ask: { FrameId: { } frame, Legal: MoveRegion region } }) asked[frame] = region;
+            if (e.Payload is not StepCompleted { Answer: Destinations } step || !asked.Remove(step.FrameId, out var legal)) continue;
+            var moved = step.Changes.OfType<ModelsMoved>().ToList();
+            var less = new Dictionary<Guid, double>();
+            foreach (var (rule, r) in moved.Where(m => m.Rule is not null).SelectMany(m => m.Moves.Select(r => (m.Rule!, r))))
+            {
+                if (legal.Jumps?.FirstOrDefault(o => o.Rule == rule && o.ModelIds.Contains(r.ModelId)) is not { } offer) return Broken(e, $"model {r.ModelId:N} jumped by {rule}, which its Ask did not offer it");
+                if (Straight(r) > offer.Within + 1e-6) return Broken(e, $"model {r.ModelId:N} jumped {Straight(r):0.000}\" by {rule}, offered {offer.Within}\"");
+                if (!taken.Add((step.FrameId, r.ModelId, rule))) return Broken(e, $"model {r.ModelId:N} jumped by {rule} twice in one move");
+                less[r.ModelId] = less.GetValueOrDefault(r.ModelId) + offer.Less;
+            }
+            if (legal.Jumps is null && legal.Slowed is null) continue;
+            foreach (var walk in moved.Where(m => m.Rule is null).SelectMany(m => m.Moves).GroupBy(r => r.ModelId))
+                if (walk.Sum(Straight) is var walked && Math.Max(0, legal.Allowance - (legal.Slowed?.GetValueOrDefault(walk.Key) ?? 0) - less.GetValueOrDefault(walk.Key)) is var own && walked > own + 1e-3)
+                    return Broken(e, $"model {walk.Key:N} walked {walked:0.000}\" of the {own}\" left to it");
+        }
+        return new InvariantResult(nameof(JumpsKeepToTheirOffer), true, null);
     }
 
     /// <summary>

@@ -1,15 +1,17 @@
 // viewer/src/lib/play/moveWorkers.ts
 // The play page's MoveWork: each move Ask's reaches kept in Web Workers (geometry/moveWorker.ts, Tabletop.Geometry's MoveAsk), so no area build,
 // path search or contact test runs on the tab's thread. One worker answers the drag frames (its reaches built as the Ask opens, the latest ghosts
-// asked when the last answer lands, the rest dropped); the others walk the areas, each model's split in shares (MoveReach.Bands' coarse cells
-// c ≡ k mod n, several a walker) that an idle walker takes the next of, the models a drag holds first, then the lead, then the rest of the unit.
+// asked when the last answer lands, the rest dropped); the others walk the areas, each split in shares (MoveReach.Bands' quarter cells q ≡ k mod n,
+// several a walker) that an idle walker takes the next of: the models a drag holds first, then the lead, then the rest of the unit. Where the Ask offers
+// jumps, the held models' area with them follows their walks', and the whole unit's, which a plain drag picks up, is made after everything else.
 // The runtimes start with the page (`start`), so an Ask's first answers do not wait on them.
 
-import type { Contact, MoveBands, RouteFound, TerrainPlacement, XY } from '../geometry';
+import type { MoveBands, XY } from '../geometry';
 import type { Projection } from '../live/apply';
 import type { MoveRegion, Placement } from '../protocol/wire.generated';
-import { bodiesOf } from './contactCheck';
-import { answers, movedOf, regionTerms, type MoveFrameAnswer, type MoveWork } from './moveWork';
+import { outlineOf } from './areaOutline';
+import { jumps } from './moveJumps';
+import { answerOf, answers, askRequest, bandsOf, memoOf, onTable, setOf, unmoved, type FlatBands, type FrameFound, type MoveFrameAnswer, type MoveWork } from './moveWork';
 
 /** A worker that answers facade calls by id. */
 export interface FacadeWorker {
@@ -38,10 +40,9 @@ export function facadeWorker(base: string): FacadeWorker {
   };
 }
 
-interface Flat { readonly clear: number[]; readonly difficult: number[]; readonly dangerous: number[] }
-interface Found { readonly allowance: number; readonly routes: RouteFound[]; readonly contacts: Contact[] }
-
-interface Area { readonly shares: (Flat | null)[]; readonly started: boolean[]; done: MoveBands | null }
+/** An area being walked: a model's (`ids` it alone), or with `jumps` several models' as one with the jumps in it. `asked`: when it was first wanted on the board,
+ *  counting up; 0 for one made ahead. */
+interface Area { readonly ids: readonly string[]; readonly jumps: boolean; readonly shares: (FlatBands | null)[]; started: number; asked: number; done: MoveBands | null }
 
 /** Shares a walker: enough that the walkers finish a model together however its work lies across the table. */
 const SHARES_PER_WALKER = 4;
@@ -49,9 +50,8 @@ const SHARES_PER_WALKER = 4;
 interface Ask {
   readonly legal: MoveRegion;
   readonly p: Projection;
+  /** By model, then by set of models (setOf, joined), in the order they are made ahead. */
   readonly areas: Map<string, Area>;
-  /** Area order: the models asked for first, in the order they were asked, then the Ask's own. */
-  readonly wanted: string[];
   latest: MoveFrameAnswer | null;
   /** The ghosts of the frame in flight, and the latest ghosts still to ask. */
   asked: string | null;
@@ -59,9 +59,12 @@ interface Ask {
   failed: boolean;
 }
 
-const points = (flat: readonly number[]): XY[] => { const out: XY[] = []; for (let i = 0; i + 1 < flat.length; i += 2) out.push({ x: flat[i]!, y: flat[i + 1]! }); return out; };
-const memoOf = (ghosts: ReadonlyMap<string, Placement>): string => JSON.stringify([...ghosts].map(([id, g]) => [id, g.position.x, g.position.y, g.position.z, g.yaw.degrees]));
-const pieces = (terrain: readonly TerrainPlacement[]) => terrain.map((t) => ({ id: t.id, position: t.position, yaw: t.yaw, scale: t.scale, volumes: t.volumes }));
+/** The next share to walk: an area the board waits for, a walk before a jump and the latest set first, since a drag holds it now; then those made ahead. */
+function next(areas: Iterable<Area>): Area | undefined {
+  const open = [...areas].filter((a) => a.started < a.shares.length);
+  const asked = open.filter((a) => a.asked > 0);
+  return asked.find((a) => !a.jumps) ?? asked.reduce<Area | undefined>((last, a) => (last === undefined || a.asked > last.asked ? a : last), undefined) ?? open[0];
+}
 
 /** How many workers walk the areas: the machine's cores less the tab's and the frame worker's, two to four. */
 export function areaWorkers(cores: number | undefined): number {
@@ -77,6 +80,7 @@ export class MoveWorkers implements MoveWork {
   #busy: boolean[] = [];
   readonly #asks = new Map<string, Ask>();
   readonly #listeners = new Set<() => void>();
+  #turn = 0;
 
   /** `make` starts one worker; `count` workers walk the areas. Nothing starts until the first Ask opens. */
   constructor(make: () => FacadeWorker, count: number) { this.#make = make; this.#count = Math.max(1, count); }
@@ -97,21 +101,15 @@ export class MoveWorkers implements MoveWork {
   open(key: string, legal: MoveRegion, p: Projection): void {
     if (this.#disposed || this.#asks.get(key)?.legal === legal) return;
     this.start();
-    const ask: Ask = { legal, p, areas: new Map(), wanted: [...legal.modelIds], latest: null, asked: null, pending: null, failed: false };
+    const ask: Ask = { legal, p, areas: new Map(), latest: null, asked: null, pending: null, failed: false };
     this.#asks.set(key, ask);
-    const onTable = legal.modelIds.flatMap((id) => {
-      const m = p.models.get(id);
-      return m === undefined || m.location.kind !== 'table' ? [] : [{ id, start: { body: { base: m.slot.base, height: m.slot.height }, placement: m.location.placement } }];
-    });
-    const request = {
-      key, models: onTable, ...regionTerms(legal, p), terrain: pieces(p.board.table.terrain), bodies: bodiesOf(p),
-      ...(legal.separation === undefined ? {} : { separation: legal.separation }), passesModels: legal.passesModels, landing: !legal.ignoresTerrain,
-      ...(legal.minDistance === undefined ? {} : { minDistance: legal.minDistance }),
-    };
+    const request = askRequest(key, legal, p);
     const fail = (e: unknown): void => { ask.failed = true; console.error('move area worker', e); };
     void this.#frames!.call('MoveAskOpen', JSON.stringify({ ...request, prepare: true })).catch(fail);
     for (const w of this.#walkers) void w.call('MoveAskOpen', JSON.stringify(request)).catch(fail);
-    for (const m of onTable) this.#areaOf(ask, m.id);
+    const unit = onTable(legal, p);
+    for (const id of unit) this.#areaOf(ask, [id], false);
+    if (jumps(legal, unit)) this.#areaOf(ask, setOf(legal, p, unit), true);
     this.#pump();
   }
 
@@ -121,45 +119,53 @@ export class MoveWorkers implements MoveWork {
     for (const w of [this.#frames, ...this.#walkers]) void w.call('MoveAskClose', json).catch(() => {});
   }
 
-  #areaOf(ask: Ask, id: string): Area {
-    let area = ask.areas.get(id);
+  #areaOf(ask: Ask, ids: readonly string[], jumps: boolean): Area {
+    const name = jumps ? `${ids.join()}+` : ids[0]!;
+    let area = ask.areas.get(name);
     if (area === undefined) {
-      const parts = this.#walkers.length * SHARES_PER_WALKER;
-      area = { shares: Array.from({ length: parts }, () => null), started: Array.from({ length: parts }, () => false), done: null };
-      ask.areas.set(id, area);
+      area = { ids, jumps, shares: Array.from({ length: this.#walkers.length * SHARES_PER_WALKER }, () => null), started: 0, asked: 0, done: null };
+      ask.areas.set(name, area);
     }
     return area;
   }
 
-  area(key: string, id: string): MoveBands | null {
-    const ask = this.#asks.get(key);
-    if (ask === undefined || !ask.areas.has(id)) return null;
-    const area = ask.areas.get(id)!;
-    if (area.done === null) {                                              // asked for: walked before the models not yet asked for
-      const at = ask.wanted.indexOf(id), asked = ask.wanted.findIndex((w) => ask.areas.get(w)?.started.some((s) => s) !== true);
-      if (asked >= 0 && at > asked) { ask.wanted.splice(at, 1); ask.wanted.splice(asked, 0, id); }
-    }
+  /** The board waits for this area: walked before those made ahead. */
+  #asked(area: Area): MoveBands | null {
+    if (area.asked === 0) area.asked = ++this.#turn;
     return area.done;
   }
 
-  /** Each idle walker takes the next share not yet taken of the first model in the Ask's order with one, the newest Ask first. */
+  area(key: string, id: string): MoveBands | null {
+    const area = this.#asks.get(key)?.areas.get(id);
+    return area === undefined ? null : this.#asked(area);
+  }
+
+  jumpArea(key: string, ids: readonly string[]): MoveBands | null {
+    const ask = this.#asks.get(key);
+    if (ask === undefined) return null;
+    const set = setOf(ask.legal, ask.p, ids);
+    if (set.length === 0) return null;
+    const area = this.#areaOf(ask, set, true);
+    const done = this.#asked(area);
+    if (area.started === 0) this.#pump();                                  // a set not made ahead: every walker may be idle
+    return done;
+  }
+
+  /** Each idle walker takes the next share (next) of the newest Ask with one left. */
   #pump(): void {
     const asks = [...this.#asks].reverse();
     this.#walkers.forEach((w, k) => {
       if (this.#busy[k]) return;
       for (const [key, ask] of asks) {
-        if (ask.failed) continue;
-        const id = ask.wanted.find((m) => ask.areas.get(m)?.started.includes(false) === true);
-        if (id === undefined) continue;
-        const area = ask.areas.get(id)!;
-        const part = area.started.indexOf(false);
-        area.started[part] = true;
+        const area = ask.failed ? undefined : next(ask.areas.values());
+        if (area === undefined) continue;
+        const part = area.started++, parts = area.shares.length;
         this.#busy[k] = true;
-        w.call('MoveAskArea', JSON.stringify({ key, id, part, parts: area.shares.length })).then((json) => {
-          area.shares[part] = JSON.parse(json) as Flat;
+        (area.jumps ? w.call('MoveAskJumpArea', JSON.stringify({ key, ids: area.ids, part, parts })) : w.call('MoveAskArea', JSON.stringify({ key, id: area.ids[0], part, parts }))).then((json) => {
+          area.shares[part] = JSON.parse(json) as FlatBands;
           if (area.shares.every((s) => s !== null)) {
-            const all = area.shares as Flat[];
-            area.done = { clear: points(all.flatMap((s) => s.clear)), difficult: points(all.flatMap((s) => s.difficult)), dangerous: points(all.flatMap((s) => s.dangerous)) };
+            area.done = bandsOf(area.shares as FlatBands[]);
+            for (const band of Object.values(area.done) as (readonly XY[])[]) outlineOf(band);   // now, not in the frame that first draws it
             if (this.#asks.get(key) === ask) this.#changed();
           }
         }, (e) => { ask.failed = true; console.error('move area worker', e); }).finally(() => { this.#busy[k] = false; this.#pump(); });
@@ -172,8 +178,8 @@ export class MoveWorkers implements MoveWork {
     const kept = this.#asks.get(key);
     if (kept === undefined) return null;
     if (!ask || answers(kept.latest, ghosts)) return kept.latest;
-    if (movedOf(kept.p, ghosts).length === 0) {                            // every ghost where it stands: nothing moved, nothing to ask
-      kept.latest = { allowance: Math.max(0, kept.legal.allowance), routes: new Map(), contacts: new Map(), targets: new Map([...ghosts].map(([id, g]) => [id, { x: g.position.x, y: g.position.y }])) };
+    if (unmoved(kept.p, ghosts)) {                                         // every ghost where it stands: nothing moved, nothing to ask
+      kept.latest = answerOf({ allowance: Math.max(0, kept.legal.allowance), routes: [], contacts: [] }, ghosts);
       kept.pending = null;
       return kept.latest;
     }
@@ -191,11 +197,7 @@ export class MoveWorkers implements MoveWork {
     kept.asked = memo;
     const proposed = Object.fromEntries(ghosts);
     this.#frames.call('MoveAskFrame', JSON.stringify({ key, proposed })).then((json) => {
-      const found = JSON.parse(json) as Found;
-      kept.latest = {
-        allowance: found.allowance, routes: new Map(found.routes.map((r) => [r.id, r])), contacts: new Map(found.contacts.map((c) => [c.modelId, c])),
-        targets: new Map([...ghosts].map(([id, g]) => [id, { x: g.position.x, y: g.position.y }])),
-      };
+      kept.latest = answerOf(JSON.parse(json) as FrameFound, ghosts);
       kept.asked = null;
       if (this.#asks.get(key) === kept) this.#changed();
       this.#ask(key, kept);

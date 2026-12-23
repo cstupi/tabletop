@@ -98,4 +98,27 @@ public class SweptPathTests
         var swept = SweptPath.Of(Rider(1), [Riders[1].From, Riders[1].To], [Smog]);
         Assert.Empty(swept.Stretches);
     }
+
+    /// <summary>A move with a jump in it sweeps its two walks and nothing the jump passes over; where it lands is ground it enters, where it stood is not
+    /// (Movement.VolumesOnPath of a judged move, which the server tests with).</summary>
+    [Theory]
+    [InlineData(4, 12, 16, false, false, "past both")]
+    [InlineData(4, 8, 16, true, false, "down in the first, walking out of it")]
+    [InlineData(4, 13, 21, false, true, "over the first and on into the second")]
+    [InlineData(4, 8, 21, true, true, "both")]
+    [InlineData(0, 12, 16, false, false, "from where it stands")]
+    public void A_jump_sweeps_the_walk_either_side_of_it(double from, double to, double end, bool first, bool second, string why)
+    {
+        WorldVolume near = Fx.Cylinder(8, 0, 2, 0, 6, VolumeKind.Area, TerrainDeclarations.Dangerous), far = Fx.Cylinder(21, 0, 2, 0, 6, VolumeKind.Area, TerrainDeclarations.Dangerous);
+        var start = Fx.Model(new Base(BaseShape.Circle, 1.25, 1.25), 0, 0);
+        List<Point2> path = [new(0, 0), .. (from > 0 ? new Point2[] { new(from, 0) } : []), new(to, 0), new(end, 0)];
+        var jump = from > 0 ? 1 : 0;
+        var swept = SweptPath.Of(start, path, jump, [near, far]);
+        Assert.True(swept.Dangerous.SequenceEqual(new[] { (near, first), (far, second) }.Where(x => x.Item2).Select(x => x.Item1.Id)), why);
+        Assert.Equal(Movement.VolumesOnPath(start, new MoveCheck(from + end - to, 20, true, false, false, false, path, Jump: jump), [near, far]), swept.Dangerous);
+        Assert.DoesNotContain(swept.Footprints, f => f.At.X > from + 1e-9 && f.At.X < to - 1e-9);
+        Assert.Equal(swept.Dangerous.Count, swept.Stretches.Count);
+        Assert.All(swept.Stretches, s => Assert.InRange(s.From, 0, from + end - to + 1e-9));
+        if (second && !first) Assert.True(swept.Stretches[0].From > from);                      // the second walk's stretches run on from the first's length
+    }
 }

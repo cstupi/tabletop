@@ -128,7 +128,7 @@ public static class LogText
         var unit = n.UnitOfModel(first.ModelId) is { } unitId ? n.Unit(unitId) : Names.Short(first.ModelId);
         return (first.From, first.To) switch
         {
-            (OnTable a, OnTable b) => $"moved {unit} {a.Placement.Position.Horizontal.DistanceTo(b.Placement.Position.Horizontal):0.0}\"",
+            (OnTable a, OnTable b) => $"moved {unit} {a.Placement.Position.Horizontal.DistanceTo(b.Placement.Position.Horizontal):0.0}\"{(m.Rule is { } rule ? $" by {rule}" : "")}",
             (OnShelf, OnTable) => $"deployed {unit}",
             (Inside i, OnTable) => $"took {unit} out of {n.Piece(i.ContainerId)}",
             (_, OnShelf) => $"moved {unit} to the shelf",

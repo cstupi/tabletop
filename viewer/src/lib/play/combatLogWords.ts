@@ -254,6 +254,8 @@ export class Draft {
   readonly #targets: string[] = [];
   readonly #labels = new Map<string, string>();
   readonly #moved = new Map<string, number>();
+  /** By rule, in the order first taken: each model's jumps by it. */
+  readonly #jumped = new Map<string, Map<string, number>>();
   #verb: string | null = null;
   #chosen: string | null = null;
 
@@ -315,19 +317,31 @@ export class Draft {
     for (const id of ids) if (!this.#targets.includes(id)) this.#targets.push(id);
   }
 
-  /** Each model's table-to-table distance, summed over the block's moves. */
+  /** Each model's table-to-table distance, summed over the block's moves, what a rule placed it (a jump) apart from what it walked. */
   #moves(changes: readonly StateChange[]): void {
     for (const c of changes) {
       if (c.kind !== 'models_moved') continue;
+      let into = c.rule === undefined ? this.#moved : this.#jumped.get(c.rule);
+      if (into === undefined) this.#jumped.set(c.rule!, into = new Map());
       for (const m of c.moves)
         if (m.from.kind === 'table' && m.to.kind === 'table') {
           const a = m.from.placement.position, b = m.to.placement.position;
-          this.#moved.set(m.modelId, (this.#moved.get(m.modelId) ?? 0) + Math.hypot(b.x - a.x, b.y - a.y));
+          into.set(m.modelId, (into.get(m.modelId) ?? 0) + Math.hypot(b.x - a.x, b.y - a.y));
         }
     }
   }
 
-  /** The header with its targets and the farthest any of the actor's models moved, to 0.5"; brief: without the round and team. */
+  /** The farthest any of the actor's models went, to 0.5", as ` · {words} 6"`; nothing for none. */
+  #farthest(words: string, by: ReadonlyMap<string, number>): string {
+    const actor = this.actor;
+    let farthest = 0;
+    for (const [model, d] of by) if (actor === null || this.#n.unitOfModel(model) === actor) farthest = Math.max(farthest, d);
+    const inches = Math.round(farthest * 2) / 2;
+    return inches > 0 ? ` · ${words} ${inches}"` : '';
+  }
+
+  /** The header with its targets and the farthest any of the actor's models moved, to 0.5", then the same of each rule's jump, never added to it; brief:
+   *  without the round and team. */
   #header(brief = false): string {
     const n = this.#n;
     const targets = this.#targets.length === 0 ? '' : ` → ${this.#verb !== null ? this.#verb + ' ' : ''}${this.#targets.map((t) => n.piece(t)).join(', ')}`;
@@ -336,11 +350,8 @@ export class Draft {
       return `${this.#word}${label !== undefined ? ' ' + label : ''}${targets}`;
     }
     const actor = this.actor;
-    let farthest = 0;
-    for (const [model, d] of this.#moved) if (actor === null || n.unitOfModel(model) === actor) farthest = Math.max(farthest, d);
-    const moved = Math.round(farthest * 2) / 2;
     const head = brief ? [actor !== null ? n.unit(actor) : null, this.#word].filter((x): x is string => x !== null).join(' · ') : this.baseHeader;
-    return head + targets + (moved > 0 ? ` · moved ${moved}"` : '');
+    return head + targets + this.#farthest('moved', this.#moved) + [...this.#jumped].map(([rule, by]) => this.#farthest(rule, by)).join('');
   }
 
   close(undone: boolean): ActivationBlock {

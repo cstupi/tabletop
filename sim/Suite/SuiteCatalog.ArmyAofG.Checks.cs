@@ -37,51 +37,42 @@ public static partial class SuiteCatalog
         }
 
         /// <summary>
-        /// Ethereal: in each Advance of the unit, a taken placement is offered within 6" (its move Ask's allowance), moves the model no farther, and leaves
-        /// the Advance 0": no move Ask after it allows more and the Advance moves the model no more. An Advance whose placement was passed goes on with
-        /// 6" after the stop. Both occur.
+        /// Ethereal: each Advance of the unit offers its model the placement of 6" in the move, at 6" off the walk. An Advance it is taken in places the
+        /// model once, no farther than 6" from where it stood, and walks it nowhere (6" less 6"); an Advance it is not taken in walks the model on, as
+        /// far as 6". Both occur, and neither Advance asks for the placement on its own.
         /// </summary>
         static GameCheck EtherealPlaced(string unit) =>
-            Exact("Ethereal", $"{EtherealText} (placed within 6\", then an Advance of 0\"; passed, an Advance of 6\")", (run, _) =>
+            Exact("Ethereal", $"{EtherealText} (placed within 6\", the Advance walking 0\"; not taken, the Advance walking up to 6\")", (run, _) =>
             {
                 var log = LogQueries.Of(run);
                 var id = log.UnitNamed(unit);
                 var verdicts = new List<string?>();
-                var (placedSeen, passedSeen) = (false, false);
+                var (placedSeen, walkedSeen) = (false, false);
                 foreach (var f in log.FramesOf("advance").Where(f => f.Context.ActorUnitId == id))
                 {
-                    var moves = log.Asks.Where(a => a.Frame == f && a.Ask.Question == "move").ToList();
-                    if (log.Descendants(f).FirstOrDefault(c => c.Sequence == "reposition" && c.Context.Action == "Ethereal") is { } placement)
+                    var offer = log.Asks.Where(a => a.Frame == f && a.Ask.Question == "move").Select(a => a.Ask.Legal).OfType<MoveRegion>().FirstOrDefault();
+                    verdicts.Add(offer is { Allowance: 6, Jumps: [{ Rule: "Ethereal", Within: 6, Less: 6 }] } ? null
+                        : $"the Advance allowed {offer?.Allowance}\" with {string.Join(", ", offer?.Jumps?.Select(j => $"{j.Rule} {j.Within}\" for {j.Less}\"") ?? ["no placement"])}");
+                    verdicts.Add(log.Descendants(f).Any(c => c.Sequence == "reposition" && c.Context.Action == "Ethereal") ? "the placement was asked for on its own" : null);
+                    var legs = log.Steps.Where(s => s.Frame == f && s.Name == "move").SelectMany(s => s.Step.Changes.OfType<ModelsMoved>())
+                        .SelectMany(m => m.Moves.Select(r => (m.Rule, Length: Length(r)))).Where(l => l.Length > 1e-6).ToList();
+                    var (placed, walked) = (legs.Where(l => l.Rule is not null).ToList(), legs.Where(l => l.Rule is null).Sum(l => l.Length));
+                    if (placed.Count > 0)
                     {
                         placedSeen = true;
-                        var offer = log.Asks.FirstOrDefault(a => a.Frame == placement && a.Ask.Question == "move");
-                        verdicts.Add(offer?.Ask.Legal is MoveRegion { Allowance: 6 } ? null : $"the placement allowed {(offer?.Ask.Legal as MoveRegion)?.Allowance}\"");
-                        foreach (var s in log.StepsUnder(placement))
-                            foreach (var mv in s.Step.Changes.OfType<ModelsMoved>().SelectMany(m => m.Moves))
-                                if (log.LocationsBefore(s.Seq)[mv.ModelId] is OnTable from && mv.To is OnTable to)
-                                {
-                                    var gap = Distance2(from.Placement.Position.Horizontal, to.Placement.Position.Horizontal);
-                                    verdicts.Add(gap <= 6 + 1e-6 ? null : $"placed {gap:0.00}\" from its position");
-                                }
-                        verdicts.AddRange(moves.Where(a => a.Seq > placement.Seq).Select(a =>
-                            a.Ask.Legal is MoveRegion { Allowance: 0 } ? null : $"after the placement the Advance allowed {(a.Ask.Legal as MoveRegion)?.Allowance}\""));
-                        var later = log.Steps.Where(s => s.Frame == f && s.Name == "move" && s.Seq > placement.Seq)
-                            .SelectMany(s => s.Step.Changes.OfType<ModelsMoved>()).SelectMany(m => m.Moves).Count();
-                        verdicts.Add(later == 0 ? null : $"the Advance moved {later} models after the placement");
+                        verdicts.Add(placed is [{ Rule: "Ethereal", Length: <= 6 + 1e-6 }] ? null : $"placed {string.Join(", ", placed.Select(l => $"{l.Length:0.00}\" by {l.Rule}"))}");
+                        verdicts.Add(walked == 0 ? null : $"the Advance walked {walked:0.00}\" beside the placement");
                     }
                     else
                     {
-                        passedSeen = true;
-                        verdicts.Add(moves is [_, var resumed, ..] && resumed.Ask.Legal is MoveRegion { Allowance: 6 } ? null
-                            : $"passed, the Advance went on with {(moves.Skip(1).FirstOrDefault()?.Ask.Legal as MoveRegion)?.Allowance}\" ({moves.Count} move Asks)");
+                        walkedSeen = true;
+                        verdicts.Add(walked is > 0 and <= 6 + 1e-6 ? null : $"with no placement the Advance walked {walked:0.00}\"");
                     }
                 }
                 if (!placedSeen) verdicts.Add("no Advance took the placement");
-                if (!passedSeen) verdicts.Add("no Advance passed the placement");
+                if (!walkedSeen) verdicts.Add("no Advance walked instead");
                 return verdicts;
             });
-
-        static double Distance2(Point2 a, Point2 b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
         /// <summary>Grounded Speed: each Advance's first move Ask allows 8" (6" plus 2") to the unit activated beside the wood and 6" to the one in the open.</summary>
         static GameCheck AdvanceAllowance(string wooded, string open) =>

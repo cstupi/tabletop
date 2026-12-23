@@ -22,9 +22,7 @@ public sealed class MovePathCache(MoveRegions regions, IReadOnlyDictionary<Guid,
             var facing = facings?.GetValueOrDefault(id);
             if (!_kept.TryGetValue(id, out var kept) || kept.To != end || kept.Capped != capped || kept.Facing != facing)
             {
-                var path = start.Placement.Position.Horizontal.DistanceTo(end) <= 1e-6 || regions.Route(id, end, capped) is not { } route
-                    ? null : MovePaths.Of(id, start, route.Points, route.Distance, legal, volumes, facing);
-                _kept[id] = kept = (end, capped, facing, path);
+                _kept[id] = kept = (end, capped, facing, MovePaths.To(regions, id, start, end, legal, volumes, capped, facing));
             }
             if (kept.Path is { } p) paths.Add(p);
         }

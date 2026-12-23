@@ -115,21 +115,13 @@ public sealed partial class AnswerPolicy
     /// <summary>
     /// p.9 "or as close as possible, whilst still maintaining unit coherency": the charging unit in base contact with a ContactWith model and in
     /// coherency, found as the server's charge_contact looks for it (UnitFormation.InContact over the Ask's own parameters, its ContactVertical
-    /// included), each landing at the height it rests at there. Null when there is none.
+    /// and jumps included), each landing at the height it rests at there. Null when there is none.
     /// </summary>
     private static IReadOnlyDictionary<Guid, Point3>? ChargeFormation(MoveRegion m, PolicyView view)
     {
-        var chargers = m.ModelIds.Select(id => (Id: id, Start: view.PlacedOf(id))).Where(c => c.Start is not null).Select(c => (c.Id, Start: c.Start!.Value)).ToList();
+        var chargers = Movers(m, view);
         var targets = m.ContactWith!.Select(view.PlacedOf).OfType<PlacedModel>().ToList();
-        if (chargers.Count == 0 || targets.Count == 0) return null;
-        var units = m.ModelIds.Select(id => view.ModelOf(id).UnitId).ToHashSet();
-        var standing = view.Projection.Models.Keys.Where(x => !m.ModelIds.Contains(x)).Select(x => (Id: x, At: view.PlacedOf(x))).Where(x => x.At is not null).ToList();
-        var terms = new FormationTerms(m.Allowance, view.VolumesById(m.ImpassableVolumeIds), view.VolumesById(m.DifficultVolumeIds), m.DifficultCap,
-            m.IgnoresTerrain ? [] : view.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable)).ToList(), view.Volumes, view.Table,
-            standing.Select(x => x.At!.Value).ToList(), m.PassesModels, CoherencyChain, CoherencyElevated, CoherencySpread, SteepOf(m, view),
-            ContactVertical: m.ContactVertical,
-            Units: new MoveUnits([.. standing.Select(x => view.ModelOf(x.Id).UnitId)], units.First(), [.. m.ContactWith!.Select(id => view.ModelOf(id).UnitId).Distinct()]));
-        return UnitFormation.InContact(chargers, standing.Where(x => units.Contains(view.ModelOf(x.Id).UnitId)).Select(x => x.At!.Value).ToList(), targets, terms);
+        return chargers.Count == 0 || targets.Count == 0 ? null : UnitFormation.InContact(chargers, Held(m, view), targets, TermsOf(m, view));
     }
 
     /// <summary>A disembark's landing (SampleExit's checks): fully within the exit distance of the container, fully on the table, clear of impassable terrain.</summary>

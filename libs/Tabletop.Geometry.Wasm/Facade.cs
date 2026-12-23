@@ -164,32 +164,10 @@ public static class Facade
         return Containment.ExitYaw(r.Body, r.Container, r.Within, r.At, impassable, r.Size) is { } yaw ? Write(yaw) : "null";
     }
 
-    /// <summary>MoveReach.Bands as the Godot client's MoveRegions builds them: the Ask's volumes by id (the steep ones the model starts outside added to
-    /// its difficult ones, Movement.SteepEntering), its cap, the volumes dangerous to the move, the standing models and the table; a MinDistance cuts
-    /// the middle out as MoveRuler.Minimum reads it (the farthest the table allows when that is less, in the direction the model goes).</summary>
-    public static string MoveBands(string json)
-    {
-        var r = Read<BandsRequest>(json);
-        var volumes = Volumes(r.Terrain);
-        List<WorldVolume> Named(IReadOnlyList<Guid>? ids) => ids is null ? [] : volumes.Where(v => ids.Contains(v.Id)).ToList();
-        var difficult = Named(r.Difficult);
-        if (r.Steep is { Count: > 0 }) difficult.AddRange(Movement.SteepEntering(r.Start, Named(r.Steep)));
-        var reach = MoveReach.Build(r.Start, Math.Max(0, r.Allowance), Named(r.Impassable), difficult, r.DifficultCap, r.Size, r.Stationary, volumes,
-            Named(r.Dangerous), Named(r.Unstable), r.UnstableOver ?? 0, r.Units);
-        Func<Point2, double>? least = null;
-        if (r.MinDistance is { } m)
-        {
-            var origin = r.Start.Placement.Position.Horizontal;
-            var farthest = Movement.FarthestOnTable(r.Start, r.Size).Distance;
-            least = p => farthest >= m ? m : p.DistanceTo(origin) > 1e-6 ? Movement.RoomAlong(r.Start, p, r.Size) : farthest;
-        }
-        var bands = reach.Bands(least);
-        return Write(new BandsAnswer([.. bands.Clear], [.. bands.Difficult], [.. bands.Dangerous]));
-    }
-
     /// <summary>Each held model's path as the server measures it (Movement.Measured over the Ask's volumes, the standing models and the table; the
     /// steep volumes it starts outside difficult), the path MoveReach.Route draws in the Godot client; `Capped`, the shortest within the cap. Each with
-    /// its base swept along it (SweptPath: footprints and the volumes dangerous to the path its base enters or crosses, as the server tests it).</summary>
+    /// its base swept along it (SweptPath: footprints and the volumes dangerous to the path its base enters or crosses, as the server tests it).
+    /// A model that jumped (RouteModel.Jump) is measured with that jump in its path.</summary>
     public static string MoveRoutes(string json)
     {
         var r = Read<RoutesRequest>(json);
@@ -198,12 +176,13 @@ public static class Facade
         var (impassable, difficult, steep, dangerous, unstable) = (Named(r.Impassable), Named(r.Difficult), Named(r.Steep), Named(r.Dangerous), Named(r.Unstable));
         return Write(r.Models.Select(m =>
         {
+            var allowance = Math.Max(0, r.Allowance - (m.Slowed ?? 0));
             var path = r.Capped
-                ? Movement.Check(m.Start, m.To, Math.Min(r.Allowance, r.DifficultCap ?? r.Allowance), impassable, [], null, r.Size, r.Stationary, volumes, units: r.Units)
-                : Movement.Measured(m.Start, m.To, r.Allowance, impassable, difficult, r.DifficultCap, r.Size, r.Stationary, volumes, dangerous,
-                    unstable, r.UnstableOver ?? 0, steep, r.Units);
-            var swept = SweptPath.Of(m.Start, path.Path, SweptPath.DangerousTo(path.Distance, dangerous, unstable, r.UnstableOver ?? 0));
-            return new RouteFound(m.Id, [.. path.Path], path.Distance, path.EntersDifficult, [.. swept.Footprints], [.. swept.Dangerous], [.. swept.Stretches]);
+                ? Movement.Check(m.Start, m.To, Math.Min(allowance, r.DifficultCap ?? allowance), impassable, [], null, r.Size, r.Stationary, volumes, units: r.Units, jump: m.Jump)
+                : Movement.Measured(m.Start, m.To, allowance, impassable, difficult, r.DifficultCap, r.Size, r.Stationary, volumes, dangerous,
+                    unstable, r.UnstableOver ?? 0, steep, r.Units, m.Jump);
+            var swept = SweptPath.Of(m.Start, path.Path, path.Jump, SweptPath.DangerousTo(path.Distance, dangerous, unstable, r.UnstableOver ?? 0));
+            return new RouteFound(m.Id, [.. path.Path], path.Distance, path.EntersDifficult, [.. swept.Footprints], [.. swept.Dangerous], [.. swept.Stretches], path.Jump);
         }).ToArray());
     }
 
@@ -215,13 +194,22 @@ public static class Facade
         return Write(true);
     }
 
-    /// <summary>A kept Ask's area for one model (MoveReach.Bands as MoveBands composes it), or one share of its walk, as flat coordinates.</summary>
+    /// <summary>A kept Ask's area for one model, as far as it walks (MoveReach.Bands), or one share of it, as flat coordinates.</summary>
     public static string MoveAskArea(string json)
     {
         var r = Read<MoveAreaRequest>(json);
-        var bands = MoveAsks.Get(r.Key).Area(r.Id, r.Part, r.Parts);
-        return Write(new FlatBands(Flat(bands.Clear), Flat(bands.Difficult), Flat(bands.Dangerous)));
+        return Write(Flat(MoveAsks.Get(r.Key).Area(r.Id, r.Part, r.Parts)));
     }
+
+    /// <summary>The area of several of a kept Ask's models as one with the jumps it offers them, in four bands (MoveReach.JumpUnion), or one share of its walk;
+    /// the shares are of one walk, so every asker names the models in the same order.</summary>
+    public static string MoveAskJumpArea(string json)
+    {
+        var r = Read<MoveJumpAreaRequest>(json);
+        return Write(Flat(MoveAsks.Get(r.Key).JumpArea(r.Ids, r.Part, r.Parts)));
+    }
+
+    static FlatBands Flat(MoveBands bands) => new(Flat(bands.Clear), Flat(bands.Difficult), Flat(bands.Dangerous), bands.Jump is { } jump ? Flat(jump) : null);
 
     static double[] Flat(IReadOnlyList<Point2> points)
     {

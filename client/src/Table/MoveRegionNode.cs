@@ -30,11 +30,15 @@ public partial class MoveRegionNode : Node3D
 
     /// <summary>A move's area (MoveRegions.Area) as vertex arrays, one per band, each triangle wound one way: built on any thread (MeshesOf), so
     /// the main thread only hands them to Godot (ShowBands).</summary>
-    public sealed record BandMeshes(IReadOnlyList<(MoveBand Band, Vector3[] Vertices)> Layers);
+    public sealed record BandMeshes(IReadOnlyList<(MoveBand Band, Vector3[] Vertices, Vector2[]? Across)> Layers);
 
     /// <summary>The area's vertices per band (MoveBandLook.Layers), wound for Godot; no Godot object is made, so any thread may build them.</summary>
     public static BandMeshes MeshesOf(MoveBands area) =>
-        new([.. MoveBandLook.Layers([area]).Select(l => (l.Band, Vertices(l.Areas, MoveBandLook.Lift(l.Band))))]);
+        new([.. MoveBandLook.Layers([area]).Select(l => (l.Band, Vertices(l.Areas, MoveBandLook.Lift(l.Band)))).Select(l => (l.Band, l.Item2, Across(l.Band, l.Item2)))]);
+
+    /// <summary>Where each vertex of a patterned band lies on the table, for its pattern to run across it (Patterned); null for a plain band.</summary>
+    static Vector2[]? Across(MoveBand band, Vector3[] vertices) =>
+        MoveBandLook.Pattern(band) == MoveBandPattern.Plain ? null : Array.ConvertAll(vertices, v => new Vector2(v.X, v.Z));
 
     /// <summary>The held models' area in its bands, one mesh each, in its look for the moving team's colour.</summary>
     public void ShowBands(MoveBands area, Color team) => ShowBands(MeshesOf(area), team);
@@ -51,25 +55,25 @@ public partial class MoveRegionNode : Node3D
             foreach (var (band, layer) in _bands) { _warming.Remove(band); layer.Node.Visible = layer.Mesh.GetSurfaceCount() > 0; }
             return;
         }
-        foreach (var (band, vertices) in meshes.Layers) Fill(band, vertices, team);
+        foreach (var (band, vertices, across) in meshes.Layers) Fill(band, vertices, across, team);
     }
 
     /// <summary>An area a pickup is about to show (the whole unit's, built from the Ask's opening) filled now into the hidden set, so the
     /// pickup's ShowBands of the same meshes hands Godot nothing.</summary>
     public void Stage(BandMeshes meshes, Color team)
     {
-        foreach (var (band, vertices) in meshes.Layers) Fill(_staged, band, vertices, team, visible: false);
+        foreach (var (band, vertices, across) in meshes.Layers) Fill(_staged, band, vertices, across, team, visible: false);
         _stagedMeshes = meshes; _stagedTeam = team;
     }
 
     /// <summary>A band's standing mesh (made on first use) refilled with these vertices in its look for the team's colour, hidden when it has none.</summary>
-    void Fill(MoveBand band, Vector3[] vertices, Color team)
+    void Fill(MoveBand band, Vector3[] vertices, Vector2[]? across, Color team)
     {
         _warming.Remove(band);
-        Fill(_bands, band, vertices, team, visible: true);
+        Fill(_bands, band, vertices, across, team, visible: true);
     }
 
-    void Fill(Dictionary<MoveBand, (ArrayMesh Mesh, MeshInstance3D Node)> set, MoveBand band, Vector3[] vertices, Color team, bool visible)
+    void Fill(Dictionary<MoveBand, (ArrayMesh Mesh, MeshInstance3D Node)> set, MoveBand band, Vector3[] vertices, Vector2[]? across, Color team, bool visible)
     {
         if (!set.TryGetValue(band, out var layer))
         {
@@ -81,10 +85,11 @@ public partial class MoveRegionNode : Node3D
         var c = MoveBandLook.Colour(band, new Rgba(team.R, team.G, team.B, team.A));
         var colour = new Color(c.R, c.G, c.B, c.A);
         // The dangerous band draws over every model's clear and difficult bands (MoveBandLook.Priority, and Lift in MeshesOf).
-        Material material = MoveBandLook.Striped(band) ? Striped(colour) : Palette.Translucent(colour);
+        var pattern = MoveBandLook.Pattern(band);
+        Material material = pattern == MoveBandPattern.Plain ? Palette.Translucent(colour) : Patterned(pattern, colour, MoveBandLook.Priority(band));
         if (layer.Node.MaterialOverride != material) layer.Node.MaterialOverride = material;
         layer.Mesh.ClearSurfaces();
-        if (vertices.Length >= 3) layer.Mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, Arrays(vertices));
+        if (vertices.Length >= 3) layer.Mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, Arrays(vertices, across));
         layer.Node.Visible = visible && vertices.Length >= 3;
     }
 
@@ -97,7 +102,7 @@ public partial class MoveRegionNode : Node3D
         foreach (var band in Enum.GetValues<MoveBand>())
         {
             if (_bands.TryGetValue(band, out var shown) && shown.Node.Visible) continue;
-            Fill(band, sliver, team);
+            Fill(band, sliver, Across(band, sliver), team);
             _warming.Add(band);
         }
         AfterDraw(() => { foreach (var band in _warming) _bands[band].Node.Visible = false; _warming.Clear(); });
@@ -132,11 +137,12 @@ public partial class MoveRegionNode : Node3D
         return vertices;
     }
 
-    static Godot.Collections.Array Arrays(Vector3[] vertices)
+    static Godot.Collections.Array Arrays(Vector3[] vertices, Vector2[]? across = null)
     {
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = vertices;
+        if (across is not null) arrays[(int)Mesh.ArrayType.TexUV] = across;
         return arrays;
     }
 
@@ -150,30 +156,36 @@ public partial class MoveRegionNode : Node3D
         _meshes.Add(instance);
     }
 
-    static readonly Dictionary<Color, StandardMaterial3D> _striped = new();
-    static ImageTexture? _stripes;
+    static readonly Dictionary<(MoveBandPattern, Color), StandardMaterial3D> _patterned = new();
+    static readonly Dictionary<MoveBandPattern, ImageTexture> _patterns = new();
 
-    /// <summary>A see-through material in a colour, striped diagonally across the table every MoveBandLook.StripeSpacing inches (world triplanar
-    /// mapping); shared per colour, never changed.</summary>
-    static StandardMaterial3D Striped(Color c)
+    /// <summary>A see-through material in a colour, striped diagonally across the table every MoveBandLook.StripeSpacing inches or dotted every DotSpacing
+    /// (its vertices' own table coordinates, Across); shared per pattern and colour, never changed.</summary>
+    static StandardMaterial3D Patterned(MoveBandPattern pattern, Color c, int priority)
     {
-        if (_striped.TryGetValue(c, out var made)) return made;
-        if (_stripes is null)
+        if (_patterned.TryGetValue((pattern, c), out var made)) return made;
+        var dots = pattern == MoveBandPattern.Dots;
+        if (!_patterns.TryGetValue(pattern, out var texture))
         {
-            const int Size = 16;
-            var image = Image.CreateEmpty(Size, Size, false, Image.Format.Rgba8);
-            for (var x = 0; x < Size; x++)
-                for (var y = 0; y < Size; y++)
-                    image.SetPixel(x, y, (x + y) % Size < Size / 2 ? new Color(1, 1, 1, 1) : new Color(1, 1, 1, 0.35f));
+            var size = dots ? 32 : 16;
+            var image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+            for (var x = 0; x < size; x++)
+                for (var y = 0; y < size; y++)
+                {
+                    var (dx, dy) = (x + 0.5f - size / 2f, y + 0.5f - size / 2f);
+                    image.SetPixel(x, y, new Color(1, 1, 1, dots
+                        ? Mathf.Lerp(1, MoveBandLook.DotGround, Mathf.Clamp(Mathf.Sqrt(dx * dx + dy * dy) - size * 0.28f + 0.5f, 0, 1))
+                        : (x + y) % size < size / 2 ? 1 : 0.35f));
+                }
             image.GenerateMipmaps();
-            _stripes = ImageTexture.CreateFromImage(image);
+            _patterns[pattern] = texture = ImageTexture.CreateFromImage(image);
         }
-        var scale = (float)(1 / MoveBandLook.StripeSpacing);
-        return _striped[c] = new StandardMaterial3D
+        var scale = (float)(1 / (dots ? MoveBandLook.DotSpacing : MoveBandLook.StripeSpacing));
+        return _patterned[(pattern, c)] = new StandardMaterial3D
         {
-            AlbedoColor = c, AlbedoTexture = _stripes, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-            Uv1Triplanar = true, Uv1WorldTriplanar = true, Uv1Scale = new Vector3(scale, scale, scale),
-            RenderPriority = MoveBandLook.Priority(MoveBand.Dangerous),
+            AlbedoColor = c, AlbedoTexture = texture, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+            Uv1Scale = new Vector3(scale, scale, scale),
+            RenderPriority = priority,
         };
     }
 

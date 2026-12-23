@@ -6,7 +6,7 @@
 <script lang="ts">
   import { teamColour } from '../board/palette';
   import type { Control, DecisionBox, DecisionPanel } from './decisionBox';
-  import { keyCap } from './decisionCard';
+  import { fullTitle, keyCap } from './decisionCard';
   import DecisionIcon from './DecisionIcon.svelte';
   import HudIcon from './HudIcon.svelte';
 
@@ -32,7 +32,7 @@
       {#if panel.head !== null}
         <header class="band">
           <DecisionIcon name={panel.head.icon} size={22} />
-          <h2>{panel.head.title}{#if panel.head.subject !== null}<span class="subject"> · {panel.head.subject}</span>{/if}</h2>
+          <h2>{fullTitle(panel.head)}{#if panel.head.subject !== null}<span class="subject"> · {panel.head.subject}</span>{/if}</h2>
           {#if panel.seat !== ''}<span class="seat">{panel.seat}</span>{/if}
         </header>
       {/if}
@@ -133,6 +133,17 @@
                 <span class="inches">{control.bar.text}</span>
               </div>
             {/if}
+          {:else if control.kind === 'distances'}
+            <div class="distances">
+              {#each control.items as d (d.id)}
+                <button type="button" class="tile distance" class:lit={d.lit} class:over={d.over} tabindex="-1" aria-pressed={d.lit} disabled={d.disabled} title={d.tooltip}
+                  onmousedown={noFocus} onclick={() => box.press(d.id)}>
+                  <span class="top"><strong>{d.label}</strong>{#if d.key !== undefined}<kbd>{d.key}</kbd>{/if}</span>
+                  <span class="track"><span class="fill" style:width={`${d.fraction * 100}%`}></span></span>
+                  <span class="inches">{d.text}</span>
+                </button>
+              {/each}
+            </div>
           {:else if control.kind === 'counter'}
             <p class="counter"><strong>{control.text}</strong><span class="casualties">{control.pips}</span></p>
           {:else if control.kind === 'chip'}
@@ -233,9 +244,19 @@
   .pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
   .rule { line-height: 1.35; }
   .bar { display: flex; align-items: center; gap: var(--space-2); }
+  .distances { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .distance { align-items: stretch; text-align: left; }
+  .distance .top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .distance .top strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .distance kbd { position: static; }
+  .distance .track { display: block; flex: none; }
+  .distance .fill { display: block; }
+  .distance:disabled .track { opacity: .45; }
+  .distance.over .fill { background: var(--danger-text); }
+  .distance.over .inches { color: var(--danger-text); }
   .track { position: relative; flex: 1; height: 10px; background: var(--bg); border: 1px solid var(--line, var(--dim)); }
   .fill { height: 100%; background: var(--accent); }
-  .bar.over .fill { background: var(--danger-text); }
+  .bar.over .track .fill { background: var(--danger-text); }
   .bar.over .inches { color: var(--danger-text); }
   .mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
   .inches { font-family: var(--font-num); white-space: nowrap; }

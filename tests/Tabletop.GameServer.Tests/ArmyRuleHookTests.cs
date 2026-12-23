@@ -222,24 +222,25 @@ public partial class ArmyRuleHookTests
     static void Shift(Sim sim, Guid team, IEnumerable<Guid> models, double dx) =>
         sim.Answer(team, new Destinations(models.Select(m => { var at = ((OnTable)sim.Model(m).Location).Placement; return new ModelRelocation(m, sim.Model(m).Location, new OnTable(at with { Position = at.Position with { X = at.Position.X + dx } })); }).ToList()));
 
+    /// <summary>The one model's Teleport from where it stands, dx along x, and no walk.</summary>
+    static void Jump(Sim sim, Guid m, double dx)
+    {
+        var at = ((OnTable)sim.Model(m).Location).Placement; var to = at with { Position = at.Position with { X = at.Position.X + dx } };
+        sim.Answer(Samples.Team1, new Destinations([new ModelRelocation(m, new OnTable(at), new OnTable(to))], Jumps: [new ModelJump(m, "Teleport", at, to)]));
+    }
+
     [Fact]
-    public void Teleport_is_offered_before_attacking_at_three_inches_after_advance_six_after_rush_and_not_on_hold()
+    public void Teleport_is_offered_in_the_move_at_three_inches_on_an_advance_six_on_a_rush_and_not_on_hold()
     {
         foreach (var (seq, action, inches) in new[] { (GfNames.AdvanceSeq, GfNames.Advance, 3.0), (GfNames.RushSeq, GfNames.Rush, 6.0) })
         {
             var a = Unit("A", "4+", "4+", [], 1, [P("Teleport")]);
             var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(4));
             sim.Start(seq, new SequenceContext(a.Id, [], [], action));
-            sim.Answer(Samples.Team1, new Passed());                                                    // no move
-            var react = Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal);
-            sim.Answer(Samples.Team1, new Chosen(react.Choices.Single(c => c.Id.StartsWith("Teleport|")).Id));
-            Assert.Equal(inches, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
-            Shift(sim, Samples.Team1, a.Models.Select(m => m.Id), inches - 0.5);
-            // once per activation: the actual next Ask is the move Ask of the reopened step, and once it is passed no Teleport is offered and no second reposition starts
-            Assert.Equal("move", sim.AskFor(Samples.Team1).Question);
-            sim.Answer(Samples.Team1, new Passed());
-            if (sim.AskForOrNull(Samples.Team1) is { Legal: Options next }) Assert.DoesNotContain(next.Choices, c => c.Id.StartsWith("Teleport|"));
-            Assert.Equal(1, sim.Emitted.OfType<SequenceStarted>().Count(x => x.Sequence == GfNames.RepositionSeq));
+            Assert.Equal(("Teleport", inches), Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Jumps!.Select(j => (j.Rule, j.Within)).Single());
+            Jump(sim, a.Models[0].Id, inches - 0.5);
+            Assert.Null(sim.AskForOrNull(Samples.Team1));                                               // no prompt after it, and no placement of its own
+            Assert.DoesNotContain(sim.Emitted.OfType<SequenceStarted>(), x => x.Sequence == GfNames.RepositionSeq);
         }
         var h = Unit("H", "4+", "4+", [], 1, [P("Teleport")]);
         var hold = new Sim(State([h], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(4));
@@ -248,7 +249,7 @@ public partial class ArmyRuleHookTests
     }
 
     [Fact]
-    public void A_placement_crosses_impassable_terrain_but_may_not_land_in_it()
+    public void A_jump_crosses_impassable_terrain_but_may_not_land_in_it()
     {
         var wall = new Tabletop.Content.TerrainPlacement(Guid.CreateVersion7(), Tabletop.Content.VisualRef.OfBuiltin("wall"), new Tabletop.Geometry.Point3(-9.5, -18.5, 0), new Tabletop.Geometry.Yaw(0), 1,
             [new Tabletop.Content.TerrainVolume(Guid.CreateVersion7(), new Tabletop.Geometry.Volume(Tabletop.Geometry.VolumeKind.Solid, Tabletop.Geometry.Footprint.Rect(1, 6), new Tabletop.Geometry.Point2(0, 0), new Tabletop.Geometry.Yaw(0), 0, 4, Tabletop.Geometry.TerrainDeclarations.Impassable, null))]);
@@ -257,11 +258,9 @@ public partial class ArmyRuleHookTests
             var a = Unit("A", "4+", "4+", [], 1, [P("Teleport")]);
             var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -11, x2: 20, terrain: [wall]), GrimdarkFutureRules.V351, Core, new ScriptedDice(4));
             sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance));
-            sim.Answer(Samples.Team1, new Passed());
-            sim.Answer(Samples.Team1, new Chosen($"Teleport|{a.Id:N}"));
-            var before = ((OnTable)sim.Model(a.Models[0].Id).Location).Placement.Position.X;
-            Shift(sim, Samples.Team1, [a.Models[0].Id], dx);
-            Assert.Equal(lands ? before + dx : before, ((OnTable)sim.Model(a.Models[0].Id).Location).Placement.Position.X, 3);
+            var m = a.Models[0].Id; var at = ((OnTable)sim.Model(m).Location).Placement; var to = at with { Position = at.Position with { X = at.Position.X + dx } };
+            var answer = new Destinations([new ModelRelocation(m, new OnTable(at), new OnTable(to))], Jumps: [new ModelJump(m, "Teleport", at, to)]);
+            Assert.Equal(lands ? null : GfNames.MoveImpassableRule, GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), answer)?.Rule);
         }
     }
 
@@ -317,33 +316,30 @@ public partial class ArmyRuleHookTests
         Assert.Single(sim.Unit(a.Id).Grants);
     }
 
-    [Fact]
-    public void A_placement_beyond_its_distance_is_refused_and_the_model_stays()
+    /// <summary>On a Hold: Rapid Blink rolling a 1 (D3 = 1") shifted 3", and AoF Ethereal's 6" shifted 6.5". A jump in a move is GfJumpMoveTests'.</summary>
+    [Theory]
+    [InlineData(Tabletop.Content.RuleSets.Gf351Id, "Rapid Blink", 1, 3.0)]
+    [InlineData(Tabletop.Content.RuleSets.Aof36Id, "Ethereal", 4, 6.5)]
+    public void A_placement_beyond_its_distance_is_refused_and_the_model_stays(string rules, string rule, int die, double shift)
     {
-        // Teleport (3") shifted 3.5", and Rapid Blink rolling a 1 (D3 = 1") shifted 3".
-        foreach (var (rule, dice, shift) in new[] { ("Teleport", 4, 3.5), ("Rapid Blink", 1, 3.0) })
-        {
-            var a = Unit("A", "4+", "4+", [], 1, [P(rule)]);
-            var sim = new Sim(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Core, new ScriptedDice(dice));
-            if (rule == "Teleport") { sim.Start(GfNames.AdvanceSeq, new SequenceContext(a.Id, [], [], GfNames.Advance)); sim.Answer(Samples.Team1, new Passed()); }
-            else sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
-            sim.Answer(Samples.Team1, new Chosen($"{rule}|{a.Id:N}"));
-            var before = ((OnTable)sim.Model(a.Models[0].Id).Location).Placement.Position.X;
-            Shift(sim, Samples.Team1, [a.Models[0].Id], shift);
-            Assert.Equal(before, ((OnTable)sim.Model(a.Models[0].Id).Location).Placement.Position.X, 3);
-        }
+        var a = Unit("A", "4+", "4+", [], 1, [P(rule)]);
+        var state = State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20);
+        var sim = rules == Tabletop.Content.RuleSets.Aof36Id ? Sim.Aof(state, die) : Sim.Gf(state, die);
+        sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
+        sim.Answer(Samples.Team1, new Chosen($"{rule}|{a.Id:N}"));
+        var before = ((OnTable)sim.Model(a.Models[0].Id).Location).Placement.Position.X;
+        Shift(sim, Samples.Team1, [a.Models[0].Id], shift);
+        Assert.Equal(before, ((OnTable)sim.Model(a.Models[0].Id).Location).Placement.Position.X, 3);
     }
 
     [Fact]
-    public void Teleport_after_a_charge_is_three_inches()
+    public void Teleport_in_a_charge_is_three_inches()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Teleport")], Melee("Fist", 1)); var t = Unit("T", "4+", "4+", [], 1, [], Melee("Fist", 1));
         var sim = new Sim(State([a], [t], x1: -8, x2: 0), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(2, 20).ToArray()));
         sim.Start(GfNames.ChargeSeq, new SequenceContext(a.Id, [], [], GfNames.Charge));
         sim.Answer(Samples.Team1, new SelectedPieces([t.Id]));
-        sim.Answer(Samples.Team1, new Passed());                                                      // the charge move itself
-        sim.Answer(Samples.Team1, new Chosen($"Teleport|{a.Id:N}"));
-        Assert.Equal(3.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
+        Assert.Equal(3.0, Assert.Single(Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Jumps!).Within);
     }
 
     [Fact]

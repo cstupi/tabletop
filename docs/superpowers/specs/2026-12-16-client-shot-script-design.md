@@ -41,6 +41,8 @@ is an error naming both teams. Points are table inches.
 | `zoom <inches>` | The camera's distance from its target. | Next frame. |
 | `hover "<unit>"` | The pointer over the unit's first model. | The table reports the unit hovered. |
 | `click "<unit>"` | A click on the unit's first model. | Next frame. |
+| `drag "<unit>" <x> <y>` | The unit's first model picked up and dragged over a second to a table point, in inches, and held there. | The drag is over. |
+| `drop` | What `drag` holds let go. | Nothing is held. |
 | `key <key>` | A key pressed and released: a Godot key name (`1`, `Enter`, `Escape`, `T`). | Next frame. |
 | `place <x> <y>` | Puts the picked unit's ghosts there (`TableInput.PlacementPoint`). | Ghosts are down. |
 | `wait <seconds>` | Lets animations settle. | The time has passed. |

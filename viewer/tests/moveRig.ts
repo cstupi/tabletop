@@ -5,11 +5,14 @@ import { Applier } from '../src/lib/live/apply';
 import { acting, teamsOf } from '../src/lib/lobby/seats';
 import { DecisionBox, type Control, type DecisionPanel } from '../src/lib/play/decisionBox';
 import { moveHooks } from '../src/lib/play/decisionBox.move';
+import type { askRequest, MoveWork } from '../src/lib/play/moveWork';
 import { PendingDrops } from '../src/lib/play/pendingDrops';
 import { RuleTexts } from '../src/lib/play/ruleTexts';
 import { Violations } from '../src/lib/play/violations';
 import type { Command, Enforcement, Yaw, EventPayload, GameInfo, Location, MoveRegion, Participant, Placement, Refused } from '../src/lib/protocol/wire.generated';
 import { P1, P2, askOf, boardOf, emptyTable, gameOf, slotOf, unitOf } from './play';
+
+type AskRequest = ReturnType<typeof askRequest>;
 
 export const at = (x: number, y: number, yaw = 0): Placement => ({ position: { x, y, z: 0 }, yaw: { degrees: yaw } });
 export const onTable = (x: number, y: number): Location => ({ kind: 'table', placement: at(x, y) });
@@ -18,7 +21,7 @@ export function region(over: Partial<MoveRegion> & { modelIds: string[] }): Move
   return { kind: 'move_region', allowance: 6, impassableVolumeIds: [], difficultVolumeIds: [], stoppable: false, passesModels: false, ignoresTerrain: false, ...over };
 }
 
-export function moveRig(over: { enforcement?: Enforcement; squad?: number; participantId?: string; participants?: Participant[] } = {}) {
+export function moveRig(over: { enforcement?: Enforcement; squad?: number; participantId?: string; participants?: Participant[]; work?: MoveWork } = {}) {
   const squad = unitOf('Squad', Array.from({ length: over.squad ?? 2 }, (_, i) => slotOf({ name: `S${i + 1}`, ordinal: i + 1 })));
   const rivals = unitOf('Rivals', [slotOf({ name: 'Rival' })]);
   const transport = unitOf('Truck', [slotOf({ name: 'Truck', base: { shape: 'circle', a: 4, b: 4 } })]);
@@ -45,27 +48,50 @@ export function moveRig(over: { enforcement?: Enforcement; squad?: number; parti
   const contactCalls: unknown[][] = [];
   let exit: Yaw | null = { degrees: 0 };
   const exitCalls: unknown[][] = [];
-  const bandCalls: unknown[][] = [];
-  const routeCalls: { capped?: boolean; models: { id: string; to: { x: number; y: number } }[] }[] = [];
+  const areaCalls: { request: AskRequest; id?: string; ids?: string[] }[] = [];
+  const routeCalls: { dangerous?: string[]; capped: boolean; models: { id: string; to: { x: number; y: number } }[] }[] = [];
+  const kept = new Map<string, AskRequest>();
+  let jumpAt: number | undefined;
   // Each route bends 1" east of the straight line and is that much longer; one ending at x > 30 goes in difficult ground.
-  const routeOf = (m: { id: string; start: { placement: { position: { x: number; y: number } } }; to: { x: number; y: number } }) => {
-    const from = m.start.placement.position, mid = { x: (from.x + m.to.x) / 2 + 1, y: (from.y + m.to.y) / 2 };
-    return { id: m.id, points: [{ x: from.x, y: from.y }, mid, m.to], distance: Math.hypot(mid.x - from.x, mid.y - from.y) + Math.hypot(m.to.x - mid.x, m.to.y - mid.y),
-      entersDifficult: m.to.x > 30, footprints: [{ at: { x: from.x, y: from.y }, dangerous: false }, { at: m.to, dangerous: m.to.x > 40 }], dangerous: m.to.x > 40 ? ['smog'] : [] };
+  const routeOf = (m: { id: string; from: { x: number; y: number }; to: { x: number; y: number } }) => {
+    const from = m.from, mid = { x: (from.x + m.to.x) / 2 + 1, y: (from.y + m.to.y) / 2 };
+    const legs = [Math.hypot(mid.x - from.x, mid.y - from.y), Math.hypot(m.to.x - mid.x, m.to.y - mid.y)];
+    return { id: m.id, points: [{ x: from.x, y: from.y }, mid, m.to], distance: legs.reduce((sum, leg, i) => sum + (i === jumpAt ? 0 : leg), 0),
+      entersDifficult: m.to.x > 30, footprints: [{ at: { x: from.x, y: from.y }, dangerous: false }, { at: m.to, dangerous: m.to.x > 40 }], dangerous: m.to.x > 40 ? ['smog'] : [], stretches: [],
+      ...(jumpAt === undefined ? {} : { jump: jumpAt }) };
+  };
+  const area = { clear: [0, 0, 1, 0, 0, 1], difficult: [], dangerous: [] };
+  /** The facade's kept Asks (Tabletop.Geometry.Wasm's MoveAsk) as the box asks them. */
+  const facade: Record<string, (r: never) => unknown> = {
+    MoveAskOpen: (r: AskRequest) => { kept.set(r.key, r); return true; },
+    MoveAskClose: (r: { key: string }) => kept.delete(r.key),
+    MoveAskArea: (r: { key: string; id: string }) => { areaCalls.push({ request: kept.get(r.key)!, id: r.id }); return area; },
+    MoveAskJumpArea: (r: { key: string; ids: string[] }) => { areaCalls.push({ request: kept.get(r.key)!, ids: r.ids }); return { ...area, jump: [5, 5, 6, 5, 5, 6] }; },
+    MoveAskFrame: (r: { key: string; proposed: Record<string, Placement>; contacts: boolean }) => {
+      const ask = kept.get(r.key)!;
+      const models = Object.entries(r.proposed).flatMap(([id, g]) => {
+        const from = ask.models.find((m) => m.id === id)?.start.placement.position, to = { x: g.position.x, y: g.position.y };
+        return from === undefined || Math.hypot(to.x - from.x, to.y - from.y) <= 1e-6 ? [] : [{ id, from: { x: from.x, y: from.y }, to }];
+      });
+      const routes = models.map(routeOf);
+      const capped = ask.difficultCap !== undefined && ask.difficultCap < ask.allowance && routes.some((x) => x.entersDifficult);
+      if (models.length > 0) routeCalls.push({ ...(ask.dangerous === undefined ? {} : { dangerous: [...ask.dangerous] }), capped, models: models.map(({ id, to }) => ({ id, to })) });
+      if (r.contacts) contactCalls.push([ask.bodies, new Map(Object.entries(r.proposed))]);
+      return { allowance: capped ? ask.difficultCap : ask.allowance, routes, contacts: r.contacts ? [...found.values()] : [] };
+    },
   };
   const geometry = {
     contacts: (...args: unknown[]) => { contactCalls.push(args); return found; },
     exitYaw: (...args: unknown[]) => { exitCalls.push(args); return exit; },
     tableHoldsBase: () => true,
-    moveRoutes: (request: never) => { const r = request as { capped?: boolean; models: never[] }; routeCalls.push(r); return r.models.map(routeOf); },
-    moveBands: (...args: unknown[]) => { bandCalls.push(args); return { clear: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }], difficult: [], dangerous: [] }; },
+    call: (method: string, json: string) => JSON.stringify(facade[method]!(JSON.parse(json) as never)),
   } as unknown as Geometry;
   let reconnecting = false;
   let enforcement = game.enforcement;
   const state = (): ConnectionState => (reconnecting
     ? { phase: 'reconnecting', game: null, participantId: me, board: null, projection: null, log: [], maxWounds: new Map() }
     : { phase: 'connected', game, participantId: me, board: applier.projection.board, projection: applier.projection, log: applier.log, maxWounds: new Map(), maySetAside: new Set(), setAsideRules: new Map() }) as unknown as ConnectionState;
-  const hooks = moveHooks({ geometry: () => geometry, violations, enforcement: () => enforcement, drops });
+  const hooks = moveHooks({ geometry: () => geometry, violations, enforcement: () => enforcement, drops, ...(over.work === undefined ? {} : { work: over.work }) });
   const box = new DecisionBox({
     state, myTeams: () => teamsOf(game, me), acting: () => acting(applier.projection, teamsOf(game, me), applier.log),
     rules: () => RuleTexts.empty,
@@ -76,7 +102,9 @@ export function moveRig(over: { enforcement?: Enforcement; squad?: number; parti
   const r = {
     game, applier, box, hooks, violations, drops, sent, squad, rivals, transport, reserve, ids, apply,
     rival: rivals.models[0]!.id, truck: transport.models[0]!.id, reserveIds: reserve.models.map((m) => m.id),
-    contactCalls, exitCalls, bandCalls, routeCalls,
+    contactCalls, exitCalls, areaCalls, routeCalls,
+    /** Every route from here on jumps from this point of it to the next. */
+    setJump(at: number | undefined) { jumpAt = at; },
     setExit(next: Yaw | null) { exit = next; },
     setFound(next: Map<string, Contact>) { found = next; },
     setEnforcement(e: Enforcement) { enforcement = e; },

@@ -108,7 +108,7 @@ public static class GfHooks
     /// Who may react at a point. At before-attacking the acting unit's team may cast if a caster can afford an untried spell (p.13: "at any point before attacking"); under 3.6.0
     /// only until the activation's one cast window is over. At every point,
     /// each unit the point concerns (the actor; at after-melee the charger and then the defender) offers its live move rows at that point
-    /// (army-rule hooks spec), one reaction per entry, pushing `reposition`. A Shaken unit offers nothing: 3.5.1 p.10 says being idle means it "can't
+    /// (army-rule hooks spec), one reaction per entry, pushing `reposition`; not a placement the action's move carries as a jump (GfMoves.Drags). A Shaken unit offers nothing: 3.5.1 p.10 says being idle means it "can't
     /// take any actions, or use any active special rules, such as casting spells, using buffs/debuffs on units, re-positioning, etc.".
     /// At before-attacking each carrying model also offers its Buff, Mark or Debuff (GfPick), pushing `pick-rule`.
     /// </summary>
@@ -144,12 +144,18 @@ public static class GfHooks
                     GfAmbush.AmbushRedeploySeq, new SequenceContext(unit, [], [], GfAmbush.AmbushReDeployment)));
             // A set_condition row at a point is one effect of a rule's choice ("pick one effect"): the rule offers one choose-effect use, which asks which.
             var unmoved = GfMoves.MayNotBeMoved(state, props, unit);
-            foreach (var (source, row) in atPoint.Where(x => x.Effect.Kind is EffectKind.SetCondition || !unmoved && x.Effect.Kind is EffectKind.Move or EffectKind.Place).DistinctBy(x => x.Source.Entry.Name))
+            foreach (var (source, row) in atPoint.Where(x => x.Effect.Kind is EffectKind.SetCondition || !unmoved && x.Effect.Kind is EffectKind.Move or EffectKind.Place).DistinctBy(x => x.Source.Entry.Name)
+                .Where(x => !(point == GfNames.BeforeAttacking && GfMoves.IsJump(x.Effect) && GfMoves.Drags(state, props, unit, frame) && !Prompted(state, frame, unit, x.Source.Entry.Name))))
                 reactions.Add(new Reaction(team, $"{source.Entry.Name}|{unit:N}", Label(source, row),
                     row.Kind == EffectKind.SetCondition ? GfNames.ChooseEffectSeq : GfNames.RepositionSeq, new SequenceContext(unit, [], [], source.Entry.Name)));
         }
         return reactions;
     }
+
+    /// <summary>This frame's window has offered the rule's placement on its own, and no move has taken it as a jump since: a game saved with that Ask open,
+    /// before a move carried its jumps (GfMoves.JumpsLeft), finishes it as it began.</summary>
+    static bool Prompted(GameState state, FrameView frame, Guid unit, string rule) =>
+        FrameReader.Recorded(state, frame.Id, AskQuestions.React)?.Legal is Options asked && asked.Choices.Any(c => c.Id == $"{rule}|{unit:N}") && !GfMoves.Jumped(state, unit, rule);
 
     /// <summary>
     /// A rule's optional roll at a point (Reckless Piercing: "When … activated, you may roll one die. On a 2+ … but on a 1 …"): a `roll` row at the point
@@ -237,7 +243,7 @@ public static class GfHooks
         return -1;
     }
 
-    static bool Shaken(GameState state, Guid unit) => state.Projection.Units[unit].Conditions.Contains(GfNames.Shaken);
+    internal static bool Shaken(GameState state, Guid unit) => state.Projection.Units[unit].Conditions.Contains(GfNames.Shaken);
     static string Label(LiveProperty source, Effect row) => row.Kind == EffectKind.Place
         ? $"{source.Entry.Name}: place within {Amount(source, row)}\""
         : row.Kind == EffectKind.SetCondition ? $"{source.Entry.Name}: pick an effect"

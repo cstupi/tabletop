@@ -1,13 +1,15 @@
 // viewer/src/lib/play/moveWork.ts
-// The move Ask's geometry the decision box reads (Godot's MoveRegions): each listed model's area in its bands, and each drag frame's routes, the
-// unit's allowance (p.11's cap once any route goes in difficult ground) and the ghosts' contacts. `inlineMoveWork` asks the page's Geometry at once;
-// the play page's `MoveWorkers` (geometry/moveWorkers.ts) keeps each Ask's reaches in Web Workers and answers later, so the tab never waits on them.
+// The move Ask's geometry the decision box reads (Godot's MoveRegions): each listed model's area in its bands, the held models' area with the jumps the Ask
+// offers in it, and each drag frame's routes, the unit's allowance (p.11's cap once any route goes in difficult ground) and the ghosts' contacts, all from the
+// Ask's reaches kept by the facade (Tabletop.Geometry.Wasm's MoveAsk). `inlineMoveWork` asks the page's Geometry at once; the play page's `MoveWorkers`
+// (moveWorkers.ts) keeps them in Web Workers and answers later, so the tab never waits on them.
 
-import { placed, type Contact, type Geometry, type MoveBands, type RouteFound, type RoutesRequest, type XY } from '../geometry';
+import { placed, type Contact, type Geometry, type MoveBands, type RouteFound, type RoutesRequest, type TerrainPlacement, type XY } from '../geometry';
 import type { Projection } from '../live/apply';
 import type { MoveRegion, Placement } from '../protocol/wire.generated';
-import { move as contactsOfMove } from './contactCheck';
+import { bodiesOf } from './contactCheck';
 import { stationary, stationaryUnits, unitsOf } from './modelDrag';
+import { jumpOf } from './moveJumps';
 
 /** One frame's answer: the unit's allowance, each moved model's route, the ghosts' contacts, and where each ghost was when asked (`targets`), so a
  *  reader takes a route only for a ghost still there (`routeAt`). */
@@ -25,6 +27,9 @@ export interface MoveWork {
   close(key: string): void;
   /** The model's area in its bands, built once per Ask; null until it is built (`onChanged` then fires). */
   area(key: string, id: string): MoveBands | null;
+  /** These models' area as one, their jumps in it (MoveRegions.JumpArea), for an Ask that offers any of them one; null until it is built, which takes several
+   *  times as long as their walks' areas. */
+  jumpArea(key: string, ids: readonly string[]): MoveBands | null;
   /** The answer for the ghosts at these placements, or the latest one while that is being worked out (null before the first). `ask` false
    *  only reads: nothing is worked out for these placements. */
   frame(key: string, ghosts: ReadonlyMap<string, Placement>, ask?: boolean): MoveFrameAnswer | null;
@@ -33,7 +38,7 @@ export interface MoveWork {
 }
 
 const xy = (p: { x: number; y: number }): XY => ({ x: p.x, y: p.y });
-const same = (a: XY, b: XY): boolean => Math.abs(a.x - b.x) <= 1e-6 && Math.abs(a.y - b.y) <= 1e-6;
+const same = (a: XY, b: XY): boolean => Math.hypot(a.x - b.x, a.y - b.y) <= 1e-6;
 
 /** The answer's route for a ghost at `to`, when the answer was worked out with it there; undefined otherwise (a straight line reads it then). */
 export function routeAt(answer: MoveFrameAnswer | null, id: string, to: XY): RouteFound | undefined {
@@ -48,14 +53,9 @@ export function answers(answer: MoveFrameAnswer | null, ghosts: ReadonlyMap<stri
   return true;
 }
 
-/** The Ask's moved models from where each stands (a ghost where its model stands has not moved). */
-export function movedOf(p: Projection, ghosts: ReadonlyMap<string, Placement>): { id: string; start: ReturnType<typeof placed>; to: XY }[] {
-  return [...ghosts].flatMap(([id, g]) => {
-    const m = p.models.get(id);
-    if (m === undefined || m.location.kind !== 'table') return [];
-    const from = m.location.placement.position, to = xy(g.position);
-    return Math.hypot(to.x - from.x, to.y - from.y) <= 1e-6 ? [] : [{ id, start: placed(m.slot, m.location.placement), to }];
-  });
+/** Whether every ghost is where its model stands on the table: nothing has moved. */
+export function unmoved(p: Projection, ghosts: ReadonlyMap<string, Placement>): boolean {
+  return [...ghosts].every(([id, g]) => { const at = p.models.get(id)?.location; return at?.kind !== 'table' || same(g.position, at.placement.position); });
 }
 
 /** The Ask's parameters the routes and areas read (MoveRegion's volume ids, cap, dangers), the standing models with their units (none when the Ask
@@ -73,49 +73,110 @@ export function regionTerms(legal: MoveRegion, p: Projection): Omit<RoutesReques
   };
 }
 
-/** Every answer worked out at once on the page's Geometry: one-off routes (Movement.Measured), bands and contacts per call, the last frame kept
- *  for the same ghosts. The tests' box and a page without Web Workers. */
+const pieces = (terrain: readonly TerrainPlacement[]) => terrain.map((t) => ({ id: t.id, position: t.position, yaw: t.yaw, scale: t.scale, volumes: t.volumes }));
+
+/** The Ask's models on the table, in its order. */
+export const onTable = (legal: MoveRegion, p: Projection): string[] => legal.modelIds.filter((id) => p.models.get(id)?.location.kind === 'table');
+
+/** MoveAskOpen's request: the Ask, each of its models with the jump it may take and what an earlier one took off its walk, and the board about them. */
+export function askRequest(key: string, legal: MoveRegion, p: Projection) {
+  const models = onTable(legal, p).map((id) => {
+    const m = p.models.get(id)!, jump = jumpOf(legal, id), slowed = legal.slowed?.[id];
+    return {
+      id, start: placed(m.slot, (m.location as { placement: Placement }).placement), ...(slowed === undefined ? {} : { slowed }),
+      ...(jump === undefined ? {} : { jump: { within: jump.within, less: jump.less, ...(jump.walkOver === undefined ? {} : { walkOver: jump.walkOver }) } }),
+    };
+  });
+  return {
+    key, models, ...regionTerms(legal, p), terrain: pieces(p.board.table.terrain), bodies: bodiesOf(p),
+    ...(legal.separation === undefined ? {} : { separation: legal.separation }), passesModels: legal.passesModels, landing: !legal.ignoresTerrain,
+    ...(legal.minDistance === undefined ? {} : { minDistance: legal.minDistance }),
+  };
+}
+
+/** An area as the facade sends it, x then y, or one share of it. */
+export interface FlatBands { readonly clear: number[]; readonly difficult: number[]; readonly dangerous: number[]; readonly jump?: number[] }
+
+/** An area from its shares. */
+export function bandsOf(shares: readonly FlatBands[]): MoveBands {
+  const points = (of: (s: FlatBands) => readonly number[]): XY[] => {
+    const out: XY[] = [];
+    for (const s of shares) { const flat = of(s); for (let i = 0; i + 1 < flat.length; i += 2) out.push({ x: flat[i]!, y: flat[i + 1]! }); }
+    return out;
+  };
+  return {
+    clear: points((s) => s.clear), difficult: points((s) => s.difficult), dangerous: points((s) => s.dangerous),
+    ...(shares.some((s) => s.jump !== undefined) ? { jump: points((s) => s.jump ?? []) } : {}),
+  };
+}
+
+/** A frame as the facade sends it. */
+export interface FrameFound { readonly allowance: number; readonly routes: readonly RouteFound[]; readonly contacts: readonly Contact[] }
+
+/** The frame's answer for these ghosts. */
+export const answerOf = (found: FrameFound, ghosts: ReadonlyMap<string, Placement>): MoveFrameAnswer => ({
+  allowance: found.allowance, routes: new Map(found.routes.map((r) => [r.id, r])), contacts: new Map(found.contacts.map((c) => [c.modelId, c])),
+  targets: new Map([...ghosts].map(([id, at]) => [id, xy(at.position)])),
+});
+
+export const memoOf = (ghosts: ReadonlyMap<string, Placement>): string =>
+  JSON.stringify([...ghosts].map(([id, g]) => [id, g.position.x, g.position.y, g.position.z, g.yaw.degrees]));
+
+/** Every answer worked out at once on the page's Geometry, from the Ask's reaches kept there as a worker keeps them; the last frame kept for the same ghosts.
+ *  The tests' box, a page without Web Workers, and a commit made before the workers have answered. */
 export function inlineMoveWork(geometry: () => Geometry | null): MoveWork {
-  const asks = new Map<string, { legal: MoveRegion; p: Projection; areas: Map<string, MoveBands | null>; last: { key: string; answer: MoveFrameAnswer } | null }>();
+  interface Ask { readonly legal: MoveRegion; readonly p: Projection; readonly areas: Map<string, MoveBands>; opened: boolean; last: { key: string; answer: MoveFrameAnswer } | null }
+  const asks = new Map<string, Ask>();
+  /** The Ask with its reaches kept, on its first question; null before the geometry has loaded. */
+  const opened = (key: string): { ask: Ask; g: Geometry } | null => {
+    const ask = asks.get(key), g = geometry();
+    if (ask === undefined || g === null) return null;
+    if (!ask.opened) { g.call('MoveAskOpen', JSON.stringify(askRequest(key, ask.legal, ask.p))); ask.opened = true; }
+    return { ask, g };
+  };
+  const area = (key: string, name: string, method: string, request: object): MoveBands | null => {
+    const open = opened(key);
+    if (open === null) return null;
+    const known = open.ask.areas.get(name);
+    if (known !== undefined) return known;
+    const made = bandsOf([JSON.parse(open.g.call(method, JSON.stringify({ key, ...request }))) as FlatBands]);
+    open.ask.areas.set(name, made);
+    return made;
+  };
   return {
     open(key, legal, p) {
       const kept = asks.get(key);
-      if (kept === undefined || kept.legal !== legal || kept.p !== p) asks.set(key, { legal, p, areas: kept?.legal === legal ? kept.areas : new Map(), last: null });
+      if (kept === undefined || kept.legal !== legal || kept.p !== p) asks.set(key, { legal, p, areas: kept?.legal === legal ? kept.areas : new Map(), opened: false, last: null });
     },
-    close(key) { asks.delete(key); },
+    close(key) {
+      if (asks.get(key)?.opened === true) geometry()?.call('MoveAskClose', JSON.stringify({ key }));
+      asks.delete(key);
+    },
     area(key, id) {
-      const ask = asks.get(key), g = geometry();
-      if (ask === undefined || g === null) return null;
-      if (!ask.areas.has(id)) {
-        const m = ask.p.models.get(id);
-        ask.areas.set(id, m === undefined || m.location.kind !== 'table' ? null : g.moveBands({
-          start: placed(m.slot, m.location.placement), ...regionTerms(ask.legal, ask.p),
-          ...(ask.legal.minDistance === undefined ? {} : { minDistance: ask.legal.minDistance }),
-        }, ask.p.board.table.terrain));
-      }
-      return ask.areas.get(id) ?? null;
+      const ask = asks.get(key);
+      return ask === undefined || !onTable(ask.legal, ask.p).includes(id) ? null : area(key, id, 'MoveAskArea', { id });
+    },
+    jumpArea(key, ids) {
+      const ask = asks.get(key);
+      if (ask === undefined) return null;
+      const set = setOf(ask.legal, ask.p, ids);
+      return area(key, `${set.join()}+`, 'MoveAskJumpArea', { ids: set });
     },
     frame(key, ghosts, ask = true) {
-      const kept = asks.get(key), g = geometry();
-      if (kept === undefined || g === null) return null;
-      const memo = JSON.stringify([...ghosts].map(([id, at]) => [id, at.position.x, at.position.y, at.position.z, at.yaw.degrees]));
-      if (kept.last !== null && kept.last.key === memo) return kept.last.answer;
-      const { legal, p } = kept;
-      const terms = regionTerms(legal, p);
-      const models = movedOf(p, ghosts);
-      let found = models.length === 0 ? [] : g.moveRoutes({ ...terms, models }, p.board.table.terrain);
-      let allowance = terms.allowance;
-      if (legal.difficultCap !== undefined && legal.difficultCap < allowance && found.some((r) => r.entersDifficult)) {
-        allowance = legal.difficultCap;
-        found = g.moveRoutes({ ...terms, models, capped: true }, p.board.table.terrain);
-      }
-      const answer: MoveFrameAnswer = {
-        allowance, routes: new Map(found.map((r) => [r.id, r])), contacts: ask ? contactsOfMove(g, p, legal, ghosts, p.board.table.size) : new Map(),
-        targets: new Map([...ghosts].map(([id, at]) => [id, xy(at.position)])),
-      };
-      if (ask) kept.last = { key: memo, answer };                         // a read (a ruler's) works out no contacts: it is not the frame's answer
+      const open = opened(key);
+      if (open === null) return null;
+      const memo = memoOf(ghosts);
+      if (open.ask.last !== null && open.ask.last.key === memo) return open.ask.last.answer;
+      const answer = answerOf(JSON.parse(open.g.call('MoveAskFrame', JSON.stringify({ key, proposed: Object.fromEntries(ghosts), contacts: ask }))) as FrameFound, ghosts);
+      if (ask) open.ask.last = { key: memo, answer };                      // a read (a ruler's) works out no contacts: it is not the frame's answer
       return answer;
     },
     onChanged() { return () => {}; },
   };
 }
+
+/** The models of a set the Ask moves, once each and by id: one set is one area, in whatever order its models were picked up. */
+export const setOf = (legal: MoveRegion, p: Projection, ids: readonly string[]): string[] => {
+  const moved = onTable(legal, p);
+  return [...new Set(ids)].filter((id) => moved.includes(id)).sort();
+};

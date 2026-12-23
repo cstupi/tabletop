@@ -4,10 +4,11 @@ using Tabletop.Geometry;
 namespace Tabletop.Geometry.Wasm.Tests;
 
 /// <summary>
-/// A kept move Ask (MoveAskOpen, MoveAskArea, MoveAskFrame, MoveAskClose) answers what the one-off calls answer: its area is MoveBands' (each share
-/// part of it, together all of it), each frame's routes measure what MoveRoutes measures, its allowance is the unit's (p.11's cap once a route goes
+/// A kept move Ask (MoveAskOpen, MoveAskArea, MoveAskJumpArea, MoveAskFrame, MoveAskClose) answers what Tabletop.Geometry answers: its areas are MoveReach's (each
+/// share part of one, together all of it), each frame's routes measure what MoveRoutes measures, its allowance is the unit's (p.11's cap once a route goes
 /// in difficult ground), and its contacts are Contacts' over the same terms.
 /// </summary>
+[Collection(KeptAsks.Name)]
 public class MoveAskTests
 {
     static readonly JsonSerializerOptions J = FacadeJson.Options;
@@ -40,9 +41,6 @@ public class MoveAskTests
     static MoveAskRequest Ask(string key, double? minimum = null) => new(key, Riders, 16, [Id(Building)], [Id(Wood)], 6, Terrain, Size, Squad.Select(s => s.At).ToList(),
         Bodies(), Separation: 1, Dangerous: [Id(Pit)], Unstable: [Id(Ruin)], UnstableOver: 6, MinDistance: minimum);
 
-    static BandsRequest Bands(AskModel m, double? minimum = null) => new(m.Start, 16, [Id(Building)], [Id(Wood)], 6, Terrain, Size, Squad.Select(s => s.At).ToList(),
-        Dangerous: [Id(Pit)], Unstable: [Id(Ruin)], UnstableOver: 6, MinDistance: minimum);
-
     static double[] Flat(Point2[] points) => points.SelectMany(p => new[] { p.X, p.Y }).ToArray();
 
     static List<string> Triangles(double[] flat) =>
@@ -51,16 +49,16 @@ public class MoveAskTests
     [Theory]
     [InlineData(null)]
     [InlineData(5.0)]
-    public void The_kept_area_is_the_one_off_area(double? minimum)
+    public void The_kept_area_is_the_geometrys_and_its_shares_are_all_of_it(double? minimum)
     {
         Facade.MoveAskOpen(W(Ask("area", minimum)));
         foreach (var m in Riders)
         {
-            var whole = R<BandsAnswer>(Facade.MoveBands(W(Bands(m, minimum))));
+            var whole = ReachOf(m.Start).Bands(minimum is { } least ? _ => least : null);
             var kept = R<FlatBands>(Facade.MoveAskArea(W(new MoveAreaRequest("area", m.Id))));
-            Assert.Equal(Flat(whole.Clear), kept.Clear);
-            Assert.Equal(Flat(whole.Difficult), kept.Difficult);
-            Assert.Equal(Flat(whole.Dangerous), kept.Dangerous);
+            Assert.Equal(Flat([.. whole.Clear]), kept.Clear);
+            Assert.Equal(Flat([.. whole.Difficult]), kept.Difficult);
+            Assert.Equal(Flat([.. whole.Dangerous]), kept.Dangerous);
             var shares = Enumerable.Range(0, 3).Select(part => R<FlatBands>(Facade.MoveAskArea(W(new MoveAreaRequest("area", m.Id, part, 3))))).ToList();
             Assert.Equal(Triangles(kept.Clear), Triangles(shares.SelectMany(s => s.Clear).ToArray()));
             Assert.Equal(Triangles(kept.Difficult), Triangles(shares.SelectMany(s => s.Difficult).ToArray()));
@@ -113,6 +111,67 @@ public class MoveAskTests
         Assert.Empty(routesOnly.Contacts);
     }
 
+    /// <summary>The riders' Ask with a jump: the lead may take 6", the second one 3" from a walk already 6" shorter, the third none.</summary>
+    static MoveAskRequest Jumping(string key) => Ask(key) with
+    {
+        Models = [Riders[0] with { Jump = new JumpTake(6) }, Riders[1] with { Slowed = 6, Jump = new JumpTake(3, 2) }, Riders[2]],
+    };
+
+    static MoveReach ReachOf(int i) => i switch
+    {
+        0 => ReachOf(Riders[0].Start, 16, new JumpTerms(6)),
+        1 => ReachOf(Riders[1].Start, 10, new JumpTerms(3, 2)),
+        _ => ReachOf(Riders[2].Start),
+    };
+
+    static MoveReach ReachOf(PlacedModel start, double allowance = 16, JumpTerms? jump = null) => MoveReach.Build(start, allowance, Volumes(Building), Volumes(Wood), 6, Size,
+        Squad.Select(s => s.At).ToList(), Volumes(Terrain), Volumes(Pit), Volumes(Ruin), 6, jump: jump);
+
+    static List<WorldVolume> Volumes(params Piece[] pieces) => pieces.SelectMany(p => p.WorldVolumes()).ToList();
+
+    [Fact]
+    public void The_area_with_the_jumps_is_the_geometrys_and_its_shares_are_all_of_it()
+    {
+        Facade.MoveAskOpen(W(Jumping("jumps")));
+        Guid[] ids = [.. Riders.Select(r => r.Id)];
+        var expected = MoveReach.JumpUnion([ReachOf(0), ReachOf(1), ReachOf(2)]);
+        var whole = R<FlatBands>(Facade.MoveAskJumpArea(W(new MoveJumpAreaRequest("jumps", ids))));
+        Assert.NotEmpty(whole.Jump!);
+        Assert.Equal(Flat([.. expected.Clear]), whole.Clear);
+        Assert.Equal(Flat([.. expected.Jump!]), whole.Jump);
+        var shares = Enumerable.Range(0, 3).Select(part => R<FlatBands>(Facade.MoveAskJumpArea(W(new MoveJumpAreaRequest("jumps", ids, part, 3))))).ToList();
+        foreach (var band in new Func<FlatBands, double[]>[] { b => b.Clear, b => b.Difficult, b => b.Dangerous, b => b.Jump! })
+            Assert.Equal(Triangles(band(whole)), Triangles(shares.SelectMany(band).ToArray()));
+        Assert.Null(R<FlatBands>(Facade.MoveAskArea(W(new MoveAreaRequest("jumps", ids[0])))).Jump);
+    }
+
+    [Theory]
+    [InlineData(0, -4, 19, true)]      // further than its 16" walk: the jump makes up the rest
+    [InlineData(1, -4, 5, false)]      // a walk its 10" still takes
+    [InlineData(1, 0.4, 10.5, true)]   // past that, with the 2" the jump takes off
+    public void A_frames_route_says_where_the_jump_lies(int rider, double dx, double dy, bool jumps)
+    {
+        Facade.MoveAskOpen(W(Jumping("leap")));
+        var from = Riders[rider].Start.Placement.Position;
+        var to = new Point2(from.X + dx, from.Y + dy);
+        var frame = R<MoveFrame>(Facade.MoveAskFrame(W(new MoveFrameRequest("leap", new Dictionary<Guid, Placement> { [Riders[rider].Id] = Pl(to.X, to.Y) }))));
+        var expected = ReachOf(rider).Route(to);
+        var found = Assert.Single(frame.Routes);
+        Assert.Equal(jumps, expected.Jump is not null);
+        Assert.Equal(expected.Jump, found.Jump);
+        Assert.Equal(expected.Points, found.Points);
+        Assert.Equal(expected.Distance, found.Distance);
+        Assert.DoesNotContain(frame.Contacts, c => c.Kind == ContactKind.Crosses);
+        if (expected.Jump is not { } at) return;
+        // The path a recorded jump is drawn on again (MoveRoutes with the jump stated) is the one it was made on.
+        var made = new MoveJump(expected.Points[at], expected.Points[at + 1]);
+        var again = Assert.Single(R<RouteFound[]>(Facade.MoveRoutes(W(new RoutesRequest([new RouteModel(Riders[rider].Id, Riders[rider].Start, to, rider == 1 ? 8 : null, made)], 16,
+            [Id(Building)], [Id(Wood)], 6, Terrain, Size, Squad.Select(s => s.At).ToList(), Dangerous: [Id(Pit)], Unstable: [Id(Ruin)], UnstableOver: 6)))));
+        Assert.NotNull(again.Jump);
+        Assert.Equal(found.Distance, again.Distance, 6);
+        Assert.Equal(made.To, again.Points[again.Jump!.Value + 1]);
+    }
+
     [Fact]
     public void A_closed_ask_is_gone()
     {
@@ -122,3 +181,7 @@ public class MoveAskTests
         Assert.Throws<KeyNotFoundException>(() => Facade.MoveAskArea(W(new MoveAreaRequest("closed", Riders[0].Id))));
     }
 }
+
+/// <summary>The tests that open move Asks: four at most are kept at a time (MoveAsks), so they run one after another.</summary>
+[CollectionDefinition(Name)]
+public class KeptAsks { public const string Name = "kept move Asks"; }

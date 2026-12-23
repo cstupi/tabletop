@@ -61,9 +61,9 @@ public static partial class GfMoves
     /// <summary>AoF Traversal is applied by a model's path that, judged against the standing models as a unit without it would be (Route), goes through a
     /// unit.</summary>
     static bool Traversed(GameState state, Guid unit, PlacedModel start, Point2 to, double allowance, IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> difficult,
-        double? cap, IReadOnlyList<WorldVolume> steep, Others others, IReadOnlyList<Guid>? bases) =>
+        double? cap, IReadOnlyList<WorldVolume> steep, Others others, IReadOnlyList<Guid>? bases, MoveJump? jump = null) =>
         Movement.Check(start, to, allowance, walls, difficult, cap, state.Board.Table.Size, others.Models, Battlefield.Terrain(state), steep: steep,
-            units: others.For(unit, bases)).CrossesModels;
+            units: others.For(unit, bases), jump: jump).CrossesModels;
 
     /// <summary>
     /// The difficult ground a charge offer holds the unit to, as its charge move would (GfMelee.ChargeTargets): the Difficult volumes, the Steep ones,

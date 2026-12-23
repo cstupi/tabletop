@@ -149,8 +149,11 @@ public sealed partial class AnswerPolicy(Chooser chooser, PolicyOptions? options
 
         // p.9: a charge forms up in base contact and coherency when it can, as the server looks for it (UnitFormation.InContact).
         if (m.ContactWith is { Count: > 0 } && m.Containment?.ExitingId is null && ChargeFormation(m, view) is { } formed)
-            return new Destinations(m.ModelIds.Where(formed.ContainsKey)
-                .Select(id => new ModelRelocation(id, view.LocationOf(id), new OnTable(new Placement(formed[id], view.PlacedOf(id)?.Placement.Yaw ?? new Yaw(0))))).ToList());
+            return new Destinations(MovesTo(m, view, formed), Jumps: JumpsOn(m, view, Movers(m, view), formed, TermsOf(m, view)));
+
+        if (Leapt(m, view) is { } leapt) return leapt;
+        // A jump earlier in this move took inches off some models' walk (Ethereal): the unit then walks what every one of them may.
+        if (m.Slowed is { Count: > 0 } slowed) m = m with { Allowance = Math.Max(0, m.Allowance - slowed.Values.Max()) };
 
         var impassable = view.VolumesById(m.ImpassableVolumeIds);
         var difficult = view.VolumesById(m.DifficultVolumeIds);

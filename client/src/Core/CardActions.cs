@@ -18,7 +18,7 @@ public sealed record CardAction(string Id, string Word, string? Icon, bool Prima
 public static class CardActions
 {
     public const string Confirm = "confirm", Spend = "spend", Commit = "commit", Stop = "stop", Fire = "fire", Clear = "clear", Auto = "auto",
-        Done = "done", Place = "place", Pass = "pass", Use = "use", Back = "back";
+        Done = "done", Place = "place", Pass = "pass", Use = "use", Back = "back", Walk = "walk", Jump = "jump";
     const int Keyed = 10;
 
     /// <summary>The foot actions of an Ask's card, the primary first and Pass last, without keys or state.</summary>
@@ -33,6 +33,12 @@ public static class CardActions
                 list.Add(new(Commit, "Commit", "ready", true));
                 if (!MoveRuler.IsDisembark(m) && DecisionView.StopLabel(p, m) is { } word)
                     list.Add(new(Stop, word, word.StartsWith("Cast", StringComparison.Ordinal) ? "cast" : "hold", false));
+                // The move's two distances (MoveHand), each the button its bar stands on; the bar over the unit leaves them out.
+                if (DecisionCard.JumpOf(m) is { } jump)
+                {
+                    list.Add(new(Walk, HeaderView.ActionFrame(p)?.Context.Action ?? "Move", null, false));
+                    list.Add(new(Jump, jump.Rule, null, false));
+                }
                 break;
             case AskMode.Assign: list.Add(new(Fire, "Fire", "shoot", true)); list.Add(new(Clear, "Clear", "remove", false)); break;
             case AskMode.Allocate:

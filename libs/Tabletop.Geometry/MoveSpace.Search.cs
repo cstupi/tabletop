@@ -18,14 +18,16 @@ internal sealed partial class MoveSpace
         return c1 * c2 >= -1e-12;
     }
 
-    /// <summary>The shortest path from the start to `goal` of length at most `limit` meeting no obstacle of the groups in `mask`; null when none is.</summary>
+    /// <summary>The shortest path from the start to `goal` of length at most `limit` meeting no obstacle of the groups in `mask`; null when none is. From
+    /// `from` when given (where a jump lands, which no such obstacle holds) in place of the start. `taut` false joins every two corners with a clear way
+    /// between, as JumpField does: slower, and no shorter but by a hair, or through a gap no wider than the corners' Margin.</summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    public (List<Point2> Path, double Length)? Route(Point2 goal, int mask, double limit)
+    public (List<Point2> Path, double Length)? Route(Point2 goal, int mask, double limit, Point2? from = null, bool taut = true)
     {
-        var start = Origin;
+        var start = from ?? Origin;
         var straight = start.DistanceTo(goal);
         if (straight > limit + Tolerance.Distance || Blocked(goal, mask)) return null;
-        if (Clear(start, goal, mask, fromStart: true)) return ([start, goal], straight);
+        if (Clear(start, goal, mask, fromStart: from is null)) return ([start, goal], straight);
         var nodes = new List<int>();
         for (var i = 0; i < Nodes.Count; i++)
             if ((Nodes[i].Inside & mask) == 0 && start.DistanceTo(Nodes[i].At) + Nodes[i].At.DistanceTo(goal) <= limit + Tolerance.Distance) nodes.Add(i);
@@ -37,10 +39,10 @@ internal sealed partial class MoveSpace
         var open = new PriorityQueue<int, double>();
         double bestGoal = double.PositiveInfinity; var goalParent = -2;
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        void Relax(int from, Point2 at, double gAt, bool fromStart)
+        void Relax(int before, Point2 at, double gAt, bool fromStart)
         {
             if (gAt + at.DistanceTo(goal) < bestGoal && gAt + at.DistanceTo(goal) <= limit + Tolerance.Distance && Clear(at, goal, mask, fromStart))
-            { bestGoal = gAt + at.DistanceTo(goal); goalParent = from; }
+            { bestGoal = gAt + at.DistanceTo(goal); goalParent = before; }
             for (var k = 0; k < count; k++)
             {
                 if (closed[k]) continue;
@@ -48,13 +50,13 @@ internal sealed partial class MoveSpace
                 var cost = gAt + at.DistanceTo(n.At);
                 if (cost >= g[k] || cost + n.At.DistanceTo(goal) > Math.Min(limit + Tolerance.Distance, bestGoal)) continue;
                 // A line from the start may leave from inside a ring (a base touching or standing in an obstacle), so only corner-to-corner lines are held to tangents.
-                if (from >= 0 && (!Tangent(n, at) || !Tangent(Nodes[nodes[from]], n.At))) continue;
+                if (taut && before >= 0 && (!Tangent(n, at) || !Tangent(Nodes[nodes[before]], n.At))) continue;
                 if (!Clear(at, n.At, mask, fromStart)) continue;
-                g[k] = cost; parent[k] = from;
+                g[k] = cost; parent[k] = before;
                 open.Enqueue(k, cost + n.At.DistanceTo(goal));
             }
         }
-        Relax(-1, start, 0, fromStart: true);
+        Relax(-1, start, 0, fromStart: from is null);
         while (open.TryDequeue(out var u, out var f))
         {
             if (closed[u]) continue;
@@ -166,10 +168,11 @@ internal sealed partial class MoveSpace
 
         /// <summary>
         /// The point nearest `target` that a path no longer than `within` reaches: from the start and each settled corner with length left, as far
-        /// toward the target as the length left and the way allow; the nearest of those.
+        /// toward the target as the length left and the way allow; the nearest of those. One whose length left alone keeps it no nearer than the nearest so
+        /// far is not tried. Null when none comes nearer than `under`.
         /// </summary>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        public (Point2 At, double Gap)? Nearest(Point2 target, double within)
+        public (Point2 At, double Gap)? Nearest(Point2 target, double within, double under = double.PositiveInfinity)
         {
             (Point2, double)? best = null;
             void Try(Point2 from, double left, bool fromStart)
@@ -177,10 +180,11 @@ internal sealed partial class MoveSpace
                 if (left < 0) return;
                 var d = target - from;
                 var len = d.Length;
+                if (len - left >= under) return;
                 var to = len <= left ? target : from + d * (left / len);
                 var at = space.Reach(from, to, mask, fromStart);
                 var gap = at.DistanceTo(target);
-                if (best is not { } b || gap < b.Item2 - 1e-9) best = (at, gap);
+                if (gap < under - 1e-9) { best = (at, gap); under = gap; }
             }
             Try(space.Origin, within, fromStart: true);
             foreach (var (at, g, _) in settled)

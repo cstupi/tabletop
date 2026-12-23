@@ -176,7 +176,7 @@ public partial class DecisionBox : PanelContainer
         _band.AddThemeStyleboxOverride("panel", Ui.TeamBand(ordinal, compact: true));
         var on = Ui.OnBand(ordinal);
         _icon.Texture = Ui.Icon(head.Icon); _icon.Visible = _icon.Texture is not null; _icon.SelfModulate = on;
-        _title.Text = head.Subject is { } subject ? $"{head.Title} · {subject}" : head.Title;
+        _title.Text = head.Subject is { } subject ? $"{head.Full} · {subject}" : head.Full;
         foreach (var l in new[] { _title, _seat }) l.AddThemeColorOverride("font_color", on);
         foreach (var name in new[] { "icon_normal_color", "icon_hover_color", "icon_pressed_color" }) _keys.AddThemeColorOverride(name, on);
         _prompt.Text = head.Prompt ?? "";
@@ -550,6 +550,18 @@ public partial class DecisionBox : PanelContainer
         _foot.RemoveAll(f => f.Id == id || f.Button == b); _foot.Add((id, b));
         return b;
     }
+
+    /// <summary>A move's distance as a button (DecisionTiles.DistanceButton), keyed and pressed with the foot's actions; made for this Ask.</summary>
+    DecisionTiles.DistanceButton Distance(string id, Action pressed)
+    {
+        var b = new DecisionTiles.DistanceButton();
+        b.Pressed += pressed; _actPressed[b] = pressed; b.TreeExited += () => _actPressed.Remove(b);
+        _foot.Add((id, b));
+        return b;
+    }
+
+    /// <summary>The word of this Ask's action.</summary>
+    string Word(string id) => _cardActions.First(a => a.Id == id).Word;
 
     /// <summary>The foot's key caps after the numbered tiles (CardActions.Numbered): again whenever the tiles are renumbered.</summary>
     void Rekey()

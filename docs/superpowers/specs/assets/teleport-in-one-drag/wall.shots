@@ -1,0 +1,22 @@
+# Five Teleport models rush over a wall: the area with its dotted band, the drag, and the log line after the commit.
+account sim-player-0
+game 01a2a3ef-0cbd-77a8-aa23-8753445746cb
+window 1600x1000
+focus 10 19
+zoom 24
+wait 1
+click "Saurians unit 1"
+wait 1
+key 3
+wait 3
+shot area
+drag "Saurians unit 1" 10 14.5
+wait 1
+shot drag
+drop
+wait 0.5
+key 1
+wait 3
+key G
+wait 1
+shot log

@@ -47,6 +47,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   is formed up (`FormUp`): a sampled model keeps its landing and each other takes its start moved as the lead moved, else a spot beside a
   model of its unit (`Movement.ContactPoints` at 0.3" and 0.7"; with a goal, the passing one nearest it), each sampled model in turn as the
   lead, then the first at half and a quarter of its move; failing all, every model stands.
+- A move Ask that offers jumps (`MoveRegion.Jumps`) is answered with one every other time (`AnswerPolicy.Jumps.cs`), so a game sees both whatever its seed: a model with the
+  jump goes as far as walk and jump reach (`MoveReach`), the rest form up on it (`UnitFormation.Follow`). A charge uses what `UnitFormation.InContact` needs.
 - `AnswerPolicy` reads only `PolicyView`'s geometry members. A policy that reads other state is a second `IAnswerSource`.
 - The one opt-in exception is a `MoveGoal` (`Scenario.Goal`, `ScenarioBuilder.Seeking`). It names a point per model and only ranks
   the destinations the uniform sampler already found legal: all `MoveSamples` are drawn and the passing one nearest the point wins.
@@ -55,7 +57,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `sim/` holds no second implementation of the rules. It asserts invariants over the log and projection.
 - `InProcessDriver` hosts the engine in the process. `SocketDriver` plays over the game server's WebSocket, after `ISocketRows` seeds the rows (`SocketRowSeeder`: Postgres) and the sessions are minted.
 - `DriverMode.StepAndWait` stops with one Ask open and answers nothing (`RunOutcome.Paused`).
-- `Invariants.CheckAll` runs eight checks: replay reproduces the projection, an undo keeps the earlier dice, every Ask answered by an addressed team, no model in two places or off the slab, the round advances only through the boundary Ask (a `game_over` Ask between them is skipped), nothing advances after the end, control follows the markers, spells come from the caster's book.
+- `Invariants.CheckAll` runs nine checks: replay reproduces the projection, an undo keeps the earlier dice, every Ask answered by an addressed team, no model in two places or off the slab, the round advances only through the boundary Ask (a `game_over` Ask between them is skipped), nothing advances after the end, control follows the markers, spells come from the caster's book, a jump keeps to its offer (its rule, its length, once a model an activation).
 - One file per run: `<scenario>-<seed>.json` in `--out` (default `./recordings`, git-ignored), plus `summary.json`.
 - A recording is a projection frame per event, not an event log. It is never replayed into the engine.
 - Exit code: 0 when no run failed, 1 otherwise, 2 for usage errors.

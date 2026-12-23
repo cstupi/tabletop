@@ -115,16 +115,16 @@ public class GfContactTests
     }
 
     [Fact]
-    public void A_placement_has_no_path_so_crossing_a_model_is_not_judged_only_its_landing_is()
+    public void A_jump_has_no_path_so_crossing_a_model_is_not_judged_only_its_landing_is()
     {
         var sim = Game(Enforcement.Strict, out var a, out _, 2, P("Teleport"));                  // B at x 2; Teleport after a Rush: 6"
         sim.Start(GfNames.RushSeq, new SequenceContext(a.Id, [], [], GfNames.Rush));
-        sim.Answer(Samples.Team1, new Passed());
-        sim.Answer(Samples.Team1, new Chosen($"Teleport|{a.Id:N}"));
         var m = a.Models[0].Id;
-        Assert.Null(Breach(sim, To(sim, m, 5)));                                                 // the straight line crosses B; 1.74" clear
-        Assert.Equal(GfNames.MoveSeparationRule, Breach(sim, To(sim, m, 3.6)));                  // the landing is still judged
-        sim.Answer(Samples.Team1, new Destinations([To(sim, m, 5)]));                            // accepted under strict, then applied
+        Destinations Jump(double x) => new([To(sim, m, x)], Jumps: [new ModelJump(m, "Teleport", ((OnTable)sim.Model(m).Location).Placement, ((OnTable)To(sim, m, x).To).Placement)]);
+        string? Judged(double x) => GrimdarkFutureRules.V351.AnswerBreach(sim.State, sim.AskFor(Samples.Team1), Jump(x))?.Rule;
+        Assert.Null(Judged(5));                                                                  // the straight line crosses B; 1.74" clear
+        Assert.Equal(GfNames.MoveSeparationRule, Judged(3.6));                                   // the landing is still judged
+        sim.Answer(Samples.Team1, Jump(5));                                                      // accepted under strict, then applied
         Assert.Equal(5, ((OnTable)sim.Model(m).Location).Placement.Position.X, 3);
     }
 

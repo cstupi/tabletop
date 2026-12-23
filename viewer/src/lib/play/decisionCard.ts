@@ -4,7 +4,7 @@
 // its label after the colon.
 
 import type { Projection } from '../live/apply';
-import type { Ask, AskOption, GameInfo } from '../protocol/wire.generated';
+import type { Ask, AskOption, GameInfo, JumpOffer, MoveRegion } from '../protocol/wire.generated';
 import { unitNamed, type Numbered } from './decisionView';
 import { actionFrame, outline } from './headerView';
 import { isDisembark, type RulerReadout } from './moveRuler';
@@ -12,8 +12,10 @@ import type { Names } from './names';
 import { words } from './rosterView';
 import { pipsOf } from './unitCard';
 
-/** The card's title band: the Ask's icon key, its title, the unit it is about, and the prompt as a body line when the title is not it. */
-export interface CardHead { readonly icon: string; readonly title: string; readonly subject: string | null; readonly prompt: string | null }
+/** The card's title band: the Ask's icon key, its title, the unit it is about, and the prompt as a body line when the title is not it. `reach`: a move's walk
+ *  and the jump in it (`12" + Teleport 6"`), written after the title. */
+export interface CardHead { readonly icon: string; readonly title: string; readonly subject: string | null; readonly prompt: string | null; readonly reach?: string }
+export const fullTitle = (h: CardHead): string => (h.reach === undefined ? h.title : `${h.title} ${h.reach}`);
 /** One option as a tile: the word after the label's colon (the whole label with no unit), its icon key (null: none), its number key (0: none). */
 export interface OptionTile { readonly optionId: string; readonly key: number; readonly word: string; readonly icon: string | null; readonly pieces: readonly string[]; readonly label: string }
 /** A run of tiles: one unit's options under its name, pips and team band (unit null: options naming no one unit), and the run's note once. */
@@ -21,11 +23,14 @@ export interface OptionGroup {
   readonly unitId: string | null; readonly unit: string | null; readonly teamOrdinal: number; readonly pips: string | null;
   readonly tiles: readonly OptionTile[]; readonly note: string | null;
 }
-/** A move's allowance as a bar: the farthest held model's distance over what the move allows, and the least it must go. */
+/** A move's allowance as a bar: the farthest held model's distance over what the move allows, and the least it must go; and beside it the jump the move may
+ *  take, never added to it. */
 export interface AllowanceBar {
   readonly used: number; readonly allowance: number; readonly minimum: number | null;
-  readonly over: boolean; readonly fraction: number; readonly minimumFraction: number | null; readonly text: string;
+  readonly over: boolean; readonly fraction: number; readonly minimumFraction: number | null; readonly text: string; readonly jump?: JumpBar;
 }
+/** The jump's part of the bar: the longest any held model takes over the longest the rule allows. */
+export interface JumpBar { readonly rule: string; readonly used: number; readonly within: number; readonly fraction: number; readonly text: string }
 /** An open Ask waiting on a team, as a quiet band: whose it is and what it does. mine: a team this client holds. */
 export interface QuietBand { readonly teamId: string; readonly ordinal: number; readonly team: string; readonly doing: string; readonly mine: boolean }
 /** One team's answer to a sealed Ask, as its band and a chip. */
@@ -78,7 +83,8 @@ export function headOf(ask: Ask, p: Projection, n: Names): CardHead {
       if (step !== undefined) return head('advance', step.label, unit);
     }
     const action = acting?.action ?? null;
-    return head(actionIcon(action) ?? 'advance', action ?? 'Move', unit);
+    const { reach, some } = reachOf(l);
+    return { ...head(actionIcon(action) ?? 'advance', action ?? 'Move', unit, some), ...(reach === null ? {} : { reach }) };
   }
   if (l.kind === 'assignment') return head('shoot', 'Shoot', actor());
   const q = ask.question;
@@ -128,15 +134,41 @@ export function unitPips(p: Projection, unitId: string, maxWounds: ReadonlyMap<s
   return pipsOf(left, models.reduce((s, x) => s + x.max, 0));
 }
 
-/** The bar over the held models' readouts (moveRuler.read): the farthest one's distance. */
-export function barOf(readouts: readonly RulerReadout[], allowance: number, minimum: number | null): AllowanceBar {
-  const used = readouts.reduce((m, r) => Math.max(m, r.distance), 0);
+/** A move's walk and jump as the card's title has them when every model has the same (`12" + Teleport 6"`), else a line for the models of each offer
+ *  (`4 of 5 models: 12" + Teleport 6"`); neither when it offers none. */
+function reachOf(m: MoveRegion): { reach: string | null; some: string | null } {
+  const same = new Map<string, Set<string>>();
+  for (const o of m.jumps ?? []) {
+    const reach = `${inches(Math.max(0, m.allowance - o.less))} + ${o.rule} ${inches(o.within)}`;
+    same.set(reach, new Set([...(same.get(reach) ?? []), ...o.modelIds]));
+  }
+  if (same.size === 0) return { reach: null, some: null };
+  const [only] = same;
+  if (same.size === 1 && only![1].size === m.modelIds.length) return { reach: only![0], some: null };
+  return { reach: null, some: [...same].map(([reach, ids]) => `${ids.size} of ${m.modelIds.length} models: ${reach}`).join('\n') };
+}
+
+/** The jump a move's bar shows: the one most of its models are offered; undefined when none is. */
+export const barJump = (legal: MoveRegion): JumpOffer | undefined =>
+  legal.jumps?.reduce<JumpOffer | undefined>((most, o) => (most === undefined || o.modelIds.length > most.modelIds.length ? o : most), undefined);
+
+/** Whether `a` binds the drag before `b`: one past what it may walk first, then the farther. */
+export const bindsBefore = (a: RulerReadout, b: RulerReadout): boolean => (a.overAllowance !== b.overAllowance ? a.overAllowance : a.distance > b.distance);
+
+/** The bar over the held models' readouts (moveRuler.readMove): the farthest one's distance over what it may walk, one past that first; with the move's jump
+ *  (barJump), the longest one taken by its rule beside it. */
+export function barOf(readouts: readonly RulerReadout[], unit: number, minimum: number | null, offer?: JumpOffer): AllowanceBar {
+  const farthest = readouts.reduce<RulerReadout | null>((best, r) => (best === null || bindsBefore(r, best) ? r : best), null);
+  const used = farthest?.distance ?? 0, allowance = farthest?.own ?? unit;
   const clamp = (x: number) => Math.min(1, Math.max(0, x));
+  const jumped = offer === undefined ? 0 : readouts.reduce((m, r) => (r.jump?.rule === offer.rule ? Math.max(m, r.jump.length) : m), 0);
   return {
     used, allowance, minimum, over: used > allowance + 1e-6,
     fraction: allowance <= 0 ? (used > 0 ? 1 : 0) : clamp(used / allowance),
     minimumFraction: minimum !== null && allowance > 0 ? clamp(minimum / allowance) : null,
     text: `${inches(used)} of ${inches(allowance)}`,
+    ...(offer === undefined ? {} : { jump: { rule: offer.rule, used: jumped, within: offer.within, fraction: offer.within <= 0 ? 0 : clamp(jumped / offer.within),
+      text: `${inches(jumped)} of ${inches(offer.within)}` } }),
   };
 }
 

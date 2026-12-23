@@ -3,14 +3,15 @@
 // embark and refused commits) and deployment placement. The area drawn round each listed model is Godot's (MoveRegions.Bands, in its bands), and
 // each ghost's ruler reads the path the server measures (MoveRegions.Route, the unit held to the cap once any path goes in or through difficult
 // ground, MoveRegions.Allowance), both from the Ask's MoveWork (moveWork.ts): on the play page Web Workers keep the Ask's reaches and answer each
-// drag frame later, a ruler reading a straight line until its route lands, so the tab never waits on them. The spec's cuts: a target is held only to the allowance
-// on a straight line (ModelDrag), the allowance is the Ask's and the difficult cap is the server's to judge; a disembark or a shelf placement
+// drag frame later, a ruler reading a straight line until its route lands, so the tab never waits on them. Where the Ask offers jumps, the walk's bands draw first
+// and the area with the jumps in it takes their place when it is made, and the answer says where on its path each model jumps. The spec's cuts: a target is held
+// only to the allowance (and a jump) on a straight line (ModelDrag), the allowance is the Ask's and the difficult cap is the server's to judge; a disembark or a shelf placement
 // starts its ghosts in rings about the container (MoveRuler.exitStart) and the server judges p.15. Every ghost is a Placement in
 // `box.ghosts`: its position and the facing the player gave it, which the answer carries.
 
 import { placed, type Geometry, type MoveBands, type XY } from '../geometry';
 import type { Projection } from '../live/apply';
-import type { Enforcement, KeepAway, ModelRelocation, MoveRegion, Placement, Point3, StandingTerms, Yaw } from '../protocol/wire.generated';
+import type { Enforcement, KeepAway, ModelJump, ModelRelocation, MoveRegion, Placement, Point3, StandingTerms, Yaw } from '../protocol/wire.generated';
 import type { AskView } from './askView';
 import { allWords, move as contactsOfMove, placement as contactsOfPlacement } from './contactCheck';
 import { withKeepAway } from './keepAwayArea';
@@ -18,15 +19,18 @@ import { withZoneReach } from './zoneReachArea';
 import { coherencyOf, coherencyWarnings, NO_COHERENCY, withCoherency, type CoherencyPicture } from './coherencyView';
 import { CommitHold } from './commitHold';
 import { button, dim, type Control, type DecisionBox, type MoveHooks } from './decisionBox';
-import { barOf, inches } from './decisionCard';
+import { barJump, barOf, inches } from './decisionCard';
 import { PLACING } from './cardActions';
 import { stopLabel } from './decisionView';
 import { layout, type MidDeploy } from './deployView';
 import { GhostStash } from './ghostStash';
 import type { Held } from './modelDrag';
-import { exitStart, exitWords, gate as gateOf, isDisembark, isShelfPlacement, read, readDistance, type MoveGate, type RulerReadout } from './moveRuler';
+import { exitStart, exitWords, gate as gateOf, isDisembark, isShelfPlacement, readMove, type MoveGate, type RulerReadout } from './moveRuler';
 import { lines as warningLines, marks as warningMarks, pathOf, type ModelPath } from './movePaths';
-import { inlineMoveWork, routeAt, type MoveFrameAnswer, type MoveWork } from './moveWork';
+import { actionFrame } from './headerView';
+import { alone, aloneBar, MoveHand, spentReason } from './moveHand';
+import { jumpOf, jumps, ownOf } from './moveJumps';
+import { answers, inlineMoveWork, routeAt, type MoveFrameAnswer, type MoveWork } from './moveWork';
 import type { Names } from './names';
 import { edgeToPointOf, forecastsOf, objectiveLines, previewsOf, type ObjectiveForecast } from './objectiveView';
 import { DEPLOY_HEADING, MOVE_HEADING, standingLines, standingOf, type StandingView } from './standingPreview';
@@ -52,10 +56,11 @@ export type MoveBoxHooks = MoveHooks & {
   /** The rings the board draws: each listed model's start and the Ask's allowance (ShowRegions' ids). */
   allowance(): { readonly centre: XY; readonly radius: number }[];
   /** ShowRegions: each listed model's area in its bands, built once per model per Ask; empty without the geometry, and a model's missing until it
-   *  is built. */
+   *  is built. Where one of them may jump, their one area with the jumps in it instead, once that is built. */
   bands(): MoveBands[];
-  /** One readout per held proposing model from its origin, for the rulers, with the path it is measured along when the geometry is loaded. */
-  readouts(held: Held | null): { modelId: string; from: XY; to: XY; readout: RulerReadout; path?: readonly XY[] }[];
+  /** One readout per held proposing model from its origin, for the rulers, with the path it is measured along when the geometry is loaded and the point of it a
+   *  jump leaves from. */
+  readouts(held: Held | null): { modelId: string; from: XY; to: XY; readout: RulerReadout; path?: readonly XY[]; jump?: number }[];
   /** TableInput.PickedUp: the rings follow the models now in hand. */
   picked(ids: readonly string[]): void;
   /** TableInput.Region: the open move's Ask, null outside one. */
@@ -86,6 +91,7 @@ function resolve(p: Projection, clicked: string, ids: readonly string[]): string
 
 export function moveHooks(deps: MoveDeps): MoveBoxHooks {
   const hold = new CommitHold();
+  const hand = new MoveHand();
   const stash = new GhostStash();
   let regate: (() => void) | null = null;
   let verdict: { models: readonly string[]; reason: string } | null = null;
@@ -141,8 +147,11 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
   };
 
   /** The commit's disabled state and the reason line, read again after every gate. */
+  const dimmed = (box: DecisionBox, id: string, off: boolean, why: string | null): void =>
+    box.replace(id, (c) => { if (c.kind !== 'button') return c; const { tooltip: _t, ...rest } = c; return { ...rest, ...dim(off, why) }; });
+
   const show = (box: DecisionBox, gate: MoveGate, ids: readonly string[]): void => {
-    for (const id of ids) box.replace(id, (c) => { if (c.kind !== 'button') return c; const { tooltip: _t, ...rest } = c; return { ...rest, ...dim(!gate.allowed, gate.reason ?? null) }; });
+    for (const id of ids) dimmed(box, id, !gate.allowed, gate.reason ?? null);
     box.replace('reason', reasonOf(gate.reason));
   };
 
@@ -164,11 +173,16 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
   }
 
   function renderMove(box: DecisionBox, mine: AskView, p: Projection, n: Names): void {
-    const ask = mine.ask, legal = ask.legal as MoveRegion;
+    const ask = mine.ask, whole = ask.legal as MoveRegion;
+    let legal = whole;
     rings = null; moving = null; minimum = null; paths = []; coherency = NO_COHERENCY; forecasts = null;
     if (legal.modelIds.length === 0) return;                               // nothing to move; the server closes the Ask
     const lead = p.models.get(legal.modelIds[0]!);
     if (lead === undefined) return;
+    // With the jump in hand everything below reads the Ask as the jump alone; what it offers, the bars and the embark read the whole of it.
+    const offered = barJump(whole), leaping = hand.jump(ask.id, lead.unitId, whole);
+    if (leaping) legal = alone(whole);
+    const key = leaping ? `${ask.id}/jump` : ask.id;                         // the reaches of each are their own
     const size = p.board.table.size;
     let allowance: number | null = null;
     let start: () => void;
@@ -201,9 +215,9 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       allowance = remaining;
       minimum = legal.minDistance ?? null;
       rings = { ids: [lead.id], legal, p };
-      if (kept !== null && kept !== ask.id) work.close(kept);
-      kept = ask.id;
-      work.open(ask.id, legal, p);
+      if (kept !== null && kept !== key) work.close(kept);
+      kept = key;
+      work.open(key, legal, p);
       // Drawn and committed agree: a rebuilt Ask (a refusal) or an Esc starts from the server's positions.
       start = () => {
         box.ghosts.clear();
@@ -213,9 +227,9 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     moving = { legal, p, allowance };
     start();
     box.handlers.onCancel = () => { start(); deps.violations.clear(); regate?.(); return true; };
-    box.setTexts({ note: offerEmbark(box, ask, legal, p, n) });
+    box.setTexts({ note: offerEmbark(box, ask, whole, p, n) });
     // The bar: the farthest ghost over the allowance, a mark at the least; the words `Move up to 12"` go.
-    if (allowance !== null) box.add({ kind: 'bar', id: 'bar', bar: null });
+    if (allowance !== null && offered === undefined) box.add({ kind: 'bar', id: 'bar', bar: null });
 
     const relocate = (continues: boolean): void => {
       if (!current.allowed) return;
@@ -224,12 +238,30 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
         const ghost = box.ghosts.get(id) ?? (from.kind === 'table' ? from.placement : ZERO);
         return { modelId: id, from, to: { kind: 'table', placement: { position: ghost.position, yaw: facingOf(p, legal, id, ghost) } } };
       });
+      const jumped = allowance === null ? [] : jumpsOf(key, legal, p, new Map(box.ghosts));
       hold.remember(ask.id, moves);
-      const token = box.answer(ask, { kind: 'destinations', moves, continues });
+      const token = box.answer(ask, { kind: 'destinations', moves, continues, ...(jumped.length === 0 ? {} : { jumps: jumped }) });
       hold.sent(token);
       deps.drops?.add(token, moves);
     };
     box.handlers.onEnter = () => relocate(false);
+    // The two distances as buttons. Picking the other ends a drag that is down as a stop, so its walk or jump stands and the next drag goes on from there.
+    let spent: string | null = null;
+    const dragged = (): boolean => legal.modelIds.some((id) => {
+      const from = p.models.get(id)?.location, ghost = box.ghosts.get(id);
+      return from?.kind === 'table' && ghost !== undefined && Math.hypot(ghost.position.x - from.placement.position.x, ghost.position.y - from.placement.position.y) > 1e-6;
+    });
+    const pick = (leap: boolean): void => {
+      if (leap === leaping || (leap && spent !== null)) return;
+      if (!dragged()) { hand.take(ask.id, leap); box.rebuild(); return; }
+      if (!current.allowed) return;
+      if (leap) hand.stopped(ask.id, lead.unitId);
+      relocate(true);
+    };
+    if (offered !== undefined && allowance !== null) {
+      box.add({ kind: 'distances', id: 'distances', items: [] });
+      box.bind('walk', () => pick(false)); box.bind('jump', () => pick(true));
+    }
     box.add(reasonOf(null));
     // The objective standing spec: what this move does to each marker's round end, informing and never holding the commit.
     const objectivesShown = legal.objectives !== undefined || legal.cannotHoldReason !== undefined;
@@ -237,7 +269,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     if (legal.standing !== undefined) box.add({ kind: 'line', id: 'standing', text: '' });   // where the unit would stand, never holding the commit
     box.add(button('commit', 'Commit', undefined, true, 'ready'), () => relocate(false));
     const ids = ['commit'];
-    const stop = legal.stoppable && !isDisembark(legal) ? stopLabel(p, legal) : null;
+    const stop = isDisembark(legal) ? null : stopLabel(p, legal);
     if (stop !== null) {
       box.handlers.onStop = () => relocate(true);
       box.add(button('stop', stop, undefined, false, stop.startsWith('Cast') ? 'cast' : 'hold'), () => relocate(true));
@@ -247,25 +279,26 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     let current: MoveGate = { allowed: true, reason: null };
     regate = () => {
       const g = deps.geometry();
-      const readouts: RulerReadout[] = [];
+      const read = new Map<string, RulerReadout>();
       let unit = allowance;
       let answer: MoveFrameAnswer | null = null;
       if (allowance !== null) {
-        answer = g === null ? null : work.frame(ask.id, new Map(box.ghosts));
+        answer = g === null ? null : work.frame(key, new Map(box.ghosts));
         if (answer !== null) unit = answer.allowance;
         // Each moved model's path and footprints, and a warning where its swept base crosses dangerous ground: never holding the commit.
         paths = legal.modelIds.flatMap((id) => {
           const m = p.models.get(id), ghost = box.ghosts.get(id);
           const route = ghost === undefined ? undefined : routeAt(answer, id, xy(ghost.position));
-          return m === undefined || m.location.kind !== 'table' || route === undefined ? [] : [pathOf(placed(m.slot, m.location.placement), route, ghost!.yaw.degrees)];
+          return m === undefined || m.location.kind !== 'table' || route === undefined ? []
+            : [pathOf(placed(m.slot, m.location.placement), route, ghost!.yaw.degrees, jumpOf(legal, id)?.rule)];
         });
         for (const id of legal.modelIds) {
           const l = p.models.get(id)?.location, ghost = box.ghosts.get(id);
           if (l?.kind !== 'table' || ghost === undefined) continue;
-          const route = routeAt(answer, id, xy(ghost.position));
-          readouts.push(route === undefined ? read(xy(l.placement.position), xy(ghost.position), unit, minimum) : readDistance(route.distance, unit, minimum));
+          read.set(id, readMove(legal, id, xy(l.placement.position), xy(ghost.position), routeAt(answer, id, xy(ghost.position)), unit!, minimum));
         }
       }
+      const readouts = [...read.values()];
       // A move's contacts are the work's, each for a ghost still where it was asked; a disembark's are measured here (no path to search).
       const contacts = allowance === null ? (g === null ? null : contactsOfMove(g, p, legal, new Map(box.ghosts), size))
         : new Map([...box.ghosts].flatMap(([id, ghost]) => { const c = contactAt(answer, id, xy(ghost.position)); return c === undefined ? [] : [[id, c] as const]; }));
@@ -281,7 +314,17 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       const warnings = [...warningLines(paths, (id) => p.models.get(id)?.slot.name ?? n.model(id), (v) => deps.terrainName?.(v) ?? 'terrain'),
         ...(coherency.blocks ? [] : coherency.words.values())];
       current = gateOf(readouts, deps.enforcement(), marked(legal.modelIds), warnings);
-      if (unit !== null) box.replace('bar', { kind: 'bar', id: 'bar', bar: barOf(readouts, unit, minimum) });
+      if (unit !== null && offered === undefined) box.replace('bar', { kind: 'bar', id: 'bar', bar: barOf(readouts, unit, minimum) });
+      if (unit !== null && offered !== undefined) {
+        const bar = leaping ? aloneBar(whole, readouts, offered) : barOf(readouts, unit, minimum, offered), jump = bar.jump!;
+        const held = current.allowed || !dragged() ? null : current.reason;   // the pick ends the drag, so it waits as the commit does
+        spent = leaping ? null : spentReason(whole, read);
+        const why = leaping || jump.used > 0 ? null : spent ?? held;
+        box.replace('distances', { kind: 'distances', id: 'distances', items: [
+          { id: 'walk', label: actionFrame(p)?.context.action ?? 'Move', fraction: bar.fraction, text: bar.text, over: bar.over, lit: !leaping, ...dim(leaping && held !== null, held) },
+          { id: 'jump', label: offered.rule, fraction: jump.fraction, text: jump.text, over: false, lit: leaping || jump.used > 0, ...dim(why !== null, why) },
+        ] });
+      }
       show(box, current, ids);
       const st = box.host.state();
       if (legal.standing !== undefined) previewStanding(box, g, p, legal.standing, lead.unitId, MOVE_HEADING, st.standing.get(lead.unitId));
@@ -301,6 +344,27 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     regate();
     restore(box, ask.id);
     applyVerdict();
+  }
+
+  /** AskAnswers.Jumps: where each model that jumps does so on the path its ghost shows. The server rests each end on its open surface nearest the height given:
+   *  the start's where it leaves, the ghost's where it lands. A commit made before the work has answered for these ghosts works its paths out here and now. */
+  function jumpsOf(key: string, legal: MoveRegion, p: Projection, ghosts: ReadonlyMap<string, Placement>): ModelJump[] {
+    if (!jumps(legal, legal.modelIds)) return [];
+    let answer = work.frame(key, ghosts);
+    if (!answers(answer, ghosts)) {
+      const now = inlineMoveWork(deps.geometry);
+      now.open(key, legal, p);
+      answer = now.frame(key, ghosts, false);
+      now.close(key);
+    }
+    return legal.modelIds.flatMap((id) => {
+      const at = p.models.get(id)?.location, ghost = ghosts.get(id), offer = jumpOf(legal, id);
+      if (at?.kind !== 'table' || ghost === undefined || offer === undefined) return [];
+      const route = routeAt(answer, id, xy(ghost.position));
+      if (route?.jump === undefined) return [];
+      const on = (point: XY, z: number): Placement => ({ position: { x: point.x, y: point.y, z }, yaw: at.placement.yaw });
+      return [{ modelId: id, rule: offer.rule, from: on(route.points[route.jump]!, at.placement.position.z), to: on(route.points[route.jump + 1]!, ghost.position.z) }];
+    });
   }
 
   /** AskAnswers.FacingOf: a model on the table takes its ghost's facing; a disembarking one whatever fits at the drop (p.7; the container's facing
@@ -424,6 +488,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       deps.drops?.refuse(token);
       const held = hold.refused(token);
       if (held === null) return;
+      hand.refused();
       stash.keep(held.key, held.at, held.yaws);                              // the re-render puts them back and marks them
       verdict = { models: held.moved, reason: detail };
     },
@@ -442,12 +507,14 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       const r = rings;
       return r.ids.flatMap((id) => {
         const l = r.p.models.get(id)?.location;
-        return l?.kind === 'table' ? [{ centre: xy(l.placement.position), radius: moving!.allowance! }] : [];
+        return l?.kind === 'table' ? [{ centre: xy(l.placement.position), radius: ownOf(r.legal, id) }] : [];
       });
     },
     bands() {
       if (rings === null || moving === null || moving.allowance === null || kept === null) return [];
       const key = kept;
+      const whole = jumps(rings.legal, rings.ids) ? work.jumpArea(key, rings.ids) : null;
+      if (whole !== null) return [whole];
       return rings.ids.flatMap((id) => { const b = work.area(key, id); return b === null ? [] : [b]; });
     },
     readouts(held) {
@@ -457,13 +524,13 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
       // A read only: the drag frame's gate asks the work for the ghosts where they land, and the ruler takes each route that answer has.
       const answer = deps.geometry() === null ? null
         : work.frame(kept, new Map([...ends].map(([id, to]) => [id, { position: { x: to.x, y: to.y, z: 0 }, yaw: { degrees: 0 } }])), false);
-      const unit = answer?.allowance ?? m.allowance;
+      const unit = answer?.allowance ?? moving.allowance;
       return held.ids.flatMap((id) => {
         const origin = held.origins.get(id), to = ends.get(id);
         if (origin === undefined || to === undefined) return [];
         const from = xy(origin.position), route = routeAt(answer, id, to);
-        return [route === undefined ? { modelId: id, from, to, readout: read(from, to, unit, minimum) }
-          : { modelId: id, from, to, readout: readDistance(route.distance, unit, minimum), path: route.points }];
+        return [{ modelId: id, from, to, readout: readMove(m.legal, id, from, to, route, unit, minimum),
+          ...(route === undefined ? {} : { path: route.points, ...(route.jump === undefined ? {} : { jump: route.jump }) }) }];
       });
     },
     region() { return moving?.legal ?? null; },

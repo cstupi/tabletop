@@ -41,6 +41,21 @@ public static class SweptPath
         return new SweptBase(footprints, hits, stretches);
     }
 
+    /// <summary>The same along a move with a jump in it, taken from the point at index `jump` to the next (MovePath.Jump, MoveCheck.Jump): the base swept along the
+    /// walk to it and the walk on from where it lands, that spot with it, and over nothing the jump passes (Movement.VolumesOnPath of a judged move). The
+    /// stretches run on: the second walk's are measured from the end of the first.</summary>
+    public static SweptBase Of(PlacedModel start, IReadOnlyList<Point2> path, int? jump, IReadOnlyList<WorldVolume> dangerous)
+    {
+        if (jump is not { } at) return Of(start, path, dangerous);
+        IReadOnlyList<Point2> before = [.. path.Take(at + 1)], after = [.. path.Skip(at + 1)];
+        var on = Of(Moved(start, after[0]), after, dangerous);
+        if (at == 0) return on;
+        var to = Of(start, before, dangerous);
+        var walked = Length(before);
+        return new SweptBase([.. to.Footprints, .. on.Footprints], [.. dangerous.Select(v => v.Id).Where(id => to.Dangerous.Contains(id) || on.Dangerous.Contains(id)).Distinct()],
+            [.. to.Stretches, .. on.Stretches.Select(t => new PathStretch(t.From + walked, t.To + walked))]);
+    }
+
     /// <summary>The stretch along which the base touches the volume, from the first touch found on prefixes of the path to the last on suffixes; its
     /// middle is where the base is deepest in it.</summary>
     static PathStretch Touching(PlacedModel start, IReadOnlyList<Point2> path, double total, WorldVolume v)
@@ -60,7 +75,8 @@ public static class SweptPath
     static PlacedModel Moved(PlacedModel start, Point2 at) =>
         start with { Placement = start.Placement with { Position = new Point3(at.X, at.Y, start.Placement.Position.Z) } };
 
-    static double Length(IReadOnlyList<Point2> path)
+    /// <summary>A path's walked length, corner to corner.</summary>
+    public static double Length(IReadOnlyList<Point2> path)
     {
         var total = 0.0;
         for (var i = 1; i < path.Count; i++) total += path[i - 1].DistanceTo(path[i]);

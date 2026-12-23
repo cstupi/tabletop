@@ -62,32 +62,36 @@ public sealed class Animator : IDisposable
             var others = relocations.Where(r => !_input.ConsumeOwn(r)).ToHashSet();
             if (others.Count != relocations.Count) redraw = true;
             if (!_s.Settings.Animate) continue;
-            var glides = planned.Where(g => others.Contains(g.Move)).Select(g => (Glide: g, Node: _view.PieceAt(g.Move.ModelId)!))
+            // A model that moves more than once in the event (a walk, a jump, a walk) plays its legs in turn, on one tween.
+            var glides = planned.Where(g => others.Contains(g.Move)).GroupBy(g => g.Move.ModelId).Select(g => (Legs: g.ToList(), Node: _view.PieceAt(g.Key)!))
                 .Where(g => g.Node is not null && g.Node.IsInsideTree()).ToList();
             if (glides.Count == 0) continue;
             if (redraw) { _view.Redraw(); redraw = false; }   // first, so it does not put the gliding pieces back at their destinations
             // Every model the event moved glides at once; the next event waits for the last of them.
             _busy = true; var generation = _generation; var left = glides.Count;
-            foreach (var (glide, node) in glides)
+            foreach (var (legs, node) in glides)
             {
                 // The table has already redrawn the piece at its destination, so the glide starts from where it was.
-                var to = ((OnTable)glide.Move.To).Placement; var end = WorldFrame.ToGodot(to.Position); var endYaw = WorldFrame.Radians(to.Yaw);
-                var (start, startYaw) = glide.Move.From is OnTable { Placement: var from } ? (WorldFrame.ToGodot(from.Position), WorldFrame.Radians(from.Yaw)) : (end, endYaw);
-                void At(float u)
+                var seconds = Seconds(legs);
+                void At(float t)
                 {
                     if (!GodotObject.IsInstanceValid(node)) return;
-                    var p = GlideCurve.At(glide, u);
+                    var (leg, p) = GlideCurve.At(legs, t);
+                    var to = ((OnTable)leg.Move.To).Placement; var from = leg.Move.From is OnTable { Placement: var was } ? was : to;
+                    var (start, end, startYaw, endYaw) = (WorldFrame.ToGodot(from.Position), WorldFrame.ToGodot(to.Position), WorldFrame.Radians(from.Yaw), WorldFrame.Radians(to.Yaw));
                     node.Position = start + (end - start) * (float)p.Along + Vector3.Up * (float)p.Lift;
                     node.Rotation = new Vector3(0, Mathf.LerpAngle(startYaw, endYaw, (float)p.Turn), 0);
                 }
                 At(0);
                 var tween = node.CreateTween(); _tweens.Add(tween);
-                tween.TweenMethod(Callable.From<float>(At), 0f, 1f, glide.Seconds);
+                tween.TweenMethod(Callable.From<float>(At), 0f, (float)seconds, seconds);
                 tween.TweenCallback(Callable.From(() => { if (--left == 0) Done(generation); }));
             }
-            _view.GetTree().CreateTimer(glides.Max(g => g.Glide.Seconds) + 0.2).Timeout += () => Done(generation);
+            _view.GetTree().CreateTimer(glides.Max(g => Seconds(g.Legs)) + 0.2).Timeout += () => Done(generation);
             return;   // one event at a time while animating
         }
         if (redraw) _view.Redraw();
     }
+
+    static double Seconds(IReadOnlyList<Glide> legs) => legs.Max(g => g.Delay + g.Seconds);
 }

@@ -35,6 +35,7 @@ public static class Samples
             new Dictionary<string, IReadOnlyList<Guid>> { ["g1"] = [Unit, Container], ["g2"] = [Unit] }),      // per-group targets (p.8)
         new MoveRegion([Model], 6, [Guid.CreateVersion7()], [Guid.CreateVersion7()], 6),
         new MoveRegion([Model], 12, [], [], 6, DangerousVolumeIds: [Guid.CreateVersion7()], UnstableVolumeIds: [Guid.CreateVersion7()], UnstableOver: 6),
+        new MoveRegion([Model], 12, [], [], 6, Jumps: [new JumpOffer("Ethereal", 6, 6, [Model], [Unit])], Slowed: new Dictionary<Guid, double> { [Model] = 6 }),
         new MoveRegion([Model], 6, [], [], 6, new MoveContainment([Container], null, null)),                 // may embark
         new MoveRegion([Model], 6, [], [], 6, new MoveContainment([], Container, 6)),                        // is disembarking
         new TokenSpend(new Dictionary<Guid, int> { [Model] = 2 }), new Confirmation(),
@@ -43,6 +44,7 @@ public static class Samples
     [
         new Chosen("a"), new SelectedPieces([Unit]), new Allocated(new Dictionary<Guid, int> { [Model] = 3 }),
         new Assigned(new Dictionary<string, Guid> { ["g1"] = Unit }), new Destinations([Deploy]), new Destinations([Embark]), new Destinations([Disembark]),
+        new Destinations([Deploy], Jumps: [new ModelJump(Model, "Teleport", new Placement(new Point3(1, 2, 0), new Yaw(0)), new Placement(new Point3(5, 2, 0), new Yaw(0)))]),
         new TokensSpent(new Dictionary<Guid, int> { [Model] = 2 }), new Confirmed(), new Passed(),
     ];
     public static Ask Ask => new(AskId, AskQuestions.Activate, "Activate", [Team1], LegalSets[0], true, false, null, null);
