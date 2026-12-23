@@ -33,9 +33,25 @@ public class MoveBandLookTests
         Assert.Equal(TerrainEffects.Of(TerrainDeclarations.Dangerous).Colour with { A = MoveBandLook.DangerousAlpha }, danger);
         Assert.Equal(danger, MoveBandLook.Colour(MoveBand.Dangerous, t.Team(2)));                 // whatever the team
         Assert.True(Apart(danger, t.Success) >= 60, $"{t.Id}: {Apart(danger, t.Success):0}° from the success green");
-        Assert.True(MoveBandLook.Striped(MoveBand.Dangerous));
-        Assert.False(MoveBandLook.Striped(MoveBand.Clear) || MoveBandLook.Striped(MoveBand.Difficult));
+        Assert.Equal(MoveBandPattern.Stripes, MoveBandLook.Pattern(MoveBand.Dangerous));
     });
+
+    /// <summary>Told apart without its hue: the team's own colour, dotted where the walk's bands are plain and the dangerous one striped.</summary>
+    [Fact]
+    public void The_jump_band_is_the_teams_colour_dotted() => Assert.All(UiThemes.All, t =>
+    {
+        Assert.Equal(t.Team(2) with { A = MoveBandLook.JumpAlpha }, MoveBandLook.Colour(MoveBand.Jump, t.Team(2)));
+        Assert.Equal([MoveBandPattern.Plain, MoveBandPattern.Plain, MoveBandPattern.Stripes, MoveBandPattern.Dots], Enum.GetValues<MoveBand>().Select(MoveBandLook.Pattern));
+        Assert.True(MoveBandLook.Priority(MoveBand.Dangerous) > MoveBandLook.Priority(MoveBand.Jump));
+    });
+
+    [Fact]
+    public void The_jumps_layer_is_there_once_its_band_is()
+    {
+        List<Point2> a = [new(0, 0)], j = [new(3, 0)];
+        Assert.DoesNotContain(MoveBandLook.Layers([new MoveBands(a, a, a)]), l => l.Band == MoveBand.Jump);
+        Assert.Equal([j], MoveBandLook.Layers([new MoveBands(a, a, a, j)]).Single(l => l.Band == MoveBand.Jump).Areas);
+    }
 
     [Fact]
     public void Layers_draw_clear_then_difficult_then_dangerous_for_every_model()

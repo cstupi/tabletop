@@ -2,6 +2,24 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-23, Teleport and Ethereal in one drag
+
+Issue #153; spec `2026-12-22-teleport-in-one-drag-design.md`. A move that may have a Teleport or Ethereal placement in it is one drag and one Commit; the
+game finds where the jump goes.
+
+Rulings:
+- The 1" from other units holds only where the move ends, a jump's ends on the way included.
+- A jump that lands in difficult or dangerous ground counts as moving into it; one that goes past it does not. Models may cross one by one.
+- Ethereal works exactly as Teleport does, with its 6" taken off the walk. Both rules are the model's own: a joined Hero without Ethereal walks its full 12".
+- The jump is never counted as walking. A model that has to walk through difficult ground holds the whole unit's walk to 6"; a model with a jump keeps it on top.
+- The jump may still be taken by hand: the walk's and the jump's bars are buttons, and the lit one is what the next drag spends. The old rule, Use steps are gone.
+- An undone move's path no longer stays on the table (both clients, any move).
+
+- **Engine.** `MoveRegion.Jumps` and `Slowed`, `Destinations.Jumps`, `ModelsMoved.Rule`; `GfMoves.Jumps.cs`. One step records walk, jump and walk, so one Undo returns the drag. The old prompt stays on a Hold, just after leaving a Transport and for an Aircraft. A charge's reach and a Transport's count each model's jump.
+- **Geometry.** `JumpField` and `MoveReach.Jump.cs` replace `JumpReach`: one field gives the area, the drag's limit, the route and the charge offer. `ReachMesh` walks an area by quarter cells, so one crowded cell no longer holds up the rest.
+- **Clients.** The fourth band (dotted), the dashed jump and its label, the card and bar with walk and jump apart, the log line `moved 8" · Teleport 3"`, and the glide in three parts. Godot's dangerous band is striped diagonally at last (its stripes had no table coordinates). The viewer fills each band as outlines and not triangles, which froze the first drag frame. Shot scripts can `drag` and `drop`. A dim flat action on Godot's card looks dim.
+- **Simulator.** `AnswerPolicy` jumps on every other move that offers it; a ninth invariant holds each jump to its offer.
+
 ## 2026-12-22, a dragged model lands at the nearest legal spot
 
 Issue #150; spec `2026-10-24-held-pieces-lift-over-design.md` → Landing.

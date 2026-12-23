@@ -4,12 +4,19 @@ using Tabletop.Protocol;
 namespace Tabletop.Client.Core;
 
 /// <summary>Distance is the base's displacement from where it started (GF p.7); Remaining is what the allowance leaves; UnderMinimum is short of a
-/// minimum move the Ask set (MoveRegion.MinDistance).</summary>
-public sealed record RulerReadout(double Distance, double? Remaining, bool OverAllowance, bool UnderMinimum = false)
+/// minimum move the Ask set (MoveRegion.MinDistance). Own: what this model may walk, where that is less than the unit's allowance (a jump that takes inches off
+/// the walk, taken now or earlier in the move). Jump: the jump in the move, no part of Distance.</summary>
+public sealed record RulerReadout(double Distance, double? Remaining, bool OverAllowance, bool UnderMinimum = false, double? Own = null, RulerJump? Jump = null)
 {
     /// <summary>Outside the distances the move allows: the model shows red.</summary>
     public bool OutOfRange => OverAllowance || UnderMinimum;
+
+    /// <summary>The ruler's words: the inches walked and what is left; none for a jump alone, which walks nothing and whose own label says how far it goes.</summary>
+    public string Text => Remaining is not { } left ? $"{Distance:0.0}\"" : Distance + left <= 1e-9 && !OverAllowance ? "" : $"{Distance:0.0}\"  ({left:0.0}\" left)";
 }
+
+/// <summary>A jump taken in a move: the rule it is by and how far it goes.</summary>
+public sealed record RulerJump(string Rule, double Length);
 
 /// <summary>Whether a move's commit may go, and the line that says how many models are out of range.</summary>
 public sealed record MoveGate(bool Allowed, string? Reason);
@@ -18,9 +25,15 @@ public static class MoveRuler
 {
     public static RulerReadout Read(Point2 start, Point2 current, double? allowance, double? minimum = null) => Read(start.DistanceTo(current), allowance, minimum);
 
-    /// <summary>A readout for a move measured along its path (MoveRegions.Route): `distance` is the path's length.</summary>
-    public static RulerReadout Read(double distance, double? allowance, double? minimum = null) =>
-        new(distance, allowance is { } a ? Math.Max(0, a - distance) : null, allowance is { } b && distance > b + 1e-6, minimum is { } m && distance < m - 1e-6);
+    /// <summary>A readout for a move measured along its path (MoveRegions.Route): `distance` is the path's length, a jump's left out; `own` what the model may
+    /// walk of the allowance, where it is less.</summary>
+    public static RulerReadout Read(double distance, double? allowance, double? minimum = null, RulerJump? jump = null, double? own = null)
+    {
+        var held = own is { } o && allowance is { } unit && o < unit ? own : null;
+        var walks = held ?? allowance;
+        return new(distance, walks is { } a ? Math.Max(0, a - distance) : null, walks is { } b && distance > b + 1e-6,
+            minimum is { } m && distance < m - 1e-6, held, jump);
+    }
 
     /// <summary>The commit against every held model's readout and its contact marks (Violations.Marked): the models out of range are counted,
     /// each contact reason named once with its count, and under strict any of them disables it; under warn and silent it goes and the server judges.
@@ -54,9 +67,10 @@ public static class MoveRuler
         return toward is { } t && t.DistanceTo(start.Placement.Position.Horizontal) > 1e-6 ? Movement.RoomAlong(start, t, size) : farthest;
     }
 
-    /// <summary>Distance a model has already moved inside a frame: the sum of its logged table-to-table relocations in the frame's completed steps.</summary>
+    /// <summary>Distance a model has already moved inside a frame: the sum of its logged table-to-table relocations in the frame's completed steps, those a
+    /// rule placed (a jump) left out.</summary>
     public static double UsedInFrame(Frame frame, Guid modelId) =>
-        frame.Steps.SelectMany(s => s.Changes).OfType<ModelsMoved>().SelectMany(m => m.Moves)
+        frame.Steps.SelectMany(s => s.Changes).OfType<ModelsMoved>().Where(m => m.Rule is null).SelectMany(m => m.Moves)
             .Where(r => r.ModelId == modelId && r.From is OnTable && r.To is OnTable)
             .Sum(r => ((OnTable)r.From).Placement.Position.Horizontal.DistanceTo(((OnTable)r.To).Placement.Position.Horizontal));
 

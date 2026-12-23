@@ -33,6 +33,8 @@ public class ShotScriptTests
             wait 0.5
             shot bb-hover
             shot bb_2.crop around "Battle Brothers" 420x240
+            drag "Battle Brothers" 40 -1.5
+            drop
             """).Steps;
         Assert.Equal([new AccountStep(1, "standing-demo"), new GameStep(2, GameId)], all.Take(2));
         Assert.Equal(new ScriptStep[]
@@ -40,6 +42,7 @@ public class ShotScriptTests
             new WindowStep(5, 1600, 1000), new FocusUnitStep(6, "Battle Brothers"), new FocusPointStep(7, 46.7, -2), new ZoomStep(8, 16),
             new HoverStep(9, "Battle Brothers"), new ClickStep(10, "Veterans"), new KeyStep(11, "Enter"), new PlaceStep(12, 46.7, 44.71),
             new WaitStep(13, 0.5), new ShotStep(14, "bb-hover"), new ShotStep(15, "bb_2.crop", "Battle Brothers", 420, 240),
+            new DragStep(16, "Battle Brothers", 40, -1.5), new DropStep(17),
         }, all.Skip(2));
     }
 
@@ -75,6 +78,9 @@ public class ShotScriptTests
             shot a around "Battle" 0x10
             hover "open
             game nope
+            drag Battle 1 2
+            drag "Battle" 1
+            drop 3
             """);
         Assert.Equal([
             "line 3: no step `jump`",
@@ -89,6 +95,9 @@ public class ShotScriptTests
             "line 12: `0x10` is not a size <w>x<h>",
             "line 13: a quote is not closed",
             "line 14: `game` takes a game id",                  // a line that does not read is not a second game
+            "line 15: `drag` takes a \"unit\" and a point <x> <y>",
+            "line 16: `drag` takes a \"unit\" and a point <x> <y>",
+            "line 17: `drop` takes nothing",
         ], errors);
     }
 

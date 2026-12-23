@@ -21,9 +21,10 @@ internal sealed partial class MoveSpace
 
     /// <summary>`AlwaysMeets`: a body whose height interval meets the base's at every height the base can rest at inside its shape, so no
     /// position there needs the base rested to know (MeetsInHeight is true wherever Holds is). `Rests`: for a body, the surfaces the base centred
-    /// inside its shape can meet (Near), highest first; the base rests on the first it meets there, else on the table.</summary>
+    /// inside its shape can meet (Near), highest first; the base rests on the first it meets there, else on the table. `Members`: a unit's perimeter's
+    /// bases, each a body, for a base set down inside the perimeter (Lands).</summary>
     internal sealed record Obstacle(MoveShape Shape, int Group, Guid Id, double Bottom, double Top, bool StartInside, bool AlwaysMeets = false,
-        Rest[]? Rests = null);
+        Rest[]? Rests = null, Lazy<Obstacle[]>? Members = null);
 
     /// <summary>A surface the base may rest on: its footprint, the circle that holds it, and the height the base rests at on it.</summary>
     internal readonly record struct Rest(Outline Outline, Point2 Centre, double Radius, double Height);
@@ -113,7 +114,11 @@ internal sealed partial class MoveSpace
         var plain = MoveShape.Of(core, radius, _base, Origin);
         if (Beyond(plain, reach)) return;
         var body = Body(plain, Bodies, unit, bottom, top);
-        if (!HoldsAt(body, Origin)) { Add(body); return; }
+        if (!HoldsAt(body, Origin))
+        {
+            Add(members.Count == 1 ? body : body with { Members = new(() => [.. members.Select(m => Body(MoveShape.Of(m.BaseOutline(), _base, Origin), Bodies, unit, m.Bottom(), m.Top()))]) });
+            return;
+        }
         foreach (var m in members) AddBase(m, unit, reach);
     }
 
@@ -323,6 +328,63 @@ internal sealed partial class MoveSpace
         return false;
     }
 
+    /// <summary>The base can be set down at p and stay there: Blocked, but a unit's perimeter holds it only where one of the unit's bases does (a
+    /// path never goes through a unit, a placement may end among its models).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public bool Lands(Point2 p, int mask)
+    {
+        if (!InBox(p)) return false;
+        foreach (var o in _obstacles)
+        {
+            if ((o.Group & mask) == 0 || !Near(o, p) || !HoldsAt(o, p)) continue;
+            if (o.Members is not { } members) return false;
+            foreach (var m in members.Value) if (Near(m, p) && HoldsAt(m, p)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The stretches of a–b, as fractions of it, that a base going straight along it meets obstacles of these groups in, each obstacle's its own; one
+    /// is a body's whole stretch wherever the base meets it in height anywhere along it.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public void Stretches(Point2 a, Point2 b, int mask, List<(double T0, double T1)> into)
+    {
+        into.Clear();
+        foreach (var o in _obstacles)
+            if ((o.Group & mask) != 0 && Stretch(o, a, b) is { } span) into.Add(span);
+    }
+
+    /// <summary>The stretch of a–b, as Stretches gives it, that this obstacle holds; null when it holds none.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    (double T0, double T1)? Stretch(Obstacle o, Point2 a, Point2 b)
+    {
+        if (Outline.ClosestOnSegment(a, b, o.Shape.Centre).DistanceTo(o.Shape.Centre) > o.Shape.Bound + Tolerance.Distance) return null;
+        if (!o.Shape.Blocks(a, b) || ((o.Group & Models) != 0 && !o.AlwaysMeets && MeetsAlong(o, a, b) == false)) return null;
+        return o.Shape.Interval(a, b);
+    }
+
+    /// <summary>
+    /// The least stretch of a–b holding all of Stretches; null when it is longer than `most` (a fraction of a–b), (∞, −∞) when nothing holds the base. It
+    /// stops at the first obstacles that make it too long, and tries first the two that did last time (`last`, any two numbers to begin with): lines
+    /// asked one after another are mostly stopped by the same ones. What they are changes nothing but the time.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public (double T0, double T1)? Stretch(Point2 a, Point2 b, int mask, double most, ref (int First, int Last) last)
+    {
+        var (t0, t1) = (double.PositiveInfinity, double.NegativeInfinity);
+        int first = -1, end = -1;
+        for (var k = -2; k < _obstacles.Count; k++)
+        {
+            var i = k == -2 ? last.First : k == -1 ? last.Last : k;
+            if ((uint)i >= (uint)_obstacles.Count || (_obstacles[i].Group & mask) == 0 || Stretch(_obstacles[i], a, b) is not var (s0, s1)) continue;
+            if (s0 < t0) (t0, first) = (s0, i);
+            if (s1 > t1) (t1, end) = (s1, i);
+            if (t1 - t0 > most) { last = (first, end); return null; }
+        }
+        return (t0, t1);
+    }
+
     /// <summary>
     /// The base can go straight from a to b meeting no obstacle of these groups, the whole way on the table. From the start (`fromStart`), an
     /// impassable volume the base already stands in does not hold it on a line heading out of it — the core's signed distance growing from the first
@@ -423,6 +485,14 @@ internal sealed partial class MoveSpace
             }
             if (first is not null) return first.Id;
         }
+        return null;
+    }
+
+    /// <summary>The id of an obstacle of these groups that holds the base at p; null when none does.</summary>
+    public Guid? Holder(Point2 p, int mask)
+    {
+        foreach (var o in _obstacles)
+            if ((o.Group & mask) != 0 && Near(o, p) && HoldsAt(o, p)) return o.Id;
         return null;
     }
 

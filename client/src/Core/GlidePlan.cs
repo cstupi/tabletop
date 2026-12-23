@@ -4,11 +4,12 @@ using Tabletop.Protocol;
 namespace Tabletop.Client.Core;
 
 /// <summary>How a relocated model travels: Walk (a move, a forced move), Charge (the charging unit's own move in its charge frame),
-/// Place (from off the table: deployment, reserves, a disembark).</summary>
-public enum GlideKind { Walk, Charge, Place }
+/// Place (from off the table: deployment, reserves, a disembark), Jump (a rule's placement within a move, ModelsMoved.Rule).</summary>
+public enum GlideKind { Walk, Charge, Place, Jump }
 
-/// <summary>One model's glide: its move, its kind, its length on the table in inches and how long it takes.</summary>
-public sealed record Glide(ModelRelocation Move, GlideKind Kind, double Inches, double Seconds);
+/// <summary>One model's glide: its move, its kind, its length on the table in inches and how long it takes; Delay, when it starts after the event: a model that
+/// moves more than once in it (a walk, a jump, a walk) plays each in turn.</summary>
+public sealed record Glide(ModelRelocation Move, GlideKind Kind, double Inches, double Seconds, double Delay = 0);
 
 /// <summary>
 /// The glides an event's relocations play (client AGENTS → Animation). It follows the frames as the Animator plays events (Observe), so
@@ -37,14 +38,21 @@ public sealed class GlidePlan
     public IReadOnlyList<Glide> Of(GameEvent e, Func<Guid, Guid?> unitOf)
     {
         var charger = e.Payload is StepCompleted step && _frames.TryGetValue(step.FrameId, out var f) && f.Sequence == ChargeSeq ? f.Actor : null;
-        return AnimationQueue.Relocations(e).Where(r => r.To is OnTable).Select(r =>
+        var legs = AnimationQueue.Moved(e).SelectMany(m => m.Moves.Where(r => r.To is OnTable).Select(r => (Move: r, Jump: m.Rule is not null))).ToList();
+        // Of a model's legs the last walk alone is its charge: it runs in once, at the end.
+        var last = legs.Where(l => !l.Jump).GroupBy(l => l.Move.ModelId).ToDictionary(g => g.Key, g => g.Last().Move);
+        var until = new Dictionary<Guid, double>();
+        return legs.Select(l =>
         {
+            var r = l.Move;
             var to = ((OnTable)r.To).Placement.Position;
-            if (r.From is not OnTable { Placement.Position: var from }) return new Glide(r, GlideKind.Place, 0, PlaceSeconds);
-            var inches = Distance(from, to);
-            return charger is { } unit && unitOf(r.ModelId) == unit
-                ? new Glide(r, GlideKind.Charge, inches, Math.Clamp(0.3 + 0.03 * inches, 0.35, 0.6))
+            var glide = r.From is not OnTable { Placement.Position: var from } ? new Glide(r, GlideKind.Place, 0, PlaceSeconds)
+                : Distance(from, to) is var inches && l.Jump ? new Glide(r, GlideKind.Jump, inches, Math.Clamp(0.25 + 0.03 * inches, 0.3, 0.5))
+                : charger is { } unit && unitOf(r.ModelId) == unit && ReferenceEquals(last[r.ModelId], r) ? new Glide(r, GlideKind.Charge, inches, Math.Clamp(0.3 + 0.03 * inches, 0.35, 0.6))
                 : new Glide(r, GlideKind.Walk, inches, Math.Clamp(0.3 + 0.07 * inches, 0.35, 0.9));
+            glide = glide with { Delay = until.GetValueOrDefault(r.ModelId) };
+            until[r.ModelId] = glide.Delay + glide.Seconds;
+            return glide;
         }).ToList();
     }
 
@@ -59,10 +67,18 @@ public readonly record struct GlidePoint(double Along, double Lift, double Turn)
 
 public static class GlideCurve
 {
-    /// <summary>A walk's step bob, a charge's pull back and overshoot (inches, at most), a placement's drop.</summary>
-    public const double Bob = 0.05, PullBack = 0.3, Overshoot = 0.12, Drop = 1.2;
+    /// <summary>A walk's step bob, a charge's pull back and overshoot (inches, at most), a placement's drop, a jump's height at its middle.</summary>
+    public const double Bob = 0.05, PullBack = 0.3, Overshoot = 0.12, Drop = 1.2, Hop = 1.5;
     /// <summary>A charge's phases: the pull back ends at Wind, the run at Run, then it settles.</summary>
     public const double Wind = 0.18, Run = 0.88;
+
+    /// <summary>One model's glides in turn (Glide.Delay), `seconds` after the event: the one it is on, the last once they are over, and where on it.</summary>
+    public static (Glide Leg, GlidePoint Point) At(IReadOnlyList<Glide> legs, double seconds)
+    {
+        var leg = legs[0];
+        foreach (var l in legs) if (l.Delay <= seconds) leg = l;
+        return (leg, At(leg, leg.Seconds <= 0 ? 1 : (seconds - leg.Delay) / leg.Seconds));
+    }
 
     public static GlidePoint At(Glide g, double u)
     {
@@ -71,6 +87,8 @@ public static class GlideCurve
         {
             case GlideKind.Place:
                 return new(1, Drop * (1 - u * u), 1);
+            case GlideKind.Jump:
+                return new(Smooth(u), Hop * 4 * u * (1 - u), Smooth(u));
             case GlideKind.Charge when g.Inches > 1e-6:
             {
                 var back = Math.Min(PullBack, 0.05 * g.Inches) / g.Inches; var over = Math.Min(Overshoot, 0.03 * g.Inches) / g.Inches;

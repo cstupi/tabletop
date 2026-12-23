@@ -3,15 +3,18 @@ using System.Collections.Concurrent;
 
 namespace Tabletop.Geometry;
 
-/// <summary>A path for the base centre from its start, its length, and whether the base goes in or through a difficult volume on it.</summary>
-public sealed record MovePath(IReadOnlyList<Point2> Points, double Distance, bool EntersDifficult);
+/// <summary>A path for the base centre from its start, the length walked, and whether the base goes in or through a difficult volume on it. `Jump`: the
+/// index of the point a jump starts at, the next being where it lands; null for a walk all the way. The jump is no part of Distance, and what it
+/// passes over is not gone through; where it lands is.</summary>
+public sealed record MovePath(IReadOnlyList<Point2> Points, double Distance, bool EntersDifficult, int? Jump = null);
 
 /// <summary>What reaching a point costs (MoveReach.BandAt): nothing; only difficult ground, the cap holding the unit; only a volume dangerous to the
-/// path.</summary>
-public enum MoveBand { Clear, Difficult, Dangerous }
+/// path; or nothing but the jump (JumpTerms).</summary>
+public enum MoveBand { Clear, Difficult, Dangerous, Jump }
 
-/// <summary>The reachable area in three disjoint parts, each as triangles (three points each); together they cover MoveReach.Triangles' area.</summary>
-public sealed record MoveBands(IReadOnlyList<Point2> Clear, IReadOnlyList<Point2> Difficult, IReadOnlyList<Point2> Dangerous);
+/// <summary>The reachable area in disjoint parts, each as triangles (three points each); together they cover MoveReach.Triangles' area, or with the
+/// jump's (MoveReach.JumpBands) all it reaches.</summary>
+public sealed record MoveBands(IReadOnlyList<Point2> Clear, IReadOnlyList<Point2> Difficult, IReadOnlyList<Point2> Dangerous, IReadOnlyList<Point2>? Jump = null);
 
 /// <summary>
 /// Where one base can go from where it stands, measured along the path (rulebook p.5: "no part of its base moves further than the total
@@ -20,7 +23,7 @@ public sealed record MoveBands(IReadOnlyList<Point2> Clear, IReadOnlyList<Point2
 /// Walls, the other models (in plan and height) and the table edge hold every path. The same choice <see cref="Movement.Check"/> makes, settled for
 /// every corner at once rather than searched per destination. The bands (Bands, BandAt) split that area by what reaching a point costs.
 /// </summary>
-public sealed class MoveReach
+public sealed partial class MoveReach
 {
     readonly MoveSpace _space;
     readonly MoveSpace.Field? _avoiding;
@@ -29,8 +32,9 @@ public sealed class MoveReach
     readonly double _unstableOver;
     readonly Lazy<Levels> _levels;
     readonly ConcurrentDictionary<(int Mask, double Limit), Lazy<MoveSpace.Field>> _fields = new();
+    readonly Leap? _leap;
 
-    MoveReach(MoveSpace space, double allowance, double capLimit, bool capBinds, double unstableOver)
+    MoveReach(MoveSpace space, double allowance, double capLimit, bool capBinds, double unstableOver, JumpTerms? jump, PlacedModel start, IReadOnlyList<WorldVolume>? surfaces)
     {
         _space = space;
         Allowance = allowance;
@@ -40,6 +44,7 @@ public sealed class MoveReach
         _any = space.Settle(walls, allowance);
         if (capBinds) _avoiding = space.Settle(walls | MoveSpace.Difficult, allowance);
         _levels = new Lazy<Levels>(() => new Levels(this));
+        if (jump is { Within: > 0 } j) _leap = new Leap(this, j, capBinds, start, surfaces);
     }
 
     public Point2 Origin => _space.Origin;
@@ -50,21 +55,25 @@ public sealed class MoveReach
     /// <summary>`models` stop the base where its body meets theirs, in plan and in height, the base rested on `surfaces` where it is; one it starts on
     /// does not. With `units`, each other unit stops it at its perimeter (MoveUnits). `dangerous` volumes are dangerous to any path that enters them, `unstable` ones only to a path longer than `unstableOver`; they
     /// change the bands (Bands, BandAt) and the route (a path goes round them when that fits, as Movement.Check's does), never what is reached or the
-    /// clamp.</summary>
+    /// clamp. `jump`: one jump at any point of the move (MoveReach.Jump.cs), which widens what is reached, the clamp, the route and BandAt; Triangles, Bands
+    /// and Union stay the walk's own, and JumpBands is the whole.</summary>
     public static MoveReach Build(PlacedModel start, double allowance, IReadOnlyList<WorldVolume> impassable, IReadOnlyList<WorldVolume> difficult,
         double? difficultCap, TableSize? table, IReadOnlyList<PlacedModel>? models = null, IReadOnlyList<WorldVolume>? surfaces = null,
-        IReadOnlyList<WorldVolume>? dangerous = null, IReadOnlyList<WorldVolume>? unstable = null, double unstableOver = 0, MoveUnits? units = null)
+        IReadOnlyList<WorldVolume>? dangerous = null, IReadOnlyList<WorldVolume>? unstable = null, double unstableOver = 0, MoveUnits? units = null,
+        JumpTerms? jump = null)
     {
         allowance = Math.Max(0, allowance);
+        // A cap below zero is overspent (MoveRegion.DifficultCap): no way in or through difficult ground is left, however short, and a jump may pass over it only.
+        if (difficultCap < -Tolerance.Distance) (impassable, difficult, difficultCap) = ([.. impassable, .. difficult], [], null);
         var binds = difficultCap is { } cap && cap < allowance;
         unstableOver = Math.Max(0, unstableOver);
         // No path within the allowance is longer than it, so an unstable volume is then never dangerous.
         if (unstableOver >= allowance - Tolerance.Distance) unstable = null;
-        var space = new MoveSpace(start, allowance, impassable, binds ? difficult : [], dangerous ?? [], table, models, surfaces, unstable, units);
+        var space = new MoveSpace(start, jump is null ? allowance : Math.Max(allowance, allowance - jump.Less + jump.Within), impassable, binds ? difficult : [], dangerous ?? [], table, models, surfaces, unstable, units);
         // The cap binds only where a difficult volume is in reach: one listed out of reach caps nothing (Movement.Check fits round it within the allowance).
         binds &= (space.Present & MoveSpace.Difficult) != 0;
         var capLimit = binds ? Math.Max(0, difficultCap!.Value) : allowance;
-        return new MoveReach(space, allowance, capLimit, binds, unstableOver);
+        return new MoveReach(space, allowance, capLimit, binds, unstableOver, jump, start, surfaces);
     }
 
     /// <summary>
@@ -76,6 +85,7 @@ public sealed class MoveReach
     /// </summary>
     public MovePath Route(Point2 to, bool shortest = false)
     {
+        if (_leap is { } leap) return leap.Route(to, shortest);
         if (shortest) return Shortest(to);
         var path = RouteRound(to, MoveSpace.Dangerous);
         if ((_space.Present & MoveSpace.Unstable) != 0 && path.Distance > _unstableOver + Tolerance.Distance
@@ -117,6 +127,7 @@ public sealed class MoveReach
             if (_avoiding is not null) _ = FieldOf(walls | MoveSpace.Difficult | danger, Allowance);
             _ = FieldOf(walls | danger, _capLimit);
         }
+        _leap?.Prepare();
     }
 
     /// <summary>The field round these groups (those not in reach dropped) within `limit`, settled once on first use, from any thread; the reach's own
@@ -140,6 +151,7 @@ public sealed class MoveReach
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public Point2 Clamp(Point2 target, double? cap = null)
     {
+        if (_leap is { } leap) return leap.Clamp(target, cap);
         if (cap is { } c)
         {
             var limit = Math.Min(Allowance, c);
@@ -153,9 +165,9 @@ public sealed class MoveReach
 
     /// <summary>Whether a path within the allowance (through difficult terrain, within the cap; with `cap`, within it) gets to the point: exactly where
     /// <see cref="Clamp"/> leaves it as it is, without searching for the nearest point when it does not.</summary>
-    public bool Reaches(Point2 target, double? cap = null) => cap is { } c
+    public bool Reaches(Point2 target, double? cap = null) => (cap is { } c
         ? _any.Distance(target) <= Math.Min(Allowance, c) + Tolerance.Distance
-        : Excess(target) <= Tolerance.Distance;
+        : Excess(target) <= Tolerance.Distance) || _leap?.Reaches(target, cap) == true;
 
     /// <summary>Past the limit by more than a mesh cell's diagonal a value only has to say "outside" (ReachMesh), so no search looks farther.</summary>
     const double Beyond = 2.5;
@@ -195,6 +207,7 @@ public sealed class MoveReach
     /// </summary>
     public MoveBand? BandAt(Point2 p)
     {
+        if (_leap is { } leap) return leap.BandAt(p);
         if (Excess(p) > Tolerance.Distance) return null;
         var levels = _levels.Value;
         var clear = levels.Clear(p);
@@ -205,7 +218,7 @@ public sealed class MoveReach
     /// empty: with no difficult volume binding there is no Difficult band, with no volume dangerous to a path in reach no Dangerous band.</summary>
     public MoveBands Bands(Func<Point2, double>? least = null) => Bands(least, ReachMesh.Build);
 
-    /// <summary>One share of Bands: the triangles of the coarse cells c ≡ part (mod parts) of its walk, so several walkers (the browser's workers, one
+    /// <summary>One share of Bands: the triangles of the coarse cells' quarters q ≡ part (mod parts) of its walk, so several walkers (the browser's workers, one
     /// thread each) build one area; every share's triangles together are Bands'.</summary>
     public MoveBands Bands(Func<Point2, double>? least, int part, int parts)
     {

@@ -53,6 +53,8 @@ public static partial class DecisionTiles
         b.Pressed += pressed;
         b.CustomMinimumSize = new Vector2(0, 34);
         Holding(b, row, Space.M, Space.S);
+        // A flat face draws nothing of its own, and the drawn row does not follow the button's disabled colours (as UndoButton).
+        if (!primary) b.Draw += () => { var ink = b.Disabled ? Ui.Faded : HudBits.Plain; if (row.Modulate != ink) row.Modulate = ink; };
         b.Ready += () => b.CustomMinimumSize = new Vector2(row.GetParent<Control>().GetCombinedMinimumSize().X, Math.Max(34, b.CustomMinimumSize.Y));   // the row and its padding
         return b;
     }
@@ -227,6 +229,41 @@ public static partial class DecisionTiles
             if (b.MinimumFraction is { } f) { mark.AnchorLeft = mark.AnchorRight = (float)f; mark.AnchorTop = 0; mark.AnchorBottom = 1; mark.OffsetLeft = -1; mark.OffsetRight = 1; mark.OffsetTop = -3; mark.OffsetBottom = 3; }
         };
         return row;
+    }
+
+    /// <summary>One of a move's two distances as a button (MoveHand): its word and key cap, its bar, and the inches used of it. Lit: the drag spends it.</summary>
+    public sealed partial class DistanceButton : Button
+    {
+        readonly Label _word = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center, ClipText = true };
+        readonly Label _inches = new() { MouseFilter = MouseFilterEnum.Ignore };
+        readonly ProgressBar _bar = new() { ShowPercentage = false, MinValue = 0, MaxValue = 1, Step = 0, CustomMinimumSize = new Vector2(0, 12), MouseFilter = MouseFilterEnum.Ignore };
+        bool? _over;
+
+        public DistanceButton()
+        {
+            FocusMode = FocusModeEnum.None; ThemeTypeVariation = Variation.Tile; SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            var top = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; top.AddThemeConstantOverride("separation", Space.S);
+            top.AddChild(_word); top.AddChild(Cap(""));
+            var col = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; col.AddThemeConstantOverride("separation", Space.XS);
+            col.AddChild(top); col.AddChild(_bar); col.AddChild(_inches);
+            Holding(this, col, Space.S, Space.S);
+            Draw += () => { var ink = Disabled ? Ui.Faded : HudBits.Plain; if (col.Modulate != ink) col.Modulate = ink; };
+        }
+
+        /// <summary>Set every drag frame: only what changed is written, as Bar's.</summary>
+        public void Set(string word, double fraction, string inches, bool over, bool lit, string? spent)
+        {
+            Look.Text(_word, word); Look.Text(_inches, inches); Look.Tip(this, spent ?? "");
+            _bar.Value = fraction;
+            var variation = lit ? Variation.TileLit : Variation.Tile;
+            if (ThemeTypeVariation != variation) ThemeTypeVariation = variation;
+            if (Disabled != (spent is not null)) Disabled = spent is not null;
+            if (_over == over) return;
+            _over = over;
+            _bar.RemoveThemeStyleboxOverride("fill");
+            if (over) { var fill = (StyleBoxFlat)((StyleBoxFlat)_bar.GetThemeStylebox("fill")).Duplicate(); fill.BgColor = Ui.Failure; _bar.AddThemeStyleboxOverride("fill", fill); }
+            Look.Ink(_inches, over ? Ui.Failure : null);
+        }
     }
 
     /// <summary>A team's band and its words: a bar in the team's colour, the team icon, the name in it, then the rest dim.</summary>

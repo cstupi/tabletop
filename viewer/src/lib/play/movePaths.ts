@@ -5,11 +5,13 @@
 // over Movement.VolumesOnPath, the server's test); drawn while a move Ask is open and, after it, for the unit's last move until the next
 // activation starts (last, kept), for every player and in a replay.
 
-import type { Base, GameEvent, ModelRelocation, MoveRegion, Placement, TableSize, TerrainPlacement, TableState } from '../protocol/wire.generated';
+import type { Base, GameEvent, ModelJump, ModelRelocation, ModelsMoved, MoveRegion, Placement, TableSize, TerrainPlacement, TableState } from '../protocol/wire.generated';
 import { placed, type Geometry, type PathFootprint, type PathStretch, type MoveUnits, type PlacedModel, type RouteFound, type RoutesRequest, type XY } from '../geometry';
-import type { Projection } from '../live/apply';
+import { effectiveLog, type Projection } from '../live/apply';
 import { nameOf, type Catalog } from '../setup/catalog';
 import { OPENING } from './headerView';
+import { inches } from './decisionCard';
+import { ownOf } from './moveJumps';
 import { effectOf } from './terrainEffects';
 import type { PathMark } from './pathMarks';
 
@@ -26,16 +28,32 @@ export const RIM_SCALE = 1.45, RIM_ALPHA = 0.35;
 export const rimColour = (kept: boolean): string => `rgba(0, 0, 0, ${kept ? RIM_ALPHA * KEPT_FADE : RIM_ALPHA})`;
 
 /** One model's move path: where it stood (its base at the start's facing), the route, the footprints and the dangerous volumes crossed, and
- *  the facing it ends at in degrees, where known (the ghost's or the answer's). */
+ *  the facing it ends at in degrees, where known (the ghost's or the answer's). With a jump in it, from the route's point `jump.at` to the next by its
+ *  rule, it is swept along the walk either side of the jump alone. */
 export interface ModelPath {
   readonly modelId: string; readonly start: PlacedModel; readonly route: readonly XY[];
   readonly footprints: readonly PathFootprint[]; readonly dangerous: readonly string[]; readonly stretches: readonly PathStretch[];
-  readonly end?: number;
+  readonly end?: number; readonly jump?: { readonly at: number; readonly rule: string };
 }
 
-/** One answered move Ask: its parameters and the models it moved, from where to where. */
-export interface MoveSegment { readonly legal: MoveRegion; readonly moves: readonly ModelRelocation[] }
+/** A jump on a path: the rule it is by, where it leaves from and where it lands. */
+export interface PathJump { readonly rule: string; readonly from: XY; readonly to: XY }
+const lengthOf = (j: PathJump): number => Math.hypot(j.to.x - j.from.x, j.to.y - j.from.y);
+export const jumpOn = (p: ModelPath): PathJump | null => (p.jump === undefined ? null : { rule: p.jump.rule, from: p.route[p.jump.at]!, to: p.route[p.jump.at + 1]! });
+/** What is written on it: `Teleport 6"`. */
+export const jumpLabel = (j: PathJump): string => `${j.rule} ${inches(lengthOf(j))}`;
 
+/** The jumps that carry their label: each rule's longest, so a unit that jumps reads once and not once a model. */
+export function labelled(jumps: readonly PathJump[]): PathJump[] {
+  const longest = new Map<string, PathJump>();
+  for (const j of jumps) { const known = longest.get(j.rule); if (known === undefined || lengthOf(j) > lengthOf(known)) longest.set(j.rule, j); }
+  return [...longest.values()];
+}
+
+/** One answered move Ask: its parameters and the models it moved, from where to where, and the jumps they took, as the server recorded them. */
+export interface MoveSegment { readonly legal: MoveRegion; readonly moves: readonly ModelRelocation[]; readonly jumps?: readonly ModelJump[] }
+
+const at = (p: Placement): XY => ({ x: p.position.x, y: p.position.y });
 const rgb = (hex: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
 const rgba = (hex: string, a: number): string => { const [r, g, b] = rgb(hex); return `rgba(${r}, ${g}, ${b}, ${a})`; };
 /** The team colour lifted halfway to white: the trace is drawn over the move's clear band, which is the team colour itself. */
@@ -52,10 +70,10 @@ export function markColour(m: Pick<PathMark, 'dangerous'>, team: string, ink: bo
 /** Whether the model is a vehicle (its slot's `vehicle`, from the army list), whose path is drawn as treads. */
 export const isVehicle = (p: Projection, modelId: string): boolean => p.models.get(modelId)?.slot.vehicle === true;
 
-/** A path from a route Geometry.moveRoutes found for the model starting at `start`, ending facing `end` degrees. */
-export const pathOf = (start: PlacedModel, route: RouteFound, end?: number): ModelPath => ({
+/** A path from a route the geometry found for the model starting at `start`, ending facing `end` degrees, its jump by `rule`. */
+export const pathOf = (start: PlacedModel, route: RouteFound, end?: number, rule?: string): ModelPath => ({
   modelId: route.id, start, route: route.points, footprints: route.footprints, dangerous: route.dangerous, stretches: route.stretches,
-  ...(end === undefined ? {} : { end }),
+  ...(end === undefined ? {} : { end }), ...(route.jump === undefined || rule === undefined ? {} : { jump: { at: route.jump, rule } }),
 });
 
 /** The label each crossing model carries (beside the contact marks): the test it owes. */
@@ -82,12 +100,31 @@ const tableMoves = (e: GameEvent): readonly ModelRelocation[] | null => {
   return answer.moves;
 };
 
+/** A move step's models and jumps: a model that jumped as the step recorded it (ModelsMoved.rule), from where its first leg began to where its last ended, any
+ *  other as the answer has it. */
+function segmentOf(legal: MoveRegion, moves: readonly ModelRelocation[], e: GameEvent): MoveSegment {
+  const moved = e.payload.kind === 'step_completed' ? e.payload.changes.filter((c): c is ModelsMoved => c.kind === 'models_moved') : [];
+  const jumps = new Map<string, ModelJump>();
+  for (const m of moved)
+    if (m.rule !== undefined)
+      for (const r of m.moves)
+        if (r.from.kind === 'table' && r.to.kind === 'table' && !jumps.has(r.modelId)) jumps.set(r.modelId, { modelId: r.modelId, rule: m.rule, from: r.from.placement, to: r.to.placement });
+  const recorded = (asked: ModelRelocation): ModelRelocation => {
+    if (!jumps.has(asked.modelId)) return asked;
+    const legs = moved.flatMap((m) => m.moves).filter((r) => r.modelId === asked.modelId);
+    return { modelId: asked.modelId, from: legs[0]!.from, to: legs[legs.length - 1]!.to };
+  };
+  return { legal, moves: moves.filter((m) => m.from.kind === 'table' && m.to.kind === 'table').map(recorded), ...(jumps.size === 0 ? {} : { jumps: [...jumps.values()] }) };
+}
+
 /** An activation's start: its action recorded, or the activation opened before its action is picked (which its step then records). */
 const starts = (e: GameEvent): boolean => e.payload.kind === 'action_recorded' || (e.payload.kind === 'sequence_started' && e.payload.context.action === OPENING);
 
 /** The last activation's move, while it stands: every move step after the last activation's start before one, each with the move Ask opened before
- *  it. Empty once an activation's start follows the last move step (the next activation has started) or with no move step in the log. */
-export function last(log: readonly GameEvent[]): MoveSegment[] {
+ *  it. Empty once an activation's start follows the last move step (the next activation has started) or with no move step in the log. A move
+ *  taken back by an undo is none. */
+export function last(whole: readonly GameEvent[]): MoveSegment[] {
+  const log = effectiveLog(whole);
   let lastMove = -1;
   for (let i = log.length - 1; i >= 0 && lastMove < 0; i--) {
     if (starts(log[i]!)) return [];
@@ -103,7 +140,7 @@ export function last(log: readonly GameEvent[]): MoveSegment[] {
     if (e.payload.kind === 'ask_opened' && e.payload.ask.legal.kind === 'move_region') legal = e.payload.ask.legal;
     else if (legal !== null) {
       const moves = tableMoves(e);
-      if (moves !== null) segments.push({ legal, moves: moves.filter((m) => m.from.kind === 'table' && m.to.kind === 'table') });
+      if (moves !== null) segments.push(segmentOf(legal, moves, e));
     }
   }
   return segments;
@@ -121,11 +158,17 @@ export function measured(g: Geometry, segment: MoveSegment, bodyOf: (id: string)
     const body = bodyOf(m.modelId);
     if (m.from.kind !== 'table' || m.to.kind !== 'table' || body === null) return [];
     const from: Placement = m.from.placement, to = m.to.placement.position;
-    if (Math.hypot(to.x - from.position.x, to.y - from.position.y) <= 1e-6) return [];
+    const jump = segment.jumps?.find((j) => j.modelId === m.modelId);
+    if (jump === undefined && Math.hypot(to.x - from.position.x, to.y - from.position.y) <= 1e-6) return [];
+    const less = jump === undefined ? 0 : legal.jumps?.find((o) => o.rule === jump.rule && o.modelIds.includes(m.modelId))?.less ?? 0;
+    const slowed = Math.max(0, legal.allowance) - Math.max(0, ownOf(legal, m.modelId) - less);
     const start = placed(body, from);
     starts.set(m.modelId, start);
     ends.set(m.modelId, m.to.placement.yaw.degrees);
-    return [{ id: m.modelId, start, to: { x: to.x, y: to.y } }];
+    return [{
+      id: m.modelId, start, to: { x: to.x, y: to.y }, ...(slowed === 0 ? {} : { slowed }),
+      ...(jump === undefined ? {} : { jump: { from: at(jump.from), to: at(jump.to) } }),
+    }];
   });
   if (models.length === 0) return [];
   const own = segment.moves.length > 0 && unitOf !== undefined ? unitOf(segment.moves[0]!.modelId) : undefined;
@@ -145,7 +188,7 @@ export function measured(g: Geometry, segment: MoveSegment, bodyOf: (id: string)
     ...(legal.unstableOver === undefined ? {} : { unstableOver: legal.unstableOver }),
     ...(units === undefined ? {} : { units }),
   };
-  return g.moveRoutes(request, terrain).map((r) => pathOf(starts.get(r.id)!, r, ends.get(r.id)));
+  return g.moveRoutes(request, terrain).map((r) => pathOf(starts.get(r.id)!, r, ends.get(r.id), segment.jumps?.find((j) => j.modelId === r.id)?.rule));
 }
 
 /** LastMovePath: the last move's paths for a log state, measured again only when its kept segments change (a new move step, the next activation). */
@@ -157,7 +200,7 @@ export class KeptPathCache {
     const segments = last(log);
     const same = segments.length === this.#segments.length && segments.every((s, i) => {
       const o = this.#segments[i]!;
-      return s.legal === o.legal && s.moves.length === o.moves.length && s.moves.every((m, j) => m === o.moves[j]);
+      return s.legal === o.legal && s.moves.length === o.moves.length && s.moves.every((m, j) => m.modelId === o.moves[j]!.modelId && m.from === o.moves[j]!.from && m.to === o.moves[j]!.to);
     });
     if (!same) { this.#segments = segments; this.#paths = kept(g, segments, p); }
     return this.#paths;

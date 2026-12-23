@@ -15,8 +15,8 @@ export interface Abutment { readonly models: readonly PlacedModel[]; readonly wi
 /** A model of another unit, where it stands. */
 export interface UnitBody { readonly unitId: string; readonly at: PlacedModel }
 /** Geometry's LandGap: the distance a move's landings keep from other units, each held model's start (null off the table) in drag order, and how
- *  far from it in a straight line it may be moved to keep the gap. */
-export interface LandGap { readonly within: number; readonly starts: readonly (PlacedModel | null)[]; readonly others: readonly UnitBody[]; readonly allowance?: number }
+ *  far from it in a straight line each may be moved to keep the gap, a jump the move offers it counted in. */
+export interface LandGap { readonly within: number; readonly starts: readonly (PlacedModel | null)[]; readonly others: readonly UnitBody[]; readonly farthest?: readonly number[] }
 export interface PieceEnd { readonly drawn: Point3; readonly lands: Point3 }
 export type ContactKind = 'on_base' | 'crosses' | 'too_close' | 'in_impassable';
 /** MoveUnits: the unit of each stationary model, in order (`of`), the mover's unit and the units held as bases (a charge's target); every other
@@ -46,32 +46,35 @@ export interface CoherencyGap {
   readonly model: number; readonly to: number; readonly break: CoherencyBreak; readonly distance: number; readonly needed: number;
   readonly onModel: XY; readonly onTo: XY;
 }
-/** One model's move area from a move Ask (MoveRegion) for MoveReach.Bands: the Ask's volume ids, cap and minimum, the standing models (none when the Ask
- *  passes models) with their units (`units`) and the table. */
-export interface BandsRequest {
-  readonly start: PlacedModel; readonly allowance: number; readonly impassable: readonly string[]; readonly difficult: readonly string[];
+/** Where a base leaves the ground on its one jump and where it lands (the C# MoveJump). */
+export interface MoveJump { readonly from: XY; readonly to: XY }
+/** One held model's move for `moveRoutes`: where it stands and where it is going, what comes off the allowance for it and the jump it took. */
+export interface RouteModel { readonly id: string; readonly start: PlacedModel; readonly to: XY; readonly slowed?: number; readonly jump?: MoveJump }
+/** The paths of held models from a move Ask (MoveRegion): the Ask's volume ids and cap, the standing models (none when the Ask passes models) with their
+ *  units (`units`) and the table; `capped`: the unit is held to the cap, each move by its shortest path. */
+export interface RoutesRequest {
+  readonly models: readonly RouteModel[]; readonly allowance: number; readonly impassable: readonly string[]; readonly difficult: readonly string[];
   readonly difficultCap?: number; readonly size: TableSize; readonly stationary: readonly PlacedModel[]; readonly steep?: readonly string[];
-  readonly dangerous?: readonly string[]; readonly unstable?: readonly string[]; readonly unstableOver?: number; readonly minDistance?: number;
+  readonly dangerous?: readonly string[]; readonly unstable?: readonly string[]; readonly unstableOver?: number; readonly capped?: boolean;
   readonly units?: MoveUnits;
 }
-/** One held model's move for `moveRoutes`: where it stands and where it is going. */
-export interface RouteModel { readonly id: string; readonly start: PlacedModel; readonly to: XY }
-/** The move Ask's parameters for `moveRoutes` (as BandsRequest, no minimum); `capped`: the unit is held to the cap, each move by its shortest path. */
-export type RoutesRequest = Omit<BandsRequest, 'start' | 'minDistance'> & { readonly models: readonly RouteModel[]; readonly capped?: boolean };
 /** One footprint of the base along its path (SweptPath): the centre, the base at the start's facing; whether it touches dangerous ground there. */
 export interface PathFootprint { readonly at: XY; readonly dangerous: boolean }
 /** A stretch of the walked length, from..to inches from the path's start, along which the base touches a dangerous volume (SweptPath). */
 export interface PathStretch { readonly from: number; readonly to: number }
 /** The path a move is measured along, its length, whether the base goes in or through difficult ground on it, the base's footprints along it and
- *  the volumes dangerous to the move its swept base enters or crosses (SweptPath.Of, Movement.VolumesOnPath: the server's test). */
+ *  the volumes dangerous to the move its swept base enters or crosses (SweptPath.Of, Movement.VolumesOnPath: the server's test). `jump`: the point of the
+ *  path its jump leaves from, the next where it lands; the length and the sweep leave that leg out. */
 export interface RouteFound {
   readonly id: string; readonly points: readonly XY[]; readonly distance: number; readonly entersDifficult: boolean;
   readonly footprints: readonly PathFootprint[]; readonly dangerous: readonly string[]; readonly stretches: readonly PathStretch[];
+  readonly jump?: number;
 }
 /** Standing.Measure's answer: the models in cover, and whether any is in difficult or dangerous ground. */
 export interface StandingMeasure { readonly coverInside: number; readonly difficult: boolean; readonly dangerous: boolean }
-/** The area in its bands, each as triangles (three points each): clear, only through difficult ground, only into ground dangerous to the move. */
-export interface MoveBands { readonly clear: readonly XY[]; readonly difficult: readonly XY[]; readonly dangerous: readonly XY[] }
+/** The area in its bands, each as triangles (three points each): clear, only through difficult ground, only into ground dangerous to the move, and in an
+ *  area that has the jumps in it, only by a jump. */
+export interface MoveBands { readonly clear: readonly XY[]; readonly difficult: readonly XY[]; readonly dangerous: readonly XY[]; readonly jump?: readonly XY[] }
 type Terrain = readonly TerrainPlacement[];
 
 /** Tabletop.Geometry in the browser. Every call is synchronous once loaded; inches, table frame, Z up. */
@@ -118,9 +121,7 @@ export interface Geometry {
   standingMeasure(models: readonly PlacedModel[], cover: readonly string[], wholeBase: boolean, difficult: readonly string[], dangerous: readonly string[], terrain: Terrain): StandingMeasure;
   /** Containment.ExitYaw (p.7, p.15): a facing a disembarking model's position is legal at, or null; `impassable` are the volume ids the Ask names. */
   exitYaw(body: ModelBody, container: PlacedModel, within: number, at: XY, terrain: Terrain, impassable: readonly string[], size: TableSize): Yaw | null;
-  /** A model's move area in bands (MoveReach.Bands, as Godot's MoveRegions builds it). */
-  moveBands(request: BandsRequest, terrain: Terrain): MoveBands;
-  /** Each held model's path as the server measures it (Movement.Measured; MoveReach.Route in the Godot client). */
+  /** Each held model's path as the server measures it (Movement.Measured), with the jump it took. */
   moveRoutes(request: RoutesRequest, terrain: Terrain): RouteFound[];
   /** One facade method by name on a JSON request: the agreement test's door. */
   call(method: string, json: string): string;

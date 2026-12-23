@@ -39,8 +39,11 @@ public static class GfAnswers
         return result;
     }
 
-    public static IReadOnlyList<ModelRelocation> Moves(GameState state, AskRecord closed) =>
-        closed.Single is Destinations answer && closed.Ask.Legal is MoveRegion region ? Moves(state, region, answer) : [];
+    public static IReadOnlyList<ModelRelocation> Moves(GameState state, AskRecord closed) => Reading(state, closed).Moves;
+
+    /// <summary>A recorded move answer read whole (Reading below); empty for any other answer.</summary>
+    public static Destinations Reading(GameState state, AskRecord closed) =>
+        closed.Single is Destinations answer && closed.Ask.Legal is MoveRegion region ? Reading(state, region, answer) : new Destinations([]);
 
     /// <summary>
     /// The one reading of a move answer: what the move steps apply and what IGameRules.AnswerBreach judges, so a check can never pass a move
@@ -51,8 +54,32 @@ public static class GfAnswers
     /// "units can't both embark/disembark as part of the same activation"). A model the reading drops has not moved. A charge's (ContactWith) is
     /// read as the charge ends it: its models within the grace of the target, or the nearest one, drawn into base contact (GfMoves.ChargeLanding).
     /// </summary>
-    public static IReadOnlyList<ModelRelocation> Moves(GameState state, MoveRegion region, Destinations answer) =>
-        GfMoves.ChargeLanding(state, region, answer, Read(state, region, answer));
+    public static IReadOnlyList<ModelRelocation> Moves(GameState state, MoveRegion region, Destinations answer) => Reading(state, region, answer).Moves;
+
+    /// <summary>
+    /// Moves with the jumps in them (Destinations.Jumps), which GfMoves.LeapOf reads model by model. Dropped: a jump the Ask does not offer that model
+    /// (MoveRegion.Jumps), one longer than its rule places, one with a point as Moves drops a placement for, and one of a model that makes no move on the
+    /// table. A model whose jump is dropped walks all the way.
+    /// </summary>
+    public static Destinations Reading(GameState state, MoveRegion region, Destinations answer)
+    {
+        var moves = Read(state, region, answer);
+        List<ModelJump>? jumps = answer.Jumps is not { Count: > 0 } stated ? null
+            : [.. stated.Where(j => GfMoves.Offer(region, j) is { } offer && Finite(j.From) && Finite(j.To) && Length(j) <= offer.Within + 1e-6
+                && moves.FirstOrDefault(m => m.ModelId == j.ModelId) is { From: OnTable from, To: OnTable } && WithinDiagonal(state, from, j.From) && WithinDiagonal(state, from, j.To))
+                .DistinctBy(j => j.ModelId)];
+        return GfMoves.ChargeLanding(state, region, answer with { Moves = moves, Jumps = jumps is { Count: > 0 } ? jumps : null });
+    }
+
+    public static double Length(ModelJump jump) => jump.From.Position.Horizontal.DistanceTo(jump.To.Position.Horizontal);
+
+    /// <summary>The first jump of the answer its reading does not take; null when it takes every one.</summary>
+    public static ModelJump? UnreadJump(GameState state, MoveRegion region, Destinations answer)
+    {
+        if (answer.Jumps is not { Count: > 0 } stated) return null;
+        var read = Reading(state, region, answer).Jumps?.Select(j => j.ModelId).ToHashSet() ?? [];
+        return stated.FirstOrDefault(j => !read.Contains(j.ModelId)) ?? stated.GroupBy(j => j.ModelId).FirstOrDefault(g => g.Count() > 1)?.Last();
+    }
 
     static List<ModelRelocation> Read(GameState state, MoveRegion region, Destinations answer)
     {

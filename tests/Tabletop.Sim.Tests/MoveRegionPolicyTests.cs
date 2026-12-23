@@ -340,4 +340,60 @@ public class MoveRegionPolicyTests
             Assert.True(to.Placement.Position.Horizontal.DistanceTo(at.Horizontal) <= 6 + 1e-9, $"seed {seed}");
         }
     }
+
+    // --- A jump inside a move (spec 2026-12-22-teleport-in-one-drag-design.md) ---
+
+    static MoveRegion Jumping(double allowance, double within, double less = 0) => new([Model], allowance, [], [], null, Separation: 1, Jumps: [new JumpOffer("Teleport", within, less, [Model])]);
+    static Ask MoveAsk(MoveRegion region) => new(Guid.CreateVersion7(), "move", "Move", [Team], region, false, false, null, Guid.CreateVersion7());
+
+    [Theory]
+    [InlineData(6, 0)]
+    [InlineData(6, 3)]
+    [InlineData(6, 6)]                                                                    // as far as it walks: on open ground nothing is left to jump for
+    public void Every_other_offer_of_a_jump_is_taken_within_its_rule_and_the_walk_left(double within, double less)
+    {
+        var (view, model) = Standing(new Point3(36, 24, 0));
+        var region = Jumping(12, within, less);
+        var taken = 0;
+        for (var seed = 0ul; seed < 25; seed++)
+        {
+            var policy = new AnswerPolicy(new Chooser(seed));
+            var first = Assert.IsType<Destinations>(policy.Answer(MoveAsk(region), view));
+            if (first.Jumps is { } jumps)
+            {
+                taken++;
+                var jump = Assert.Single(jumps);
+                Assert.Equal((model, "Teleport"), (jump.ModelId, jump.Rule));
+                Assert.True(jump.From.Position.Horizontal.DistanceTo(jump.To.Position.Horizontal) <= within + 1e-6);
+                var to = Assert.IsType<OnTable>(Assert.Single(first.Moves).To).Placement.Position.Horizontal;
+                Assert.True(Movement.Check(view.PlacedOf(model)!.Value, to, 12 - less, [], [], null, view.Table,
+                    jump: new MoveJump(jump.From.Position.Horizontal, jump.To.Position.Horizontal)).WithinAllowance);
+            }
+            Assert.Null(Assert.IsType<Destinations>(policy.Answer(MoveAsk(region), view)).Jumps);
+        }
+        Assert.Equal(within > less, taken > 0);
+    }
+
+    [Fact]
+    public void A_charge_only_a_jump_reaches_jumps_into_contact()
+    {
+        var (view, model) = Standing(new Point3(20, 24, 0), blocker: new Point3(36, 24, 0));
+        var region = new MoveRegion([model], 12, [], [], null, ContactWith: [Other], Jumps: [new JumpOffer("Teleport", 3, 0, [model])]);
+        var answer = Assert.IsType<Destinations>(new AnswerPolicy(new Chooser(1)).Answer(MoveAsk(region), view));
+        Assert.Single(answer.Jumps!);
+        var to = Assert.IsType<OnTable>(Assert.Single(answer.Moves).To).Placement;
+        Assert.True(Distance.EdgeToEdge(new PlacedModel(view.BodyOf(model), to), view.PlacedOf(Other)!.Value) < 0.1);
+    }
+
+    [Fact]
+    public void A_model_an_earlier_jump_slowed_walks_no_more_than_is_left_to_it()
+    {
+        var (view, model) = Standing(new Point3(36, 24, 0));
+        var region = new MoveRegion([model], 12, [], [], null, Separation: 1, Slowed: new Dictionary<Guid, double> { [model] = 9 });
+        for (var seed = 0ul; seed < 25; seed++)
+        {
+            var to = Assert.IsType<OnTable>(Assert.Single(Assert.IsType<Destinations>(new AnswerPolicy(new Chooser(seed)).Answer(MoveAsk(region), view)).Moves).To);
+            Assert.True(to.Placement.Position.Horizontal.DistanceTo(new Point2(36, 24)) <= 3 + 1e-6);
+        }
+    }
 }

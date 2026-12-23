@@ -213,6 +213,8 @@ public static partial class CombatLog
         readonly List<Guid> _targets = [];
         readonly Dictionary<string, string> _labels = [];
         readonly Dictionary<Guid, double> _moved = [];
+        /// <summary>By rule, in the order first taken: each model's jumps by it.</summary>
+        readonly List<(string Rule, Dictionary<Guid, double> By)> _jumped = [];
         string? _verb, _chosen;
 
         /// <summary>Word: the action, or `Cast` for a nested casting frame, whose own targets are not its header's.</summary>
@@ -257,23 +259,41 @@ public static partial class CombatLog
 
         void Target(IEnumerable<Guid> ids) => _targets.AddRange(ids.Where(id => !_targets.Contains(id)).Distinct().ToList());
 
-        /// <summary>Each model's table-to-table distance, summed over the block's moves.</summary>
+        /// <summary>Each model's table-to-table distance, summed over the block's moves, what a rule placed it (a jump) apart from what it walked.</summary>
         void Moved(IEnumerable<StateChange> changes)
         {
-            foreach (var m in changes.OfType<ModelsMoved>().SelectMany(x => x.Moves))
-                if ((m.From, m.To) is (OnTable a, OnTable b))
-                    _moved[m.ModelId] = _moved.GetValueOrDefault(m.ModelId) + a.Placement.Position.Horizontal.DistanceTo(b.Placement.Position.Horizontal);
+            foreach (var moved in changes.OfType<ModelsMoved>())
+            {
+                var into = moved.Rule is { } rule ? ByRule(rule) : _moved;
+                foreach (var m in moved.Moves)
+                    if ((m.From, m.To) is (OnTable a, OnTable b))
+                        into[m.ModelId] = into.GetValueOrDefault(m.ModelId) + a.Placement.Position.Horizontal.DistanceTo(b.Placement.Position.Horizontal);
+            }
         }
 
-        /// <summary>The header with its targets and the farthest any of the actor's models moved, to 0.5"; brief: without the round and team.</summary>
+        Dictionary<Guid, double> ByRule(string rule)
+        {
+            if (_jumped.FirstOrDefault(j => j.Rule == rule).By is { } known) return known;
+            _jumped.Add((rule, []));
+            return _jumped[^1].By;
+        }
+
+        /// <summary>The farthest any of the actor's models went, to 0.5", as ` · {words} 6"`; nothing for none.</summary>
+        string Farthest(string words, Dictionary<Guid, double> by)
+        {
+            var farthest = by.Where(kv => Actor is null || n.UnitOfModel(kv.Key) == Actor).Select(kv => kv.Value).DefaultIfEmpty(0).Max();
+            var inches = Math.Round(farthest * 2, MidpointRounding.AwayFromZero) / 2;
+            return inches > 0 ? $" · {words} {inches.ToString("0.#", CultureInfo.InvariantCulture)}\"" : "";
+        }
+
+        /// <summary>The header with its targets and the farthest any of the actor's models moved, to 0.5", then the same of each rule's jump, never added to it; brief:
+        /// without the round and team.</summary>
         string Header(bool brief = false)
         {
             var targets = _targets.Count == 0 ? "" : $" → {(_verb is { } verb ? verb + " " : "")}{string.Join(", ", _targets.Select(n.Piece))}";
             if (nested) return $"{word}{(_chosen is { } c && _labels.GetValueOrDefault(c) is { } label ? " " + label : "")}{targets}";
-            var farthest = _moved.Where(kv => Actor is null || n.UnitOfModel(kv.Key) == Actor).Select(kv => kv.Value).DefaultIfEmpty(0).Max();
-            var moved = Math.Round(farthest * 2, MidpointRounding.AwayFromZero) / 2;
             var head = brief ? string.Join(" · ", new[] { Actor is { } unit ? n.Unit(unit) : null, word }.OfType<string>()) : BaseHeader;
-            return head + targets + (moved > 0 ? $" · moved {moved.ToString("0.#", CultureInfo.InvariantCulture)}\"" : "");
+            return head + targets + Farthest("moved", _moved) + string.Concat(_jumped.Select(j => Farthest(j.Rule, j.By)));
         }
 
         public ActivationBlock Close(bool undone) => new(Start.Seq, Start, undone, Header(), Actor, _targets, Entries, Chain, nested, nested && _chosen is { } c ? SpellText.NameOfOption(c) : null, nested && _chosen is { } k && _labels.GetValueOrDefault(k) is { } l ? SpellText.Split(l).Cost : null, nested ? null : Header(brief: true));

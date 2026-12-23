@@ -46,14 +46,32 @@ public static class AskAnswers
         _ => new Yaw(0),
     };
 
-    /// <summary>One relocation per model of the region, in its order, from where it stands to its ghost.</summary>
+    /// <summary>One relocation per model of the region, in its order, from where it stands to its ghost, and where each that jumps does so on the path its ghost
+    /// shows (`regions`, held to the cap as MoveRegions.Allowance has it).</summary>
     public static Destinations Move(Projection p, MoveRegion legal, IReadOnlyDictionary<Guid, Point3> proposed,
-        IReadOnlyDictionary<Guid, Yaw> ghostYaws, bool continues, ExitSite? exit)
+        IReadOnlyDictionary<Guid, Yaw> ghostYaws, bool continues, ExitSite? exit, MoveRegions? regions = null)
     {
         if (exit is not null) exit = exit with { Volumes = exit.Volumes.Where(v => legal.ImpassableVolumeIds.Contains(v.Id)).ToList() };
         var moves = legal.ModelIds.Select(id => new ModelRelocation(id, p.Models[id].Location,
             new OnTable(new Placement(proposed[id], FacingOf(p, id, ghostYaws.TryGetValue(id, out var y) ? y : null, proposed[id].Horizontal, exit))))).ToList();
-        return new Destinations(moves, continues);
+        return new Destinations(moves, continues, regions is null ? null : Jumps(legal, proposed, regions));
+    }
+
+    /// <summary>The jumps on the ghosts' paths; null when none jumps. The server rests each end on its open surface nearest the height given: the start's where it
+    /// leaves, the ghost's where it lands.</summary>
+    static IReadOnlyList<ModelJump>? Jumps(MoveRegion legal, IReadOnlyDictionary<Guid, Point3> proposed, MoveRegions regions)
+    {
+        if (!regions.Jumps(legal.ModelIds)) return null;
+        var capped = regions.Allowance(proposed.ToDictionary(kv => kv.Key, kv => kv.Value.Horizontal)) < Math.Max(0, legal.Allowance);
+        var jumps = new List<ModelJump>();
+        foreach (var id in legal.ModelIds)
+        {
+            if (regions.Jump(id) is not { } offer || regions.Start(id) is not { } start || start.Position.Horizontal.DistanceTo(proposed[id].Horizontal) <= 1e-6) continue;
+            if (regions.Route(id, proposed[id].Horizontal, capped) is not { Jump: { } at } route) continue;
+            Placement On(Point2 p, double z) => new(new Point3(p.X, p.Y, z), start.Yaw);
+            jumps.Add(new ModelJump(id, offer.Rule, On(route.Points[at], start.Position.Z), On(route.Points[at + 1], proposed[id].Z)));
+        }
+        return jumps.Count > 0 ? jumps : null;
     }
 
     /// <summary>p.15: every model of the region goes Inside the container.</summary>

@@ -4,6 +4,7 @@ using System.Text.Json;
 
 namespace Tabletop.Geometry.Wasm.Tests;
 
+[Collection(KeptAsks.Name)]
 public class AgreementFixtureTests
 {
     static readonly JsonSerializerOptions FileOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };

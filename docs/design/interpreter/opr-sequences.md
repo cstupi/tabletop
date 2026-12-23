@@ -32,7 +32,7 @@ or, where a step's logic differs, by a per-edition copy (`dangerous-terrain-36`,
 | `casting` | 3.5.1: `pick-spell`, `origin`, `spend-tokens`, `roll`, `result`, `targets`, `effects`; 3.6: `pick-spell`, `origin`, `targets`, `spend-tokens`, `roll`, `result`, `effects` | `GfCasting` | a `before-attacking` window |
 | `spell-hits` | `hit`, `score-hits`, `resolve`, `self-wounds`, `attack-end` | `GfCasting` | `casting`'s `effects`, `pick-rule`'s `rule-effects` |
 | `spell-test` | `test`, `consequence` | `GfCasting` | `casting`'s `effects` or `pick-rule`'s `rule-effects`, for a `take_test` row |
-| `reposition` | `reposition` | `GfMoves` | a `move` or `place` row offered at its point by `GfHooks.ReactionsAt` |
+| `reposition` | `reposition` | `GfMoves` | a `move` or `place` row offered at its point by `GfHooks.ReactionsAt` (not one the move carries as a jump: The move's jumps) |
 | `pick-rule` | `rule-roll`, `rule-target`, `rule-effects` | `GfPick` | a pick entry's use offered at `before-attacking` by `GfHooks.ReactionsAt` |
 | `choose-effect` | `choose` | `GfChoice` | a rule's `set_condition` rows offered at their point by `GfHooks.ReactionsAt` (*"pick one effect"*) |
 | `activation-end` | `activation-end` | `GfActivationEnd` | `IGameRules.EndOfTurnSequences`, when the actor holds a row at `activation-end` (Dash) |
@@ -349,6 +349,20 @@ every segment of the action's move: a segment that moves writes `Values["move_he
 it, and the run that ends the step removes each one still on its unit with its entry's other grants (p.7, 3.6.0 p.7:
 one Advance, Rush or Charge, which a stop does not end).
 
+**The move's jumps** (spec `2026-12-22-teleport-in-one-drag-design.md`). A fixed-distance `place` row a model holds at `before-attacking` (Teleport,
+Ethereal) is part of the move that is dragged (`GfMoves.Jumps.cs`). The Ask lists them (`MoveRegion.Jumps`: rule, length, inches off the walk, models)
+for each model that has not taken that rule's this activation, and the answer says which were taken and where (`Destinations.Jumps`, judged as it is
+read: an unlisted model, another rule or one too long is `move_not_offered`). `PathBreach`, `DifficultCapBreach`, `ContactBreach`, `ChargeLanding` and
+`ApplyMove` read a model's walk, jump and walk (`GfMoves.LeapOf`, `Walks`): the walks together keep to the allowance less what the rule takes off, the
+jump counts toward neither it nor the cap, what it passes over is not judged, and landing in difficult or dangerous ground enters it. The step appends up
+to three `ModelsMoved` batches, the jump's with its `Rule`, so one undo returns the drag; the rule is listed as applied, a use's conditions are set on
+the models that took it, and a grant good once is spent only by a move that jumps. A model Ethereal already slowed is named in `MoveRegion.Slowed`, so
+the rest of its unit keeps its walk after a stop. A move with a jump left may
+stop whether or not `Stoppable` says a window follows: the clients send one when the player picks the other of the move's two distances. `DifficultCap` is the
+cap less what is walked, below zero once more is, so a jump after such a stop may not land in difficult ground. `CrossingStep` and every measure of what was walked skip a relocation with a `Rule`. The
+`before-attacking` window offers these rows itself only where there is no such drag (`GfMoves.Drags`): on a Hold, for a unit inside a Transport or just
+out of one, and for an Aircraft; a game saved with that Ask open finishes it as it began.
+
 The server applies the destinations with its own settled Z (`Battlefield.Settle`) and sets the
 unit's `moved` condition, which `GfHooks.OnTurnEnded` clears: it means moved this activation, what p.14
 Indirect's *"shooting after moving"* reads. Under the enforcement setting, dispatch judges the answer's allowance, impassable
@@ -500,7 +514,7 @@ Charge is offered (`GrimdarkFutureRules.ActivationChoices`) only when `GfMelee.C
 by `Movement.ContactInReach` under the move's own terrain: impassable volumes, and for a unit that does not ignore Difficult terrain
 (Strider, Flying, the Banner of Eternal Flame) the 6" cap of 3.5.1 p.11 / 3.6.0 p.12 (*"If any model in a unit moves in or through Difficult
 terrain at any point of its move, then all models in the unit may not move more than 6” for that movement"*): a path past 6" goes round the
-Difficult and Steep ground (or over it by a placement, Teleport: the `jump`), and a unit counted as in difficult terrain, or with a model standing in it (`GfMoves.StandsIn`: that model moves
+Difficult and Steep ground (or over it by a jump, Teleport's or Ethereal's: The move's jumps, above), and a unit counted as in difficult terrain, or with a model standing in it (`GfMoves.StandsIn`: that model moves
 in it as soon as it moves), reaches no farther than 6". A unit kept out only by the cap gets `DifficultNoChargeNote`, else `NoChargeNote`.
 
 The defender is asked three times in one charge (four under 3.6.0, with `counter`): close in, strike back, and allocation inside

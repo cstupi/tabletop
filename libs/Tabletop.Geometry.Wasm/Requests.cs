@@ -43,25 +43,23 @@ public sealed record StandingRequest(IReadOnlyList<PlacedModel> Models, IReadOnl
     IReadOnlyList<Piece> Terrain);
 public sealed record ExitRequest(ModelBody Body, PlacedModel Container, double Within, Point2 At, IReadOnlyList<Guid> Impassable, IReadOnlyList<Piece> Terrain, TableSize Size);
 
-/// <summary>One model's move area in bands: the move Ask's parameters (MoveRegion's volume ids, cap, MinDistance), the board's terrain, the table and
-/// the models standing that stop it (none when the Ask PassesModels), with `Units` their units (MoveUnits: each other unit's perimeter).</summary>
-public sealed record BandsRequest(PlacedModel Start, double Allowance, IReadOnlyList<Guid> Impassable, IReadOnlyList<Guid> Difficult, double? DifficultCap,
-    IReadOnlyList<Piece> Terrain, TableSize Size, IReadOnlyList<PlacedModel> Stationary, IReadOnlyList<Guid>? Steep = null, IReadOnlyList<Guid>? Dangerous = null,
-    IReadOnlyList<Guid>? Unstable = null, double? UnstableOver = null, double? MinDistance = null, MoveUnits? Units = null);
-public sealed record BandsAnswer(Point2[] Clear, Point2[] Difficult, Point2[] Dangerous);
-
-/// <summary>One held model's move: where it stands and where it is going.</summary>
-public sealed record RouteModel(Guid Id, PlacedModel Start, Point2 To);
-/// <summary>The paths the held models' moves are measured along, from the move Ask's parameters (as BandsRequest); `Capped`: the unit is held to the
-/// cap, each move judged by its shortest path within it.</summary>
+/// <summary>One held model's move: where it stands and where it is going, what comes off the allowance for it (`Slowed`) and the jump it took (`Jump`).</summary>
+public sealed record RouteModel(Guid Id, PlacedModel Start, Point2 To, double? Slowed = null, MoveJump? Jump = null);
+/// <summary>The paths the held models' moves are measured along, from the move Ask's parameters (MoveRegion's volume ids and cap), the board's terrain, the table
+/// and the models standing that stop them (none when the Ask PassesModels), with `Units` their units (MoveUnits: each other unit's perimeter); `Capped`: the unit is
+/// held to the cap, each move judged by its shortest path within it.</summary>
 public sealed record RoutesRequest(IReadOnlyList<RouteModel> Models, double Allowance, IReadOnlyList<Guid> Impassable, IReadOnlyList<Guid> Difficult,
     double? DifficultCap, IReadOnlyList<Piece> Terrain, TableSize Size, IReadOnlyList<PlacedModel> Stationary, IReadOnlyList<Guid>? Steep = null,
     IReadOnlyList<Guid>? Dangerous = null, IReadOnlyList<Guid>? Unstable = null, double? UnstableOver = null, bool Capped = false, MoveUnits? Units = null);
-/// <summary>Footprints, Dangerous and Stretches: the base swept along the path (SweptPath.Of).</summary>
-public sealed record RouteFound(Guid Id, Point2[] Points, double Distance, bool EntersDifficult, PathFootprint[] Footprints, Guid[] Dangerous, PathStretch[] Stretches);
+/// <summary>Footprints, Dangerous and Stretches: the base swept along the path (SweptPath.Of). Jump: the point of the path its jump leaves from, the next where it
+/// lands; the distance and the sweep leave that leg out.</summary>
+public sealed record RouteFound(Guid Id, Point2[] Points, double Distance, bool EntersDifficult, PathFootprint[] Footprints, Guid[] Dangerous, PathStretch[] Stretches,
+    int? Jump = null);
 
-/// <summary>One model a move Ask moves, where it stands.</summary>
-public sealed record AskModel(Guid Id, PlacedModel Start);
+/// <summary>The jump a model may take in its move (the wire's JumpOffer): how far, what it takes off the walk, and the units it had better leave to the walk.</summary>
+public sealed record JumpTake(double Within, double Less = 0, IReadOnlyList<Guid>? WalkOver = null);
+/// <summary>One model a move Ask moves, where it stands, what comes off the allowance for it and the jump it may take.</summary>
+public sealed record AskModel(Guid Id, PlacedModel Start, double? Slowed = null, JumpTake? Jump = null);
 /// <summary>A move Ask kept under `Key` (MoveAsks): its models, its parameters (MoveRegion's volume ids, cap, MinDistance, Separation, PassesModels,
 /// whether a landing in impassable terrain counts), the board's terrain, the table, the standing models that stop a path (none when the Ask
 /// PassesModels) with their units (`Units`, MoveUnits; its Bases, a charge's target units, the contacts' too) and every model as a contact body.
@@ -72,8 +70,10 @@ public sealed record MoveAskRequest(string Key, IReadOnlyList<AskModel> Models, 
     IReadOnlyList<Guid>? Unstable = null, double? UnstableOver = null, double? MinDistance = null, bool Prepare = false, MoveUnits? Units = null);
 /// <summary>A kept Ask's area for one model, or the share Part of Parts of it.</summary>
 public sealed record MoveAreaRequest(string Key, Guid Id, int Part = 0, int Parts = 1);
-/// <summary>The area's bands as flat coordinates, x then y, three points a triangle.</summary>
-public sealed record FlatBands(double[] Clear, double[] Difficult, double[] Dangerous);
+/// <summary>The area of several of a kept Ask's models as one, their jumps in it, or the share Part of Parts of it.</summary>
+public sealed record MoveJumpAreaRequest(string Key, IReadOnlyList<Guid> Ids, int Part = 0, int Parts = 1);
+/// <summary>The area's bands as flat coordinates, x then y, three points a triangle; Jump, what a jump alone reaches, in an area that has the jumps in it.</summary>
+public sealed record FlatBands(double[] Clear, double[] Difficult, double[] Dangerous, double[]? Jump = null);
 /// <summary>A kept Ask's drag frame: where each of its models is proposed; `Contacts` false asks routes only.</summary>
 public sealed record MoveFrameRequest(string Key, IReadOnlyDictionary<Guid, Placement> Proposed, bool Contacts = true);
 /// <summary>The unit's allowance, each moved model's route and the landings' contacts.</summary>

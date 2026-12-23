@@ -4,14 +4,15 @@
 // places freely: straight to the cursor, resting on the highest surface. In a charge Ask a landing within the Ask's ContactGrace of a target
 // model is drawn flush against it (abutmentOf, Collision.Abut); in any other move a landing keeps the Ask's separation from other units where a
 // spot does (gapOf). The drag is not held to the reach (the area in its bands is drawn, decisionBox.move.ts): inside a move's Ask (not a
-// disembark or a shelf placement) each held model's target is held to the Ask's allowance from its origin on the straight line (clampToReach)
-// before it lands.
+// disembark or a shelf placement) each held model's target is held to the Ask's allowance from its origin on the straight line (clampToReach),
+// or to as far as its walk and the jump the Ask offers it go together, before it lands.
 
 import type { Abutment, Geometry, HeldEnd, HeldModel, LandGap, MoveUnits, PlacedModel, Placement, Point3, UnitBody, XY } from '../geometry';
 import { landingWallsOf } from '../geometry';
 import type { Projection } from '../live/apply';
 import type { MoveRegion } from '../protocol/wire.generated';
 import { arrange as formation } from './formation';
+import { farthestOf } from './moveJumps';
 import { isDisembark } from './moveRuler';
 
 const wrap = (degrees: number): number => ((degrees % 360) + 360) % 360;
@@ -67,7 +68,7 @@ export function abutmentOf(p: Projection, region: MoveRegion | null): Abutment |
 
 /** DragBodies.Gap: what a move's landings keep from other units: the Ask's separation, the other units where they stand and where each held model
  *  began; undefined for an Ask with none (a charge) or a held model the Ask does not move. The drag is not held to the reach here, so the gap
- *  carries the Ask's allowance (none for a disembark or a shelf placement, which have no start). */
+ *  carries how far each goes, its jump with it (farthestOf; none for a disembark or a shelf placement, which have no start). */
 export function gapOf(p: Projection, region: MoveRegion | null, held: readonly string[]): LandGap | undefined {
   if (region === null || region.separation === undefined || !held.every((id) => region.modelIds.includes(id) && p.models.has(id))) return undefined;
   const own = new Set(held.map((id) => p.models.get(id)!.unitId));
@@ -81,7 +82,7 @@ export function gapOf(p: Projection, region: MoveRegion | null, held: readonly s
     if (at !== null) others.push({ unitId: m.unitId, at });
   }
   const gap = { within: region.separation, starts: held.map(standing), others };
-  return isDisembark(region) ? gap : { ...gap, allowance: region.allowance };
+  return isDisembark(region) ? gap : { ...gap, farthest: held.map((id) => farthestOf(region, id)) };
 }
 
 /** DragBodies.Grabs: where each picked-up model starts: a proposed model where it is drawn, anything else where the projection has it. */
@@ -215,7 +216,7 @@ export class ModelDrag {
     if (!alt && region !== null && !isDisembark(region))
       for (const [id, target] of to) {
         const origin = now.origins.get(id);
-        if (origin !== undefined) to.set(id, clampToReach(origin.position, target, region.allowance));
+        if (origin !== undefined) to.set(id, clampToReach(origin.position, target, farthestOf(region, id)));
       }
     const terrain = p.board.table.terrain;
     const bodyOf = (id: string, at: Point3): PlacedModel => {

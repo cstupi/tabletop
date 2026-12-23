@@ -18,10 +18,13 @@ public sealed class AnimationQueue
     }
 
     /// <summary>Every model an event relocates, in order: a ModelsMoved's moves, or each ModelsMoved among a step's changes. The table glides them together.</summary>
-    public static IReadOnlyList<ModelRelocation> Relocations(GameEvent e) => e.Payload switch
+    public static IReadOnlyList<ModelRelocation> Relocations(GameEvent e) => [.. Moved(e).SelectMany(m => m.Moves)];
+
+    /// <summary>The event's ModelsMoved, in order: itself, or those among a step's changes (a move with a jump in it has a walk, the jump by its rule, and a walk).</summary>
+    public static IReadOnlyList<ModelsMoved> Moved(GameEvent e) => e.Payload switch
     {
-        ModelsMoved m => m.Moves,
-        StepCompleted s => [.. s.Changes.OfType<ModelsMoved>().SelectMany(m => m.Moves)],
+        ModelsMoved m => [m],
+        StepCompleted s => [.. s.Changes.OfType<ModelsMoved>()],
         _ => [],
     };
 }

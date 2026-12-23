@@ -1,3 +1,4 @@
+using Tabletop.Geometry;
 using System.Text.Json.Serialization;
 
 namespace Tabletop.Protocol;
@@ -106,14 +107,15 @@ public sealed record Assignment(IReadOnlyList<AskOption> Items, IReadOnlyList<Gu
 /// <summary>
 /// Anywhere within the allowance: parameters, not an enumeration. The client draws the region with Tabletop.Geometry.Movement.Region.
 /// ImpassableVolumeIds and DifficultVolumeIds name volumes on the Board (TerrainPlacement.WorldVolumes()); DifficultCap is what is
-/// left of the ruleset's cap in this segment (OPR: the 6" less what an earlier segment of the move used), applied when any listed difficult volume is entered; null when the ruleset has none. It holds
+/// left of the ruleset's cap in this segment (OPR: the 6" less what an earlier segment of the move used; below zero when it used more, and then none may be entered at all), applied when any listed difficult volume is entered; null when the ruleset has none. It holds
 /// every listed model once any one of them enters (OPR p.11: "all models in the unit may not move more than 6"").
 /// Containment is non-null only when this move may embark or is disembarking; null is every move on open table.
 /// MinDistance, when set, is how far every listed model must move (OPR p.13 Aircraft: 30"), or as far as the table lets its whole
 /// base go (Tabletop.Geometry.Movement.FarthestOnTable) when that is less; the region is then an annulus. Null is no minimum. The "when
 /// that is less" is a standing ruling until the owner rules: p.13 assumes the room, p.6 allows "smaller areas", p.7 keeps every base on the table.
 /// Stoppable: the move may stop here and go on after the window that follows a segment (OPR p.13 Caster(X) "at any point before
-/// attacking"), answered by Destinations.Continues. True only when that window has something to offer the mover now.
+/// attacking"), answered by Destinations.Continues. True only when that window has something to offer the mover now. A move with Jumps left may be
+/// answered so without a window, to choose where the jump leaves from.
 /// Separation: how far the moving models must stay from models of other units (OPR p.7: 1"); null is no limit.
 /// PassesModels: the unit may move through other models (OPR p.13 Flying, Aircraft); false is "may never move through other models".
 /// IgnoresTerrain: the unit ignores terrain when moving and stopping (OPR p.13 Aircraft), so no landing in terrain is judged either.
@@ -137,13 +139,21 @@ public sealed record Assignment(IReadOnlyList<AskOption> Items, IReadOnlyList<Gu
 /// spec); null when the game has no markers or the unit may not seize or contest. CannotHoldReason: the rules' reason the unit may not (Shaken,
 /// Aircraft…), null when it may or the game has no markers. Standing: the moving unit's terrain standing test (StandingTerms), for the move's
 /// preview; null for a move that carries none (another team's forced move).
+/// Jumps: what may place one of these models once in this move, at any point of it (OPR Teleport, Ethereal); null is none. The drag takes it where the
+/// way needs it (Tabletop.Geometry.MoveReach with JumpTerms) and the answer says where (Destinations.Jumps). Slowed: the inches off the Allowance for each
+/// model that took such a jump earlier in this move and walks less for it (Ethereal); null is none.
 /// </summary>
 public sealed record MoveRegion(IReadOnlyList<Guid> ModelIds, double Allowance, IReadOnlyList<Guid> ImpassableVolumeIds,
     IReadOnlyList<Guid> DifficultVolumeIds, double? DifficultCap, MoveContainment? Containment = null, double? MinDistance = null, bool Stoppable = false,
     double? Separation = null, bool PassesModels = false, bool IgnoresTerrain = false, IReadOnlyList<Guid>? ContactWith = null, double? ContactGrace = null,
     IReadOnlyList<Guid>? SteepVolumeIds = null, IReadOnlyList<Guid>? DangerousVolumeIds = null, IReadOnlyList<Guid>? UnstableVolumeIds = null,
     double? UnstableOver = null, KeepAway? KeepAway = null, double? ContactVertical = null, IReadOnlyList<ObjectiveIfMoved>? Objectives = null,
-    string? CannotHoldReason = null, StandingTerms? Standing = null) : LegalSet;
+    string? CannotHoldReason = null, StandingTerms? Standing = null, IReadOnlyList<JumpOffer>? Jumps = null,
+    IReadOnlyDictionary<Guid, double>? Slowed = null) : LegalSet;
+/// <summary>A rule that may place each of these models once in the move, fully within `Within` of where it then is, over whatever stands between; the jump
+/// is no part of the distance moved. A model that takes it walks `Less` less in the whole move (OPR Ethereal: -6"). WalkOver: enemy units its walk had
+/// better cross than its jump, as only a walk moves through them (OPR Crossing Attack, Strafing); null is none.</summary>
+public sealed record JumpOffer(string Rule, double Within, double Less, IReadOnlyList<Guid> ModelIds, IReadOnlyList<Guid>? WalkOver = null);
 /// <summary>
 /// The rules' terrain standing test in geometry, for one unit (terrain standing spec), so a client can apply it to its ghosts. Cover: the unit's
 /// models whose base is in one of CoverVolumeIds (fully inside when CoverWholeBase, Tabletop.Geometry.Containment.VolumesFullyContaining; else its
@@ -195,8 +205,10 @@ public sealed record Chosen(string OptionId) : AskAnswer;
 public sealed record SelectedPieces(IReadOnlyList<Guid> PieceIds) : AskAnswer;
 public sealed record Allocated(IReadOnlyDictionary<Guid, int> Counts) : AskAnswer;
 public sealed record Assigned(IReadOnlyDictionary<string, Guid> Targets) : AskAnswer;
-/// <summary>Continues: a stop, not the whole move — after the window that follows the segment the move goes on with what is left (MoveRegion.Stoppable).</summary>
-public sealed record Destinations(IReadOnlyList<ModelRelocation> Moves, bool Continues = false) : AskAnswer;
+/// <summary>Continues: a stop, not the whole move — after the window that follows the segment the move goes on with what is left (MoveRegion.Stoppable).
+/// Jumps: where models are placed by a rule on their way (MoveRegion.Jumps), one a model; each walks to From, is placed at To, and walks on to its move's end.</summary>
+public sealed record Destinations(IReadOnlyList<ModelRelocation> Moves, bool Continues = false, IReadOnlyList<ModelJump>? Jumps = null) : AskAnswer;
+public sealed record ModelJump(Guid ModelId, string Rule, Placement From, Placement To);
 /// <summary>Tokens paid per model. A model absent from Counts paid nothing; an empty map says what Passed says.</summary>
 public sealed record TokensSpent(IReadOnlyDictionary<Guid, int> Counts) : AskAnswer;
 public sealed record Confirmed : AskAnswer;

@@ -154,10 +154,11 @@ public static partial class GfMoves
     /// reading as charge-target's) and, unless the unit `passesModels`, round the other models: each other unit's perimeter, the
     /// container's unit as its bases (p.7). Only one model has to reach it, so the answer is per container, not per model. Under 3.6.0 p.15
     /// ("If the Transport is unreachable (for example because it’s flying), then units can’t embark in it", OprCore.AircraftTransportUnreachable)
-    /// an Aircraft container is never in reach; deploying inside one (MayDeployInside) stays allowed.
+    /// an Aircraft container is never in reach; deploying inside one (MayDeployInside) stays allowed. `jumps` and `slowed`, as the move Ask says them
+    /// (JumpsLeft): a model's jump counts to its reach and its own slower walk shortens it.
     /// </summary>
     public static IReadOnlyList<Guid> ContainersInReach(StepContext ctx, Guid unit, double remaining, IReadOnlyList<WorldVolume> impassable,
-        bool passesModels = false)
+        bool passesModels = false, IReadOnlyList<JumpOffer>? jumps = null, IReadOnlyDictionary<Guid, double>? slowed = null)
     {
         var movers = Lookup.LivingModels(ctx.State, unit);
         if (movers.Count == 0) return [];
@@ -167,10 +168,17 @@ public static partial class GfMoves
         var unreachableAircraft = OprCore.Of(ctx.State).AircraftTransportUnreachable;
         return ctx.Projection.Models.Values.Where(c => IsFriendlyContainer(ctx.State, unit, c.Id))
             .Where(c => !(unreachableAircraft && IsAircraft(ctx, c.UnitId)))
-            .Where(c => movers.Any(m => Battlefield.Distance(ctx.State, m, c.Id) <= remaining
-                && Movement.ContactDistance(Battlefield.Placed(ctx.State, m)!.Value, Battlefield.Placed(ctx.State, c.Id)!.Value, remaining, impassable, ctx.State.Board.Table.Size,
-                    standing.Models, standing.For(unit, [c.UnitId]), terrain) is not null))
+            .Where(c => movers.Any(m => Reaches(m, c.Id, standing.For(unit, [c.UnitId]))))
             .Select(c => c.Id).ToList();
+
+        bool Reaches(Guid m, Guid container, MoveUnits? units)
+        {
+            var (from, to, size) = (Battlefield.Placed(ctx.State, m)!.Value, Battlefield.Placed(ctx.State, container)!.Value, ctx.State.Board.Table.Size);
+            var (gap, walk) = (Battlefield.Distance(ctx.State, m, container), Math.Max(0, remaining - (slowed?.GetValueOrDefault(m) ?? 0)));
+            if (gap <= walk && Movement.ContactDistance(from, to, walk, impassable, size, standing.Models, units, terrain) is not null) return true;
+            return jumps?.Any(j => j.ModelIds.Contains(m) && gap <= walk - j.Less + j.Within
+                && Movement.ContactInReach(from, to, walk, impassable, size, terrain, double.PositiveInfinity, models: standing.Models, units: units, jump: new JumpTerms(j.Within, j.Less))) == true;
+        }
     }
 
     /// <summary>
@@ -283,15 +291,18 @@ public static partial class GfMoves
     /// Tested is the models these dice are for, which the caller marks (MarkTested). Each is read along the path the model's base takes within
     /// `remaining` (what this segment had left; the whole allowance when not given). `usedBefore` is what earlier segments of the same move used
     /// (the move step's distance_used_tenths): 3.6.0 p.12 Unstable reads "moves over 6”" over the whole movement, as p.11's cap does. `region`, the
-    /// move Ask answered: a charge's target (ContactWith) shapes the path round other units as the answer was judged (Route).</summary>
-    public static (List<StateChange> Changes, int SegmentTenths, int DangerousDice, bool EnteredDifficult, IReadOnlyList<Guid> Tested) ApplyMove(StepContext ctx, Guid unit, LiveSet live, double allowance, IReadOnlyList<ModelRelocation> proposed, string? action, double? remaining = null, double usedBefore = 0,
-        MoveRegion? region = null)
+    /// move Ask answered: a charge's target (ContactWith) shapes the path round other units as the answer was judged (Route). With `read`, the answer
+    /// read whole (GfAnswers.Reading), a model's jump splits its move (LeapOf): the walks to all the jumps, the jumps rule by rule, and the walks on are a
+    /// ModelsMoved each, only the walks measured, and the jump's rule acts (the conditions its use sets, on the models it placed; a once grant of it read).
+    /// Walked: each model's own path length. Jumped: the rules that placed a model.</summary>
+    public static MoveApplied ApplyMove(StepContext ctx, Guid unit, LiveSet live, double allowance, IReadOnlyList<ModelRelocation> proposed, string? action, double? remaining = null, double usedBefore = 0,
+        MoveRegion? region = null, Destinations? read = null)
     {
         // p.13: an Aircraft ignores all terrain when moving, so no volume is swept for it. Traversal is read over the Ask's movers.
         var rules = TerrainFor(ctx, unit, live, region?.ModelIds);
         var aircraft = rules.Aircraft;
         var terrain = SweptTerrain(ctx.State, rules);
-        var changes = new List<StateChange>(); var used = 0.0; var moves = new List<ModelRelocation>(); var exposed = new List<Guid>(); var crossedDifficult = false;
+        var changes = new List<StateChange>(); var used = 0.0; var moves = new List<ModelRelocation>(); var jumps = new List<(string Rule, ModelRelocation Move)>(); var onward = new List<ModelRelocation>(); var walked = new Dictionary<Guid, double>(); var exposed = new List<Guid>(); var crossedDifficult = false;
         var impassable = Declared(terrain, TerrainDeclarations.Impassable);
         var difficult = Declared(terrain, TerrainDeclarations.Difficult);
         var steep = Declared(terrain, TerrainDeclarations.Steep);
@@ -331,31 +342,56 @@ public static partial class GfMoves
             }
             if (Battlefield.Placed(ctx.State, m.ModelId) is not { } start) continue;
             var settled = Battlefield.Settle(ctx.State, m.ModelId, to.Placement);
-            var path = Movement.Measured(start, settled.Position.Horizontal, remaining ?? allowance, walls, difficult, strider ? null : GfNames.DifficultCap,
-                ctx.State.Board.Table.Size, standing.Models, Battlefield.Terrain(ctx.State), dangerous, unstable, GfNames.UnstableDistance - usedBefore, steep, units);
+            var leap = region is not null && read is not null ? LeapOf(ctx.State, region, read, m) : null;
+            var walk = region is null ? remaining ?? allowance : Math.Min(remaining ?? allowance, Walks(region, m.ModelId, leap));
+            var path = Movement.Measured(start, settled.Position.Horizontal, walk, walls, difficult, strider ? null : GfNames.DifficultCap,
+                ctx.State.Board.Table.Size, standing.Models, Battlefield.Terrain(ctx.State), dangerous, unstable, GfNames.UnstableDistance - usedBefore, steep, units, leap?.Over);
             used = Math.Max(used, path.Distance);
+            walked[m.ModelId] = path.Distance;
             // p.11 is "moves in or through", which the landing position alone does not answer: the volumes the base touches along its path.
-            if (Movement.VolumesOnPath(start, path.Path, byDistance ? DangerousFor36(terrain, usedBefore + path.Distance) : dangerous).Count > 0) exposed.Add(m.ModelId);
-            crossedDifficult |= Movement.VolumesOnPath(start, path.Path, [.. difficult, .. Movement.SteepEntering(start, steep)]).Count > 0;
-            traversed |= traversing is not null && !traversed && Traversed(ctx.State, unit, start, settled.Position.Horizontal, remaining ?? allowance, walls, difficult,
-                strider ? null : GfNames.DifficultCap, steep, traversing, bases);
-            moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
+            if (Movement.VolumesOnPath(start, path, byDistance ? DangerousFor36(terrain, usedBefore + path.Distance) : dangerous).Count > 0) exposed.Add(m.ModelId);
+            crossedDifficult |= Movement.VolumesOnPath(start, path, [.. difficult, .. Movement.SteepEntering(start, steep)]).Count > 0;
+            traversed |= traversing is not null && !traversed && Traversed(ctx.State, unit, start, settled.Position.Horizontal, walk, walls, difficult,
+                strider ? null : GfNames.DifficultCap, steep, traversing, bases, leap?.Over);
+            if (leap is null) { moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled))); continue; }
+            var (leaves, lands) = (new OnTable(leap.From), new OnTable(leap.To));
+            if (!Same(leap.From, start.Placement)) moves.Add(new ModelRelocation(m.ModelId, m.From, leaves));
+            jumps.Add((leap.Offer.Rule, new ModelRelocation(m.ModelId, leaves, lands)));
+            if (!Same(leap.To, settled)) onward.Add(new ModelRelocation(m.ModelId, lands, new OnTable(settled)));
         }
         if (traversed) ctx.Applied.Add(GfNames.Traversal);
         if (aircraft && moves.Any(m => m.From is OnTable && m.To is OnTable)) ctx.Applied.Add(GfNames.Aircraft);
-        if (flying && moves.Count > 0) live.Spend(Side.Attacker, GfNames.Flying);   // used by any applied move, whatever it crosses; a granted one is kept to the activation's end (ConsumeKeepingFlying)
+        IReadOnlyList<ModelRelocation> all = [.. moves, .. jumps.Select(j => j.Move), .. onward];
+        if (flying && all.Count > 0) live.Spend(Side.Attacker, GfNames.Flying);   // used by any applied move, whatever it crosses; a granted one is kept to the activation's end (ConsumeKeepingFlying)
         // Applied, recorded without spending: Flying when it skipped a dangerous test (p.13) or a difficult cap that would have bound, Strider when it
         // skipped that cap (p.14). The cap binds only when the allowance is over it, so an Advance across difficult ground lists neither.
         var capSkipped = crossedDifficult && allowance > GfNames.DifficultCap;
         if ((flying || rules.EternalFlame) && (capSkipped || exposed.Count > 0)) RecordSkipped(live, rules, useFlying: false);
         if (capSkipped) live.Record(Side.Attacker, GfNames.Strider);
-        if (moves.Count > 0) { changes.Add(new ModelsMoved(moves)); changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Moved, true));
+        if (all.Count > 0)
+        {
+            if (moves.Count > 0) changes.Add(new ModelsMoved(moves));
+            foreach (var by in jumps.GroupBy(j => j.Rule)) changes.Add(new ModelsMoved([.. by.Select(j => j.Move)], by.Key));
+            if (onward.Count > 0) changes.Add(new ModelsMoved(onward));
+            changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Moved, true));
             if (!ctx.Projection.Units[unit].Conditions.Contains(GfNames.MovedThisRound)) changes.Add(new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.MovedThisRound, true));
-            changes.AddRange(MarkActivationMove(ctx, unit, moves)); }
+            changes.AddRange(MarkActivationMove(ctx, unit, all));
+        }
+        foreach (var by in jumps.GroupBy(j => j.Rule))
+        {
+            ctx.Applied.Add(by.Key);
+            if (RepositionStep.Offered(live, by.Key) is not var (source, row)) continue;
+            live.Read(source);
+            changes.AddRange(by.SelectMany(j => SetByUse(row).Select(c => new ConditionSet(new Subject(SubjectKind.Model, j.Move.ModelId), c, true))));
+        }
         // p.11: a model that has taken the test this activation (activated in it, or an earlier segment) owes none for this move; 3.6.0 p.12: the unit, once.
         var testing = rules.IgnoresDangerous ? [] : Untested(ctx, unit, exposed);
-        return (changes, (int)Math.Round(used * 10), OwedDice(ctx.State, unit, testing), crossedDifficult && !strider, testing);
+        return new(changes, (int)Math.Round(used * 10), OwedDice(ctx.State, unit, testing), crossedDifficult && !strider, testing, walked, [.. jumps.Select(j => j.Rule).Distinct()]);
     }
+
+    /// <summary>What ApplyMove made of a move.</summary>
+    public sealed record MoveApplied(List<StateChange> Changes, int SegmentTenths, int DangerousDice, bool EnteredDifficult, IReadOnlyList<Guid> Tested,
+        IReadOnlyDictionary<Guid, double> Walked, IReadOnlyList<string> Jumped);
 
     /// <summary>OprCore.MarksActivationMoves (3.6: GF 3.6 and AoF 3.6): the unit is the actor of the innermost open activation (its action's frame, or its activation-end window) and a
     /// model's table position changed or it left a Transport. ApplyMove and a place row (RepositionStep.Place) write it. A move of another unit inside that activation (a spell's, a defender's) is outside its own.</summary>

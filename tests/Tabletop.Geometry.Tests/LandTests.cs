@@ -54,7 +54,7 @@ public class LandTests
 
     // Fx.Model's base is 1.26" across: centres 2.26" apart are bases 1" apart.
     static readonly Guid Enemy = Guid.CreateVersion7();
-    static LandGap Gap(PlacedModel? start, double? allowance = null, params PlacedModel[] others) => new(1, [start], [.. others.Select(o => new UnitBody(Enemy, o))], allowance);
+    static LandGap Gap(PlacedModel? start, double? farthest = null, params PlacedModel[] others) => new(1, [start], [.. others.Select(o => new UnitBody(Enemy, o))], farthest is { } f ? [f] : null);
     static Point3 Landed(PlacedModel from, Point2 to, PlacedModel other, LandGap? gap, Func<Point2, bool>? within = null) =>
         Collision.Land([(from, to, within)], [other], [], [], gap: gap)[0];
 
@@ -99,7 +99,7 @@ public class LandTests
     }
 
     [Fact]
-    public void The_gap_moves_no_model_past_its_allowance()
+    public void The_gap_moves_no_model_past_its_reach()
     {
         var other = Fx.Model(10, 10); var start = Fx.Model(5.5, 10);   // at its 6" the drop is past the enemy: the nearest gap spot is farther still
         var free = Landed(start, new(11.5, 10), other, Gap(start, null, other));
@@ -107,6 +107,22 @@ public class LandTests
         var held = Landed(start, new(11.5, 10), other, Gap(start, 6, other));
         Assert.True(held.Horizontal.DistanceTo(new Point2(5.5, 10)) <= 6 + 1e-6, $"at {held}");
         Assert.True(Distance.BodyToBody(At(held), other) >= 1 - 1e-6, $"at {held}");
+    }
+
+    /// <summary>A Hero that may jump and a model that may not, dropped on either side of the same enemy: each is held to its own reach.</summary>
+    [Fact]
+    public void The_gap_holds_each_model_of_a_drag_to_its_own_reach()
+    {
+        var other = Fx.Model(20, 10);
+        PlacedModel?[] starts = [Fx.Model(7, 10), Fx.Model(20, 21)];
+        IReadOnlyList<Point3> Land(double[]? farthest) => Collision.Land([(starts[0]!.Value, new Point2(18.4, 10), null), (starts[1]!.Value, new Point2(20, 11.6), null)], [other], [], [],
+            gap: new LandGap(1, starts, [new UnitBody(Enemy, other)], farthest));
+        var free = Land(null);
+        Assert.True(free[0].Horizontal.DistanceTo(new Point2(7, 10)) > 10 && free[1].Horizontal.DistanceTo(new Point2(20, 21)) > 8);
+        Assert.Equal(free, Land([18, 12]));
+        var held = Land([18, 8]);
+        Assert.Equal(free[0], held[0]);
+        Assert.True(held[1].Horizontal.DistanceTo(new Point2(20, 21)) <= 8 + 1e-6, $"at {held[1]}");
     }
 
     [Fact]

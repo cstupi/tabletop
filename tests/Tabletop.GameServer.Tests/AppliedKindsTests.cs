@@ -208,7 +208,7 @@ public class AppliedKindsTests
     }
 
     [Fact]
-    public void Move_and_place_rows_list_their_rule_on_the_reposition()
+    public void A_move_row_lists_its_rule_on_the_reposition_and_a_jump_on_the_move_it_is_in()
     {
         var hop = Unit("A", "4+", "4+", [], 1, [P("Hop")]);
         var sim = new Sim(State([hop], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Kinds, new ScriptedDice(4));
@@ -220,10 +220,9 @@ public class AppliedKindsTests
         var tele = Unit("A", "4+", "4+", [], 1, [P("Teleport")]);
         var sim2 = new Sim(State([tele], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(4));
         sim2.Start(GfNames.AdvanceSeq, new SequenceContext(tele.Id, [], [], GfNames.Advance));
-        sim2.Answer(Samples.Team1, new Passed());
-        sim2.Answer(Samples.Team1, new Chosen($"Teleport|{tele.Id:N}"));
-        Shift(sim2, tele.Models[0].Id, 2.5);
-        Assert.Equal(["Teleport"], Applied(sim2, "reposition"));
+        var at = ((OnTable)sim2.Model(tele.Models[0].Id).Location).Placement; var to = at with { Position = at.Position with { X = at.Position.X + 2.5 } };
+        sim2.Answer(Samples.Team1, new Destinations([new ModelRelocation(tele.Models[0].Id, new OnTable(at), new OnTable(to))], Jumps: [new ModelJump(tele.Models[0].Id, "Teleport", at, to)]));
+        Assert.Contains("Teleport", Applied(sim2, "move"));
     }
 
     static Sim Cast(string spell, params int[] dice)

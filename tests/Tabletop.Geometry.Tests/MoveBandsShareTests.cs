@@ -44,6 +44,34 @@ public class MoveBandsShareTests
         Assert.DoesNotContain(whole.Clear, p => p.DistanceTo(origin) < 4.5);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(8)]
+    public void The_shares_together_are_the_whole_area_with_the_jumps_in_it(int parts)
+    {
+        var difficult = CavalryRushScene.DifficultGround.Skip(1).ToList();
+        var riders = Enumerable.Range(0, 3).Select(i => MoveReach.Build(CavalryRushScene.Riders[i], 16, [CavalryRushScene.Building], difficult, 6, CavalryRushScene.Table,
+            CavalryRushScene.Others, CavalryRushScene.Volumes, [CavalryRushScene.DifficultGround[0]], [CavalryRushScene.Lairs[1]], 6, jump: i < 2 ? new JumpTerms(6) : null)).ToList();
+        var whole = MoveReach.JumpUnion(riders);
+        var shares = Enumerable.Range(0, parts).Select(part => MoveReach.JumpUnion(riders, null, (part, parts))).ToList();
+        Assert.NotEmpty(whole.Jump!);
+        foreach (var band in new Func<MoveBands, IReadOnlyList<Point2>>[] { b => b.Clear, b => b.Difficult, b => b.Dangerous, b => b.Jump! })
+            Assert.Equal(Triangles(band(whole)), Triangles(shares.SelectMany(band).ToList()));
+        if (parts > 1) Assert.All(shares, s => Assert.True(s.Jump!.Count < whole.Jump!.Count));
+    }
+
+    /// <summary>Among many models one coarse cell can be most of the work, so its quarters go to different shares.</summary>
+    [Fact]
+    public void Four_shares_split_the_work_of_one_coarse_cell()
+    {
+        var reach = MoveReach.Build(Fx.Model(24, 24), 3.5, [], [], null, CavalryRushScene.Table, []);
+        var whole = reach.Bands();
+        var shares = Enumerable.Range(0, 4).Select(part => reach.Bands(null, part, 4)).ToList();
+        Assert.Equal(Triangles(whole.Clear), Triangles(shares.SelectMany(s => s.Clear).ToList()));
+        Assert.All(shares, s => Assert.InRange(s.Clear.Count, whole.Clear.Count / 6, whole.Clear.Count / 2));
+    }
+
     [Fact]
     public void A_share_out_of_range_is_refused()
     {

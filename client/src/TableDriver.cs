@@ -37,6 +37,15 @@ public sealed class TableDriver(GameScreen screen)
         return Box().Position + screen.Table.Camera.UnprojectPosition(node.Bounds.GetCenter());
     }
 
+    /// <summary>Where the pointer holding a unit by its first model (<see cref="At"/>) must be for that model to stand over the table point; null
+    /// off the table or behind the camera.</summary>
+    public Vector2? Over(Guid unit, float x, float y)
+    {
+        if (Nodes(unit).FirstOrDefault() is not { } node) return null;
+        var at = node.Bounds.GetCenter() + new Vector3(x - node.GlobalPosition.X, 0, -y - node.GlobalPosition.Z);   // the table's Y is Godot's -Z
+        return screen.Table.Camera.IsPositionBehind(at) ? null : Box().Position + screen.Table.Camera.UnprojectPosition(at);
+    }
+
     /// <summary>A unit's models' centre in window pixels; null off the table or behind the camera.</summary>
     public Vector2? CentreOnScreen(Guid unit) =>
         Centre(unit) is { } c && !screen.Table.Camera.IsPositionBehind(c) ? Box().Position + screen.Table.Camera.UnprojectPosition(c) : null;

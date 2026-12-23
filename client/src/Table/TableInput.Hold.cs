@@ -68,7 +68,7 @@ public partial class TableInput
 
     /// <summary>
     /// The held pieces toward these points, each facing its own yaw, and a ruler on each. Inside a move step each model's target is
-    /// held to its reach from its origin: the allowance, and the difficult cap on a line through difficult terrain (MoveRegions.Clamp), and every one
+    /// held to its reach from its origin: the allowance with the jump it may take, and the difficult cap on a line through difficult terrain (MoveRegions.Clamp), and every one
     /// to the cap once any of the move's models goes in or through difficult terrain (MoveRegions.Allowance, p.11). Held models and a setup terrain piece
     /// are lifted until PageDown sets a level (held pieces lift over spec): lifted, each goes straight to its target, drawn hovering over what is under
     /// it, with a ring where it will land; at a level it slides along walls and other models that height and rests nearest the level
@@ -99,7 +99,7 @@ public partial class TableInput
                 ? DragBodies.Piece(d.Terrain, kv.Key, new Placement(drag.Current[kv.Key], drag.Yaws[kv.Key]), kv.Value.Horizontal, free, drag.Level)
                 : Still(new Point3(kv.Value.X, kv.Value.Y, Collision.RestHeight(kv.Value.Horizontal, _settleAgainst))));   // a marker rests on the Solid under its point
         ShowLandings(ends, holdsModels);
-        var lines = new List<(IReadOnlyList<Point3> Path, RulerReadout Readout)>();
+        var lines = new List<(IReadOnlyList<Point3> Path, RulerReadout Readout, int? Jump)>();
         Violations.Moved(targets.Keys);                                                  // a refused commit's reason lapses once its models move
         foreach (var id in targets.Keys)
         {
@@ -108,11 +108,11 @@ public partial class TableInput
             Face(id, drag.Yaws[id]);
             // In a move the ruler follows the path the base takes round what it may not pass (MoveRegions.Route, p.5) and reads its length.
             var route = Proposing.Contains(id) ? Reach?.Route(id, drag.Current[id].Horizontal, capped is not null) : null;
-            var readout = route is { } r
-                ? MoveRuler.Read(r.Distance, capped ?? Allowance, Reach?.Minimum(id, drag.Current[id].Horizontal))
+            var readout = route is not null && (capped ?? Allowance) is { } walks
+                ? Reach!.Readout(id, drag.Current[id].Horizontal, walks)
                 : MoveRuler.Read(drag.Origins[id].Horizontal, drag.Current[id].Horizontal, Proposing.Contains(id) ? capped ?? Allowance : null, Proposing.Contains(id) ? Reach?.Minimum(id, drag.Current[id].Horizontal) : null);
             if (Allowance is not null && Proposing.Contains(id) && _view.PieceAt(id) is { } piece) piece.SetHighlight(readout.OutOfRange ? Colors.Red : Palette.Selected);
-            lines.Add((route is { } way ? RulerPath.Lift(way.Points, drag.Origins[id], drag.Current[id]) : [drag.Origins[id], drag.Current[id]], readout));
+            lines.Add((route is { } way ? RulerPath.Lift(way.Points, drag.Origins[id], drag.Current[id]) : [drag.Origins[id], drag.Current[id]], readout, route?.Jump));
         }
         ModelsDragged?.Invoke(targets.Keys.Select(id => (id, drag.Current[id])).ToList());
         ShowRulers(lines);
@@ -151,11 +151,11 @@ public partial class TableInput
         Place(drag.Rows > 0 ? Arranged(drag.Cursor) : Free(drag.Cursor));
     }
 
-    void ShowRulers(IReadOnlyList<(IReadOnlyList<Point3> Path, RulerReadout Readout)> lines)
+    void ShowRulers(IReadOnlyList<(IReadOnlyList<Point3> Path, RulerReadout Readout, int? Jump)> lines)
     {
         while (_rulers.Count < lines.Count) { var r = new RulerNode(); _view.AddChild(r); _rulers.Add(r); }
         for (var i = 0; i < _rulers.Count; i++)
-            if (i < lines.Count) _rulers[i].Show(lines[i].Path, lines[i].Readout, Colors.White); else _rulers[i].Hide();
+            if (i < lines.Count) _rulers[i].Show(lines[i].Path, lines[i].Readout, Colors.White, lines[i].Jump); else _rulers[i].Hide();
     }
 
     void HideRulers() { foreach (var r in _rulers) r.Hide(); }

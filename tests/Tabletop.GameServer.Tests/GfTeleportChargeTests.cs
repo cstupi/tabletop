@@ -20,6 +20,13 @@ public class GfTeleportChargeTests
     static Unit Charger(string rule = "Teleport") => Unit("A", "4+", "4+", [], 1, [P(rule)], Melee("Fist", 1));
     static Unit Target() => Unit("T", "4+", "4+", [], 1, [], Melee("Fist", 1));
 
+    /// <summary>A walk of `walk` along x and a Teleport of `jump` after it, in one answer.</summary>
+    static Destinations Dragged(Sim sim, Guid m, double walk, double jump)
+    {
+        Placement At(double dx) => ((OnTable)Shifted(sim, m, dx).To).Placement;
+        return new Destinations([Shifted(sim, m, walk + jump)], Jumps: [new ModelJump(m, "Teleport", At(walk), At(walk + jump))]);
+    }
+
     static ModelRelocation Shifted(Sim sim, Guid m, double dx)
     {
         var at = ((OnTable)sim.Model(m).Location).Placement;
@@ -70,29 +77,25 @@ public class GfTeleportChargeTests
     }
 
     [Fact]
-    public void A_charge_beyond_twelve_inches_moves_its_full_distance_then_teleports_into_contact_and_fights()
+    public void A_charge_beyond_twelve_inches_walks_its_full_distance_and_teleports_into_contact_in_one_move_and_fights()
     {
         var a = Charger(); var t = Target(); var m = a.Models[0].Id;
         var sim = Sim.Gf36(State([a], [t], x1: -15, x2: 0, enforcement: Enforcement.Strict), Enumerable.Repeat(4, 60).ToArray());   // 13.74" gap
         sim.Start(GfNames.ChargeSeq, new SequenceContext(a.Id, [], [], GfNames.Charge));
         sim.Answer(Samples.Team1, new SelectedPieces([t.Id]));
-        sim.Answer(Samples.Team1, new Destinations([Shifted(sim, m, 12)]));                     // the whole charge move: contact is out of its reach
-        sim.Answer(Samples.Team1, new Chosen($"Teleport|{a.Id:N}"));
-        sim.Answer(Samples.Team1, new Destinations([Shifted(sim, m, 1.73)]));                   // placed 0.01" short of base contact, inside the 1" no move may enter
-        sim.Answer(Samples.Team2, new Destinations([Shifted(sim, t.Models[0].Id, -0.01)]));      // p.9: the target closes in
+        sim.Answer(Samples.Team1, Dragged(sim, m, 12, 1.73));                                   // 0.01" short of base contact, inside the 1" no other move may enter: drawn in
+        Assert.Equal(-1.26, ((OnTable)sim.Model(m).Location).Placement.Position.X, 6);
         Assert.Contains(sim.Emitted.OfType<SequenceStarted>(), e => e.Sequence == GfNames.Melee);
     }
 
     [Fact]
-    public void A_charge_can_stop_part_way_teleport_and_go_on_with_what_is_left()
+    public void A_charge_can_teleport_part_way_and_go_on_with_what_is_left()
     {
         var a = Charger(); var t = Target(); var m = a.Models[0].Id;
         var sim = Sim.Gf36(State([a], [t], x1: -15, x2: 0, enforcement: Enforcement.Strict), Enumerable.Repeat(4, 60).ToArray());
         sim.Start(GfNames.ChargeSeq, new SequenceContext(a.Id, [], [], GfNames.Charge));
         sim.Answer(Samples.Team1, new SelectedPieces([t.Id]));
-        sim.Answer(Samples.Team1, new Destinations([Shifted(sim, m, 8)], Continues: true));      // 8", then a stop
-        sim.Answer(Samples.Team1, new Chosen($"Teleport|{a.Id:N}"));
-        sim.Answer(Samples.Team1, new Destinations([Shifted(sim, m, 3)]));                      // 2.74" short of contact
+        sim.Answer(Samples.Team1, Dragged(sim, m, 8, 3) with { Continues = true });              // 8" and the jump, then a stop 2.74" short of contact
         Assert.Equal(4.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance, 1);
         sim.Answer(Samples.Team1, new Destinations([Shifted(sim, m, 2.73)]));
         Assert.Contains(sim.Emitted.OfType<SequenceStarted>(), e => e.Sequence == GfNames.Melee);

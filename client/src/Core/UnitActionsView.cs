@@ -53,7 +53,7 @@ public static class UnitActionsView
         }
         if (Anchor(p, unit) is not { } anchor) return null;
         var tiles = DecisionCard.Groups(ask, shown, numbered, p, game, new Names(game, p), NoWounds).SelectMany(g => g.Tiles).ToList();
-        var actions = CardActions.Numbered(CardActions.Of(ask, mine.Mode, p), numbered.Count);
+        var actions = CardActions.Numbered(CardActions.Of(ask, mine.Mode, p), numbered.Count).Where(a => a.Id is not (CardActions.Walk or CardActions.Jump)).ToList();
         var targets = ask.Legal is Assignment a ? TargetsOf(p, new TargetAssignment(a).Candidates) : [];
         return new UnitActions(ask.Id, unit, anchor, tiles, actions, targets);
     }

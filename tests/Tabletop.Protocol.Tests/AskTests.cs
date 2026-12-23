@@ -1,3 +1,4 @@
+using Tabletop.Geometry;
 namespace Tabletop.Protocol.Tests;
 
 public class AskTests
@@ -122,6 +123,44 @@ public class AskTests
         Assert.Equal([pit], back.DangerousVolumeIds!);
         Assert.Equal([ruin], back.UnstableVolumeIds!);
         Assert.Equal(6, back.UnstableOver);
+    }
+
+    [Fact]
+    public void A_move_region_carries_its_jumps_and_leaves_them_off_the_wire_when_absent()
+    {
+        Guid hero = Guid.CreateVersion7(), model = Guid.CreateVersion7(), foe = Guid.CreateVersion7();
+        var plain = new MoveRegion([hero, model], 12, [], [], 6);
+        foreach (var word in new[] { "jumps", "slowed" }) Assert.DoesNotContain(word, WireJson.Serialize<LegalSet>(plain), StringComparison.OrdinalIgnoreCase);
+        var back = Assert.IsType<MoveRegion>(WireJson.Deserialize<LegalSet>(WireJson.Serialize<LegalSet>(
+            plain with { Jumps = [new JumpOffer("Teleport", 6, 0, [hero]), new JumpOffer("Ethereal", 6, 6, [model], [foe])], Slowed = new Dictionary<Guid, double> { [model] = 6 } })));
+        Assert.Equal(("Teleport", 6.0, 0.0), (back.Jumps![0].Rule, back.Jumps[0].Within, back.Jumps[0].Less));
+        Assert.Equal([hero], back.Jumps[0].ModelIds);
+        Assert.Null(back.Jumps[0].WalkOver);
+        Assert.Equal([foe], back.Jumps[1].WalkOver!);
+        Assert.Equal(6, back.Slowed![model]);
+    }
+
+    [Fact]
+    public void Destinations_carry_the_jumps_in_them_and_an_answer_without_reads_as_none()
+    {
+        var model = Guid.CreateVersion7();
+        ModelRelocation move = new(model, new OnTable(new Placement(new Point3(0, 0, 0), new Yaw(0))), new OnTable(new Placement(new Point3(14, 0, 0), new Yaw(0))));
+        var plain = WireJson.Serialize<AskAnswer>(new Destinations([move]));
+        Assert.DoesNotContain("jumps", plain, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(Assert.IsType<Destinations>(WireJson.Deserialize<AskAnswer>(plain)).Jumps);
+        ModelJump jump = new(model, "Teleport", new Placement(new Point3(5, 0, 0), new Yaw(0)), new Placement(new Point3(9, 0, 2), new Yaw(0)));
+        var back = Assert.IsType<Destinations>(WireJson.Deserialize<AskAnswer>(WireJson.Serialize<AskAnswer>(new Destinations([move], Jumps: [jump]))));
+        Assert.Equal(jump, Assert.Single(back.Jumps!));
+    }
+
+    [Fact]
+    public void A_relocation_by_a_rule_names_it_and_one_from_an_older_log_names_none()
+    {
+        ModelRelocation move = new(Guid.CreateVersion7(), new OnTable(new Placement(new Point3(0, 0, 0), new Yaw(0))), new OnTable(new Placement(new Point3(6, 0, 0), new Yaw(0))));
+        var walk = WireJson.Serialize<EventPayload>(new ModelsMoved([move]));
+        Assert.DoesNotContain("rule", walk, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(Assert.IsType<ModelsMoved>(WireJson.Deserialize<EventPayload>(walk)).Rule);
+        Assert.Equal("Teleport", Assert.IsType<ModelsMoved>(WireJson.Deserialize<EventPayload>(WireJson.Serialize<EventPayload>(new ModelsMoved([move], "Teleport")))).Rule);
     }
 
     [Fact]

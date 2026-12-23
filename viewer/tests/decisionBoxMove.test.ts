@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Contact } from '../src/lib/geometry';
 import type { Frame } from '../src/lib/live/apply';
+import type { Control } from '../src/lib/play/decisionBox';
 import type { Held } from '../src/lib/play/modelDrag';
 import { at, moveRig, onTable, region, tick } from './moveRig';
 
@@ -32,14 +33,14 @@ describe('the move Ask', () => {
     const [a, b] = r.ids as [string, string];
     r.openMove(region({ modelIds: [a, b], allowance: 12, difficultVolumeIds: ['w'], difficultCap: 6, dangerousVolumeIds: ['p'], unstableVolumeIds: ['u'], unstableOver: 6 }));
     expect(r.hooks.bands()).toHaveLength(1);
-    expect(r.bandCalls).toHaveLength(1);
-    expect(r.bandCalls[0]![0]).toMatchObject({ allowance: 12, difficult: ['w'], difficultCap: 6, dangerous: ['p'], unstable: ['u'], unstableOver: 6 });
-    expect((r.bandCalls[0]![0] as { stationary: unknown[] }).stationary.length).toBeGreaterThan(0);   // the rival and the truck stand in the way
+    expect(r.areaCalls).toHaveLength(1);
+    expect(r.areaCalls[0]!.request).toMatchObject({ allowance: 12, difficult: ['w'], difficultCap: 6, dangerous: ['p'], unstable: ['u'], unstableOver: 6 });
+    expect(r.areaCalls[0]!.request.stationary.length).toBeGreaterThan(0);   // the rival and the truck stand in the way
     r.hooks.bands();
-    expect(r.bandCalls).toHaveLength(1);                                                            // kept for the Ask
+    expect(r.areaCalls).toHaveLength(1);                                                            // kept for the Ask
     r.hooks.picked([b]);
     expect(r.hooks.bands()).toHaveLength(2);
-    expect(r.bandCalls).toHaveLength(2);
+    expect(r.areaCalls).toHaveLength(2);
   });
 
   it('each ghost reads the path the server measures, and the unit is held to the cap once any path goes in difficult ground', () => {
@@ -51,7 +52,7 @@ describe('the move Ask', () => {
     expect((r.control('bar') as { bar: { used: number; allowance: number } }).bar).toMatchObject({ allowance: 12 });
     expect((r.control('bar') as { bar: { used: number } }).bar.used).toBeCloseTo(bent, 9);
     expect(r.routeCalls.at(-1)).toMatchObject({ models: [{ id: a, to: { x: 10, y: 14 } }], dangerous: ['p'] });
-    expect(r.routeCalls.at(-1)!.capped).toBeUndefined();
+    expect(r.routeCalls.at(-1)!.capped).toBe(false);
     const held = { ids: [a], origins: new Map([[a, at(10, 10)]]), ends: new Map([[a, { drawn: { x: 10, y: 14, z: 0 }, lands: { x: 10, y: 14, z: 0 } }]]) } as unknown as Held;
     const [readout] = r.hooks.readouts(held);
     expect(readout!.path).toEqual([{ x: 10, y: 10 }, { x: 11, y: 12 }, { x: 10, y: 14 }]);
@@ -160,6 +161,40 @@ describe('the move Ask', () => {
     r.setFound(new Map());
     r.box.dragged(a, at(12, 11));
     expect(r.disabled('commit')).toBe(false);
+  });
+
+  /** The two distances' buttons as the card has them. */
+  const pair = (r: ReturnType<typeof moveRig>) => (r.control('distances') as Extract<Control, { kind: 'distances' }>).items;
+
+  it('a move with a jump has its two distances as buttons: the walk lit, the jump alone once picked', () => {
+    const r = moveRig({ enforcement: 'strict' });
+    const [a, b] = r.ids as [string, string];
+    r.openMove(region({ modelIds: r.ids, allowance: 12, jumps: [{ rule: 'Teleport', within: 6, less: 0, modelIds: r.ids }] }));
+    expect(pair(r)).toMatchObject([{ id: 'walk', key: '2', text: '0" of 12"', lit: true, disabled: false }, { id: 'jump', label: 'Teleport', key: '3', text: '0" of 6"', lit: false, disabled: false }]);
+    expect(r.box.actions.map((x) => x.id)).toEqual(['commit', 'walk', 'jump', 'pass']);
+    r.box.press('walk');                                                    // lit already: nothing
+    r.box.press('jump');
+    expect(r.sent).toHaveLength(0);                                         // nothing dragged, so nothing to stop
+    expect(pair(r)).toMatchObject([{ lit: false }, { lit: true }]);
+    expect(r.hooks.region()).toMatchObject({ allowance: 0 });
+    expect(r.box.ghosts.get(b)).toBeDefined();
+    r.box.number(2);
+    expect(pair(r)).toMatchObject([{ lit: true }, { lit: false }]);
+    expect(r.hooks.region()).toMatchObject({ allowance: 12 });
+    r.box.dragged(a, at(12, 11));
+    r.box.press('jump');
+    expect(answerOf(r.sent[0])).toMatchObject({ kind: 'destinations', continues: true });
+  });
+
+  it('the jump lights by itself when a drag takes it, and cannot be picked over again', () => {
+    const r = moveRig({ enforcement: 'warn' });
+    const [a] = r.ids as [string, string];
+    r.openMove(region({ modelIds: [a], allowance: 12, jumps: [{ rule: 'Teleport', within: 6, less: 0, modelIds: [a] }] }));
+    r.setJump(0);
+    r.box.dragged(a, at(10, 14));
+    expect(pair(r)).toMatchObject([{ lit: true }, { lit: true }]);
+    r.box.press('jump');
+    expect(r.sent).toHaveLength(0);
   });
 
   it('a path crossing dangerous ground warns, marks its model and never holds the commit, even under strict', () => {

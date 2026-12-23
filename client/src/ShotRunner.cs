@@ -17,7 +17,7 @@ public partial class ShotRunner : Node
     public static string? ScriptPath => BuildInfo.Current.IsRelease ? null : System.Environment.GetEnvironmentVariable("TABLETOP_SHOTS") is { Length: > 0 } s ? Path.GetFullPath(s) : null;
     static string OutDir => System.Environment.GetEnvironmentVariable("TABLETOP_SHOTS_OUT") is { Length: > 0 } o ? Path.GetFullPath(o) : Path.Combine(Path.GetDirectoryName(ScriptPath!)!, "shots");
 
-    const double StepSeconds = 10, GameSeconds = 180, Settle = 2;
+    const double StepSeconds = 10, GameSeconds = 180, Settle = 2, DragSeconds = 1;
 
     /// <summary>The login the run signs in with; Main's, held in memory.</summary>
     public SessionStore Store { get; set; } = null!;
@@ -25,6 +25,7 @@ public partial class ShotRunner : Node
     readonly Queue<ScriptStep> _steps = new();
     ScriptStep? _step; double _clock, _deadline, _settleUntil, _waitUntil; int _frames, _shots;
     Task? _work; TableDriver? _driver; GameScreen? _screen; Guid? _hovered; Guid _unit; Vector2 _at;
+    (Vector2 From, Vector2 To, double Start) _carry; Vector2? _held;   // a drag's way, and where the pointer holds its unit until the drop
 
     Session Session => Main.Instance.Session;
 
@@ -80,6 +81,14 @@ public partial class ShotRunner : Node
             case PlaceStep p:
                 if (_screen!.Input.PlacementPoint is not { } place) return Fail(step, "nothing to place: pick a unit first");
                 place(new Point3(p.X, p.Y, 0)); return true;
+            case DragStep d:
+                if (_held is not null) return Fail(step, "a unit is already held: `drop` it first");
+                if (!Unit(step, d.Unit)) return false;
+                if (_driver!.At(_unit) is not { } from || _driver.Over(_unit, (float)d.X, (float)d.Y) is not { } to) return Fail(step, $"\"{d.Unit}\" or the point is not on screen");
+                TableDriver.Motion(from); TableDriver.Button(from, true); _held = from; _carry = (from, to, _clock); return true;
+            case DropStep:
+                if (_held is not { } at) return Fail(step, "nothing is held");
+                TableDriver.Button(at, false); _held = null; return true;
             case WaitStep w: _waitUntil = _clock + w.Seconds; _deadline = _waitUntil + StepSeconds; return true;
             case ShotStep s: return s.Around is null || Unit(step, s.Around);
             default: return true;
@@ -105,6 +114,11 @@ public partial class ShotRunner : Node
                 if (_driver!.At(_unit) is { } at) TableDriver.Motion(at + new Vector2(_frames % 2, 0));   // a hand is never quite still
                 return false;
             case PlaceStep: return _screen!.Input.Proposing.Count > 0 && _frames > 2;
+            case DragStep:
+                var gone = Math.Clamp((_clock - _carry.Start) / DragSeconds, 0, 1);
+                TableDriver.Motion(_carry.From.Lerp(_carry.To, (float)gone), true); _held = _carry.To;
+                return gone >= 1 && _screen!.Input.Holding && _frames > 2;
+            case DropStep: return !_screen!.Input.Holding && _frames >= 2;
             case WaitStep: return _clock >= _waitUntil;
             case ShotStep s: return _frames >= 2 && Save(s);
             default: return _frames >= 2;

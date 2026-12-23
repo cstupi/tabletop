@@ -53,7 +53,8 @@ public static partial class GfMoves
         Coherency.Shortfall(models, GfNames.CoherencyChain, GfNames.CoherencyElevated, GfNames.CoherencySpread);
 
     /// <summary>The unit's models the region moves (where they stand), its models it does not, and the move's terms as ChargeFormation reads them
-    /// off the Ask: the listed impassable and difficult volumes and the cap, the other models standing, the impassable landing, the table.</summary>
+    /// off the Ask: the listed impassable and difficult volumes and the cap, the other models standing, the impassable landing, the table. By walking
+    /// alone: a rule that "may" place a model is not one the unit must use to get back.</summary>
     static (IReadOnlyList<(Guid Id, PlacedModel Start)> Movers, IReadOnlyList<PlacedModel> Held, FormationTerms Terms) Regrouping(GameState state, MoveRegion region, Guid unit)
     {
         var p = state.Projection;
@@ -68,7 +69,7 @@ public static partial class GfMoves
             region.PassesModels, GfNames.CoherencyChain, GfNames.CoherencyElevated, GfNames.CoherencySpread,
             region.SteepVolumeIds is { Count: > 0 } steep ? terrain.Where(v => steep.Contains(v.Id)).ToList() : null,
             standing.Where(s => s.UnitId != unit).Select(s => s.At).ToList(), region.Separation ?? 0,
-            Units: new MoveUnits([.. standing.Select(s => s.UnitId)], unit, TargetUnits(state, region)));
+            Units: new MoveUnits([.. standing.Select(s => s.UnitId)], unit, TargetUnits(state, region)), Slowed: region.Slowed);
         return (movers, standing.Where(s => s.UnitId == unit).Select(s => s.At).ToList(), terms);
     }
 

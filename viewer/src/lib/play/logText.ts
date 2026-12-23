@@ -11,7 +11,7 @@ export function describe(e: GameEvent, n: Names): string {
   const p = e.payload;
   let text: string;
   switch (p.kind) {
-    case 'models_moved': text = moved(p.moves, n); break;
+    case 'models_moved': text = moved(p.moves, n, p.rule); break;
     case 'wounds_set': text = `set ${n.model(p.modelId)} to ${p.wounds} wound${p.wounds === 1 ? '' : 's'}`; break;
     case 'condition_set':
       text = `${p.present ? 'marked' : 'cleared'} ${p.subject.kind === 'unit' ? n.unit(p.subject.id) : n.model(p.subject.id)} ${p.condition}`; break;
@@ -129,14 +129,14 @@ function handMoved(moves: readonly ModelRelocation[], n: Names): string {
   return `${unit} moved`;
 }
 
-function moved(moves: readonly ModelRelocation[], n: Names): string {
+function moved(moves: readonly ModelRelocation[], n: Names, rule?: string): string {
   const first = moves[0]!;
   const unitId = n.unitOfModel(first.modelId);
   const unit = unitId !== null ? n.unit(unitId) : Names.short(first.modelId);
   const { from, to } = first;
   if (from.kind === 'table' && to.kind === 'table') {
     const a = from.placement.position, b = to.placement.position;
-    return `moved ${unit} ${Math.hypot(b.x - a.x, b.y - a.y).toFixed(1)}"`;
+    return `moved ${unit} ${Math.hypot(b.x - a.x, b.y - a.y).toFixed(1)}"${rule === undefined ? '' : ` by ${rule}`}`;
   }
   if (from.kind === 'shelf' && to.kind === 'table') return `deployed ${unit}`;
   if (from.kind === 'inside' && to.kind === 'table') return `took ${unit} out of ${n.piece(from.containerId)}`;

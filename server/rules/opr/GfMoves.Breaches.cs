@@ -44,17 +44,18 @@ public static partial class GfMoves
     /// each other unit as its perimeter (`bases`, a charge's target, as its models' bases; p.7 "may never move through other models or units", owner
     /// ruling: along the whole path, while the 1" is held at the landing only, so a path may pass within it), and the table. p.5:
     /// "always measure so that no part of its base moves further than the total distance". The region's steep volumes are difficult for a model that
-    /// starts outside one (Movement.SteepEntering, 3.6.0 p.12 Steep); with `limit` they are left out as the difficult ones are.
+    /// starts outside one (Movement.SteepEntering, 3.6.0 p.12 Steep); with `limit` they are left out as the difficult ones are. A `leap` in it is walked
+    /// to and on from, for what the model may walk (Walks), and where it lands is ground the move enters.
     /// </summary>
     static MoveCheck Route(GameState state, MoveRegion region, Guid model, PlacedModel start, Point2 to, Others standing, IReadOnlyList<Guid>? bases,
-        double? limit = null)
+        Leap? leap, double? limit = null)
     {
         var terrain = Battlefield.Terrain(state);
         var impassable = terrain.Where(v => region.ImpassableVolumeIds.Contains(v.Id)).ToList();
         var difficult = limit is null ? terrain.Where(v => region.DifficultVolumeIds.Contains(v.Id)).ToList() : [];
         var steep = limit is null && region.SteepVolumeIds is { Count: > 0 } ids ? terrain.Where(v => ids.Contains(v.Id)).ToList() : null;
-        return Movement.Check(start, to, limit ?? region.Allowance, impassable, difficult, limit is null ? region.DifficultCap : null, state.Board.Table.Size,
-            standing.Models, terrain, steep: steep, units: standing.For(state.Projection.Models[model].UnitId, bases));
+        return Movement.Check(start, to, limit ?? Walks(region, model, leap), impassable, difficult, limit is null ? region.DifficultCap : null, state.Board.Table.Size,
+            standing.Models, terrain, steep: steep, units: standing.For(state.Projection.Models[model].UnitId, bases), jump: leap?.Over);
     }
 
     /// <summary>
@@ -62,7 +63,8 @@ public static partial class GfMoves
     /// for that movement." The region's DifficultCap is what is left of that cap in this segment (null for Strider, Flying and Aircraft, which it does not
     /// bind). A model moves in or through difficult terrain when no path round every listed difficult volume fits the allowance (Route: a player going
     /// round a wood never chose to enter it). Once one does, or an earlier segment of the same move did (the move step's EnteredDifficultKey), every
-    /// model moving on the table is held to the cap along its shortest path. Null when none is over. A disembark (no start to measure from) and an
+    /// model moving on the table is held to the cap along its shortest path. A jump's own length is no part of what the cap holds; where it lands in
+    /// difficult ground the model moved in it (owner ruling), and over it, it did not. Null when none is over. A disembark (no start to measure from) and an
     /// embark are not moves on the table and are not judged.
     /// </summary>
     public static AnswerBreachFound? DifficultCapBreach(GameState state, Ask ask, MoveRegion region, Destinations answer) =>
@@ -73,15 +75,16 @@ public static partial class GfMoves
     internal static AnswerBreachFound? DifficultCapBreach(GameState state, bool earlier, MoveRegion region, Destinations answer, IReadOnlyList<Guid>? bases)
     {
         if (region.DifficultCap is not { } cap || region.Containment?.ExitingId is not null) return null;
-        var moves = GfAnswers.Moves(state, region, answer);
-        var standing = Standing(state, region, moves);
-        var starts = moves.Where(m => m.To is OnTable && Battlefield.Placed(state, m.ModelId) is not null)
-            .Select(m => (m.ModelId, Start: Battlefield.Placed(state, m.ModelId)!.Value, To: ((OnTable)m.To).Placement.Position.Horizontal))
-            .Where(m => m.Start.Placement.Position.Horizontal.DistanceTo(m.To) > 1e-6).ToList();
-        if (!earlier && !starts.Any(m => Route(state, region, m.ModelId, m.Start, m.To, standing, bases).EntersDifficult)) return null;
-        var limit = Math.Min(region.Allowance, cap);
-        foreach (var (id, start, to) in starts)
-            if (Route(state, region, id, start, to, standing, bases, limit) is { } check && check.Distance > limit + 1e-6)
+        var read = GfAnswers.Reading(state, region, answer);
+        var standing = Standing(state, region, read.Moves);
+        var starts = read.Moves.Where(m => m.To is OnTable && Battlefield.Placed(state, m.ModelId) is not null)
+            .Select(m => (m.ModelId, Start: Battlefield.Placed(state, m.ModelId)!.Value, To: ((OnTable)m.To).Placement.Position.Horizontal, Leap: LeapOf(state, region, read, m)))
+            .Where(m => m.Leap is not null || m.Start.Placement.Position.Horizontal.DistanceTo(m.To) > 1e-6).ToList();
+        if (!earlier && !starts.Any(m => Route(state, region, m.ModelId, m.Start, m.To, standing, bases, m.Leap).EntersDifficult)) return null;
+        if (cap < -1e-6)
+            return new(GfNames.DifficultCapRule, $"the unit moved more than {GfNames.DifficultCap:0.#}\" before, so no model may move in or through difficult terrain");
+        foreach (var (id, start, to, leap) in starts)
+            if (Math.Min(Walks(region, id, leap), cap) is var limit && Route(state, region, id, start, to, standing, bases, leap, limit) is { } check && check.Distance > limit + 1e-6)
                 return new(GfNames.DifficultCapRule, $"the unit moved in or through difficult terrain, so no model may move more than {limit:0.#}\"{(cap < GfNames.DifficultCap - 1e-6 ? " more" : "")}; {state.Projection.Models[id].Slot.Name} moved {check.Distance:0.0}\"");
         return null;
     }
@@ -105,12 +108,19 @@ public static partial class GfMoves
 
     /// <summary>
     /// A relocation of a listed model that the move steps do not read (GfAnswers.Unread): an Inside the Ask did not offer, a move out of a container
-    /// the Ask is not exiting, a move farther than the table's diagonal, or one to the shelf. Refused under strict instead of applied as nothing.
+    /// the Ask is not exiting, a move farther than the table's diagonal, or one to the shelf. Refused under strict instead of applied as nothing. So is a
+    /// jump they do not read (GfAnswers.UnreadJump): a rule the Ask does not offer the model, or farther than the rule places it.
     /// </summary>
-    public static AnswerBreachFound? NotOfferedBreach(GameState state, MoveRegion region, Destinations answer) =>
-        GfAnswers.Unread(state, region, answer) is { } m
-            ? new(GfNames.MoveNotOfferedRule, $"the move Ask does not offer {state.Projection.Models[m.ModelId].Slot.Name} that relocation")
-            : null;
+    public static AnswerBreachFound? NotOfferedBreach(GameState state, MoveRegion region, Destinations answer)
+    {
+        if (GfAnswers.Unread(state, region, answer) is { } m)
+            return new(GfNames.MoveNotOfferedRule, $"the move Ask does not offer {state.Projection.Models[m.ModelId].Slot.Name} that relocation");
+        if (GfAnswers.UnreadJump(state, region, answer) is not { } jump) return null;
+        var name = state.Projection.Models.GetValueOrDefault(jump.ModelId)?.Slot.Name ?? "a model";
+        return new(GfNames.MoveNotOfferedRule, Offer(region, jump) is { } offer && GfAnswers.Length(jump) > offer.Within + 1e-6
+            ? $"{offer.Rule} places {name} within {offer.Within:0.#}\" of where it is, not {GfAnswers.Length(jump):0.0}\" away"
+            : $"the move Ask does not offer {name} that {jump.Rule}");
+    }
 
     /// <summary>
     /// The geometry of each move on the table, against the Ask's own parameters, read as the steps apply it (GfAnswers.Moves), along the shortest
@@ -124,7 +134,8 @@ public static partial class GfMoves
     /// a Flying unit's Ask lists none, p.13). An Aircraft's move, its action's or another team's (the region's IgnoresTerrain), is exempt from the
     /// landing: p.13 "Aircraft ignore all units and terrain when moving and stopping". A model answered where it stands has not moved and is not judged. A disembark is
     /// judged by ExitPlacement instead: p.15 "must stay fully within 6" of it when exiting" and p.7's table edge. p.7's contact
-    /// clauses are ContactBreach's; coherency is not judged.
+    /// clauses are ContactBreach's; coherency is not judged. A jump in the move (LeapOf) is over what lies between: the walk to it and the walk on are
+    /// judged together, for what the model may walk (Walks), and neither end of it is off the table or in what the walk may not meet.
     /// </summary>
     public static AnswerBreachFound? PathBreach(GameState state, MoveRegion region, Destinations answer)
     {
@@ -132,7 +143,8 @@ public static partial class GfMoves
         var impassable = terrain.Where(v => region.ImpassableVolumeIds.Contains(v.Id)).ToList();
         var landing = region.IgnoresTerrain ? [] : Declared(terrain, TerrainDeclarations.Impassable);
         var size = state.Board.Table.Size;
-        foreach (var m in GfAnswers.Moves(state, region, answer))
+        var read = GfAnswers.Reading(state, region, answer);
+        foreach (var m in read.Moves)
         {
             if (m.To is not OnTable to) continue;
             var name = state.Projection.Models[m.ModelId].Slot.Name;
@@ -151,16 +163,18 @@ public static partial class GfMoves
             }
             if (Battlefield.Placed(state, m.ModelId) is not { } start) continue;
             var destination = to.Placement.Position.Horizontal;
-            if (start.Placement.Position.Horizontal.DistanceTo(destination) <= 1e-6) continue;
-            var check = Movement.Check(start, destination, region.Allowance, impassable, [], null, size);
+            var leap = LeapOf(state, region, read, m);
+            if (leap is null && start.Placement.Position.Horizontal.DistanceTo(destination) <= 1e-6) continue;
+            var allowed = Walks(region, m.ModelId, leap);
+            var check = Movement.Check(start, destination, allowed, impassable, [], null, size, jump: leap?.Over);
             if (check.LeavesTable && Table.ContainsBase(size, start))
                 return new(GfNames.MoveOffTableRule, $"{name} would leave the table: models may never move outside of the battlefield");
             if (check.CrossesImpassable)
                 return new(GfNames.MoveImpassableRule, $"{name} would move through impassable terrain");
             if (LandsInImpassable(state, m.ModelId, to.Placement, landing))
                 return new(GfNames.MoveImpassableRule, $"{name} would end its move in impassable terrain");
-            if (check.Distance > region.Allowance + 1e-6)
-                return new(GfNames.MoveAllowanceRule, $"{name} moved {check.Distance:0.##}\", more than the {region.Allowance:0.#}\" allowed");
+            if (check.Distance > allowed + 1e-6)
+                return new(GfNames.MoveAllowanceRule, $"{name} moved {check.Distance:0.##}\", more than the {allowed:0.#}\" allowed{(leap?.Offer.Less > 0 ? $" with {leap.Offer.Rule}" : "")}");
         }
         return null;
     }

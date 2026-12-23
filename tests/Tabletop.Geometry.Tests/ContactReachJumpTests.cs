@@ -11,7 +11,7 @@ public class ContactReachJumpTests
     static WorldVolume Band(double x, double depth, TerrainDeclarations d) => Fx.Box(x, 24, depth, 48, 0, 3, VolumeKind.Area, d);
 
     static bool Reach(double from, double to, double jump, IReadOnlyList<WorldVolume> impassable, IReadOnlyList<WorldVolume> difficult, double limit = 12) =>
-        Movement.ContactInReach(Fx.Model(from, 24), Fx.Model(to, 24), limit, impassable, Opr, [.. impassable, .. difficult], 3, difficult, 6, jump: jump);
+        Movement.ContactInReach(Fx.Model(from, 24), Fx.Model(to, 24), limit, impassable, Opr, [.. impassable, .. difficult], 3, difficult, 6, jump: jump > 0 ? new JumpTerms(jump) : null);
 
     [Fact]
     public void A_jump_in_the_open_adds_its_length_and_no_more()
@@ -72,7 +72,7 @@ public class ContactReachJumpTests
             PlacedModel start = Fx.Model(12, 24), target = Fx.Model(In(20, 26), In(20, 28));
             if (walls.Any(w => Distance.EdgeToEdge(start, w) <= 0 || Distance.EdgeToEdge(target, w) <= 1.4)) continue;
             tables++;
-            bool Search(double limit, double jump) => Movement.ContactInReach(start, target, limit, walls, Opr, [.. walls, .. woods], 3, woods, 6, jump: jump);
+            bool Search(double limit, double jump) => Movement.ContactInReach(start, target, limit, walls, Opr, [.. walls, .. woods], 3, woods, 6, jump: jump > 0 ? new JumpTerms(jump) : null);
             var plain = Plain(start, target, 10, 3, walls, woods);
             var got = Search(10, 3);
             if (plain) Assert.True(got, $"table {n}: the plain search reaches, this one does not");

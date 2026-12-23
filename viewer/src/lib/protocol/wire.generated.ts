@@ -213,6 +213,7 @@ export interface Destinations {
   readonly kind: 'destinations';
   readonly moves: readonly ModelRelocation[];
   readonly continues: boolean;
+  readonly jumps?: readonly ModelJump[];
 }
 
 export interface DiceEdited {
@@ -351,6 +352,14 @@ export interface Inside {
   readonly containerId: string;
 }
 
+export interface JumpOffer {
+  readonly rule: string;
+  readonly within: number;
+  readonly less: number;
+  readonly modelIds: readonly string[];
+  readonly walkOver?: readonly string[];
+}
+
 export interface KeepAway {
   readonly units: readonly AwayFrom[];
   readonly ignoredNear?: readonly string[];
@@ -397,6 +406,13 @@ export interface ModelFacts {
   readonly standing?: { readonly [key: string]: readonly string[] };
 }
 
+export interface ModelJump {
+  readonly modelId: string;
+  readonly rule: string;
+  readonly from: Placement;
+  readonly to: Placement;
+}
+
 export interface ModelRelocation {
   readonly modelId: string;
   readonly from: Location;
@@ -420,6 +436,7 @@ export interface ModelSlot {
 export interface ModelsMoved {
   readonly kind: 'models_moved';
   readonly moves: readonly ModelRelocation[];
+  readonly rule?: string;
 }
 
 export interface MoveContainment {
@@ -464,6 +481,8 @@ export interface MoveRegion {
   readonly objectives?: readonly ObjectiveIfMoved[];
   readonly cannotHoldReason?: string;
   readonly standing?: StandingTerms;
+  readonly jumps?: readonly JumpOffer[];
+  readonly slowed?: { readonly [key: string]: number };
 }
 
 export interface MoveSetupMarker {

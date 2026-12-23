@@ -63,7 +63,7 @@ export function unitActionsOf(p: Projection, game: GameInfo, myTeam: string | nu
   const anchor = anchorOf(p, unit);
   if (anchor === null) return null;
   const tiles = groupsOf(ask, shown, keys, p, game, new Names(game, p), NO_WOUNDS).flatMap((g) => g.tiles);
-  const actions = numberActions(actionsOf(ask, view.mode, p), keys.length);
+  const actions = numberActions(actionsOf(ask, view.mode, p), keys.length).filter((a) => a.id !== 'walk' && a.id !== 'jump');
   const targets = ask.legal.kind === 'assignment' ? targetsOf(p, new TargetAssignment(ask.legal).candidates) : [];
   return { askId: ask.id, unitId: unit, anchor, options: tiles, actions, targets };
 }

@@ -1,0 +1,14 @@
+# Ten 60 x 35 mm ovals over a river too deep to walk round.
+account sim-player-0
+game 01a2a3ef-164e-7809-b1f8-b1310fe9e3e5
+window 1600x1000
+focus 42 14
+zoom 32
+wait 1
+click "Saurians unit 2"
+wait 1
+key 3
+wait 4
+drag "Saurians unit 2" 42 12.5
+wait 1
+shot ovals

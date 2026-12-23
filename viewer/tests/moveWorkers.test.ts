@@ -82,6 +82,44 @@ describe('MoveWorkers', () => {
     expect(order.filter((id, i) => order.indexOf(id) === i)).toEqual([r.ids[0], r.ids[3], r.ids[1], r.ids[2]]);
   });
 
+  it('walks the area with the jumps in it after every walk, the held models\' first, and it is the inline one', async () => {
+    const r = moveRig({ squad: 3 });
+    const legal = region({ modelIds: r.ids, allowance: 6, jumps: [{ rule: 'Teleport', within: 3, less: 0, modelIds: r.ids }] });
+    const p = r.applier.projection;
+    const w = workers();
+    const work = new MoveWorkers(w.make, 1);
+    work.open('ask', legal, p);
+    const pair = [r.ids[2]!, r.ids[1]!];
+    expect(work.jumpArea('ask', pair)).toBeNull();
+    for (const id of pair) work.area('ask', id);
+    await w.run();
+    const order = w.calls.filter((c) => c.method === 'MoveAskArea' || c.method === 'MoveAskJumpArea').map((c) => (c.request.id ?? (c.request.ids as string[]).join('+')) as string);
+    const both = [r.ids[1]!, r.ids[2]!].sort().join('+');
+    expect(order.filter((id, i) => order.indexOf(id) === i)).toEqual([r.ids[0], r.ids[1], r.ids[2], both, [...r.ids].sort().join('+')]);
+    const inline = inlineMoveWork(() => g);
+    inline.open('ask', legal, p);
+    const made = work.jumpArea('ask', pair)!, expected = inline.jumpArea('ask', pair)!;
+    expect(sorted(made)).toEqual(sorted(expected));
+    expect(sorted({ ...made, clear: made.jump! })).toEqual(sorted({ ...expected, clear: expected.jump! }));
+    expect(made.jump!.length).toBeGreaterThan(0);
+    // One model's walk and its area with the jump in it are two areas, inline as in the workers.
+    const one = r.ids[0]!;
+    expect([inline.area('ask', one)!.jump, inline.jumpArea('ask', [one])!.jump!.length > 0, inline.area('ask', one)!.jump]).toEqual([undefined, true, undefined]);
+  });
+
+  it('a set of models nobody made ahead starts at once on the idle walkers', async () => {
+    const r = moveRig({ squad: 3 });
+    const w = workers();
+    const work = new MoveWorkers(w.make, 2);
+    work.open('ask', region({ modelIds: r.ids, jumps: [{ rule: 'Teleport', within: 3, less: 0, modelIds: r.ids }] }), r.applier.projection);
+    await w.run();
+    expect(w.queue).toHaveLength(0);
+    expect(work.jumpArea('ask', [r.ids[0]!, r.ids[2]!])).toBeNull();
+    expect(w.queue).toHaveLength(2);
+    await w.run();
+    expect(work.jumpArea('ask', [r.ids[2]!, r.ids[0]!])!.jump!.length).toBeGreaterThan(0);        // the same set in any order
+  });
+
   it('a frame is answered later, the latest ghosts asked once the answer in flight lands, and its answer is the inline one', async () => {
     const r = moveRig({ squad: 2 });
     const [a, b] = r.ids as [string, string];

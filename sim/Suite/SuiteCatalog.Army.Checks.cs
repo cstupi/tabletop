@@ -343,15 +343,29 @@ public static partial class SuiteCatalog
                 where a.Ask.Question == "move" && a.Frame is { Sequence: "reposition" } f && f.Context.Action == entry
                 select a.Ask.Legal is MoveRegion m && m.Allowance == inches ? null : $"allowed {(a.Ask.Legal as MoveRegion)?.Allowance}\"");
 
-        /// <summary>Teleport: "fully within 3" of its position when using Advance/Charge actions, or fully within 6" ... when using Rush actions".</summary>
+        /// <summary>Teleport: "fully within 3" of its position when using Advance/Charge actions, or fully within 6" ... when using Rush actions": the action's
+        /// first move offers it at that length with nothing off the walk, and each placement recorded in a move is no longer. Both occur.</summary>
         static GameCheck Teleport() =>
             Exact("Teleport", "\"within 3\" ... when using Advance/Charge actions, or fully within 6\" ... when using Rush actions\"", (_, log) =>
-                from a in log.Asks
-                where a.Ask.Question == "move" && a.Frame is { Sequence: "reposition" } f && f.Context.Action == "Teleport"
-                let action = a.Ancestors.FirstOrDefault(x => x.Sequence is "advance" or "charge" or "rush")?.Sequence
-                let inches = action == "rush" ? 6 : 3
-                select action is null ? "no action above the placement"
-                    : a.Ask.Legal is MoveRegion m && m.Allowance == inches ? null : $"{action} allowed {(a.Ask.Legal as MoveRegion)?.Allowance}\"");
+            {
+                var offered = (from a in log.Asks
+                    where a.Ask.Question == "move" && a.Ask.Legal is MoveRegion { Jumps: not null } && a.Frame is { Sequence: "advance" or "charge" or "rush" }
+                    from o in ((MoveRegion)a.Ask.Legal).Jumps!
+                    where o.Rule == "Teleport"
+                    select o.Within == (a.Frame!.Sequence == "rush" ? 6 : 3) && o.Less == 0 ? null : $"{a.Frame.Sequence} offered {o.Within}\" for {o.Less}\" of the walk").ToList();
+                var placed = (from s in log.Steps
+                    where s.Step.Step == "move"
+                    from moved in s.Step.Changes.OfType<ModelsMoved>()
+                    where moved.Rule == "Teleport"
+                    from r in moved.Moves
+                    let length = Length(r)
+                    select length <= (s.Frame.Sequence == "rush" ? 6 : 3) + 1e-6 ? null : $"{s.Frame.Sequence} placed a model {length:0.00}\" away").ToList();
+                return offered.Count == 0 || placed.Count == 0 ? [$"{offered.Count} offers and {placed.Count} placements in the log"] : [.. offered, .. placed];
+            });
+
+        /// <summary>How far a relocation on the table goes, straight.</summary>
+        static double Length(ModelRelocation r) => r is { From: OnTable from, To: OnTable to }
+            ? from.Placement.Position.Horizontal.DistanceTo(to.Placement.Position.Horizontal) : 0;
 
         /// <summary>Rapid Blink: the placement allows the sum of the entry's dice, each "a D6 and halve the result, rounding up" (p.4).</summary>
         static GameCheck RapidBlink(string entry, int dice) =>

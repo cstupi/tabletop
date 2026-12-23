@@ -14,8 +14,9 @@ public sealed record UnitBody(Guid UnitId, PlacedModel At);
 
 /// <summary>The gap a move Ask's landings keep from other units (MoveRegion.Separation, p.7), as <see cref="Contacts.Of"/> judges it: `Others` are the
 /// other units' models, `Starts` where each held model began its move, in drag order (null off the table); a unit a model began within the gap of is
-/// not kept from. `Allowance`, when set, is how far from its start in a straight line a model may be moved to keep the gap (a drag no reach holds).</summary>
-public sealed record LandGap(double Within, IReadOnlyList<PlacedModel?> Starts, IReadOnlyList<UnitBody> Others, double? Allowance = null)
+/// not kept from. `Farthest`, when set, is how far from its start in a straight line each held model may be moved to keep the gap, a jump the move offers it
+/// counted in (a drag no reach holds).</summary>
+public sealed record LandGap(double Within, IReadOnlyList<PlacedModel?> Starts, IReadOnlyList<UnitBody> Others, IReadOnlyList<double>? Farthest = null)
 {
     /// <summary>Whether the held model `index`, rested at `at`, keeps the gap.</summary>
     internal Func<PlacedModel, bool> Keeps(int index)
@@ -23,7 +24,8 @@ public sealed record LandGap(double Within, IReadOnlyList<PlacedModel?> Starts, 
         var start = Starts[index];
         var near = start is { } s ? Others.Where(o => Contacts.Closer(s, o.At, Within)).Select(o => o.UnitId).ToHashSet() : [];
         var others = Others.Where(o => !near.Contains(o.UnitId)).Select(o => o.At).ToList();
-        return at => (start is not { } from || Allowance is not { } far || from.Placement.Position.Horizontal.DistanceTo(at.Placement.Position.Horizontal) <= far + Tolerance.Distance)
+        var far = Farthest?[index] ?? double.PositiveInfinity;
+        return at => (start is not { } from || from.Placement.Position.Horizontal.DistanceTo(at.Placement.Position.Horizontal) <= far + Tolerance.Distance)
             && !others.Exists(o => Contacts.Closer(at, o, Within));
     }
 }

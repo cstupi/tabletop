@@ -9,10 +9,14 @@ public sealed record MovementRegion(Point2 Origin, double Allowance, bool Capped
 /// <summary>
 /// One move judged against the same parameters, along the path the base takes (Path, from the start to the destination). Distance is that path's
 /// length (the ruler readout). CrossesModels: no path within the allowance goes round the other models and units, but one through them does (Path is
-/// that one). Unit: with MoveUnits, the unit such a path first goes through.
+/// that one). Unit: with MoveUnits, the unit such a path first goes through. Jump: for a move with a MoveJump, the index in Path of where it leaves the
+/// ground; the next point is where it lands, and Distance is the walk either side of it.
 /// </summary>
 public sealed record MoveCheck(double Distance, double EffectiveAllowance, bool WithinAllowance, bool CrossesImpassable, bool EntersDifficult, bool LeavesTable,
-    IReadOnlyList<Point2> Path, bool CrossesModels = false, Guid? Unit = null);
+    IReadOnlyList<Point2> Path, bool CrossesModels = false, Guid? Unit = null, int? Jump = null);
+
+/// <summary>A move's one jump (JumpTerms), already chosen: where the base centre leaves the ground and where it lands.</summary>
+public readonly record struct MoveJump(Point2 From, Point2 To);
 
 /// <summary>
 /// The units of the models a move goes round (p.7: models "may never move through other models or units (friendly or enemy)"; the 1" is held at the
@@ -55,13 +59,18 @@ public static class Movement
     /// open ground when the base stands on one. With `units`, each other unit is held to as its perimeter (MoveUnits). When none fits: with models,
     /// the same choice without them (CrossesModels), naming the unit met first (Unit); else the shortest path at any length, for its length, with CrossesImpassable when the
     /// straight line meets an impassable volume or no path gets there at all.
+    /// With a `jump` the move is a walk to where it leaves, and one on from where it lands: both take the same one of the choices, their lengths together
+    /// within its limit, round what the start says is in the way (a unit it stands among, a hill it is on), so a way MoveReach finds is one this
+    /// allows. What the jump passes over is not judged; where it lands is ground the move enters, and a body there blocks it as one on a path does,
+    /// but that the move may end among another unit's models (MoveSpace.Lands). Its own length is the caller's to judge.
     /// </summary>
     public static MoveCheck Check(PlacedModel start, Point2 destination, double allowance, IReadOnlyList<WorldVolume> impassable,
         IReadOnlyList<WorldVolume> difficult, double? difficultCap, TableSize? table, IReadOnlyList<PlacedModel>? models = null,
         IReadOnlyList<WorldVolume>? surfaces = null, IReadOnlyList<WorldVolume>? dangerous = null, IReadOnlyList<WorldVolume>? steep = null,
-        MoveUnits? units = null)
+        MoveUnits? units = null, MoveJump? jump = null)
     {
         if (steep is { Count: > 0 } && SteepEntering(start, steep) is { Count: > 0 } onto) difficult = [.. difficult, .. onto];
+        if (jump is { } leap) return Check(start, leap, destination, allowance, impassable, difficult, difficultCap, table, models, surfaces, dangerous ?? [], units);
         var origin = start.Placement.Position.Horizontal;
         var straight = origin.DistanceTo(destination);
         // A path no longer than the allowance stays within it of the start, so nothing farther can hold one; the fallback for a move that fits no
@@ -94,23 +103,90 @@ public static class Movement
         return new MoveCheck(straight, allowance, false, true, Through(line), leaves, line);
     }
 
+    /// <summary>Check of a move with a jump; the steep volumes are among the difficult ones already. The walks join corners as JumpField joins them (Route's
+    /// `taut` false), so a way it draws through the narrowest of gaps is found here too.</summary>
+    static MoveCheck Check(PlacedModel start, MoveJump jump, Point2 destination, double allowance, IReadOnlyList<WorldVolume> impassable,
+        IReadOnlyList<WorldVolume> difficult, double? difficultCap, TableSize? table, IReadOnlyList<PlacedModel>? models,
+        IReadOnlyList<WorldVolume>? surfaces, IReadOnlyList<WorldVolume> dangerous, MoveUnits? units)
+    {
+        var origin = start.Placement.Position.Horizontal;
+        var over = jump.From.DistanceTo(jump.To);
+        bool walks = origin.DistanceTo(jump.From) > Tolerance.Distance, goesOn = jump.To.DistanceTo(destination) > Tolerance.Distance;
+        var space = new MoveSpace(start, Math.Max(allowance, 0) + over + 1e-3, impassable, difficult, dangerous, table, models, surfaces, units: units);
+        var outline = start.BaseOutline();
+        var leaves = Leaves(outline, origin, jump.From, table) || Leaves(outline, origin, jump.To, table) || Leaves(outline, origin, destination, table);
+        // Each walk's own points: one alone when there is no such walk.
+        MoveCheck Of(IReadOnlyList<Point2> before, IReadOnlyList<Point2> after, double length, double effective, bool within, bool crosses, bool enters) =>
+            new(length, effective, within, crosses, enters, leaves, [.. before, .. after], Jump: before.Count - 1);
+        (List<Point2> Path, double Length)? Before(MoveSpace on, int mask, double limit) => walks ? on.Route(jump.From, mask, limit, taut: false) : ([origin], 0);
+        (List<Point2> Path, double Length)? After(MoveSpace on, int mask, double limit) => goesOn ? on.Route(destination, mask, limit, jump.To, taut: false) : ([jump.To], 0);
+        bool Enters(MoveSpace on, IReadOnlyList<Point2> before, IReadOnlyList<Point2> after) =>
+            (on.Present & MoveSpace.Difficult) != 0 && ((walks && on.Touched(before, MoveSpace.Difficult).Count > 0) || on.Touched(after, MoveSpace.Difficult).Count > 0);
+        MoveCheck? Fits(int walls)
+        {
+            foreach (var (avoid, limit) in Choices(space, allowance, difficultCap))
+            {
+                var mask = walls | avoid;
+                if (goesOn ? space.Blocked(jump.To, mask) : !space.Lands(jump.To, mask)) continue;
+                if (Before(space, mask, limit) is not var (before, first) || After(space, mask, limit - first) is not var (after, second)) continue;
+                var enters = (avoid & MoveSpace.Difficult) == 0 && Enters(space, before, after);
+                var effective = enters && difficultCap is { } cap ? Math.Min(allowance, cap) : allowance;
+                if (first + second <= effective + Tolerance.Distance) return Of(before, after, first + second, effective, true, false, enters);
+            }
+            return null;
+        }
+        if (!(leaves && space.HasTable))
+        {
+            if (Fits(MoveSpace.Held) is { } fits) return fits;
+            if ((space.Present & MoveSpace.Models) != 0 && Fits(MoveSpace.Walls) is { } through)
+            {
+                var landing = through.Jump!.Value + 1;
+                return through with
+                {
+                    CrossesModels = true,
+                    Unit = UnitOf(space.FirstMet([.. through.Path.Take(landing)], MoveSpace.Bodies) ?? space.Holder(jump.To, MoveSpace.Bodies)
+                        ?? space.FirstMet([.. through.Path.Skip(landing)], MoveSpace.Bodies)),
+                };
+            }
+        }
+        // No way fits: the shortest at any length, for its length.
+        var straight = origin.DistanceTo(jump.From) + jump.To.DistanceTo(destination);
+        var far = Math.Min(2 * Math.Max(Math.Max(allowance, straight), 1), 4 * Table.MaxEdge);
+        var outer = new MoveSpace(start, far + over, impassable, difficult, [], table, null, surfaces);
+        var crosses = (walks && !outer.Clear(origin, jump.From, MoveSpace.Walls, fromStart: true)) || outer.Blocked(jump.To, MoveSpace.Walls)
+            || (goesOn && !outer.Clear(jump.To, destination, MoveSpace.Walls));
+        List<Point2> to = walks ? [origin, jump.From] : [origin], on = goesOn ? [jump.To, destination] : [jump.To];
+        if (leaves && space.HasTable) return Of(to, on, straight, allowance, straight <= allowance + Tolerance.Distance, crosses, Enters(outer, to, on));
+        if (Before(outer, MoveSpace.Walls, far) is var (early, one) && After(outer, MoveSpace.Walls, far) is var (late, two))
+        {
+            var enters = Enters(outer, early, late);
+            return Of(early, late, one + two, enters && difficultCap is { } cap ? Math.Min(allowance, cap) : allowance, false, crosses, enters);
+        }
+        return Of(to, on, straight, allowance, false, true, Enters(outer, to, on));
+    }
+
     static Guid? UnitOf(Guid? id) => id is { } g && g != Guid.Empty ? g : null;
 
     static bool Leaves(Outline start, Point2 origin, Point2 destination, TableSize? table) =>
         table is { } slab && !Table.Outline(slab).ContainsOutline(start.Shift(destination - origin));
 
-    /// <summary>Check's path within the allowance meeting none of `walls`: the first of its four (three without a cap) choices that fits; null when none does.</summary>
-    static MoveCheck? Fit(MoveSpace space, Point2 destination, double allowance, double? difficultCap, int walls, bool leaves)
+    /// <summary>Check's four (three without a cap) choices in order: the groups a path avoids, of those in reach, and how long it may be. A group with
+    /// nothing in reach adds nothing to avoid.</summary>
+    static IReadOnlyList<(int Avoid, double Limit)> Choices(MoveSpace space, double allowance, double? difficultCap)
     {
         var capLimit = difficultCap is { } cap ? Math.Min(allowance, cap) : allowance;
         (int Avoid, double Limit)[] order = difficultCap is null
             ? [(MoveSpace.Difficult | MoveSpace.Dangerous, allowance), (MoveSpace.Dangerous, allowance), (0, allowance)]
             : [(MoveSpace.Difficult | MoveSpace.Dangerous, allowance), (MoveSpace.Difficult, allowance), (MoveSpace.Dangerous, capLimit), (0, capLimit)];
-        var tried = new HashSet<(int, double)>();
-        foreach (var (avoid, limit) in order)
+        return [.. order.Select(o => (o.Avoid & space.Present, o.Limit)).Distinct()];
+    }
+
+    /// <summary>Check's path within the allowance meeting none of `walls`: the first of its choices that fits; null when none does.</summary>
+    static MoveCheck? Fit(MoveSpace space, Point2 destination, double allowance, double? difficultCap, int walls, bool leaves)
+    {
+        var capLimit = difficultCap is { } cap ? Math.Min(allowance, cap) : allowance;
+        foreach (var (present, limit) in Choices(space, allowance, difficultCap))
         {
-            var present = avoid & space.Present;
-            if (!tried.Add((present, limit))) continue;                   // a group with nothing in reach adds nothing to avoid
             if (space.Route(destination, walls | present, limit) is not { } route) continue;
             var enters = (present & MoveSpace.Difficult) == 0 && (space.Present & MoveSpace.Difficult) != 0 && space.Touched(route.Path, MoveSpace.Difficult).Count > 0;
             var effective = enters && difficultCap is not null ? capLimit : allowance;
@@ -122,7 +198,8 @@ public static class Movement
 
     /// <summary>
     /// Many destinations of one model's move judged as Check judges each, against one MoveSpace built once (its corners on first use): whether Check
-    /// would find the move within the allowance, clear of impassable ground and the models, and on the table. UnitFormation's landings.
+    /// would find the move within the allowance, clear of impassable ground and the models, and on the table; or, with a `jump`, a way with it does.
+    /// UnitFormation's landings.
     /// </summary>
     internal sealed class Fitting
     {
@@ -132,11 +209,13 @@ public static class Movement
         readonly double? _cap;
         readonly TableSize? _table;
         readonly MoveSpace _space;
+        readonly Lazy<MoveReach>? _jumping;
 
         public Fitting(PlacedModel start, double allowance, IReadOnlyList<WorldVolume> impassable, IReadOnlyList<WorldVolume> difficult, double? difficultCap,
-            TableSize? table, IReadOnlyList<PlacedModel>? models, IReadOnlyList<WorldVolume>? surfaces, IReadOnlyList<WorldVolume>? steep, MoveUnits? units = null)
+            TableSize? table, IReadOnlyList<PlacedModel>? models, IReadOnlyList<WorldVolume>? surfaces, IReadOnlyList<WorldVolume>? steep, MoveUnits? units = null, JumpTerms? jump = null)
         {
             if (steep is { Count: > 0 } && SteepEntering(start, steep) is { Count: > 0 } onto) difficult = [.. difficult, .. onto];
+            if (jump is not null) _jumping = new(() => MoveReach.Build(start, allowance, impassable, difficult, difficultCap, table, models, surfaces, units: units, jump: jump));
             (_start, _base, _allowance, _cap, _table) = (start, start.BaseOutline(), allowance, difficultCap, table);
             _space = new MoveSpace(start, Math.Max(allowance, 0) + 1e-3, impassable, difficult, [], table, models, surfaces, units: units);
         }
@@ -144,7 +223,12 @@ public static class Movement
         /// <summary>Check(...) is { WithinAllowance: true, CrossesImpassable: false, LeavesTable: false, CrossesModels: false }.</summary>
         public bool Fits(Point2 destination) =>
             !Leaves(_base, _start.Placement.Position.Horizontal, destination, _table)
-            && Fit(_space, destination, _allowance, _cap, MoveSpace.Held, false) is not null;
+            && (Fit(_space, destination, _allowance, _cap, MoveSpace.Held, false) is not null || _jumping?.Value.Reaches(destination) == true);
+
+        /// <summary>Whether the way this model takes there enters difficult ground, and whether it gets there held to `cap` (p.11's cap on the whole
+        /// unit); null for a model without a jump, whose path is Check's.</summary>
+        public (bool Enters, bool Within)? Jumping(Point2 destination, double cap) =>
+            _jumping?.Value is { } reach ? (reach.Route(destination).EntersDifficult, reach.Reaches(destination, cap)) : null;
     }
 
     /// <summary>
@@ -155,11 +239,11 @@ public static class Movement
     public static MoveCheck Measured(PlacedModel start, Point2 destination, double allowance, IReadOnlyList<WorldVolume> impassable,
         IReadOnlyList<WorldVolume> difficult, double? difficultCap, TableSize? table, IReadOnlyList<PlacedModel>? models, IReadOnlyList<WorldVolume>? surfaces,
         IReadOnlyList<WorldVolume> dangerous, IReadOnlyList<WorldVolume> unstable, double unstableOver, IReadOnlyList<WorldVolume>? steep = null,
-        MoveUnits? units = null)
+        MoveUnits? units = null, MoveJump? jump = null)
     {
-        MoveCheck Path(IReadOnlyList<WorldVolume> avoid) => Check(start, destination, allowance, impassable, difficult, difficultCap, table, models, surfaces, avoid, steep, units);
+        MoveCheck Path(IReadOnlyList<WorldVolume> avoid) => Check(start, destination, allowance, impassable, difficult, difficultCap, table, models, surfaces, avoid, steep, units, jump);
         var path = Path(dangerous);
-        if (unstable.Count > 0 && path.Distance > unstableOver + Tolerance.Distance && VolumesOnPath(start, path.Path, [.. dangerous, .. unstable]).Count > 0)
+        if (unstable.Count > 0 && path.Distance > unstableOver + Tolerance.Distance && VolumesOnPath(start, path, [.. dangerous, .. unstable]).Count > 0)
             path = Path([.. dangerous, .. unstable]);
         return path;
     }
@@ -219,18 +303,21 @@ public static class Movement
     /// SteepEntering), each landing's path is judged as Check judges a move: round the difficult ground within the limit, else through it within the
     /// cap. Only where the shortest plan path is over the cap and difficult ground lies within the limit of the start is the landing search needed.
     /// Given `models` and `units`, every path goes round them as ContactDistance's and Check's do.
-    /// `jump`: a placement of the model anywhere within that distance, taken once at any point of the move, which counts toward neither the limit nor the
-    /// cap and meets nothing on its way (JumpReach). A path longer by the jump always holds such a move, as the jump can stand for a stretch of it; what
-    /// is left is a jump over something a path must go round.
+    /// `jump`: one jump at any point of the move (JumpTerms), which counts toward neither the limit nor the cap and meets nothing on its way: a landing
+    /// is then one MoveReach reaches with it, so what is offered is what the drag, and UnitFormation, can do.
     /// </summary>
     public static bool ContactInReach(PlacedModel start, PlacedModel target, double limit, IReadOnlyList<WorldVolume> impassable, TableSize? table,
         IReadOnlyList<WorldVolume> volumes, double vertical, IReadOnlyList<WorldVolume>? difficult = null, double? difficultCap = null,
-        IReadOnlyList<WorldVolume>? steep = null, IReadOnlyList<PlacedModel>? models = null, MoveUnits? units = null, double jump = 0)
+        IReadOnlyList<WorldVolume>? steep = null, IReadOnlyList<PlacedModel>? models = null, MoveUnits? units = null, JumpTerms? jump = null)
     {
-        if (jump > 0)
-            return ContactInReach(start, target, limit + jump, impassable, table, volumes, vertical, difficult, difficultCap + jump, steep, models, units)
-                || JumpReach.Any(start, ContactLandings(start, target, limit + jump, volumes, vertical), limit + UnitFormation.ContactGap, jump, impassable,
-                    [.. difficult ?? [], .. steep is { Count: > 0 } ? SteepEntering(start, steep) : []], difficultCap + UnitFormation.ContactGap, table, models, units, volumes);
+        if (jump is not null)
+        {
+            if (ContactInReach(start, target, limit, impassable, table, volumes, vertical, difficult, difficultCap, steep, models, units)) return true;
+            var reached = MoveReach.Build(start, limit, impassable, [.. difficult ?? [], .. steep is { Count: > 0 } ? SteepEntering(start, steep) : []],
+                difficultCap, table, models, volumes, units: units, jump: jump);
+            if (Distance.EdgeToEdge(start, target) > reached.Farthest + Tolerance.Distance) return false;
+            return ContactLandings(start, target, reached.Farthest, volumes, vertical).Any(at => reached.Reaches(at));
+        }
         if (ContactDistance(start, target, limit, impassable, table, models, units, volumes) is not { } shortest) return false;
         var slowing = Slowing(start, limit, shortest, difficult, difficultCap, steep);
         var cap = slowing.Count > 0 ? difficultCap + UnitFormation.ContactGap : null;
@@ -357,6 +444,17 @@ public static class Movement
     /// </summary>
     public static IReadOnlyList<Guid> VolumesCrossed(PlacedModel start, Point2 destination, IReadOnlyList<WorldVolume> volumes) =>
         VolumesOnPath(start, [start.Placement.Position.Horizontal, destination], volumes);
+
+    /// <summary>The same along a judged move: with a jump, along the walk to it and from where it lands on, that spot with it. One taken where the base
+    /// stands goes out over the ground there as over any.</summary>
+    public static IReadOnlyList<Guid> VolumesOnPath(PlacedModel start, MoveCheck move, IReadOnlyList<WorldVolume> volumes)
+    {
+        if (move.Jump is not { } jump) return VolumesOnPath(start, move.Path, volumes);
+        var after = VolumesOnPath(start, [.. move.Path.Skip(jump + 1)], volumes);
+        if (jump == 0) return after;
+        var before = VolumesOnPath(start, [.. move.Path.Take(jump + 1)], volumes);
+        return volumes.Select(v => v.Id).Where(id => before.Contains(id) || after.Contains(id)).Distinct().ToList();
+    }
 
     /// <summary>The same along a path (MoveCheck.Path, from the start): the volumes the base touches on any leg, in input order.</summary>
     public static IReadOnlyList<Guid> VolumesOnPath(PlacedModel start, IReadOnlyList<Point2> path, IReadOnlyList<WorldVolume> volumes)

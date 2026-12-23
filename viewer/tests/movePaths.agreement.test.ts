@@ -1,15 +1,17 @@
 // The move path agreement: tests/fixtures/movePaths.json is written by tests/Tabletop.Client.Tests/MovePathsViewerFixtureTests.cs from Godot's
 // MovePaths over recorded logs (the kept last move after each move step and at the next activation) and the Flayer Cavalry rush whose first rider's
-// base edge clips a toxic smog, with the marks each path is drawn with (pathMarks: prints, treads), their shapes and colours. Each is computed again
+// base edge clips a toxic smog, with the marks each path is drawn with (pathMarks: prints, treads), their shapes and colours; and move steps with a jump
+// in them, read off the step's record, with the jump's label and dashes. Each is computed again
 // through the browser's port and the WebAssembly Geometry and must agree.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Geometry } from '../src/lib/geometry';
 import { Applier } from '../src/lib/live/apply';
 import {
-  KeptPathCache, kept, last, lines, markColour, marks, measured, RIM_SCALE, rimColour, volumeName, type ModelPath,
+  jumpLabel, jumpOn, KeptPathCache, kept, labelled, last, lines, markColour, marks, measured, RIM_SCALE, rimColour, volumeName, type ModelPath, type PathJump,
 } from '../src/lib/play/movePaths';
-import { BOOT, marksOf, TREAD_LINK, type PathMark } from '../src/lib/play/pathMarks';
+import { marksOfPath } from '../src/lib/play/moveOverlays';
+import { BOOT, DASH, marksOf, TREAD_LINK, type PathMark } from '../src/lib/play/pathMarks';
 import type { Base, Board, GameEvent, GameInfo, ModelRelocation, MoveRegion, TableSize, TerrainPlacement } from '../src/lib/protocol/wire.generated';
 import type { ModelBody } from '../src/lib/geometry';
 import { parseCatalog } from '../src/lib/setup/catalog';
@@ -18,6 +20,7 @@ import { loadTestGeometry } from './geometry';
 
 interface PathCase {
   modelId: string; route: [number, number][]; footprints: { at: [number, number]; dangerous: boolean }[]; dangerous: string[]; stretches: [number, number][]; end: number | null;
+  jump?: { at: number; rule: string };
 }
 /** [x, y, facing, left, dangerous, station, size] */
 type Mark = [number, number, number, boolean, boolean, number, number];
@@ -27,7 +30,9 @@ interface Fixture {
   flayer: { terrain: TerrainPlacement[]; size: TableSize; legal: MoveRegion; moves: ModelRelocation[]; body: ModelBody; names: Record<string, string>;
     paths: PathCase[]; marks: Record<string, string>; lines: string[]; prints: Mark[][]; treads: Mark[][] };
   routes: { base: Base; start: number | null; end: number | null; vehicle: boolean; route: [number, number][]; stretches: [number, number][]; marks: Mark[] }[];
-  shapes: { boot: [number, number][][]; tread: [number, number][] };
+  jumps: { name: string; terrain: TerrainPlacement[]; size: TableSize; body: ModelBody; events: GameEvent[]; paths: PathCase[]; marks: Record<string, string>;
+    prints: Mark[][]; printKinds: string[][]; treads: Mark[][]; treadKinds: string[][]; labels: string[] }[];
+  shapes: { boot: [number, number][][]; tread: [number, number][]; dash: [number, number][] };
   team: number[];
   rims: number[][]; rimScale: number;
   colours: { dangerous: boolean; ink: boolean; kept: boolean; colour: number[] }[];
@@ -40,7 +45,7 @@ const round = (n: number): number => Math.round(n * 1e6) / 1e6;
 const shape = (paths: readonly ModelPath[]): PathCase[] => paths.map((p) => ({
   modelId: p.modelId, route: p.route.map((q) => [round(q.x), round(q.y)] as [number, number]),
   footprints: p.footprints.map((f) => ({ at: [round(f.at.x), round(f.at.y)] as [number, number], dangerous: f.dangerous })), dangerous: [...p.dangerous],
-  stretches: p.stretches.map((s) => [round(s.from), round(s.to)] as [number, number]), end: p.end ?? null,
+  stretches: p.stretches.map((s) => [round(s.from), round(s.to)] as [number, number]), end: p.end ?? null, ...(p.jump === undefined ? {} : { jump: p.jump }),
 }));
 const markShape = (ms: readonly PathMark[]): Mark[] => ms.map((m) => [round(m.at.x), round(m.at.y), round(m.facing), m.left, m.dangerous, round(m.station), round(m.size)]);
 const roundedMarks = (ms: Mark[]): Mark[] => ms.map(([x, y, f, l, d, s, z]) => [round(x), round(y), round(f), l, d, round(s), round(z)]);
@@ -81,6 +86,21 @@ it('the Flayer Cavalry rush warns for rider 1 alone, as Godot does', () => {
   expect(f.prints[0]!.some((m) => m[4])).toBe(true);
 });
 
+describe.each(fixture.jumps)('a move with a jump in it agrees', (c) => {
+  it(c.name, () => {
+    const [segment] = last(c.events);
+    const paths = measured(g, segment!, () => c.body, c.terrain, c.size, []);
+    expect(shape(paths)).toEqual(rounded(c.paths));
+    expect(Object.fromEntries(marks(paths))).toEqual(c.marks);
+    expect(labelled(paths.map(jumpOn).filter((j): j is PathJump => j !== null)).map(jumpLabel)).toEqual(c.labels);
+    for (const [vehicle, expected, kinds] of [[false, c.prints, c.printKinds], [true, c.treads, c.treadKinds]] as const) {
+      const drawn = paths.map((p) => marksOfPath(p, vehicle));
+      expect(drawn.map(markShape)).toEqual(expected.map(roundedMarks));
+      expect(drawn.map((ms) => ms.map((m) => m.kind))).toEqual(kinds);
+    }
+  });
+});
+
 it('marks along a cornered route agree for every base shape, prints and treads', () => {
   for (const r of fixture.routes) {
     const ms = marksOf(r.route.map(([x, y]) => ({ x, y })), r.base, r.stretches.map(([from, to]) => ({ from, to })), r.vehicle, r.start ?? undefined, r.end ?? undefined);
@@ -92,6 +112,7 @@ it('mark shapes agree', () => {
   const pts = (ps: readonly { x: number; y: number }[]) => ps.map((p) => [round(p.x), round(p.y)]);
   expect(BOOT.map(pts)).toEqual(fixture.shapes.boot.map((o) => o.map(([x, y]) => [round(x), round(y)])));
   expect(pts(TREAD_LINK)).toEqual(fixture.shapes.tread.map(([x, y]) => [round(x), round(y)]));
+  expect(pts(DASH)).toEqual(fixture.shapes.dash.map(([x, y]) => [round(x), round(y)]));
 });
 
 it('mark colours agree', () => {
@@ -108,6 +129,18 @@ it('mark colours agree', () => {
   near(rimColour(false), fixture.rims[0]!);
   near(rimColour(true), fixture.rims[1]!);
   expect(RIM_SCALE).toBeCloseTo(fixture.rimScale, 6);
+});
+
+it('an undone move leaves no path', () => {
+  const leg = (from: number, to: number) => [{ modelId: 'a', from: { kind: 'table', placement: { position: { x: 10, y: from, z: 0 }, yaw: { degrees: 0 } } },
+    to: { kind: 'table', placement: { position: { x: 10, y: to, z: 0 }, yaw: { degrees: 0 } } } }];
+  const ask = (allowance: number) => ({ kind: 'ask_opened', ask: { legal: { kind: 'move_region', modelIds: ['a'], allowance } } });
+  const step = (from: number, to: number) => ({ kind: 'step_completed', step: 'move', answer: { kind: 'destinations', moves: leg(from, to) }, changes: [] });
+  const log = [{ kind: 'action_recorded' }, ask(12), step(0, 3), ask(9), step(3, 8), { kind: 'undone', toSeq: 4 }, { kind: 'undone', toSeq: 2 }]
+    .map((payload, i) => ({ seq: i + 1, payload }) as unknown as GameEvent);
+  expect(last(log.slice(0, 5)).map((s) => s.legal.allowance)).toEqual([12, 9]);
+  expect(last(log.slice(0, 6)).map((s) => s.legal.allowance)).toEqual([12]);
+  expect(last(log)).toEqual([]);
 });
 
 it('the kept path is measured once per move and dropped at the next activation', () => {

@@ -203,7 +203,7 @@ public static class GfRuleHits
 
         /// <summary>The unit's carriers in its definition's model order, a fixed list across the step's repeats: each model's Crossing Attack (with its X),
         /// then each model's Strafing weapons. A unit property counts for every model.</summary>
-        static IReadOnlyList<(Guid Model, string Rule, Guid? Weapon, int X)> Carriers(StepContext ctx, Guid unit)
+        internal static IReadOnlyList<(Guid Model, string Rule, Guid? Weapon, int X)> Carriers(StepContext ctx, Guid unit)
         {
             var definition = ctx.Projection.Units[unit].Definition;
             var own = definition.Properties.FirstOrDefault(p => p.Name == GfNames.CrossingAttack)?.Parameter;
@@ -216,7 +216,8 @@ public static class GfRuleHits
             return list;
         }
 
-        /// <summary>Enemy units one of this frame's move segments carried the model across: the segment from where it stood to where it landed.</summary>
+        /// <summary>Enemy units one of this frame's move segments carried the model across: the segment from where it stood to where it landed. A jump
+        /// (ModelsMoved.Rule) places the model and moves it through nothing.</summary>
         static IReadOnlyList<Guid> Crossed(StepContext ctx, Guid unit, Guid model)
         {
             var team = ctx.ActorTeam;
@@ -225,7 +226,7 @@ public static class GfRuleHits
             var crossed = new HashSet<Guid>();
             var terrain = Battlefield.Terrain(ctx.State);
             foreach (var step in ctx.Frame.Frame.Steps.Where(s => s.Step == "move"))
-                foreach (var moved in step.Changes.OfType<ModelsMoved>())
+                foreach (var moved in step.Changes.OfType<ModelsMoved>().Where(m => m.Rule is null))
                     foreach (var mv in moved.Moves.Where(mv => mv.ModelId == model && mv.From is OnTable && mv.To is OnTable && ctx.Projection.Models.TryGetValue(mv.ModelId, out var mm) && mm.UnitId == unit))
                     {
                         var from = ((OnTable)mv.From).Placement;

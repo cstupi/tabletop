@@ -2,8 +2,8 @@ using Tabletop.Geometry;
 
 namespace Tabletop.Client.Core;
 
-/// <summary>A boot print (every model but a vehicle) or a tread link (a vehicle).</summary>
-public enum MarkKind { Foot, Tread }
+/// <summary>A boot print (every model but a vehicle), a tread link (a vehicle), or a dash of the line a jump is drawn as.</summary>
+public enum MarkKind { Foot, Tread, Dash }
 
 /// <summary>One mark along a move path: where it stands, the way it faces (along the route), whether it is a left print or on the left track, whether
 /// the base touches dangerous ground there (a SweptPath stretch), its station, the walked length along the route, and its size, how many times the
@@ -18,7 +18,7 @@ public sealed record PathMark(MarkKind Kind, Point2 At, Yaw Facing, bool Left, b
 /// in place at each bend and where the model pivots at either end (owner: "if they had to pivot or go around something that has to be reflected
 /// in their pathing"); a vehicle (ModelSlot.Vehicle) leaves two tracks of tread links a
 /// TreadPitch apart at the base's width. A mark on a stretch where any part of the base touches a dangerous volume (SweptBase.Stretches) is
-/// dangerous. Inches throughout; the shapes are drawn about the mark, +Y along its facing.
+/// dangerous. A jump in the path (ModelPath.Jump) leaves no print: a dashed line runs from where it left to where it landed. Inches throughout; the shapes are drawn about the mark, +Y along its facing.
 /// </summary>
 public static class PathMarks
 {
@@ -46,9 +46,40 @@ public static class PathMarks
     /// <summary>A pivot or bend of feet: a print every TurnStep radians of it at most; a turn under PivotMin radians shows none.</summary>
     public const double TurnStep = Math.PI / 4, PivotMin = Math.PI / 18;
 
-    /// <summary>A path's marks: along its route, turning in place from the start's facing and to the end's.</summary>
-    public static IReadOnlyList<PathMark> Of(ModelPath path, bool vehicle) =>
-        Of(path.Route, path.Start.Body.Base, path.Stretches, vehicle, path.Start.Placement.Yaw, path.End);
+    /// <summary>A jump's dashes: each this long and wide, about DashPitch from one to the next.</summary>
+    public const double DashLength = 0.6, DashWidth = 0.1, DashPitch = 0.9;
+
+    /// <summary>One dash, along +Y.</summary>
+    public static IReadOnlyList<Point2> Dash { get; } =
+        [new(-DashWidth / 2, -DashLength / 2), new(DashWidth / 2, -DashLength / 2), new(DashWidth / 2, DashLength / 2), new(-DashWidth / 2, DashLength / 2)];
+
+    /// <summary>A path's marks: along its route, turning in place from the start's facing and to the end's. With a jump, along the walk either side of it, and
+    /// its dashes between: a model turns where its move ends and not at the jump.</summary>
+    public static IReadOnlyList<PathMark> Of(ModelPath path, bool vehicle)
+    {
+        var (b, facing) = (path.Start.Body.Base, path.Start.Placement.Yaw);
+        if (path.JumpAt is not { } at || path.Jump is not { } jump) return Of(path.Route, b, path.Stretches, vehicle, facing, path.End);
+        IReadOnlyList<Point2> before = [.. path.Route.Take(at + 1)], after = [.. path.Route.Skip(at + 1)];
+        var walked = SweptPath.Length(before);
+        return
+        [
+            .. Of(before, b, [.. path.Stretches.Where(s => s.From < walked)], vehicle, facing),
+            .. Dashes(jump.From, jump.To, walked),
+            .. Of(after, b, [.. path.Stretches.Where(s => s.To >= walked).Select(s => new PathStretch(s.From - walked, s.To - walked))], vehicle, end: path.End)
+                .Select(m => m with { Station = m.Station + walked }),
+        ];
+    }
+
+    /// <summary>The dashes from one point to another, one at either end and the rest evenly between; all at the walk's `station`, which a jump adds nothing to.</summary>
+    static IEnumerable<PathMark> Dashes(Point2 from, Point2 to, double station)
+    {
+        var length = from.DistanceTo(to);
+        if (length <= 1e-9) return [];
+        var dir = (to - from) * (1 / length);
+        var run = Math.Max(0, length - DashLength);
+        var gaps = Math.Max(1, (int)Math.Round(run / DashPitch));
+        return Enumerable.Range(0, gaps + 1).Select(k => new PathMark(MarkKind.Dash, from + dir * (DashLength / 2 + run * k / gaps), YawOf(dir), false, false, station));
+    }
 
     /// <summary>A route's marks. Each leg's prints face along it and the feet turn in place at a bend; given the model's `start` and `end`
     /// facings, they pivot in place at either end where they differ from the route's. A vehicle's tracks follow the route (Treads): its facing

@@ -21,18 +21,24 @@ public partial class DecisionBox
     /// <summary>The open move's per-model regions and the team colour they draw in; null outside a move and for a disembark.</summary>
     MoveRegions? _regions; Color _regionColour; Label? _measuring;
     /// <summary>The whole unit's area as vertex arrays, built on the pool from the Ask's opening (PrepareArea), so a plain drag's pickup draws it in
-    /// its own frame with no work but handing them to Godot.</summary>
+    /// its own frame with no work but handing them to Godot. Whole: it has what the unit's jumps reach; until then a pickup draws the walk's.</summary>
     volatile UnitMeshes? _unitMeshes;
-    sealed record UnitMeshes(MoveRegions Regions, IReadOnlySet<Guid> Ids, MoveRegionNode.BandMeshes Meshes);
+    sealed record UnitMeshes(MoveRegions Regions, IReadOnlySet<Guid> Ids, MoveRegionNode.BandMeshes Meshes, bool Whole);
     /// <summary>The move's commit against where its ghosts stand, read again on every drag and reset.</summary>
     Action? _regate; MoveGate _gate = new(true, null);
     /// <summary>The last commit, until the server answers it; a refusal turns it into the stash and the verdict the re-render puts back.</summary>
     readonly CommitHold _sent = new(); (IReadOnlyList<Guid> Models, string Reason)? _verdict;
+    /// <summary>Which of the move's two distances its drags spend: the walk's, or the jump's alone.</summary>
+    readonly MoveHand _hand = new();
 
     void RenderMove(Ask ask, MoveRegion legal, Projection p, Names names)
     {
         if (legal.ModelIds.Count == 0) return;                                      // nothing to move; the server closes the Ask
         var lead = p.Models[legal.ModelIds[0]];
+        // With the jump in hand everything below reads the Ask as the jump alone; what it offers, the bars and the embark read the whole of it.
+        var whole = legal; var offered = DecisionCard.JumpOf(whole);
+        var leaping = _hand.Jump(ask.Id, lead.UnitId, whole);
+        if (leaping) legal = MoveHand.Alone(whole);
         double? allowance = null, minimum = null; Action<AllowanceBar>? setBar = null;
         var body = BodyOf(p, lead.Id);
         var ordinal = _s.Game?.Teams.FirstOrDefault(t => t.Id == _s.MyTeamId)?.Ordinal ?? 1;
@@ -78,7 +84,7 @@ public partial class DecisionBox
             // has no room for it, the least is as far as the table allows in the direction the model goes (MoveRegions.Minimum).
             // The bar's mark is that least; the bar reads the farthest ghost's path over the allowance, or the cap once it holds.
             minimum = regions.Minimum(lead.Id);
-            Add(DecisionTiles.Bar(out setBar));
+            if (offered is null) Add(DecisionTiles.Bar(out setBar));
             _input.Allowance = remaining; _input.Region = legal; _input.Reach = regions;
             // Every mesh a pickup shows (rulers, landing rings, the area's bands, the paths) made and drawn once under the slab, in the next frame:
             // the Ask's own frame carries the card, and a pickup comes later than that.
@@ -90,14 +96,14 @@ public partial class DecisionBox
             void StartMove() { _proposed = legal.ModelIds.ToDictionary(id => id, id => ((OnTable)p.Models[id].Location).Placement.Position); _input.Proposed = _proposed; _view.Snap(legal.ModelIds); }
             StartMove();
             _onCancel = () => { StartMove(); _input.Violations.Clear(); _regate?.Invoke(); return true; };
-            OfferEmbark(ask, legal, p, names);
+            OfferEmbark(ask, whole, p, names);
         }
         // A stop (p.13 Caster(X) "at any point before attacking") sends the ghosts as they stand: with no drag, that is a stop before moving.
         void Relocate(bool continues)
         {
             if (_proposed is not { } proposed || !_gate.Allowed) return;
             var ghostYaws = legal.ModelIds.Select(id => (id, yaw: NodeYaw(id))).Where(x => x.yaw is not null).ToDictionary(x => x.id, x => x.yaw!.Value);
-            var answer = AskAnswers.Move(p, legal, proposed, ghostYaws, continues, MoveRuler.IsDisembark(legal) ? new ExitSite(_exitWithin, _volumes, _size) : null);
+            var answer = AskAnswers.Move(p, legal, proposed, ghostYaws, continues, MoveRuler.IsDisembark(legal) ? new ExitSite(_exitWithin, _volumes, _size) : null, _regions);
             _sent.Remember(ask.Id, answer.Moves);
             Send(ask, answer);
         }
@@ -110,22 +116,35 @@ public partial class DecisionBox
         // The terrain standing spec: where the unit would stand, always shown while the ghosts are down, never holding the commit.
         var standing = StandingLabel(); Add(standing);
         var commit = Act(CardActions.Commit, Commit); Foot(commit);
-        Button? stop = null;
-        if (legal.Stoppable && !MoveRuler.IsDisembark(legal))
-        {
-            void Stop() => Relocate(true);
-            _onStop = Stop;
-            Foot(stop = Act(CardActions.Stop, Stop));
-        }
         var starts = MovePaths.Starts(p, legal);
+        Button? stop = null;
+        if (DecisionView.StopLabel(p, legal) is not null && !MoveRuler.IsDisembark(legal)) { _onStop = () => Relocate(true); Foot(stop = Act(CardActions.Stop, () => Relocate(true))); }
+        // The two distances as buttons. Picking the other ends a drag that is down as a stop, so its walk or jump stands and the next drag goes on from there.
+        DecisionTiles.DistanceButton? walk = null, jump = null; string? spent = null;
+        bool Dragged() => _proposed?.Any(kv => starts.TryGetValue(kv.Key, out var s) && s.Placement.Position.Horizontal.DistanceTo(kv.Value.Horizontal) > 1e-6) == true;
+        void Hold(bool leap)
+        {
+            if (leap == leaping || (leap && spent is not null)) return;
+            if (!Dragged()) { _hand.Take(ask.Id, leap); Reset(); _renderedAsk = null; Render(); return; }
+            if (!_gate.Allowed) return;
+            if (leap) _hand.Stopped(ask.Id, lead.UnitId);
+            Relocate(true);
+        }
+        if (offered is not null && !MoveRuler.IsDisembark(legal))
+        {
+            var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", Space.S);
+            row.AddChild(walk = Distance(CardActions.Walk, () => Hold(false))); row.AddChild(jump = Distance(CardActions.Jump, () => Hold(true)));
+            Add(row); _controls.MoveChild(row, reason.GetIndex());
+        }
         var pathCache = _regions is null ? null : new MovePathCache(_regions, starts, legal, _view.Volumes);   // a ghost's path swept again only when it moves
         _regate = () =>
         {
             if (_proposed is not { } proposed || !IsInstanceValid(commit)) return;
             // p.11: once any model goes in or through difficult terrain, every model is held to the cap (MoveRegions.Allowance).
             var unit = allowance is null || _regions is null ? allowance : _regions.Allowance(proposed.ToDictionary(kv => kv.Key, kv => kv.Value.Horizontal));
-            var readouts = unit is null ? [] : legal.ModelIds.Where(id => p.Models[id].Location is OnTable && proposed.ContainsKey(id))
-                .Select(id => MoveRuler.Read(Moved(p, id, proposed[id].Horizontal, unit < allowance), unit, _regions?.Minimum(id, proposed[id].Horizontal))).ToList();
+            var read = unit is not { } most || _regions is not { } reach ? new Dictionary<Guid, RulerReadout>() : legal.ModelIds.Where(id => reach.Has(id) && proposed.ContainsKey(id))
+                .ToDictionary(id => id, id => reach.Readout(id, proposed[id].Horizontal, most));
+            var readouts = read.Values;
             var placed = proposed.ToDictionary(kv => kv.Key, kv => new Placement(kv.Value, NodeYaw(kv.Key) ?? new Yaw(0)));
             // p.7 unit coherency, as the server measures it (CoherencyView): a mark where the server refuses it, else a warning.
             var coherency = CoherencyView.Of(p, placed, _s.Coherency, id => _input.Violations.Subject?.Invoke(id) ?? names.Model(id), judged: true);
@@ -144,8 +163,17 @@ public partial class DecisionBox
                 .Concat(coherency.Blocks ? [] : coherency.Words.Values).ToList();
             _gate = MoveRuler.Gate(readouts, _s.Game?.Enforcement ?? Enforcement.Strict, MarkedOf(legal.ModelIds), warnings);
             if (unit is { } cap) setBar?.Invoke(DecisionCard.Bar(readouts, cap, minimum));
-            commit.Disabled = !_gate.Allowed; if (stop is not null) stop.Disabled = !_gate.Allowed;
-            var why = _gate.Allowed ? "" : _gate.Reason ?? ""; commit.TooltipText = why; if (stop is not null) stop.TooltipText = why;
+            var why = _gate.Allowed ? "" : _gate.Reason ?? "";
+            commit.Disabled = !_gate.Allowed; commit.TooltipText = why;
+            if (stop is not null) { stop.Disabled = !_gate.Allowed; stop.TooltipText = why; }
+            if (unit is { } walks && offered is not null && walk is not null && jump is not null)
+            {
+                var bar = leaping ? MoveHand.Bar(whole, readouts, offered) : DecisionCard.Bar(readouts, walks, minimum, offered);
+                var held = _gate.Allowed || !Dragged() ? null : why;                // the pick ends the drag, so it waits as the commit does
+                spent = leaping ? null : MoveHand.Spent(whole, read);
+                walk.Set(Word(CardActions.Walk), bar.Fraction, bar.Text, bar.Over, lit: !leaping, leaping ? held : null);
+                jump.Set(offered.Rule, bar.Jump!.Fraction, bar.Jump.Text, over: false, lit: leaping || bar.Jump.Used > 0, leaping || bar.Jump.Used > 0 ? null : spent ?? held);
+            }
             reason.Text = _gate.Reason ?? ""; reason.Visible = _gate.Reason is not null && !RepeatsRefusal(_gate.Reason);
             var moverUnit = p.Models[legal.ModelIds[0]].UnitId;
             var models = DeployView.UnitWith(p, moverUnit, placed);
@@ -198,24 +226,30 @@ public partial class DecisionBox
 
     /// <summary>These models' area as one (MoveRegions.Area), those the move holds; it stays on the last held models after the drop. Drawn when the
     /// thread pool has it and its vertex arrays (MoveRegions.AreaAsync, MoveRegionNode.MeshesOf): a long move among much terrain takes longer than a
-    /// frame, and the table and the drag keep running meanwhile. A newer request, or an Ask that has gone, drops an older answer.</summary>
+    /// frame, and the table and the drag keep running meanwhile. A newer request, or an Ask that has gone, drops an older answer. Where a model may jump the
+    /// walk's bands draw first, as soon as in any move, and the area with the jumps (MoveRegions.JumpArea) takes their place when it is made.</summary>
     async void ShowRegions(IReadOnlyList<Guid> modelIds)
     {
         if (_regions is not { } regions || _region is null || !IsInstanceValid(_region)) return;
         var request = ++_regionRequest; var colour = _regionColour;
+        bool Stands() => request == _regionRequest && ReferenceEquals(regions, _regions) && _region is not null && IsInstanceValid(_region);
         // The whole unit's, built from the Ask's opening: drawn in this frame. Else area and vertex arrays on the pool, one wait for the main
         // thread's turn at the end.
-        if (_unitMeshes is { } unit && ReferenceEquals(unit.Regions, regions) && unit.Ids.SetEquals(modelIds.Where(regions.Has))) { _region.ShowBands(unit.Meshes, colour); Measured(); return; }
-        var meshes = await Task.Run(async () => MoveRegionNode.MeshesOf(await regions.AreaAsync(modelIds).ConfigureAwait(false)));
-        if (request != _regionRequest || !ReferenceEquals(regions, _regions) || _region is null || !IsInstanceValid(_region)) return;
+        var unit = _unitMeshes is { } made && ReferenceEquals(made.Regions, regions) && made.Ids.SetEquals(modelIds.Where(regions.Has)) ? made : null;
+        var meshes = unit?.Meshes ?? await Task.Run(async () => MoveRegionNode.MeshesOf(await regions.AreaAsync(modelIds).ConfigureAwait(false)));
+        if (!Stands()) return;
         _region.ShowBands(meshes, colour);
         Measured();
+        if (unit?.Whole == true || !regions.Jumps(modelIds)) return;
+        var whole = await Task.Run(async () => MoveRegionNode.MeshesOf(await regions.JumpAreaAsync(modelIds).ConfigureAwait(false)));
+        if (Stands()) _region.ShowBands(whole, colour);
     }
 
     void Measured() { if (_measuring is { } m && IsInstanceValid(m)) m.Visible = false; }
     int _regionRequest;
 
-    /// <summary>MoveRegions.Prepare (the lead's area first, then every reach and the unit's area), then the unit's vertex arrays, all on the pool.</summary>
+    /// <summary>MoveRegions.Prepare (the lead's area first, then every reach and the unit's area), then the unit's vertex arrays, and after them those of its area
+    /// with the jumps the Ask offers, all on the pool.</summary>
     void PrepareArea(MoveRegions regions, IReadOnlyList<Guid> ids, Guid lead)
     {
         _unitMeshes = null;
@@ -224,11 +258,17 @@ public partial class DecisionBox
         {
             await regions.Prepare(lead).ConfigureAwait(false);
             var unit = ids.Where(regions.Has).ToHashSet();
-            var made = new UnitMeshes(regions, unit, MoveRegionNode.MeshesOf(regions.Area([.. unit])));
+            var jumps = regions.Jumps(unit);
+            Made(new UnitMeshes(regions, unit, MoveRegionNode.MeshesOf(regions.Area([.. unit])), Whole: !jumps));
+            if (jumps) Made(new UnitMeshes(regions, unit, MoveRegionNode.MeshesOf(await regions.JumpAreaAsync([.. unit]).ConfigureAwait(false)), Whole: true));
+        });
+        void Made(UnitMeshes made)
+        {
+            if (!ReferenceEquals(_regions, regions)) return;                         // another move's Ask is open
             _unitMeshes = made;
             // Uploaded into the area's hidden set on the main thread now, so the pickup only swaps it in.
             Callable.From(() => { if (_unitMeshes == made && _region is not null && IsInstanceValid(_region)) _region.Stage(made.Meshes, colour); }).CallDeferred();
-        });
+        }
     }
 
     /// <summary>Behind the loading curtain: what a move Ask's opening makes and draws once (PrepareHold's rulers and landing rings, the area's
@@ -253,14 +293,6 @@ public partial class DecisionBox
         _view.Paths.Warm(at, colour);
     }
 
-    /// <summary>How far a ghost has moved: along its path round what it may not pass (MoveRegions.Route), else in a straight line.</summary>
-    double Moved(Projection p, Guid id, Point2 to, bool capped)
-    {
-        var from = ((OnTable)p.Models[id].Location).Placement.Position.Horizontal;
-        if (from.DistanceTo(to) <= 1e-9) return 0;   // not moved: no path to find, and the reach is not built on the main thread when the Ask opens
-        return _regions?.Route(id, to, capped)?.Distance ?? from.DistanceTo(to);
-    }
-
     static ModelBody BodyOf(Projection p, Guid modelId) { var m = p.Models[modelId]; return new ModelBody(m.Slot.Base, m.Slot.Height); }
 
     /// <summary>These models' marks (Violations), for the gate.</summary>
@@ -271,6 +303,7 @@ public partial class DecisionBox
     void KeepRefused(Refused r)
     {
         if (_sent.Refused(r.MessageId) is not { } held) return;
+        _hand.Refused();
         _stash.Keep(held.Key, held.At, held.Yaws);
         _verdict = (held.Moved, r.Detail);
     }

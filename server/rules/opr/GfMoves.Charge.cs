@@ -49,14 +49,15 @@ public static partial class GfMoves
     /// of that rest (Gap), and only where its settled flush spot still is.
     /// A stop (Continues) or a disembark is read as it is.
     /// </summary>
-    internal static IReadOnlyList<ModelRelocation> ChargeLanding(GameState state, MoveRegion region, Destinations answer, IReadOnlyList<ModelRelocation> moves)
+    internal static Destinations ChargeLanding(GameState state, MoveRegion region, Destinations answer)
     {
-        if (region.ContactWith is not { Count: > 0 } contact || answer.Continues || region.Containment?.ExitingId is not null) return moves;
+        var moves = answer.Moves;
+        if (region.ContactWith is not { Count: > 0 } contact || answer.Continues || region.Containment?.ExitingId is not null) return answer;
         var targets = Targets(state, contact);
-        if (targets.Count == 0) return moves;
+        if (targets.Count == 0) return answer;
         PlacedModel Body(ModelRelocation m) => Battlefield.At(state, m.ModelId, Battlefield.Settle(state, m.ModelId, ((OnTable)m.To).Placement));
         var gaps = moves.Where(m => m.To is OnTable && Battlefield.Placed(state, m.ModelId) is not null).Select(m => (Move: m, Gap: Gap(state, Body(m), targets))).ToList();
-        if (gaps.Count == 0) return moves;
+        if (gaps.Count == 0) return answer;
         var apart = gaps.Where(g => g.Gap > Touching && double.IsFinite(g.Gap)).OrderBy(g => g.Gap).ToList();
         var touching = gaps.Count(g => g.Gap <= Touching);
         var inGrace = apart.Where(g => g.Gap <= GfNames.ChargeContactGrace + Touching).ToList();
@@ -64,8 +65,8 @@ public static partial class GfMoves
         // Judged without the draw-in (no ContactWith). An answer that already breaks one of these is read as it is.
         var plain = region with { ContactWith = null, ContactGrace = null };
         var bases = TargetUnits(state, region);
-        if (candidates.Count == 0 || Breaks(state, plain, moves, bases)) return moves;
-        var reading = moves.ToList();
+        if (candidates.Count == 0 || Breaks(state, plain, answer, bases)) return answer;
+        var reading = answer;
         foreach (var (move, _) in candidates)
         {
             var at = ((OnTable)move.To).Placement;
@@ -73,21 +74,32 @@ public static partial class GfMoves
             var flush = Collision.Abut(body, body.Placement.Position, new Abutment(InReach(state, body, targets), double.PositiveInfinity), [], [], []);
             var drawn = at with { Position = new Point3(flush.X, flush.Y, at.Position.Z) };
             if (Gap(state, Battlefield.At(state, move.ModelId, Battlefield.Settle(state, move.ModelId, drawn)), targets) > Touching + 1e-6) continue;
-            var trial = reading.Select(m => m.ModelId == move.ModelId ? m with { To = new OnTable(drawn) } : m).ToList();
-            if (Breaks(state, plain, trial, bases)) continue;
+            if (Drawn(state, region, reading, move, drawn).FirstOrDefault(t => !Breaks(state, plain, t, bases)) is not { } trial) continue;
             reading = trial;
             if (inGrace.Count == 0) break;   // the nearest that can be drawn in reaches contact; the rest stay where the player put them
         }
         return reading;
     }
 
-    /// <summary>The plain region's breaches, the charge's target units (`bases`) reached as their models' bases.</summary>
-    static bool Breaks(GameState state, MoveRegion plain, IReadOnlyList<ModelRelocation> moves, IReadOnlyList<Guid>? bases)
+    /// <summary>The answer with a model's move ending where it is drawn to, its last leg alone longer or shorter: a jump the move ends with lands there itself
+    /// where its rule places that far, else the model walks on from where it lands; and a model that has taken none may take it from where it stopped.</summary>
+    static IEnumerable<Destinations> Drawn(GameState state, MoveRegion region, Destinations answer, ModelRelocation move, Placement to)
     {
-        var answer = new Destinations(moves);
-        return (PathBreach(state, plain, answer) ?? DifficultCapBreach(state, false, plain, answer, bases) ?? ContactBreach(state, plain, answer, bases)
-            ?? CoherencyBreach(state, plain, answer)) is not null;
+        var drawn = answer with { Moves = [.. answer.Moves.Select(m => m.ModelId == move.ModelId ? m with { To = new OnTable(to) } : m)] };
+        if (LeapOf(state, region, answer, move) is { } leap && Same(leap.To, ((OnTable)move.To).Placement)
+            && leap.From.Position.Horizontal.DistanceTo(to.Position.Horizontal) <= leap.Offer.Within + 1e-6)
+            yield return drawn with { Jumps = [.. answer.Jumps!.Select(j => j.ModelId == move.ModelId ? j with { To = to } : j)] };
+        yield return drawn;
+        if (answer.Jumps?.Any(j => j.ModelId == move.ModelId) == true) yield break;
+        var from = ((OnTable)move.To).Placement;
+        foreach (var offer in region.Jumps?.Where(o => o.ModelIds.Contains(move.ModelId) && from.Position.Horizontal.DistanceTo(to.Position.Horizontal) <= o.Within + 1e-6) ?? [])
+            yield return drawn with { Jumps = [.. answer.Jumps ?? [], new ModelJump(move.ModelId, offer.Rule, from, to)] };
     }
+
+    /// <summary>The plain region's breaches, the charge's target units (`bases`) reached as their models' bases.</summary>
+    static bool Breaks(GameState state, MoveRegion plain, Destinations answer, IReadOnlyList<Guid>? bases) =>
+        (PathBreach(state, plain, answer) ?? DifficultCapBreach(state, false, plain, answer, bases) ?? ContactBreach(state, plain, answer, bases)
+            ?? CoherencyBreach(state, plain, answer)) is not null;
 
     /// <summary>Within this the bases touch: the defender's close-in reads the same (GfMelee: "not in base contact").</summary>
     const double Touching = 1e-6;
@@ -117,7 +129,8 @@ public static partial class GfMoves
     /// The charging unit in base contact and in coherency (UnitFormation.InContact), its moves judged against the Ask's own parameters: the listed
     /// impassable and difficult volumes and the cap, the models standing (none to go round when the region PassesModels), the impassable landing
     /// (none for an Aircraft), the table and p.7's coherency with p.11's 3" at different elevation; the lead's landing rests nearest the target's level
-    /// and is contact only within p.9's vertical strike reach (FormationTerms.ContactVertical). Null when none is found.
+    /// and is contact only within p.9's vertical strike reach (FormationTerms.ContactVertical). Each model walks what it may and has the jump the Ask
+    /// offers it (p.7 "including any additional movement from special rules"). Null when none is found.
     /// </summary>
     static IReadOnlyDictionary<Guid, Point3>? ChargeFormation(GameState state, MoveRegion region, IReadOnlyList<(Guid Id, PlacedModel Start)> chargers,
         IReadOnlyList<PlacedModel> targets)
@@ -133,7 +146,7 @@ public static partial class GfMoves
             region.IgnoresTerrain ? [] : Declared(terrain, TerrainDeclarations.Impassable), terrain, state.Board.Table.Size, standing.Select(s => s.At).ToList(),
             region.PassesModels, GfNames.CoherencyChain, GfNames.CoherencyElevated, GfNames.CoherencySpread,
             region.SteepVolumeIds is { Count: > 0 } steep ? terrain.Where(v => steep.Contains(v.Id)).ToList() : null,
-            ContactVertical: OprCore.Of(state).MeleeVertical, Units: others.For(units.First(), TargetUnits(state, region)));
+            ContactVertical: OprCore.Of(state).MeleeVertical, Units: others.For(units.First(), TargetUnits(state, region)), Jumps: JumpTermsOf(region), Slowed: region.Slowed);
         return UnitFormation.InContact(chargers, standing.Where(s => units.Contains(s.UnitId)).Select(s => s.At).ToList(), targets, terms);
     }
 }

@@ -63,26 +63,21 @@ public static partial class SuiteCatalog
         }
 
         /// <summary>
-        /// Two rounds. Ghostly Undead unit 1, one model with Ethereal at (10, 18), Advances each round; its first move Ask is answered with a stop
-        /// before moving, so the before-attacking window comes with the whole 6" left. Round one takes Ethereal and places the model 4" along x;
-        /// round two passes it, and the Advance goes on. Opponents unit 1 holds (Immobile) at (26, 4).
+        /// Two rounds. Ghostly Undead unit 1, one model with Ethereal at (10, 18), Advances each round: in round one it is placed 4" along x in its move,
+        /// in round two it walks 3" on. Opponents unit 1 holds (Immobile) at (26, 4).
         /// </summary>
         static TestGame EtherealG()
         {
             const string name = "ghostly-undead-ethereal";
             var unit = $"{BooksAof.GhostlyUndead.Army} unit 1";
-            var asked = new Dictionary<Guid, int>();
             var script = AnswerScript.Build()
                 .Match(AskQuestions.Activate, (ask, _) => AskPicks.Activate(ask, unit, "Advance") ?? AskPicks.Activate(ask, Enemy1, "Hold"))
-                .Match(AskQuestions.React, (ask, p) => p.Scheduler.Round == 1
-                    ? AskPicks.Option(ask, c => c.Id.StartsWith("Ethereal|", StringComparison.Ordinal)) ?? new Passed() : new Passed())
                 .Match("move", (ask, p) =>
                 {
-                    if (ask.Legal is not MoveRegion r || Scripts36.UnitOf(p, r) != unit || ask.FrameId is not { } frame) return null;
-                    if (SequenceOf(ask, p) == "reposition") return new Destinations([Scripts36.MoveBy(p, r.ModelIds[0], 4, 0)]);
-                    if (SequenceOf(ask, p) != "advance") return null;
-                    var n = asked[frame] = asked.GetValueOrDefault(frame) + 1;
-                    return n == 1 && r.Stoppable ? new Destinations([], Continues: true) : null;
+                    if (ask.Legal is not MoveRegion r || Scripts36.UnitOf(p, r) != unit || SequenceOf(ask, p) != "advance") return null;
+                    if (p.Scheduler.Round != 1) return new Destinations([Scripts36.MoveBy(p, r.ModelIds[0], 3, 0)]);
+                    var move = Scripts36.MoveBy(p, r.ModelIds[0], 4, 0);
+                    return new Destinations([move], Jumps: [new ModelJump(move.ModelId, "Ethereal", ((OnTable)move.From).Placement, ((OnTable)move.To).Placement)]);
                 });
             var scenario = new ScenarioBuilder(name, 1).Table(36, 26).RoundCap(2).Seeking(Closing).Scripted(script.Build())
                 .Army(BooksAof.GhostlyUndead.Army, 1, 1, modelRules: [R(1, "Ethereal")], armyBook: BooksAof.GhostlyUndead.Uid, weapons: [Blade(1)],

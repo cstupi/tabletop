@@ -59,4 +59,23 @@ describe('ModelDrag over the real geometry', () => {
     expect(Math.hypot(lands.x - 38.7, lands.y - 20)).toBeLessThan(1);
     expect(drag.move(applier.projection, { x: 38.7, y: 20 }, true, advance, new Map())!.ends.get(a)!.lands).toMatchObject({ x: 38.7, y: 20 });
   });
+
+  it('a jump past the walk dropped within 1" of another unit lands 1" off it too', () => {
+    const squad = unitOf('Squad', [slotOf({ name: 'S1' })]);
+    const rivals = unitOf('Rivals', [slotOf({ name: 'Rival' })]);
+    const applier = new Applier(boardOf([{ participantId: P1, units: [squad] }, { participantId: P2, units: [rivals] }]), gameOf());
+    const a = squad.models[0]!.id, rival = rivals.models[0]!.id;
+    const on = (id: string, to: Placement) => ({ modelId: id, from: { kind: 'shelf' } as const, to: { kind: 'table', placement: to } as const });
+    applier.apply({ seq: 1, actor: P1, payload: { kind: 'models_moved', moves: [on(a, at(20, 20)), on(rival, at(36, 20))] } } as never);
+    const rush: MoveRegion = { kind: 'move_region', modelIds: [a], allowance: 12, impassableVolumeIds: [], difficultVolumeIds: [], stoppable: true, passesModels: false,
+      ignoresTerrain: false, separation: 1, jumps: [{ rule: 'Teleport', within: 6, less: 0, modelIds: [a] }] };
+    for (const region of [rush, { ...rush, allowance: 9, jumps: [{ rule: 'Teleport', within: 6, less: 0, modelIds: [a] }] }]) {
+      const drag = new ModelDrag(g);
+      drag.start(applier.projection, a, { x: 20, y: 20 }, [a], new Set([a]), new Map());
+      const lands = drag.move(applier.projection, { x: 34.7, y: 20 }, false, region, new Map())!.ends.get(a)!.lands;   // 14.7" away; 1" bases: 0.3" apart
+      expect(Math.hypot(lands.x - 36, lands.y - 20)).toBeGreaterThanOrEqual(2 - 1e-6);
+      expect(Math.hypot(lands.x - 34.7, lands.y - 20)).toBeLessThan(1);
+      expect(Math.hypot(lands.x - 20, lands.y - 20)).toBeLessThanOrEqual(region.allowance + 6 + 1e-6);
+    }
+  });
 });

@@ -34,12 +34,12 @@ internal static class ReachMesh
     public static List<Point2>[] Build(Point2 origin, double reach, int bands, Fields fields, Func<Point2, double, MoveSpace.Cover> cover) =>
         Build(origin, reach, bands, fields, cover, null);
 
-    /// <summary>`share`: only the coarse cells whose index is Part modulo Parts (Build's own order), so several walkers split one area.</summary>
+    /// <summary>`share`: only the quarters of coarse cells whose index is Part modulo Parts (Build's own order), so several walkers split one area.</summary>
     public static List<Point2>[] Build(Point2 origin, double reach, int bands, Fields fields, Func<Point2, double, MoveSpace.Cover> cover, (int Part, int Parts)? share) =>
         Build(origin, origin - new Point2(reach, reach), origin + new Point2(reach, reach), Fine(reach), bands, fields, cover, share);
 
     /// <summary>Over the box from `min` to `max`, rounded out to whole coarse cells about its centre, in fine cells of side `fine` whose corners are
-    /// `anchor` plus whole cells (one area's own grid is anchored on its origin); with `share`, only the coarse cells c ≡ Part (mod Parts).</summary>
+    /// `anchor` plus whole cells (one area's own grid is anchored on its origin); with `share`, only the coarse cells' quarters q ≡ Part (mod Parts).</summary>
     public static List<Point2>[] Build(Point2 anchor, Point2 min, Point2 max, double fine, int bands, Fields fields, Func<Point2, double, MoveSpace.Cover> cover,
         (int Part, int Parts)? share = null)
     {
@@ -56,9 +56,10 @@ internal static class ReachMesh
         var (j0, along) = Span(min.Y, max.Y, anchor.Y);
         var corner = anchor + new Point2(i0 * fine, j0 * fine);
         Point2 At(int i, int j) => corner + new Point2(i * fine, j * fine);
-        // One coarse cell from grid point (first, low): its own grid values, crossings and triangles.
+        // One quarter of the coarse cell from grid point (first, low), in the order Cell splits it: its own grid values, crossings and triangles. A
+        // coarse cell drawn whole is its first quarter's.
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        List<Point2>[] Coarse(int first, int low)
+        List<Point2>[] Coarse(int first, int low, int quarter)
         {
             var values = new double[top + 1, top + 1, bands];
             var known = new bool[top + 1, top + 1];
@@ -159,6 +160,7 @@ internal static class ReachMesh
                     }
                     if (decided)
                     {
+                        if (size == top && quarter > 0) return;
                         for (var k = 0; k < bands; k++)
                         {
                             if (V(i, j, k) > 0) continue;
@@ -169,20 +171,26 @@ internal static class ReachMesh
                     }
                 }
                 var s = size / 2;
+                if (size == top) { Cell(i + quarter % 2 * s, j + quarter / 2 * s, s); return; }
                 Cell(i, j, s); Cell(i + s, j, s); Cell(i, j + s, s); Cell(i + s, j + s, s);
             }
             Cell(first, low, top);
             return triangles;
         }
-        // Coarse cells share nothing but the fields, which any thread may read, and each point's values are the same whichever cell asks: the
+        // The quarters share nothing but the fields, which any thread may read, and each point's values are the same whichever quarter asks: the
         // triangles are the same, in the same order, as one walk cell by cell. The browser's WebAssembly has one thread.
         var rows = along / top;
         var (part, parts) = share ?? (0, 1);
-        var cells = Enumerable.Range(0, across / top * rows).Where(c => c % parts == part).ToArray();
-        var columns = new List<Point2>[cells.Length][];
-        void Walk(int k) => columns[k] = Coarse(cells[k] / rows * top, cells[k] % rows * top);
+        var quarters = Enumerable.Range(0, across / top * rows * 4).Where(q => q % parts == part).ToArray();
+        var columns = new List<Point2>[quarters.Length][];
+        void Walk(int k) => columns[k] = Coarse(quarters[k] / 4 / rows * top, quarters[k] / 4 % rows * top, quarters[k] % 4);
         if (OperatingSystem.IsBrowser() || columns.Length <= 1) for (var k = 0; k < columns.Length; k++) Walk(k);
-        else Parallel.For(0, columns.Length, Walk);
+        else
+        {
+            // One at a time to whoever is free: a quarter among many models takes far longer than one in the open.
+            var next = -1;
+            Parallel.For(0, Math.Min(Environment.ProcessorCount, columns.Length), _ => { for (int k; (k = Interlocked.Increment(ref next)) < columns.Length;) Walk(k); });
+        }
         var triangles = new List<Point2>[bands];
         for (var k = 0; k < bands; k++)
         {

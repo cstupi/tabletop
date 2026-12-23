@@ -8,7 +8,8 @@ namespace Tabletop.Client.Table;
 /// <summary>
 /// Move paths on the table as marks (PathMarks): each model's boot prints along its route, a vehicle's two tread tracks, in the moving team's colour
 /// in the theme's look (MovePaths.MarkColour: Fantasy an ink stamp, Sci-fi a faint light trace); a mark where the base touches
-/// dangerous ground in the dangerous colour, each over a dark rim; the kept last move fainter (`Kept`). Drawn just over the slab and under the
+/// dangerous ground in the dangerous colour, each over a dark rim; the kept last move fainter (`Kept`). A jump is a dashed line, seen through what it
+/// passes over, with the rule and its distance written over the unit's longest (MovePaths.Labels). Drawn just over the slab and under the
 /// ghosts: one MultiMesh per shape and per rim or mark, an instance a mark with its own colour, refilled on each Show.
 /// </summary>
 public partial class MovePathNode : Node3D
@@ -41,6 +42,7 @@ public partial class MovePathNode : Node3D
         var byLayer = new Dictionary<(MarkKind, bool), List<(Transform3D, Color)>>
         {
             [(MarkKind.Foot, false)] = [], [(MarkKind.Foot, true)] = [], [(MarkKind.Tread, false)] = [], [(MarkKind.Tread, true)] = [],
+            [(MarkKind.Dash, false)] = [], [(MarkKind.Dash, true)] = [],
         };
         var r = MovePaths.RimColour(Kept);
         var rim = new Color(r.R, r.G, r.B, r.A);
@@ -60,7 +62,40 @@ public partial class MovePathNode : Node3D
         _marks.Clear();
         foreach (var (path, marks) in kept) _marks[path] = marks;
         foreach (var (layer, instances) in byLayer) Fill(layer, instances);
+        Label(paths);
         Visible = paths.Count > 0;
+    }
+
+    readonly List<Label3D> _labels = [];
+
+    /// <summary>Each rule's longest jump named over its middle, screen-sized as a ruler's reading is and over the terrain; the labels made once and kept.</summary>
+    void Label(IReadOnlyList<ModelPath> paths)
+    {
+        var jumps = MovePaths.Labels(paths.Select(p => p.Jump).OfType<PathJump>());
+        while (_labels.Count < jumps.Count) _labels.Add(Named());
+        for (var i = 0; i < _labels.Count; i++)
+        {
+            var label = _labels[i];
+            label.Visible = i < jumps.Count;
+            if (i >= jumps.Count) continue;
+            var middle = (jumps[i].From + jumps[i].To) * 0.5;
+            var z = paths.First(p => p.Jump == jumps[i]).Start.Placement.Position.Z;
+            label.Position = WorldFrame.ToGodot(new Point3(middle.X, middle.Y, z + 0.8));
+            if (label.Text != jumps[i].Label) label.Text = jumps[i].Label;
+            label.Modulate = Colors.White with { A = Kept ? KeptLabel : 1 };
+            var size = Palette.ScreenPixel * GetWindow().ContentScaleFactor;
+            if (!Mathf.IsEqualApprox(label.PixelSize, size)) label.PixelSize = size;
+        }
+    }
+
+    /// <summary>The kept last move's label, fainter as its marks are and still read.</summary>
+    const float KeptLabel = 0.75f;
+
+    Label3D Named()
+    {
+        var label = new Label3D { Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FontSize = 40, PixelSize = Palette.ScreenPixel, FixedSize = true, OutlineSize = 10, NoDepthTest = true, Visible = false };
+        AddChild(label);
+        return label;
     }
 
     /// <summary>The mark's instance transform: the shape (made in the table plane, +Y along the facing) turned to the facing, a left print mirrored, at
@@ -82,7 +117,7 @@ public partial class MovePathNode : Node3D
         {
             if (instances.Count == 0) return;
             var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = Shape(key.Kind) };
-            layer = new MultiMeshInstance3D { Multimesh = multi, MaterialOverride = Material(key.Rim), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            layer = new MultiMeshInstance3D { Multimesh = multi, MaterialOverride = Material(key.Kind, key.Rim), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
             AddChild(layer); _layers[key] = layer;
         }
         var mm = layer.Multimesh;
@@ -107,7 +142,7 @@ public partial class MovePathNode : Node3D
     static ArrayMesh Shape(MarkKind kind)
     {
         var vertices = new List<Vector3>();
-        foreach (var outline in kind == MarkKind.Foot ? PathMarks.Boot : [PathMarks.TreadLink])
+        foreach (var outline in kind switch { MarkKind.Foot => PathMarks.Boot, MarkKind.Dash => [PathMarks.Dash], _ => [PathMarks.TreadLink] })
         {
             var flat = outline.Select(p => new Vector2((float)p.X, (float)p.Y)).ToArray();
             var triangles = Geometry2D.TriangulatePolygon(flat);
@@ -121,13 +156,13 @@ public partial class MovePathNode : Node3D
         return mesh;
     }
 
-    /// <summary>Both shapes drawn for one frame under the slab at `at`, then hidden unless paths came meanwhile: their meshes and
+    /// <summary>Every shape drawn for one frame under the slab at `at`, then hidden unless paths came meanwhile: their meshes and
     /// materials exist and have drawn before the first pickup.</summary>
     public void Warm(Point3 at, Color team)
     {
         if (_shown.Count > 0) return;
         var under = new Transform3D(Basis.Identity, WorldFrame.ToGodot(new Point3(at.X, at.Y, -1)));
-        foreach (var kind in new[] { MarkKind.Foot, MarkKind.Tread }) foreach (var rim in new[] { false, true }) Fill((kind, rim), [(under, team)]);
+        foreach (var kind in Enum.GetValues<MarkKind>()) foreach (var rim in new[] { false, true }) Fill((kind, rim), [(under, team)]);
         Visible = true;
         AfterDraw();
     }
@@ -140,12 +175,13 @@ public partial class MovePathNode : Node3D
 
     public new void Hide() => Visible = false;
 
-    static readonly Dictionary<bool, StandardMaterial3D> _materials = new();
+    static readonly Dictionary<(bool Dash, bool Rim), StandardMaterial3D> _materials = new();
 
     /// <summary>An unlit two-sided see-through material coloured per instance (the look is in the colour), drawn after the move's bands
-    /// (MoveBandLook.Priority) so the marks read over them, the rims first. Shared, never changed.</summary>
-    static StandardMaterial3D Material(bool rim) => _materials.TryGetValue(rim, out var m) ? m : _materials[rim] = new StandardMaterial3D
+    /// (MoveBandLook.Priority) so the marks read over them, the rims first; a jump's dashes over the terrain too, which it goes over. Shared, never changed.</summary>
+    static StandardMaterial3D Material(MarkKind kind, bool rim) => _materials.TryGetValue((kind == MarkKind.Dash, rim), out var m) ? m : _materials[(kind == MarkKind.Dash, rim)] = new StandardMaterial3D
     {
+        NoDepthTest = kind == MarkKind.Dash,
         VertexColorUseAsAlbedo = true, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         CullMode = BaseMaterial3D.CullModeEnum.Disabled, RenderPriority = MoveBandLook.Priority(MoveBand.Dangerous) + (rim ? 1 : 2),
     };

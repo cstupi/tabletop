@@ -4,7 +4,7 @@ namespace Tabletop.Client.Core;
 
 /// <summary>An action frame, or a casting frame nested in one (Nested), and its entries, from its sequence_started to its finish or
 /// abandonment, or an undo to before its start. A live block closes at a live finish; an undone block at its own (undone) finish.
-/// Header: `R{round} · {Team} · {Unit} · {Action}[ → {verb }{targets}][ · moved {d}"]`; nested: `Cast {spell} → {targets}`.
+/// Header: `R{round} · {Team} · {Unit} · {Action}[ → {verb }{targets}][ · moved {d}"][ · {rule} {d}"]`; nested: `Cast {spell} → {targets}`.
 /// Targets: the action frame's, its nested frames' whose actor is the block's actor, and a piece its own steps were answered with.
 /// Entries hold RollEntry, LineEntry and nested ActivationBlock, in log order. ChainParts: its live rolls and changes, nested ones
 /// included, for the folded header. Summary: the header as the summary log draws it, without the round and team its `Round N` line and
