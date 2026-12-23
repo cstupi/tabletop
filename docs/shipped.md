@@ -2,6 +2,16 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-22, a dragged model lands at the nearest legal spot
+
+Issue #150; spec `2026-10-24-held-pieces-lift-over-design.md` → Landing.
+
+Rulings:
+- A model dropped within 1" of another unit lands at the nearest spot in reach that is not, under every enforcement setting; Alt places it exactly.
+- Each held model finds its own spot, so a formation bends; the player adjusts it from there. Coherency is never snapped.
+
+- **Geometry.** `LandGap` on `Collision.Land`, judged with `Contacts`' own test. **Clients.** `DragBodies.Gap` and the viewer's `gapOf` build it from the Ask's `Separation`; the server is unchanged.
+
 ## 2026-12-10, a move may pass within 1" of a unit
 
 Issue #102; spec `2026-11-27-move-through-units-design.md`.

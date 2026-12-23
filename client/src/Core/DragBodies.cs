@@ -59,17 +59,29 @@ public static class DragBodies
                 .Select(m => new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement)).ToList(), grace, region.ContactVertical)
             : null;
 
+    /// <summary>What a move step's landings keep from other units (LandGap): the Ask's Separation, its other units where they stand, and where each held
+    /// model began; null for an Ask with none (a charge, a move that may end close) or a held model the Ask does not move.</summary>
+    public static LandGap? Gap(Projection p, MoveRegion? region, IReadOnlyList<Guid> held)
+    {
+        if (region?.Separation is not { } within || !held.All(id => region.ModelIds.Contains(id) && p.Models.ContainsKey(id))) return null;
+        static PlacedModel? Standing(ModelInPlay m) => m.Location is OnTable t ? new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), t.Placement) : null;
+        var own = held.Select(id => p.Models[id].UnitId).ToHashSet();
+        return new LandGap(within, [.. held.Select(id => Standing(p.Models[id]))],
+            [.. p.Models.Values.Where(m => !own.Contains(m.UnitId) && m.Location is OnTable).Select(m => new UnitBody(m.UnitId, Standing(m)!.Value))]);
+    }
+
     /// <summary>
     /// Held pieces lift over spec → Held. Lifted (level null): each held model goes straight to its target, drawn <see cref="Collision.Lift"/> over
     /// the highest top under it, models included (Collision.Hover), and lands at the nearest spot where its base meets no other model's (the held
     /// ones already landed included; a landing on a base is never right, so a region that passes models still counts them) and enters no
     /// <see cref="LandingWalls"/> (a flyer goes over an impassable wall but never lands in it),
     /// inside a move step only where `within` takes it (Collision.Land); in a charge (`abut`, <see cref="Abutment"/>) a landing within the grace of a
-    /// target model is drawn flush against it, as the server ends the charge. At a level: today's drag at that height (Collision.Separate). Alt
+    /// target model is drawn flush against it, as the server ends the charge; in any other move (`gap`, <see cref="Gap"/>) it lands
+    /// outside the Ask's Separation of other units where a spot does. At a level: today's drag at that height (Collision.Separate). Alt
     /// (`free`): straight to the target, resting on the open surface nearest the level (the highest when lifted).
     /// </summary>
     public static IReadOnlyDictionary<Guid, HeldEnd> Models(IReadOnlyList<HeldBody> held, IReadOnlyList<PlacedModel> stationary, IReadOnlyList<WorldVolume> volumes, MoveRegion? region,
-        bool free, double? level, Func<Guid, Point2, bool>? within = null, Abutment? abut = null)
+        bool free, double? level, Func<Guid, Point2, bool>? within = null, Abutment? abut = null, LandGap? gap = null)
     {
         static PlacedModel At(HeldBody h) => h.At with { Placement = h.At.Placement with { Position = new Point3(h.To.X, h.To.Y, 0) } };
         if (free)
@@ -79,7 +91,7 @@ public static class DragBodies
             var ends = Collision.Separate(held.Select(h => (h.At, h.To)).ToList(), region is { PassesModels: true } ? [] : stationary, Walls(volumes, region), volumes, l);
             return held.Select((h, i) => (h.Id, End: ends[i])).ToDictionary(x => x.Id, x => new HeldEnd(x.End, x.End));
         }
-        var lands = Collision.Land(held.Select(h => (h.At, h.To, within is null ? null : (Func<Point2, bool>)(p => within(h.Id, p)))).ToList(), stationary, LandingWalls(volumes, region), volumes, abut);
+        var lands = Collision.Land(held.Select(h => (h.At, h.To, within is null ? null : (Func<Point2, bool>)(p => within(h.Id, p)))).ToList(), stationary, LandingWalls(volumes, region), volumes, abut, gap);
         return held.Select((h, i) => (h, Lands: lands[i])).ToDictionary(x => x.h.Id, x => new HeldEnd(new Point3(x.h.To.X, x.h.To.Y, Collision.Hover(At(x.h), volumes, stationary)), x.Lands));
     }
 
