@@ -16,24 +16,24 @@ Deployment), without the "click inside your zone to place" hint and the "Your de
 ### The panel (the roster during deployment)
 
 While the scheduler's phase is `deployment` or `scouts` (round 0) the roster draws `DeploymentView` in its own `HudFrame` slot, so no
-frame row changes. One section per team, mine first, each headed by its band and `N to place`. Rows are grouped, each group with its
-count, empty groups left out:
+frame row changes. One section per team, mine first, each headed by its band and `N to place`, then every unit of the team in one list by
+name. Owner, 2026-12-22: *"Don't have buttons jump around. CONSISTENCY."* A row never moves when its unit's state changes, and no
+column appears or goes:
 
-| Group | A unit is in it when | Row badge |
-| --- | --- | --- |
-| To place | a model on the shelf, not set aside, no reserve, not inside a model | `Being placed` while in hand (mine, a teammate's, or the other team's mid-deploy); otherwise none, the group heading says it |
-| Placed | a model on the table | none, the heading says it (the name dimmed) |
-| In a transport | every model inside a model | the transport's name |
-| Set aside | the `set-aside` condition | the rule's name from `SetAsideRules`, else none |
-| Reserve | `RosterView.ReserveOf` names it | its `Reserve: …` text |
+| State | A unit has it when | Dot | Words under the name |
+| --- | --- | --- | --- |
+| To place | a model on the shelf, not set aside, no reserve, not inside a model | ring | `To place`; `Being placed` in the accent while in hand (mine, a teammate's, or the other team's mid-deploy) |
+| Placed | a model on the table | success | `Placed` (the name dimmed) |
+| In a transport | every model inside a model | success | `In {transport}` |
+| Set aside | the `set-aside` condition | warning | the rule's name from `SetAsideRules` (its text the tooltip), else `Set aside` |
+| Reserve | `RosterView.ReserveOf` names it | chrome | its `Reserve: …` text |
 
-`Carrying {units}` goes on any unit whose models hold passengers. A badge never repeats its group heading. Every badge is a small solid
-tag tinted by its state (`Ui` colours, no literals; `Being placed` in the accent itself); the rule's text is the set-aside badge's tooltip.
+`Carrying {units}` follows the state on any unit whose models hold passengers. Colours are `Ui`'s, no literals.
 
-The panel keeps one grid: every text, heading and band label starts `S` in from the fill edge and every count, badge and button ends `S`
-in from it. A row is one line as tall as a badge: the name takes the room left and trims, its badges sit against the actions. Place and ⋯
-are columns, each standing on every row of a team once one of its rows has that action (unseen where the row has none), so badges and
-buttons line up down the team. Vertically: rows touch, `XS` inside; a heading `XS` over its rows; `M` between groups; `L` between teams.
+Every row is two lines, the name over its state, so names never trim for the state and every row is as tall as the next. Every text and
+band label starts `S` in from the fill edge, every button ends `S` in from it. My team's rows always keep the Place and ⋯ columns,
+whether or not it is my turn, unseen where the row has nothing there, so a button is always in the same place. Vertically: rows touch,
+`XS` inside; `S` under a band; `L` between teams.
 
 Row actions, on my team's rows only (none for a watcher or a replay):
 - **Place** on a row my open deploy Ask's eligible set holds (`DeployView.Pickable`): picks it, as the decision box's tile did.
@@ -65,7 +65,7 @@ The lobby, the terrain/objectives/zones tools, the play roster outside deploymen
 
 ## Tests
 
-`DeploymentViewTests` (Core): grouping for each state, counts, the transport's `Carrying`, set aside with and without a rule, Place only on
+`DeploymentViewTests` (Core): each state and its words, one order by name whatever the states, counts, the transport's `Carrying`, set aside with and without a rule, Place only on
 the eligible set of my open Ask, no actions for a watcher, banner texts for my turn, my unit in hand, another team's turn, Scouts, watcher.
 `HeaderViewTests` for the deployment top line. Godot: the panel, the hidden pick card and the placement card checked in the running client
 with screenshots for the pull request.

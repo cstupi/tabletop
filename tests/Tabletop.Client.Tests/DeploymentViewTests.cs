@@ -39,8 +39,8 @@ public class DeploymentViewTests
     static DeploymentModel Of(EventApplier a, IReadOnlyCollection<Guid>? mine = null, bool watching = false) =>
         DeploymentView.Of(a.Projection, Game, a.Log, mine ?? [T1], watching, Rules);
     static DeployTeam Team(DeploymentModel m, Guid id) => m.Teams.Single(t => t.TeamId == id);
-    static DeployRow Row(DeployTeam t, Unit u) => t.Sections.SelectMany(s => s.Rows).Single(r => r.UnitId == u.Id);
-    static DeployGroup GroupOf(DeployTeam t, Unit u) => t.Sections.Single(s => s.Rows.Any(r => r.UnitId == u.Id)).Group;
+    static DeployRow Row(DeployTeam t, Unit u) => t.Rows.Single(r => r.UnitId == u.Id);
+    static DeployGroup GroupOf(DeployTeam t, Unit u) => Row(t, u).State;
 
     [Fact]
     public void It_shows_only_before_round_one_in_deployment_and_scouts()
@@ -52,7 +52,7 @@ public class DeploymentViewTests
     }
 
     [Fact]
-    public void Each_unit_sits_in_the_group_its_state_puts_it_in()
+    public void Each_unit_carries_its_state()
     {
         var mine = Team(Of(Applier(Setup)), T1);
         Assert.Equal(DeployGroup.ToPlace, GroupOf(mine, Squad));
@@ -61,17 +61,25 @@ public class DeploymentViewTests
         Assert.Equal(DeployGroup.InTransport, GroupOf(mine, Riders));
         Assert.Equal(DeployGroup.SetAside, GroupOf(mine, Ambushers));
         Assert.Equal(DeployGroup.Reserve, GroupOf(mine, Spawned));
-        Assert.Equal([DeployGroup.ToPlace, DeployGroup.Placed, DeployGroup.InTransport, DeployGroup.SetAside, DeployGroup.Reserve], mine.Sections.Select(s => s.Group));
-        Assert.Equal(["To place", "Placed", "In a transport", "Set aside", "Reserve"], mine.Sections.Select(s => s.Title));
+    }
+
+    /// <summary>The owner, 2026-12-22: "Don't have buttons jump around. CONSISTENCY." A row keeps its place whatever happens to its unit.</summary>
+    [Fact]
+    public void Rows_keep_one_order_by_name_whatever_their_state()
+    {
+        string[] order = ["Battle Truck", "Death Walkers", "Looters", "Shooter Mob", "Spawn Copy", "Squad"];
+        Assert.Equal(order, Team(Of(Applier(Start)), T1).Rows.Select(r => r.Name));
+        Assert.Equal(order, Team(Of(Applier(Setup)), T1).Rows.Select(r => r.Name));
+        Assert.Equal(order, Team(Of(Applier([.. Setup, new ModelsMoved([OnTable(Squad.Models[0], 20)])])), T1).Rows.Select(r => r.Name));
     }
 
     [Fact]
     public void Every_state_is_a_word_on_its_row()
     {
         var mine = Team(Of(Applier(Setup)), T1);
-        Assert.Empty(Row(mine, Squad).Chips);                                                // the group heading says it
-        Assert.Empty(Row(mine, Mob).Chips);
-        Assert.Equal([new DeployChip(DeployBadge.InTransport, "Battle Truck")], Row(mine, Riders).Chips);
+        Assert.Equal([new DeployChip(DeployBadge.ToPlace, "To place")], Row(mine, Squad).Chips);
+        Assert.Equal([new DeployChip(DeployBadge.Placed, "Placed")], Row(mine, Mob).Chips);
+        Assert.Equal([new DeployChip(DeployBadge.InTransport, "In Battle Truck")], Row(mine, Riders).Chips);
         Assert.Equal([new DeployChip(DeployBadge.SetAside, "Ambush", "May be set aside before deployment.")], Row(mine, Ambushers).Chips);
         Assert.Equal([new DeployChip(DeployBadge.Reserve, "Reserve: Spawn (Squad)")], Row(mine, Spawned).Chips);
     }
@@ -80,7 +88,7 @@ public class DeploymentViewTests
     public void A_transport_names_what_it_carries_wherever_it_stands()
     {
         var truck = Row(Team(Of(Applier(Setup)), T1), Truck);
-        Assert.Equal([new DeployChip(DeployBadge.Carrying, "Carrying Looters")], truck.Chips);
+        Assert.Equal([new DeployChip(DeployBadge.ToPlace, "To place"), new DeployChip(DeployBadge.Carrying, "Carrying Looters")], truck.Chips);
     }
 
     [Fact]
@@ -88,7 +96,7 @@ public class DeploymentViewTests
     {
         var a = Applier(Setup);
         var m = DeploymentView.Of(a.Projection, Game, a.Log, [T1], false, new Dictionary<Guid, SetAsideRule>());
-        Assert.Empty(Row(Team(m, T1), Ambushers).Chips);
+        Assert.Equal([new DeployChip(DeployBadge.SetAside, "Set aside")], Row(Team(m, T1), Ambushers).Chips);
     }
 
     [Fact]

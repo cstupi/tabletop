@@ -2,42 +2,39 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Client.Core;
 
-/// <summary>Where a unit stands during deployment, one group each (spec 2026-12-22-deployment-panel-design.md).</summary>
+/// <summary>Where a unit stands during deployment (spec 2026-12-22-deployment-panel-design.md).</summary>
 public enum DeployGroup { ToPlace, Placed, InTransport, SetAside, Reserve }
 
-/// <summary>A state word's kind: the panel colours its badge by it.</summary>
-public enum DeployBadge { BeingPlaced, Carrying, InTransport, SetAside, Reserve }
+/// <summary>A state word's kind: the panel colours its word by it.</summary>
+public enum DeployBadge { ToPlace, BeingPlaced, Placed, Carrying, InTransport, SetAside, Reserve }
 
 /// <summary>A state as a word on its row; Tip the rule's text where the server sent one.</summary>
 public sealed record DeployChip(DeployBadge Kind, string Text, string Tip = "");
 
-/// <summary>A unit's row: its name, its state words, Place when my open deploy Ask names it, InHand while its team is placing it.</summary>
-public sealed record DeployRow(Guid UnitId, string Name, IReadOnlyList<DeployChip> Chips, bool CanPlace, bool InHand)
+/// <summary>A unit's row: its name, its state and state words, Place when my open deploy Ask names it, InHand while its team is placing it.</summary>
+public sealed record DeployRow(Guid UnitId, string Name, DeployGroup State, IReadOnlyList<DeployChip> Chips, bool CanPlace, bool InHand)
 {
-    public string Key => $"{UnitId}:{Name}:{string.Join(",", Chips)}:{CanPlace}:{InHand}";
+    public string Key => $"{UnitId}:{Name}:{State}:{string.Join(",", Chips)}:{CanPlace}:{InHand}";
 }
 
-public sealed record DeploySection(DeployGroup Group, string Title, IReadOnlyList<DeployRow> Rows);
-
-/// <summary>A team's units grouped by state, mine first; Left the units it still has to place.</summary>
-public sealed record DeployTeam(Guid TeamId, int Ordinal, string Name, bool Mine, int Left, IReadOnlyList<DeploySection> Sections);
+/// <summary>A team's units in one list by name, an order no state changes, mine first; Left the units it still has to place.</summary>
+public sealed record DeployTeam(Guid TeamId, int Ordinal, string Name, bool Mine, int Left, IReadOnlyList<DeployRow> Rows);
 
 /// <summary>The panel and the header's banner: whose turn, then what each side has left. BannerOrdinal is the team the banner speaks of.</summary>
 public sealed record DeploymentModel(string Banner, bool BannerMine, int BannerOrdinal, IReadOnlyList<DeployTeam> Teams)
 {
     /// <summary>What the panel draws, as one string: the panel builds again only when it changes.</summary>
     public string Key => string.Join("|", Teams.Select(t => $"{t.TeamId}:{t.Left}:{t.Mine}:" +
-        string.Join(";", t.Sections.Select(s => s.Group + "=" + string.Join(",", s.Rows.Select(r => r.Key))))));
+        string.Join(",", t.Rows.Select(r => r.Key))));
 }
 
 /// <summary>
-/// Deployment as the player reads it: every unit of every team in one of five groups, each state a word, and the banner (my turn, my unit
+/// Deployment as the player reads it: every unit of every team in one list by name, its state a word on its row, and the banner (my turn, my unit
 /// in hand, another team's turn, then the units left per team). The server's phases before round one (`deployment`, `scouts`).
 /// </summary>
 public static class DeploymentView
 {
     public const string Deployment = "deployment", Scouts = "scouts";
-    static readonly string[] Titles = ["To place", "Placed", "In a transport", "Set aside", "Reserve"];
     static readonly HashSet<string> PickQuestions = [AskQuestions.Deploy, AskQuestions.DeployScouts];
 
     /// <summary>The panel replaces the roster: before round one, in deployment or the Scouts phase.</summary>
@@ -68,7 +65,7 @@ public static class DeploymentView
         IReadOnlyDictionary<Guid, SetAsideRule> rules)
     {
         var participants = game.Participants.Where(x => x.TeamId == team.Id).Select(x => x.Id).ToHashSet();
-        var rows = new List<(DeployGroup Group, DeployRow Row)>();
+        var rows = new List<DeployRow>();
         foreach (var u in p.Units.Values.Where(u => participants.Contains(u.ParticipantId)).OrderBy(u => u.Definition.Name, StringComparer.OrdinalIgnoreCase))
         {
             var models = p.Models.Values.Where(m => m.UnitId == u.Id).ToList();
@@ -78,29 +75,28 @@ public static class DeploymentView
             {
                 group = DeployGroup.InTransport;
                 var hull = p.Models.GetValueOrDefault(((Inside)models[0].Location).ContainerId);
-                if (hull is not null) chips.Add(new(DeployBadge.InTransport, names.Unit(hull.UnitId)));   // the heading says "In a transport"
+                if (hull is not null) chips.Add(new(DeployBadge.InTransport, $"In {names.Unit(hull.UnitId)}"));
             }
-            else if (models.Any(m => m.Location is OnTable)) group = DeployGroup.Placed;   // the heading says it
+            else if (models.Any(m => m.Location is OnTable)) { group = DeployGroup.Placed; chips.Add(new(DeployBadge.Placed, "Placed")); }
             else if (u.Conditions.Contains(MenuModel.SetAside))
             {
                 group = DeployGroup.SetAside;
-                if (rules.TryGetValue(u.Id, out var rule)) chips.Add(new(DeployBadge.SetAside, rule.Name, SetAsideView.FirstSentence(rule.Text)));   // the heading says "Set aside"
+                if (rules.TryGetValue(u.Id, out var rule)) chips.Add(new(DeployBadge.SetAside, rule.Name, SetAsideView.FirstSentence(rule.Text)));
+                else chips.Add(new(DeployBadge.SetAside, "Set aside"));
             }
             else if (RosterView.ReserveOf(p, u) is { } reserve) { group = DeployGroup.Reserve; chips.Add(new(DeployBadge.Reserve, reserve)); }
             else
             {
                 group = DeployGroup.ToPlace;
-                if (inHand.Contains(u.Id)) chips.Add(new(DeployBadge.BeingPlaced, "Being placed"));   // the group's heading says the rest
+                chips.Add(inHand.Contains(u.Id) ? new(DeployBadge.BeingPlaced, "Being placed") : new(DeployBadge.ToPlace, "To place"));
             }
             var hulls = models.Select(m => m.Id).ToHashSet();
             var carried = p.Models.Values.Where(m => m.Location is Inside i && hulls.Contains(i.ContainerId)).Select(m => m.UnitId).Distinct()
                 .Select(names.Unit).Order(StringComparer.OrdinalIgnoreCase).ToList();
             if (carried.Count > 0) chips.Add(new(DeployBadge.Carrying, $"Carrying {string.Join(", ", carried)}"));
-            rows.Add((group, new DeployRow(u.Id, u.Definition.Name, chips, mine && group == DeployGroup.ToPlace && eligible.Contains(u.Id), inHand.Contains(u.Id))));
+            rows.Add(new DeployRow(u.Id, u.Definition.Name, group, chips, mine && group == DeployGroup.ToPlace && eligible.Contains(u.Id), inHand.Contains(u.Id)));
         }
-        var sections = Enum.GetValues<DeployGroup>().Select(g => new DeploySection(g, Titles[(int)g], rows.Where(r => r.Group == g).Select(r => r.Row).ToList()))
-            .Where(s => s.Rows.Count > 0).ToList();
-        return new DeployTeam(team.Id, team.Ordinal, names.Team(team.Id), mine, rows.Count(r => r.Group == DeployGroup.ToPlace), sections);
+        return new DeployTeam(team.Id, team.Ordinal, names.Team(team.Id), mine, rows.Count(r => r.State == DeployGroup.ToPlace), rows);
     }
 
     static (string Text, bool Mine, int Ordinal) Banner(Projection p, GameInfo game, IReadOnlyList<GameEvent> log, Names names, IReadOnlyCollection<Guid> mine,
