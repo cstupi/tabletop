@@ -1,0 +1,5 @@
+account mtu-check
+game 7e000000-0000-4000-8000-0000000de910
+window 1600x1000
+wait 3
+shot deploy-10

@@ -202,7 +202,7 @@ public partial class DecisionBox : PanelContainer
         _inset.Visible = body;
         Frame(card || body && _quiet.GetChildCount() == 0);
         _quiet.Visible = !card && _quiet.GetChildCount() > 0;
-        Visible = card || body || _quiet.Visible;
+        Visible = (card || body || _quiet.Visible) && !InPanel();
         Rendered?.Invoke();
     }
 

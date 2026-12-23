@@ -334,7 +334,7 @@ public partial class DecisionBox
             Head(new CardHead("army", "Place", names.Unit(mid.UnitId), $"{names.Participant(teammate)} is placing this unit"), MyOrdinal);
             return;
         }
-        Head(new CardHead("army", "Place", names.Unit(mid.UnitId), "Click the table where the unit goes"), MyOrdinal);
+        Head(new CardHead("army", "Place", names.Unit(mid.UnitId), null), MyOrdinal);
         var unit = mid.UnitId;
         _input.PlacementPoint = at => DropDeploy(unit, at);                        // its own slot: a menu point pick cannot take it
         if (_stash.Take(unit) is { } kept && _s.Projection is { } p)                // the placement a reconnect interrupted, for the models still on the shelf

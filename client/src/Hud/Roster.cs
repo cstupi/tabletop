@@ -61,7 +61,8 @@ public partial class Roster : PanelContainer
     void Render()
     {
         Visible = _s.Projection is not null && _s.Game is not null;
-        if (_s.Projection is not { } p || _s.Game is not { } game) { Clear(); return; }
+        if (_s.Projection is not { } p || _s.Game is not { } game) { Clear(); _deployKey = null; return; }
+        if (RenderDeploy(p, game)) return;                                       // deployment: the panel by state (Roster.Deploy.cs)
         var teams = RosterView.Of(p, game, new Names(game, p), _s.MyTeamId, _s.MaxWounds, _s.MyTeamIds, _s.SetAsideRules);
         var keep = _drawnCollapsed == _collapsed && !_collapsed ? RosterView.Keep(_drawn, _drawnSelected, teams, _selected) : null;
         if (keep is null) { Rebuild(teams); return; }

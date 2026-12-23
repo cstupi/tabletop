@@ -57,7 +57,8 @@ public partial class DecisionBox
             Refresh();
         }
         var offTable = DeployView.OffTable(p, eligible);
-        foreach (var shelved in offTable)
+        // In deployment the panel's rows pick (Roster.Deploy.cs, PickDeploy): the card keeps only a Pass, else draws nothing (InPanel).
+        foreach (var shelved in PanelPicks(p, ask) ? [] : offTable)
         {
             var key = _numbered.FirstOrDefault(n => n.OptionId == shelved.ToString()).Key;
             var tile = Row(shelved, key, names, () => Toggle(shelved));
@@ -81,6 +82,16 @@ public partial class DecisionBox
         if (sel.Max > 1) Foot(done = Act(CardActions.Done, Done));
         Refresh();
     }
+
+    /// <summary>A deploy pick of shelved units before round one: the deployment panel's rows answer it (spec 2026-12-22-deployment-panel-design.md).</summary>
+    static bool PanelPicks(Projection p, Ask ask) => DeploymentView.Active(p) && ask.Question is AskQuestions.Deploy or AskQuestions.DeployScouts
+        && DeployView.OffTable(p, DeployView.Pickable(p, ask)).Count > 0;
+
+    /// <summary>The card has nothing to show: the open pick is the panel's and offers no pass.</summary>
+    bool InPanel() => _renderedAsk is { } id && _s.Projection is { } p && p.OpenAsks.TryGetValue(id, out var open) && !open.Ask.AllowPass && PanelPicks(p, open.Ask);
+
+    /// <summary>The panel's Place: the unit picked at my open deploy Ask, as its tile or number key picked it.</summary>
+    public void PickDeploy(Guid unit) => _onNumber?.Invoke(unit.ToString());
 
     /// <summary>The deploy pick's Set aside: the roster menu's command; a refusal shows on the card.</summary>
     void SendAside(Command aside) => Guarded.Run(() => _s.SendCommandAsync(aside), message => { _refusal = $"Could not set aside: {message}"; _refusalAsk = _renderedAsk; Render(); });

@@ -100,7 +100,9 @@ public partial class HeaderBar : PanelContainer
         _tips = objectives.ToDictionary(o => o.MarkerId, o => ObjectiveView.HeaderTip(p!, game!, o.MarkerId, _s.Objectives.FirstOrDefault(s => s.MarkerId == o.MarkerId)));
         // What the game waits on: deployment's players, a watcher's or a replay's line, else the open Asks (mine first).
         var quiet = HeaderView.WaitingForPlayers(_s.WaitingTeams) ?? (_s.Replaying ? HeaderView.Replaying : _s.IsWatching ? HeaderView.Watching : null);
-        var wait = quiet is null ? HeaderView.Wait(p!, game!, names, _s.MyTeamIds) : null;
+        // Deployment: the banner says whose turn it is and what each side has left (spec 2026-12-22-deployment-panel-design.md).
+        var wait = quiet is not null ? null : DeploymentView.Active(p!) ? DeploymentView.Line(DeploymentView.Of(p!, game!, _s.Log, _s.MyTeamIds, _s.IsWatching, _s.SetAsideRules))
+            : HeaderView.Wait(p!, game!, names, _s.MyTeamIds);
         var round = (m.Round, p!.Scheduler.Round == 0 ? p.Scheduler.Phase : null);
         // Each line is rebuilt only when something it shows changed: a move's step leaves the round and the tiles standing, and every new
         // control costs its layout and text shaping in the frame it appears.
