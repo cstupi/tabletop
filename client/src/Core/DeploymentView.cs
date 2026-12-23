@@ -6,7 +6,7 @@ namespace Tabletop.Client.Core;
 public enum DeployGroup { ToPlace, Placed, InTransport, SetAside, Reserve }
 
 /// <summary>A state word's kind: the panel colours its badge by it.</summary>
-public enum DeployBadge { BeingPlaced, Placed, Carrying, InTransport, SetAside, Reserve }
+public enum DeployBadge { BeingPlaced, Carrying, InTransport, SetAside, Reserve }
 
 /// <summary>A state as a word on its row; Tip the rule's text where the server sent one.</summary>
 public sealed record DeployChip(DeployBadge Kind, string Text, string Tip = "");
@@ -78,13 +78,13 @@ public static class DeploymentView
             {
                 group = DeployGroup.InTransport;
                 var hull = p.Models.GetValueOrDefault(((Inside)models[0].Location).ContainerId);
-                chips.Add(new(DeployBadge.InTransport, hull is null ? "In a transport" : $"In {names.Unit(hull.UnitId)}"));
+                if (hull is not null) chips.Add(new(DeployBadge.InTransport, names.Unit(hull.UnitId)));   // the heading says "In a transport"
             }
-            else if (models.Any(m => m.Location is OnTable)) { group = DeployGroup.Placed; chips.Add(new(DeployBadge.Placed, "✓ Placed")); }
+            else if (models.Any(m => m.Location is OnTable)) group = DeployGroup.Placed;   // the heading says it
             else if (u.Conditions.Contains(MenuModel.SetAside))
             {
                 group = DeployGroup.SetAside;
-                chips.Add(rules.TryGetValue(u.Id, out var rule) ? new(DeployBadge.SetAside, $"Set aside · {rule.Name}", SetAsideView.FirstSentence(rule.Text)) : new(DeployBadge.SetAside, "Set aside"));
+                if (rules.TryGetValue(u.Id, out var rule)) chips.Add(new(DeployBadge.SetAside, rule.Name, SetAsideView.FirstSentence(rule.Text)));   // the heading says "Set aside"
             }
             else if (RosterView.ReserveOf(p, u) is { } reserve) { group = DeployGroup.Reserve; chips.Add(new(DeployBadge.Reserve, reserve)); }
             else

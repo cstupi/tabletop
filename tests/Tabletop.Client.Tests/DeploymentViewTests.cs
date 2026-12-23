@@ -70,9 +70,9 @@ public class DeploymentViewTests
     {
         var mine = Team(Of(Applier(Setup)), T1);
         Assert.Empty(Row(mine, Squad).Chips);                                                // the group heading says it
-        Assert.Equal([new DeployChip(DeployBadge.Placed, "✓ Placed")], Row(mine, Mob).Chips);
-        Assert.Equal([new DeployChip(DeployBadge.InTransport, "In Battle Truck")], Row(mine, Riders).Chips);
-        Assert.Equal([new DeployChip(DeployBadge.SetAside, "Set aside · Ambush", "May be set aside before deployment.")], Row(mine, Ambushers).Chips);
+        Assert.Empty(Row(mine, Mob).Chips);
+        Assert.Equal([new DeployChip(DeployBadge.InTransport, "Battle Truck")], Row(mine, Riders).Chips);
+        Assert.Equal([new DeployChip(DeployBadge.SetAside, "Ambush", "May be set aside before deployment.")], Row(mine, Ambushers).Chips);
         Assert.Equal([new DeployChip(DeployBadge.Reserve, "Reserve: Spawn (Squad)")], Row(mine, Spawned).Chips);
     }
 
@@ -88,7 +88,7 @@ public class DeploymentViewTests
     {
         var a = Applier(Setup);
         var m = DeploymentView.Of(a.Projection, Game, a.Log, [T1], false, new Dictionary<Guid, SetAsideRule>());
-        Assert.Equal([new DeployChip(DeployBadge.SetAside, "Set aside")], Row(Team(m, T1), Ambushers).Chips);
+        Assert.Empty(Row(Team(m, T1), Ambushers).Chips);
     }
 
     [Fact]

@@ -22,16 +22,22 @@ count, empty groups left out:
 | Group | A unit is in it when | Row badge |
 | --- | --- | --- |
 | To place | a model on the shelf, not set aside, no reserve, not inside a model | `Being placed` while in hand (mine, a teammate's, or the other team's mid-deploy); otherwise none, the group heading says it |
-| Placed | a model on the table | `✓ Placed`, and `Carrying {units}` on a unit whose models hold passengers |
-| In a transport | every model inside a model | `In {transport}` |
-| Set aside | the `set-aside` condition | `Set aside · {rule}` (the rule from `SetAsideRules`, else the condition) |
+| Placed | a model on the table | none, the heading says it (the name dimmed) |
+| In a transport | every model inside a model | the transport's name |
+| Set aside | the `set-aside` condition | the rule's name from `SetAsideRules`, else none |
 | Reserve | `RosterView.ReserveOf` names it | its `Reserve: …` text |
 
-Every badge is a word, coloured by state (`Ui` variations, no literals); the rule's text is the set-aside badge's tooltip.
+`Carrying {units}` goes on any unit whose models hold passengers. A badge never repeats its group heading. Every badge is a small solid
+tag tinted by its state (`Ui` colours, no literals; `Being placed` in the accent itself); the rule's text is the set-aside badge's tooltip.
+
+The panel keeps one grid: every text, heading and band label starts `S` in from the fill edge and every count, badge and button ends `S`
+in from it. A row is one line as tall as a badge: the name takes the room left and trims, its badges sit against the actions. Place and ⋯
+are columns, each standing on every row of a team once one of its rows has that action (unseen where the row has none), so badges and
+buttons line up down the team. Vertically: rows touch, `XS` inside; a heading `XS` over its rows; `M` between groups; `L` between teams.
 
 Row actions, on my team's rows only (none for a watcher or a replay):
 - **Place** on a row my open deploy Ask's eligible set holds (`DeployView.Pickable`): picks it, as the decision box's tile did.
-- **▸** where `MenuModel.ForRosterUnit` has items (Set aside / Return to deployment, Put in transport: X, Take out of transport): the same
+- **⋯** where `MenuModel.ForRosterUnit` has items (Set aside / Return to deployment, Put in transport: X, Take out of transport): the same
   menu the roster's right-click opens. No new command.
 
 Placed units have no action: the server has no command to take one back (strict refuses a table → shelf hand move); Undo does.

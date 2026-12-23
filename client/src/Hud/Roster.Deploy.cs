@@ -24,41 +24,66 @@ public partial class Roster
         if (_deployKey is null) _drawn = null;                                     // the roster's own rows go
         _deployKey = key;
         Clear(); _drawn = null;
-        foreach (var team in m.Teams) Section(team, menus);
+        // A flat ground under the list: the panel material's lines would otherwise cut through rows at heights of their own.
+        var ground = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
+        ground.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = Ui.Of(Ui.Current.Panel) with { A = 1 } });
+        var into = new VBoxContainer(); into.AddThemeConstantOverride("separation", 0); ground.AddChild(into);
+        _list.AddChild(ground);
+        for (var i = 0; i < m.Teams.Count; i++) Section(m.Teams[i], menus, into, i == 0);
         return true;
     }
 
-    void Section(DeployTeam team, string menus)
+    // The panel's grid. Fills (the team band, a lit row) share one edge on each side; every text and control inside them sits S in from it, so
+    // band text, group headings, names and the action columns share one left and one right line. Vertically: XS inside a row, rows touching,
+    // a heading XS over its rows, M between groups, L between teams.
+    void Section(DeployTeam team, string menus, VBoxContainer into, bool first)
     {
+        if (!first) into.AddChild(Gap(Space.L));
         var band = new PanelContainer(); band.AddThemeStyleboxOverride("panel", Ui.TeamBand(team.Ordinal, compact: true));
+        var name = new Label { Text = team.Name.ToUpperInvariant() + (team.Mine ? " · YOU" : "") }; name.AddThemeColorOverride("font_color", Ui.OnBand(team.Ordinal));
         var head = new HBoxContainer(); head.AddThemeConstantOverride("separation", Space.S); band.AddChild(head);
-        var ink = Ui.OnBand(team.Ordinal);
-        head.AddChild(HudBits.Icon("team", ink, 16));
-        Label Ink(string text, bool fill = false) { var l = new Label { Text = text, SizeFlagsHorizontal = fill ? SizeFlags.ExpandFill : SizeFlags.ShrinkBegin }; l.AddThemeColorOverride("font_color", ink); return l; }
-        head.AddChild(Ink(team.Name.ToUpperInvariant() + (team.Mine ? " · YOU" : ""), fill: true));
-        head.AddChild(Ink(team.Left == 0 ? "all placed" : $"{team.Left} to place"));
-        var chevron = new Button { Text = _collapsed ? "›" : "⌄", Flat = true, ThemeTypeVariation = Variation.FlatButton, FocusMode = FocusModeEnum.None, TooltipText = _collapsed ? "Show the units" : "Hide the units" };
-        chevron.AddThemeColorOverride("font_color", ink); chevron.AddThemeColorOverride("font_hover_color", ink);
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill; name.VerticalAlignment = VerticalAlignment.Center; head.AddChild(name);
+        var left = new Label { Text = team.Left == 0 ? "all placed" : $"{team.Left} to place", VerticalAlignment = VerticalAlignment.Center };
+        left.AddThemeColorOverride("font_color", Ui.OnBand(team.Ordinal)); head.AddChild(left);
+        var chevron = new Button { Text = _collapsed ? "›" : "⌄", Flat = true, ThemeTypeVariation = Variation.FlatButton, FocusMode = FocusModeEnum.None,
+            TooltipText = _collapsed ? "Show the units" : "Hide the units", SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        chevron.AddThemeColorOverride("font_color", Ui.OnBand(team.Ordinal)); chevron.AddThemeColorOverride("font_hover_color", Ui.OnBand(team.Ordinal));
+        chevron.AddThemeStyleboxOverride("normal", new StyleBoxEmpty()); chevron.AddThemeStyleboxOverride("hover", new StyleBoxEmpty()); chevron.AddThemeStyleboxOverride("pressed", new StyleBoxEmpty());
         chevron.Pressed += Collapse; head.AddChild(chevron);
-        _list.AddChild(band);
+        into.AddChild(band);
         if (_collapsed) return;
+        // An action column stands on every row of the team once one row has that action, so the badges and buttons line up down it.
+        var rows = team.Sections.SelectMany(x => x.Rows).ToList();
+        bool HasMenu(DeployRow r) => team.Mine && !_s.IsWatching && menus.Contains(r.UnitId.ToString());
+        var placeColumn = rows.Any(r => r.CanPlace); var menuColumn = rows.Any(HasMenu);
+        var firstGroup = true;
         foreach (var section in team.Sections)
         {
+            into.AddChild(Gap(firstGroup ? Space.S : Space.M)); firstGroup = false;
             var heading = new HBoxContainer(); heading.AddThemeConstantOverride("separation", Space.S);
-            heading.AddChild(new Label { Text = section.Title.ToUpperInvariant(), ThemeTypeVariation = Variation.Dim, SizeFlagsHorizontal = SizeFlags.ExpandFill });
-            heading.AddChild(new Label { Text = section.Rows.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), ThemeTypeVariation = Variation.Dim });
+            heading.AddChild(Small(section.Title.ToUpperInvariant(), fill: true));
+            heading.AddChild(Small(section.Rows.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             var pad = new MarginContainer(); pad.AddThemeConstantOverride("margin_left", Space.S); pad.AddThemeConstantOverride("margin_right", Space.S);
-            pad.AddThemeConstantOverride("margin_top", Space.S); pad.AddChild(heading);   // S above a group, its rows S apart inside
-            _list.AddChild(pad);
-            foreach (var row in section.Rows) _list.AddChild(DeployRowControl(row, team.Mine && menus.Contains(row.UnitId.ToString()), team.Mine && !_s.IsWatching));
+            pad.AddThemeConstantOverride("margin_bottom", Space.XS); pad.AddChild(heading);
+            into.AddChild(pad);
+            foreach (var row in section.Rows) into.AddChild(DeployRowControl(row, HasMenu(row), section.Group == DeployGroup.Placed, placeColumn, menuColumn));
         }
-        _list.AddChild(new Control { CustomMinimumSize = new Vector2(0, Space.M), MouseFilter = MouseFilterEnum.Ignore });   // M between teams
+    }
+
+    static Control Gap(int height) => new() { CustomMinimumSize = new Vector2(0, height), MouseFilter = MouseFilterEnum.Ignore };
+
+    /// <summary>A group heading's words: dim, at the badges' size, under the names in the hierarchy.</summary>
+    static Label Small(string text, bool fill = false)
+    {
+        var l = new Label { Text = text, ThemeTypeVariation = Variation.Dim, SizeFlagsHorizontal = fill ? SizeFlags.ExpandFill : SizeFlags.ShrinkEnd };
+        l.AddThemeFontSizeOverride("font_size", BadgeSize);
+        return l;
     }
 
     /// <summary>A unit's row as the play roster draws one: flat, S across and XS down inside, lit at its left edge while in hand or selected. The name and its state
     /// badges flow on one line and wrap under it when they do not fit; Place and ▸ stand at the right end, ▸'s column kept on every row of my
     /// team so the right edges line up. A click selects the unit, a right-click opens its menu.</summary>
-    Control DeployRowControl(DeployRow row, bool menu, bool mine)
+    Control DeployRowControl(DeployRow row, bool menu, bool placed, bool placeColumn, bool menuColumn)
     {
         var lit = row.InHand || row.UnitId == _selected;
         var edge = new StyleBoxFlat { BgColor = Ui.Accent with { A = lit ? 0.12f : 0 }, BorderColor = Ui.Accent, BorderWidthLeft = lit ? 3 : 0 };
@@ -66,27 +91,25 @@ public partial class Roster
         var box = new PanelContainer { MouseFilter = MouseFilterEnum.Stop, TooltipText = row.Name };
         box.AddThemeStyleboxOverride("panel", edge);
         var line = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; line.AddThemeConstantOverride("separation", Space.S); box.AddChild(line);
-        var words = new HFlowContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        words.AddThemeConstantOverride("h_separation", Space.S); words.AddThemeConstantOverride("v_separation", Space.XS);
-        var placed = row.Chips.Any(c => c.Kind == DeployBadge.Placed);
-        // Every row as tall as a badge, so rows with and without one keep one rhythm.
-        words.AddChild(new Label { Text = row.Name, MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center, ThemeTypeVariation = placed ? Variation.Dim : "",
-            CustomMinimumSize = new Vector2(0, BadgeHeight) });
-        foreach (var chip in row.Chips) words.AddChild(Badge(chip));
-        line.AddChild(words);
+        // Columns: the name takes the room left and trims, the badges sit right against the actions, so badges line up down a group.
+        var name = new Label { Text = row.Name, MouseFilter = MouseFilterEnum.Ignore, VerticalAlignment = VerticalAlignment.Center, SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, ThemeTypeVariation = placed ? Variation.Dim : "",
+            CustomMinimumSize = new Vector2(0, BadgeHeight) };
+        line.AddChild(name);
+        foreach (var chip in row.Chips) line.AddChild(Badge(chip));
         var unit = row.UnitId;
-        if (row.CanPlace)
+        // Two fixed action columns on my rows, Place then the menu, each kept empty where it has nothing, so every row's columns line up.
+        if (placeColumn)
         {
-            var place = PlaceButton();
+            var place = RowButton("Place", "Place this unit", accent: true);
             place.Pressed += () => DeployPicked?.Invoke(unit);
-            line.AddChild(place);
+            line.AddChild(Slot(place, row.CanPlace));
         }
-        if (mine)
+        if (menuColumn)
         {
-            var more = new Button { Text = "▸", Flat = true, ThemeTypeVariation = Variation.FlatButton, FocusMode = FocusModeEnum.None, TooltipText = "Unit menu",
-                SizeFlagsVertical = SizeFlags.ShrinkCenter, Modulate = menu ? HudBits.Plain : HudBits.Plain with { A = 0 }, Disabled = !menu };
+            var more = RowButton("⋯", "Set aside, transport", accent: false);
             more.Pressed += () => UnitMenuRequested?.Invoke(unit, more.GlobalPosition + new Vector2(more.Size.X, 0));
-            line.AddChild(more);
+            line.AddChild(Slot(more, menu));
         }
         box.GuiInput += e =>
         {
@@ -105,7 +128,6 @@ public partial class Roster
         var colour = Ui.Of(chip.Kind switch
         {
             DeployBadge.BeingPlaced => t.Accent,
-            DeployBadge.Placed => t.DimText,
             DeployBadge.Carrying or DeployBadge.InTransport => t.Success,
             DeployBadge.SetAside => t.Warning,
             _ => t.Chrome,
@@ -122,22 +144,32 @@ public partial class Roster
         return box;
     }
 
-    /// <summary>Place as a compact button of the badge's height, so a row with it stands as tall as one without: the accent's tint, a hairline in
-    /// the accent, brighter under the pointer and pressed.</summary>
-    static Button PlaceButton()
+    /// <summary>A row's action: a compact button exactly a badge's height, the accent's tint for Place, the chrome's for the menu; brighter under the
+    /// pointer and pressed.</summary>
+    static Button RowButton(string text, string tip, bool accent)
     {
+        var colour = accent ? Ui.Accent : Ui.Text;   // Place in the accent; the menu quiet, its face only under the pointer
         StyleBoxFlat Face(float fill)
         {
-            var f = new StyleBoxFlat { BgColor = Ui.Accent with { A = fill }, BorderColor = Ui.Accent, CornerDetail = 4 };
-            f.SetBorderWidthAll(1); f.SetCornerRadiusAll(4);
-            f.ContentMarginLeft = f.ContentMarginRight = Space.S; f.ContentMarginTop = f.ContentMarginBottom = Space.XS;
+            var f = new StyleBoxFlat { BgColor = colour with { A = accent ? fill : fill * 0.5f }, BorderColor = colour with { A = 0.8f }, CornerDetail = 4 };
+            f.SetBorderWidthAll(accent ? 1 : 0); f.SetCornerRadiusAll(4);
+            f.ContentMarginLeft = f.ContentMarginRight = Space.S; f.ContentMarginTop = f.ContentMarginBottom = 0;   // the height is BadgeHeight's
             return f;
         }
-        var b = new Button { Text = "Place", FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter, TooltipText = "Place this unit" };
-        b.AddThemeStyleboxOverride("normal", Face(0.18f)); b.AddThemeStyleboxOverride("hover", Face(0.32f)); b.AddThemeStyleboxOverride("pressed", Face(0.45f));
-        var ink = Ui.Accent.Lerp(Ui.Text, 0.35f);
-        foreach (var k in new[] { "font_color", "font_hover_color", "font_pressed_color" }) b.AddThemeColorOverride(k, ink);
+        var b = new Button { Text = text, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter, TooltipText = tip,
+            CustomMinimumSize = new Vector2(0, BadgeHeight) };
+        b.AddThemeStyleboxOverride("normal", Face(accent ? 0.16f : 0)); b.AddThemeStyleboxOverride("hover", Face(0.3f)); b.AddThemeStyleboxOverride("pressed", Face(0.42f)); b.AddThemeStyleboxOverride("disabled", Face(0)); b.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        var ink = accent ? colour.Lerp(Ui.Text, 0.4f) : Ui.DimText;
+        foreach (var k in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_disabled_color" }) b.AddThemeColorOverride(k, ink);
         b.AddThemeFontSizeOverride("font_size", BadgeSize);
+        return b;
+    }
+
+    /// <summary>An action column: the button, or the same button unseen and inert where the row has no such action.</summary>
+    static Control Slot(Button b, bool shown)
+    {
+        if (shown) return b;
+        b.Disabled = true; b.MouseFilter = MouseFilterEnum.Ignore; b.Modulate = HudBits.Plain with { A = 0 }; b.TooltipText = "";   // its exact width, unseen
         return b;
     }
 
