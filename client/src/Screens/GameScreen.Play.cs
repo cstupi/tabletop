@@ -84,6 +84,7 @@ public partial class GameScreen
         _undo.Reported += Toast;
         _animator.Played += _floating.Show;
         _roster.UnitPicked += id => { Input.Select(id); Input.Focus(id); };
+        _roster.DeployPicked += id => _decision?.PickDeploy(id);
         _roster.UnitMenuRequested += (id, at) => { if (MenuCtx() is { } ctx) _menu?.Open(Menus.Roster(ctx, id), at); };
         _roster.HasMenu = id => MenuCtx() is { } ctx && Menus.Roster(ctx, id).Count > 0;
         _end.LeaveRequested += () => Guarded.Run(_session.DisconnectAsync, Toast);
