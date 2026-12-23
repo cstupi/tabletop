@@ -56,6 +56,18 @@ public class FacadeTests
     }
 
     [Fact]
+    public void LandModels_keeps_the_gap_from_other_units()
+    {
+        var other = Model(30, 20); var start = Model(20, 20);
+        var held = new[] { new HeldModel(Guid.CreateVersion7(), start, new Point2(28.7, 20)) };   // 1" bases: 0.3" apart
+        var gap = new LandGap(1, [start], [new UnitBody(Guid.CreateVersion7(), other)], 12);
+        var end = R<HeldEnd[]>(Facade.LandModels(W(new LandRequest(held, [other], [], [], Gap: gap))))[0].Lands;
+        Assert.Equal(Collision.Land([(start, new Point2(28.7, 20), null)], [other], [], [], gap: gap)[0], end);
+        Assert.True(end.Horizontal.DistanceTo(new Point2(30, 20)) >= 2 - 1e-6, $"at {end}");
+        Assert.NotEqual(28.7, R<HeldEnd[]>(Facade.LandModels(W(new LandRequest(held, [other], [], [], Gap: gap with { Starts = [null] }))))[0].Lands.X);   // off the table
+    }
+
+    [Fact]
     public void LandModels_does_not_draw_a_charger_against_a_target_beyond_the_abutment_s_vertical_reach()
     {
         var target = Model(30, 20) with { Placement = new Placement(new Point3(30, 20, 4), new Yaw(0)) };   // 4" above the landing

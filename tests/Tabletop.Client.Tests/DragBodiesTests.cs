@@ -60,6 +60,42 @@ public class DragBodiesTests
         Assert.Null(DragBodies.Abutment(Deployed, Charge with { Containment = new MoveContainment([], Orc, 6) }));
     }
 
+    // An Advance beside the Orc (40, 30), 1" bases, the squad's first model starting at (10, 10).
+    static readonly MoveRegion Advance = new([S0], 40, [], [], null, Separation: 1);
+
+    [Fact]
+    public void A_move_dropped_anywhere_near_another_unit_lands_where_no_contact_is_marked()
+    {
+        for (var x = 38.0; x <= 42; x += 0.5)
+            for (var y = 28.0; y <= 32; y += 0.5)
+            {
+                var end = DragBodies.Models([new HeldBody(S0, new PlacedModel(new ModelBody(Base.Circle(1), 1.5), new Placement(new Point3(10, 10, 0), new Yaw(0))), new Point2(x, y))],
+                    DragBodies.Stationary(Deployed, [S0]), [], Advance, free: false, level: null, gap: DragBodies.Gap(Deployed, Advance, [S0]))[S0].Lands;
+                Assert.Empty(ContactCheck.Move(Deployed, Advance, new Dictionary<Guid, Placement> { [S0] = new(end, new Yaw(0)) }, [], new TableSize(72, 48)));
+                if (new Point2(x, y).DistanceTo(new Point2(40, 30)) >= 2) Assert.Equal(new Point2(x, y), end.Horizontal);
+            }
+    }
+
+    [Fact]
+    public void Alt_still_drops_a_model_too_close()
+    {
+        var end = DragBodies.Models([new HeldBody(S0, M(10, 10), new Point2(38.5, 30))], DragBodies.Stationary(Deployed, [S0]), [], Advance, free: true, level: null,
+            gap: DragBodies.Gap(Deployed, Advance, [S0]))[S0].Lands;
+        Assert.Equal(new Point3(38.5, 30, 0), end);
+    }
+
+    [Fact]
+    public void The_gap_is_the_ask_s_separation_from_the_other_units()
+    {
+        var gap = DragBodies.Gap(Deployed, Advance, [S0])!;
+        Assert.Equal(1, gap.Within);
+        Assert.Equal(new Point3(10, 10, 0), Assert.Single(gap.Starts)!.Value.Placement.Position);
+        Assert.Equal(new Point3(40, 30, 0), Assert.Single(gap.Others).At.Placement.Position);   // its own unit's other two are not in it
+        Assert.Null(DragBodies.Gap(Deployed, Charge, [S0]));                                    // a charge may touch
+        Assert.Null(DragBodies.Gap(Deployed, null, [S0]));                                      // a hand move
+        Assert.Null(DragBodies.Gap(Deployed, Advance, [Orc]));                                  // a model the Ask does not move
+    }
+
     [Theory]
     [InlineData(0.05)] [InlineData(0.3)] [InlineData(0.48)]
     public void A_charger_dropped_just_short_of_its_target_lands_touching_it_and_no_contact_is_marked(double shortBy)

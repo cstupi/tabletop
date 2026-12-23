@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Abutment, Geometry, HeldEnd, HeldModel, PlacedModel, Placement } from '../src/lib/geometry';
 import { Applier } from '../src/lib/live/apply';
-import { ModelDrag, abutmentOf, clampToReach, grabs, stationary } from '../src/lib/play/modelDrag';
+import { ModelDrag, abutmentOf, clampToReach, gapOf, grabs, stationary } from '../src/lib/play/modelDrag';
 import type { MoveRegion, TerrainPlacement } from '../src/lib/protocol/wire.generated';
 import { P1, P2, boardOf, emptyTable, gameOf, slotOf, unitOf } from './play';
 
@@ -48,6 +48,22 @@ describe('ModelDrag', () => {
     const out = stationary(r.p, new Set([r.a]), new Map([[r.c, ghost]]));
     expect(out.map((m) => m.placement)).toEqual([at(12, 10), ghost, at(40, 30)]);   // b, the ghost of c, the rival; a is held
     expect(stationary(r.p, new Set([r.a, r.b])).length).toBe(1 + 0 + 0);            // c is on the shelf with no ghost
+  });
+
+  it('gapOf is the Ask separation from the other units; nothing for a charge, a hand move or a model the Ask does not move', () => {
+    const r = rig();
+    const advance: MoveRegion = { kind: 'move_region', modelIds: [r.a, r.b, r.c], allowance: 6, impassableVolumeIds: [], difficultVolumeIds: [], stoppable: false,
+      passesModels: false, ignoresTerrain: false, separation: 1 };
+    const gap = gapOf(r.p, advance, [r.a, r.c])!;
+    expect(gap.within).toBe(1);
+    expect(gap.allowance).toBe(6);
+    expect(gap.starts.map((s) => s?.placement ?? null)).toEqual([at(10, 10), null]);         // c is on the shelf
+    expect(gap.others.map((o) => o.at.placement)).toEqual([at(40, 30)]);                     // the rival, never b
+    expect(gapOf(r.p, { ...advance, containment: { enterable: [], exitingId: r.rival, exitWithin: 6 } }, [r.a])).not.toHaveProperty('allowance');
+    const { separation: _, ...charge } = advance;
+    expect(gapOf(r.p, charge, [r.a])).toBeUndefined();
+    expect(gapOf(r.p, null, [r.a])).toBeUndefined();
+    expect(gapOf(r.p, advance, [r.rival])).toBeUndefined();
   });
 
   it('grabs take a proposed ghost where it is drawn', () => {

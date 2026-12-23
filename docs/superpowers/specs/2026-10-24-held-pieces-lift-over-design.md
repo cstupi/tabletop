@@ -41,7 +41,10 @@ surface nearest the level. The key help lists both keys.
 in drag order, included) and enters no wall `DragBodies.Walls` lists; a terrain piece's footprint enters no piece declared
 Impassable, as today. Inside a move step only spots inside the model's reach are candidates. It rests on its highest open
 surface there. In a charge Ask a model landing within the Ask's `ContactGrace` of a target model is drawn flush against it
-(`Collision.Abut`), as the server ends the charge. A piece at a level lands where it was drawn. Alt places freely, as today: straight to the target, no slide, no
+(`Collision.Abut`), as the server ends the charge. In any other move Ask the spot also keeps the Ask's `Separation` from other
+units (#150), measured as the server measures it: a unit the model began that near is left out. Each held model finds its own
+spot, so a formation bends round a unit; it applies under every enforcement setting. Where no spot in reach within 6" of the target keeps the
+separation, the model lands as without it, marked. A piece at a level lands where it was drawn. Alt places freely, as today: straight to the target, no slide, no
 clearing; the drop still rests on the open surface nearest the level (the highest when lifted).
 
 ## Server
