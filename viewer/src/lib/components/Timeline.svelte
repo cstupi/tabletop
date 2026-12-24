@@ -4,6 +4,7 @@
 
   let { timeline, dispatch, seq, line }:
     { timeline: Timeline; dispatch: (a: TimelineAction) => void; seq: number | null; line: string } = $props();
+  let bar: HTMLDivElement | undefined = $state();
 
   $effect(() => {
     if (!timeline.playing) return;
@@ -13,6 +14,7 @@
 </script>
 
 <svelte:window onkeydown={(e) => {
+  if (bar?.offsetParent === null) return;      // the Watch tab stays mounted while hidden: another page's keys are not the timeline's
   if (e.target instanceof HTMLInputElement) return;
   if (e.key === ' ') { e.preventDefault(); dispatch({ type: 'toggle' }); }
   if (e.key === 'ArrowLeft') dispatch({ type: 'step', by: e.shiftKey ? -10 : -1 });
@@ -21,7 +23,7 @@
   if (e.key === 'End') dispatch({ type: 'last' });
 }} />
 
-<div class="timeline">
+<div class="timeline" bind:this={bar}>
   <button class="small" onclick={() => dispatch({ type: 'first' })} disabled={timeline.count === 0} title="Home">|&lt;</button>
   <button class="small" onclick={() => dispatch({ type: 'step', by: -1 })} disabled={timeline.index <= 0}>&lt;</button>
   <button class="small primary" style="min-width: 5rem" onclick={() => dispatch({ type: 'toggle' })} disabled={timeline.count === 0}>{timeline.playing ? 'Pause' : 'Play'}</button>

@@ -34,7 +34,7 @@
   import type { MenuItem } from './menuModel';
   import PieceMenu from './PieceMenu.svelte';
   import WaitingPanel from './WaitingPanel.svelte';
-  import { intentOf, textFocused } from './keys';
+  import { intentOf, keyTaken, overlayOpen, pressable } from './keys';
   import { isWatching } from './waiting';
   import { RangeRingCache, ringsOverlay, type RingLayer } from './rangeRings';
   import { actorOf, sheetFocusOf, teamOf } from './sheetFocus';
@@ -590,11 +590,13 @@
   }
 
   function onKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Escape' && pending !== null) { pending = null; e.preventDefault(); return; }
-    if (e.defaultPrevented || textFocused(e.target) || box === null) return;
+    const open = overlayOpen();
+    if (e.key === 'Escape' && pending !== null && !open) { pending = null; e.preventDefault(); return; }
+    if (e.defaultPrevented || keyTaken(e.key, e.target, open) || box === null) return;
     const mods: Modifiers = { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey };
     const intent = intentOf(e.key, mods);
     if (intent === null) return;
+    if (intent.kind === 'confirm' && e.repeat) return;                     // Enter held on a dialog's button outlives the dialog
     if (drags.onKey(intent, e.shiftKey)) { e.preventDefault(); return; }   // D2: Q/E, 1–5 and Enter while a drag is in hand
     if (intent.kind === 'sight') { sightHeld = true; e.preventDefault(); return; }
     if (intent.kind === 'toggleRangeRings') { changeSettings((x) => ({ ...x, rangeRings: !x.rangeRings })); e.preventDefault(); return; }
@@ -608,7 +610,8 @@
   }
 </script>
 
-<svelte:window onpointerdowncapture={(e) => { pointerAt = { x: e.clientX, y: e.clientY }; }} onkeydown={(e) => { if (e.key === 'Alt') altHeld = true; onKeydown(e); }} onkeyup={(e) => { if (e.key === 'l' || e.key === 'L') sightHeld = false; if (e.key === 'Alt') altHeld = false; }} onblur={() => { sightHeld = false; altHeld = false; }} />
+<!-- A mouse press on a button or link takes no focus, so the next Enter is still the card's; Tab reaches them. -->
+<svelte:window onmousedown={(e) => { if (pressable(e.target)) e.preventDefault(); }} onpointerdowncapture={(e) => { pointerAt = { x: e.clientX, y: e.clientY }; }} onkeydown={(e) => { if (e.key === 'Alt') altHeld = true; onKeydown(e); }} onkeyup={(e) => { if (e.key === 'l' || e.key === 'L') sightHeld = false; if (e.key === 'Alt') altHeld = false; }} onblur={() => { sightHeld = false; altHeld = false; }} />
 
 <div class="play" bind:clientWidth={boxW} bind:clientHeight={boxH}>
   <div class="stage" role="presentation" onpointermove={(e) => { const r = e.currentTarget.getBoundingClientRect(); stagePointer = { x: e.clientX - r.left, y: e.clientY - r.top }; }}>
