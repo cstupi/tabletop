@@ -74,4 +74,6 @@ TABLETOP_WRITE_GENERATED=1 dotnet test tests/Tabletop.Management.Tests --filter 
 - A test with a time budget joins `[Collection(TimingCollection.Name)]` (Geometry and Client tests), which runs alone after the
   parallel tests; other projects still run beside it, so a budget compares two timings taken back to back where it can
   (`MoveBandsTests`: bands against the plain area), else stays several times the measured cost.
+- What a command costs the server is held by counting work, not time: `CommandCostTests` (`Tabletop.Sim.Tests`) plays the reference game and limits
+  `EngineWork`'s counts per command. A change meant to cost more raises the limit there, with the reason.
 - The web apps' tests are Vitest in `web/` and `viewer/`, not here.

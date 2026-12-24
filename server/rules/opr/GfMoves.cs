@@ -25,14 +25,14 @@ public static partial class GfMoves
     /// Owner ruling: "The unit would only move as fast as its slowest model to retain cohesion." The action's distance is the least over the unit's
     /// models in play of each model's own (StatReader.ActionDistance on a party of that one model: its own rules, the unit's own and granted rules, and
     /// every "This model and its unit" rule a model of the unit carries, a Fast Aura or a Musician). The slowest model's set is settled again through
-    /// `settle` (a step's ctx.Settle, which lists what acted), the others with no recorder. `interaction` builds the read for a party.
+    /// `settle` (a step's ctx.Settle, which lists what acted) when one is given, the others with no recorder. `interaction` builds the read for a party.
     /// </summary>
     public static double SlowestDistance(GameState state, Guid unit, string action, Func<Party, Interaction> interaction, Func<Interaction, LiveSet>? settle = null)
     {
         var models = Lookup.AliveModels(state, unit);
         var parties = models.Count == 0 ? [Party.Whole(state, unit)] : models.Select(m => Party.Of(state, unit, [m], [])).ToList();
-        var slowest = parties.MinBy(p => StatReader.ActionDistance(LiveProperties.Settle(interaction(p)), Side.Attacker, action))!;
-        return StatReader.ActionDistance((settle ?? (ix => LiveProperties.Settle(ix)))(interaction(slowest)), Side.Attacker, action);
+        double Own(Party p) => StatReader.ActionDistance(LiveProperties.Settle(interaction(p)), Side.Attacker, action);
+        return settle is null ? parties.Min(Own) : StatReader.ActionDistance(settle(interaction(parties.MinBy(Own)!)), Side.Attacker, action);
     }
 
     /// <summary>A rule restricting "models with this special rule" to some actions (Immobile, 3.5.1 Artillery, 3.6 Cumbersome) restricts the whole unit

@@ -468,7 +468,7 @@ the scheduler reads the same `Info.Teams` and the same `participant.team_id` bef
 
 **A pass is a logged fact.** `turn_ended` carries `Passed`, and the applier adds the team to
 `SchedulerPosition.Passed`. It stands for the round: `IsFinished` is
-`Passed.Contains(teamId) || LegalTurn(...) is null`. `SchedulerPosition` holds passed teams rather
+`Passed.Contains(teamId) || !HasLegalTurn(...)`. `SchedulerPosition` holds passed teams rather
 than finished teams, because a team that passed with a non-empty legal set would otherwise have
 been re-asked at once. The consequence is asymmetric and intended. If a menu edit clears a unit's
 record after that team's legal set emptied, the scheduler sees a non-empty set at the team's slot
@@ -856,6 +856,7 @@ skeleton's. `GfNames` gains `Artillery`; `GfNames.Rounds` is `SchedulerBase.Roun
 | `IRL<string> PhasesInTurn { get; }` | `[]` |
 | `FirstTeamDecision FirstTeam(GameState, int round, IRL<Guid> teams)` | roll off at round 0; the deployment order at round 1; finished-first from round 2 — at any team count |
 | `TurnAsk? LegalTurn(GameState, PropertySet, Guid teamId)` | deploy/scout `PieceSelection`, or `activate` `Options` of unit × action; null when empty |
+| `bool HasLegalTurn(GameState, PropertySet, Guid teamId)` | whether `LegalTurn` is non-null, stopping at the first option; the default builds the Ask |
 | `Activation? ReadAnswer(GameState, Guid teamId, AskAnswer)` | `SelectedPieces` → deploy; `Chosen` → parsed unit and action with `ActionRecorded`; else null, which is also the dispatcher's readability probe |
 | `bool ActivationComplete(GameState, Activation)` | true unless a deploy still has a shelved model |
 | `HookResult RoundBoundaryStep(GameState, PropertySet, int round, IRL<Guid> order)` | the Ambusher loop from round 2; `HookDone` before |
@@ -1139,13 +1140,13 @@ its own Asks in the round's slice. `RollOff.Advance` returning `Emit` repeatedly
 started frame is not found, guarded by matching on the sequence name since the round anchor —
 which is the guard the confirm gate leans on, since the frame is started and unfinished for as
 long as a player takes to answer. And
-`NextTeam` returning a team whose `LegalTurn` is null, which is impossible because `IsFinished`
-calls the same hook. Each of these is a hook contract, so a badly written ruleset can hang the
+`NextTeam` returning a team whose `LegalTurn` is null, which is impossible while
+`HasLegalTurn`, which `IsFinished` reads, agrees with it. Each of these is a hook contract, so a badly written ruleset can hang the
 game. Nothing in the engine can detect it.
 
 **A ruleset hook that is not a pure reading.** Every hook is documented as reading `GameState` and
-returning. The scheduler calls several of them more than once per logical decision. `LegalTurn`
-runs inside `IsFinished` for every team on every rotation, and again to build the Ask. A hook with
+returning. The scheduler calls several of them more than once per logical decision. `HasLegalTurn`
+runs inside `IsFinished` for every team on every rotation, and `LegalTurn` again to build the Ask. A hook with
 side effects or one that reads a clock would make the scheduler non-deterministic on replay.
 Nothing checks it.
 

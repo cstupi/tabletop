@@ -2,6 +2,14 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-23, a command costs the server less
+
+Issue #156. A command had gone from about 4 ms to 33 ms since October, most of it collecting rules for charge distances. No rule changes.
+
+- **Engine.** `Lookup.WeaponProperties` returns at once when no weapon is asked about. `IGameRules.HasLegalTurn` answers "has this team a turn?" at the first option. `EngineWork` counts rule gathers and weapon searches.
+- **Rules.** `ActivationChoices`' second charge search reuses the first's distances; `SlowestDistance` settles its slowest model again only for a recorder.
+- **Tests.** `CommandCostTests` limits both counts per command over the reference game.
+
 ## 2026-12-23, Teleport and Ethereal in one drag
 
 Issue #153; spec `2026-12-22-teleport-in-one-drag-design.md`. A move that may have a Teleport or Ethereal placement in it is one drag and one Commit; the
