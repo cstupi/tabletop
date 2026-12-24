@@ -108,7 +108,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   two builds, never pin it in a test. Exit code 1 when a game fails or the two games' hashes differ.
 - Compare times only between runs taken back to back, in Release; a Debug build prints a warning.
 - `reference` and `reference-teleport` are issue #156's games, 15 units of 5 a side; the second gives every unit Teleport among impassable walls.
-  `CommandCostTests` limits the counts over `reference`.
+  `CommandCostTests` limits the rule gathers and weapon searches over `reference` and the contact searches over `reference-teleport`.
 - A `WorkCounter` counts only games started in the async flow that made it: construct it in the method that starts the game.
 
 ## The rules suite

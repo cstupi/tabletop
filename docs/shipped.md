@@ -8,7 +8,7 @@ Issue #156. In an all-Teleport game the slowest command took about 290 ms, most 
 
 - **Rules.** `ActivationChoices` and Instinctive ask `GfMelee.HasChargeTarget`, which stops at the first enemy unit in reach, the nearest tried first. `ChargeTargets` still lists them all, in the same order.
 - **Geometry.** `Movement.ContactInReach` takes several targets, models of one unit, and builds one `MoveReach` for them, where each pair of models had its own.
-- **Tests.** Over random tables, the several-target answer equals a reach built for each target; `HasChargeTarget` equals a non-empty `ChargeTargets`.
+- **Tests.** Over random tables, the several-target answer equals a reach built for each target; `HasChargeTarget` equals a non-empty `ChargeTargets`. `EngineWork` counts contact searches, one a model and enemy unit, and `CommandCostTests` limits them over `reference-teleport`.
 
 ## 2026-12-24, anyone can time the server
 

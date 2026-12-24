@@ -15,7 +15,7 @@ command dispatch, setup limits, property sets and the `IGameModule` contract. It
 - `Engine/`: `RulesEngine`, `RulesEngineFactory`, `GameOverAsk`, `IScheduler`/`ISchedulerFactory`.
 - `Properties/`: `PropertySet`, `EffectAliases`, `PropertySetDocument`, `IPropertiesStore`, `PropertiesSeeder` (reads each module assembly's embedded `Content/`), `CurrentProperties`.
 - `Dice/`: `IDiceSource.cs` (`DiceSource`, `ScriptedDice` for tests), `DiceCursor`, `Roller`, `RollPlan`.
-- `Effects/`: `LiveProperties`, `RollEffects`, `Conditions`, `StatReader`, `Lookup`, `Interaction`, `AppliedEntries`, `EngineWork` (counts of rule gathers and weapon searches, as metrics; `CommandCostTests` limits them per command).
+- `Effects/`: `LiveProperties`, `RollEffects`, `Conditions`, `StatReader`, `Lookup`, `Interaction`, `AppliedEntries`, `EngineWork` (counts of rule gathers, weapon searches and contact searches, as metrics; a game module counts the last through `SearchedForContact`; `CommandCostTests` limits them per command).
 - `Interpreter/`: `SequenceInterpreter`, `FrameReader`, `Steps`, `StepContext`, `Windows`, `Battlefield`, `Sight`.
 - `Scheduler/`: `SchedulerFactory`, `AlternatingActivationScheduler`, `PlayerTurnScheduler`, `SchedulerBase`, `RollOff`, `TurnCycle`, `ActivationOption.cs`, `SchedulerTypes.cs`.
 

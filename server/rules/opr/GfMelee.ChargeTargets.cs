@@ -87,9 +87,13 @@ public static partial class GfMelee
                 ? [.. of.Select(j => new JumpTerms(j.Within, distance - Math.Min(distance, Math.Max(0, charge - j.Less))))] : [null];
             // One reach serves every model of the target: with a jump, building it is nearly all the cost.
             var units = standing.For(unit, [t]);
-            return own.Any(m => Battlefield.Placed(state, m) is { } from && Ways(m).Any(jump => Movement.ContactInReach(from,
-                [.. enemies.Where(e => Battlefield.Distance(state, m, e) <= distance + Math.Max(0, (jump?.Within ?? 0) - (jump?.Less ?? 0))).Select(e => Battlefield.Placed(state, e)!.Value)],
-                distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep, standing.Models, units, jump)));
+            return own.Any(m => Battlefield.Placed(state, m) is { } from && Ways(m).Any(jump =>
+            {
+                List<PlacedModel> near = [.. enemies.Where(e => Battlefield.Distance(state, m, e) <= distance + Math.Max(0, (jump?.Within ?? 0) - (jump?.Less ?? 0))).Select(e => Battlefield.Placed(state, e)!.Value)];
+                if (near.Count == 0) return false;
+                EngineWork.SearchedForContact();
+                return Movement.ContactInReach(from, near, distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep, standing.Models, units, jump);
+            }));
         });
     }
 
