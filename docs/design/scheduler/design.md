@@ -378,7 +378,7 @@ if (Lookup.UnitHas(state, props, unit.Id, Immobile)) return actionRows.Where(a =
 if (edition.ArtilleryHoldOnly && Lookup.UnitHas(state, props, unit.Id, Artillery)) return actionRows.Where(a => a == Hold).ToList();      // 3.5.1 only
 if (edition.HasCumbersome && Lookup.UnitHas(state, props, unit.Id, Cumbersome)) return actionRows.Where(a => a is Hold or Advance).ToList();   // 3.6.0 only
 // p.7: "Units may only take a Charge action if at least one model is within charge distance of the target unit".
-return actionRows.Contains(Charge) && GfMelee.ChargeTargets(state, props, unit.Id).Count == 0 ? actionRows.Where(a => a != Charge).ToList() : actionRows;
+return actionRows.Contains(Charge) && !GfMelee.HasChargeTarget(state, props, unit.Id) ? actionRows.Where(a => a != Charge).ToList() : actionRows;
 ```
 
 The order of those tests is a rulebook reading, not a preference. Page 13 gives `Aircraft`
