@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NO_MODIFIERS } from '../src/lib/board/interaction';
-import { intentOf, keyTaken, textFocused } from '../src/lib/play/keys';
+import { heldOn, intentOf, keyTaken, pressWithoutFocus, textFocused } from '../src/lib/play/keys';
 
 const ctrl = { ...NO_MODIFIERS, ctrl: true };
 
@@ -81,5 +81,43 @@ describe('Hotkeys', () => {
       .filter(({ text }) => /<svelte:window[^\n]*onkeydown/.test(text));
     expect(listeners.map((l) => l.f).sort()).toEqual(['InfoColumn.svelte', 'PlayPage.svelte', 'Roster.svelte']);
     for (const { f, text } of listeners) expect(text, f).toMatch(/function onKeydown[\s\S]{0,400}keyTaken\(e\.key, e\.target, /);
+  });
+
+  it('Enter and Escape held down are not the game\'s', () => {
+    for (const key of ['Enter', 'Escape']) {
+      expect(heldOn(key, true), key).toBe(true);
+      expect(heldOn(key, false), key).toBe(false);
+    }
+    for (const key of ['q', 'e', '1']) expect(heldOn(key, true), key).toBe(false);   // a held Q or E keeps turning
+  });
+
+  /** A mouse press on `target` with `focused` focused: whether the press was kept from the browser and the focus dropped. */
+  function press(target: EventTarget, focused: EventTarget | null, open = false): { prevented: boolean; blurred: boolean } {
+    const did = { prevented: false, blurred: false };
+    if (focused !== null) (focused as HTMLElement).blur = () => { did.blurred = true; };
+    pressWithoutFocus({ target, preventDefault: () => { did.prevented = true; } }, focused as Element | null, open);
+    return did;
+  }
+
+  it('a mouse press on a button drops the focus that would keep the next key', () => {
+    for (const focused of [el('INPUT'), el('SELECT'), el('BUTTON'), el('A', { href: '#/games' })])
+      expect(press(el('BUTTON'), focused)).toEqual({ prevented: true, blurred: true });
+    for (const focused of [el('CANVAS'), el('BODY'), null])
+      expect(press(el('BUTTON'), focused)).toEqual({ prevented: true, blurred: false });
+  });
+
+  it('a press on a button in an open dialog or menu leaves the focus alone', () => {
+    expect(press(el('BUTTON'), el('INPUT'), true)).toEqual({ prevented: true, blurred: false });
+  });
+
+  it('a press on anything else is left to the browser', () => {
+    expect(press(el('CANVAS'), el('INPUT'))).toEqual({ prevented: false, blurred: false });
+    expect(press(el('INPUT'), el('INPUT'))).toEqual({ prevented: false, blurred: false });
+  });
+
+  it('the play page drops held keys first and presses without focus', () => {
+    const text = readFileSync('src/lib/play/PlayPage.svelte', 'utf8');
+    expect(text).toMatch(/function onKeydown\(e: KeyboardEvent\): void \{\s*if \(heldOn\(e\.key, e\.repeat\)\) return;/);
+    expect(text).toContain('<svelte:window onmousedown={(e) => pressWithoutFocus(e, document.activeElement, overlayOpen())}');
   });
 });

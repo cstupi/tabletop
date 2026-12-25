@@ -55,3 +55,13 @@ export function pressable(target: EventTarget | null): boolean {
 
 /** Whether a dialog (each opens with showModal), the right-click menu or its form is open on the page. */
 export const overlayOpen = (): boolean => document.querySelector('dialog:modal, .piece-menu, .menu-dialog') !== null;
+
+/** Enter or Escape held down: the press may have closed a dialog or the menu, so its repeats are not the game's. */
+export const heldOn = (key: string, repeat: boolean): boolean => repeat && (key === 'Enter' || key === 'Escape');
+
+/** A mouse press on a button or link takes no focus, and drops the focus of a field or button that would keep the next key from the game. An open dialog or menu keeps its own. */
+export function pressWithoutFocus(e: Pick<MouseEvent, 'target' | 'preventDefault'>, focused: Element | null, open: boolean): void {
+  if (!pressable(e.target)) return;
+  e.preventDefault();
+  if (!open && keyTaken('Enter', focused, false)) (focused as HTMLElement).blur();
+}
