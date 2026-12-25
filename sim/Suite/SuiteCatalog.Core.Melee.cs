@@ -69,7 +69,8 @@ internal static partial class CoreGames
             Check("p.9: \"After attacking in melee for the first time during a round ... units only hit on unmodified rolls of 6\"; p.10: Shaken units \"may strike back counting as fatigued\"", log =>
             {
                 var fatigued = 0;
-                foreach (var round in log.MeleeAttacks.GroupBy(a => (a.Round, a.Actor)))
+                // A strike no model reached with rolled nothing: it is no attack, and fatigues nobody.
+                foreach (var round in log.MeleeAttacks.Where(a => a.Steps.Any(s => s.Step.Rolls.Any(r => r.Roll == "hit"))).GroupBy(a => (a.Round, a.Actor)))
                     foreach (var (attack, i) in round.Select((a, i) => (a, i)))
                     {
                         var rolls = attack.Steps.SelectMany(s => s.Step.Rolls).Where(r => r.Roll == "hit").ToList();
