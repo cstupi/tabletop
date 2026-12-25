@@ -208,7 +208,7 @@ Enforcement is `silent | warn | strict` per game. Under `silent` and `warn` ever
 answer is accepted, with a logged warning when it falls outside the legal set. Under `strict`
 an out-of-set answer or illegal command is refused.
 
-The menu is exempt at every setting. A right-click edit of any property is accepted, logged
+The menu is exempt at every setting. A menu edit of any property is accepted, logged
 and visible to opponents. Base overlap, an Impassable Solid and a path through a model are
 prevented by the client while dragging (Alt overrides) and judged by the server; a move answer that takes a unit in coherency out of it is `move_coherency` (`GfMoves.CoherencyBreach`, p.7 with p.11's 3" at different elevation); a hand move or a placement is not judged for it.
 The override is what makes it a simulator rather than a referee, and it removes the
@@ -472,8 +472,8 @@ A merge is gated on the whole-tree check. A checkpoint is gated on the owner pla
 next step is not dispatched until the owner has.
 
 1. **The table, by hand.** After the client merges. Two clients: login, lobby, setup, terrain, drag,
-   presence, menu edits, the log, undo. The table draws only `OnTable` models and the menu opens only on a
-   drawn piece; the team panel's right-click puts a shelved model on the table. This checkpoint judges
+   presence, menu edits, the log, undo. The table draws only `OnTable` models and the team
+   menu puts a shelved model on the table. This checkpoint judges
    the table and setup, not play.
 2. **First turns.** After the scheduler merges. Two clients roll off, deploy, activate, shoot, charge and
    fight in melee, through the real engine.

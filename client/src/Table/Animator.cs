@@ -30,7 +30,7 @@ public sealed class Animator : IDisposable
     void Drop()
     {
         foreach (var t in _tweens) if (GodotObject.IsInstanceValid(t)) t.Kill();
-        _tweens.Clear(); _queue.Clear(); _generation++; _busy = false;
+        _tweens.Clear(); _queue.Clear(); _generation++; _busy = false; _view.Gliding.Clear();
         if (_s.Projection is { } p) _plan.Seed(p);
         if (GodotObject.IsInstanceValid(_view)) _view.Redraw();
     }
@@ -39,7 +39,7 @@ public sealed class Animator : IDisposable
     void Done(int generation)
     {
         if (_disposed || generation != _generation) return;
-        _generation++; _busy = false; _tweens.Clear();
+        _generation++; _busy = false; _tweens.Clear(); _view.Gliding.Clear();
         if (GodotObject.IsInstanceValid(_view)) Pump(glided: true);
     }
 
@@ -71,6 +71,7 @@ public sealed class Animator : IDisposable
             _busy = true; var generation = _generation; var left = glides.Count;
             foreach (var (legs, node) in glides)
             {
+                _view.Gliding.Add(node.ModelId);
                 // The table has already redrawn the piece at its destination, so the glide starts from where it was.
                 var seconds = Seconds(legs);
                 void At(float t)

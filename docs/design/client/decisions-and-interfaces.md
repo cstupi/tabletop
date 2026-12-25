@@ -81,7 +81,7 @@ Godot layer, for completeness: `Main` (`static Instance`, `Session`, `Cache`, `H
 `Palette`, `TableView` (`Bind`, `Redraw`, `PieceAt`, `TerrainAt`, `MarkerAt`, `Pieces`, `Volumes`,
 `Size`, `Camera`, `ShowExitGhosts`, `ClearExitGhosts`, `IsExitGhost`), `MeshLoader`
 (`RefreshManifest`, `LoadAssetAsync`, `LoadBuiltin`), `TableInput` (`Bind`, `Tool`, `Selected`,
-`Proposing`, `Eligible`, `Holding`, `Allowance`, `Select`, `PieceRightClicked`, `TableRightClicked`, `SelectionChanged`,
+`Proposing`, `Eligible`, `Holding`, `Allowance`, `Select`, `SelectionChanged`,
 `PieceLeftClicked`, `UnitClicked`, `TargetClicked`, `ModelClicked`, `HoveredUnitChanged`, `HandMoved`, `IntentPressed`,
 `ModelDragged`, `PickNextPiece`, `PickNextPoint`, `PlacementPoint`, `CancelDrag`), the panels, the Hud parts and the table overlays, each
 of the last two with `Bind(Session, TableView, TableInput)`.

@@ -185,7 +185,7 @@ public partial class DecisionBox
     }
 
     /// <summary>remove_casualties: the title says how many models or wounds; the counter `1 of 2` and a pip per one to pick, lit as they are picked.
-    /// A click marks a model, each further click on a many-wound model adds a wound, a right-click takes one away. Auto fills the rest in the
+    /// A click marks a model, each further click on a many-wound model adds a wound, a click on a full one puts it back. Auto fills the rest in the
     /// Ask's default order. Enter confirms once the count is exact.</summary>
     void RenderCasualties(Ask ask, Allocation legal, Projection p, Names names)
     {
@@ -214,7 +214,7 @@ public partial class DecisionBox
                 }
         }
         _input.Eligible = legal.Targets.ToHashSet();
-        _onModel = (id, right) => { if (!left.ContainsKey(id)) return; if (right) pick.Remove(id); else pick.Click(id); Show(); };
+        _onModel = id => { if (!left.ContainsKey(id)) return; pick.Click(id); Show(); };
         _onEnter = Confirm;
         Foot(confirm); Foot(Act(CardActions.Auto, () => { pick.Auto(); Show(); })); Foot(Act(CardActions.Clear, () => { pick.Clear(); Show(); })); Show();
     }

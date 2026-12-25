@@ -20,7 +20,7 @@ public sealed class SetupTools
     public static readonly IReadOnlyList<KeyHint> Hints =
     [
         new("Drag", "place"), new("Q E", "turn"), new("PgUp PgDn", "level"), new("Del", "remove"), new("Ctrl", "measure"),
-        new("Right-click", "more"), new("Esc", "menu"),
+        new("Right-drag", "camera"), new("Esc", "menu"),
     ];
 
     /// <summary>The open tool; null with every panel closed.</summary>

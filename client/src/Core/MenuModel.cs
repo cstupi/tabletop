@@ -71,7 +71,7 @@ public static class MenuModel
     static MenuItem BackOnTable(ModelInPlay model, string label) => new(label, MenuInput.TablePoint,
         s => Point(s) is { } at ? new MoveModels([new ModelRelocation(model.Id, model.Location, new OnTable(new Placement(at, new Yaw(0))))]) : null);
 
-    /// <summary>A shelf or container model has no node to right-click, so the team panel lists each one: the click's table point places it.</summary>
+    /// <summary>A shelf or container model has no node to click, so the team panel lists each one: the click's table point places it.</summary>
     public static IReadOnlyList<MenuItem> OffTable(Projection p, Guid teamId, Names names) =>
         p.Models.Values.Where(m => m.Location is not OnTable && names.TeamOfModel(m.Id) == teamId)
             .Select(m => BackOnTable(m, m.Location is Inside ? $"Take {names.Model(m.Id)} out of the container, here" : $"Place {names.Model(m.Id)} on the table, here"))
@@ -108,7 +108,7 @@ public static class MenuModel
     }
 
     /// <summary>
-    /// The table's right-click on a model my open move Ask moves, while it offers containers to enter (MoveContainment.Enterable: the rules
+    /// The browser's right-click on a model my open move Ask moves, while it offers containers to enter (MoveContainment.Enterable: the rules
     /// decide reach; p.15 "only one model needs to reach the Transport for everyone to embark"): Board transport per container, answering
     /// the Ask with every model inside it, as a click on the container does.
     /// </summary>
@@ -145,7 +145,7 @@ public static class MenuModel
     public static SetupEdit? RemoveFromDraft(TableState draft, Guid id) =>
         draft.Terrain.Any(t => t.Id == id) ? new RemoveTerrain(id) : draft.Markers.Any(m => m.Id == id) ? new RemoveSetupMarker(id) : null;
 
-    /// <summary>Setup's right-click on a terrain piece or setup marker: a terrain piece turns 15° either way or to a facing typed in degrees, then Remove.</summary>
+    /// <summary>The browser's setup right-click on a terrain piece or setup marker: a terrain piece turns 15° either way or to a facing typed in degrees, then Remove.</summary>
     public static IReadOnlyList<MenuItem> ForSetupPiece(TableState draft, Guid id)
     {
         if (RemoveFromDraft(draft, id) is not { } remove) return [];

@@ -4,8 +4,8 @@ using Tabletop.Protocol;
 namespace Tabletop.Client.Core;
 
 /// <summary>
-/// Objective markers are locked from play on (Playing or Ended): a drag on one does not start until the marker's menu
-/// unlocks it, and it stays unlocked until locked again. Setup is free. Local to this client; nothing on the wire.
+/// Objective markers are locked from play on (Playing or Ended): a drag on one does not start until the browser's marker
+/// menu unlocks it, and it stays unlocked until locked again; this client has no marker menu, so they stay locked. Setup is free. Local to this client; nothing on the wire.
 /// </summary>
 public sealed class MarkerLocks
 {

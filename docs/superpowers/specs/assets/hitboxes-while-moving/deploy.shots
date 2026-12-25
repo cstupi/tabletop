@@ -1,0 +1,10 @@
+# The perf template cut at a deployment pick (the game id is local; use your own).
+account perf-frames-b
+game 7e000000-0000-4000-8000-00000000ab37
+window 1600x1000
+focus 14 10
+zoom 16
+wait 1
+place 14 9
+wait 1
+shot deploy around "Reapers B" 800x500

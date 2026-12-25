@@ -49,12 +49,12 @@ public partial class DecisionBox : PanelContainer
     (Guid? Ask, Guid? Deploy) _picksFor;
     IReadOnlyList<(int Key, string Label, string OptionId)> _numbered = [];
     // The open Ask's handlers: set by its render, dropped by Unhook whenever the Ask ends by any route.
-    Action? _onEnter, _onStop; Func<bool>? _onCancel, _cancels; Action<string>? _onNumber; Action<Guid>? _onTarget; Action<Guid, bool>? _onModel; Action<Guid>? _onUnit; Action? _onDeselect;
+    Action? _onEnter, _onStop; Func<bool>? _onCancel, _cancels; Action<string>? _onNumber; Action<Guid>? _onTarget; Action<Guid>? _onModel; Action<Guid>? _onUnit; Action? _onDeselect;
     /// <summary>What glows on the table for the open Ask: model ids, unit ids, or both. A unit id lights every model of the unit.</summary>
     readonly HashSet<Guid> _glow = new();
     // Session and the input outlive the box: every subscription is a field and comes off in _ExitTree.
     Action<IReadOnlyList<GameEvent>>? _onEvents; Action<RenderCause>? _onFrame; Action<Refused>? _onRefused; Action<Guid>? _onPresence;
-    Action<Guid>? _onTargetClicked; Action<Guid, bool>? _onModelClicked; Action<IReadOnlyList<(Guid Id, Geometry.Point3 At)>>? _onDragged; Action<Guid>? _onUnitClicked; Action<IReadOnlyList<Guid>>? _onPickedUp; Action? _onSelection;
+    Action<Guid>? _onTargetClicked; Action<Guid>? _onModelClicked; Action<IReadOnlyList<(Guid Id, Geometry.Point3 At)>>? _onDragged; Action<Guid>? _onUnitClicked; Action<IReadOnlyList<Guid>>? _onPickedUp; Action? _onSelection;
 
     /// <summary>The card's ⌨: the screen opens the key overlay.</summary>
     public event Action? KeysRequested;
@@ -101,7 +101,7 @@ public partial class DecisionBox : PanelContainer
             KeepRefused(r);                                              // a refused move or placement comes back where it was dropped, marked
             Reset(); _renderedAsk = null; Render();
         };
-        _onTargetClicked = id => _onTarget?.Invoke(id); _onModelClicked = (id, right) => _onModel?.Invoke(id, right); _onDragged = OnDragged;
+        _onTargetClicked = id => _onTarget?.Invoke(id); _onModelClicked = id => _onModel?.Invoke(id); _onDragged = OnDragged;
         _onUnitClicked = id => _onUnit?.Invoke(id); _onPickedUp = ShowRegions;
         _onSelection = () => { if (_input.Selected is null) _onDeselect?.Invoke(); };
         _onPresence = _ => { if (_deployUnit is not null && _deployMid is { } mid && PlacerOf(mid) != _deployPlacer) Render(); };   // presence comes 20 times a second: drawn only when the placer changes

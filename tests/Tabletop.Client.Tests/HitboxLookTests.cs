@@ -4,13 +4,27 @@ namespace Tabletop.Client.Tests;
 public class HitboxLookTests
 {
     [Theory]
-    [InlineData(true, false, false, PieceProxy.Solid)]
-    [InlineData(false, false, false, PieceProxy.Solid)]      // no mesh: the hitbox is all there is
-    [InlineData(true, true, false, PieceProxy.Faint)]
-    [InlineData(false, true, false, PieceProxy.RingOnly)]
-    [InlineData(false, true, true, PieceProxy.Faint)]        // a ghost keeps its look
-    [InlineData(false, false, true, PieceProxy.Solid)]
-    public void Piece(bool show, bool mesh, bool ghost, PieceProxy want) => Assert.Equal(want, HitboxLook.Piece(show, mesh, ghost));
+    [InlineData(true, false, false, false, PieceProxy.Solid)]
+    [InlineData(false, false, false, false, PieceProxy.Solid)]      // no mesh: the hitbox is all there is
+    [InlineData(true, false, false, true, PieceProxy.Solid)]
+    [InlineData(false, false, true, false, PieceProxy.Solid)]
+    [InlineData(true, true, false, false, PieceProxy.Faint)]
+    [InlineData(false, true, false, false, PieceProxy.RingOnly)]
+    [InlineData(true, true, false, true, PieceProxy.RingOnly)]      // a model on the move shows none (issue #112)
+    [InlineData(true, true, true, false, PieceProxy.Slight)]        // a placement ghost's barely shows (issue #37)
+    [InlineData(false, true, true, false, PieceProxy.Slight)]       // whatever the setting
+    [InlineData(true, true, true, true, PieceProxy.Slight)]         // a ghost in hand is still a ghost
+    public void Piece(bool show, bool mesh, bool ghost, bool moving, PieceProxy want) => Assert.Equal(want, HitboxLook.Piece(show, mesh, ghost, moving));
+
+    [Fact]
+    public void A_ghosts_hitbox_is_fainter_than_a_standing_models_and_shows_more_in_breach()
+    {
+        Assert.True(HitboxLook.Alpha(PieceProxy.Slight, 0.6f, false) < HitboxLook.Alpha(PieceProxy.Faint, 0.6f, false));
+        Assert.True(HitboxLook.Alpha(PieceProxy.Slight, 0.6f, true) > HitboxLook.Alpha(PieceProxy.Slight, 0.6f, false));
+        Assert.True(HitboxLook.Alpha(PieceProxy.Slight, 0.6f, true) < HitboxLook.Alpha(PieceProxy.Solid, 0.6f, true));
+        Assert.Equal(0.6f, HitboxLook.Alpha(PieceProxy.Solid, 0.6f, false));   // no mesh: its colour's own
+        Assert.Equal(0, HitboxLook.Alpha(PieceProxy.RingOnly, 0.6f, true));
+    }
 
     [Theory]
     [InlineData(true, false, false, TerrainProxy.Solid)]
