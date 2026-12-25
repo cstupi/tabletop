@@ -73,8 +73,8 @@ public class DecisionCardTests
         Assert.Equal(new CardHead("activation", "Activate a unit"), DecisionCard.Head(AskOf(AskQuestions.Activate, new Options([]), "Activate a unit"), p, n));
         Assert.Equal(new CardHead("army", "Deploy one unit"), DecisionCard.Head(AskOf(AskQuestions.Deploy, new PieceSelection([], 1, 1), "Deploy one unit"), p, n));
         Assert.Equal(new CardHead("charge", "Charge which unit?"), DecisionCard.Head(AskOf("charge_target", new PieceSelection([], 1, 1), "Charge which unit?"), p, n));
-        var longPrompt = "Spend tokens for or against the casting roll of the spell";
-        Assert.Equal(new CardHead("cast", "Spend tokens", null, longPrompt), DecisionCard.Head(AskOf(AskQuestions.SpendTokens, new TokenSpend(new Dictionary<Guid, int>()), longPrompt), p, n));
+        var longPrompt = "Spend extra tokens for or against the casting roll";
+        Assert.Equal(new CardHead("cast", "Spend extra tokens", null, longPrompt), DecisionCard.Head(AskOf(AskQuestions.SpendTokens, new TokenSpend(new Dictionary<Guid, int>()), longPrompt), p, n));
         Assert.Equal(new CardHead("ready", "End or continue?", null, "4 rounds"), DecisionCard.Head(AskOf(AskQuestions.GameOver, new Options([]), "4 rounds"), p, n));
     }
 
@@ -185,6 +185,16 @@ public class DecisionCardTests
             Assert.Equal("Battle Brothers", DecisionCard.TargetText(ask, Samples.Unit, "Battle Brothers"));
             Assert.Empty(DecisionCard.ClosestRows(ask, n));
         }
+    }
+
+    [Fact]
+    public void A_casters_tokens_left_are_said_in_words()
+    {
+        var (three, _) = Two(new SpellTokensSet(Samples.Model, 3));
+        Assert.Equal("3 tokens left", DecisionCard.TokensLeft(three, Samples.Model, 2));   // what it holds, not the Ask's cap
+        var (one, _) = Two(new SpellTokensSet(Samples.Model, 1));
+        Assert.Equal("1 token left", DecisionCard.TokensLeft(one, Samples.Model, 1));
+        Assert.Equal("2 tokens left", DecisionCard.TokensLeft(one, Guid.CreateVersion7(), 2));   // a model the projection lacks
     }
 
     [Fact]

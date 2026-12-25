@@ -176,7 +176,8 @@ with a unit draw that unit's name with its team band as a tile.
 **Options with no unit** (`shoot_or_not`, `react`, `strike_back`, `cast`, a rule's choice): tiles in a row when four or fewer fit, else
 rows; the key cap on each.
 
-**Tokens** (`spend_tokens`): a stepper per caster with the caster's name and pips of tokens, as today, in the card.
+**Tokens** (`spend_tokens`): titled `SPEND EXTRA TOKENS` (the spell's cost is already paid), a stepper per caster with the caster's name and
+what it holds in words, `3 tokens left`, in the card.
 
 **Game over** (`game_over`): the modal (below) and the card both offer End and Continue.
 

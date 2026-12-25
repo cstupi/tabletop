@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barOf, closestOf, doing, groupsOf, headOf, keyCap, quietOf, targetText, unitPips, word } from '../src/lib/play/decisionCard';
+import { barOf, closestOf, doing, groupsOf, headOf, keyCap, quietOf, targetText, tokensLeft, unitPips, word } from '../src/lib/play/decisionCard';
 import { decisionOf } from '../src/lib/play/decisionView';
 import { read } from '../src/lib/play/moveRuler';
 import { Names } from '../src/lib/play/names';
@@ -16,6 +16,13 @@ describe('DecisionCard', () => {
     const p = projectionOf(s.game, s.board).projection;
     expect(unitPips(p, s.squad.id, new Map([[s.model.id, 3]]))).toBe('●●●');
     expect(unitPips(p, s.squad.id, new Map([[s.model.id, 20]]))).toBe('20/20');
+  });
+
+  it('a caster\'s tokens left are said in words', () => {
+    const holding = (tokens: number) => projectionOf(s.game, s.board, [{ kind: 'spell_tokens_set', modelId: s.model.id, tokens }]).projection;
+    expect(tokensLeft(holding(3), s.model.id, 2)).toBe('3 tokens left');   // what it holds, not the Ask's cap
+    expect(tokensLeft(holding(1), s.model.id, 1)).toBe('1 token left');
+    expect(tokensLeft(holding(1), 'not-a-model', 2)).toBe('2 tokens left');
   });
 
   it('activation options group by unit with the word after the colon and keys continuing', () => {
@@ -54,8 +61,8 @@ describe('DecisionCard', () => {
     expect(head('activate', 'Activate a unit')).toEqual({ icon: 'activation', title: 'Activate a unit', subject: null, prompt: null });
     expect(head('deploy', 'Deploy one unit').icon).toBe('army');
     expect(head('charge_target', 'Charge which unit?').icon).toBe('charge');
-    const long = 'Spend tokens for or against the casting roll of the spell';
-    expect(head('spend_tokens', long)).toEqual({ icon: 'cast', title: 'Spend tokens', subject: null, prompt: long });
+    const long = 'Spend extra tokens for or against the casting roll';
+    expect(head('spend_tokens', long)).toEqual({ icon: 'cast', title: 'Spend extra tokens', subject: null, prompt: long });
     expect(head('game_over', '4 rounds')).toEqual({ icon: 'ready', title: 'End or continue?', subject: null, prompt: '4 rounds' });
   });
 

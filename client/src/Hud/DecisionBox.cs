@@ -392,7 +392,7 @@ public partial class DecisionBox : PanelContainer
 
     /// <summary>
     /// p.13: "may spend any number of spell tokens", capped per model by what that model holds. So one stepper per model, each
-    /// bounded by its own maximum, and no total, beside the caster's name and pips of its tokens. SpendableBy drops the other team's spenders,
+    /// bounded by its own maximum, and no total, beside the caster's name and the tokens it has left. SpendableBy drops the other team's spenders,
     /// which the map carries because the window addresses both.
     /// </summary>
     void RenderSpend(AskView mine, Projection p, Names names)
@@ -403,7 +403,7 @@ public partial class DecisionBox : PanelContainer
         {
             var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", Space.S);
             row.AddChild(new Label { Text = names.Piece(id), SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin, VerticalAlignment = VerticalAlignment.Center });
-            row.AddChild(DecisionTiles.Pips(RosterView.Pips(p.Models.GetValueOrDefault(id)?.SpellTokens ?? max, p.Models.GetValueOrDefault(id)?.SpellTokens ?? max), MyOrdinal));
+            row.AddChild(new Label { Text = DecisionCard.TokensLeft(p, id, max), VerticalAlignment = VerticalAlignment.Center });
             var spin = new SpinBox { MinValue = 0, MaxValue = max }; row.AddChild(spin); spends[id] = spin;
             Add(row);
         }

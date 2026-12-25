@@ -105,6 +105,7 @@ public static class DecisionCard
             _ => "activation",
         };
         if (ask.Question == AskQuestions.GameOver) return new CardHead(icon, "End or continue?", null, ask.Prompt);
+        if (ask.Question == AskQuestions.SpendTokens) return new CardHead(icon, "Spend extra tokens", null, ask.Prompt);   // the spell's cost is already paid
         return ask.Prompt.Length <= ShortTitle && !ask.Prompt.Contains('\n')
             ? new CardHead(icon, ask.Prompt)
             : new CardHead(icon, RosterView.Words(ask.Question.Replace('_', ' ')), null, ask.Prompt);
@@ -148,6 +149,13 @@ public static class DecisionCard
         var models = p.Models.Values.Where(m => m.UnitId == unitId).Select(m => (M: m, Max: maxWounds.GetValueOrDefault(m.Id, 1))).ToList();
         var left = models.Where(x => !(x.M.Location is OnShelf && x.M.Wounds >= x.Max)).Sum(x => Math.Max(0, x.Max - x.M.Wounds));
         return UnitCardContent.PipsOf(left, models.Sum(x => x.Max));
+    }
+
+    /// <summary>The spell tokens a caster has left, in words, for its row of the token spend; the Ask's max for a model the projection lacks.</summary>
+    public static string TokensLeft(Projection p, Guid modelId, int max)
+    {
+        var n = p.Models.GetValueOrDefault(modelId)?.SpellTokens ?? max;
+        return $"{n} token{(n == 1 ? "" : "s")} left";
     }
 
     /// <summary>The bar over the held models' readouts (MoveRuler.Read): the farthest one's distance over what it may walk, one past that first; with the move's
