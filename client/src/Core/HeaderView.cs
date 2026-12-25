@@ -7,8 +7,9 @@ public enum OutlineState { Done, Current, Next }
 
 /// <summary>How much the header's lines draw to fit its slot (UX redesign part 2 → Header): Full; Compact, the step strip's marks without
 /// their words but for the current step's, the objectives as bare icons and the tiles without `VP`; Tight, also the round as its number
-/// and the objectives on the second line.</summary>
-public enum HeaderFit { Full, Compact, Tight }
+/// and the objectives on the second line; Bare, also the tiles without their dots; Least, also the strip's marks alone and the tiles
+/// sharing the line's width, each `T3` and its score.</summary>
+public enum HeaderFit { Full, Compact, Tight, Bare, Least }
 public sealed record OutlineItem(string Label, OutlineState State);
 
 /// <summary>
@@ -49,19 +50,24 @@ public static class HeaderView
                 p.Scheduler.ActiveTeamId == t.Id, mine.Contains(t.Id));
         }).ToList();
 
-    /// <summary>The round on the header: `Round 2`; before round 1 the phase (`Deployment`), else `Before round 1`.</summary>
+    /// <summary>The round on the header: `Round 2`; before round 1 the phase (`Deployment`), else `Before round 1`, at Least
+    /// `Before 1`.</summary>
     public static string RoundText(int round, string? phase, HeaderFit fit = HeaderFit.Full) =>
-        round > 0 ? fit == HeaderFit.Tight ? $"{round}" : $"Round {round}" : phase is { Length: > 0 } ? RosterView.Words(phase) : "Before round 1";
+        round > 0 ? fit >= HeaderFit.Tight ? $"{round}" : $"Round {round}" : phase is { Length: > 0 } ? RosterView.Words(phase)
+            : fit == HeaderFit.Least ? "Before 1" : "Before round 1";
 
-    /// <summary>A step of the strip: its mark (✓ done, ● current, ○ to come) and label; past Full only the current step keeps its label.</summary>
+    /// <summary>A tile's name: the team's, at Least `T3`.</summary>
+    public static string TileName(TeamTile t, HeaderFit fit) => fit == HeaderFit.Least ? $"T{t.Ordinal}" : t.Name;
+
+    /// <summary>A step of the strip: its mark (✓ done, ● current, ○ to come) and label; past Full only the current step keeps its label, at Least none.</summary>
     public static string StepText(OutlineItem item, HeaderFit fit)
     {
         var mark = item.State switch { OutlineState.Done => "✓", OutlineState.Current => "●", _ => "○" };
-        return fit == HeaderFit.Full || item.State == OutlineState.Current ? $"{mark} {item.Label}" : mark;
+        return fit == HeaderFit.Full || fit != HeaderFit.Least && item.State == OutlineState.Current ? $"{mark} {item.Label}" : mark;
     }
 
-    /// <summary>The next tighter fit, or null past Tight.</summary>
-    public static HeaderFit? Tighter(HeaderFit fit) => fit == HeaderFit.Tight ? null : fit + 1;
+    /// <summary>The next tighter fit, or null past Least.</summary>
+    public static HeaderFit? Tighter(HeaderFit fit) => fit == HeaderFit.Least ? null : fit + 1;
 
     static readonly string[] ActionIcons = ["hold", "advance", "rush", "charge"];
     /// <summary>The theme icon for an activation's action word (the option label after its colon, or the frame's action): hold, advance, rush,

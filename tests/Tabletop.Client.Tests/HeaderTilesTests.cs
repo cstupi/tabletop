@@ -50,6 +50,8 @@ public class HeaderTilesTests
         Assert.Equal("4", HeaderView.RoundText(4, null, HeaderFit.Tight));
         Assert.Equal("Round 4", HeaderView.RoundText(4, null, HeaderFit.Compact));
         Assert.Equal("Deployment", HeaderView.RoundText(0, "deployment", HeaderFit.Tight));
+        Assert.Equal("4", HeaderView.RoundText(4, null, HeaderFit.Least));
+        Assert.Equal("Before 1", HeaderView.RoundText(0, null, HeaderFit.Least));
     }
 
     [Fact]
@@ -59,6 +61,18 @@ public class HeaderTilesTests
         Assert.Equal(["✓ Pick target", "● Target moves", "○ Melee"], new[] { done, current, next }.Select(i => HeaderView.StepText(i, HeaderFit.Full)));
         Assert.Equal(["✓", "● Target moves", "○"], new[] { done, current, next }.Select(i => HeaderView.StepText(i, HeaderFit.Compact)));
         Assert.Equal(["✓", "● Target moves", "○"], new[] { done, current, next }.Select(i => HeaderView.StepText(i, HeaderFit.Tight)));
+        Assert.Equal(["✓", "● Target moves", "○"], new[] { done, current, next }.Select(i => HeaderView.StepText(i, HeaderFit.Bare)));
+        Assert.Equal(["✓", "●", "○"], new[] { done, current, next }.Select(i => HeaderView.StepText(i, HeaderFit.Least)));   // each step's label is its tooltip
+    }
+
+    /// <summary>Three and four tiles, or the word `Deployment` for the round, leave no room for `TEAM 3`.</summary>
+    [Fact]
+    public void A_tile_s_name_is_short_only_at_least()
+    {
+        var t = new TeamTile(Guid.NewGuid(), 3, "Team 3", 0, 0, 1, false, false);
+        Assert.Equal("Team 3", HeaderView.TileName(t, HeaderFit.Tight));
+        Assert.Equal("Team 3", HeaderView.TileName(t, HeaderFit.Bare));
+        Assert.Equal("T3", HeaderView.TileName(t, HeaderFit.Least));
     }
 
     [Fact]
@@ -66,7 +80,9 @@ public class HeaderTilesTests
     {
         Assert.Equal(HeaderFit.Compact, HeaderView.Tighter(HeaderFit.Full));
         Assert.Equal(HeaderFit.Tight, HeaderView.Tighter(HeaderFit.Compact));
-        Assert.Null(HeaderView.Tighter(HeaderFit.Tight));
+        Assert.Equal(HeaderFit.Bare, HeaderView.Tighter(HeaderFit.Tight));
+        Assert.Equal(HeaderFit.Least, HeaderView.Tighter(HeaderFit.Bare));
+        Assert.Null(HeaderView.Tighter(HeaderFit.Least));
     }
 
     static readonly Guid AskId = Guid.CreateVersion7();

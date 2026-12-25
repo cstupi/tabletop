@@ -81,7 +81,7 @@ public readonly record struct UnitLabel(float Bottom, float Height)
 
 /// <summary>Where the buttons' row stands on screen: centred over the point, its bottom the margin above the models' top or the name label's
 /// top, whichever is higher; inside the view less the margin, and off every covered rectangle (the Hud's panels, grown by the margin): the
-/// nearest clear place beside, above or below a panel it would sit under.</summary>
+/// nearest clear place beside, above or below a panel it would sit under, else the nearest clear corner between any two.</summary>
 public static class UnitActionsPlace
 {
     public static HudRect Rect(float centreX, float top, float w, float h, HudRect view, IReadOnlyList<HudRect> covered, float margin, UnitLabel? label = null)
@@ -93,14 +93,19 @@ public static class UnitActionsPlace
         bool Clear(HudRect r) => !grown.Any(g => g.Overlaps(r));
         var want = Inside(centreX - w / 2, bottom - h);
         if (Clear(want)) return want;
-        HudRect? best = null; var bestCost = float.MaxValue;
-        foreach (var g in grown.Where(g => g.Overlaps(want)))
-            foreach (var c in new[] { Inside(g.X - w, want.Y), Inside(g.Right, want.Y), Inside(want.X, g.Y - h), Inside(want.X, g.Bottom) })
+        HudRect? Nearest(IEnumerable<HudRect> places)
+        {
+            HudRect? best = null; var bestCost = float.MaxValue;
+            foreach (var c in places)
             {
                 var cost = Math.Abs(c.X - want.X) + Math.Abs(c.Y - want.Y);
-                if (Clear(c) && cost < bestCost) { best = c; bestCost = cost; }
+                if (cost < bestCost && Clear(c)) { best = c; bestCost = cost; }
             }
-        return best ?? want;
+            return best;
+        }
+        return Nearest(grown.Where(g => g.Overlaps(want)).SelectMany(g => new[] { Inside(g.X - w, want.Y), Inside(g.Right, want.Y), Inside(want.X, g.Y - h), Inside(want.X, g.Bottom) }))
+            ?? Nearest(from a in grown from b in grown from x in new[] { a.X - w, a.Right } from y in new[] { b.Y - h, b.Bottom } select Inside(x, y))
+            ?? want;
     }
 }
 

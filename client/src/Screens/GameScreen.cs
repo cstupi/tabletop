@@ -217,7 +217,7 @@ public partial class GameScreen : Control
         _tableBox.Visible = !lobbyOnly;
         if (_wasWaiting)
         {
-            if (_waiting is null) { _hud.AddChild(_waiting = new WaitingPanel()); _waiting.MinimumSizeChanged += QueueLayout; }
+            if (_waiting is null) { _hud.AddChild(_waiting = new WaitingPanel()); _hud.MoveChild(_waiting, _toasts.GetIndex()); _waiting.MinimumSizeChanged += QueueLayout; }   // under the toasts, as every panel
             else _waiting.Refresh();
             QueueLayout();
         }

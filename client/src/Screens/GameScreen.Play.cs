@@ -39,6 +39,7 @@ public partial class GameScreen
         _hud.AddChild(_logDrawer = new LogDrawer()); _logDrawer.Bind(_session, Table, Input);
         _hud.AddChild(_undo = new UndoButton()); _undo.Bind(_session, Input);
         if (_session.Replaying) { _hud.AddChild(_replay = new ReplayBar()); _replay.Bind(_session); }
+        _hud.MoveChild(_toasts, -1); _hud.MoveChild(_strip, -1);   // they overlay the panels (HudRow.Overlay): drawn over them, under the banner and the dialogs
         _dice.RollClicked += _logDrawer.OpenAt;
         _card.FocusChanged += id => { if (_logDrawer is { } d) d.CombatLog.FocusUnit = id; };
         _logDrawer.CombatLog.FocusUnit = _card.UnitId;
@@ -140,7 +141,7 @@ public partial class GameScreen
         _layoutChanged = changed.Count == 0 ? "nothing" : string.Join("; ", changed);
     }
 
-    /// <summary>One frame per pass (HudFrame.Of over HudFrame.Play; lobby and setup over HudFrame.Setup, LayoutSetup), published on the session
+    /// <summary>One frame per pass (HudFrame.Of over HudFrame.Play or CompactPlay; lobby and setup over HudFrame.Setup, LayoutSetup), published on the session
     /// for every overlay, and every Hud part into its rect. The parts that measure (the header, the replay bar, the roster, the cards, the
     /// decision box, the dice tray) are fitted to their slots while the frame is built, so a part below or above one stands against it as it
     /// is: the unit card under a collapsed roster, the dice and the open log above a short decision box.</summary>
@@ -184,7 +185,7 @@ public partial class GameScreen
         {
             case HudPart.LogButton or HudPart.UndoButton: return (buttonSize, buttonSize);
             // The header draws the fullest fit for its slot's width, then its slot takes the height that fit draws at.
-            case HudPart.Header when Shows(_header): _header!.FitTo(slot.W); return (slot.W, _header.GetCombinedMinimumSize().Y);
+            case HudPart.Header when Shows(_header): _header!.FitTo(slot.W, _hud.Size.X < HudFrame.CompactBelow); return (slot.W, _header.GetCombinedMinimumSize().Y);
             case HudPart.Replay when Shows(_replay): return (slot.W, _replay!.GetCombinedMinimumSize().Y);   // its three rows in the theme's font
             case HudPart.Roster when Shows(_roster): _roster!.Place(slot); return Size(_roster);
             case HudPart.UnitCard:

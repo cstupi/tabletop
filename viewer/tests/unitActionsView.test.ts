@@ -21,6 +21,11 @@ it('the row keeps off covered panels', () => {
   expect(placeRect(640, 68, 120, 40, view, [{ x: 260, y: 0, w: 760, h: 96 }], 8)).toEqual({ x: 580, y: 104, w: 120, h: 40 });
 });
 
+it('the row takes a clear corner between two panels', () => {
+  const corner = { x: 8, y: 8, w: 420, h: 40 }, header = { x: 436, y: 8, w: 408, h: 122 }, log = { x: 8, y: 138, w: 480, h: 394 };
+  expect(placeRect(440, 148, 134, 42, { x: 0, y: 0, w: 960, h: 540 }, [corner, header, log], 8)).toEqual({ x: 294, y: 88, w: 134, h: 42 });
+});
+
 it('the tooltip is the word and its key cap', () => {
   const tile = { optionId: 'a', key: 2, word: 'Advance', icon: 'advance', pieces: [], label: 'Squad: Advance' };
   expect(tipOf(tile)).toBe('Advance  2');

@@ -63,7 +63,7 @@ public class HudFrameTests
     }
 
     /// <summary>A box container sums its children's minimums in whole pixels, so a fractional slot height never settles (DecisionBox.Fit).</summary>
-    [Theory, InlineData(1280, 720), InlineData(1920, 1009), InlineData(1152, 449), InlineData(1366, 705), InlineData(1281, 721)]
+    [Theory, InlineData(1280, 720), InlineData(1920, 1009), InlineData(1152, 449), InlineData(1366, 705), InlineData(1281, 721), InlineData(960, 540), InlineData(1097, 617)]
     public void Every_slot_is_whole_pixels(int w, int h)
     {
         foreach (var v in PlayShown.All())
@@ -239,8 +239,85 @@ public class HudFrameTests
         Assert.Contains(loading[HudPart.Loading], loading.Obstacles);
     }
 
+    /// <summary>The views under 1280 wide the compact table is for: Full HD at 200 % (960x540) and between.</summary>
+    public static TheoryData<int, int> CompactSizes => new() { { 960, 540 }, { 1024, 576 }, { 1097, 617 }, { 1248, 702 }, { 1279, 719 } };
+
+    /// <summary>In the compact frame the loading strip is an overlay too.</summary>
+    static readonly HudPart[] CompactOverlays = [.. Overlays, HudPart.Loading];
+
+    [Theory, MemberData(nameof(CompactSizes))]
+    public void No_two_parts_overlap_in_the_compact_frame(int w, int h)
+    {
+        foreach (var headerH in new[] { 96f, 122, 153 })
+            foreach (var button in new[] { 38f, 46 })
+                foreach (var v in PlayShown.All())
+                {
+                    var r = Of(w, h, v, button, headerH: headerH).Rects;
+                    Assert.All(r, x => Assert.True(x.Value is { X: >= 8, Y: >= 8, H: > 0 } && x.Value.Right <= w - 8 && x.Value.Bottom <= h - 8, $"{v}: {x.Key} {x.Value} leaves the margin or has no height"));
+                    var parts = r.Where(p => !CompactOverlays.Contains(p.Key)).ToList();
+                    foreach (var a in parts)
+                        foreach (var b in parts)
+                            Assert.True(a.Key == b.Key || !a.Value.Overlaps(b.Value), $"{w}x{h} header {headerH} {v}: {a.Key} {a.Value} overlaps {b.Key} {b.Value}");
+                }
+    }
+
+    /// <summary>Full HD at 200 %: the header takes the width up to Undo, and the decision box keeps a usable height in every state.</summary>
     [Fact]
-    public void Below_1280_every_visibility_still_lays_out()
+    public void At_960_the_decision_box_stands_beside_the_unit_card()
+    {
+        var all = Of(960, 540, new PlayShown(true, true, true, true, false), buttonSize: 46, headerH: 122);
+        Assert.Equal(new HudRect(436, 8, 408, 122), all[HudPart.Header]);
+        Assert.Equal(138, all[HudPart.Toasts].Y);   // below the header, which spans its columns
+        foreach (var headerH in new[] { 96f, 122, 153 })
+            foreach (var v in PlayShown.All().Where(v => v.Decision))
+            {
+                var d = Of(960, 540, v, buttonSize: 46, headerH: headerH)[HudPart.Decision];
+                Assert.True(d is { X: 496, W: 456, Bottom: 532, H: >= 250 }, $"header {headerH} {v}: {d}");
+            }
+    }
+
+    /// <summary>The open log takes the left column: the roster, the card and the dice tray give their slots up, and the decision box keeps the
+    /// whole right column.</summary>
+    [Theory, MemberData(nameof(CompactSizes))]
+    public void The_open_log_takes_the_compact_frame_s_left_column(int w, int h)
+    {
+        foreach (var v in PlayShown.All())
+        {
+            var f = Of(w, h, v);
+            foreach (var part in new[] { HudPart.Roster, HudPart.UnitCard, HudPart.Dice })
+            {
+                Assert.Equal(v.LogOpen, f.Covered(part));
+                if (v.LogOpen) Assert.False(f.Has(part), $"{v}: {part}");
+            }
+            if (!v.LogOpen) continue;
+            Assert.True(f[HudPart.LogPanel] is { X: 8, W: 480 }, $"{v}: log {f[HudPart.LogPanel]}");
+            if (v.Decision) Assert.Equal((ColumnTop(f, f[HudPart.Decision]), (float)h - 8), (f[HudPart.Decision].Y, f[HudPart.Decision].Bottom));
+        }
+    }
+
+    /// <summary>The loading strip covers no control the player presses: at the left column's foot, above the replay bar.</summary>
+    [Theory, MemberData(nameof(CompactSizes))]
+    public void The_compact_loading_strip_stands_at_the_left_column_s_foot(int w, int h)
+    {
+        foreach (var v in PlayShown.All())
+        {
+            var r = Of(w, h, v, headerH: 153);
+            var foot = v.Replay ? r[HudPart.Replay].Y : h;
+            Assert.Equal(new HudRect(8, foot - 8 - 36, 280, 36), r[HudPart.Loading]);
+        }
+    }
+
+    [Fact]
+    public void The_compact_frame_is_for_views_under_1280_wide()
+    {
+        var v = new PlayShown(true, true, true, true, true).Set;
+        Assert.True(HudFrame.Of(1280, 720, v).SameAs(HudFrame.Of(1280, 720, v, rows: HudFrame.Play)));
+        Assert.True(HudFrame.Of(1279, 720, v).SameAs(HudFrame.Of(1279, 720, v, rows: HudFrame.CompactPlay)));
+        Assert.False(HudFrame.Of(1279, 720, v).SameAs(HudFrame.Of(1279, 720, v, rows: HudFrame.Play)));
+    }
+
+    [Fact]
+    public void Below_960_every_visibility_still_lays_out()
     {
         foreach (var v in PlayShown.All()) Assert.NotEmpty(Of(800, 600, v).Rects);
     }
