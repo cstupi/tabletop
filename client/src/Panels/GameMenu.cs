@@ -7,7 +7,8 @@ namespace Tabletop.Client.Panels;
 /// <summary>
 /// The game menu of lobby, setup, play, replay and watching (spec 2026-11-21-setup-screen-layout-design.md → Game menu, GameMenuView): Resume,
 /// Options, Leave game, Exit game on a card over a dimmed window. ☰ opens it, and Esc when nothing else takes Esc (GameMenuView.OnEsc over
-/// <see cref="State"/>); Esc or Resume closes it. It hears keys in _Input, ahead of the table's viewport.
+/// <see cref="State"/>); Esc or Resume closes it, and while it is open no other key press passes it
+/// (GameMenuView.TakesKey). It hears keys in _Input, ahead of the table's viewport, and of the Hud as the Hud's last child (Open, GameScreen.Rebuild).
 /// </summary>
 public partial class GameMenu : Control
 {
@@ -64,7 +65,8 @@ public partial class GameMenu : Control
 
     public override void _Input(InputEvent e)
     {
-        if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }) return;
+        if (e is not InputEventKey k) return;
+        if (k is not { Pressed: true, Echo: false, Keycode: Key.Escape }) { if (GameMenuView.TakesKey(Visible, k.Pressed)) GetViewport().SetInputAsHandled(); return; }
         var text = GetViewport().GuiGetFocusOwner() is LineEdit or TextEdit or SpinBox;
         switch (GameMenuView.OnEsc(State() with { MenuOpen = Visible, TextFocus = text }))
         {
