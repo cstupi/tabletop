@@ -60,6 +60,8 @@ public interface IGameRules
     FirstTeamDecision FirstTeam(GameState state, int round, IReadOnlyList<Guid> teams);
     /// <summary>The team's turn Ask now, read from the phase in state.Projection.Scheduler.Phase; the action rows are properties.Actions; null when its legal set is empty.</summary>
     TurnAsk? LegalTurn(GameState state, PropertySet properties, Guid teamId);
+    /// <summary>Is there a LegalTurn at all? The rotation asks it of every team in turn, so a ruleset answers it without building the Ask where it can. Wrapping rulesets must forward it.</summary>
+    bool HasLegalTurn(GameState state, PropertySet properties, Guid teamId) => LegalTurn(state, properties, teamId) is not null;
     /// <summary>What a turn answer means; null when it names nothing (treated as a pass).</summary>
     Activation? ReadAnswer(GameState state, Guid teamId, AskAnswer answer);
     /// <summary>For an activation with no sequence: is its work done (deploy: every model placed).</summary>

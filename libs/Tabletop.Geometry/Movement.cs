@@ -310,14 +310,7 @@ public static class Movement
         IReadOnlyList<WorldVolume> volumes, double vertical, IReadOnlyList<WorldVolume>? difficult = null, double? difficultCap = null,
         IReadOnlyList<WorldVolume>? steep = null, IReadOnlyList<PlacedModel>? models = null, MoveUnits? units = null, JumpTerms? jump = null)
     {
-        if (jump is not null)
-        {
-            if (ContactInReach(start, target, limit, impassable, table, volumes, vertical, difficult, difficultCap, steep, models, units)) return true;
-            var reached = MoveReach.Build(start, limit, impassable, [.. difficult ?? [], .. steep is { Count: > 0 } ? SteepEntering(start, steep) : []],
-                difficultCap, table, models, volumes, units: units, jump: jump);
-            if (Distance.EdgeToEdge(start, target) > reached.Farthest + Tolerance.Distance) return false;
-            return ContactLandings(start, target, reached.Farthest, volumes, vertical).Any(at => reached.Reaches(at));
-        }
+        if (jump is not null) return ContactInReach(start, [target], limit, impassable, table, volumes, vertical, difficult, difficultCap, steep, models, units, jump);
         if (ContactDistance(start, target, limit, impassable, table, models, units, volumes) is not { } shortest) return false;
         var slowing = Slowing(start, limit, shortest, difficult, difficultCap, steep);
         var cap = slowing.Count > 0 ? difficultCap + UnitFormation.ContactGap : null;
@@ -331,6 +324,22 @@ public static class Movement
             if (Check(start, at, reach, impassable, slowing, cap, table, models, volumes, units: units)
                 is { WithinAllowance: true, CrossesImpassable: false, LeavesTable: false, CrossesModels: false }) return true;
         return false;
+    }
+
+    /// <summary>
+    /// ContactInReach of any of these targets, models of one unit: `models` and `units` are the same for each. Each is tried without the jump first,
+    /// the cheap way; then one MoveReach, much the dearest part, answers for them all.
+    /// </summary>
+    public static bool ContactInReach(PlacedModel start, IReadOnlyList<PlacedModel> targets, double limit, IReadOnlyList<WorldVolume> impassable, TableSize? table,
+        IReadOnlyList<WorldVolume> volumes, double vertical, IReadOnlyList<WorldVolume>? difficult, double? difficultCap, IReadOnlyList<WorldVolume>? steep,
+        IReadOnlyList<PlacedModel>? models, MoveUnits? units, JumpTerms? jump)
+    {
+        if (targets.Any(t => ContactInReach(start, t, limit, impassable, table, volumes, vertical, difficult, difficultCap, steep, models, units))) return true;
+        if (jump is null || targets.Count == 0) return false;
+        var reached = MoveReach.Build(start, limit, impassable, [.. difficult ?? [], .. steep is { Count: > 0 } ? SteepEntering(start, steep) : []],
+            difficultCap, table, models, volumes, units: units, jump: jump);
+        return targets.Any(t => Distance.EdgeToEdge(start, t) <= reached.Farthest + Tolerance.Distance
+            && ContactLandings(start, t, reached.Farthest, volumes, vertical).Any(at => reached.Reaches(at)));
     }
 
     /// <summary>The volumes a landing touching the target can meet.</summary>

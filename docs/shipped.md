@@ -2,6 +2,29 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-24, offering a Charge costs less in a Teleport game
+
+Issue #156. In an all-Teleport game the slowest command took about 290 ms, most of it building jump reaches to decide whether to offer a Charge; it now takes about 120 ms, and the mean command 14 ms, from 27. No rule changes.
+
+- **Rules.** `ActivationChoices` and Instinctive ask `GfMelee.HasChargeTarget`, which stops at the first enemy unit in reach, the nearest tried first. `ChargeTargets` still lists them all, in the same order.
+- **Geometry.** `Movement.ContactInReach` takes several targets, models of one unit, and builds one `MoveReach` for them, where each pair of models had its own.
+- **Tests.** Over random tables, the several-target answer equals a reach built for each target; `HasChargeTarget` equals a non-empty `ChargeTargets`. `EngineWork` counts contact searches, one a model and enemy unit, and `CommandCostTests` limits them over `reference-teleport`.
+
+## 2026-12-24, anyone can time the server
+
+Issue #156. `dotnet run --project sim -c Release -- timing <scenario> [--seed N]` replaces the scratch program the issue's figures came from.
+
+- **Simulator.** `timing` plays a game twice: the first counts `EngineWork`, the second is timed. It prints the times by command kind, the slowest three, the counts and a hash of the events, which shows whether two builds played the same game. `reference` and `reference-teleport` are the issue's two games.
+- **Tests.** `CommandCostTests` plays the catalog's `reference` with the same counter; its limits are unchanged.
+
+## 2026-12-23, a command costs the server less
+
+Issue #156. A command had gone from about 4 ms to 33 ms since October, most of it collecting rules for charge distances. No rule changes.
+
+- **Engine.** `Lookup.WeaponProperties` returns at once when no weapon is asked about. `IGameRules.HasLegalTurn` answers "has this team a turn?" at the first option. `EngineWork` counts rule gathers and weapon searches.
+- **Rules.** `ActivationChoices`' second charge search reuses the first's distances; `SlowestDistance` settles its slowest model again only for a recorder.
+- **Tests.** `CommandCostTests` limits both counts per command over the reference game.
+
 ## 2026-12-23, Teleport and Ethereal in one drag
 
 Issue #153; spec `2026-12-22-teleport-in-one-drag-design.md`. A move that may have a Teleport or Ethereal placement in it is one drag and one Commit; the

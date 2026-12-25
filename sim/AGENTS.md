@@ -2,15 +2,17 @@
 
 `Tabletop.Sim`: plays a whole game with no Godot client, from a scenario, and writes one recording per run. Its `suite`
 verb plays the rules suite (themed games that check every catalog rule and spell); `lifecycle` plays whole games against the
-stack by the client's path (management over HTTP, the game over the socket); `serve` hosts the suite over HTTP.
+stack by the client's path (management over HTTP, the game over the socket); `serve` hosts the suite over HTTP;
+`timing` measures what each command costs the server.
 Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Tests`. Not shipped to players and not referenced by a server.
 
 ## Layout
 
 - `Program.cs`, `SimOptions.cs`, `Summary.cs`: console entry, option parsing (`UsageException`), the per-run summary table and `summary.json`.
 - `Scenarios/`: `Scenario`, `ScenarioBuilder`, `ScenarioCatalog` (the named scenarios), `ScenarioCompiler`, `Expectation`.
-- `Answers/`: `IAnswerSource`, `AnswerPolicy` (the default, with the `MoveGoal` delegate), `ObjectiveGoal`, `AnswerScript` (named answers by question and ordinal, plus `ScriptMatch` picks), `AskPicks`, `PolicyView`. `Chooser.cs` is the seeded random stream.
+- `Answers/`: `IAnswerSource`, `AnswerPolicy` (the default, with the `MoveGoal` delegate), `ObjectiveGoal`, `ClosingGoal`, `AnswerScript` (named answers by question and ordinal, plus `ScriptMatch` picks), `AskPicks`, `PolicyView`. `Chooser.cs` is the seeded random stream.
 - `Suite/`: the rules suite. `TestGame`, `DiceFix`, `GameCheck`, `KnownDefect` (`TestGame.cs`); `Checks`, `Fired`, `Coverage`, `LogQueries`; `SuiteRunner`, `SuiteReport`, `SuiteReportFiles`, `DiceFixingDriver`, `SuiteSocket`, `SuiteRows`; the games in `SuiteCatalog.Core*.cs`, `SuiteCatalog.Special*.cs`, `SuiteCatalog.Army*.cs`, `SuiteCatalog.Spells.cs` and `SpellGames.cs`.
+- `Timing/`: the timing verb. `TimingRun` (`TimeStats`, the output), `TimedGame` (one game and its log hash), `TimedDriver`, `WorkCounter`.
 - `Serve/`: `ServeApp` (the runner's minimal API), `ServeArguments`, `SuiteRun`.
 - `Drivers/`: `IGameDriver`, `InProcessDriver`, `SocketDriver` with `ISocketRows` (`SocketRowSeeder`, its Postgres implementation), `ScenarioRows`, `RecorderClient`, `IWebSocketConnector` (`ClientWebSocketConnector` offers permessage-deflate as the Godot client does, `Connect` and `Reauth` uncompressed), `SocketFrames` (the client socket's read loop).
 - `Lifecycle/`: the lifecycle suite. `LifecycleShape` (`LifecycleShapes`), `LifecycleRunner` (`LifecycleEndpoints`, `LifecycleResult`), `LifecycleGame` (partials `.Lobby`, `.Play`, `.Leave`, `.Whole` with `WholeGame` and `WholeGameRecord`), `LifecycleScenario`, `ClientSocket`, `ManagementApi`, `LifecycleArmy`, `LifecyclePlayer`.
@@ -20,7 +22,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 
 ## How it works
 
-- `ScenarioCatalog` holds `skirmish`, `terrain`, `player-turn`, `free-for-all`, `stalemate`, `final-round`, `final-round-warn`, `final-round-silent`, `casting`, `army-rules`, `objectives`. `--list` prints them.
+- `ScenarioCatalog` holds `skirmish`, `terrain`, `player-turn`, `free-for-all`, `stalemate`, `final-round`, `final-round-warn`, `final-round-silent`, `casting`, `army-rules`, `objectives`, `reference`, `reference-teleport`. `--list` prints them.
 - A scenario has a seed, a round cap, a scheduler shape, an enforcement setting, armies, terrain, an optional `AnswerScript` and `Expectation`s.
 - A scenario plays Grimdark Future v3.6.1 (`Scenario.Rules`, `ScenarioBuilder.Rules(id)`; default `RuleSets.Gf360`) unless it names
   `RuleSets.Gf351`; every catalog scenario plays 3.6.1, its rules named as the 3.6 books print them (`army-rules`: Grounded Defense).
@@ -53,7 +55,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - The one opt-in exception is a `MoveGoal` (`Scenario.Goal`, `ScenarioBuilder.Seeking`). It names a point per model and only ranks
   the destinations the uniform sampler already found legal: all `MoveSamples` are drawn and the passing one nearest the point wins.
   `ObjectiveGoal.Nearest` (the nearest objective marker the model's team does not control) reads team and control; `objectives`
-  is the only scenario that opts in. Build a run's policy with `Scenario.Policy()` so the goal comes along.
+  opts in to it. `ClosingGoal.NearestEnemy` (the nearest enemy model on the table) is `reference-teleport`'s. Build a run's policy with
+  `Scenario.Policy()` so the goal comes along.
 - `sim/` holds no second implementation of the rules. It asserts invariants over the log and projection.
 - `InProcessDriver` hosts the engine in the process. `SocketDriver` plays over the game server's WebSocket, after `ISocketRows` seeds the rows (`SocketRowSeeder`: Postgres) and the sessions are minted.
 - `DriverMode.StepAndWait` stops with one Ask open and answers nothing (`RunOutcome.Paused`).
@@ -94,6 +97,19 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   `Labeled`, `Spell(ask, projection, "Zap!")`, `Pieces(ask, projection, "Blue unit 1")`, and for `declare_targets` `ShooterOf`, `AllAt(ask, projection,
   "Blue unit 2")` (every weapon group at one unit) and `Aimed(ask, projection, shooter => target)`. Ids are minted at compile time, so a
   script cannot name them.
+
+## Timing
+
+- `dotnet run --project sim -c Release -- timing <scenario> [--seed N]` plays the game twice in process: the first warms the code up and counts
+  `EngineWork`, the second is timed with nothing listening. It prints milliseconds per submitted command, overall and by kind (the question
+  answered, a move's with its sequence; `!` marks a refused one), the three slowest, the work counts and a hash of the event log.
+- Times are per submitted command and counts per answered Ask: deployment's `MoveModels` answers no Ask, so the two totals differ.
+- The hash numbers ids by first appearance, so two builds that play the same events print the same one. A rules or content change may move it: compare
+  two builds, never pin it in a test. Exit code 1 when a game fails or the two games' hashes differ.
+- Compare times only between runs taken back to back, in Release; a Debug build prints a warning.
+- `reference` and `reference-teleport` are issue #156's games, 15 units of 5 a side; the second gives every unit Teleport among impassable walls.
+  `CommandCostTests` limits the rule gathers and weapon searches over `reference` and the contact searches over `reference-teleport`.
+- A `WorkCounter` counts only games started in the async flow that made it: construct it in the method that starts the game.
 
 ## The rules suite
 

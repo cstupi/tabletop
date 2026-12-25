@@ -32,13 +32,19 @@ public sealed partial class GrimdarkFutureRules
     {
         var phase = state.Projection.Scheduler.Phase;
         if (phase is Deployment or Scouts) return DeployAsk(state, props, teamId, phase);
-        var actionRows = props.Actions.Select(a => a.Name).ToList();
-        var options = ActivationOptions(state, props, teamId, actionRows).ToList();
+        var options = ActivationOptions(state, props, teamId, ActionRows(props)).ToList();
         // p.7: "Players must activate one unit that has not been activated yet". An Ask exists only while the team holds a legal activation,
         // so strict offers no pass; warn and silent keep it in the set, and warn's AnswerBreach (PassBreach) records it.
         return options.Count == 0 ? null
             : new TurnAsk(AskQuestions.Activate, "Activate a unit", new Options(options), AllowPass: state.Info.Enforcement != Enforcement.Strict);
     }
+
+    /// <summary>Stops at the first option: each unit's options cost a charge search over every enemy.</summary>
+    public bool HasLegalTurn(GameState state, PropertySet props, Guid teamId) => state.Projection.Scheduler.Phase is Deployment or Scouts
+        ? LegalTurn(state, props, teamId) is not null
+        : ActivationOptions(state, props, teamId, ActionRows(props)).Any();
+
+    static IReadOnlyList<string> ActionRows(PropertySet props) => props.Actions.Select(a => a.Name).ToList();
 
     /// <summary>p.7: "Players must activate one unit that has not been activated yet". A pass to an activate Ask, which is open only while the team holds a legal activation.</summary>
     static AnswerBreachFound? PassBreach(Ask ask, AskAnswer answer) =>
@@ -72,8 +78,9 @@ public sealed partial class GrimdarkFutureRules
             return (actionRows.Where(a => a == Charge ? attack.Charge : attack.Shoot && a != Rush).ToList(), InstinctiveNote);
         // p.7: "Units may only take a Charge action if at least one model is within charge distance of the target unit"; 3.5.1 p.11, 3.6.0 p.12 hold a
         // move in or through Difficult terrain to 6", so a target only that cap keeps out of reach gets its own note.
-        if (!actionRows.Contains(Charge) || GfMelee.ChargeTargets(state, props, unit.Id).Count > 0) return (actionRows, null);
-        var note = GfMelee.ChargeTargets(state, props, unit.Id, difficult: false).Count > 0 ? DifficultNoChargeNote : NoChargeNote;
+        var distances = new Dictionary<Guid, double>();
+        if (!actionRows.Contains(Charge) || GfMelee.HasChargeTarget(state, props, unit.Id, distances: distances)) return (actionRows, null);
+        var note = GfMelee.HasChargeTarget(state, props, unit.Id, difficult: false, distances) ? DifficultNoChargeNote : NoChargeNote;
         return (actionRows.Where(a => a != Charge).ToList(), note);
     }
 

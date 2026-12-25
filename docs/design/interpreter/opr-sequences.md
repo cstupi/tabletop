@@ -510,7 +510,8 @@ sequenceDiagram
     M->>CT: consolidate: 3 inches if a unit died, else the charger falls back 1 inch
 ```
 
-Charge is offered (`GrimdarkFutureRules.ActivationChoices`) only when `GfMelee.ChargeTargets` finds a unit some charging model reaches
+Charge is offered (`GrimdarkFutureRules.ActivationChoices`) only when `GfMelee.HasChargeTarget` finds a unit some charging model reaches (the test
+`GfMelee.ChargeTargets` lists every unit by for `charge-target`, stopped at the first one found, the nearest tried first)
 by `Movement.ContactInReach` under the move's own terrain: impassable volumes, and for a unit that does not ignore Difficult terrain
 (Strider, Flying, the Banner of Eternal Flame) the 6" cap of 3.5.1 p.11 / 3.6.0 p.12 (*"If any model in a unit moves in or through Difficult
 terrain at any point of its move, then all models in the unit may not move more than 6” for that movement"*): a path past 6" goes round the

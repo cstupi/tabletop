@@ -37,8 +37,16 @@ public static partial class GfMelee
     /// point of its move, then all models in the unit may not move more than 6” for that movement"), which ActivationChoices reads to say why no unit is
     /// offered. With it, a charger that does not ignore difficult terrain (GfMoves.ReachTerrain: Strider, Flying, the Banner of Eternal Flame) reaches
     /// a target past 6" only on a path round the difficult and steep ground, and a unit that counts as in difficult terrain, or has a model standing in it (GfMoves.StandsIn), reaches no farther than 6",
-    /// as the charge move holds it.</remarks>
-    public static IReadOnlyList<Guid> ChargeTargets(GameState state, PropertySet props, Guid unit, bool difficult = true)
+    /// as the charge move holds it. `distances` keeps each target's ChargeDistance, which `difficult` does not touch, for a second call on the same state.</remarks>
+    public static IReadOnlyList<Guid> ChargeTargets(GameState state, PropertySet props, Guid unit, bool difficult = true, Dictionary<Guid, double>? distances = null) =>
+        [.. Chargeable(state, props, unit, difficult, distances, nearestFirst: false)];
+
+    /// <summary>Whether ChargeTargets names any unit, which is all that offering a Charge asks: it stops at the first found, the nearest tried first.</summary>
+    public static bool HasChargeTarget(GameState state, PropertySet props, Guid unit, bool difficult = true, Dictionary<Guid, double>? distances = null) =>
+        Chargeable(state, props, unit, difficult, distances, nearestFirst: true).Any();
+
+    /// <summary>ChargeTargets' units, each found as it is asked for; in the projection's order, or the nearest first.</summary>
+    static IEnumerable<Guid> Chargeable(GameState state, PropertySet props, Guid unit, bool difficult, Dictionary<Guid, double>? distances, bool nearestFirst)
     {
         var live = LiveProperties.Settle(new Interaction(state, props, Party.Whole(state, unit), null, AttackKind.Melee, GfNames.Charge, null, []));
         // p.13 Flying "may move through units and terrain": a Flying charger's reach is not blocked by impassable terrain.
@@ -53,14 +61,17 @@ public static partial class GfMelee
         var vertical = OprCore.Of(state).MeleeVertical;
         bool? standsIn = null;
         var assumed = GfMoves.ActivationConditions(state, props, unit);
+        distances ??= [];
         // p.7 "(including any additional movement from special rules)": each model's jumps on a Charge (Teleport, Ethereal), none for a unit that may not be moved.
         var jumps = GfMoves.MayNotBeMoved(state, props, unit) ? [] : own.Select(m => (Model: m, Of: GfMoves.JumpsOf(state, props, unit, m, GfNames.Charge))).Where(x => x.Of.Count > 0).ToDictionary(x => x.Model, x => x.Of);
         var standing = live.Has(Side.Attacker, "Flying") || GfMoves.Traverses(state, props, unit) ? GfMoves.Others.None
             : GfMoves.Others.Except(state, state.Projection.Models.Values.Where(m => m.UnitId == unit).Select(m => m.Id).ToHashSet());
-        return state.Projection.Units.Values.Where(u => Teams.Of(state, u.Id) != team && !GfMoves.IsAircraft(state, props, u.Id)).Select(u => u.Id).Where(t =>
+        var enemyUnits = state.Projection.Units.Values.Where(u => Teams.Of(state, u.Id) != team && !GfMoves.IsAircraft(state, props, u.Id)).Select(u => u.Id);
+        if (nearestFirst) enemyUnits = enemyUnits.OrderBy(t => Battlefield.UnitDistance(state, unit, t) ?? double.PositiveInfinity);   // null: a unit off the table
+        return enemyUnits.Where(t =>
         {
             var enemies = Lookup.LivingModels(state, t);
-            var charge = ChargeDistance(state, props, unit, t, assumed);
+            if (!distances.TryGetValue(t, out var charge)) distances[t] = charge = ChargeDistance(state, props, unit, t, assumed);
             var distance = charge;
             // A unit counted as in difficult terrain, or with a model standing in it (which moves in it as soon as it moves, capping the whole unit; a charge
             // whose other models leave it behind in coherency past the cap is the move's to find, not the offer's), reaches no farther than the cap.
@@ -74,11 +85,16 @@ public static partial class GfMelee
             // walk, so it counts toward neither the distance nor the cap. One that slows the model (Ethereal's -6") leaves it that much less to walk.
             IReadOnlyList<JumpTerms?> Ways(Guid m) => jumps.TryGetValue(m, out var of)
                 ? [.. of.Select(j => new JumpTerms(j.Within, distance - Math.Min(distance, Math.Max(0, charge - j.Less))))] : [null];
-            return own.Any(m => Ways(m) is var ways && enemies.Any(e => Battlefield.Placed(state, m) is { } from && Battlefield.Placed(state, e) is { } to
-                && ways.Any(jump => Battlefield.Distance(state, m, e) <= distance + Math.Max(0, (jump?.Within ?? 0) - (jump?.Less ?? 0))
-                    && Movement.ContactInReach(from, to, distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep,
-                        standing.Models, standing.For(unit, [t]), jump: jump))));
-        }).ToList();
+            // One reach serves every model of the target: with a jump, building it is nearly all the cost.
+            var units = standing.For(unit, [t]);
+            return own.Any(m => Battlefield.Placed(state, m) is { } from && Ways(m).Any(jump =>
+            {
+                List<PlacedModel> near = [.. enemies.Where(e => Battlefield.Distance(state, m, e) <= distance + Math.Max(0, (jump?.Within ?? 0) - (jump?.Less ?? 0))).Select(e => Battlefield.Placed(state, e)!.Value)];
+                if (near.Count == 0) return false;
+                EngineWork.SearchedForContact();
+                return Movement.ContactInReach(from, near, distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep, standing.Models, units, jump);
+            }));
+        });
     }
 
     sealed class ChargeTargetStep : IStep
