@@ -5,15 +5,20 @@ Issue #157. The UI scale slider goes to 200 %, and at 200 % every panel, dialog 
 A layout works in a **view**: the window's pixels divided by the UI scale. Layouts were designed for views from 1280x720 up. Full HD
 at 200 % is a 960x540 view, where the play Hud's decision box had no height left.
 
-Built in two stages. **Stage 1** (built): the play Hud fits a 960x540 view. **Stage 2** (to build): the rest of the pages, the least
-view and the maximum itself; until then the slider stops at 150 %.
+## The least view
 
-## The least view (stage 2)
+- The maximum is 200 % (`ClientSettings.MaxUiScale`).
+- The least view is 960x540 at text size 100 %, and grows with the text size (1248x702 at 130 %), since the panels are mostly text. In a
+  window too small for it the client draws at a smaller scale than the setting (`ClientSettings.UiScaleIn`), which keeps its value: the
+  scale follows as the window is resized. A window under 960x540 draws under 100 %.
+- Every page, panel and dialog fits the least view.
 
-- The maximum is 200 %.
-- The least view is 960x540 at text size 100 %, and grows with the text size. In a window too small for it the client draws at a smaller
-  scale than the setting, which keeps its value.
-- Everything fits the least view.
+| Window | Largest scale drawn, text 100 % | Text 130 % |
+| --- | --- | --- |
+| 1920x1080 | 200 % | 153 % |
+| 1366x768 | 142 % | 109 % |
+| 1280x720 | 133 % | 102 % |
+| 640x360 | 66 % | 51 % |
 
 Rejected: raising the maximum alone (breaks play on Full HD); a least view of 1280x720 (200 % on Full HD would silently be 150 %).
 
@@ -46,3 +51,22 @@ In the compact frame the header has two fits past Tight (`HeaderFit`):
 Three or four teams draw Least at 960 wide, two teams Bare during a round.
 
 A view from 1280 up stops at Tight: there an overlong header runs into the free room beside it and keeps the dots.
+
+## The other pages
+
+- **Options**: where the window leaves the rows less than their widest label and control need (560 px, more at a larger text size), the
+  description goes under the rows, always two lines tall, so the rows keep their place from one row to the next.
+- **Key overlay**: a column per group where the window is wide enough, else the two shortest groups stacked until the columns fit
+  (`KeyOverlayView.Pack`); taller than the window, the columns scroll.
+- **Key hint bar**: one line; the hints that do not fit are left out from the end. At 960 wide that is `Esc menu`, whose button is in the
+  top bar.
+- **Terrain tool**: its tile list still takes a tall panel's height; in a panel lower than the tool needs, the tool scrolls as the others do.
+- **Top bar of lobby and setup**, with three or four teams: the team chips drop their titles, then End setup (or who takes it) is cut with
+  an ellipsis. The tooltips say both.
+- **Toasts in lobby and setup** (`HudFrame.CompactSetup`, a view under 1280 wide): at the table's top right, over the selected piece's card;
+  beside the card and an open tool panel there is no room, and they went under the card, off the window.
+- **Undo dice rolls?**: a roll too long for the window (40 dice) is cut with an ellipsis; the prompt was as wide as its longest line.
+
+## Not covered
+
+The 3D table draws at the view's resolution, not the window's: at 200 % on Full HD it is 960x540, stretched. It was so at 125 % and 150 % too.

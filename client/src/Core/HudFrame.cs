@@ -132,6 +132,14 @@ public sealed class HudFrame
         new(HudPart.Toasts, HudX.Right, HudY.Top, HudSize.Fixed(ToastW), HudSize.Fixed(ToastH)) { In = HudPart.Table, Beside = HudPart.TerrainCard, Overlay = true, Always = true },
     ];
 
+    /// <summary>Lobby and setup in a view under CompactBelow wide, down to 960x540: the toasts come before the selected piece's card, so they stand
+    /// over it at the table's top right; beside the card and the open tool's panel there is no room for them.</summary>
+    static readonly IReadOnlyList<HudRow> CompactSetup = [.. Setup.Where(r => r.Part is not (HudPart.Toasts or HudPart.TerrainCard)),
+        Setup.Single(r => r.Part == HudPart.Toasts) with { Beside = null }, Setup.Single(r => r.Part == HudPart.TerrainCard)];
+
+    /// <summary>Lobby's and setup's table for a view this wide.</summary>
+    public static IReadOnlyList<HudRow> SetupFor(float w) => w < CompactBelow ? CompactSetup : Setup;
+
     public static readonly HudFrame Empty = new(new Dictionary<HudPart, HudRect>(), new Dictionary<HudPart, HudRect>(), [], [], new HashSet<HudPart>());
 
     readonly IReadOnlySet<HudPart> _covered;

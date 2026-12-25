@@ -28,14 +28,18 @@ public partial class OptionsScreen : CanvasLayer
         Main.Instance.AddChild(_open);
     }
 
-    const int RailWidth = 240, ControlWidth = 320, DescriptionWidth = 340, RowsMaxWidth = 760, RowHeight = 48, ConfirmSeconds = 15;
+    const int RailWidth = 240, ControlWidth = 320, DescriptionWidth = 340, RowsMaxWidth = 760, LabelWidth = 224, DescriptionLines = 2, RowHeight = 48, ConfirmSeconds = 15;
 
     readonly Session _session;
     OptionsModel _model;
+    readonly Control _root = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
     readonly PanelContainer _page = new() { MouseFilter = Control.MouseFilterEnum.Stop };
     readonly VBoxContainer _rail = new(), _rows = new();
     readonly ScrollContainer _scroll = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill,
         VerticalScrollMode = ScrollContainer.ScrollMode.Reserve, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+    /// <summary>The rows and the description: side by side, or in a narrow window the description under the rows (FitRows).</summary>
+    readonly GridContainer _pane = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+    readonly PanelContainer _desc = new() { ThemeTypeVariation = Variation.Card, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
     readonly Label _descTitle = new() { ThemeTypeVariation = Variation.Accent, AutowrapMode = TextServer.AutowrapMode.WordSmart };
     readonly Label _descText = new() { AutowrapMode = TextServer.AutowrapMode.WordSmart };
     readonly VBoxContainer _descExtra = new();
@@ -58,16 +62,16 @@ public partial class OptionsScreen : CanvasLayer
     {
         if (GetWindow().Mode == Window.ModeEnum.Windowed) _model = new OptionsModel(OptionsModel.WithWindow(_session.Settings, GraphicsApplier.RectOf(GetWindow())));
         _model.Screen = GraphicsApplier.ScreenOf(GetWindow());
-        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        AddChild(root);
+        _root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        AddChild(_root);
         _page.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        root.AddChild(new Backdrop());
-        root.AddChild(_page);
+        _root.AddChild(new Backdrop());
+        _root.AddChild(_page);
         _dialog.SetAnchorsPreset(Control.LayoutPreset.Center);
-        root.AddChild(_dialog);
+        _root.AddChild(_dialog);
         Restyle(); Ui.Changed += Restyle;
         Build();
+        FitRows(); _root.Resized += FitRows;
         Show(_category);
         FocusRow(0);
     }
@@ -81,7 +85,7 @@ public partial class OptionsScreen : CanvasLayer
         var bg = new StyleBoxEmpty();   // the page over the theme's backdrop
         bg.SetContentMarginAll(Space.XL);
         _page.AddThemeStyleboxOverride("panel", bg);
-        if (_rail.GetChildCount() > 0) { Rail(); Show(_category); }
+        if (_rail.GetChildCount() > 0) { Rail(); FitRows(); Show(_category); }
     }
 
     void Build()
@@ -101,15 +105,14 @@ public partial class OptionsScreen : CanvasLayer
         body.AddChild(_rail);
         _rows.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill; _rows.AddThemeConstantOverride("separation", Space.S);
         _scroll.AddChild(_rows);
-        body.AddChild(_scroll);
-        var desc = new PanelContainer { ThemeTypeVariation = Variation.Card, CustomMinimumSize = new Vector2(DescriptionWidth, 0), SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        _pane.AddThemeConstantOverride("h_separation", Space.XL); _pane.AddThemeConstantOverride("v_separation", Space.M);
+        _pane.AddChild(_scroll); _pane.AddChild(_desc);
         var descBox = new VBoxContainer(); descBox.AddThemeConstantOverride("separation", Space.S);
         descBox.AddChild(_descTitle); descBox.AddChild(_descText); descBox.AddChild(_descExtra);
         _descExtra.AddThemeConstantOverride("separation", Space.S);
-        desc.AddChild(descBox);
-        body.AddChild(desc);
+        _desc.AddChild(descBox);
+        body.AddChild(_pane);
         column.AddChild(body);
-        body.Resized += () => FitRows(body);
 
         var foot = new HBoxContainer(); foot.AddThemeConstantOverride("separation", Space.M);
         foreach (var b in new[] { _reset, _revert, _apply }) b.FocusMode = Control.FocusModeEnum.None;
@@ -125,10 +128,17 @@ public partial class OptionsScreen : CanvasLayer
     }
 
     /// <summary>The rows fill the room between the rail and the description up to <see cref="RowsMaxWidth"/>: on a wide window a label stays
-    /// near its control and the description beside them, the rest of the width left empty.</summary>
-    void FitRows(Control body)
+    /// near its control and the description beside them, the rest of the width left empty. Where that room is less than the widest row needs, the
+    /// description goes under the rows, always tall enough for the longest one, so the rows keep their height from one row to the next.</summary>
+    void FitRows()
     {
-        var room = body.Size.X - RailWidth - DescriptionWidth - 2 * body.GetThemeConstant("separation");
+        var pane = _root.Size.X - 2 * Space.XL - RailWidth - Space.XL;   // the window's room: the page is never narrower than its content
+        var beside = pane - DescriptionWidth - Space.XL >= ControlWidth + Space.M + LabelWidth * _session.Settings.TextSize / 100f;
+        _pane.Columns = beside ? 2 : 1;
+        var line = _descText.GetThemeFont("font").GetHeight(_descText.GetThemeFontSize("font_size"));
+        _desc.CustomMinimumSize = beside ? new Vector2(DescriptionWidth, 0) : Vector2.Zero;
+        _descText.CustomMinimumSize = beside ? Vector2.Zero : new Vector2(0, DescriptionLines * MathF.Ceiling(line));
+        var room = beside ? pane - DescriptionWidth - Space.XL : pane;
         var capped = room > RowsMaxWidth;
         var flags = capped ? Control.SizeFlags.ShrinkBegin : Control.SizeFlags.ExpandFill;
         var min = new Vector2(capped ? RowsMaxWidth : 0, 0);

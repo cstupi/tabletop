@@ -85,6 +85,33 @@ public class SettingsTests : IDisposable
         Assert.Empty(back.KeyOverrides);   // Confirm is not rebindable; unknown names drop
     }
 
+    [Theory]
+    [InlineData(200, 200)]
+    [InlineData(900, 200)]
+    public void The_ui_scale_goes_to_200(int saved, int loaded)
+    {
+        var path = Path.Combine(_dir, "settings.json");
+        File.WriteAllText(path, $$"""{ "uiScale": {{saved}} }""");
+        Assert.Equal(loaded, ClientSettings.Load(path).UiScale);
+    }
+
+    /// <summary>The scale drawn leaves the least view (960x540, times the text size) in the window, and never passes the player's setting.</summary>
+    [Theory]
+    [InlineData(200, 100, 1920, 1080, 200)]
+    [InlineData(200, 100, 2560, 1440, 200)]
+    [InlineData(200, 100, 3456, 2234, 200)]
+    [InlineData(200, 100, 1366, 768, 142)]
+    [InlineData(200, 100, 1280, 720, 133)]
+    [InlineData(200, 100, 640, 360, 66)]
+    [InlineData(200, 130, 1920, 1080, 153)]
+    [InlineData(200, 130, 1280, 720, 102)]
+    [InlineData(100, 100, 1280, 720, 100)]
+    [InlineData(100, 130, 1280, 720, 100)]
+    [InlineData(75, 100, 1920, 1080, 75)]
+    [InlineData(200, 100, 0, 0, 200)]
+    public void The_ui_scale_drawn_fits_the_window(int scale, int text, int width, int height, int drawn)
+        => Assert.Equal(drawn, (ClientSettings.Default with { UiScale = scale, TextSize = text }).UiScaleIn(width, height));
+
     [Fact]
     public void The_web_url_round_trips_and_names_the_download_page()
     {

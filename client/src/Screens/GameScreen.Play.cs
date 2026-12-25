@@ -141,7 +141,7 @@ public partial class GameScreen
         _layoutChanged = changed.Count == 0 ? "nothing" : string.Join("; ", changed);
     }
 
-    /// <summary>One frame per pass (HudFrame.Of over HudFrame.Play or CompactPlay; lobby and setup over HudFrame.Setup, LayoutSetup), published on the session
+    /// <summary>One frame per pass (HudFrame.Of over HudFrame.Play or CompactPlay; lobby and setup over HudFrame.SetupFor, LayoutSetup), published on the session
     /// for every overlay, and every Hud part into its rect. The parts that measure (the header, the replay bar, the roster, the cards, the
     /// decision box, the dice tray) are fitted to their slots while the frame is built, so a part below or above one stands against it as it
     /// is: the unit card under a collapsed roster, the dice and the open log above a short decision box.</summary>
@@ -202,7 +202,7 @@ public partial class GameScreen
         }
     }
 
-    /// <summary>Lobby and setup (spec 2026-11-21-setup-screen-layout-design.md → Layout): HudFrame.Setup's frame: the top bar across the top with
+    /// <summary>Lobby and setup (spec 2026-11-21-setup-screen-layout-design.md → Layout): HudFrame.SetupFor's frame: the top bar across the top with
     /// the corner over its left end, in setup the rail, the open tool's panel and the hint bar, the table's box in the rest with the terrain
     /// card on its right; the lobby's page in the rest.</summary>
     void LayoutSetup()
@@ -216,21 +216,22 @@ public partial class GameScreen
         var f = HudFrame.Of(_hud.Size.X, _hud.Size.Y, shown, (part, slot) => part switch
         {
             HudPart.TopBar => (slot.W, _topBar!.GetCombinedMinimumSize().Y),
-            HudPart.Hints when _hints is { } hb && IsInstanceValid(hb) => (slot.W, hb.GetCombinedMinimumSize().Y),
+            HudPart.Hints when _hints is { } hb && IsInstanceValid(hb) => FitHints(hb, slot),
             HudPart.Corner => (slot.W, _corner.GetCombinedMinimumSize().Y),   // centred in the bar as it draws
             HudPart.TerrainCard when Shows(_terrainCard) => PlaceCard(slot),
             _ => null,
-        }, HudFrame.Setup);
+        }, HudFrame.SetupFor(_hud.Size.X));
         _session.PublishHud(f);
         HudPlacement.Fill(_topBar!, f[HudPart.TopBar]);
         PlaceCorner(f[HudPart.Corner] with { H = f.Slots[HudPart.Corner].H });
         // The bar's items start a group's gap past what the corner draws (a short name leaves no hole), never past its slot.
         var corner = f[HudPart.Corner];
         _topBar!.Lead = MathF.Min(corner.Right, corner.X + _corner.GetCombinedMinimumSize().X + Space.L) - Space.S;
+        _topBar.FitTo(f[HudPart.TopBar].W);
         HudPlacement.Top(_toasts, f[HudPart.Toasts]);
         if (Shows(_strip)) HudPlacement.Bottom(_strip, f[HudPart.Loading]);
         if (f.Rects.TryGetValue(HudPart.Rail, out var rail)) HudPlacement.Fill(_rail!, rail);
-        if (f.Rects.TryGetValue(HudPart.ToolPanel, out var panel)) HudPlacement.Fill(_toolPanel!, panel);
+        if (f.Rects.TryGetValue(HudPart.ToolPanel, out var panel)) { _toolPanel!.FitTo(panel.H); HudPlacement.Fill(_toolPanel, panel); }
         if (f.Rects.TryGetValue(HudPart.Hints, out var hints) && _hints is { } h && IsInstanceValid(h)) HudPlacement.Fill(h, hints);
         var table = f[HudPart.Table];
         if (setup) { HudPlacement.Fill(_tableBox, table); HudPlacement.Fill(_veil, table); }
@@ -245,6 +246,8 @@ public partial class GameScreen
             }
         }
     }
+
+    static (float, float) FitHints(KeyHintBar bar, HudRect slot) { bar.FitTo(slot.W); return (slot.W, bar.GetCombinedMinimumSize().Y); }
 
     (float, float) PlaceCard(HudRect slot) { _terrainCard!.Place(slot); return (_terrainCard.Size.X, _terrainCard.Size.Y); }
 

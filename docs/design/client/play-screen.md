@@ -105,6 +105,11 @@ A view under 1280 wide (`HudFrame.CompactBelow`) takes `HudFrame.CompactPlay` in
 | `Decision`, `Dice` | 456 wide; the decision box keeps the whole right column while the log is open |
 | `Loading` | the left column's foot, above the replay bar; overlay |
 
+Lobby and setup in such a view take `HudFrame.CompactSetup`: the toasts stand at the table's top right over the selected piece's card.
+
+The key overlay (`KeyOverlay`) stands outside the frame, centred: a column per group (`KeyOverlayView.Of`), or fewer with the shortest
+groups stacked (`KeyOverlayView.Pack`) in a window too narrow for them, scrolling where they are taller than the window.
+
 `GameScreen.Layout` builds one frame per pass with `HudFrame.Of(width, height, shown, fit)`: `fit` fits each measured part (the header's
 fit, the replay bar, the roster, the unit or terrain card, the decision box or waiting panel, the dice tray) to its slot and returns its
 size, so a part placed later stands against it as it is (the card under a collapsed roster, the dice and the open log above a short

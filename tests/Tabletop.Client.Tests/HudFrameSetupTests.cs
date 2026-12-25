@@ -5,7 +5,7 @@ namespace Tabletop.Client.Tests;
 /// <summary>Spec 2026-11-21-setup-screen-layout-design.md → Layout: the setup frame's slots.</summary>
 public class HudFrameSetupTests
 {
-    public static TheoryData<int, int> Sizes => new() { { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } };
+    public static TheoryData<int, int> Sizes => new() { { 960, 540 }, { 1097, 617 }, { 1280, 720 }, { 1366, 768 }, { 1920, 1080 }, { 2560, 1440 } };
 
     public sealed record SetupVisible(bool Rail, bool Panel, bool Hints);
 
@@ -17,7 +17,7 @@ public class HudFrameSetupTests
         if (v.Rail) shown.Add(HudPart.Rail);
         if (v.Panel) shown.Add(HudPart.ToolPanel);
         if (v.Hints) shown.Add(HudPart.Hints);
-        return HudFrame.Of(w, h, shown, (part, _) => part switch { HudPart.TopBar => (w, topH), HudPart.Hints => (w, hintH), _ => null }, HudFrame.Setup).Rects;
+        return HudFrame.Of(w, h, shown, (part, _) => part switch { HudPart.TopBar => (w, topH), HudPart.Hints => (w, hintH), _ => null }, HudFrame.SetupFor(w)).Rects;
     }
 
     static bool Inside(HudRect a, HudRect outer) => a.X >= outer.X && a.Y >= outer.Y && a.Right <= outer.Right && a.Bottom <= outer.Bottom;
@@ -29,7 +29,8 @@ public class HudFrameSetupTests
         {
             var r = Setup(w, h, v);
             Assert.All(r.Values, x => Assert.True(x.X >= 0 && x.Y >= 0 && x.Right <= w && x.Bottom <= h, $"{v}: {x} leaves the window"));
-            var parts = r.Where(p => p.Key is not (HudPart.Table or HudPart.TopBar)).ToList();
+            // In a narrow view the toasts may stand over the card.
+            var parts = r.Where(p => p.Key is not (HudPart.Table or HudPart.TopBar) && !(w < HudFrame.CompactBelow && p.Key == HudPart.Toasts)).ToList();
             foreach (var a in parts)
                 foreach (var b in parts)
                     Assert.True(a.Key == b.Key || !a.Value.Overlaps(b.Value), $"{w}x{h} {v}: {a.Key} {a.Value} overlaps {b.Key} {b.Value}");
@@ -63,5 +64,15 @@ public class HudFrameSetupTests
     {
         var r = Setup(1280, 720, new SetupVisible(true, true, true), topH: 70, hintH: 40);
         Assert.Equal((70f, 680f), (r[HudPart.Table].Y, r[HudPart.Table].Bottom));
+    }
+
+    /// <summary>Beside the open tool's panel a narrow view has no room for the toasts left of the selected piece's card: they stand over it, at
+    /// the table's top, and not under it off the window (issue #157).</summary>
+    [Fact]
+    public void Toasts_stay_at_the_table_s_top_right_in_a_narrow_view()
+    {
+        var r = Setup(960, 540, new SetupVisible(true, true, true));
+        Assert.Equal((r[HudPart.Table].Y + HudFrame.M, r[HudPart.Table].Right - HudFrame.M), (r[HudPart.Toasts].Y, r[HudPart.Toasts].Right));
+        Assert.Same(HudFrame.Setup, HudFrame.SetupFor(HudFrame.CompactBelow));
     }
 }
