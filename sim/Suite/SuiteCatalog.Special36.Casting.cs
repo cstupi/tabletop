@@ -88,7 +88,7 @@ static partial class SpecialGames
 
     /// <summary>
     /// Shred, Spell Amplifier. Red unit 1 (three models, a Shred Rifle each) Holds and shoots Blue unit 1 (six one-wound models on Defense 4+,
-    /// no gun): its hits are fixed to [4,4,4] and Blue's defense to [1,1,6]. Red unit 2 (one Caster(2) with Spell Amplifier, book
+    /// no gun): its hits are fixed to [4,4,4] and Blue's defense to [1,1,6]. Red unit 2 (one Caster(2) whose Staff has Spell Amplifier, book
     /// z65fgu0l29i4lnlu) Holds and casts Shock Speed on itself, the casting die fixed to 3.
     /// </summary>
     static TestGame ShredAndAmplifier36(string cite = "3.6.0", string book = "z65fgu0l29i4lnlu", string spell = "Shock Speed")
@@ -104,7 +104,7 @@ static partial class SpecialGames
             ("declare_targets", (ask, p) => AskPicks.ShooterOf(ask, p) == "Red unit 1" ? AskPicks.AllAt(ask, p, "Blue unit 1") : null));
         return Game(name, new ScenarioBuilder(name, 1).RoundCap(1).Table(36, 24).Scripted(script)
                 .Army("Red", 2, 3, weapons: [Gun("Shred Rifle", 24, 1, Rule("Shred"))], unitStats: Stats(4, 4), armyBook: book, sizes: new Dictionary<int, int> { [2] = 1 },
-                    models: [new ScenarioModel(2, 1, [new(0, "Caster", 2), new(0, "Spell Amplifier")], Weapons: [Blade("Staff", 1)])],
+                    models: [new ScenarioModel(2, 1, [new(0, "Caster", 2)], Weapons: [Blade("Staff", 1, Rule("Spell Amplifier"))])],
                     anchors: new Dictionary<int, Point2> { [1] = new(10, 20), [2] = new(24, 20) })
                 .Army("Blue", 1, 6, weapons: [Blade("Blade", 1)], unitStats: Stats(4, 4), anchors: new Dictionary<int, Point2> { [1] = new(8, 4) })
                 .Build(),
