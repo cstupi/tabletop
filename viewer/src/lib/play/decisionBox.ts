@@ -50,6 +50,8 @@ export type Control =
   | { readonly kind: 'row'; readonly id: string; readonly label: string; readonly key: string; readonly pips: string | null; readonly ordinal: number; readonly disabled: boolean; readonly pieces: readonly string[];
       /** A line of the card, not a button: nothing to press (declare_targets' closest units). */
       readonly plain?: boolean;
+      /** On a card that takes several: whether this one is picked. Absent where one pick answers. */
+      readonly picked?: boolean;
       /** During deployment: the rule that lets the unit be held off the table (setAsideView), and the Set aside beside it: its control id and the rule's text. */
       readonly chip?: SetAsideChip; readonly aside?: { readonly id: string; readonly tip: string } }
   | { readonly kind: 'bar'; readonly id: string; readonly bar: AllowanceBar | null }
@@ -664,6 +666,7 @@ export class DecisionBox {
     const eligible = pickable(p, ask);                                       // a deploy pick: units with a model on the shelf (passengers spec)
     const shelved = offTable(p, eligible);
     const does = ofTarget(this.#host.rules(), sel);
+    const mark = (id: string) => (sel.max > 1 ? { picked: picked.includes(id) } : {});
     const refresh = () => {
       const items: Array<readonly [Control, (() => void)?]> = [];
       // A spell's or a Buff's, Mark's or Debuff's target: what it does, under the prompt (its range is the ring on the board).
@@ -677,7 +680,7 @@ export class DecisionBox {
         const aside = isWatching(st) ? null : setAsideCommand(p, id, st.maySetAside);
         if (aside !== null) this.#actions.set(`aside:${id}`, () => { void this.#sendAside(aside); });
         items.push([{ kind: 'row', id: `pick:${id}`, label: names.piece(id), key: keyCap(key), pips: p.units.has(id) ? unitPips(p, id, st.maxWounds) : null,
-          ordinal: this.#ordinalOf(id, names), disabled: false, pieces: [id],
+          ordinal: this.#ordinalOf(id, names), disabled: false, pieces: [id], ...mark(id),
           ...(chip !== null ? { chip } : {}), ...(aside !== null ? { aside: { id: `aside:${id}`, tip: st.setAsideRules.get(id)?.text ?? '' } } : {}) }, () => toggle(id)]);
       }
       // A unit on the table (a charge's target, a spell's): a row beside the glowing unit, so the card is never an empty box.
@@ -685,7 +688,7 @@ export class DecisionBox {
         const closest = closestOf(ask);
         for (const id of eligible.filter((u) => p.units.has(u))) {
           items.push([{ kind: 'row', id: `pick:${id}`, label: targetText(names.piece(id), id, closest), key: '', pips: unitPips(p, id, st.maxWounds),
-            ordinal: this.#ordinalOf(id, names), disabled: false, pieces: [id] }, () => toggle(id)]);
+            ordinal: this.#ordinalOf(id, names), disabled: false, pieces: [id], ...mark(id) }, () => toggle(id)]);
         }
       }
       if (sel.max > 1) items.push([{ ...button('done', 'Done', undefined, true, 'ready'), ...dim(picked.length < sel.min || picked.length > sel.max, `${picked.length} of ${sel.min === sel.max ? sel.min : `${sel.min}–${sel.max}`}`) }, done]);
