@@ -133,7 +133,7 @@ public static class MenuModel
     public static IReadOnlyList<MenuItem> ForMarker(GameInfo game, Projection p, Guid markerId, MarkerLocks? locks = null)
     {
         var items = new List<MenuItem>();
-        if (p.Board.Table.Markers.All(m => m.Id != markerId)) return items;
+        if (p.MarkersOnTable.All(m => m.Id != markerId)) return items;
         foreach (var team in game.Teams.OrderBy(t => t.Ordinal))
             items.Add(new($"Give to Team {team.Ordinal}", MenuInput.None, _ => new SetObjectiveControl(markerId, team.Id)));
         items.Add(new("Make neutral", MenuInput.None, _ => new SetObjectiveControl(markerId, null)));

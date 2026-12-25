@@ -37,6 +37,7 @@ public sealed record OprCore(
     bool HasParry,                                                // Parry's roll opens resolve-hits under a melee (GfParry); 3.6 books carry the rule
     bool ImmobileNotMoved,                                        // Immobile "may not move or be moved" (GfMoves.MayNotBeMoved)
     bool MarksActivationMoves,                                    // a move inside the unit's own activation sets GfNames.ActivatedAndMoved: 3.6 books' Sturdy, Guarded ("activated but didn't move")
+    bool RoundNumberVp,                                           // progressive scoring pays the round's number (3.6.0 p.25), else 1 with a bonus for more markers (p.26)
     double SideBattleLong, double SideBattleShort,                // M1
     string? ArtilleryNote,
     string ImmobileNote,
@@ -86,6 +87,7 @@ public sealed record OprCore(
         HasParry: false,
         ImmobileNotMoved: false,
         MarksActivationMoves: false,
+        RoundNumberVp: false,
         SideBattleLong: 0.75, SideBattleShort: 0.625,
         ArtilleryNote: "Artillery: may only use Hold actions",
         ImmobileNote: "Immobile: may only use Hold actions",
@@ -135,6 +137,7 @@ public sealed record OprCore(
         HasParry: true,
         ImmobileNotMoved: true,
         MarksActivationMoves: true,
+        RoundNumberVp: true,
         SideBattleLong: 2.0 / 3, SideBattleShort: 0.75,
         ArtilleryNote: null,
         ImmobileNote: "Immobile: may not move or be moved, and may only use Hold actions",

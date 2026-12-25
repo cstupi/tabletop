@@ -25,8 +25,8 @@ public sealed record HeaderModel(int Round, string Turn, IReadOnlyList<(string T
 
 /// <summary>A team's tile on the header's first line (UX redesign part 2 → Header): its score, its units in play and how many of them have
 /// acted this round (one dot each, filled when acted; past twelve the count), the turn mark when it is the active team, the player icon when
-/// it is one of mine.</summary>
-public sealed record TeamTile(Guid TeamId, int Ordinal, string Name, int Score, int Acted, int InPlay, bool Acting, bool Mine)
+/// it is one of mine. Word: what the score counts ("VP", "held", "destroyed"), from the server.</summary>
+public sealed record TeamTile(Guid TeamId, int Ordinal, string Name, int Score, int Acted, int InPlay, bool Acting, bool Mine, string Word = HeaderView.Vp)
 {
     public const int MaxDots = 12;
     public bool Dots => InPlay <= MaxDots;
@@ -43,14 +43,16 @@ public sealed record WaitLine(bool Mine, int Ordinal, string Text)
 
 public static class HeaderView
 {
-    /// <summary>One tile per team in ordinal order. Units in play as NotActivated counts them; acted is those with an action this round.</summary>
-    public static IReadOnlyList<TeamTile> Tiles(Projection p, GameInfo game, Names n, IReadOnlyCollection<Guid> mine) =>
+    public const string Vp = "VP";
+
+    /// <summary>One tile per team in ordinal order, its score the server's (Session.Scores), else the projection's VP. Units in play as NotActivated counts them; acted is those with an action this round.</summary>
+    public static IReadOnlyList<TeamTile> Tiles(Projection p, GameInfo game, Names n, IReadOnlyCollection<Guid> mine, ScoreLine? scores = null) =>
         game.Teams.OrderBy(t => t.Ordinal).Select(t =>
         {
             var units = p.Units.Values.Where(u => game.Participants.Any(x => x.Id == u.ParticipantId && x.TeamId == t.Id)
                 && p.Models.Values.Any(m => m.UnitId == u.Id && InPlay(p, m.Location))).ToList();
-            return new TeamTile(t.Id, t.Ordinal, n.Team(t.Id), p.Scores.GetValueOrDefault(t.Id), units.Count(u => u.Actions.Count > 0), units.Count,
-                p.Scheduler.ActiveTeamId == t.Id, mine.Contains(t.Id));
+            return new TeamTile(t.Id, t.Ordinal, n.Team(t.Id), (scores?.Teams ?? p.Scores).GetValueOrDefault(t.Id), units.Count(u => u.Actions.Count > 0), units.Count,
+                p.Scheduler.ActiveTeamId == t.Id, mine.Contains(t.Id), scores?.Word ?? Vp);
         }).ToList();
 
     /// <summary>The round on the header: `Round 2`; before round 1 the phase (`Deployment`), else `Before round 1`.</summary>
@@ -85,8 +87,8 @@ public static class HeaderView
         return new WaitLine(false, Ordinal(waits[0].Team), DecisionCard.WaitingFor(string.Join(", ", waits.Select(w => $"{n.Team(w.Team)} · {w.What}"))));
     }
 
-    /// <summary>A team's score in the rulebook's word (p.26: "players get 1 VP for each objective marker they control").</summary>
-    public static string ScoreText(int score) => $"{score} VP";
+    /// <summary>A team's score with what it counts: "3 VP", "2 held".</summary>
+    public static string ScoreText(int score, string word = Vp) => $"{score} {word}";
 
     /// <summary>A team's units in play not yet activated this round (HeaderView.NotActivated), shown from round 1 while playing.</summary>
     public static string NotActivatedText(int count) => count == 0 ? "all activated" : $"{count} not activated";
@@ -127,9 +129,9 @@ public static class HeaderView
     static bool InPlay(Projection p, Location at) =>
         at is OnTable || at is Inside { ContainerId: var c } && p.Models.GetValueOrDefault(c)?.Location is OnTable;
 
-    /// <summary>Objective markers in setup's order, with their controller (Projection.Control); null is neutral.</summary>
+    /// <summary>Objective markers in setup's order, with their controller (Projection.Control); null is neutral. One removed from the table is gone.</summary>
     public static IReadOnlyList<(Guid MarkerId, Guid? TeamId)> Objectives(Projection p) =>
-        p.Board.Table.Markers.Select(m => (m.Id, p.Control.TryGetValue(m.Id, out var t) ? t : (Guid?)null)).ToList();
+        p.Board.Table.Markers.Where(m => !p.DestroyedMarkers.Contains(m.Id)).Select(m => (m.Id, p.Control.TryGetValue(m.Id, out var t) ? t : (Guid?)null)).ToList();
 
     /// <summary>"Orcs · Charge"; led by "Team 2 activating: " when the actor is not my team's (a watcher has none), at Full only: past it the
     /// acting team's tile carries the ▶.</summary>

@@ -124,7 +124,7 @@ public sealed partial class LifecycleGame(LifecycleShape shape, string name, Lif
         Check(row is not null && welcome.ParticipantId == row.Id, $"{api.Name}'s Welcome names participant {welcome.ParticipantId}, not its row {row?.Id}");
         Check(welcome.Game.Id == GameId && welcome.Game.PropertiesHash == _hash, $"{api.Name}'s Welcome names game {welcome.Game.Id} on {welcome.Game.PropertiesHash}");
         var keys = welcome.Options.Options.Select(o => o.Key).ToList();
-        Check(keys.SequenceEqual(GfOptions.Catalog.Options.Select(o => o.Key)), $"{api.Name}'s Welcome offers options [{string.Join(", ", keys)}]");
+        Check(keys.SequenceEqual(GfOptions.CatalogOf(OprCore.V36).Options.Select(o => o.Key)), $"{api.Name}'s Welcome offers options [{string.Join(", ", keys)}]");
         return socket;
     }
 

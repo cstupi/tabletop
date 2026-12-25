@@ -10,6 +10,7 @@ public sealed class Projection
     internal readonly Dictionary<Guid, Marker> MarkersMut = new();
     internal readonly Dictionary<Guid, int> ScoresMut = new();
     internal readonly Dictionary<Guid, Guid> ControlMut = new();
+    internal readonly HashSet<Guid> DestroyedMarkersMut = new();
     internal readonly List<Frame> StackMut = new();
     internal readonly Dictionary<Guid, OpenAsk> OpenAsksMut = new();
 
@@ -22,6 +23,11 @@ public sealed class Projection
     public IReadOnlyDictionary<Guid, int> Scores => ScoresMut;
     /// <summary>Objective marker id to the team that controls it; a neutral marker is absent.</summary>
     public IReadOnlyDictionary<Guid, Guid> Control => ControlMut;
+    /// <summary>The markers a round end took off the table (objective_destroyed).</summary>
+    public IReadOnlySet<Guid> DestroyedMarkers => DestroyedMarkersMut;
+    /// <summary>The markers on the table: the setup rows not moved in play, then the moved ones, without the destroyed.</summary>
+    public IReadOnlyList<Marker> MarkersOnTable =>
+        Board.Table.Markers.Where(m => !MarkersMut.ContainsKey(m.Id)).Concat(MarkersMut.Values).Where(m => !DestroyedMarkersMut.Contains(m.Id)).ToList();
     public SchedulerPosition Scheduler { get; } = new();
     public IReadOnlyList<Frame> Stack => StackMut;
     public IReadOnlyDictionary<Guid, OpenAsk> OpenAsks => OpenAsksMut;

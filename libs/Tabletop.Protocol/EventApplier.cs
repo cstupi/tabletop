@@ -126,6 +126,7 @@ public sealed class EventApplier(Board board, GameInfo game)
                     ?? throw new ProjectionDesyncException(EventKinds.Of(m), m.MarkerId);
                 p.MarkersMut[m.MarkerId] = marker with { Position = m.Position, Yaw = m.Yaw }; break;
             case ObjectiveControlSet o: if (o.TeamId is { } team) p.ControlMut[o.MarkerId] = team; else p.ControlMut.Remove(o.MarkerId); break;   // an assignment cannot miss
+            case ObjectiveDestroyed r: p.DestroyedMarkersMut.Add(r.MarkerId); p.ControlMut.Remove(r.MarkerId); break;
             default: throw new NotSupportedException($"Unknown state change {change.GetType().Name}");
         }
     }

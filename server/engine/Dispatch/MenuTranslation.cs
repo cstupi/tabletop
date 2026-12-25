@@ -18,7 +18,7 @@ public static class MenuTranslation
         bool HasModel(Guid id) => p.Models.ContainsKey(id) || Missing(ref miss, $"no model {id}");
         bool HasUnit(Guid id) => p.Units.ContainsKey(id) || Missing(ref miss, $"no unit {id}");
         bool HasTeam(Guid id) => state.Info.Teams.Any(t => t.Id == id) || Missing(ref miss, $"no team {id}");
-        bool OnBoard(Guid id) => state.Board.Table.Markers.Any(m => m.Id == id);
+        bool OnBoard(Guid id) => state.Board.Table.Markers.Any(m => m.Id == id) && !p.DestroyedMarkers.Contains(id);
         // A setup marker moves (its first move puts it into the projection).
         bool Movable(Guid id) => OnBoard(id) || Missing(ref miss, $"no marker {id}");
         bool HasObjective(Guid id) => OnBoard(id) || Missing(ref miss, $"no objective {id}");

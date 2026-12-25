@@ -97,7 +97,7 @@ public partial class HeaderBar : PanelContainer
         if (!Visible) return;
         var names = new Names(game!, p!);
         var m = HeaderView.Of(p!, game!, names);
-        var tiles = HeaderView.Tiles(p!, game!, names, _s.MyTeamIds);
+        var tiles = HeaderView.Tiles(p!, game!, names, _s.MyTeamIds, _s.Scores);
         var objectives = HeaderView.Objectives(p!).ToList();
         // Each objective's tooltip names its holder and the round-end forecast (objective standing spec), from the server's standing.
         _tips = objectives.ToDictionary(o => o.MarkerId, o => ObjectiveView.HeaderTip(p!, game!, o.MarkerId, _s.Objectives.FirstOrDefault(s => s.MarkerId == o.MarkerId)));
@@ -266,7 +266,7 @@ public partial class HeaderBar : PanelContainer
     {
         c.TeamId = t.TeamId;
         var team = Ui.Team(t.Ordinal);
-        var tip = $"{t.Name} · {HeaderView.ScoreText(t.Score)}{(t.Mine ? " · you" : "")}{(t.Acting ? " · their turn" : "")}";
+        var tip = $"{t.Name} · {HeaderView.ScoreText(t.Score, t.Word)}{(t.Mine ? " · you" : "")}{(t.Acting ? " · their turn" : "")}";
         var showDots = dots && t.InPlay > 0;
         if (showDots) tip += $" · {HeaderView.NotActivatedText(t.InPlay - t.Acted)}";
         Look.Tip(c, tip);
@@ -281,7 +281,7 @@ public partial class HeaderBar : PanelContainer
         c.Player.Visible = t.Mine; if (t.Mine) Look.Icon(c.Player, "player", team);
         Look.Text(c.Title, t.Name.ToUpperInvariant()); Look.Ink(c.Title, team);
         Look.Text(c.Score, t.Score.ToString()); Look.FontSize(c.Score, Ui.Current.Body.Size + 6);
-        c.Vp.Visible = fit == HeaderFit.Full;
+        Look.Text(c.Vp, t.Word, Variation.Dim); c.Vp.Visible = fit == HeaderFit.Full;
         c.Dots.Visible = showDots;
         if (showDots) { Look.Text(c.Dots, t.Dots ? new string('●', t.Acted) + new string('○', t.InPlay - t.Acted) : t.CountText); Look.Ink(c.Dots, team); }
         c.Turn.Visible = t.Acting; if (t.Acting) Look.Icon(c.Turn, "turn", team);

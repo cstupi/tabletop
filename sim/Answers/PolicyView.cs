@@ -54,11 +54,7 @@ public sealed class PolicyView(
     /// <summary>The objective markers where they stand now: the setup rows not moved in play, then the moved ones' projection entries.</summary>
     public IReadOnlyList<Marker> ObjectiveMarkers => ObjectiveMarkersOf(Projection);
 
-    public static IReadOnlyList<Marker> ObjectiveMarkersOf(Projection projection)
-    {
-        var play = projection.Markers;
-        return projection.Board.Table.Markers.Where(m => !play.ContainsKey(m.Id)).Concat(play.Values).ToList();
-    }
+    public static IReadOnlyList<Marker> ObjectiveMarkersOf(Projection projection) => projection.MarkersOnTable;
 
     // Wounds, conditions, actions, grants and the unit definition with its stats.
     public UnitInPlay UnitOf(Guid unitId) => Projection.Units[unitId];

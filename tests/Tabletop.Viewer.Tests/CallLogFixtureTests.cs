@@ -35,10 +35,10 @@ public class CallLogFixtureTests
         {
             var (_, scenario) = CallLogs.Single(c => c.Name == name);
             await FixtureWriter.WriteFramesAsync(await FixtureWriter.RunAsync(scenario(), CancellationToken.None), name,
-                Path.Combine(RepoPaths.Fixtures, "calls"), GfOptions.Catalog, CancellationToken.None);
+                Path.Combine(RepoPaths.Fixtures, "calls"), GfOptions.CatalogOf(OprCore.V351), CancellationToken.None);
         }
         var (welcome, board, events) = Read(name);
-        Assert.Equal(WireJson.Serialize(GfOptions.Catalog), WireJson.Serialize(welcome.Options));
+        Assert.Equal(WireJson.Serialize(GfOptions.CatalogOf(OprCore.V351)), WireJson.Serialize(welcome.Options));
         Assert.True(Holds(name, welcome, board, events), $"calls/{name} lacks what its cases need");
     }
 

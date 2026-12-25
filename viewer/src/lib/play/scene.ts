@@ -37,7 +37,7 @@ export function sceneOfPlay(
   };
   const setupIds = new Set(p.board.table.markers.map((m) => m.id));
   const markers: MarkerShape[] = [
-    ...p.board.table.markers.map((m) => markerShape(p.markers.get(m.id) ?? m)),
+    ...p.board.table.markers.filter((m) => !p.destroyedMarkers.has(m.id)).map((m) => markerShape(p.markers.get(m.id) ?? m)),
     ...[...p.markers.values()].filter((m) => !setupIds.has(m.id)).map(markerShape),
   ];
 

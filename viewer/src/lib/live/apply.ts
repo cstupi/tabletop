@@ -52,6 +52,8 @@ export type Projection = {
   readonly markers: Map<string, Marker>;
   readonly scores: Map<string, number>;
   readonly control: Map<string, string>;
+  /** Markers a round end took off the table (objective_destroyed). */
+  readonly destroyedMarkers: Set<string>;
   readonly scheduler: SchedulerPosition;
   readonly openAsks: Map<string, OpenAsk>;
   readonly stack: Frame[];
@@ -59,10 +61,14 @@ export type Projection = {
   ended: GameEnded | undefined;
 };
 
+/** Projection.MarkersOnTable: the setup rows not moved in play, then the moved ones, without the destroyed. */
+export const markersOnTable = (p: Projection): Marker[] =>
+  [...p.board.table.markers.filter((m) => !p.markers.has(m.id)), ...p.markers.values()].filter((m) => !p.destroyedMarkers.has(m.id));
+
 export function initialProjection(board: Board, game: GameInfo): Projection {
   const p: Projection = {
     board,
-    units: new Map(), models: new Map(), markers: new Map(), scores: new Map(), control: new Map(),
+    units: new Map(), models: new Map(), markers: new Map(), scores: new Map(), control: new Map(), destroyedMarkers: new Set(),
     scheduler: { round: 0, order: [], activeTeamId: undefined, phase: undefined, passed: new Set() },
     openAsks: new Map(), stack: [], lastSeq: 0, ended: undefined,
   };
@@ -163,6 +169,7 @@ export function applyChange(p: Projection, change: StateChange): void {
     case 'objective_control_set':
       if (change.teamId === undefined) p.control.delete(change.markerId); else p.control.set(change.markerId, change.teamId);
       return;
+    case 'objective_destroyed': p.destroyedMarkers.add(change.markerId); p.control.delete(change.markerId); return;
     default: {
       // A kind added to the generated union fails `npm run check` here.
       const unreachable: never = change;
@@ -175,7 +182,7 @@ export function applyChange(p: Projection, change: StateChange): void {
 const STATE_CHANGE_KINDS: Record<StateChange['kind'], true> = {
   models_moved: true, wounds_set: true, condition_set: true, action_recorded: true, action_record_cleared: true,
   grant_added: true, grant_removed: true, spell_tokens_set: true, wounds_this_activation_set: true,
-  score_set: true, marker_moved: true, objective_control_set: true,
+  score_set: true, marker_moved: true, objective_control_set: true, objective_destroyed: true,
 };
 const isStateChange = (payload: { kind: string }): payload is StateChange =>
   Object.hasOwn(STATE_CHANGE_KINDS, payload.kind);

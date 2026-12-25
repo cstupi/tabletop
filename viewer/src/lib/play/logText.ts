@@ -52,6 +52,7 @@ export function describe(e: GameEvent, n: Names): string {
     case 'undone': text = `undid back to #${p.toSeq}`; break;
     case 'round_ended':
       text = `ended round ${p.round}${p.changes.length === 0 ? '' : `: ${p.changes.map((c) => roundChange(c, n)).join(', ')}`}`; break;
+    case 'objective_destroyed': text = `destroyed ${n.marker(p.markerId)}`; break;
     // a menu edit; inside round_ended the same change reads "took"
     case 'objective_control_set':
       text = p.teamId !== undefined ? `gave ${n.marker(p.markerId)} to ${n.team(p.teamId)}` : `made ${n.marker(p.markerId)} neutral`; break;
@@ -76,6 +77,8 @@ function result(winners: readonly string[], n: Names): string {
 
 /** A round end's change in words. Only objective control is written there today; anything else reads by its kind. */
 export function roundChange(c: StateChange, n: Names): string {
+  if (c.kind === 'objective_destroyed') return `${n.marker(c.markerId)} was destroyed`;
+  if (c.kind === 'score_set' && c.gained !== undefined) return `${n.team(c.teamId)} scored ${c.gained} VP (${c.score} in all)`;
   if (c.kind === 'objective_control_set')
     return c.teamId !== undefined ? `${n.team(c.teamId)} took ${n.marker(c.markerId)}` : `${n.marker(c.markerId)} became neutral`;
   return c.kind;

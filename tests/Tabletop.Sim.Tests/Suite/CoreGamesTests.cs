@@ -31,7 +31,7 @@ public class CoreGamesTests
     {
         var core = SuiteCatalog.All.Where(g => g.Group == SuiteCatalog.CoreGroup && g.Edition == RuleSets.Gf351.Id).ToList();    // a game that runs both editions counts once
         Assert.InRange(core.Count(g => g.Scenario.OptionalRules.Count == 0), 8, 24);
-        Assert.Equal(3, core.Count(g => g.Scenario.OptionalRules.Count > 0));                   // one per optional-rule value that is not the default
+        Assert.Equal(8, core.Count(g => g.Scenario.OptionalRules.Count > 0));                   // one per optional-rule value that is not the default
         Assert.All(core, g => Assert.StartsWith("core-", g.Name));
         Assert.Equal(core.Count, core.Select(g => g.Name).Distinct().Count());
     }

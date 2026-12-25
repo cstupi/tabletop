@@ -26,14 +26,14 @@ public class GfOptionsTests
         Assert.Equal(new GfOptions(GfSightMethod.HybridTrue, GfUnitSightBlocking.Perimeter, MeleeSeparation: false),
             GfOptions.Parse(Map(("line_of_sight", "hybrid_true"), ("unit_sight_blocking", "perimeter"), ("melee_separation", "off"))));
         Assert.Equal(GfOptions.Core, GfOptions.Parse(Map(("line_of_sight", "core"), ("unit_sight_blocking", "perimeter"), ("melee_separation", "on"))));
-        Assert.Empty(GfOptions.Problems(Map(("line_of_sight", "hybrid_true"), ("unit_sight_blocking", "perimeter"), ("melee_separation", "off"))));
+        Assert.Empty(GrimdarkFutureRules.V351.OptionProblems(Map(("line_of_sight", "hybrid_true"), ("unit_sight_blocking", "perimeter"), ("melee_separation", "off"))));
     }
 
     [Fact]
     public void An_unknown_key_or_value_is_a_problem()
     {
         Assert.Equal(["unknown option fog_of_war", "line_of_sight has no value top_down"],
-            GfOptions.Problems(Map(("fog_of_war", "on"), ("line_of_sight", "top_down"))));
+            GrimdarkFutureRules.V351.OptionProblems(Map(("fog_of_war", "on"), ("line_of_sight", "top_down"))));
     }
 
     [Fact]
@@ -50,6 +50,7 @@ public class GfOptionsTests
         var catalog = GrimdarkFutureRules.V351.OptionCatalog;
         Assert.Equal(
         [
+            ("scoring", "Scoring", "most_markers", "most_markers,progressive,domination,mosh_pit,sabotage,demolition"),
             ("unit_sight_blocking", "Unit sight blocking", "perimeter", "perimeter,per_model"),
             ("line_of_sight", "Line of sight method", "core", "core,hybrid_true"),
             ("melee_separation", "Melee separation", "on", "on,off"),
@@ -58,6 +59,17 @@ public class GfOptionsTests
         Assert.Equal([("Core rules", 0, (Enforcement?)null)], catalog.Presets.Select(p => (p.Name, p.OptionalRules.Count, p.Enforcement)));
         Assert.Empty(GrimdarkFutureRules.V351.OptionProblems(Map(("melee_separation", "off"))));
         Assert.NotEmpty(GrimdarkFutureRules.V351.OptionProblems(Map(("melee_separation", "maybe"))));
+    }
+
+    [Fact]
+    public void Domination_is_a_scoring_of_3_5_1_alone()
+    {
+        foreach (var rules in new[] { GrimdarkFutureRules.V360, GrimdarkFutureRules.Aof36 })
+        {
+            Assert.Equal("most_markers,progressive,mosh_pit,sabotage,demolition", string.Join(",", rules.OptionCatalog.Options.Single(o => o.Key == "scoring").Values.Select(v => v.Value)));
+            Assert.Equal(["scoring has no value domination"], rules.OptionProblems(Map(("scoring", "domination"))));
+        }
+        Assert.Equal(GfScoringSystem.MoshPit, GfOptions.Parse(Map(("scoring", "mosh_pit"))).Scoring);
     }
 
     /// <summary>The lobby shows each option's and each value's description as its tooltip: every one is written, in every edition, and none cites a page.</summary>

@@ -470,8 +470,9 @@ tests read.
 | State change | `grant_added`, `grant_removed` | `Grant(Id, EffectId, EntryName, CasterUnitId, RemainingUses)` | spell effects → The grants store |
 | State change | `spell_tokens_set` | per model | action sequences → The token economy (p.13, capped at 6) |
 | State change | `wounds_this_activation_set` | per unit, cleared at `turn_ended` | whole-design review → Gaps filled ("a store that outlives the frame") |
-| State change | `score_set` | per team | game flow → Scoring |
+| State change | `score_set` | per team; `Gained` what a round end paid, null by hand | scoring → Wire |
 | State change | `marker_moved` | a setup objective moved in play | setup content → Markers |
+| State change | `objective_destroyed` | an objective destroyed at a round end | scoring → Sabotage and Demolition |
 
 Two shapes in this table need more than a table row.
 
@@ -752,7 +753,7 @@ than three literals.
 | `Board`: the `TableState` plus one `ArmyInPlay` per participant, fixed for the life of the game | presence, pings, measurements and ghosts, held in a separate in-memory table and gone with the socket |
 | `Units`, as `UnitInPlay`: `Actions`, `Conditions`, `Grants`, `WoundsThisActivation` | the setup draft; there is no log during `setup`, so there is no projection |
 | `Models`, as `ModelInPlay`: `Location`, `Wounds`, `Conditions`, `SpellTokens` | terrain, zones and table size as mutable state; they live inside `Board` and nothing can reach them |
-| `Markers`, only setup objectives moved in play | legality, dice, turn order, thresholds, all server only |
+| `Markers`, only setup objectives moved in play; `DestroyedMarkers`; `MarkersOnTable` over both and the setup rows | legality, dice, turn order, thresholds, all server only |
 | `Scores` by team; `Scheduler`: `Round`, `Order`, `ActiveTeamId`, `Phase`, `Passed` | anything derived: no "is this unit activated", no "whose turn is next", no distances |
 | `Stack`, frames bottom first; `OpenAsks`, the Ask plus each team's answer; `LastSeq` | any store the applier would have to clear on its own initiative |
 
@@ -1186,7 +1187,7 @@ this table is the rest of the surface, with the exact member names later modules
 | `enum PlacementKind { Held, Proposed }`; `Presence`, `Cursor`, `Selection`, `PresencePlacement`, `Measurement`, `Ping` | |
 | `enum RejectReason { UpgradeRequired, InvalidSession, NotAParticipant }`; `enum RefusalReason { OutsideLegalSet, Illegal, WrongStatus, NotPermitted, Unknown }` | |
 | `static class WireJson` | `JsonSerializerOptions Options`, `string Serialize(SocketMessage)`, `SocketMessage Deserialize(string)`, `string Serialize<T>(T)`, `T Deserialize<T>(string)` |
-| `sealed class Projection` | `static Initial(Board, GameInfo)`, `Board Board`, `IRD<Guid,UnitInPlay> Units`, `IRD<Guid,ModelInPlay> Models`, `IRD<Guid,Marker> Markers`, `IRD<Guid,int> Scores`, `SchedulerPosition Scheduler`, `IRL<Frame> Stack`, `IRD<Guid,OpenAsk> OpenAsks`, `long LastSeq` |
+| `sealed class Projection` | `static Initial(Board, GameInfo)`, `Board Board`, `IRD<Guid,UnitInPlay> Units`, `IRD<Guid,ModelInPlay> Models`, `IRD<Guid,Marker> Markers`, `IReadOnlySet<Guid> DestroyedMarkers`, `IRL<Marker> MarkersOnTable`, `IRD<Guid,int> Scores`, `SchedulerPosition Scheduler`, `IRL<Frame> Stack`, `IRD<Guid,OpenAsk> OpenAsks`, `long LastSeq` |
 | `sealed class UnitInPlay` | `Id`, `ParticipantId`, `Unit Definition`, `IReadOnlySet<string> Actions`, `IReadOnlySet<string> Conditions`, `IRL<Grant> Grants`, `int WoundsThisActivation` |
 | `sealed class ModelInPlay` | `Id`, `UnitId`, `ModelSlot Slot`, `Location Location`, `int Wounds`, `IReadOnlySet<string> Conditions`, `int SpellTokens` |
 | `sealed class SchedulerPosition` | `int Round`, `IRL<Guid> Order`, `Guid? ActiveTeamId`, `string? Phase`, `IReadOnlySet<Guid> Passed` |

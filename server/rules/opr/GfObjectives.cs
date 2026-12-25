@@ -25,20 +25,17 @@ public static class GfObjectives
     /// <summary>Tabletop.Geometry's own distance tolerance, which that library keeps internal.</summary>
     const double Epsilon = 1e-6;
 
-    /// <summary>The objective markers: the setup rows not moved in play, then the moved ones' projection entries.</summary>
-    public static IReadOnlyList<Marker> Markers(GameState state)
-    {
-        var play = state.Projection.Markers;
-        return state.Board.Table.Markers.Where(m => !play.ContainsKey(m.Id)).Concat(play.Values).ToList();
-    }
+    /// <summary>The objective markers: the setup rows not moved in play, then the moved ones' projection entries, without the destroyed.</summary>
+    public static IReadOnlyList<Marker> Markers(GameState state) => state.Projection.MarkersOnTable;
 
-    /// <summary>One ObjectiveControlSet per marker whose controller changes at this round end; none when nothing changes. Read from
+    /// <summary>One ObjectiveControlSet per marker whose controller changes at this round end, one ObjectiveDestroyed per marker destroyed; none when nothing changes. Read from
     /// <see cref="Standings"/>, so the round end and the forecast the clients show cannot disagree.</summary>
     public static IReadOnlyList<StateChange> Seize(GameState state, PropertySet props)
     {
         var changes = new List<StateChange>();
         foreach (var standing in Standings(state, props))
         {
+            if (standing.Outcome == ObjectiveOutcome.Destroyed) { changes.Add(new ObjectiveDestroyed(standing.MarkerId)); continue; }
             Guid? now = state.Projection.Control.TryGetValue(standing.MarkerId, out var held) ? held : null;
             var next = Next(standing.Outcome, standing.TeamId, now);
             if (next != now) changes.Add(new ObjectiveControlSet(standing.MarkerId, next));
@@ -65,6 +62,7 @@ public static class GfObjectives
         var markers = Markers(state);
         if (markers.Count == 0) return [];
         var arrived = ArrivedByAmbushThisRound(state);
+        var owners = GfScoring.Owners(state);   // Sabotage and Demolition: a marker its owner's opponent seizes is destroyed
         var units = state.Info.Teams.SelectMany(t => TeamUnits.Of(state, t.Id).Select(u => (Team: t.Id, Unit: u)))
             .Select(x => (x.Team, x.Unit.Id, Reason: CannotHold(state, props, x.Unit, arrived),
                 Placed: Lookup.LivingModels(state, x.Unit.Id).Select(m => Battlefield.Placed(state, m)).Where(p => p.HasValue).Select(p => p!.Value).ToList()))
@@ -87,7 +85,7 @@ public static class GfObjectives
             var (outcome, team) = teams.Count switch
             {
                 0 => (ObjectiveOutcome.Unreached, (Guid?)null),
-                1 => (ObjectiveOutcome.Taken, teams[0]),
+                1 => (owners.TryGetValue(marker.Id, out var owner) && owner != teams[0] ? ObjectiveOutcome.Destroyed : ObjectiveOutcome.Taken, teams[0]),
                 _ => (ObjectiveOutcome.Contested, (Guid?)null),
             };
             standings.Add(new ObjectiveStanding(marker.Id, outcome, team, counting.Select(c => c.Reach).ToList(), notCounting));
@@ -128,7 +126,7 @@ public static class GfObjectives
     public static string Standing(GameState state) =>
         $"Markers held: {string.Join(", ", Held(state).Select(h => $"Team {h.Team.Ordinal}: {h.Count}"))}.";
 
-    static IReadOnlyList<(Team Team, int Count)> Held(GameState state)
+    internal static IReadOnlyList<(Team Team, int Count)> Held(GameState state)
     {
         var markers = Markers(state).Select(m => m.Id).ToHashSet();
         return state.Info.Teams.OrderBy(t => t.Ordinal)

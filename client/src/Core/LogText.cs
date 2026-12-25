@@ -46,6 +46,7 @@ public static class LogText
             DiceEdited d => $"set {d.Replaced.Count} dice by hand",
             Undone u => $"undid back to #{u.ToSeq}",
             RoundEnded r => $"ended round {r.Round}{(r.Changes.Count == 0 ? "" : $": {string.Join(", ", r.Changes.Select(c => RoundChange(c, n)))}")}",
+            ObjectiveDestroyed r => $"destroyed {n.Marker(r.MarkerId)}",
             ObjectiveControlSet { TeamId: { } team } o => $"gave {n.Marker(o.MarkerId)} to {n.Team(team)}",   // a menu edit; inside round_ended the same change reads "took"
             ObjectiveControlSet o => $"made {n.Marker(o.MarkerId)} neutral",
             GameEnded g => $"Game ended: {Reason(g)}{Result(g.Winners, n)}",
@@ -114,11 +115,13 @@ public static class LogText
         _ => $"; tied between {string.Join(", ", winners.Select(n.Team))}",
     };
 
-    /// <summary>A round end's change in words. Only objective control is written there today; anything else reads by its kind.</summary>
+    /// <summary>A round end's change in words: objective control, a marker destroyed, the VP it paid; anything else reads by its kind.</summary>
     public static string RoundChange(StateChange c, Names n) => c switch
     {
         ObjectiveControlSet { TeamId: { } team } o => $"{n.Team(team)} took {n.Marker(o.MarkerId)}",
         ObjectiveControlSet o => $"{n.Marker(o.MarkerId)} became neutral",
+        ObjectiveDestroyed r => $"{n.Marker(r.MarkerId)} was destroyed",
+        ScoreSet { Gained: { } gained } s => $"{n.Team(s.TeamId)} scored {gained} VP ({s.Score} in all)",
         _ => EventKinds.Of(c),
     };
 
