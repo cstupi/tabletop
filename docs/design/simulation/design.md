@@ -281,13 +281,14 @@ view. Asserting "uniform over the legal set" is cheap as a result.
 
 One state read is opted into per scenario, and it is named rather than flagged: a `MoveGoal`
 (`delegate Point2? MoveGoal(Guid modelId, PolicyView view)`), passed to `AnswerPolicy`'s
-constructor from `Scenario.Goal` (`ScenarioBuilder.Seeking`). `ObjectiveGoal.Nearest` is the one
-goal: the nearest objective marker (`PolicyView.ObjectiveMarkers`) that the model's team
-(`TeamOf`) does not hold in `Projection.Control`. The goal reads the state; `AnswerPolicy` still
-samples and checks destinations from the legal set alone, and the goal only ranks the ones that
-passed (see `MoveRegion` below), so neither prohibition is touched. Only `objectives` opts in: with
-uniform moves, 8 of its first 20 seeds never seized a marker, so a broken seize would pass as a
-0–0 tie.
+constructor from `Scenario.Goal` (`ScenarioBuilder.Seeking`). `ObjectiveGoal.Nearest` is the
+nearest objective marker (`PolicyView.ObjectiveMarkers`) that the model's team (`TeamOf`) does
+not hold in `Projection.Control`; `ClosingGoal.NearestEnemy` is the nearest enemy model on the
+table. A goal reads the state; `AnswerPolicy` still samples and checks destinations from the
+legal set alone, and a goal only ranks the ones that passed (see `MoveRegion` below), so neither
+prohibition is touched. `reference-teleport` opts in so its armies close (the timing games,
+issue #156), and `objectives` because with uniform moves 8 of its first 20 seeds never seized a
+marker, so a broken seize would pass as a 0–0 tie.
 
 ### `PolicyView` and the seven legal-set shapes
 
@@ -749,6 +750,7 @@ Exit code `0` when every run passed, `1` otherwise, `2` on a usage error.
 
 ```
 dotnet run --project sim -- suite [--only A,B] [--driver in-process|socket] [--keep] [--out DIR] [--verbose] [--list]
+dotnet run --project sim -c Release -- timing <scenario> [--seed N]
 dotnet run --project sim -- serve [--port 5180] [--bind 127.0.0.1] [--out DIR]
 ```
 
@@ -917,7 +919,7 @@ Every type and member below is `public`. Nothing is `internal` and nothing needs
 | `sealed class PolicyView(Projection, Board, IRL<WorldVolume>? volumes = null, GameInfo? info = null, PropertySet? properties = null)` | `Projection`, `Board`, `GameInfo? Info`, `PropertySet? Properties`, `TableSize Table`, `IRL<WorldVolume> Volumes`, `IRL<WorldVolume> VolumesById(IRL<Guid>)`, `Location LocationOf(Guid)`, `PlacedModel? PlacedOf(Guid)`, `ModelBody BodyOf(Guid)`, `double RestOf(Guid modelId, Point2 at, Yaw? yaw = null)`, `IRL<Marker> ObjectiveMarkers`, `static IRL<Marker> ObjectiveMarkersOf(Projection)`, `UnitInPlay UnitOf(Guid)`, `ModelInPlay ModelOf(Guid)`, `Guid? TeamOf(Guid)` |
 | `sealed record PolicyOptions(double PassProbability = 0, double EmbarkProbability = 0.25, int MoveSamples = 24)` | |
 | `sealed class AnswerPolicy(Chooser, PolicyOptions? = null, MoveGoal? goal = null)` | `AskAnswer Answer(Ask, PolicyView)`, `static IRL<string> ShapeNames`; `sealed class NoLegalAnswerException` |
-| `delegate Point2? MoveGoal(Guid modelId, PolicyView view)`; `static class ObjectiveGoal` | `static Point2? Nearest(Guid, PolicyView)` |
+| `delegate Point2? MoveGoal(Guid modelId, PolicyView view)`; `static class ObjectiveGoal`; `static class ClosingGoal` | `static Point2? Nearest(Guid, PolicyView)`; `static Point2? NearestEnemy(Guid, PolicyView)` |
 | `sealed record ScriptKey(string Question, int Ordinal)`; `sealed record AnswerScript(IRD<ScriptKey,AskAnswer> Answers)` | `static Empty`, `static ScriptBuilder Build()`, `bool TryGet(string, int, out AskAnswer)`, `int Count`, `IRL<ScriptMatch> Matches { init; }`, `AskAnswer? Match(Ask, Projection)` |
 | `sealed record ScriptMatch(string Question, Func<Ask, Projection, AskAnswer?> Pick)` | consulted in order for an Ask no keyed answer covers; null falls through |
 | `sealed class ScriptBuilder` | `At(string, int, AskAnswer)`, `Then(string, AskAnswer)`, `Match(string, Func<Ask, Projection, AskAnswer?>)`, `Build()` |

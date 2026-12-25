@@ -95,7 +95,37 @@ public static class ScenarioCatalog
             .Seeking(ObjectiveGoal.Nearest)
             .Expect(new Expectation.Outcome("ended"), new Expectation.ReachedRound(4), new Expectation.EventOfKind("round_ended"), new Expectation.MostMarkersWin())
             .Build(),
+
+        // The performance review's games (issue #156), for `timing` and CommandCostTests: 15 units of 5 a side, near a real game's size. The second gives
+        // every unit Teleport among impassable walls, both armies closing on each other. Changing either ends its comparison with the figures
+        // on record.
+        ["reference"] = () => new ScenarioBuilder("reference", seed: 1).Rules(RuleSets.Gf360.Id)
+            .Army("Red", 15, 5).Army("Blue", 15, 5)
+            .Terrain("ruin", new Point3(36, 24, 0), volumes: [Solid(6, 6, 3, TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Cover)])
+            .Terrain("forest", new Point3(18, 30, 0), volumes: [Wood(4)])
+            .Terrain("forest", new Point3(54, 18, 0), volumes: [Wood(4)])
+            .Build(),
+
+        ["reference-teleport"] = () => new ScenarioBuilder("reference-teleport", seed: 1).Rules(RuleSets.Gf360.Id)
+            .Army("Red", 15, 5, modelRules: EveryUnit(15, "Teleport"), armyBook: "U6hwlur14RpnInZr")
+            .Army("Blue", 15, 5, modelRules: EveryUnit(15, "Teleport"), armyBook: "U6hwlur14RpnInZr")
+            .Terrain("ruin", new Point3(36, 24, 0), volumes:
+                [Solid(6, 6, 3, TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Cover | TerrainDeclarations.Impassable)])
+            .Terrain("forest", new Point3(18, 30, 0), volumes: [Wood(4)])
+            .Terrain("forest", new Point3(54, 18, 0), volumes: [Wood(4)])
+            .Terrain("ruin", new Point3(14, 18, 0), volumes: [Solid(8, 2, 5, TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Impassable)])
+            .Terrain("ruin", new Point3(58, 30, 0), volumes: [Solid(8, 2, 5, TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Impassable)])
+            .Terrain("forest", new Point3(36, 34, 0), volumes: [Wood(3)])
+            .Terrain("forest", new Point3(36, 14, 0), volumes: [Wood(3)])
+            .Seeking(ClosingGoal.NearestEnemy)
+            .Build(),
     };
+
+    private static Volume Solid(double width, double length, double height, TerrainDeclarations declares) =>
+        new(VolumeKind.Solid, Footprint.Rect(width, length), new Point2(0, 0), new Yaw(0), 0, height, declares, null);
+    private static Volume Wood(double radius) =>
+        new(VolumeKind.Area, Footprint.Circle(radius), new Point2(0, 0), new Yaw(0), 0, 2, TerrainDeclarations.Difficult | TerrainDeclarations.Cover, null);
+    private static List<ScenarioRule> EveryUnit(int units, string rule) => [.. Enumerable.Range(1, units).Select(unit => new ScenarioRule(unit, rule))];
 
     public static IReadOnlyList<string> Names { get; } = Factories.Keys.Order().ToList();
     public static Scenario Get(string name) =>

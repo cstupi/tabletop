@@ -8,6 +8,7 @@ using Tabletop.Sim.Run;
 using Tabletop.Sim.Scenarios;
 using Tabletop.Sim.Serve;
 using Tabletop.Sim.Suite;
+using Tabletop.Sim.Timing;
 
 namespace Tabletop.Sim;
 
@@ -39,6 +40,8 @@ public static class Program
                 try { return await RunLifecycleAsync(LifecycleArguments.Parse(args[1..]), Console.Out, LifecycleEndpoints.FromEnvironment(), cancel.Token); }
                 finally { Console.CancelKeyPress -= onCancel; }
             }
+            if (args.Length > 0 && args[0] == TimingArguments.Verb)
+                return await TimingRun.RunAsync(TimingArguments.Parse(args[1..]), Console.Out, CancellationToken.None);
             return await RunAsync(SimOptions.Parse(args), Console.Out, CancellationToken.None);
         }
         catch (UsageException usage) { Console.Error.WriteLine(usage.Message); return 2; }

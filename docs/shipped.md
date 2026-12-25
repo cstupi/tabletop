@@ -2,6 +2,13 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-24, anyone can time the server
+
+Issue #156. `dotnet run --project sim -c Release -- timing <scenario> [--seed N]` replaces the scratch program the issue's figures came from.
+
+- **Simulator.** `timing` plays a game twice: the first counts `EngineWork`, the second is timed. It prints the times by command kind, the slowest three, the counts and a hash of the events, which shows whether two builds played the same game. `reference` and `reference-teleport` are the issue's two games.
+- **Tests.** `CommandCostTests` plays the catalog's `reference` with the same counter; its limits are unchanged.
+
 ## 2026-12-23, a command costs the server less
 
 Issue #156. A command had gone from about 4 ms to 33 ms since October, most of it collecting rules for charge distances. No rule changes.
