@@ -500,10 +500,10 @@ sequenceDiagram
     DT-->>M: Chosen
     M->>A: counter: the defender's Counter weapons strike first (3.6.0: on strike)
     M->>M: impact: Impact(X) dice (3.5.1: minus one per Counter model), threshold 2; the repeat resolves the hits as the dice then stand
-    M->>A: charger-attacks, then set fatigued on the charger
+    M->>A: charger-attacks, then set fatigued on the charger if it attacked
     M->>DT: strike-back: Options([strike, pass])
     DT-->>M: Chosen
-    M->>A: the defender's attack-sequence, then set fatigued on the defender
+    M->>A: the defender's attack-sequence, then set fatigued on the defender if it attacked
     M->>M: compare (3.5.1): wounds caused each way since melee-start plus Fear(X); fewer caused loses; a destroyed unit always loses
     M->>M: compare (3.6.0): wounds each unit took this activation (dangerous-terrain included) plus the enemy's Fear(X); more taken loses; a destroyed unit always loses
     M->>M: the loser pushes morale-test with Action = melee - a tie tests nobody
@@ -561,8 +561,12 @@ A Feat (`GfAttack.IsFeat`: Piercing Feat, Precision Feat) is asked at the attack
 `melee-start`, the defender in `counter` or `strike-choice` when it strikes. The Ask is `use_rule` (Yes or No, a pass is No), the answer
 `use_<unit>_<entry>` on the shooting or melee frame, and a Yes acts on every attack of that frame only (`Interaction.OnceUnused`).
 
-Fatigue is a unit condition set by the melee sequence when a unit first attacks in melee in a
-round and cleared at the round boundary by `OnRoundStarted`. It is read twice: by
+Fatigue is a unit condition set by the melee sequence when a unit has attacked in the melee and
+cleared at the round boundary by `OnRoundStarted`. A unit attacked when the `attacks_<i>` its strike
+steps recorded come to one or more (`GfMelee.Attacked`): `charger-attacks` with `unwieldy` for the
+charger, `counter` with `strike-back` for the defender. A miss counts; a strike no model reaches with,
+or whose Limited weapon was saved, sets nothing. Impact dice alone count under 3.5.1 (p.14 *"when
+attacking after charging"*) and not under 3.6 (p.14 *"before either unit attacks"*). It is read twice: by
 `GfRolls.HitQuality` and `GfRolls.HitPlan`, which set the value to 6 and the plan to `RequiredRaw = 6`,
 threshold 6, no modifiers, so a fatigued unit hits only on unmodified 6s (p.9) and every model of it
 shares one pool, since p.9 replaces the Quality value rather than modifying it; and by `Impact`'s

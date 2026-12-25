@@ -174,7 +174,24 @@ public static partial class GfMelee
         // The once grants every group's attack read and held (GfAttack.OfWeaponGroups) go now that this strike's last group is done.
         return new Complete(((IEnumerable<StateChange>)[.. onDone ?? [], .. GfAttack.ReleaseHeld(ctx)]).Distinct().ToList(), values);
     }
-    static IReadOnlyList<StateChange> Fatigue(Guid unit) => [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Fatigued, true)];
+
+    /// <summary>The fatigue owed to a unit that attacked in this melee (Attacked); nothing for one that did not.</summary>
+    static IReadOnlyList<StateChange> Fatigue(StepContext ctx, Guid unit) =>
+        Attacked(ctx, unit) ? [new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Fatigued, true)] : [];
+
+    /// <summary>
+    /// 3.6.1 p.9: "After a melee where they attacked, units hit on unmodified rolls of 6 in melee until the end of that round"; 3.5.1 p.9: "After attacking in
+    /// melee for the first time during a round". Read from the attacks the unit's strikes recorded: a strike no model reaches with, or whose Limited weapon was
+    /// saved, is no attack; a miss is. Both steps of a side count, because Counter's fatigue is set by strike-back and charger-attacks may leave its own to
+    /// unwieldy. Impact is an attack only under 3.5.1, p.14 "Roll X dice when attacking after charging"; 3.6.1 p.14 rolls it "before either unit attacks".
+    /// </summary>
+    static bool Attacked(StepContext ctx, Guid unit)
+    {
+        var charger = unit == Charger(ctx);
+        if (charger && !OprCore.Of(ctx.State).ImpactBeforeCounter && ImpactHits(ctx.Frame) is not null) return true;
+        string[] strikes = charger ? ["charger-attacks", "unwieldy"] : ["counter", "strike-back"];
+        return ctx.Frame.Frame.Steps.Any(s => strikes.Contains(s.Step) && (s.Values?.Any(v => v.Key.StartsWith("attacks_", StringComparison.Ordinal) && v.Value > 0) ?? false));
+    }
 
     /// <summary>p.11 "Units may not move through impassable terrain": the volumes a close-in or a consolidation lists, which AnswerBreach judges; none for a
     /// Flying mover (p.13, GfMoves.Flies), whose landing AnswerBreach still judges.</summary>
@@ -370,11 +387,11 @@ public static partial class GfMelee
         {
             var weapons = ctx.Frame.Context.WeaponIds.Where(id => !StrikesLast(ctx, WeaponOf(ctx.State, id))).ToList();
             var lastOnes = ctx.Frame.Context.WeaponIds.Count > weapons.Count;
-            return Strike(ctx, Name, GroupsOf(ctx, weapons), Charger(ctx), Defender(ctx), GfNames.Charge, lastOnes ? [] : Fatigue(Charger(ctx)));
+            return Strike(ctx, Name, GroupsOf(ctx, weapons), Charger(ctx), Defender(ctx), GfNames.Charge, lastOnes ? [] : Fatigue(ctx, Charger(ctx)));
         }
     }
 
-    /// <summary>Unwieldy's strike, after the strike back: the charger's strike-last weapons, which fatigue it when they are done.</summary>
+    /// <summary>Unwieldy's strike, after the strike back: the charger's strike-last weapons, then the fatigue charger-attacks left to this step.</summary>
     sealed class UnwieldyStep : IStep
     {
         public string Name => "unwieldy";
@@ -388,16 +405,16 @@ public static partial class GfMelee
             if (weapons.Count > 0 && !Recorded(ctx, Name)) ctx.Applied.Add(GfNames.Unwieldy);
             var spent = ctx.Consume(live);
             if (Lookup.LivingModels(ctx.State, Charger(ctx)).Count == 0) return new Complete(spent);
-            // The charger's other weapons may have destroyed the defender: nothing is struck, but the fatigue charger-attacks deferred is still owed.
-            if (!Recorded(ctx, Name) && Lookup.LivingModels(ctx.State, Defender(ctx)).Count == 0) return new Complete([.. spent, .. Fatigue(Charger(ctx))]);
-            return Strike(ctx, Name, GroupsOf(ctx, weapons), Charger(ctx), Defender(ctx), GfNames.Charge, [.. spent, .. Fatigue(Charger(ctx))]);
+            // The charger's other weapons may have destroyed the defender: nothing is struck, but if they attacked, their fatigue is still owed.
+            if (!Recorded(ctx, Name) && Lookup.LivingModels(ctx.State, Defender(ctx)).Count == 0) return new Complete([.. spent, .. Fatigue(ctx, Charger(ctx))]);
+            return Strike(ctx, Name, GroupsOf(ctx, weapons), Charger(ctx), Defender(ctx), GfNames.Charge, [.. spent, .. Fatigue(ctx, Charger(ctx))]);
         }
     }
 
     static Weapon WeaponOf(GameState state, Guid id) => state.Projection.Models.Values.SelectMany(m => m.Slot.Weapons).First(w => w.Id == id);
 
     /// <summary>
-    /// p.9: the defender may strike back (its Ask), and doing so fatigues it; a destroyed defender cannot. A **Shaken** defender may strike
+    /// p.9: the defender may strike back (its Ask), and attacking fatigues it; a destroyed defender cannot. A **Shaken** defender may strike
     /// back too, and it is fatigued for doing so: 3.5.1 p.10 reads "must stay idle, but may strike back counting as fatigued"
     /// (GfRolls.Fatigued reads the Shaken condition as fatigue). No Shaken guard belongs here.
     /// </summary>
@@ -430,18 +447,17 @@ public static partial class GfMelee
         public StepOutcome Run(StepContext ctx)
         {
             var (charger, defender) = (Charger(ctx), Defender(ctx));
-            var counterStruck = CounterStruck(ctx);
             var first = StrikesFirst(ctx);
             var weapons = MeleeWeapons(ctx.State, defender, w => !first(w));   // p.13: the Counter weapon's strike already happened in `counter`
             // Striking under way comes before the living-model checks: a strike back that destroys the charger still fatigues (p.9).
-            if (Recorded(ctx, Name)) return Strike(ctx, Name, GroupsOf(ctx, weapons), defender, charger, null, Fatigue(defender));
+            if (Recorded(ctx, Name)) return Strike(ctx, Name, GroupsOf(ctx, weapons), defender, charger, null, Fatigue(ctx, defender));
             if (Lookup.LivingModels(ctx.State, defender).Count == 0) return new Complete([]);
-            if (Lookup.LivingModels(ctx.State, charger).Count == 0) return new Complete(counterStruck ? Fatigue(defender) : []);
+            if (Lookup.LivingModels(ctx.State, charger).Count == 0) return new Complete(Fatigue(ctx, defender));
             if (edition.StrikeTurnRolls)   // the choice was asked by strike-choice, before the strike rolls
-                return ctx.Frame.Value(StrikeBackChosenKey) == 1 && weapons.Count > 0 ? Strike(ctx, Name, GroupsOf(ctx, weapons), defender, charger, null, Fatigue(defender)) : new Complete(counterStruck ? Fatigue(defender) : []);
+                return ctx.Frame.Value(StrikeBackChosenKey) == 1 && weapons.Count > 0 ? Strike(ctx, Name, GroupsOf(ctx, weapons), defender, charger, null, Fatigue(ctx, defender)) : new Complete(Fatigue(ctx, defender));
             if (ctx.History.LastClosed("strike_back") is { } closed)
-                return closed.Single is Chosen { OptionId: "strike" } ? Strike(ctx, Name, GroupsOf(ctx, weapons), defender, charger, null, Fatigue(defender)) : new Complete(counterStruck ? Fatigue(defender) : []);
-            if (weapons.Count == 0) return new Complete(counterStruck ? Fatigue(defender) : []);
+                return closed.Single is Chosen { OptionId: "strike" } ? Strike(ctx, Name, GroupsOf(ctx, weapons), defender, charger, null, Fatigue(ctx, defender)) : new Complete(Fatigue(ctx, defender));
+            if (weapons.Count == 0) return new Complete(Fatigue(ctx, defender));
             return new OpenAsks([StrikeBackAsk(ctx, defender)]);
         }
     }
