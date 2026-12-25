@@ -62,6 +62,24 @@ public class JumpCheckTests
             }
     }
 
+    /// <summary>Issue #167: once one model goes into difficult ground every model of the unit walks at most the cap (p.11; 3.6.1 p.12), also one with no such ground in
+    /// its own reach. The way itself is open, the wood off it.</summary>
+    [Theory]
+    [InlineData(6, 6, 40)]      // Ethereal's terms, the wood out of this model's reach
+    [InlineData(6, 6, 22)]      // in it
+    [InlineData(6, 0, 40)]      // Teleport's
+    [InlineData(6, 0, 22)]
+    public void A_held_way_walks_at_most_the_cap_and_jumps_the_rest(double within, double less, double woodY)
+    {
+        var reach = MoveReach.Build(Fx.Model(15, 11), 12, [], [Piece(20, woodY, 6, 4, TerrainDeclarations.Difficult)], 6, Opr, jump: new JumpTerms(within, less));
+        var to = new Point2(25, 11);
+        Assert.True(reach.Reaches(to, 6));
+        var held = reach.Route(to, shortest: true);
+        Assert.NotNull(held.Jump);
+        Assert.True(held.Distance <= 6 + 1e-6, $"walks {held.Distance}");
+        Assert.True(reach.Route(to) is { Jump: null, Distance: < 10.001 });          // its own move, the unit not held, walks all of it
+    }
+
     /// <summary>The steep ground a move is on or off is read where it starts, not where it lands.</summary>
     [Fact]
     public void A_hill_landed_on_is_difficult_and_the_one_it_starts_on_is_not()
@@ -128,6 +146,8 @@ public class JumpCheckTests
             var m = Fx.Model(bases[n % bases.Length], 20, 24, yaw: Pick(0, 180));
             WorldVolume[] walls = [.. Pieces(2, TerrainDeclarations.Impassable, 2).Where(w => Distance.EdgeToEdge(m, w) > 0.01)];
             WorldVolume[] woods = Pieces(2, TerrainDeclarations.Difficult, 4), pits = Pieces(1, TerrainDeclarations.Dangerous, 3), hills = Pieces(1, TerrainDeclarations.Steep, 6);
+            // On every fifth table the difficult ground is out of reach, as for a model whose unit another one takes into a wood.
+            if (n % 5 == 4) (woods, hills) = ([Piece(60, 24, 4, 8, TerrainDeclarations.Difficult)], []);
             Guid own = Guid.NewGuid(); var models = new List<PlacedModel>(); var of = new List<Guid>();
             for (var u = 0; u < 3; u++)
             {
@@ -146,7 +166,9 @@ public class JumpCheckTests
                 var to = new Point2(20 + r * Math.Cos(angle), 24 + r * Math.Sin(angle));
                 foreach (var held in new[] { false, true })
                 {
-                    if (!(held ? reach.Reaches(to, 6) : reach.Reaches(to)) || reach.Route(to, held) is not { Jump: { } j } path) continue;
+                    if (!(held ? reach.Reaches(to, 6) : reach.Reaches(to)) || reach.Route(to, held) is not { } path) continue;
+                    if (held) Assert.True(path.Distance <= 6 + 1e-6, $"table {n} to {to}: held to 6\", the way walks {path.Distance}");
+                    if (path.Jump is not { } j) continue;
                     jumped++; if (held) capped++; else if (path.EntersDifficult) enters++;
                     var walk = held ? Math.Min(6, 12 - terms.Less) : 12 - terms.Less;
                     var check = Movement.Check(m, to, walk, walls, held ? [] : woods, held ? null : 6, Opr, models, [.. walls, .. woods, .. pits, .. hills], pits,

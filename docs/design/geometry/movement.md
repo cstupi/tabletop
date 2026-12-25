@@ -127,8 +127,8 @@ through it within the cap, and the client draws that one area.
 
 - `Route(to, shortest?)`: the path a move to `to` is measured along, `Measured`'s path: `Check`'s order over the dangerous volumes the reach was
   given, chosen again round the unstable ones past `unstableOver`; `shortest`, the shortest whatever it enters, once the unit is capped (the cap is
-  judged by the shortest path). The client's ruler follows it and reads its length. Its fields round dangerous ground are settled on first use, or
-  ahead by `PrepareRoute` (the client calls it on the pool when the Ask opens).
+  judged by the shortest path; with a jump, A jump in the move, below). The client's ruler follows it and reads its length. Its
+  fields round dangerous ground are settled on first use, or ahead by `PrepareRoute` (the client calls it on the pool when the Ask opens).
 - `Clamp(target, cap?)`: the target when reachable, else the nearest point a path within the limit gets to (from the start
   and each settled corner, as far toward the target as the length left and the way allow). With `cap`, the unit is held to it.
 - `Triangles(least?)`: the area as triangles. `ReachMesh` walks a quadtree over the square of the allowance, from coarse cells
@@ -187,6 +187,9 @@ never where a clean walk will do:
 2. round difficult ground, within the allowance;
 3. round dangerous ground, within the cap;
 4. any way, within the cap.
+
+Once another model takes the unit into difficult ground (`shortest`), a model takes the first of a walk, a jump round dangerous ground and any jump
+that walks at most the cap, also when no difficult ground is in its own reach.
 
 `MovePath.Jump` is the index of the point the jump leaves from, and `MovePath.Distance` the walk alone. `Bands` and `Union` stay the walk's own.
 `JumpBands` and `JumpUnion` are the whole area in four bands, `MoveBands.Jump` the ground only a jump reaches at no cost; what is left to Difficult and

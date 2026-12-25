@@ -28,17 +28,19 @@ public sealed partial class MoveReach
     readonly MoveSpace _space;
     readonly MoveSpace.Field? _avoiding;
     readonly MoveSpace.Field _any;
-    readonly double _capLimit;
+    /// <summary>What a path through difficult ground is held to: the cap where it binds, else the allowance. `_held`: what every path is once another
+    /// model has taken the unit into such ground (p.11), whether or not any is in this one's reach.</summary>
+    readonly double _capLimit, _held;
     readonly double _unstableOver;
     readonly Lazy<Levels> _levels;
     readonly ConcurrentDictionary<(int Mask, double Limit), Lazy<MoveSpace.Field>> _fields = new();
     readonly Leap? _leap;
 
-    MoveReach(MoveSpace space, double allowance, double capLimit, bool capBinds, double unstableOver, JumpTerms? jump, PlacedModel start, IReadOnlyList<WorldVolume>? surfaces)
+    MoveReach(MoveSpace space, double allowance, double held, bool capBinds, double unstableOver, JumpTerms? jump, PlacedModel start, IReadOnlyList<WorldVolume>? surfaces)
     {
         _space = space;
         Allowance = allowance;
-        _capLimit = capLimit;
+        (_capLimit, _held) = (capBinds ? held : allowance, held);
         _unstableOver = unstableOver;
         var walls = MoveSpace.Held;
         _any = space.Settle(walls, allowance);
@@ -66,14 +68,14 @@ public sealed partial class MoveReach
         // A cap below zero is overspent (MoveRegion.DifficultCap): no way in or through difficult ground is left, however short, and a jump may pass over it only.
         if (difficultCap < -Tolerance.Distance) (impassable, difficult, difficultCap) = ([.. impassable, .. difficult], [], null);
         var binds = difficultCap is { } cap && cap < allowance;
+        var held = binds ? Math.Max(0, difficultCap!.Value) : allowance;
         unstableOver = Math.Max(0, unstableOver);
         // No path within the allowance is longer than it, so an unstable volume is then never dangerous.
         if (unstableOver >= allowance - Tolerance.Distance) unstable = null;
         var space = new MoveSpace(start, jump is null ? allowance : Math.Max(allowance, allowance - jump.Less + jump.Within), impassable, binds ? difficult : [], dangerous ?? [], table, models, surfaces, unstable, units);
         // The cap binds only where a difficult volume is in reach: one listed out of reach caps nothing (Movement.Check fits round it within the allowance).
         binds &= (space.Present & MoveSpace.Difficult) != 0;
-        var capLimit = binds ? Math.Max(0, difficultCap!.Value) : allowance;
-        return new MoveReach(space, allowance, capLimit, binds, unstableOver, jump, start, surfaces);
+        return new MoveReach(space, allowance, held, binds, unstableOver, jump, start, surfaces);
     }
 
     /// <summary>
