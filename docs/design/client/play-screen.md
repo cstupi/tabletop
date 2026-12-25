@@ -214,10 +214,11 @@ allows any number up to each model's own holding, so spending one token of a pos
 legal answer that an allocation would reject. And an allocation carries a single amount with no
 per-target bound, while five tokens across two models holding one and four is a different legal set
 from five across two holding three and two. So the box renders one private `SpinBox` per entry of
-`MaxByModel`, prefixed with the model's name and bounded by that model's own value, and no total
-appears anywhere. The team's maximum is the sum of its own entries and is never rendered as a
-constraint. The map covers every addressed team's models at once, which discloses
-nothing a client does not already hold: `ModelInPlay.SpellTokens` is in every projection. It has to
+`MaxByModel`, prefixed with the model's name and the tokens it has left (`DecisionCard.TokensLeft`,
+`3 tokens left`) and bounded by that model's own value, and no total appears anywhere. The card is
+titled `Spend extra tokens`, because the spell's cost is already paid when the Ask opens. The team's
+maximum is the sum of its own entries and is never rendered as a constraint. The map covers every
+addressed team's models at once, which discloses nothing a client does not already hold: `ModelInPlay.SpellTokens` is in every projection. It has to
 cover both, because the window addresses both teams. P.13 gives the caster's side +1 and the other
 side -1 per token, so the map necessarily names models this player may not spend.
 `AskViewModel.SpendableBy(projection, game, myTeam, legal)` narrows it to the models whose unit

@@ -94,6 +94,7 @@ export function headOf(ask: Ask, p: Projection, n: Names): CardHead {
     : q === 'cast' || q === 'spell_targets' || q === 'spend_tokens' ? 'cast'
     : q === 'end_round' || q === 'confirm' || q === 'game_over' ? 'ready' : 'activation';
   if (q === 'game_over') return head(icon, 'End or continue?', null, ask.prompt);
+  if (q === 'spend_tokens') return head(icon, 'Spend extra tokens', null, ask.prompt);   // the spell's cost is already paid
   return ask.prompt.length <= SHORT_TITLE && !ask.prompt.includes('\n') ? head(icon, ask.prompt) : head(icon, words(q.replaceAll('_', ' ')), null, ask.prompt);
 }
 
@@ -132,6 +133,12 @@ export function unitPips(p: Projection, unitId: string, maxWounds: ReadonlyMap<s
   const models = [...p.models.values()].filter((m) => m.unitId === unitId).map((m) => ({ m, max: maxWounds.get(m.id) ?? 1 }));
   const left = models.filter((x) => !(x.m.location.kind === 'shelf' && x.m.wounds >= x.max)).reduce((s, x) => s + Math.max(0, x.max - x.m.wounds), 0);
   return pipsOf(left, models.reduce((s, x) => s + x.max, 0));
+}
+
+/** The spell tokens a caster has left, in words, for its row of the token spend; the Ask's max for a model the projection lacks. */
+export function tokensLeft(p: Projection, modelId: string, max: number): string {
+  const n = p.models.get(modelId)?.spellTokens ?? max;
+  return `${n} token${n === 1 ? '' : 's'} left`;
 }
 
 /** A move's walk and jump as the card's title has them when every model has the same (`12" + Teleport 6"`), else a line for the models of each offer

@@ -66,6 +66,19 @@ public class GfCasting36Tests
         Assert.Equal(new HashSet<Guid> { wizard.Models[0].Id, near.Models[0].Id, named[reaches] }, caps.Keys.ToHashSet());
     }
 
+    /// <summary>The spell's cost is paid before this Ask, so what is spent here is on top of it (#160).</summary>
+    [Fact]
+    public void The_spend_prompt_says_the_tokens_are_extra()
+    {
+        var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
+        var sim = Casting(RuleSets.Gf360.Id, wizard, [], [Unit("G", "4+", "4+", [], 2, [])]);
+        sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
+        sim.Answer(Samples.Team1, new Chosen($"Fireball|{wizard.Models[0].Id}"));
+        if (sim.AskFor(Samples.Team1).Legal is PieceSelection target) sim.Answer(Samples.Team1, new SelectedPieces([target.Eligible[0]]));   // 3.6.0 p.13: the target before the spend
+        var spend = sim.AskFor(Samples.Team1);
+        Assert.Equal((AskQuestions.SpendTokens, "Spend extra tokens for or against the casting roll"), (spend.Question, spend.Prompt));
+    }
+
     [Theory]
     [InlineData(RuleSets.Gf351Id, "Fireball", false)]
     [InlineData(RuleSets.Gf360Id, "Fireball", true)]

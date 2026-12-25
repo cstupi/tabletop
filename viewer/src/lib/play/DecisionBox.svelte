@@ -156,7 +156,7 @@
           {:else if control.kind === 'spin'}
             <label class="spin">
               <span>{control.label}</span>
-              {#if control.pips}<span class="pips">{control.pips}</span>{/if}
+              <span class="left">{control.left}</span>
               <input type="number" min="0" max={control.max} step="1" value={control.value}
                 oninput={(e) => box.spin(control.id, e.currentTarget.valueAsNumber)} />
             </label>
@@ -271,6 +271,7 @@
   .line { color: var(--text); white-space: pre-line; }   /* plain lines, one a row: the objective standing's forecast */
   .spin { display: flex; gap: var(--space-2); align-items: center; justify-content: space-between; }
   .spin > span:first-child { flex: 1; }
+  .spin .left { font-family: var(--font-num); white-space: nowrap; }
   .spin input { width: 5.5rem; }
   [role='alert'] { margin: 0; }
   .quiet-bands { display: flex; flex-direction: column; gap: var(--space-2); flex: none; }

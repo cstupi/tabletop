@@ -310,12 +310,12 @@ describe('the decision box controller', () => {
   it('token spend offers a box per caster of mine and sends only non-zero spends', () => {
     const r = rig();
     const ask = askOf({ kind: 'token_spend', maxByModel: { [r.s.model.id]: 2, [r.s.rival.id]: 1 } }, { question: 'spend_tokens', teams: [TEAM1, TEAM2], sealed: true });
-    r.apply(open(ask));
+    r.apply({ kind: 'spell_tokens_set', modelId: r.s.model.id, tokens: 2 }, open(ask));
     r.box.render();
     const spins = r.panel.controls.filter((c) => c.kind === 'spin');
-    expect(spins).toEqual([{ kind: 'spin', id: `spin:${r.s.model.id}`, label: 'Battle Brothers (Battle Brother)', max: 2, value: 0, pips: '' }]);
+    expect(spins).toEqual([{ kind: 'spin', id: `spin:${r.s.model.id}`, label: 'Battle Brothers (Battle Brother)', max: 2, value: 0, left: '2 tokens left' }]);
     r.box.spin(`spin:${r.s.model.id}`, 5);
-    expect(r.panel.controls.find((c) => c.kind === 'spin')).toMatchObject({ value: 2 });
+    expect(r.panel.controls.find((c) => c.kind === 'spin')).toMatchObject({ value: 2, left: '2 tokens left' });   // what it holds: it does not count down
     r.box.press('spend');
     expect(answerOf(r.sent[0]!)).toEqual({ kind: 'tokens_spent', counts: { [r.s.model.id]: 2 } });
     const zero = rig();

@@ -14,7 +14,7 @@ import type {
 import { confirmLabel, mine as myAsk, spendableBy, answeredBy, type AskView } from './askView';
 import { actionsOf, expandedActions, numberActions, type CardAction } from './cardActions';
 import { CasualtyPick } from './casualtyPick';
-import { closestOf, groupsOf, headOf, keyCap, targetText, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
+import { closestOf, groupsOf, headOf, keyCap, targetText, quietOf, tokensLeft, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
 import { clickAnswers, narrowed, othersPiece, decisionOf, number as numberChoices, unitNamed, type Numbered } from './decisionView';
 import { midDeploy, offTable, pickable, type MidDeploy } from './deployView';
 import { drawnKey, setAsideChipOf, setAsideCommand, type SetAsideChip } from './setAsideView';
@@ -45,7 +45,7 @@ export type Control =
   | { readonly kind: 'note' | 'label' | 'reason' | 'detail' | 'line'; readonly text: string; readonly id?: string }   // note and reason in warning colour; a reason with no text draws nothing; detail dim
   | { readonly kind: 'chip'; readonly id: string; readonly label: string; readonly pressed: boolean; readonly disabled?: boolean;
       readonly target?: { readonly name: string; readonly ordinal: number } | null }
-  | { readonly kind: 'spin'; readonly id: string; readonly label: string; readonly max: number; readonly value: number; readonly pips?: string }
+  | { readonly kind: 'spin'; readonly id: string; readonly label: string; readonly max: number; readonly value: number; readonly left: string }
   | { readonly kind: 'group'; readonly id: string; readonly group: OptionGroup; readonly tiles: readonly TileControl[] }
   | { readonly kind: 'row'; readonly id: string; readonly label: string; readonly key: string; readonly pips: string | null; readonly ordinal: number; readonly disabled: boolean; readonly pieces: readonly string[];
       /** A line of the card, not a button: nothing to press (declare_targets' closest units). */
@@ -492,8 +492,7 @@ export class DecisionBox {
     const team = this.#host.acting()!;
     const spendable = spendableBy(p, this.#host.state().game!, team, mine.ask.legal as TokenSpend);
     const values = new Map<string, number>([...spendable.keys()].map((id) => [id, 0]));
-    const tokens = (id: string): string => { const n = p.models.get(id)?.spellTokens ?? spendable.get(id)!; return '●'.repeat(n); };
-    const spin = (id: string): Control => ({ kind: 'spin', id: `spin:${id}`, label: names.piece(id), max: spendable.get(id)!, value: values.get(id)!, pips: tokens(id) });
+    const spin = (id: string): Control => ({ kind: 'spin', id: `spin:${id}`, label: names.piece(id), max: spendable.get(id)!, value: values.get(id)!, left: tokensLeft(p, id, spendable.get(id)!) });
     this.#spins = { values, max: spendable, rebuild: () => this.#segment([...values.keys()].map((id) => [spin(id)] as const)) };
     for (const id of spendable.keys()) this.add(spin(id));
     this.#segmentLength = spendable.size;
