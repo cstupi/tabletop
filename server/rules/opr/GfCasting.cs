@@ -234,7 +234,10 @@ public static partial class GfCasting
         {
             var (_, caster) = Picked(ctx.Frame);
             var casterUnit = ctx.Projection.Models[caster].UnitId;
-            var live = ctx.Settle(new Interaction(ctx.State, ctx.Properties, Party.Whole(ctx.State, casterUnit), null, null, null, null, Battlefield.TerrainUnder(ctx.State, casterUnit)));
+            // The roll is the caster model's: its own rules and its weapons' (3.6 p.15 Spell Amplifier is printed on a staff), with the unit's rules and
+            // grants. Another model's staff is not this caster's.
+            var party = Party.Of(ctx.State, casterUnit, [caster], ctx.Projection.Models[caster].Slot.Weapons.Select(w => w.Id));
+            var live = ctx.Settle(new Interaction(ctx.State, ctx.Properties, party, null, null, null, null, Battlefield.TerrainUnder(ctx.State, casterUnit)));
             ctx.Roll(GfRolls.CastingPlan(ctx, live, ctx.Frame.Value("net_tokens"), conduit: Origin(ctx.State, ctx.Frame) is not null), 1);
             return new Complete(ctx.Consume(live));
         }
