@@ -68,4 +68,29 @@ public class KeyOverlayViewTests
         Assert.Contains(R("range rings", "J"), KeyOverlayView.Table(keys).Rows);
         Assert.Contains(R("range rings", "J"), KeyOverlayView.Of(null, null, [], keys)[2].Rows);
     }
+
+    static string[] Packed(IReadOnlyList<KeyGroup> groups, int columns) => [.. KeyOverlayView.Pack(groups, columns).Select(c => string.Join(" / ", c.Select(g => g.Title)))];
+
+    /// <summary>A view too narrow for a column per group stacks the shortest two, so the overlay stays as low as it can (issue #157).</summary>
+    [Fact]
+    public void Fewer_columns_stack_the_shortest_groups()
+    {
+        var choose = KeyOverlayView.Of(AskMode.Choose, "Activate", [], KeyBindings.Default);
+        Assert.Equal(["Now · Activate", "Camera", "Measure", "Table"], Packed(choose, 4));
+        Assert.Equal(["Now · Activate / Measure", "Camera", "Table"], Packed(choose, 3));
+        Assert.Equal(["Now · Advance", "Camera / Measure", "Table"], Packed(KeyOverlayView.Of(AskMode.Move, "Advance", MoveActions, KeyBindings.Default), 3));
+    }
+
+    [Fact]
+    public void Packing_keeps_every_group_once_and_a_column_s_order()
+    {
+        foreach (var groups in new[] { KeyOverlayView.Of(null, null, []), KeyOverlayView.Of(AskMode.Move, "Advance", MoveActions), KeyOverlayView.Of(AskMode.Choose, "Activate", []) })
+            for (var n = 1; n <= groups.Count; n++)
+            {
+                var columns = KeyOverlayView.Pack(groups, n);
+                Assert.Equal(n, columns.Count);
+                Assert.Equal(groups.OrderBy(g => g.Title), columns.SelectMany(c => c).OrderBy(g => g.Title));
+                Assert.All(columns, c => Assert.Equal(c.OrderBy(g => groups.ToList().IndexOf(g)), c));
+            }
+    }
 }

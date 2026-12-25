@@ -30,7 +30,8 @@ export type HudFit = (part: HudPart, slot: Rect) => { w: number; h: number } | n
 export const M = 8, COLUMN = 420, CORNER_H = 40, HEADER_W = 760, HEADER_H = 96, TOAST_W = 360, TOAST_H = 120, DECISION_W = 480,
   DICE_H = 96, REPLAY_H = 112, LOG_W = 640, LOG_MAX_H = 720, CORNER_BUTTON = 38, LOADING_H = 36, LOADING_W = 280, BANNER_H = 136, END_W = 480,
   END_H = 360, TOP_BAR_H = 56, RAIL_W = 56, PANEL_W = 360, HINT_H = 32, SETUP_CORNER_W = 360,
-  CARD_W = 480;   // the unit card, wider than the roster over it, so its weapons and rules wrap less and it stands lower
+  CARD_W = 480,   // the unit card, wider than the roster over it, so its weapons and rules wrap less and it stands lower
+  COMPACT_BELOW = 1280, COMPACT_DECISION_W = 456;
 
 export const PLAY: readonly HudRow[] = [
   { part: 'corner', x: 'left', y: 'top', w: fixed(COLUMN), h: fixed(CORNER_H) },
@@ -45,6 +46,26 @@ export const PLAY: readonly HudRow[] = [
   { part: 'decision', x: 'right', y: 'bottom', w: fixed(DECISION_W), h: fill() },
   { part: 'dice', x: 'right', y: 'bottom', w: fixed(DECISION_W), h: fixed(DICE_H), on: 'decision', hiddenWhile: 'logPanel' },
   { part: 'logPanel', x: 'right', y: 'top', w: fixed(LOG_W), h: fill(LOG_MAX_H), on: 'decision' },
+  { part: 'banner', x: 'stretch', y: 'third', w: fill(), h: fixed(BANNER_H), overlay: true, always: true },
+  { part: 'endMessage', x: 'centre', y: 'middle', w: fixed(END_W), h: fixed(END_H), overlay: true, always: true },
+];
+
+/** The compact table (HudFrame.CompactPlay): play in a view under COMPACT_BELOW wide. The header before the toasts, the open log in the left
+ *  column over the roster's and the cards' slots, a narrower right column, the loading strip an overlay at the left
+ *  column's foot. */
+export const COMPACT_PLAY: readonly HudRow[] = [
+  { part: 'corner', x: 'left', y: 'top', w: fixed(COLUMN), h: fixed(CORNER_H) },
+  { part: 'logButton', x: 'right', y: 'top', w: atLeast(CORNER_BUTTON), h: atLeast(CORNER_BUTTON), always: true },
+  { part: 'undoButton', x: 'right', y: 'top', w: atLeast(CORNER_BUTTON), h: atLeast(CORNER_BUTTON), beside: 'logButton', always: true },
+  { part: 'header', x: 'centre', y: 'top', w: fill(HEADER_W), h: atLeast(HEADER_H), always: true },
+  { part: 'toasts', x: 'right', y: 'top', w: fixed(TOAST_W), h: fixed(TOAST_H), overlay: true, always: true },
+  { part: 'replay', x: 'left', y: 'bottom', w: fixed(COLUMN), h: atLeast(REPLAY_H) },
+  { part: 'loading', x: 'left', y: 'bottom', w: fixed(LOADING_W), h: fixed(LOADING_H), overlay: true, always: true },
+  { part: 'logPanel', x: 'left', y: 'top', w: fixed(CARD_W), h: fill(LOG_MAX_H) },
+  { part: 'roster', x: 'left', y: 'top', w: fixed(COLUMN), h: fill(), hiddenWhile: 'logPanel' },
+  { part: 'unitCard', x: 'left', y: 'top', w: fixed(CARD_W), h: fill(), on: 'roster', keeps: 'bottom', hiddenWhile: 'logPanel' },
+  { part: 'decision', x: 'right', y: 'bottom', w: fixed(COMPACT_DECISION_W), h: fill() },
+  { part: 'dice', x: 'right', y: 'bottom', w: fixed(COMPACT_DECISION_W), h: fixed(DICE_H), on: 'decision', hiddenWhile: 'logPanel' },
   { part: 'banner', x: 'stretch', y: 'third', w: fill(), h: fixed(BANNER_H), overlay: true, always: true },
   { part: 'endMessage', x: 'centre', y: 'middle', w: fixed(END_W), h: fixed(END_H), overlay: true, always: true },
 ];
@@ -79,8 +100,9 @@ const spansX = (a: Rect, b: Rect): boolean => a.x < right(b) && b.x < right(a);
 export const overlaps = (a: Rect, b: Rect): boolean => spansX(a, b) && a.y < bottom(b) && b.y < bottom(a);
 const gapOf = (r: HudRow): number => r.gap ?? M;
 
-/** HudFrame.Of. */
-export function hudFrameOf(w: number, h: number, shown: ReadonlySet<HudPart>, fit: HudFit | null = null, rows: readonly HudRow[] = PLAY): HudFrame {
+/** HudFrame.Of: with no rows given, play's table for the view's width. */
+export function hudFrameOf(w: number, h: number, shown: ReadonlySet<HudPart>, fit: HudFit | null = null,
+  rows: readonly HudRow[] = w < COMPACT_BELOW ? COMPACT_PLAY : PLAY): HudFrame {
   const window: Rect = { x: 0, y: 0, w, h };
   const covered = new Set(rows.filter((r) => r.hiddenWhile !== undefined && shown.has(r.hiddenWhile)).map((r) => r.part));
   const visible = rows.filter((r) => (r.always === true || shown.has(r.part)) && !covered.has(r.part));

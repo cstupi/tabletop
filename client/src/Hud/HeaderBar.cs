@@ -24,7 +24,7 @@ public partial class HeaderBar : PanelContainer
     IReadOnlyDictionary<Guid, string> _tips = new Dictionary<Guid, string>();
     string? _drawnTop, _drawnMiddle, _drawnWait;   // what each line last drew
     bool _marksOnTop = true;                       // the objectives fit on line 1
-    float _width;     // the slot's width (FitTo)
+    float _width; HeaderFit _tightest = HeaderFit.Tight;     // the slot's width and the tightest fit it allows (FitTo)
     // Line 1's round box and line 2's and 3's children stand across renders: a render sets them (Kept, Look).
     readonly HBoxContainer _roundBox = new() { MouseFilter = MouseFilterEnum.Stop };
     readonly TextureRect _roundIcon = HudBits.Icon("round", Ui.Accent, 20);
@@ -79,11 +79,13 @@ public partial class HeaderBar : PanelContainer
         _top.AddChild(_menu); _top.MoveChild(_menu, at);
     }
 
-    /// <summary>The slot's width: the lines redraw at the fullest fit for it when it changes.</summary>
-    public void FitTo(float width)
+    /// <summary>The slot's width: the lines redraw at the fullest fit for it when it changes. Bare and Least only in the compact frame, where Undo stands
+    /// right beside the header; a wider view leaves a Tight header room to run over its slot and keep the activation dots.</summary>
+    public void FitTo(float width, bool compact)
     {
-        if (Math.Abs(width - _width) < 0.5f) return;
-        _width = width; _drawnTop = _drawnMiddle = _drawnWait = null;
+        var tightest = compact ? HeaderFit.Least : HeaderFit.Tight;
+        if (Math.Abs(width - _width) < 0.5f && tightest == _tightest) return;
+        _width = width; _tightest = tightest; _drawnTop = _drawnMiddle = _drawnWait = null;
         Render();
     }
 
@@ -110,17 +112,19 @@ public partial class HeaderBar : PanelContainer
         var width = _width.ToString(System.Globalization.CultureInfo.InvariantCulture);
         var topKey = Key(round.ToString(), string.Join(",", tiles), string.Join(",", objectives), string.Join(",", _tips.Values), m.Round.ToString(), game!.Status.ToString(), HeaderView.RuleSetLine(game!), width);
         // Each of the first two lines draws the fullest fit that fits the slot; the objectives leave line 1 for line 2 only when line 1
-        // still overflows at Tight.
+        // still overflows at Tight, and Bare and Least come after that.
         var inner = _width - (GetThemeStylebox("panel")?.GetMinimumSize().X ?? 0);
         bool Fits(Control line) => _width <= 0 || line.GetCombinedMinimumSize().X <= inner;
         if (topKey != _drawnTop)
         {
             _drawnTop = topKey; _marksOnTop = true;
-            for (HeaderFit? fit = HeaderFit.Full; fit is { } f; fit = HeaderView.Tighter(f))
+            for (HeaderFit? fit = HeaderFit.Full; fit is { } f; fit = f == _tightest ? null : HeaderView.Tighter(f))
             {
-                Top(f, true, round, tiles, objectives, m, game!);
+                Top(f, _marksOnTop, round, tiles, objectives, m, game!);
                 if (Fits(_top)) break;
-                if (f == HeaderFit.Tight) { _marksOnTop = false; Top(f, false, round, tiles, objectives, m, game!); }
+                if (f != HeaderFit.Tight) continue;
+                _marksOnTop = false; Top(f, false, round, tiles, objectives, m, game!);
+                if (Fits(_top)) break;
             }
         }
         var middleKey = Key(m.ActiveUnit, HeaderView.ActivationLine(p!, game!, names, _s.MyTeamId), m.Action, string.Join(",", m.Outline), m.Result,
@@ -128,7 +132,7 @@ public partial class HeaderBar : PanelContainer
         if (middleKey != _drawnMiddle)
         {
             _drawnMiddle = middleKey;
-            for (HeaderFit? fit = HeaderFit.Full; fit is { } f; fit = HeaderView.Tighter(f))
+            for (HeaderFit? fit = HeaderFit.Full; fit is { } f; fit = f == _tightest ? null : HeaderView.Tighter(f))
             {
                 var line = m.ActiveUnit is { } active ? HeaderView.ActivationLine(p!, game!, names, _s.MyTeamId, f) ?? active : null;
                 Middle(f, _marksOnTop ? [] : objectives, m, line, game!);
@@ -170,6 +174,10 @@ public partial class HeaderBar : PanelContainer
         if (m.Result is { } result)
         {
             _gameOver.Text = $"✓ {result}";
+            var cut = fit == HeaderFit.Least;   // a long result: the button takes the line and cuts its text
+            _gameOver.ClipText = cut; _gameOver.TextOverrunBehavior = cut ? TextServer.OverrunBehavior.TrimEllipsis : TextServer.OverrunBehavior.NoTrimming;
+            _gameOver.SizeFlagsHorizontal = cut ? SizeFlags.ExpandFill : SizeFlags.Fill;
+            Look.Tip(_gameOver, cut ? _gameOver.Text : "");
             _middleKids.Take("over", () => _gameOver);
         }
         else if (activationLine is not null)
@@ -252,10 +260,11 @@ public partial class HeaderBar : PanelContainer
     static void Tile(TileControls c, TeamTile t, bool dots, HeaderFit fit)
     {
         c.TeamId = t.TeamId;
+        var least = fit == HeaderFit.Least;
         var team = Ui.Team(t.Ordinal);
         var tip = $"{t.Name} · {HeaderView.ScoreText(t.Score)}{(t.Mine ? " · you" : "")}{(t.Acting ? " · their turn" : "")}";
-        var showDots = dots && t.InPlay > 0;
-        if (showDots) tip += $" · {HeaderView.NotActivatedText(t.InPlay - t.Acted)}";
+        var counted = dots && t.InPlay > 0;
+        if (counted) tip += $" · {HeaderView.NotActivatedText(t.InPlay - t.Acted)}";
         Look.Tip(c, tip);
         var f = c.Frame;
         var (bg, border, width, detail, radius) = (team with { A = t.Acting ? 0.22f : 0.10f }, team with { A = t.Acting ? 1f : 0.45f }, t.Acting ? 2 : 1,
@@ -265,13 +274,16 @@ public partial class HeaderBar : PanelContainer
         if (f.BorderWidthTop != width) { f.BorderWidthTop = f.BorderWidthRight = f.BorderWidthBottom = width; }
         if (f.CornerDetail != detail) f.CornerDetail = detail;
         if (f.CornerRadiusTopLeft != radius) f.SetCornerRadiusAll(radius);
-        c.Player.Visible = t.Mine; if (t.Mine) Look.Icon(c.Player, "player", team);
-        Look.Text(c.Title, t.Name.ToUpperInvariant()); Look.Ink(c.Title, team);
+        c.Player.Visible = t.Mine && !least; if (c.Player.Visible) Look.Icon(c.Player, "player", team);
+        Look.Text(c.Title, HeaderView.TileName(t, fit).ToUpperInvariant()); Look.Ink(c.Title, team);
+        // At Least the tiles share the line, and a high score cuts the name rather than run over it.
+        c.SizeFlagsHorizontal = c.Title.SizeFlagsHorizontal = least ? SizeFlags.ExpandFill : SizeFlags.Fill;
+        c.Title.ClipText = least; c.Title.TextOverrunBehavior = least ? TextServer.OverrunBehavior.TrimEllipsis : TextServer.OverrunBehavior.NoTrimming;
         Look.Text(c.Score, t.Score.ToString()); Look.FontSize(c.Score, Ui.Current.Body.Size + 6);
         c.Vp.Visible = fit == HeaderFit.Full;
-        c.Dots.Visible = showDots;
-        if (showDots) { Look.Text(c.Dots, t.Dots ? new string('●', t.Acted) + new string('○', t.InPlay - t.Acted) : t.CountText); Look.Ink(c.Dots, team); }
-        c.Turn.Visible = t.Acting; if (t.Acting) Look.Icon(c.Turn, "turn", team);
+        c.Dots.Visible = counted && fit < HeaderFit.Bare;   // the count stays in the tooltip
+        if (c.Dots.Visible) { Look.Text(c.Dots, t.Dots ? new string('●', t.Acted) + new string('○', t.InPlay - t.Acted) : t.CountText); Look.Ink(c.Dots, team); }
+        c.Turn.Visible = t.Acting && !least; if (c.Turn.Visible) Look.Icon(c.Turn, "turn", team);   // at Least the brighter border alone says so
     }
 
     /// <summary>An objective: its icon in the chip frame, the controller's colour when held; past Full the bare icon in that colour.</summary>

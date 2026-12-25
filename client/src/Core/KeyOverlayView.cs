@@ -64,6 +64,20 @@ public static class KeyOverlayView
         return now.Length == 0 ? rest : [new KeyGroup($"Now · {title}", "key", now), .. rest];
     }
 
+    /// <summary>The groups in this many columns: one each, then the two shortest stacked until they fit, each column in the groups' order.</summary>
+    public static IReadOnlyList<IReadOnlyList<KeyGroup>> Pack(IReadOnlyList<KeyGroup> groups, int columns)
+    {
+        var order = groups.ToList();
+        var packed = groups.Select(g => new List<KeyGroup> { g }).ToList();
+        while (packed.Count > Math.Max(1, columns))
+        {
+            var shortest = Enumerable.Range(0, packed.Count).OrderBy(i => packed[i].Sum(g => g.Rows.Count + 1)).Take(2).Order().ToList();   // +1: the caption
+            packed[shortest[0]] = [.. packed[shortest[0]].Concat(packed[shortest[1]]).OrderBy(g => order.IndexOf(g))];
+            packed.RemoveAt(shortest[1]);
+        }
+        return packed;
+    }
+
     static KeyRow AllThreats(KeyBindings k) => R("all enemy threats", k.CapsOf(Intent.ToggleAllThreats));
 
     static IReadOnlyList<KeyRow> Now(AskMode mode, KeyBindings k) => mode switch

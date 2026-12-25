@@ -85,6 +85,7 @@ public partial class GameScreen : Control
             Input.IntentPressed += i => { if (i == Intent.ToggleHitboxes) _session.UpdateSettings(x => x with { ShowHitboxes = !x.ShowHitboxes }); if (i == Intent.ToggleTerrainHitboxes) _session.UpdateSettings(x => x with { ShowTerrainHitboxes = !x.ShowTerrainHitboxes }); };
             // The selected terrain piece or setup marker, in setup and play, in the unit card's slot (GameScreen.Layout).
             _hud.AddChild(_terrainCard = new TerrainCard()); _terrainCard.Bind(_session, Input, Toast, _folds);
+            _hud.MoveChild(_terrainCard, _toasts.GetIndex());   // under the toasts, as every panel
             _terrainCard.MinimumSizeChanged += QueueLayout; _terrainCard.VisibilityChanged += QueueLayout;
         }
         Input.SelectionChanged += ShowSelection;
@@ -217,7 +218,7 @@ public partial class GameScreen : Control
         _tableBox.Visible = !lobbyOnly;
         if (_wasWaiting)
         {
-            if (_waiting is null) { _hud.AddChild(_waiting = new WaitingPanel()); _waiting.MinimumSizeChanged += QueueLayout; }
+            if (_waiting is null) { _hud.AddChild(_waiting = new WaitingPanel()); _hud.MoveChild(_waiting, _toasts.GetIndex()); _waiting.MinimumSizeChanged += QueueLayout; }   // under the toasts, as every panel
             else _waiting.Refresh();
             QueueLayout();
         }

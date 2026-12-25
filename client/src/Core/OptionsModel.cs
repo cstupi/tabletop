@@ -229,7 +229,7 @@ public sealed class OptionsModel
 
         new("theme", I, "Theme", "Colours, fonts and panels of the whole client.", OptionKind.Themes, s => Math.Max(0, UiThemes.All.ToList().IndexOf(UiThemes.Resolve(s.Theme))),
             (s, v) => s with { Theme = UiThemes.All[v].Id }) { Choices = UiThemes.All.Select(t => t.Name).ToList(), Max = UiThemes.All.Count - 1 },
-        Slider("ui-scale", I, "UI scale", "The size of every panel, button and text. Default 100 %.", ClientSettings.MinUiScale, ClientSettings.MaxUiScale, 5, Percent, s => s.UiScale, (s, v) => s with { UiScale = v }),
+        Slider("ui-scale", I, "UI scale", "The size of every panel, button and text; smaller in a window too small to hold them. Default 100 %.", ClientSettings.MinUiScale, ClientSettings.MaxUiScale, 5, Percent, s => s.UiScale, (s, v) => s with { UiScale = v }),
         Slider("tooltip-delay", I, "Tooltip delay", "How long the pointer rests before a tooltip shows. Default 0.15 s.", 0, 1000, 50, Seconds, s => s.TooltipMs, (s, v) => s with { TooltipMs = v }),
         Slider("toast-duration", I, "Toast duration", "How long a message stays in the top right. Default 4 s.", 2, 10, 1, v => $"{v} s", s => s.ToastSeconds, (s, v) => s with { ToastSeconds = v }),
 

@@ -100,7 +100,7 @@ export interface UnitLabel { readonly bottom: number; readonly height: number }
 /**
  * UnitActionsPlace.Rect: where the buttons' row stands on screen: centred over the point, its bottom the margin above the models' top or the
  * name label's top, whichever is higher; inside the view less the margin, and off every covered rectangle (grown by the margin): the nearest
- * clear place beside, above or below one it would sit under.
+ * clear place beside, above or below one it would sit under, else the nearest clear corner between any two.
  */
 export function placeRect(centreX: number, top: number, w: number, h: number, view: Rect, covered: readonly Rect[], margin: number,
   label: UnitLabel | null = null): Rect {
@@ -113,13 +113,17 @@ export function placeRect(centreX: number, top: number, w: number, h: number, vi
   const clear = (r: Rect): boolean => !grown.some((g) => overlaps(g, r));
   const want = inside(centreX - w / 2, bottom - h);
   if (clear(want)) return want;
-  let best: Rect | null = null, cost = Infinity;
-  for (const g of grown.filter((x) => overlaps(x, want)))
-    for (const c of [inside(g.x - w, want.y), inside(g.x + g.w, want.y), inside(want.x, g.y - h), inside(want.x, g.y + g.h)]) {
+  const nearest = (places: readonly Rect[]): Rect | null => {
+    let best: Rect | null = null, cost = Infinity;
+    for (const c of places) {
       const d = Math.abs(c.x - want.x) + Math.abs(c.y - want.y);
-      if (clear(c) && d < cost) { best = c; cost = d; }
+      if (d < cost && clear(c)) { best = c; cost = d; }
     }
-  return best ?? want;
+    return best;
+  };
+  return nearest(grown.filter((g) => overlaps(g, want)).flatMap((g) => [inside(g.x - w, want.y), inside(g.x + g.w, want.y), inside(want.x, g.y - h), inside(want.x, g.y + g.h)]))
+    ?? nearest(grown.flatMap((a) => grown.flatMap((b) => [a.x - w, a.x + a.w].flatMap((x) => [b.y - h, b.y + b.h].map((y) => inside(x, y))))))
+    ?? want;
 }
 
 /**

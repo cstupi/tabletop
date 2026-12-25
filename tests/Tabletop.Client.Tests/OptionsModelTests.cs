@@ -55,6 +55,10 @@ public class OptionsModelTests
     }
 
     [Fact]
+    public void The_ui_scale_slider_ends_at_200()
+        => Assert.Equal((75, 200, 5), (Row("ui-scale").Min, Row("ui-scale").Max, Row("ui-scale").Step));
+
+    [Fact]
     public void Reset_tab_touches_only_its_own_category()
     {
         var m = new OptionsModel(ClientSettings.Default with { PanSpeed = 150, InvertZoom = true, WoundNumbers = false, UiScale = 125,

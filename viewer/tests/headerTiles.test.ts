@@ -32,6 +32,8 @@ describe('HeaderView tiles (HeaderView.Tiles)', () => {
     const items: OutlineItem[] = [{ label: 'Pick target', state: 'done' }, { label: 'Target moves', state: 'current' }, { label: 'Melee', state: 'next' }];
     expect(items.map((i) => stepText(i, 'full'))).toEqual(['✓ Pick target', '● Target moves', '○ Melee']);
     expect(items.map((i) => stepText(i, 'compact'))).toEqual(['✓', '● Target moves', '○']);
+    expect(items.map((i) => stepText(i, 'least'))).toEqual(['✓', '●', '○']);
+    expect([roundText(4, null, 'least'), roundText(0, null, 'least')]).toEqual(['4', 'Before 1']);
   });
 
   it('the waiting line is my move in my colour, else the waiting team with what it does', () => {

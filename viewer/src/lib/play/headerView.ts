@@ -130,19 +130,20 @@ export function tiles(p: Projection, game: GameInfo, n: Names, mine: readonly st
 }
 
 /** HeaderFit: how much the header's lines draw to fit; compact draws the step strip's marks without their words but for the current step's,
- *  tight also the round as its number. */
-export type HeaderFit = 'full' | 'compact' | 'tight';
+ *  tight also the round as its number, least only the marks (bare is Godot's tile without its dots). The page's bar draws full or compact. */
+export type HeaderFit = 'full' | 'compact' | 'tight' | 'bare' | 'least';
 
-/** The round on the header (HeaderView.RoundText): `Round 2`; before round 1 the phase (`Deployment`), else `Before round 1`. */
+/** The round on the header (HeaderView.RoundText): `Round 2`; before round 1 the phase (`Deployment`), else `Before round 1`, at least
+ *  `Before 1`. */
 export function roundText(round: number, phase: string | null | undefined, fit: HeaderFit = 'full'): string {
-  if (round > 0) return fit === 'tight' ? `${round}` : `Round ${round}`;
-  return phase ? phase.charAt(0).toUpperCase() + phase.slice(1).replaceAll('-', ' ') : 'Before round 1';
+  if (round > 0) return fit === 'full' || fit === 'compact' ? `Round ${round}` : `${round}`;
+  return phase ? phase.charAt(0).toUpperCase() + phase.slice(1).replaceAll('-', ' ') : fit === 'least' ? 'Before 1' : 'Before round 1';
 }
 
-/** HeaderView.StepText: a step's mark (✓ done, ● current, ○ to come) and label; past full only the current step keeps its label. */
+/** HeaderView.StepText: a step's mark (✓ done, ● current, ○ to come) and label; past full only the current step keeps its label, at least none. */
 export function stepText(item: OutlineItem, fit: HeaderFit): string {
   const mark = item.state === 'done' ? '✓' : item.state === 'current' ? '●' : '○';
-  return fit === 'full' || item.state === 'current' ? `${mark} ${item.label}` : mark;
+  return fit === 'full' || (fit !== 'least' && item.state === 'current') ? `${mark} ${item.label}` : mark;
 }
 
 const ACTION_ICONS = ['hold', 'advance', 'rush', 'charge'] as const;

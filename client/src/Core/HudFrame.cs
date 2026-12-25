@@ -58,7 +58,7 @@ public delegate (float W, float H)? HudFit(HudPart part, HudRect slot);
 
 /// <summary>
 /// The one answer to "where is everything" (spec 2026-11-21-one-hud-frame-design.md): every part's slot and measured rect for a window
-/// size, the parts that show and their measured sizes, from one table of rows (Play, Setup). Obstacles are the shown panels as they stand
+/// size, the parts that show and their measured sizes, from one table of rows (Play, CompactPlay, Setup). Obstacles are the shown panels as they stand
 /// (measured), which every overlay keeps off. Every slot is whole pixels: a box container sums its children's minimums as integers, so a
 /// part fitted to a fractional slot never settles.
 /// </summary>
@@ -67,7 +67,9 @@ public sealed class HudFrame
     public const float M = 8, Column = 420, CornerH = 40, HeaderW = 760, HeaderH = 96, ToastW = 360, ToastH = 120, DecisionW = 480,
         DiceH = 96, ReplayH = 112, LogW = 640, LogMaxH = 720, CornerButton = 38, LoadingH = 36, LoadingW = 280, BannerH = 136, EndW = 480, EndH = 360,
         TopBarH = 56, RailW = 56, PanelW = 360, HintH = 32, SetupCornerW = 360,
-        CardW = 480;   // the unit card, wider than the roster over it, so its weapons and rules wrap less and it stands lower
+        CardW = 480,   // the unit card, wider than the roster over it, so its weapons and rules wrap less and it stands lower
+        CompactBelow = 1280,       // the view's width under which play draws CompactPlay
+        CompactDecisionW = 456;    // what the card and three gaps leave of the narrowest view, 960 (Full HD at 200 % UI scale)
 
     /// <summary>Play (spec 2026-11-07-ux-redesign-2-play-hud.md → HUD frame): the corner top left, Log in the top right corner with Undo left of
     /// it and the toasts below them, the header centred between, the left column (roster over the unit card, the replay bar at its foot),
@@ -91,6 +93,29 @@ public sealed class HudFrame
         new(HudPart.EndMessage, HudX.Centre, HudY.Middle, HudSize.Fixed(EndW), HudSize.Fixed(EndH)) { Overlay = true, Always = true },
     ];
 
+    /// <summary>Play in a view under CompactBelow wide, down to 960x540 (spec 2026-12-25-ui-scale-200-design.md → The compact play Hud). Against
+    /// Play: the header comes before the toasts, so it is as wide as the corner and Undo leave and the toasts stand below it; the open log takes
+    /// the left column, where the roster and the card give it their place, so the decision box keeps the right one; the right column is
+    /// narrower, so it stands beside the card; the loading strip is an overlay at the left column's foot, so it neither takes height from the
+    /// decision box nor covers its buttons.</summary>
+    public static readonly IReadOnlyList<HudRow> CompactPlay =
+    [
+        new(HudPart.Corner, HudX.Left, HudY.Top, HudSize.Fixed(Column), HudSize.Fixed(CornerH)),
+        new(HudPart.LogButton, HudX.Right, HudY.Top, HudSize.AtLeast(CornerButton), HudSize.AtLeast(CornerButton)) { Always = true },
+        new(HudPart.UndoButton, HudX.Right, HudY.Top, HudSize.AtLeast(CornerButton), HudSize.AtLeast(CornerButton)) { Beside = HudPart.LogButton, Always = true },
+        new(HudPart.Header, HudX.Centre, HudY.Top, HudSize.Fill(HeaderW), HudSize.AtLeast(HeaderH)) { Always = true },
+        new(HudPart.Toasts, HudX.Right, HudY.Top, HudSize.Fixed(ToastW), HudSize.Fixed(ToastH)) { Overlay = true, Always = true },
+        new(HudPart.Replay, HudX.Left, HudY.Bottom, HudSize.Fixed(Column), HudSize.AtLeast(ReplayH)),
+        new(HudPart.Loading, HudX.Left, HudY.Bottom, HudSize.Fixed(LoadingW), HudSize.Fixed(LoadingH)) { Overlay = true, Always = true },
+        new(HudPart.LogPanel, HudX.Left, HudY.Top, HudSize.Fixed(CardW), HudSize.Fill(LogMaxH)),
+        new(HudPart.Roster, HudX.Left, HudY.Top, HudSize.Fixed(Column), HudSize.Fill()) { HiddenWhile = HudPart.LogPanel },
+        new(HudPart.UnitCard, HudX.Left, HudY.Top, HudSize.Fixed(CardW), HudSize.Fill()) { On = HudPart.Roster, Keeps = HudY.Bottom, HiddenWhile = HudPart.LogPanel },
+        new(HudPart.Decision, HudX.Right, HudY.Bottom, HudSize.Fixed(CompactDecisionW), HudSize.Fill()),
+        new(HudPart.Dice, HudX.Right, HudY.Bottom, HudSize.Fixed(CompactDecisionW), HudSize.Fixed(DiceH)) { On = HudPart.Decision, HiddenWhile = HudPart.LogPanel },
+        new(HudPart.Banner, HudX.Stretch, HudY.Third, HudSize.Fill(), HudSize.Fixed(BannerH)) { Overlay = true, Always = true },
+        new(HudPart.EndMessage, HudX.Centre, HudY.Middle, HudSize.Fixed(EndW), HudSize.Fixed(EndH)) { Overlay = true, Always = true },
+    ];
+
     /// <summary>Lobby and setup (spec 2026-11-21-setup-screen-layout-design.md → Layout): the top bar edge to edge with the corner centred in
     /// its left end, the key hint bar at the foot, the tool rail and the open tool's panel down the left, the table's box the rest, and in
     /// it the loading strip at its foot, the selected piece's card on the right and the toasts left of the card.</summary>
@@ -106,6 +131,14 @@ public sealed class HudFrame
         new(HudPart.TerrainCard, HudX.Right, HudY.Top, HudSize.Fixed(Column), HudSize.Fill()) { In = HudPart.Table, Keeps = HudY.Bottom, Always = true },
         new(HudPart.Toasts, HudX.Right, HudY.Top, HudSize.Fixed(ToastW), HudSize.Fixed(ToastH)) { In = HudPart.Table, Beside = HudPart.TerrainCard, Overlay = true, Always = true },
     ];
+
+    /// <summary>Lobby and setup in a view under CompactBelow wide, down to 960x540: the toasts come before the selected piece's card, so they stand
+    /// over it at the table's top right; beside the card and the open tool's panel there is no room for them.</summary>
+    static readonly IReadOnlyList<HudRow> CompactSetup = [.. Setup.Where(r => r.Part is not (HudPart.Toasts or HudPart.TerrainCard)),
+        Setup.Single(r => r.Part == HudPart.Toasts) with { Beside = null }, Setup.Single(r => r.Part == HudPart.TerrainCard)];
+
+    /// <summary>Lobby's and setup's table for a view this wide.</summary>
+    public static IReadOnlyList<HudRow> SetupFor(float w) => w < CompactBelow ? CompactSetup : Setup;
 
     public static readonly HudFrame Empty = new(new Dictionary<HudPart, HudRect>(), new Dictionary<HudPart, HudRect>(), [], [], new HashSet<HudPart>());
 
@@ -130,7 +163,8 @@ public sealed class HudFrame
     /// banner, the end message, the toasts) and the table's box are left out.</summary>
     public IReadOnlyList<HudRect> Obstacles { get; }
 
-    /// <summary>The part gives its slot up while its HiddenWhile part shows (the open log holds the latest roll: the dice tray).</summary>
+    /// <summary>The part gives its slot up while its HiddenWhile part shows: the dice tray under the open log, which holds the latest roll, and in
+    /// the compact frame the roster and the card too. The part's control hides while it is covered.</summary>
     public bool Covered(HudPart part) => _covered.Contains(part);
 
     public HudRect this[HudPart part] => Rects[part];
@@ -141,9 +175,10 @@ public sealed class HudFrame
         Rects.Count == other.Rects.Count && Rects.All(kv => other.Rects.TryGetValue(kv.Key, out var o) && o == kv.Value)
         && Obstacles.SequenceEqual(other.Obstacles) && _covered.SetEquals(other._covered);
 
+    /// <summary>The frame for a view; with no rows given, play's table for its width.</summary>
     public static HudFrame Of(float w, float h, IReadOnlySet<HudPart> shown, HudFit? fit = null, IReadOnlyList<HudRow>? rows = null)
     {
-        rows ??= Play;
+        rows ??= w < CompactBelow ? CompactPlay : Play;
         var window = new HudRect(0, 0, w, h);
         var covered = rows.Where(r => r.HiddenWhile is { } p && shown.Contains(p)).Select(r => r.Part).ToHashSet();
         var visible = rows.Where(r => (r.Always || shown.Contains(r.Part)) && !covered.Contains(r.Part)).ToList();

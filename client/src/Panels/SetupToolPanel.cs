@@ -7,11 +7,14 @@ using Tabletop.Client.Theming;
 namespace Tabletop.Client.Panels;
 
 /// <summary>The open tool's panel beside the rail (spec 2026-11-21-setup-screen-layout-design.md → Tool panel): its heading (icon, title with its
-/// count, the tool's one action) over its controls; Terrain's list takes the panel's height, the other tools scroll.</summary>
+/// count, the tool's one action) over its controls, which scroll; Terrain's list takes the panel's height, and the tool scrolls only when the
+/// panel is lower than its least height.</summary>
 public partial class SetupToolPanel : PanelContainer
 {
     readonly GameScreen _screen = null!;
-    VBoxContainer _column = null!; Label _title = null!; TextureRect _icon = null!; HBoxContainer _head = null!;
+    /// <summary>The height a panel needs, at text size 100 %, for the Terrain tool to fill it without scrolling.</summary>
+    const int FillsFrom = 560;
+    VBoxContainer _column = null!; ScrollContainer? _scroll; Label _title = null!; TextureRect _icon = null!; HBoxContainer _head = null!;
     Session _s = null!; Action? _onBoard;
     public SetupTool? Tool { get; private set; }
     public SetupToolBody? Body { get; private set; }
@@ -39,21 +42,26 @@ public partial class SetupToolPanel : PanelContainer
         Visible = tool is not null;
         if (tool == Tool && Body is not null && IsInstanceValid(Body)) return;
         Tool = tool;
-        if (Body is not null && IsInstanceValid(Body)) { var old = Body.Fills ? (Node)Body : Body.GetParent(); old.GetParent()?.RemoveChild(old); old.QueueFree(); }
+        if (Body is not null && IsInstanceValid(Body)) { var old = Body.GetParent(); old.GetParent()?.RemoveChild(old); old.QueueFree(); }
         foreach (var c in _head.GetChildren().Skip(2)) { _head.RemoveChild(c); c.QueueFree(); }
         Body = null;
         if (tool is not { } t) return;
         Body = SetupToolBody.Of(t, _screen);
         _head.AddChild(Body.Heading);
-        if (Body.Fills) { Body.SizeFlagsVertical = SizeFlags.ExpandFill; _column.AddChild(Body); }
-        else
-        {
-            var scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-                VerticalScrollMode = ScrollContainer.ScrollMode.Reserve };
-            scroll.AddChild(Body); _column.AddChild(scroll);
-        }
+        _scroll = new ScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Reserve };
+        _scroll.AddChild(Body); _column.AddChild(_scroll);
         _icon.Texture = Ui.Icon(SetupTools.Icon(t));
         ShowTitle();
+    }
+
+    /// <summary>A tool that fills the panel scrolls only in a slot too low for it. The slot's height decides, never the content's, which the bar's
+    /// room would change again.</summary>
+    public void FitTo(float height)
+    {
+        if (Body is not { } body || !IsInstanceValid(body)) return;
+        var fits = body.Fills && height >= FillsFrom * _s.Settings.TextSize / 100f;
+        _scroll!.VerticalScrollMode = fits ? ScrollContainer.ScrollMode.Disabled : ScrollContainer.ScrollMode.Reserve;
     }
 
     void ShowTitle()

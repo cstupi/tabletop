@@ -16,6 +16,9 @@ public partial class SetupTopBar : PanelContainer
     HBoxContainer _row = null!; Control _gap = null!;
     Session _s = null!; Action? _onBoard;
     TopBarView? _shown;
+    readonly List<(Button Chip, Control Band, Label Title)> _chips = [];
+    Control? _end;     // End setup, or who takes it
+    float _width;
     public event Action? TeamsRequested, MenuRequested;
 
     public override void _Ready()
@@ -33,6 +36,33 @@ public partial class SetupTopBar : PanelContainer
     /// <summary>The corner's room at the left: the bar's items start past it.</summary>
     public float Lead { set { if (IsInstanceValid(_gap) && _gap.CustomMinimumSize.X != value) _gap.CustomMinimumSize = new Vector2(value, 0); } }
 
+    /// <summary>The bar in this width (a narrow window with three or four teams): the chips drop their titles, then End setup, or who takes it,
+    /// is cut with an ellipsis; the tooltips say both.</summary>
+    public void FitTo(float width)
+    {
+        _width = width;
+        ShowTitles(true); Trim(null);
+        if (_width <= 0 || Over() <= 0) return;
+        ShowTitles(false);
+        if (_end is { } end && Over() is > 0 and var over) Trim(end.GetCombinedMinimumSize().X - over);
+    }
+
+    float Over() => GetCombinedMinimumSize().X - _width;
+
+    void ShowTitles(bool on)
+    {
+        foreach (var (chip, band, title) in _chips) { title.Visible = on; chip.CustomMinimumSize = band.GetCombinedMinimumSize(); }
+    }
+
+    /// <summary>The right end cut to this width, or whole.</summary>
+    void Trim(float? to)
+    {
+        if (_end is null) return;
+        var cut = to is null ? TextServer.OverrunBehavior.NoTrimming : TextServer.OverrunBehavior.TrimEllipsis;
+        if (_end is Button b) b.TextOverrunBehavior = cut; else if (_end is Label l) l.TextOverrunBehavior = cut;
+        _end.CustomMinimumSize = new Vector2(MathF.Max(0, to ?? 0), 0);
+    }
+
     void ShowView()
     {
         if (_s.Game is not { } game || TopBarView.Of(game, _s.IsCreator, _s.Draft) is not { } view) return;
@@ -41,6 +71,7 @@ public partial class SetupTopBar : PanelContainer
         _shown = view;
         var lead = IsInstanceValid(_gap) ? _gap.CustomMinimumSize.X : 0;
         foreach (var c in _row.GetChildren()) { _row.RemoveChild(c); c.QueueFree(); }
+        _chips.Clear(); _end = null;
         _row.AddChild(_gap = new Control { CustomMinimumSize = new Vector2(lead, 0), MouseFilter = MouseFilterEnum.Ignore });
         var setup = game.Status == GameStatus.Setup;
         var chips = new HBoxContainer(); chips.AddThemeConstantOverride("separation", Space.S); _row.AddChild(chips);
@@ -61,13 +92,14 @@ public partial class SetupTopBar : PanelContainer
             var action = new Button { Text = view.Action, TooltipText = view.ActionTip, ThemeTypeVariation = Variation.Primary, FocusMode = FocusModeEnum.None,
                 SizeFlagsVertical = SizeFlags.ShrinkCenter };
             action.Pressed += () => Guarded.Send(_s, edit);
-            _row.AddChild(action);
+            _row.AddChild(_end = action);
         }
-        else if (view.Waiting is { } wait) _row.AddChild(new Label { Text = wait, ThemeTypeVariation = Variation.Dim, VerticalAlignment = VerticalAlignment.Center });
+        else if (view.Waiting is { } wait) _row.AddChild(_end = new Label { Text = wait, TooltipText = wait, MouseFilter = MouseFilterEnum.Pass, ThemeTypeVariation = Variation.Dim, VerticalAlignment = VerticalAlignment.Center });
         var burger = HudBits.IconButton("game-menu", "Menu (Esc)", 22);
         burger.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         burger.Pressed += () => MenuRequested?.Invoke();
         _row.AddChild(burger);
+        FitTo(_width);
     }
 
     /// <summary>A team's chip: its colour band, Team N and the state icon, the state and players in the tooltip.</summary>
@@ -88,6 +120,7 @@ public partial class SetupTopBar : PanelContainer
         band.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         band.MinimumSizeChanged += () => b.CustomMinimumSize = band.GetCombinedMinimumSize();
         b.CustomMinimumSize = band.GetCombinedMinimumSize();
+        _chips.Add((b, band, title));
         return b;
     }
 }
