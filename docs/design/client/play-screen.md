@@ -171,6 +171,8 @@ Behaviour the specs demand, and where it lives:
   `false`, and players never meet it.
 - A refusal shows in the box as an orange line. A `Refused` whose `MessageId` matches the box's last
   command prints "The server refused: {detail}".
+- A pick of several shows which units are picked: `RenderPick`'s `Refresh` sets each row pressed from `PiecePick.Picked`, never from the
+  row's own click, and `DecisionTiles.Ticked` draws the tick. A pick of one answers on the click and has neither.
 
 The round boundary has no control of its own. The scheduler stops at the boundary with one unframed
 `Confirmation` addressed to every team that has a participant, and the box renders it as it

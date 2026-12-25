@@ -39,6 +39,18 @@ public static partial class DecisionTiles
         return b;
     }
 
+    /// <summary>A row that is one of several picks: while pressed (SetPressedNoSignal, from the pick) it has the pressed face and a tick at its
+    /// end; the tick's space stays while it is not, so a pick never shifts the row's words.</summary>
+    public static void Ticked(Button b, HBoxContainer row)
+    {
+        b.ToggleMode = true;
+        var tick = Icon("ready", 20);
+        row.AddChild(tick);
+        void Ink() { var ink = Ui.Accent with { A = b.ButtonPressed ? 1 : 0 }; if (tick.SelfModulate != ink) tick.SelfModulate = ink; }
+        Ink();
+        b.Draw += Ink;
+    }
+
     /// <summary>A card's action: its word and its key cap, the primary one lit, the rest flat.</summary>
     public static Button Action(string text, string key, Action pressed, bool primary = false, string? icon = null)
     {

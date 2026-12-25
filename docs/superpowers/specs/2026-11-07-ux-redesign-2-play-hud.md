@@ -171,7 +171,8 @@ The chip reads the target's team colour and the line on the table matches it, as
 pips lighting as they are clicked, `[ ✓ Confirm ⏎ ]` disabled until the count matches, `[ Auto ]` flat.
 
 **Pick a unit** (`charge_target`, `takedown_target`, `spell_targets`, `shoot_or_not`'s unit): the prompt and the glowing units; options
-with a unit draw that unit's name with its team band as a tile.
+with a unit draw that unit's name with its team band as a tile. Where more than one may be picked, a picked unit's tile has the pressed
+face and a tick at its end, whether it was picked on the card or on the table (#162).
 
 **Options with no unit** (`shoot_or_not`, `react`, `strike_back`, `cast`, a rule's choice): tiles in a row when four or fewer fit, else
 rows; the key cap on each.
