@@ -34,7 +34,7 @@
   import type { MenuItem } from './menuModel';
   import PieceMenu from './PieceMenu.svelte';
   import WaitingPanel from './WaitingPanel.svelte';
-  import { intentOf, textFocused } from './keys';
+  import { heldOn, intentOf, keyTaken, overlayOpen, pressWithoutFocus } from './keys';
   import { isWatching } from './waiting';
   import { RangeRingCache, ringsOverlay, type RingLayer } from './rangeRings';
   import { actorOf, sheetFocusOf, teamOf } from './sheetFocus';
@@ -590,8 +590,10 @@
   }
 
   function onKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Escape' && pending !== null) { pending = null; e.preventDefault(); return; }
-    if (e.defaultPrevented || textFocused(e.target) || box === null) return;
+    if (heldOn(e.key, e.repeat)) return;                                   // a key held in a dialog or menu outlives it
+    const open = overlayOpen();
+    if (e.key === 'Escape' && pending !== null && !open) { pending = null; e.preventDefault(); return; }
+    if (e.defaultPrevented || keyTaken(e.key, e.target, open) || box === null) return;
     const mods: Modifiers = { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey };
     const intent = intentOf(e.key, mods);
     if (intent === null) return;
@@ -608,7 +610,8 @@
   }
 </script>
 
-<svelte:window onpointerdowncapture={(e) => { pointerAt = { x: e.clientX, y: e.clientY }; }} onkeydown={(e) => { if (e.key === 'Alt') altHeld = true; onKeydown(e); }} onkeyup={(e) => { if (e.key === 'l' || e.key === 'L') sightHeld = false; if (e.key === 'Alt') altHeld = false; }} onblur={() => { sightHeld = false; altHeld = false; }} />
+<!-- A mouse press on a button or link takes no focus and drops a field's or button's, so the next key is still the card's; Tab reaches them. -->
+<svelte:window onmousedown={(e) => pressWithoutFocus(e, document.activeElement, overlayOpen())} onpointerdowncapture={(e) => { pointerAt = { x: e.clientX, y: e.clientY }; }} onkeydown={(e) => { if (e.key === 'Alt') altHeld = true; onKeydown(e); }} onkeyup={(e) => { if (e.key === 'l' || e.key === 'L') sightHeld = false; if (e.key === 'Alt') altHeld = false; }} onblur={() => { sightHeld = false; altHeld = false; }} />
 
 <div class="play" bind:clientWidth={boxW} bind:clientHeight={boxH}>
   <div class="stage" role="presentation" onpointermove={(e) => { const r = e.currentTarget.getBoundingClientRect(); stagePointer = { x: e.clientX - r.left, y: e.clientY - r.top }; }}>
