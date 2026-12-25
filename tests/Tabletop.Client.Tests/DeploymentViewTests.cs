@@ -142,27 +142,44 @@ public class DeploymentViewTests
     }
 
     [Fact]
-    public void The_banner_says_whose_turn_it_is_and_what_each_side_has_left()
+    public void The_headline_says_whose_turn_it_is_and_the_line_under_it_what_each_side_has_left()
     {
+        const string Left = "Team 2: 1 left · You: 2 left";
         var mineAsk = DeployAsk(T1, eligible: [Squad.Id]);
-        Assert.Equal("Your turn: place one unit · Team 2: 1 left · You: 2 left", Of(Applier([.. Setup, new AskOpened(mineAsk)])).Banner);
-        Assert.True(Of(Applier([.. Setup, new AskOpened(mineAsk)])).BannerMine);
+        var mine = Of(Applier([.. Setup, new AskOpened(mineAsk)]));
+        Assert.Equal(("Your turn to place", Left, true, 1), (mine.Turn, mine.Banner, mine.BannerMine, mine.BannerOrdinal));
         var theirAsk = DeployAsk(T2, eligible: [Orcs.Id]);
         var theirs = Of(Applier([.. Setup, new TurnStarted(T2), new AskOpened(theirAsk)]));
-        Assert.Equal("Team 2 is placing a unit · Team 2: 1 left · You: 2 left", theirs.Banner);
-        Assert.False(theirs.BannerMine);
-        Assert.Equal(2, theirs.BannerOrdinal);
-        var picked = Applier([.. Setup, new AskOpened(mineAsk), new AskClosed(mineAsk.Id, [new TeamAnswer(T1, new SelectedPieces([Squad.Id]))])]);
-        Assert.Equal("Placing Squad · Team 2: 1 left · You: 2 left", Of(picked).Banner);
-        Assert.Equal("Team 1: 2 left · Team 2: 1 left", Of(Applier(Setup), mine: [], watching: true).Banner);
-        Assert.Equal("Your turn: place one unit · Team 1: 2 left · Team 2: 1 left", Of(Applier([.. Setup, new AskOpened(mineAsk)]), mine: [T1, T2]).Banner);   // one account on both teams
+        Assert.Equal(("Team 2's turn to place", Left, false, 2), (theirs.Turn, theirs.Banner, theirs.BannerMine, theirs.BannerOrdinal));
+        Assert.Equal("Your turn to place", Of(Applier([.. Setup, new TurnStarted(T1)])).Turn);   // before its Ask opens
+        var line = DeploymentView.Line(theirs);
+        Assert.Equal(("Team 2's turn to place", Left), (line.Headline, line.Text));
+    }
+
+    [Fact]
+    public void The_headline_stands_while_a_unit_is_placed_and_the_line_under_it_names_the_unit()
+    {
+        var ask = DeployAsk(T1, eligible: [Squad.Id]);
+        var picked = Applier([.. Setup, new TurnStarted(T1), new AskOpened(ask), new AskClosed(ask.Id, [new TeamAnswer(T1, new SelectedPieces([Squad.Id]))])]);
+        Assert.Equal(("Your turn to place", "Placing Squad · Team 2: 1 left · You: 2 left"), (Of(picked).Turn, Of(picked).Banner));
+        Assert.Equal(("Team 1's turn to place", "Placing Squad · Team 1: 2 left · You: 1 left"), (Of(picked, mine: [T2]).Turn, Of(picked, mine: [T2]).Banner));
+    }
+
+    [Fact]
+    public void A_watcher_and_an_account_on_both_teams_read_the_team_by_name()
+    {
+        var both = Of(Applier([.. Setup, new AskOpened(DeployAsk(T1, eligible: [Squad.Id]))]), mine: [T1, T2]);
+        Assert.Equal(("Team 1's turn to place", "Team 1: 2 left · Team 2: 1 left", true), (both.Turn, both.Banner, both.BannerMine));
+        var watcher = Of(Applier(Setup), mine: [], watching: true);
+        Assert.Null(watcher.Turn);                                                             // no turn yet
+        Assert.Equal("Team 1: 2 left · Team 2: 1 left", watcher.Banner);
     }
 
     [Fact]
     public void The_scouts_phase_asks_for_a_scout()
     {
         var ask = DeployAsk(T1, AskQuestions.DeployScouts, true, Squad.Id);
-        Assert.StartsWith("Your turn: place a Scout", Of(Applier([.. Setup, new PhaseStarted(DeploymentView.Scouts), new AskOpened(ask)])).Banner);
+        Assert.Equal("Your turn to place a Scout", Of(Applier([.. Setup, new PhaseStarted(DeploymentView.Scouts), new AskOpened(ask)])).Turn);
     }
 
     [Fact]

@@ -17,7 +17,7 @@ public static class GlyphWarmup
     /// lacks (⚠, ★, the faces) is looked up in the system's fonts the first time it is drawn, which costs a frame tens of milliseconds.</summary>
     public static readonly string Text = new string([.. Enumerable.Range(32, 95).Select(c => (char)c)]) + "·…—–✕″’×°→←↑↓›⇧⇄✓▸▾▶○●◉★⚠⟳⟲⏎⌄⌨☰Δ⚀⚁⚂⚃⚄⚅";
 
-    static readonly string[] LabelVariations = ["", Variation.Banner, Variation.BannerDetail, Variation.Dim, Variation.Accent, Variation.Success, Variation.Failure,
+    static readonly string[] LabelVariations = ["", Variation.Banner, Variation.BannerDetail, Variation.Headline, Variation.Dim, Variation.Accent, Variation.Success, Variation.Failure,
         Variation.Warning, Variation.Display, Variation.Numerals, Variation.Mono];
     static readonly string[] ButtonVariations = ["", Variation.FlatButton, Variation.Tile, Variation.Primary, Variation.KeyCap];
 

@@ -16,7 +16,9 @@ public partial class HeaderBar : PanelContainer
 {
     Session _s = null!;
     readonly HBoxContainer _top = new();
-    readonly HBoxContainer _tiles = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill }, _activation = new(), _waiting = new();
+    readonly HBoxContainer _tiles = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill }, _activation = new(), _headline = new() { Visible = false }, _waiting = new();
+    readonly TextureRect _turnIcon = HudBits.Icon("turn", HudBits.Plain, 28);
+    readonly Label _turnText = OneLine("", Variation.Headline);
     readonly Button _gameOver = new() { Flat = true, ThemeTypeVariation = Variation.FlatButton, Visible = false, Alignment = HorizontalAlignment.Left };
     Button _menu = null!;
     // Session and Ui outlive the header: the subscriptions are fields and come off in _ExitTree.
@@ -43,7 +45,8 @@ public partial class HeaderBar : PanelContainer
         var lines = new VBoxContainer(); lines.AddThemeConstantOverride("separation", Space.XS); AddChild(lines);
         _top.AddThemeConstantOverride("separation", Space.S); _tiles.AddThemeConstantOverride("separation", Space.S);
         _activation.AddThemeConstantOverride("separation", Space.S); _waiting.AddThemeConstantOverride("separation", Space.S);
-        lines.AddChild(_top); lines.AddChild(_activation); lines.AddChild(_waiting);
+        lines.AddChild(_top); lines.AddChild(_activation); lines.AddChild(_headline); lines.AddChild(_waiting);
+        _headline.AddThemeConstantOverride("separation", Space.S); _headline.AddChild(_turnIcon); _headline.AddChild(_turnText);
         _roundBox.AddThemeConstantOverride("separation", Space.XS); _roundBox.AddChild(_roundIcon); _roundBox.AddChild(_roundText);
         _top.AddChild(_roundBox); _top.AddChild(_tiles);   // ☰ after them (Restyle)
         _gameOver.Pressed += () => GameOverPressed?.Invoke();
@@ -192,11 +195,21 @@ public partial class HeaderBar : PanelContainer
         _activation.Visible = _middleKids.End() > 0;
     }
 
-    /// <summary>Line 3: what the game waits on, one line.</summary>
+    /// <summary>Line 3: what the game waits on, one line; in deployment whose turn it is to place stands over it, large, in that team's colour.</summary>
     void Waiting(string? quiet, WaitLine? wait)
     {
         _waitKids.Begin();
         _waiting.Visible = quiet is not null || wait is not null;
+        _headline.Visible = wait?.Headline is not null;
+        if (wait is { Headline: { } headline } turn)
+        {
+            var colour = turn.Ordinal > 0 ? Ui.Team(turn.Ordinal) : Ui.Text;
+            Look.Icon(_turnIcon, turn.Mine ? "turn" : "wait", colour);
+            Look.Text(_turnText, headline, Variation.Headline); Look.Tip(_turnText, headline); Look.Ink(_turnText, colour);
+            Line(turn.Text, "", null);
+            _waitKids.End();
+            return;
+        }
         TextureRect Icon(string name, Color tint) { var r = _waitKids.Take("icon", () => HudBits.Icon(name, tint, 16)); Look.Icon(r, name, tint); return r; }
         Label Line(string text, string variation, Color? ink)
         {

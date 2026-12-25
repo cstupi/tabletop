@@ -35,7 +35,11 @@ public sealed record TeamTile(Guid TeamId, int Ordinal, string Name, int Score, 
 
 /// <summary>The header's third line: Mine when an open Ask waits on a team of mine (`Your move`, in that team's colour); else the first
 /// team waited on, whose band leads the line, and what each waits for.</summary>
-public sealed record WaitLine(bool Mine, int Ordinal, string Text);
+public sealed record WaitLine(bool Mine, int Ordinal, string Text)
+{
+    /// <summary>Deployment's whose turn it is, drawn large over the line; null draws the line alone.</summary>
+    public string? Headline { get; init; }
+}
 
 public static class HeaderView
 {
