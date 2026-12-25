@@ -189,7 +189,7 @@ public abstract class SchedulerBase(PropertySet properties) : IScheduler
 
     /// <summary>Passed this round, or nothing legal to do — read again every time (scheduler → Re-entering a round).</summary>
     protected virtual bool IsFinished(GameState state, SchedulerLog log, Guid teamId) =>
-        state.Projection.Scheduler.Passed.Contains(teamId) || state.Rules.LegalTurn(state, Properties, teamId) is null;
+        state.Projection.Scheduler.Passed.Contains(teamId) || !state.Rules.HasLegalTurn(state, Properties, teamId);
 
     protected IReadOnlyList<EventPayload> EndTurn(GameState state, TurnContext turn, bool passed)
     {

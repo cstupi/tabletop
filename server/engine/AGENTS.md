@@ -15,7 +15,7 @@ command dispatch, setup limits, property sets and the `IGameModule` contract. It
 - `Engine/`: `RulesEngine`, `RulesEngineFactory`, `GameOverAsk`, `IScheduler`/`ISchedulerFactory`.
 - `Properties/`: `PropertySet`, `EffectAliases`, `PropertySetDocument`, `IPropertiesStore`, `PropertiesSeeder` (reads each module assembly's embedded `Content/`), `CurrentProperties`.
 - `Dice/`: `IDiceSource.cs` (`DiceSource`, `ScriptedDice` for tests), `DiceCursor`, `Roller`, `RollPlan`.
-- `Effects/`: `LiveProperties`, `RollEffects`, `Conditions`, `StatReader`, `Lookup`, `Interaction`, `AppliedEntries`.
+- `Effects/`: `LiveProperties`, `RollEffects`, `Conditions`, `StatReader`, `Lookup`, `Interaction`, `AppliedEntries`, `EngineWork` (counts of rule gathers and weapon searches, as metrics; `CommandCostTests` limits them per command).
 - `Interpreter/`: `SequenceInterpreter`, `FrameReader`, `Steps`, `StepContext`, `Windows`, `Battlefield`, `Sight`.
 - `Scheduler/`: `SchedulerFactory`, `AlternatingActivationScheduler`, `PlayerTurnScheduler`, `SchedulerBase`, `RollOff`, `TurnCycle`, `ActivationOption.cs`, `SchedulerTypes.cs`.
 
@@ -54,7 +54,7 @@ command dispatch, setup limits, property sets and the `IGameModule` contract. It
 - The engine never appends or broadcasts. The session does both.
 - Dice are never drawn from a clock or a global generator. Anything random goes through `Roller` and `DiceCursor`. `Roller` clamps a roll to `MaxDice` (1000) with a logged warning and throws on a negative count.
 - `WaitsBetweenSteps` is the per-game flag behind every "Continue" Ask (`SequenceInterpreter.cs`). Players never see it.
-- Every `IGameRules` wrapper that forwards by hand (the tests' `WithSequences`) forwards `SequenceOf`, `MaxWounds`, `Shooters`, `ShotRanges`, `MayDeployInside`, `DeployInside`, `MaySetAside`, `SetAsideRules`, `Threats`, `InCover`, `TerrainStanding`, `AnswerBreach`, `PlacementBreach`, `OptionCatalog`, `Zones`, `TerrainWords`, `TerrainRules`, `MarkerRange`, `Coherency`, `ActivationMoveCondition`, `OptionProblems`, `SightPolicy` and `HoldsOnceGrants`, or a wrapped ruleset answers 1, nobody, no ranges, never, nothing, nobody, no threats, nobody in cover, nothing broken, no options, the default zone legs, no terrain words or rules, no marker range, no activation-move condition, core sight and no holding sequence.
+- Every `IGameRules` wrapper that forwards by hand (the tests' `WithSequences`) forwards `SequenceOf`, `HasLegalTurn`, `MaxWounds`, `Shooters`, `ShotRanges`, `MayDeployInside`, `DeployInside`, `MaySetAside`, `SetAsideRules`, `Threats`, `InCover`, `TerrainStanding`, `AnswerBreach`, `PlacementBreach`, `OptionCatalog`, `Zones`, `TerrainWords`, `TerrainRules`, `MarkerRange`, `Coherency`, `ActivationMoveCondition`, `OptionProblems`, `SightPolicy` and `HoldsOnceGrants`, or a wrapped ruleset answers 1, nobody, no ranges, never, nothing, nobody, no threats, nobody in cover, nothing broken, no options, the default zone legs, no terrain words or rules, no marker range, no activation-move condition, core sight and no holding sequence.
 
 ## Tests
 

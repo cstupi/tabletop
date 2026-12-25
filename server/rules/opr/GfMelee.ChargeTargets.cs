@@ -37,8 +37,8 @@ public static partial class GfMelee
     /// point of its move, then all models in the unit may not move more than 6” for that movement"), which ActivationChoices reads to say why no unit is
     /// offered. With it, a charger that does not ignore difficult terrain (GfMoves.ReachTerrain: Strider, Flying, the Banner of Eternal Flame) reaches
     /// a target past 6" only on a path round the difficult and steep ground, and a unit that counts as in difficult terrain, or has a model standing in it (GfMoves.StandsIn), reaches no farther than 6",
-    /// as the charge move holds it.</remarks>
-    public static IReadOnlyList<Guid> ChargeTargets(GameState state, PropertySet props, Guid unit, bool difficult = true)
+    /// as the charge move holds it. `distances` keeps each target's ChargeDistance, which `difficult` does not touch, for a second call on the same state.</remarks>
+    public static IReadOnlyList<Guid> ChargeTargets(GameState state, PropertySet props, Guid unit, bool difficult = true, Dictionary<Guid, double>? distances = null)
     {
         var live = LiveProperties.Settle(new Interaction(state, props, Party.Whole(state, unit), null, AttackKind.Melee, GfNames.Charge, null, []));
         // p.13 Flying "may move through units and terrain": a Flying charger's reach is not blocked by impassable terrain.
@@ -53,6 +53,7 @@ public static partial class GfMelee
         var vertical = OprCore.Of(state).MeleeVertical;
         bool? standsIn = null;
         var assumed = GfMoves.ActivationConditions(state, props, unit);
+        distances ??= [];
         // p.7 "(including any additional movement from special rules)": each model's jumps on a Charge (Teleport, Ethereal), none for a unit that may not be moved.
         var jumps = GfMoves.MayNotBeMoved(state, props, unit) ? [] : own.Select(m => (Model: m, Of: GfMoves.JumpsOf(state, props, unit, m, GfNames.Charge))).Where(x => x.Of.Count > 0).ToDictionary(x => x.Model, x => x.Of);
         var standing = live.Has(Side.Attacker, "Flying") || GfMoves.Traverses(state, props, unit) ? GfMoves.Others.None
@@ -60,7 +61,7 @@ public static partial class GfMelee
         return state.Projection.Units.Values.Where(u => Teams.Of(state, u.Id) != team && !GfMoves.IsAircraft(state, props, u.Id)).Select(u => u.Id).Where(t =>
         {
             var enemies = Lookup.LivingModels(state, t);
-            var charge = ChargeDistance(state, props, unit, t, assumed);
+            if (!distances.TryGetValue(t, out var charge)) distances[t] = charge = ChargeDistance(state, props, unit, t, assumed);
             var distance = charge;
             // A unit counted as in difficult terrain, or with a model standing in it (which moves in it as soon as it moves, capping the whole unit; a charge
             // whose other models leave it behind in coherency past the cap is the move's to find, not the offer's), reaches no farther than the cap.
