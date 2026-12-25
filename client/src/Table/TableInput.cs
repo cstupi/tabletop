@@ -53,8 +53,6 @@ public partial class TableInput : Node
     public EscState EscState => new(Selection: Selected is not null, Holding: _drag is not null || _box is not null, Picks: HasPicks, Measuring: _tape.Line is not null, Arming: Arming);
     /// <summary>The held pieces where a drag frame (or Esc) put them, all at once: the decision box gates its ghosts once per frame, not once per model.</summary>
     public event Action<IReadOnlyList<(Guid Id, Point3 At)>>? ModelsDragged;
-    public event Action<Guid, Vector2>? PieceRightClicked;
-    public event Action<Vector3>? TableRightClicked;
     public event Action? SelectionChanged;
     public event Action<Guid>? PieceLeftClicked;
     public event Action<Guid?>? HoveredUnitChanged;
@@ -64,7 +62,7 @@ public partial class TableInput : Node
     public event Action<Guid?>? HoveredTerrainChanged;
     public event Action<Guid>? UnitClicked;
     public event Action<Guid>? TargetClicked;
-    public event Action<Guid, bool>? ModelClicked;
+    public event Action<Guid>? ModelClicked;
     public event Action<IReadOnlyList<Guid>>? HandMoved;
     public event Action<Intent>? IntentPressed;
     public event Action? EligibleChanged, SightHeldChanged;
@@ -295,11 +293,6 @@ public partial class TableInput : Node
             case InputEventMouseMotion m: OnMotion(m.Position); break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } b: OnLeftDown(b.Position, b.ShiftPressed); break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }: Observe(OnLeftUp()); break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } b when !Input.IsMouseButtonPressed(MouseButton.Middle):
-                var (point, piece) = Pick(b.Position);
-                if (piece is PieceNode marked && Eligible.Contains(marked.ModelId)) { ModelClicked?.Invoke(marked.ModelId, true); break; }   // a casualty pick takes a wound back
-                if (piece is not null && !b.AltPressed) PieceRightClicked?.Invoke(IdOf(piece), GetTree().Root.GetMousePosition()); else if (b.AltPressed) TableRightClicked?.Invoke(WorldFrame.ToGodot(point));   // the menu opens in screen space; b.Position is the table viewport's, offset by the setup rail and panel
-                break;
             case InputEventKey k: OnKey(k); break;
         }
     }
@@ -391,7 +384,7 @@ public partial class TableInput : Node
         if (answers && piece is PieceNode target)
         {
             // A pick answers: it neither selects nor drags. A model-id set (casualties, a Takedown) names the model; a unit-id set the unit.
-            if (Eligible.Contains(target.ModelId)) ModelClicked?.Invoke(target.ModelId, false);
+            if (Eligible.Contains(target.ModelId)) ModelClicked?.Invoke(target.ModelId);
             TargetClicked?.Invoke(Eligible.Contains(target.ModelId) ? target.ModelId : target.UnitId);
             return;
         }

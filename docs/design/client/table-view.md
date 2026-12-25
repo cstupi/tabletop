@@ -42,8 +42,10 @@ hitboxes (`ClientSettings.ShowHitboxes`; B) governs models: on, a model with a m
 the mesh and a thin base ring in its team colour (the highlight colour while highlighted). Show terrain hitboxes
 (`ClientSettings.ShowTerrainHitboxes`; Shift+B) governs terrain: on, terrain with a mesh shows its volumes faintly
 (`HitboxLook.TerrainFaintAlpha`, 15%); off, it draws the mesh alone, except the piece selected in setup, which shows its volumes in full. A model or piece
-without a mesh always draws its volume; a placement ghost keeps its look. `TableView.RefreshLooks` applies a setting or
-selection change at once.
+without a mesh always draws its volume; a placement ghost's volume barely shows (`PieceProxy.Slight`, 4%) under either setting, so the model reads
+through it. A model with a mesh draws no volume while it moves, only the base ring: in hand or moved by the open Ask (`TableView.IsHeld`), or gliding
+(`TableView.Gliding`, which the `Animator` fills). `TableView._Process` sets it each frame (`PieceNode.SetMoving`). `TableView.RefreshLooks` applies a
+setting or selection change at once.
 
 A terrain piece a model or placement ghost stands in draws its mesh see-through (`TerrainFade`, issue #129), so the models show: only volumes
 that hide a model count, cover or blocks line of sight (a forest, a ruin), and in is the base centre inside the footprint within the volume's
@@ -85,7 +87,7 @@ SSAO, AgX). `MeshLoader` hands every built-in mesh to `TerrainLook`, which gives
 triplanar detail print and normal map over the baked vertex paint; asset meshes are drawn as uploaded. The other nodes: `MarkerNode` is a disc of the marker's diameter with a label. `ZoneNode` resolves
 `ZoneStyles.Resolve(zone.Shape, size)` into flat `ArrayMesh` fans 0.02" above the slab, with no
 frame conversion, and draws nothing plus a warning for an unknown shape id. `OrbitCamera` orbits
-on the right button, pans on the middle, zooms on the wheel, snaps top-down on `Home` and drops to
+on the right button, which does nothing else on the table, pans on the middle, zooms on the wheel, snaps top-down on `Home` and drops to
 table level on `End`, giving the placement and line-of-sight views the spec asks for. It orbits a moving focus
 (`CameraFocus`): W A S D pan the way the camera faces and Q/E orbit, read held each frame (`CameraFocus.Steer`) and
 ignored while a text field has focus in the Hud or any dialog; with a unit or a setup terrain piece in hand Q/E turn it instead
@@ -205,8 +207,8 @@ play sends `MoveMarker`: its first `MarkerMoved` copies it
 into `Projection.Markers`, which `TableView` draws over the board row. Those release paths are the
 only difference between a setup drag and a play drag. In play a terrain drag starts and sends nothing on
 release, so the piece snaps back. Objective markers are locked from play on (`MarkerLocks`): a drag on a
-locked objective does not start under any enforcement setting, the marker menu's Unlock and Lock items
-toggle it, and the state is local to the client. A marker is never removed in play.
+locked objective does not start under any enforcement setting. The browser's marker menu unlocks and locks one, local to that
+client; the Godot client has no marker menu. A marker is never removed in play.
 
 A plain drag of a model outside a move step is a hand move: one `MoveModels` on release, which never ends a turn.
 The server judges it under the game's enforcement setting (`HandMoves.Judge`, rule `hand_move`): placing the unit
@@ -227,8 +229,8 @@ measured for a landing on a base (`overlaps a base`), a landing no path round th
 (the unit's capped allowance once the cap holds it, `MoveRegions.Allowance`), on the table, though one through them does, unless the Ask `PassesModels` (`path crosses a model`) and a landing within the Ask's `Separation` of another unit's model (`within 1" of Orc Boyz`); a unit a
 mover already stood that close to is left to the server. A deployment's ghosts and a hand move are measured for a landing on a
 base only (the server's placement judge). The decision box measures its ghosts on every drag, turn and render; `TableInput`
-measures a hand move while it is in hand and forgets it on the drop. Each marked model is drawn in the theme's warning colour
-(`PieceNode.SetWarning`) and each reason shows once, in a label over its first model, the held ones first, so it rides the
+measures a hand move while it is in hand and forgets it on the drop. Each marked model wears a band round its base in the theme's warning colour, over the activated band,
+and its base ring and what shows of its hitbox take that colour (`PieceNode.SetWarning`), and each reason shows once, in a label over its first model, the held ones first, so it rides the
 cursor (`ViolationMarks` over `TableInput.Violations`). The decision box's reason line names every reason with its count
 (`MoveRuler.Gate`). Under `strict` a mark disables Commit, the stop and Place, and the ghosts stay where they were dropped for
 the player to adjust; Esc puts them back as before. Under `warn` and `silent` the same marks show and the commit goes. A

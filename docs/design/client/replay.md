@@ -46,7 +46,7 @@ Every unit also stops at 0 and at the end.
 - Nothing goes out but the connect and reauths: commands and edits throw, undo, sight queries, presence and pings
   send nothing, and live presence and pings are not shown.
 - `IsWatching` holds, so the play screen's watcher rules apply (no drags, menus or undo); the corner reads
-  "— replay" and the header `HeaderView.Replaying`. The table's right-click opens nothing.
+  "— replay" and the header `HeaderView.Replaying`.
 
 ## The replay bar
 
