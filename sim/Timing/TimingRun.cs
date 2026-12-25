@@ -59,7 +59,11 @@ public static class TimingRun
 
         var answered = counted.Report.AsksAnswered;
         Line($"work per answered Ask ({answered} answered; deployment also submits moves that answer none)");
-        foreach (var (name, total) in work.OrderBy(w => w.Key, StringComparer.Ordinal)) Line($"  {name,-40} {total / Math.Max(1, answered),9:N0}");
+        foreach (var (name, total) in work.OrderBy(w => w.Key, StringComparer.Ordinal))
+        {
+            var each = (double)total / Math.Max(1, answered);
+            Line($"  {name,-40} {each.ToString(each < 100 ? "N2" : "N0", CultureInfo.InvariantCulture),9}");
+        }
 
         Line($"event log hash {timed.LogHash}");
 

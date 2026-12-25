@@ -115,7 +115,7 @@ public sealed partial class GrimdarkFutureRules
         if (!Lookup.UnitHas(state, props, unit.Id, Instinctive)
             && !Lookup.LivingModels(state, unit.Id).Any(id => state.Projection.Models[id].Slot.Properties.Any(p => p.Name == Instinctive))) return null;
         var team = Teams.Of(state, unit.Id);
-        var charge = GfMelee.ChargeTargets(state, props, unit.Id).Count > 0;
+        var charge = GfMelee.HasChargeTarget(state, props, unit.Id);
         var shoot = state.Projection.Units.Values.Any(t => Teams.Of(state, t.Id) != team && state.Rules.Shooters(state, props, unit.Id, t.Id).Count > 0);
         return charge || shoot ? (charge, shoot) : null;
     }

@@ -79,8 +79,8 @@ public sealed partial class GrimdarkFutureRules
         // p.7: "Units may only take a Charge action if at least one model is within charge distance of the target unit"; 3.5.1 p.11, 3.6.0 p.12 hold a
         // move in or through Difficult terrain to 6", so a target only that cap keeps out of reach gets its own note.
         var distances = new Dictionary<Guid, double>();
-        if (!actionRows.Contains(Charge) || GfMelee.ChargeTargets(state, props, unit.Id, distances: distances).Count > 0) return (actionRows, null);
-        var note = GfMelee.ChargeTargets(state, props, unit.Id, difficult: false, distances).Count > 0 ? DifficultNoChargeNote : NoChargeNote;
+        if (!actionRows.Contains(Charge) || GfMelee.HasChargeTarget(state, props, unit.Id, distances: distances)) return (actionRows, null);
+        var note = GfMelee.HasChargeTarget(state, props, unit.Id, difficult: false, distances) ? DifficultNoChargeNote : NoChargeNote;
         return (actionRows.Where(a => a != Charge).ToList(), note);
     }
 

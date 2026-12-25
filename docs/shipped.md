@@ -2,6 +2,14 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-24, offering a Charge costs less in a Teleport game
+
+Issue #156. In an all-Teleport game the slowest command took about 290 ms, most of it building jump reaches to decide whether to offer a Charge; it now takes about 120 ms, and the mean command 14 ms, from 27. No rule changes.
+
+- **Rules.** `ActivationChoices` and Instinctive ask `GfMelee.HasChargeTarget`, which stops at the first enemy unit in reach, the nearest tried first. `ChargeTargets` still lists them all, in the same order.
+- **Geometry.** `Movement.ContactInReach` takes several targets, models of one unit, and builds one `MoveReach` for them, where each pair of models had its own.
+- **Tests.** Over random tables, the several-target answer equals a reach built for each target; `HasChargeTarget` equals a non-empty `ChargeTargets`. `EngineWork` counts contact searches, one a model and enemy unit, and `CommandCostTests` limits them over `reference-teleport`.
+
 ## 2026-12-24, anyone can time the server
 
 Issue #156. `dotnet run --project sim -c Release -- timing <scenario> [--seed N]` replaces the scratch program the issue's figures came from.
