@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rename, slotBase, slotHeight, slotMesh, slotSummary, unitDefault } from '../src/lib/armies/patches';
+import { rename, renameUnit, slotBase, slotHeight, slotMesh, slotSummary, unitDefault } from '../src/lib/armies/patches';
 
 describe('patches', () => {
   it('shapes each edit as the PATCH management accepts', () => {
@@ -10,6 +10,7 @@ describe('patches', () => {
     expect(slotBase('s1', { shape: 'oval', a: 2.36, b: 1.38 })).toEqual({ slots: [{ slotId: 's1', assetId: null, clearAsset: false, base: { shape: 'oval', a: 2.36, b: 1.38 }, height: null }] });
     expect(slotHeight('s1', 2)).toEqual({ slots: [{ slotId: 's1', assetId: null, clearAsset: false, base: null, height: 2 }] });
     expect(rename('Daemons')).toEqual({ name: 'Daemons' });
+    expect(renameUnit('u1', 'Lt. Vance')).toEqual({ units: [{ unitId: 'u1', assetId: null, name: 'Lt. Vance' }] });
     expect(slotHeight(['s1', 's2'], 2)).toEqual({ slots: ['s1', 's2'].map((slotId) => ({ slotId, assetId: null, clearAsset: false, base: null, height: 2 })) });
     expect(slotBase(['s1', 's2'], { shape: 'circle', a: 1, b: 1 }).slots).toHaveLength(2);
   });

@@ -104,7 +104,11 @@ public sealed class InMemoryArmyRepository(InMemoryRows rows) : IArmyRepository
             if (!rows.Armies.TryGetValue(id, out var row) || row.Owner != ownerId) return Task.FromResult<Army?>(null);
             var army = row.Army with { Name = p.Name ?? row.Army.Name };
             foreach (var u in p.Units ?? [])
-                army = army with { Units = army.Units.Select(x => x.Id != u.UnitId ? x : x with { Models = x.Models.Select(m => m with { AssetId = u.AssetId }).ToList() }).ToList() };
+                army = army with { Units = army.Units.Select(x => x with
+                {
+                    Name = u.Name is { } name && (x.Id == u.UnitId || x.Reserve == new UnitReserve(ArmyBookReserves.Reinforcement, u.UnitId)) ? name : x.Name,
+                    Models = x.Id == u.UnitId && u.SetsMesh ? x.Models.Select(m => m with { AssetId = u.AssetId }).ToList() : x.Models,
+                }).ToList() };
             foreach (var s in p.Slots ?? [])
                 army = army with { Units = army.Units.Select(x => x with { Models = x.Models.Select(m => m.Id != s.SlotId ? m : m with
                 {

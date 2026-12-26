@@ -63,6 +63,7 @@ The Svelte SPA for account, library and armies: SvelteKit 3 + Svelte 5, `adapter
   `Menu` (icon `swap`): "Move Sergeant to", the unit's other models, a refused one disabled with the server's reason under its name. A
   pick posts the move and the page takes the army it answers. `Menu` walks its enabled choices with Up, Down, Home and End
   (`components/menuKeys.ts`).
+- Army page, names: the pencil beside the army's name and beside each unit's heading turns it into a field (Enter or leaving it saves, Escape keeps the old name).
 - Army page: each slot row's mesh button opens the one `MeshPicker` (spec `2026-11-07-mesh-picker-design.md`). The page loads every
   miniature once (keyset pages of 200), `buildIndex`es it once and fetches `GET /v1/armies/meshes` for the suggestions; search,
   chips and folders filter in the browser, and the grid draws only the rows in view. A pick is one `PATCH` with a `SlotPatch` per

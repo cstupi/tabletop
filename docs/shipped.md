@@ -20,6 +20,10 @@ One Page Rules reworded 43 Grimdark Future 3.6 army rules and 21 Age of Fantasy 
 - **Changed numbers.** Fragment, Obliterate and Reap re-roll successful Defense results of 4-6 (was 5-6), and Fragment works on Defense 4+ to 6+. Targeting Visor deals an extra hit on a 6 to hit (was +1 to hit). Enhanced Darkborn and Enhanced Shadowborn always take 4"/2" off the attacker's range (was 8"/4").
 - **Simulator.** `SuiteCatalog.Army36R.cs` plays them through the Age of Fantasy games' builders.
 
+## 2026-12-25, renaming a unit
+
+Issue #89. The army page renames a unit from its heading, as it renames the army. `UnitPatch` takes an optional `Name`; a name alone leaves the unit's meshes, and a Reinforcement copy is renamed with its original. A game keeps the names it was created with; a new game takes the new ones. Re-importing takes the list's names again.
+
 ## 2026-12-24, offering a Charge costs less in a Teleport game
 
 Issue #156. In an all-Teleport game the slowest command took about 290 ms, most of it building jump reaches to decide whether to offer a Charge; it now takes about 120 ms, and the mean command 14 ms, from 27. No rule changes.
