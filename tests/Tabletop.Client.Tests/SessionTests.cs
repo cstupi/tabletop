@@ -196,6 +196,9 @@ public class SessionTests : IDisposable
         Ping? ping = null; _s.Pinged += p => ping = p;
         sock.Deliver(new PingMessage(new Ping(other, new Point3(3, 3, 0), null)));
         Assert.Equal(3, ping!.Point.X);
+        await _s.SendPingAsync(new Ping(Guid.Empty, new Point3(5, 5, 0), null));                      // mine: sent, and shown here at once, as the server relays it to the others only
+        Assert.Equal((5.0, _s.ParticipantId), (ping!.Point.X, ping.Sender));
+        Assert.IsType<PingMessage>(sock.Sent[^1]);
         await _s.SendPresenceAsync(new Presence(Guid.Empty, null, null, [], null));
         Assert.IsType<PresenceMessage>(sock.Sent[^1]);
         Assert.Equal(2, _s.Log.Count);

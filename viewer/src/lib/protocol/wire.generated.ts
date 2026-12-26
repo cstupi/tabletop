@@ -626,6 +626,17 @@ export interface PieceSelection {
   readonly standing?: { readonly [key: string]: StandingTerms };
 }
 
+export interface Ping {
+  readonly sender: string;
+  readonly point: Point3;
+  readonly target?: string;
+}
+
+export interface PingMessage {
+  readonly kind: 'ping';
+  readonly ping: Ping;
+}
+
 export interface PlacedModel {
   readonly body: ModelBody;
   readonly placement: Placement;
@@ -944,7 +955,7 @@ export interface SightQuery {
   readonly targetUnitId: string;
 }
 
-export type SocketMessage = Connect | Welcome | GameInfoMessage | RulesOptionsMessage | BoardMessage | EventsMessage | Refused | Rejected | CommandMessage | EditMessage | AtRest | Reauth | SightQuery | SightAnswer | ModelFacts;
+export type SocketMessage = Connect | Welcome | GameInfoMessage | RulesOptionsMessage | BoardMessage | EventsMessage | Refused | Rejected | CommandMessage | EditMessage | AtRest | Reauth | SightQuery | SightAnswer | ModelFacts | PingMessage;
 
 export interface SpellTokensSet {
   readonly kind: 'spell_tokens_set';

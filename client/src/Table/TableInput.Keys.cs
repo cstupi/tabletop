@@ -89,7 +89,7 @@ public partial class TableInput
         ClearSelection();
     }
 
-    /// <summary>Tab and Shift+Tab: my units on the table with no action recorded this round, in army order, after the selected one; select it and
+    /// <summary>Next unit and Previous unit: my units on the table with no action recorded this round, in army order, after the selected one; select it and
     /// bring it to the centre. Past the last comes no selection (SelectionView.Cycle), which widens the decision box to every unit's options.</summary>
     void Cycle(int step)
     {

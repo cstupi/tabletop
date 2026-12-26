@@ -27,7 +27,8 @@ public static class KeyOverlayView
             R("move", [.. k.CapsOf(Intent.CameraForward), .. k.CapsOf(Intent.CameraLeft), .. k.CapsOf(Intent.CameraBack), .. k.CapsOf(Intent.CameraRight)]),
             R("orbit", [.. k.CapsOf(Intent.TurnLeft), .. k.CapsOf(Intent.TurnRight)]), R("zoom", "Wheel"),
             R("top-down", k.CapsOf(Intent.CameraTop)), R("level", k.CapsOf(Intent.CameraLevel)),
-            R("to the active unit", k.CapsOf(Intent.FocusCamera)), R("next of mine", k.CapsOf(Intent.NextUnit)), R("previous of mine", k.CapsOf(Intent.PreviousUnit)),
+            R("to the active unit", k.CapsOf(Intent.FocusCamera)),
+            .. new[] { R("next of mine", k.CapsOf(Intent.NextUnit)), R("previous of mine", k.CapsOf(Intent.PreviousUnit)) }.Where(r => r.Keys.Count > 0),   // only where the player gave them one
         ]);
     }
 

@@ -313,7 +313,7 @@ public partial class DecisionBox : PanelContainer
     /// Ask's options are one row of tiles. A click on the other team's piece exactly one choice names picks that choice (DecisionView.ClickAnswers);
     /// a click on a unit of mine only selects it. A piece several choices name (activate:
     /// one option per unit and action) is not a pick: the click selects its unit as any click does, and the card narrows to that unit's group,
-    /// renumbered from 1, until another unit is clicked, or Esc or Tab past the last unit clears the selection and widens it again.
+    /// renumbered from 1, until another unit is clicked, or Esc or Next unit past the last one clears the selection and widens it again.
     /// </summary>
     void RenderChoose(AskView mine, Projection p0, GameInfo game, Names names)
     {

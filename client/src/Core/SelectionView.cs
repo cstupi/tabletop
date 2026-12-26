@@ -20,7 +20,7 @@ public static class SelectionView
         return $"{names.Unit(selection.PieceId)}: {models.Count(m => m.Location is OnTable)} of {models.Count} models on the table";
     }
 
-    /// <summary>Tab (step 1) and Shift+Tab (-1): the next unit after the selected one, with no selection as one more stop after the last
+    /// <summary>Next unit (step 1) and Previous unit (-1): the next unit after the selected one, with no selection as one more stop after the last
     /// (before the first), where the decision box shows every unit's options again. A selection outside the units starts from that stop.</summary>
     public static Guid? Cycle(IReadOnlyList<Guid> units, Guid? selected, int step)
     {

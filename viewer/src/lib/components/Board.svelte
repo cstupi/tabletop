@@ -159,7 +159,7 @@
     }}
     onpointercancel={() => feed({ type: 'cancel' })}
     onlostpointercapture={() => { if (pointer.kind === 'dragging' || pointer.kind === 'boxing') feed({ type: 'cancel' }); }}
-    onpointerleave={() => { hovered = undefined; }}
+    onpointerleave={() => { hovered = undefined; interaction?.onLeave?.(); }}
     oncontextmenu={(e) => e.preventDefault()}
     ondragover={(e) => { if (e.dataTransfer !== null && interaction?.acceptsDrop?.([...e.dataTransfer.types]) === true) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
     ondrop={(e) => {

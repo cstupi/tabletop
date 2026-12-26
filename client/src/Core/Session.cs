@@ -413,7 +413,13 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
 
     /// <summary>Presence and pings: dropped before Welcome and while watching, where the server would refuse every one.</summary>
     public Task SendPresenceAsync(Presence value) => IsWatching ? Task.CompletedTask : Welcomed()?.SendAsync(new PresenceMessage(value)) ?? Task.CompletedTask;
-    public Task SendPingAsync(Ping ping) => IsWatching ? Task.CompletedTask : Welcomed()?.SendAsync(new PingMessage(ping)) ?? Task.CompletedTask;
+    /// <summary>The server relays a ping to everyone but its sender, who sees it at once from here.</summary>
+    public Task SendPingAsync(Ping ping)
+    {
+        if (IsWatching || Welcomed() is not { } socket) return Task.CompletedTask;
+        if (!Replaying) Pinged?.Invoke(ping with { Sender = ParticipantId ?? ping.Sender });
+        return socket.SendAsync(new PingMessage(ping));
+    }
 
     /// <summary>Asks the server what the observer's models see of the target's (in-game UX spec → Sight check). Returns the query id.</summary>
     /// <summary>The caller names the query, so it knows which answer is its newest before the send returns.</summary>

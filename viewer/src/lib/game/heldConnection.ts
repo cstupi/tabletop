@@ -84,6 +84,8 @@ export function holdThroughReconnect(live: GameConnection): HeldConnection {
     },
     onEvents(listener) { eventListeners.add(listener); return () => { eventListeners.delete(listener); }; },
     onRefused: (listener) => live.onRefused(listener),
+    onPing: (listener) => live.onPing(listener),
+    ping: (at) => live.ping(at),
     sendEdit: (edit) => (holding ? refuse() : live.sendEdit(edit)),
     sendCommand: (command) => (holding ? refuse() : live.sendCommand(command)),
     querySight: (observer, target) => (holding ? refuse() : live.querySight(observer, target)),
