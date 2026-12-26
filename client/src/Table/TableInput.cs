@@ -23,6 +23,10 @@ public partial class TableInput : Node
     public Selection? Selected { get; private set; }
     /// <summary>Models a declared move or a deployment placement is positioning: their drag streams proposed ghosts, and the release sends nothing (the decision box commits).</summary>
     public HashSet<Guid> Proposing { get; } = new();
+    /// <summary>My number in the team's shared deployment layout (Presence.Take), null until I first take it.</summary>
+    public int? Take { get; set; }
+    /// <summary>The deployment ghosts down here are a teammate's layout, drawn where their presence has them: mine to pick up, theirs to send.</summary>
+    public bool Following { get; set; }
     /// <summary>Models the open Ask holds still: a disembark's transport (or a reserve's anchor). A drag on one does not start.</summary>
     public HashSet<Guid> Pinned { get; } = new();
     /// <summary>The models in breach and why (ViolationMarks draws them): a hand move's are measured here as it drags, a move's or a deployment's
@@ -124,11 +128,11 @@ public partial class TableInput : Node
     void OnPresenceTick()
     {
         var placements = Placements();
-        if (!_presenceDirty && placements.SequenceEqual(_sentPlacements)) return;
-        _presenceDirty = false; _sentPlacements = placements;
-        Observe(_session.SendPresenceAsync(new(_session.ParticipantId ?? Guid.Empty, _cursor, Selected, placements, _tape.Line)));
+        if (!_presenceDirty && Take == _sentTake && placements.SequenceEqual(_sentPlacements)) return;
+        _presenceDirty = false; _sentPlacements = placements; _sentTake = Take;
+        Observe(_session.SendPresenceAsync(new(_session.ParticipantId ?? Guid.Empty, _cursor, Selected, placements, _tape.Line, Take)));
     }
-    IReadOnlyList<PresencePlacement> _sentPlacements = [];
+    IReadOnlyList<PresencePlacement> _sentPlacements = []; int? _sentTake;
 
     public override void _ExitTree() { _presenceTimer.Timeout -= OnPresenceTick; if (_session is not null) _session.RefusedReceived -= OnRefused; }
 
@@ -151,7 +155,7 @@ public partial class TableInput : Node
     {
         var inHand = _drag is { Armed: true } d ? d.Current.ToDictionary(kv => kv.Key, kv => new Placement(kv.Value, d.Yaws[kv.Key])) : new Dictionary<Guid, Placement>();
         var ghosts = new Dictionary<Guid, Placement>();
-        foreach (var id in Proposing)
+        if (!Following) foreach (var id in Proposing)
             if (_view.PieceAt(id) is { } n && IsInstanceValid(n)) ghosts[id] = new Placement(WorldFrame.FromGodot(n.Position), WorldFrame.YawFrom(n.Rotation.Y));
         var models = _session.Projection?.Models;
         return PresencePlacements.Of(inHand, Proposing, ghosts, id => models?.GetValueOrDefault(id) is { Location: OnTable t } ? t.Placement : null);

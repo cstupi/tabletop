@@ -2,6 +2,18 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-26, teammates place a unit together
+
+Issue #128. While a team's unit is being deployed, every player of the team sees one set of models and may drag, place or cancel them; before, the first to click kept the others out until they placed it, cancelled or disconnected.
+
+Rulings:
+- Any teammate may move the models at any time. Whoever moved them last is in control, and the models stay where they were left.
+- A click on the empty table does nothing while the models are down.
+
+- **Wire.** `Presence.Take`, the order in which teammates took the layout. A client that sends none counts as 0, so an older one cannot take the models back.
+- **Server.** A Place of a unit that is already placed is refused under every enforcement setting (`HandMoves.AlreadyPlaced`); Silent and Warn let a late one move it.
+- **Godot client.** `DeployView.Holder` and `DecisionBox.Follow`. The browser client still shows the unit only once it is placed.
+
 ## 2026-12-25, fewer clicks, second pass
 
 Issue #152. Questions with one sensible answer are no longer asked. Unfinished games play on under this; a question already open or answered in one still reads.
