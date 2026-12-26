@@ -244,7 +244,7 @@ declaration.
 `EmitRequest` carries `Module`, `Options`, `Roots`, `PrunedUnions` and `Rename`. `PrunedUnions`
 narrows `SocketMessage` to the fifteen of the wire's eighteen frames a playing client sends or reads: `Connect`, `Welcome`,
 `GameInfoMessage`, `RulesOptionsMessage`, `BoardMessage`, `EventsMessage`, `Refused`, `Rejected`, `CommandMessage`, `EditMessage`,
-`AtRest`, `Reauth`, `SightQuery`, `SightAnswer`, `ModelFacts`. No `Presence`, no `PresenceEnded`, no `Ping`. `Rename` is empty until two reachable types share a `Name`.
+`AtRest`, `Reauth`, `SightQuery`, `SightAnswer`, `ModelFacts`. `PingMessage`. No `Presence`, no `PresenceEnded`. `Rename` is empty until two reachable types share a `Name`.
 The emitter throws when that happens rather than overwriting a declaration.
 
 `AtRest(long Seq)`, wire kind `at_rest`, announces that the game server has finished processing and has nothing further to emit. It
@@ -840,8 +840,8 @@ sequenceDiagram
     end
 ```
 
-The socket also carries kinds the viewer never acts on: `presence`, `ping`, `presence_ended` and
-`at_rest`. `isServerFrame` tests membership of the `HANDLED` set of six server kinds, and the
+The socket also carries kinds the live feed never acts on: `presence`, `ping`, `presence_ended` and
+`at_rest` (browser play's `gameConnection` reads `ping`). `isServerFrame` tests membership of the `HANDLED` set of six server kinds, and the
 `switch` ends in a `default` that returns. An unrecognised kind therefore costs one lookup and never
 a fault. `at_rest` and `rules_options` are declared in `wire.generated.ts` but not in `HANDLED`, so the live feed meets them as kinds it
 does not read, which is the case that path exists to survive. A viewer that threw on an

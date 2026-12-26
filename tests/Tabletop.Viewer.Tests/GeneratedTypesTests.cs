@@ -17,7 +17,7 @@ public class GeneratedTypesTests
         "wire.generated.ts", WireJson.Options,
         [typeof(SocketMessage)],
         // What a playing client sends and reads: Command, Edit, AtRest, Reauth, sight and model facts join the
-        // live feed's frames. No Presence, no Ping (presence is not ported). A new kind added to SocketMessage in C#
+        // live feed's frames, and pings. No Presence (it is not ported). A new kind added to SocketMessage in C#
         // leaves this module byte for byte unchanged until it is listed here.
         new Dictionary<Type, IReadOnlyList<Type>>
         {
@@ -26,7 +26,7 @@ public class GeneratedTypesTests
                 typeof(Connect), typeof(Welcome), typeof(GameInfoMessage), typeof(RulesOptionsMessage), typeof(BoardMessage),
                 typeof(EventsMessage), typeof(Refused), typeof(Rejected),
                 typeof(CommandMessage), typeof(EditMessage), typeof(AtRest), typeof(Reauth),
-                typeof(SightQuery), typeof(SightAnswer), typeof(ModelFacts),
+                typeof(SightQuery), typeof(SightAnswer), typeof(ModelFacts), typeof(PingMessage),
             ],
         },
         new Dictionary<Type, string>());
@@ -110,10 +110,10 @@ public class GeneratedTypesTests
             "export interface AtRest {\n  readonly kind: 'at_rest';",
             "export interface PickTeam {\n  readonly kind: 'pick_team';",
             "export interface ReplaceDraft {\n  readonly kind: 'replace_draft';",
-            "export interface Reauth", "export interface ModelFacts",
+            "export interface Reauth", "export interface ModelFacts", "export interface PingMessage {\n  readonly kind: 'ping';",
         })
             Assert.Contains(present, n);
-        foreach (var absent in new[] { "PresenceMessage", "PingMessage", "presence_ended", "Cursor", "Measurement" })
+        foreach (var absent in new[] { "PresenceMessage", "presence_ended", "Cursor", "Measurement" })
             Assert.DoesNotContain(absent, ts);
     }
 

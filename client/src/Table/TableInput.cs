@@ -440,7 +440,7 @@ public partial class TableInput : Node
         _ => true,
     };
 
-    /// <summary>Select a unit, or one of its models, as a click would: Tab and the unit card's wound rows. A model so selected is the picks.</summary>
+    /// <summary>Select a unit, or one of its models, as a click would: Next unit and the unit card's wound rows. A model so selected is the picks.</summary>
     public void Select(Guid unitId, Guid? modelId = null)
     {
         _picks = modelId is { } m ? new ModelPicks(unitId, [m]) : ModelPicks.None;

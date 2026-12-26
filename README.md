@@ -76,7 +76,7 @@ assembly.
 5. Play: the roll-off, deployment, then alternating activations. The addressed player gets the Ask
    panel's buttons, the other sees "Waiting for …". Activate a unit with Hold, Advance or Charge and
    check the dice readout, a shooting or melee result and the end of the round.
-6. Along the way: the other player's cursor and drags show live, M measures, P pings, a log row's
+6. Along the way: the other player's cursor and drags show live, M measures, Tab pings, a log row's
    **Undo to here** rewinds, and going Home and back rejoins the same team.
 
 Terrain and models draw as plain volume proxies until the built-in art files exist. The full

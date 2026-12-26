@@ -83,16 +83,16 @@ public class OptionsModelTests
     public void A_conflicting_bind_takes_the_key_and_swap_gives_the_other_intent_the_old_one()
     {
         var m = new OptionsModel(ClientSettings.Default);
-        Assert.Equal((Intent.ToggleLog, 0), m.Conflict(Intent.Ping, new KeyBinding(HotKey.G)));
-        m.Bind(Intent.Ping, 0, new KeyBinding(HotKey.G), swap: true);
-        Assert.Equal(Intent.Ping, m.Keys.Of(HotKey.G, false, false));
-        Assert.Equal(Intent.ToggleLog, m.Keys.Of(HotKey.P, false, false));
+        Assert.Equal((Intent.ToggleLog, 0), m.Conflict(Intent.Sight, new KeyBinding(HotKey.G)));
+        m.Bind(Intent.Sight, 0, new KeyBinding(HotKey.G), swap: true);
+        Assert.Equal(Intent.Sight, m.Keys.Of(HotKey.G, false, false));
+        Assert.Equal(Intent.ToggleLog, m.Keys.Of(HotKey.L, false, false));
 
         m.Revert();
-        m.Bind(Intent.Ping, 0, new KeyBinding(HotKey.G), swap: false);
-        Assert.Equal(Intent.Ping, m.Keys.Of(HotKey.G, false, false));
+        m.Bind(Intent.Sight, 0, new KeyBinding(HotKey.G), swap: false);
+        Assert.Equal(Intent.Sight, m.Keys.Of(HotKey.G, false, false));
         Assert.Empty(m.Keys.Of(Intent.ToggleLog));
-        Assert.Null(m.Keys.Of(HotKey.P, false, false));
+        Assert.Null(m.Keys.Of(HotKey.L, false, false));
     }
 
     [Fact]

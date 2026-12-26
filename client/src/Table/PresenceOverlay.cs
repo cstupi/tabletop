@@ -5,7 +5,7 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Client.Table;
 
-/// <summary>What others are doing, drawn in their team's colour and never animated: cursors, measurements, held pieces, ghosts, pings, and their rulers.</summary>
+/// <summary>What others are doing, drawn in their team's colour and never animated: cursors, measurements, held pieces, ghosts, and their rulers; and every ping, mine too.</summary>
 public partial class PresenceOverlay : Node3D
 {
     TableView _view = null!; Session _session = null!;
@@ -18,9 +18,12 @@ public partial class PresenceOverlay : Node3D
     readonly Dictionary<Guid, Presence> _drawn = new();          // what this overlay last drew per participant
     readonly Dictionary<Guid, HashSet<Guid>> _lit = new();       // the models each participant lights, an overlay over the Ask's glow and the selection
 
+    readonly PingArrows _pings = new();
+
     public void Bind(TableView view, Session session)
     {
         _view = view; _session = session;
+        var layer = new CanvasLayer(); layer.AddChild(_pings); AddChild(layer);
         session.PresenceChanged += Draw; session.Pinged += OnPing;
     }
 
@@ -140,10 +143,5 @@ public partial class PresenceOverlay : Node3D
         return t?.Terrain.FirstOrDefault(x => x.Id == pieceId)?.Position ?? t?.Markers.FirstOrDefault(m => m.Id == pieceId)?.Position;
     }
 
-    void OnPing(Ping ping)
-    {
-        var ring = new MeshInstance3D { Mesh = new TorusMesh { InnerRadius = 0.8f, OuterRadius = 1.2f }, Position = WorldFrame.ToGodot(ping.Point) + Vector3.Up * 0.1f, MaterialOverride = Palette.Translucent(ColourOf(ping.Sender)) };
-        AddChild(ring);
-        var tween = CreateTween(); tween.TweenProperty(ring, "scale", Vector3.One * 3, 2.0); tween.Parallel().TweenProperty(ring, "transparency", 1.0f, 2.0); tween.TweenCallback(Callable.From(ring.QueueFree));
-    }
+    void OnPing(Ping ping) => _pings.Add(WorldFrame.ToGodot(ping.Point), ColourOf(ping.Sender));
 }
