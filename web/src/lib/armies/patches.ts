@@ -9,6 +9,7 @@ export const slotMesh = (slotId: Guid, assetId: Guid | null): PatchArmyRequest =
 export const slotBase = (ids: Guid | Guid[], base: Base): PatchArmyRequest => slot(ids, { base });
 export const slotHeight = (ids: Guid | Guid[], height: number): PatchArmyRequest => slot(ids, { height });
 export const rename = (name: string): PatchArmyRequest => ({ name });
+export const renameUnit = (unitId: Guid, name: string): PatchArmyRequest => ({ units: [{ unitId, assetId: null, name }] });
 
 const prop = (p: PropertyInstance) => (p.parameter === undefined ? p.name : `${p.name}(${p.parameter})`);
 export function slotSummary(s: ModelSlot): string {

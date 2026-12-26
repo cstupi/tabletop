@@ -109,7 +109,8 @@ export interface BulkAssetsResponse { done: Guid[]; notFound: Guid[] }
 export interface ArmySummary { id: Guid; name: string; gameSystem: string; edition: string; displayName: string; source: string; units: number; models: number; meshes: number }
 /** Which of Army Forge's two published bases the import writes for the whole army: `round` (circle or oval) or `square` (square or rectangle). */
 export interface ImportRequest { source: string }
-export interface UnitPatch { unitId: Guid; assetId: Guid | null }
+/** `assetId` sets every model's mesh, null clearing it; with a `name` and a null `assetId` the unit is renamed and keeps its meshes. */
+export interface UnitPatch { unitId: Guid; assetId: Guid | null; name?: string }
 export interface SlotPatch { slotId: Guid; assetId: Guid | null; clearAsset: boolean; base: Base | null; height: number | null }
 export interface PatchArmyRequest { name?: string; units?: UnitPatch[]; slots?: SlotPatch[] }
 /** `slots`: how many of the account's slots, across all its armies, hold `assetId` under this unit and model name. */

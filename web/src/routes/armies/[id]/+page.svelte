@@ -13,7 +13,7 @@
   import { meshLine, shownUnits, slotGroups, statBadges, systemIcon } from '#lib/armies/cards';
   import { importErrorMessage, reimport } from '#lib/armies/import';
   import { movable, movedStatus, moveRows, plainMarks, slotUpgrades } from '#lib/armies/moves';
-  import { rename, slotBase, slotHeight, slotSummary } from '#lib/armies/patches';
+  import { rename, renameUnit, slotBase, slotHeight, slotSummary } from '#lib/armies/patches';
   import { buildIndex } from '#lib/meshpicker/search';
   import { scopePatch, type RowKind, type Scope } from '#lib/meshpicker/scope';
   import { session } from '#lib/session/session.svelte';
@@ -73,8 +73,18 @@
     editing = false;
     if (name.trim() !== army.name) void apply(rename(name.trim()));
   }
+  // One unit's name is edited at a time, in its heading.
+  let unitEdit = $state<{ id: Guid; name: string } | null>(null); let unitInput = $state<HTMLInputElement>();
+  const unitError = $derived(unitEdit ? nameProblem(unitEdit.name, 'Unit name') : null);
+  async function startUnit(unit: Unit) { unitEdit = { id: unit.id, name: unit.name }; await tick(); unitInput?.focus(); unitInput?.select(); }
+  function saveUnit(unit: Unit, e?: SubmitEvent) {
+    e?.preventDefault();
+    if (unitEdit?.id !== unit.id || unitError) return;
+    const to = unitEdit.name.trim(); unitEdit = null;
+    if (to !== unit.name) void apply(renameUnit(unit.id, to));
+  }
   async function doReimport() {
-    if (!army || !confirm(`Re-import "${army.name}" from Army Forge?\n\nThe army is replaced with the list as it is now. Every mesh, base and height set per slot is lost.`)) return;
+    if (!army || !confirm(`Re-import "${army.name}" from Army Forge?\n\nThe army is replaced with the list as it is now. Every unit name, mesh, base and height set here is lost.`)) return;
     busy = true; error = null;
     try { const fresh = await reimport(army); await goto(`/armies/${fresh.id}`); } catch (e) { error = importErrorMessage(e); } finally { busy = false; }
   }
@@ -129,7 +139,7 @@
 
 <p><a class="back" href="/armies"><Icon name="back" />Armies</a></p>
 {#if army}
-  <header class="head" title="Stats, weapons and rules are the list's; meshes, bases and heights are yours.">
+  <header class="head" title="Stats, weapons and rules are the list's; names, meshes, bases and heights are yours.">
     <div class="name-row">
       <span title={army.displayName}><Icon name={systemIcon(army.gameSystem)} size="1.75rem" label={army.displayName} /></span>
       {#if editing}
@@ -156,9 +166,20 @@
     <p class="quiet-band"><Icon name="mesh" />No miniatures in the <a href="/library">Library</a></p>
   {/if}
   {#each shown!.units as unit (unit.id)}
-    <section class="panel unit" aria-labelledby="unit-{unit.id}">
+    <section class="panel unit" aria-label={unit.name}>
       <div class="unit-head">
-        <h2 id="unit-{unit.id}" title={props(unit.properties) || undefined}>{unit.name}{#if unit.models.length > 1}<span class="count num">×{unit.models.length}</span>{/if}</h2>
+        {#if unitEdit?.id === unit.id}
+          <form class="unit-name" onsubmit={(e) => saveUnit(unit, e)}>
+            <input bind:this={unitInput} bind:value={unitEdit.name} maxlength={MAX_NAME} aria-label="Unit name" aria-invalid={!!unitError} onblur={() => saveUnit(unit)}
+              onkeydown={(e) => { if (e.key === 'Escape') unitEdit = null; }} />
+            {#if unitError}<small>{unitError}</small>{/if}
+          </form>
+        {:else}
+          <div class="unit-name">
+            <h2 title={props(unit.properties) || undefined}>{unit.name}{#if unit.models.length > 1}<span class="count num">×{unit.models.length}</span>{/if}</h2>
+            <button class="icon-btn" title="Rename" aria-label="Rename {unit.name}" onclick={() => startUnit(unit)}><Icon name="edit" size="1.1em" /></button>
+          </div>
+        {/if}
         <span class="stats">{#each statBadges(unit) as s (s.key)}<span class="stat" title={s.key}>{#if s.icon}<Icon name={s.icon} label={s.key} />{:else}<small>{s.key}</small>{/if}<strong class="num">{s.value}</strong></span>{/each}</span>
       </div>
       {#each slotGroups(unit) as g (g.id)}
@@ -193,7 +214,9 @@
   .unit { padding: var(--space-3); margin-bottom: var(--space-4); border-left: 6px solid var(--dim) }
   :global([data-theme='fantasy']) .unit { padding: calc(var(--space-3) + var(--frame-inset)) }
   .unit-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--rule) }
-  .unit-head h2 { margin: 0; font-size: 1.05rem; flex: 1; min-width: 0 }
+  .unit-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); flex: 1; min-width: 0; min-height: 3.0625rem }
+  .unit-name h2 { margin: 0; font-size: 1.05rem; min-width: 0; overflow-wrap: anywhere }
+  .unit-name input { font-family: var(--font-display); font-weight: var(--display-weight); font-size: 1.05rem; width: min(24rem, 60vw) }
   .count { margin-left: var(--space-2); color: var(--dim); font-size: .85em }
   .stats { display: inline-flex; gap: var(--space-3) }
   .stat { display: inline-flex; align-items: center; gap: var(--space-1) }

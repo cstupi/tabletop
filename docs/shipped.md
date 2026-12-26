@@ -2,6 +2,10 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-25, renaming a unit
+
+Issue #89. The army page renames a unit from its heading, as it renames the army. `UnitPatch` takes an optional `Name`; a name alone leaves the unit's meshes, and a Reinforcement copy is renamed with its original. A game keeps the names it was created with; a new game takes the new ones. Re-importing takes the list's names again.
+
 ## 2026-12-24, offering a Charge costs less in a Teleport game
 
 Issue #156. In an all-Teleport game the slowest command took about 290 ms, most of it building jump reaches to decide whether to offer a Charge; it now takes about 120 ms, and the mean command 14 ms, from 27. No rule changes.
