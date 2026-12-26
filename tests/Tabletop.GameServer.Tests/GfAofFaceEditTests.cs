@@ -34,7 +34,7 @@ public class GfAofFaceEditTests
     /// <summary>A lone Bloodthirsty Fighter strikes a Tough(20) target with three attacks, every hit landing, up to the gate after roll-to-block.</summary>
     static Sim Blocked(params int[] blocks)
     {
-        var a = Unit("A", "4+", "4+", [], 1, [P("Bloodthirsty Fighter")], Melee("Axe", 3));
+        var a = Unit("A", "4+", "4+", [], 1, [P("Bloodthirsty Fighter")], Melee("Axe", 3, P(GfNames.Hazardous)));
         var t = Unit("T", "4+", "4+", [], 1, [P(GfNames.Tough, 20)]);
         var sim = Game(a, t, -1, 1, [6, 6, 6, .. blocks, 5, 5, 5, 5, 5, 5]);
         sim.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [t.Id], [.. a.Models.SelectMany(m => m.Weapons.Select(w => w.Id))], GfNames.Charge));

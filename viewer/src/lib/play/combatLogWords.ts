@@ -23,7 +23,7 @@ export function changeLines(changes: readonly StateChange[], n: Names, outside: 
 
 /** CombatLog.ChangeEntries: changeLines with what the detailed log draws for each: a wounded line lists each model with the wounds the step
  * put on it, a removed line each model removed; any other line draws as it reads. before: a model's wounds ahead of the step (WoundsBefore);
- * a model the step left at those wounds is not wounded. A condition names its unit unless it is actor's (null: always). */
+ * a model the step left at those wounds is not wounded, and one it left with fewer is restored (back from the shelf) or healed. A condition names its unit unless it is actor's (null: always). */
 export function changeEntries(
   changes: readonly StateChange[], n: Names, outside: boolean, actor: string | null, before: ((model: string) => number) | null = null,
   left: ((unit: string) => { left: number; of: number } | null) | null = null,
@@ -34,7 +34,11 @@ export function changeEntries(
   const woundedIds = new Set(changes.flatMap((c) => (c.kind === 'wounds_set' ? [c.modelId] : [])));
   const lastWounds = new Map<string, number>();
   for (const c of changes) if (c.kind === 'wounds_set') lastWounds.set(c.modelId, c.wounds);
-  const woundedNow = [...lastWounds].filter(([m, w]) => !shelved.has(m) && (before === null || before(m) !== w));
+  const returned = new Set(moves.filter((m) => m.from.kind === 'shelf' && m.to.kind === 'table').map((m) => m.modelId));
+  const healed = ([m, w]: readonly [string, number]): number => (before?.(m) ?? 0) - w;
+  const changed = [...lastWounds].filter((x) => !shelved.has(x[0]) && (before === null || healed(x) !== 0));
+  const woundedNow = changed.filter((x) => healed(x) <= 0);
+  const healedNow = changed.filter((x) => healed(x) > 0);
   // A line per unit: `{unit}: 2 models wounded`, `{unit}: 3 models removed · 7 of 10 left` (the count where left gives it); a model of no known unit reads without one.
   const of = (unit: string | null): string => (unit !== null ? `${n.unit(unit)}: ` : '');
   const byUnit = <T>(items: readonly T[], model: (x: T) => string): [string | null, T[]][] => {
@@ -54,6 +58,13 @@ export function changeEntries(
       worked: group.map((m) => `${n.model(m)} · removed`),
     });
   }
+  for (const [unit, group] of byUnit(healedNow.filter(([m]) => returned.has(m)), ([m]) => m))
+    entries.push({ text: `${of(unit)}${RollWords.plural(group.length, 'model')} restored`, worked: group.map(([m]) => `${n.model(m)} · restored`) });
+  for (const [unit, group] of byUnit(healedNow.filter(([m]) => !returned.has(m)), ([m]) => m))
+    entries.push({
+      text: `${of(unit)}${RollWords.plural(group.reduce((sum, x) => sum + healed(x), 0), 'wound')} healed`,
+      worked: group.map((x) => `${n.model(x[0])} · ${RollWords.plural(healed(x), 'wound')} healed`),
+    });
   for (const text of otherLines(changes, n, outside, actor, shelved, woundedIds)) entries.push({ text, worked: null });
   return entries;
 }

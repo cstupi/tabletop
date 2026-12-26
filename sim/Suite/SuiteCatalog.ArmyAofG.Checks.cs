@@ -185,9 +185,8 @@ public static partial class SuiteCatalog
             });
 
         /// <summary>
-        /// Bloodthirsty Fighter: each melee attack of the unit's, not generated, whose blocks show raw 1s as they stand offers that many attacks once
-        /// (`extra_attacks`), and the Yes generates one attack-sequence of that weapon at the same target with that many attacks; a generated attack
-        /// offers none and generates none, whatever its blocks show. Both occur.
+        /// Bloodthirsty Fighter: each melee attack of the unit's, not generated, whose blocks show raw 1s as they stand generates, unasked, one
+        /// attack-sequence of that weapon at the same target with that many attacks; a generated attack generates none, whatever its blocks show. Both occur.
         /// </summary>
         static GameCheck ExtraAttacksTaken(string unit) =>
             Exact("Bloodthirsty Fighter", $"{BloodthirstyText} (blocks 1, 1, 5: two more attacks; theirs none)", (run, _) =>
@@ -210,11 +209,11 @@ public static partial class SuiteCatalog
                     }
                     if (ones == 0) { verdicts.Add(asks.Count == 0 && children.Count == 0 ? null : "no raw 1 to block, yet offered attacks"); continue; }
                     offered = true;
-                    if (asks is not [var ask] || ask.ChosenOption?.Label != "Yes") { verdicts.Add($"{ones} raw 1s: {asks.Count} offers, none taken"); continue; }
+                    if (asks.Count > 0) { verdicts.Add($"{ones} raw 1s: asked for a weapon that is not Hazardous"); continue; }
                     verdicts.Add(children is [var child] && child.Context.ActorUnitId == id && child.Context.TargetUnitIds.SequenceEqual(f.Context.TargetUnitIds)
                         && child.Context.WeaponIds.SequenceEqual(f.Context.WeaponIds)
                         && child.Steps.FirstOrDefault(s => s.Name == "determine-attacks")?.Value("attacks") == ones
-                        ? null : $"{ones} raw 1s taken: generated {children.Count} attack-sequences with {string.Join(",", children.Select(c => c.Steps.FirstOrDefault(s => s.Name == "determine-attacks")?.Value("attacks")))} attacks");
+                        ? null : $"{ones} raw 1s: generated {children.Count} attack-sequences with {string.Join(",", children.Select(c => c.Steps.FirstOrDefault(s => s.Name == "determine-attacks")?.Value("attacks")))} attacks");
                 }
                 if (!offered) verdicts.Add("no melee attack showed a raw 1 to block");
                 if (!generatedSeen) verdicts.Add("no generated attack");

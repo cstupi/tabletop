@@ -10,7 +10,7 @@ namespace Tabletop.Rules.Opr;
 /// and roll X dice for each model with this rule in this unit. For each 6+ the target takes one wound." The move is the one the melee ends with
 /// (consolidation, or a rule's move in the after-melee window), so the rule is judged once per unit as that window closes, on where the unit then stands
 /// (army-books spec → ruling 6). The melee's last step under OprGame.RetreatingStrike: the charger, then the defender; the unit's team picks one enemy
-/// unit with a model within 3" (no pass) and a `rule-wounds` frame rolls the X of each living holder. The melee is resolved, so the wounds count for
+/// unit with a model within 3" (no pass, and unasked when there is one) and a `rule-wounds` frame rolls the X of each living holder. The melee is resolved, so the wounds count for
 /// neither side's result. The text names no exception for a Shaken or Fatigued unit.
 /// </summary>
 public static class GfRetreatingStrike
@@ -39,7 +39,8 @@ public static class GfRetreatingStrike
                 if (dice == 0 || GfStrikeRolls36.RolledThisRound(ctx.State, unit, GfNames.RetreatingStrike)) continue;
                 var enemies = Enemies(ctx, unit);
                 if (enemies.Count == 0) continue;
-                if (ctx.History.LastClosed(GfNames.RuleTarget) is { } closed && GfAnswers.Pieces(closed.Single, closed.Ask) is [var target, ..] && enemies.Contains(target))
+                var target = enemies.Count == 1 ? enemies[0] : ctx.History.LastClosed(GfNames.RuleTarget) is { } closed ? GfAnswers.Pieces(closed.Single, closed.Ask).FirstOrDefault(enemies.Contains) : Guid.Empty;
+                if (target != Guid.Empty)
                     return new Push(GfNames.RuleWoundsSeq, new SequenceContext(unit, [target], [], GfRuleHits.Key(GfNames.RetreatingStrike, dice)));
                 return new OpenAsks([ctx.Ask(GfNames.RuleTarget, $"{GfNames.RetreatingStrike}: pick an enemy unit within 3\"", ctx.TeamOf(unit)!.Value, new PieceSelection(enemies, 1, 1))]);
             }

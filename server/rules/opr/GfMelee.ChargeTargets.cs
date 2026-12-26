@@ -105,11 +105,7 @@ public static partial class GfMelee
             if (ctx.History.LastClosed() is { } answered)
             {
                 var picked = GfAnswers.Pieces(answered.Single, answered.Ask);
-                if (picked.Count == 0) return new Finish([]);   // an answer that names no offered unit is no target
-                var range = Battlefield.UnitDistance(ctx.State, Charger(ctx), picked[0]) ?? 0;
-                var values = new Dictionary<string, int> { [GfNames.ChargeRangeKey] = (int)Math.Round(range * 100) };
-                foreach (var (key, value) in GfTargets.Keys((answered.Ask.Legal as PieceSelection)?.Closest, [picked[0]]) ?? new Dictionary<string, int>()) values[key] = value;
-                return new Complete([], values);
+                return picked.Count == 0 ? new Finish([]) : new Complete([], Settled(ctx, picked[0], (answered.Ask.Legal as PieceSelection)?.Closest));   // an answer that names no offered unit is no target
             }
             var unit = Charger(ctx);
             var team = ctx.ActorTeam;
@@ -118,7 +114,16 @@ public static partial class GfMelee
             if (ctx.Projection.Units[unit].Conditions.Contains(GfNames.InstinctiveCondition)) targets = GrimdarkFutureRules.Closest(ctx.State, unit, targets);
             // p.7: "if being within charge distance becomes impossible (due to killed models, special rules, etc.)" after the action was taken.
             if (targets.Count == 0) return new Finish([]);
+            if (targets is [var only]) return new Complete([], Settled(ctx, only, GfTargets.Offered(ctx, unit, targets))) { Answer = new SelectedPieces([only]) };
             return new OpenAsks([ctx.Ask("charge_target", "Charge which unit?", team!.Value, new PieceSelection(targets, 1, 1, Closest: GfTargets.Offered(ctx, unit, targets)))]);
+        }
+
+        /// <summary>The range the charge is declared at, and whether its target is the closest.</summary>
+        static Dictionary<string, int> Settled(StepContext ctx, Guid target, IReadOnlyList<Guid>? closest)
+        {
+            var values = new Dictionary<string, int> { [GfNames.ChargeRangeKey] = (int)Math.Round((Battlefield.UnitDistance(ctx.State, Charger(ctx), target) ?? 0) * 100) };
+            foreach (var (key, value) in GfTargets.Keys(closest, [target]) ?? new Dictionary<string, int>()) values[key] = value;
+            return values;
         }
     }
 }

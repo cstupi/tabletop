@@ -72,13 +72,27 @@ public sealed class Sim
         return outcome;
     }
 
-    /// <summary>Answer the team's one open Ask, then run. Fails the test when the dispatcher refuses.</summary>
+    /// <summary>Answer the team's one open Ask, then run. Fails the test when the dispatcher refuses. Picking a target a step took as the only one is nothing to do (Taken).</summary>
     public IReadOnlyList<EventPayload> Answer(Guid team, AskAnswer answer, Guid? participant = null)
     {
+        if (answer is SelectedPieces { PieceIds: [var only] } && Taken(team, only)) return [];
         var ask = AskFor(team);
         var outcome = Dispatch(new AnswerAsk(ask.Id, answer), participant ?? State.Info.Participants.First(p => p.TeamId == team).Id, team);
         if (outcome is Refused r) throw new Xunit.Sdk.XunitException($"refused: {r.Reason} {r.Detail}");
         return Run();
+    }
+
+    /// <summary>Whether the piece is the one target a step took without asking, nothing being asked of the team since: picking it is done.</summary>
+    bool Taken(Guid team, Guid piece)
+    {
+        if (AskForOrNull(team)?.Legal is PieceSelection p && p.Eligible.Contains(piece)) return false;
+        for (var i = Emitted.Count - 1; i >= 0; i--)
+            switch (Emitted[i])
+            {
+                case AskClosed: return false;
+                case StepCompleted { Answer: SelectedPieces { PieceIds: [var took] } } when took == piece: return true;
+            }
+        return false;
     }
 
     /// <summary>The option a window opened without asking, being the team's only offer (Windows.Run): that of the frame asking the team its first question.</summary>
@@ -105,6 +119,17 @@ public sealed class Sim
         Xunit.Assert.Contains(optionId, Offered(team).Select(o => o.Id));
         if (AskFor(team).Question == AskQuestions.React) Answer(team, new Chosen(optionId));
     }
+
+    /// <summary>Stands a one-model unit 2.5" along the table's Y from another, so a question about targets has two to offer.</summary>
+    public void Beside(Guid still, Guid moved)
+    {
+        ModelInPlay Of(Guid unit) => State.Projection.Models.Values.First(m => m.UnitId == unit);
+        var at = ((OnTable)Of(still).Location).Placement;
+        Append([new ModelsMoved([new ModelRelocation(Of(moved).Slot.Id, Of(moved).Location, new OnTable(at with { Position = at.Position with { Y = at.Position.Y - 2.5 } }))])]);
+    }
+
+    /// <summary>The one target a step took without asking; null when it asked, or took none.</summary>
+    public Guid? Took(string step) => Steps(step) is [.., { Answer: SelectedPieces { PieceIds: [var only] } }] ? only : null;
 
     /// <summary>Answer every open step-boundary Confirm, whoever it is addressed to, until none is open; then the open Asks are the steps' own.</summary>
     public void Confirm()

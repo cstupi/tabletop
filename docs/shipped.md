@@ -2,6 +2,16 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-25, fewer clicks, second pass
+
+Issue #152. Questions with one sensible answer are no longer asked. Unfinished games play on under this; a question already open or answered in one still reads.
+
+- **Shooting.** The target card opens at once, with a Don't shoot button; the Shoot or Don't shoot question before it is gone.
+- **Extra attacks.** Predator, Primal, Bloodborn, Clan Warrior, Royal Warrior and the like roll at once. A Hazardous weapon's are still asked for.
+- **Reanimation.** Always restores, models before wounds. It asks which model returns only when more could return than the roll restores and they differ in weapons, rules or wounds. The log reads `1 model restored` or `2 wounds healed`, where it said `wounded`.
+- **One target.** A Charge, a spell and Retreating Strike with one legal target take it.
+- **Engine.** `Complete.Answer`: a step that took its one target logs it as `StepCompleted.Answer`, where the clients, the log and the simulator read a picked one.
+
 ## 2026-12-25, the 3.6 army rules play as the books print them now
 
 One Page Rules reworded 43 Grimdark Future 3.6 army rules and 21 Age of Fantasy ones after they were first entered. The texts are the books' again, and 27 Grimdark Future rules play differently; Age of Fantasy already played this way. Every unfinished 3.6 game moves to them. 3.5.1 is unchanged.

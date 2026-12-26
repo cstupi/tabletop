@@ -34,7 +34,7 @@ public class SpellScourge36Tests
                 Options o when o.Choices.Any(c => c.Id.StartsWith("Smiting Rune|")) => new Chosen(o.Choices.First(c => c.Id.StartsWith("Smiting Rune|")).Id),
                 PieceSelection => new SelectedPieces([target.Id]),
                 Allocation a => new Allocated(a.Targets.Take(a.Amount).ToDictionary(m => m, _ => 1)),
-                _ when ask.Question == "shoot_or_not" => new Chosen("hold"),
+                _ when ask.Question == "declare_targets" => new Passed(),
                 _ => new Passed(),
             });
         return (sim.Steps("roll-to-block").Single(), sim, wizard.Id, target.Id);

@@ -17,7 +17,8 @@ public static partial class CombatLog
 
     /// <summary>ChangeLines with what the detailed log draws for each (detailed-log spec → Wounds): a wounded line lists each model with the
     /// wounds the step put on it, a removed line each model removed; any other line draws as it reads. Before: a model's wounds ahead of the
-    /// step (WoundsBefore); a model the step left at those wounds (a wound Regeneration ignored) is not wounded. A condition names its unit
+    /// step (WoundsBefore); a model the step left at those wounds (a wound Regeneration ignored) is not wounded, and one it left with fewer is restored
+    /// (back from the shelf) or healed. A condition names its unit
     /// unless it is actor's (null: always).</summary>
     static IEnumerable<(string Text, IReadOnlyList<string>? Worked)> ChangeEntries(IReadOnlyList<StateChange> changes, Names n, bool outside, Guid? actor,
         Func<Guid, int>? before = null, Func<Guid, (int Left, int Of)?>? left = null)
@@ -26,7 +27,11 @@ public static partial class CombatLog
         var woundedIds = changes.OfType<WoundsSet>().Select(w => w.ModelId).ToHashSet();
         var lastWounds = new Dictionary<Guid, int>();
         foreach (var w in changes.OfType<WoundsSet>()) lastWounds[w.ModelId] = w.Wounds;
-        var woundedNow = lastWounds.Where(kv => !shelved.Contains(kv.Key) && (before is null || before(kv.Key) != kv.Value)).ToList();
+        var returned = changes.OfType<ModelsMoved>().SelectMany(m => m.Moves).Where(m => m is { From: OnShelf, To: OnTable }).Select(m => m.ModelId).ToHashSet();
+        int Healed(KeyValuePair<Guid, int> kv) => (before?.Invoke(kv.Key) ?? 0) - kv.Value;
+        var changed = lastWounds.Where(kv => !shelved.Contains(kv.Key) && (before is null || Healed(kv) != 0)).ToList();
+        var woundedNow = changed.Where(kv => Healed(kv) <= 0).ToList();
+        var healedNow = changed.Where(kv => Healed(kv) > 0).ToList();
         // A line per unit: `{unit}: 2 models wounded`, `{unit} lose 3 models · 7 of 10 left` (the count where left gives it); a model of no known unit reads without one.
         string Of(Guid? unit) => unit is { } u ? $"{n.Unit(u)}: " : "";
         foreach (var g in woundedNow.GroupBy(kv => n.UnitOfModel(kv.Key)))
@@ -35,6 +40,10 @@ public static partial class CombatLog
         foreach (var g in lastWounds.Keys.Where(shelved.Contains).GroupBy(n.UnitOfModel))
             yield return ((g.Key is { } named ? $"{n.Unit(named)} lose {RollWords.Plural(g.Count(), "model")}" : $"{RollWords.Plural(g.Count(), "model")} removed") + (g.Key is { } u && left?.Invoke(u) is { } l ? $" · {l.Left} of {l.Of} left" : ""),
                 g.Select(m => $"{n.Model(m)} · removed").ToList());
+        foreach (var g in healedNow.Where(kv => returned.Contains(kv.Key)).GroupBy(kv => n.UnitOfModel(kv.Key)))
+            yield return ($"{Of(g.Key)}{RollWords.Plural(g.Count(), "model")} restored", g.Select(kv => $"{n.Model(kv.Key)} · restored").ToList());
+        foreach (var g in healedNow.Where(kv => !returned.Contains(kv.Key)).GroupBy(kv => n.UnitOfModel(kv.Key)))
+            yield return ($"{Of(g.Key)}{RollWords.Plural(g.Sum(Healed), "wound")} healed", g.Select(kv => $"{n.Model(kv.Key)} · {RollWords.Plural(Healed(kv), "wound")} healed").ToList());
         foreach (var line in OtherLines(changes, n, outside, actor, shelved, woundedIds)) yield return (line, null);
     }
 

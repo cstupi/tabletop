@@ -56,7 +56,7 @@ public sealed record GameEnded(string Reason, IReadOnlyList<Guid> Winners) : Eve
 public sealed record SequenceStarted(Guid FrameId, string Sequence, SequenceContext Context, IReadOnlyList<OutlineStep>? Outline = null) : EventPayload;
 public sealed record OutlineStep(string Step, string Label);
 /// <summary>
-/// Everything the step produced: the answer that resumed it, its rolls, the state changes it applied, and Values — a flat map of
+/// Everything the step produced: the answer that resumed it (or the one a step with a single target took without an Ask), its rolls, the state changes it applied, and Values — a flat map of
 /// named integers holding the step's settled parameters (attacks counted, a capped multiplier, a distance used in tenths, a token spend,
 /// a winner's ordinal) so a later step or nested frame reads them without re-deriving. No schema per step kind; omitted when null.
 /// Applied: the catalog entries (rules, spells) whose effect changed this step's result, each once, in order of first application; null in logs written before it and when none acted.

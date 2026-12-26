@@ -63,8 +63,8 @@ static partial class SpecialGames
                 {
                     var log = LogQueries.Of(run);
                     var hidden = log.UnitNamed("Red unit 2");
-                    return LogQueries.Each(log.AsksOf("spell_targets").Where(a => a.Frame?.Context.ActorUnitId == log.UnitNamed("Red unit 1")).ToList(), "a spell target pick by Red unit 1", a =>
-                        a.Ask.Legal is PieceSelection s && s.Eligible.Contains(hidden) && a.Answer is SelectedPieces { PieceIds: [var picked] } && picked == hidden ? null : "the unit out of sight was not offered and picked");
+                    return LogQueries.Each(log.Steps.Where(s => s.Name == "targets" && s.Offered.Count > 0 && s.Frame.Context.ActorUnitId == log.UnitNamed("Red unit 1")).ToList(), "a spell target pick by Red unit 1", a =>
+                        a.Offered.Contains(hidden) && a.Step.Answer is SelectedPieces { PieceIds: [var picked] } && picked == hidden ? null : "the unit out of sight was not offered and picked");
                 }),
                 Exact($"{cite} p.13 Caster(X): \"Pick a target and roll one die, and on 4+ resolve the spell’s effect. Models within 18” of the Caster may spend any number of spell tokens at the same time before rolling\" (the target, then the spend, then the roll)", ["Caster"], run =>
                     LogQueries.Each(LogQueries.Of(run).FramesOf("casting").Where(f => f.Steps.Any(s => s.Name == "roll")).ToList(), "a cast that rolled", f =>

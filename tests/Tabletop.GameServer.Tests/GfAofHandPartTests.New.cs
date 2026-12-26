@@ -204,7 +204,7 @@ public partial class GfAofHandPartTests
     }
 
     [Fact]
-    public void Retreating_Strike_is_played_and_asks_for_its_target_after_a_melee()
+    public void Retreating_Strike_is_played_and_strikes_after_a_melee()
     {
         var entry = TestProperties.CoreDocumentAof.Entries.Single(e => e.Name == GfNames.RetreatingStrike);
         Assert.True(entry.TakesParameter);
@@ -213,10 +213,8 @@ public partial class GfAofHandPartTests
         var defender = Unit("D", "4+", "4+", [], 1, [P("Tough", 12)]);
         var sim = Sim.Aof(State([charger], [defender], x1: -3, x2: 0), 1);
         sim.Start(GfNames.Melee, new SequenceContext(charger.Id, [defender.Id], charger.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Charge));
-        var asked = false;
         for (var i = 0; i < 20 && sim.State.Projection.OpenAsks.Values.FirstOrDefault(x => x.Ask.Teams.Any(t => !x.Answers.ContainsKey(t))) is { } open; i++)
         {
-            asked |= open.Ask.Question == GfNames.RuleTarget;
             var team = open.Ask.Teams.First(t => !open.Answers.ContainsKey(t));
             sim.Answer(team, open.Ask switch
             {
@@ -228,16 +226,16 @@ public partial class GfAofHandPartTests
                 _ => new Passed(),
             });
         }
-        Assert.True(asked);
+        Assert.Contains(sim.Emitted.OfType<SequenceStarted>(), x => x.Sequence == GfNames.RuleWoundsSeq);
     }
 
     [Fact]
-    public void Bloodthirsty_Fighter_offers_an_extra_attack_on_a_raw_1_to_block()
+    public void Bloodthirsty_Fighter_rolls_an_extra_attack_for_each_raw_1_to_block()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Bloodthirsty Fighter")], Melee("Axe", 3));
         var t = Unit("T", "4+", "4+", [], 1, [P(GfNames.Tough, 20)]);
         var sim = Sim.Aof(State([a], [t], x1: -1, x2: 1), 6, 6, 6, 1, 1, 5);
         sim.Start(GfNames.AttackSequence, new SequenceContext(a.Id, [t.Id], a.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Charge));
-        Assert.Equal(GfNames.ExtraAttacks, sim.AskFor(Samples.Team1).Question);
+        Assert.Equal([3, 2], sim.Steps("roll-to-hit").SelectMany(x => x.Rolls).Select(r => r.Dice.Count));
     }
 }

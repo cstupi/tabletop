@@ -56,7 +56,6 @@ public static partial class SuiteCatalog
                 .Match(AskQuestions.Activate, (ask, p) => p.Scheduler.Round == 1
                     ? AskPicks.Activate(ask, red, "Hold") ?? AskPicks.Activate(ask, blue, "Hold")
                     : AskPicks.Activate(ask, red, "Advance") ?? AskPicks.Activate(ask, blue, "Hold"))
-                .Match("shoot_or_not", (ask, _) => ask.Legal is Options o && o.Choices.Any(c => c.Id == "shoot") ? new Chosen("shoot") : null)
                 .Match("move", (ask, p) => ask.Legal is MoveRegion region && Scripts36.UnitOf(p, region) == red ? new Destinations([]) : null)
                 .Match("declare_targets", (ask, p) => AskPicks.AllAt(ask, p, blue))
                 .Build();
