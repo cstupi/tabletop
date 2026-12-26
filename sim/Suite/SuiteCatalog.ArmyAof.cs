@@ -10,13 +10,11 @@ public static partial class SuiteCatalog
     /// <summary>The AoF name of a kept game: its 3.6 name, but where that leaves no room for @aof-3.6 (ArmyGames.RenameAof).</summary>
     public static string KeptAofName(string name) => ArmyGames.RenameAofRows.GetValueOrDefault(name) ?? name;
 
-    /// <summary>The kept AoF games whose check names quote the 3.6 text with AoF's replacements (ArmyGames.RequoteAof), by game name.</summary>
-    public static IReadOnlyDictionary<string, (string Old, string New)[]> RequoteAofRows => ArmyGames.RequoteAofRows;
 
     /// <summary>
     /// The army:aof-3.6:&lt;uid&gt; games for the AoF hand part's entries whose text is the Grimdark Future 3.6 text (army-books spec → The hand part
     /// becomes AoF's own: kept word for word) and for D's rules (wording only, rows kept). A kept rule's 3.6 game plays again under AoF 3.6.1 on an
-    /// AoF book that prints it (BooksAof), its exact checks as they are or, for D, quoting the AoF text (RequoteAof). The re-authored and new rules
+    /// AoF book that prints it (BooksAof), its exact checks as they are. The re-authored and new rules
     /// have their games in SuiteCatalog.ArmyAof&lt;batch&gt;.cs.
     /// </summary>
     private static partial class ArmyGames
@@ -109,21 +107,6 @@ public static partial class SuiteCatalog
             ("battle-brothers-versatile-expert", BooksAof.ChangeDisciples.Uid), ("knight-brothers-versatile-expert-ap", BooksAof.ChangeDisciples.Uid),
         ];
 
-        /// <summary>The kept games whose rule AoF words otherwise (D): the 3.6 text's fragments and AoF's, applied to the check names.</summary>
-        static readonly IReadOnlyDictionary<string, (string Old, string New)[]> RequoteAof = new Dictionary<string, (string Old, string New)[]>(StringComparer.Ordinal)
-        {
-            ["jackals-mind-control"] = [(MindControl36, MindControlAof)],
-            ["change-disciples-unpredictable"] = [(Unpredictable36, UnpredictableAof)],
-            ["elven-jesters-unpredictable"] = [(Unpredictable36, UnpredictableAof)],
-            ["battle-brothers-versatile-expert"] = [(VersatileExpert36, VersatileExpertAof)],
-            ["knight-brothers-versatile-expert-ap"] = [(VersatileExpert36, VersatileExpertAof)],
-        };
-
-        const string MindControl36 = "Units may only be moved once per round", MindControlAof = "Each unit may only be moved once per round";
-        const string Unpredictable36 = "on a 1-3 they get AP(+1), and", UnpredictableAof = "on a 1-3 they get AP(+1) on their weapons, and";
-        const string VersatileExpert36 = "either get AP(+1) when attacking, or get +1 to hit rolls when attacking",
-            VersatileExpertAof = "either get AP(+1) on their weapons, or get +1 to hit rolls";
-
         /// <summary>The kept games whose 3.6 name with @aof-3.6 would pass the 56 characters a socket run's game name allows, by 3.6 name.</summary>
         static readonly IReadOnlyDictionary<string, string> RenameAof = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -132,37 +115,30 @@ public static partial class SuiteCatalog
 
         public static IReadOnlyDictionary<string, string> RenameAofRows => RenameAof;
         public static IReadOnlyList<(string Name, string Uid)> KeptAofRows => KeptAof;
-        public static IReadOnlyDictionary<string, (string Old, string New)[]> RequoteAofRows => RequoteAof;
 
         /// <summary>A 3.6 army game under AoF 3.6.1 on an AoF book: its group and its first army's book are the AoF book's; scenario, dice and checks stay.</summary>
         static TestGame KeptOnAof((string Name, string Uid) kept)
         {
             var game = Army360.Value[kept.Name];
             if (!BooksAof.ByUid.ContainsKey(kept.Uid)) throw new InvalidOperationException($"'{kept.Name}': no AoF book {kept.Uid}");
-            var requote = RequoteAof.GetValueOrDefault(kept.Name) ?? [];
             var name = KeptAofName(kept.Name);
             return game with
             {
                 Name = name, Group = ArmyGroup(RuleSets.Aof36.Id, kept.Uid), Edition = RuleSets.Aof36.Id,
-                Checks = [.. game.Checks.Select(c => Requoted(c, requote))],
                 Scenario = game.Scenario with { Name = name, Armies = [game.Scenario.Armies[0] with { ArmyBook = kept.Uid }, .. game.Scenario.Armies.Skip(1)] },
             };
         }
 
-        /// <summary>The check with each fragment of its name replaced.</summary>
-        static GameCheck Requoted(GameCheck check, IReadOnlyList<(string Old, string New)> requote) =>
-            check with { Name = requote.Aggregate(check.Name, (n, r) => n.Replace(r.Old, r.New, StringComparison.Ordinal)) };
-
         /// <summary>The 3.6 army games, the source of the kept ones, by name: built once, on first use (the lists are rebuilding properties, and a
         /// static field's initializer would run in no fixed order against the other partial files' fields).</summary>
         static readonly Lazy<IReadOnlyDictionary<string, TestGame>> Army360 = new(() => new[] { Army36, Army36A, Army36B, Army36C, Army36F, Army36G, Army36H,
-            Army36H2, Army36I, Army36J, Army36K, Army36L, Army36M, Army36N, Army36P }.SelectMany(l => l).ToDictionary(g => g.Name, StringComparer.Ordinal));
+            Army36H2, Army36I, Army36J, Army36K, Army36L, Army36M, Army36N, Army36P, Army36R }.SelectMany(l => l).ToDictionary(g => g.Name, StringComparer.Ordinal));
 
         public static IReadOnlyList<TestGame> ArmyAof => [.. KeptAof.Select(KeptOnAof), .. SplitAof, .. PatternsAof];
 
         /// <summary>
         /// The 3.6 game goblin-reclaimers-mischief plays Mischievous and Unpredictable Shooter on one book, and no AoF book prints both (Mischievous:
-        /// Goblins alone): each plays on its own here, on a book that prints it, Unpredictable Shooter quoting the AoF text (D).
+        /// Goblins alone): each plays on its own here, on a book that prints it.
         /// </summary>
         static IReadOnlyList<TestGame> SplitAof =>
         [
@@ -170,7 +146,7 @@ public static partial class SuiteCatalog
                 [Rerolls("Mischievous", By("Mischievous", "Enhanced Mischievous"), [6], successOnly: false, SixesRerolled)]).InAof(),
             Game(BooksAof.DragonEmpire, "dragon-empire-unpredictable-shooter", Play.Shoots, ["Unpredictable Shooter"],
                 [R(1, "Unpredictable Shooter"), R(2, "Unpredictable Shooter")], [],
-                [Requoted(Unpredictable("Unpredictable Shooter"), [(Unpredictable36, UnpredictableAof)])]).InAof(),
+                [Unpredictable("Unpredictable Shooter")]).InAof(),
             // Armor: Army Forge prints it as Defense now (the kept saurian-starhosts-defense), so no AoF book carries Armor; the entry stays for armies
             // imported before, played here on a book that printed it.
             Game(BooksAof.Beastmen, "beastmen-armor", Play.Shot, ["Armor"], [R(1, "Armor", 3)], [], [DefenseAt("Armor", 3, "\"Counts as having Defense X+.\" (X 3)")]).InAof(),

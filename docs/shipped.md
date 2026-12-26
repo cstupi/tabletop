@@ -12,6 +12,14 @@ Issue #152. Questions with one sensible answer are no longer asked. Unfinished g
 - **One target.** A Charge, a spell and Retreating Strike with one legal target take it.
 - **Engine.** `Complete.Answer`: a step that took its one target logs it as `StepCompleted.Answer`, where the clients, the log and the simulator read a picked one.
 
+## 2026-12-25, the 3.6 army rules play as the books print them now
+
+One Page Rules reworded 43 Grimdark Future 3.6 army rules and 21 Age of Fantasy ones after they were first entered. The texts are the books' again, and 27 Grimdark Future rules play differently; Age of Fantasy already played this way. Every unfinished 3.6 game moves to them. 3.5.1 is unchanged.
+
+- **"Over 9"/6" away" is gone.** Rules that help an attacker (Devout, Ferocious, Havocbound, Infected, Targeting Visor, Versatile Warrior, Warbound, Watchborn) work against the closest valid target. Rules that help a defender (Changebound, Darkborn, Hive Bond, Hold the Line, Knightborn, Machine-Fog, Melee Shrouding, Ranged Shrouding, Screened, Shadowborn, Versatile Defense) work until the unit has activated and moved that round; Darkborn, Shadowborn and the two Shroudings worked always before.
+- **Changed numbers.** Fragment, Obliterate and Reap re-roll successful Defense results of 4-6 (was 5-6), and Fragment works on Defense 4+ to 6+. Targeting Visor deals an extra hit on a 6 to hit (was +1 to hit). Enhanced Darkborn and Enhanced Shadowborn always take 4"/2" off the attacker's range (was 8"/4").
+- **Simulator.** `SuiteCatalog.Army36R.cs` plays them through the Age of Fantasy games' builders.
+
 ## 2026-12-24, offering a Charge costs less in a Teleport game
 
 Issue #156. In an all-Teleport game the slowest command took about 290 ms, most of it building jump reaches to decide whether to offer a Charge; it now takes about 120 ms, and the mean command 14 ms, from 27. No rule changes.

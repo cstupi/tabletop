@@ -110,7 +110,7 @@ public static partial class SuiteCatalog
                     ? new[] { new DiceFix("hit", 0, [6], new RollKey(unit, target, Action: action)) }
                     : [new DiceFix("hit", 0, [6], new RollKey(unit, target, Action: action)), new DiceFix("defense", 0, [1], new RollKey(unit, target, Action: action))])),
             ];
-            var game = new TestGame(name, ArmyGroup(RuleSets.Gf351.Id, book.Uid), scenario, [rules[^1]], dice, [check]).InAof();
+            var game = Under(book, new TestGame(name, ArmyGroup(RuleSets.Gf351.Id, book.Uid), scenario, [rules[^1]], dice, [check]));
             // roll-to-block lists a wound rule in Applied off the faces as rolled, before the fix sets its 1: the rule acts through the face map
             // deal-wounds reads (extra_wounds_<roll>_1), which stands in for Fired.In.
             return fix == ClosestFix.HitsAndBlocks
