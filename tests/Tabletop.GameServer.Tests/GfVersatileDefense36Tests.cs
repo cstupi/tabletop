@@ -12,8 +12,8 @@ using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 namespace Tabletop.GameServer.Tests;
 
 /// <summary>
-/// 3.6 Versatile Defense: "When a unit where most models have this rule is shot/charged from over 9"/6" away, pick one effect: the unit either gets +1 to
-/// Defense rolls, or enemy units get -1 to hit rolls against it. Note that you may pick a different effect each time the unit is attacked."
+/// The pick 3.6 Versatile Defense makes, on a test rule that reads the range: "pick one effect: the unit either gets +1 to Defense rolls, or enemy units get
+/// -1 to hit rolls against it. Note that you may pick a different effect each time the unit is attacked."
 /// Its set_condition rows at `attacked` are asked of the defender's team by `defender-choice`, before the roll to hit; `attack-end` clears them.
 /// </summary>
 public class GfVersatileDefense36Tests
