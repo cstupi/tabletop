@@ -13,7 +13,7 @@ public partial class DecisionBox
 {
     Dictionary<Guid, Point3>? _proposed, _deployAt; Guid? _deployUnit; KeepAway? _deployKeep;   // the pick's distance from enemy units (an Ambusher, a 3.6 Scout or Reinforcement copy)
     MidDeploy? _deployMid;                                                   // the pick, for its reach from the zone (a Scout's, ZoneReachArea)
-    Guid? _deployPlacer;                                                     // the teammate placing the pick (DeployView.Placer): the card waits on them
+    (Guid Unit, Guid Command)? _placeSent;                                   // my last Place, for a refusal that finds the unit placed by a teammate
     /// <summary>The facings the player gave the ghosts, read at each drop, and the ghosts kept across a reconnect.</summary>
     readonly Dictionary<Guid, Yaw> _turned = new(); readonly GhostStash _stash = new();
     // What AskAnswers.FacingOf needs from the disembark render: the exit distance, the board's volumes and its size.
@@ -358,29 +358,77 @@ public partial class DecisionBox
 
     /// <summary>Deployment placement: the server waits for every model of the unit just picked (MidDeploy). A click on the table drops
     /// the shelved models there as ghosts in a row; they drag and take formations like a move; Enter places them with one MoveModels
-    /// from the shelf. Nothing is sent before Enter. While a teammate places it the card names them and takes no click.</summary>
-    void StartDeploy(MidDeploy mid, Names names, Guid? placer)
+    /// from the shelf. Nothing is sent before Enter but presence, which carries the layout: a team has one, shown to each of its players as
+    /// their own ghosts, and whoever picked its models up last holds it (DeployView.Holder). Any of them may drag, place or cancel it.</summary>
+    void StartDeploy(MidDeploy mid, Names names)
     {
-        _deployUnit = mid.UnitId; _deployKeep = mid.KeepAway; _deployMid = mid; _deployPlacer = placer;
-        if (placer is { } teammate)                                                // no point pick: my click on the table would lay the unit out a second time
-        {
-            Head(new CardHead("army", "Place", names.Unit(mid.UnitId), $"{names.Participant(teammate)} is placing this unit"), MyOrdinal);
-            return;
-        }
+        _deployUnit = mid.UnitId; _deployKeep = mid.KeepAway; _deployMid = mid;
+        if (_placeSent is { } sent) _flight.Refused(sent.Command);                 // a Place answered long ago (its unit is back by an undo) holds nothing up
         Head(new CardHead("army", "Place", names.Unit(mid.UnitId), null), MyOrdinal);
         var unit = mid.UnitId;
         _input.PlacementPoint = at => DropDeploy(unit, at);                        // its own slot: a menu point pick cannot take it
-        if (_stash.Take(unit) is { } kept && _s.Projection is { } p)                // the placement a reconnect interrupted, for the models still on the shelf
+        var kept = _stash.Take(unit);                                              // the placement a reconnect or a refusal interrupted
+        if (HolderOf(mid) is { } holder)
         {
-            var layout = kept.Where(kv => p.Models.GetValueOrDefault(kv.Key) is { Location: OnShelf } m && m.UnitId == unit)
-                .Select(kv => new ModelRelocation(kv.Key, new OnShelf(), new OnTable(new Placement(kv.Value.Position, kv.Value.Yaw ?? new Yaw(0))))).ToList();
-            if (layout.Count > 0) ShowDeploy(layout);
+            if (DeployView.Layout(mid, holder) is { Count: > 0 } theirs) ShowDeploy(theirs, holder.ParticipantId);
+            return;
         }
+        if (kept is null || _s.Projection is not { } p) return;
+        var layout = kept.Where(kv => p.Models.GetValueOrDefault(kv.Key) is { Location: OnShelf } m && m.UnitId == unit)
+            .Select(kv => new ModelRelocation(kv.Key, new OnShelf(), new OnTable(new Placement(kv.Value.Position, kv.Value.Yaw ?? new Yaw(0))))).ToList();
+        if (layout.Count > 0) ShowDeploy(layout, null);
     }
 
-    /// <summary>The teammate placing the pick, else null. My own Place on its way to the server stands: no teammate's ghosts take it back.</summary>
-    Guid? PlacerOf(MidDeploy mid) => _s.Projection is { } p && _s.Game is { } game && !(_deployAt is not null && !_flight.Redraws(mid.UnitId))
-        ? DeployView.Placer(p, game, mid, _s.Others.All, _s.ParticipantId, _deployAt is not null) : null;
+    /// <summary>The teammate whose layout of the pick stands, null when it is mine or no one's.</summary>
+    Presence? HolderOf(MidDeploy mid) => _s.Projection is { } p && _s.Game is { } game ? DeployView.Holder(p, game, mid, _s.Others.All, _s.ParticipantId, _input.Take) : null;
+
+    /// <summary>The layout is mine from here: every teammate's table follows it. Theirs, in hand or not, stays where I last saw it.</summary>
+    void TakeDeploy() { _input.Take = DeployView.NextTake(_s.Others.All, _input.Take); _input.Following = false; NamePlacer(_s.ParticipantId); }
+
+    /// <summary>A drag has armed: a teammate's layout picked up is mine.</summary>
+    void OnPickedUp(IReadOnlyList<Guid> modelIds)
+    {
+        if (_input.Following && _deployAt is { } at && modelIds.Any(at.ContainsKey)) TakeDeploy();
+        ShowRegions(modelIds);
+    }
+
+    /// <summary>A presence came (20 a second from each player): while a teammate holds the layout my ghosts stand where theirs do, a drag of mine
+    /// they took over ends, and one they cancelled or left goes. My own Place on its way to the server stands.</summary>
+    void Follow(MidDeploy mid)
+    {
+        if (_deployAt is not null && !_flight.Redraws(mid.UnitId)) return;
+        var holder = HolderOf(mid);
+        var theirs = holder is null ? [] : DeployView.Layout(mid, holder);
+        if (holder is null ? !_input.Following : theirs.Count == 0 && _deployAt is null) return;
+        if (theirs.Count == 0 || !_input.Following || _deployAt is not { } at || at.Count != theirs.Count || !theirs.All(r => at.ContainsKey(r.ModelId)))
+        {
+            Reset(); ClearHead(); Render();                                          // StartDeploy lays out what stands now
+            return;
+        }
+        NamePlacer(holder!.ParticipantId);
+        var moved = false;
+        foreach (var r in theirs)
+        {
+            var placement = ((OnTable)r.To).Placement;
+            if (_view.PieceAt(r.ModelId) is not { } n || !IsInstanceValid(n)) continue;
+            if (at[r.ModelId] == placement.Position && _turned.GetValueOrDefault(r.ModelId) == placement.Yaw) continue;
+            at[r.ModelId] = placement.Position; _turned[r.ModelId] = placement.Yaw; moved = true;
+            n.Position = WorldFrame.ToGodot(placement.Position); n.Rotation = new Vector3(0, WorldFrame.Radians(placement.Yaw), 0);
+        }
+        if (moved) { _input.Violations.Moved(at.Keys); _regate?.Invoke(); }
+    }
+
+    /// <summary>In a team of several players the card says who has the layout, always on its one line, so nothing under it moves as it changes hands.</summary>
+    void NamePlacer(Guid? placer)
+    {
+        if (_head.Head is not { } head || _s.Game is not { } game) return;
+        var team = game.Participants.FirstOrDefault(x => x.Id == _s.ParticipantId)?.TeamId;
+        var shared = game.Participants.Where(x => x.TeamId == team).Select(x => x.AccountId).Distinct().Count() > 1;
+        Head(head with { Prompt = !shared ? null : placer == _s.ParticipantId ? "You are placing this unit" : $"{new Names(game, null).Participant(placer)} is placing this unit" }, _head.Ordinal);
+    }
+
+    /// <summary>Whether no model of the unit is left on the shelf.</summary>
+    bool OffShelf(Guid unit) => _s.Projection is { } p && !p.Models.Values.Any(m => m.UnitId == unit && m.Location is OnShelf);
 
     void DropDeploy(Guid unit, Point3 at)
     {
@@ -388,18 +436,25 @@ public partial class DecisionBox
         var models = p.Models.Values.Where(m => m.UnitId == unit && m.Location is OnShelf).OrderBy(m => m.Slot.Ordinal).ToList();
         var layout = DeployView.Layout(models, at, _view.Size);
         if (layout.Count == 0) return;                                              // nothing fits there: the pick stands for another click
-        ShowDeploy(layout);
+        ShowDeploy(layout, null);
     }
 
-    void ShowDeploy(IReadOnlyList<ModelRelocation> layout)
+    /// <summary>The ghosts and the Place button. <paramref name="holder"/> is the teammate whose layout it is, null for one I lay out, which takes it.</summary>
+    void ShowDeploy(IReadOnlyList<ModelRelocation> layout, Guid? holder)
     {
         _input.PlacementPoint = null;
         _deployAt = layout.ToDictionary(r => r.ModelId, r => ((OnTable)r.To).Placement.Position);
         _input.Proposing.Clear(); foreach (var r in layout) _input.Proposing.Add(r.ModelId);
         _view.ShowGhosts(layout);
-        if (_head.Head is { } head) Head(head with { Prompt = null }, _head.Ordinal);   // the ghosts are down: the card is the Place button
+        if (holder is { } teammate)
+        {
+            _input.Following = true; NamePlacer(teammate);
+            foreach (var r in layout) _turned[r.ModelId] = ((OnTable)r.To).Placement.Yaw;
+        }
+        else TakeDeploy();
         _onEnter = PlaceDeploy;
-        _onCancel = () => { Reset(); Render(); return true; };                    // Reset drops _deployUnit, so Render arms a fresh click
+        _onCancel = () => { if (_input.Following) TakeDeploy(); Reset(); Render(); return true; };   // a teammate's too: my number over theirs, with nothing down
+                          // Reset drops _deployUnit, so Render arms a fresh click
         // A ghost on another model's base is named, only while it holds; under strict Place waits until none is.
         var reason = new Label { ThemeTypeVariation = Variation.Warning, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin, Visible = false }; Add(reason);
         var standing = StandingLabel(); Add(standing);
@@ -433,7 +488,7 @@ public partial class DecisionBox
         _sent.Remember(unit, moves.Moves);
         _onEnter = null; _onCancel = null; _regate = null; SetButtons(true);   // a ghost dragged while the answer travels gates nothing: Place stays off
         var id = Guid.CreateVersion7(); _lastCommand = id;                          // a Refused for it lands in _onRefused, which rebuilds the placement
-        _sent.Sent(id); _flight.Sent(unit, id);
+        _sent.Sent(id); _flight.Sent(unit, id); _placeSent = (unit, id);
         Guarded.Run(() => _s.SendCommandAsync(moves, id), message => { _flight.Refused(id); _refusal = $"Could not place the models: {message}"; _refusalAsk = null; Reset(); Render(); });
     }
 }

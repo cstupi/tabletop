@@ -232,6 +232,14 @@ another player's held placement, and a ping (mine too: the relay leaves its send
 locally) as a vertical arrow in the sender's colour with its tip on the point and a ring round it, one size on screen,
 held 2.5 s and faded over 0.8 s (`PingArrow`, `PingArrows`). The ruler is drawn
 from the start position already in the local projection, so nothing new goes on the wire for it.
+
+A team's deployment pick has one layout, whoever is moving it. `Presence.Take` says whose stands: a player who picks its models up,
+lays them out or cancels a teammate's sends one more than any teammate has sent (`DeployView.NextTake`), and the highest holds
+(`DeployView.Holder`; the same number twice goes to the lower participant id). The others draw the holder's `proposed` placements as
+their own ghosts (`DecisionBox.Follow`), not as a second copy (`TableView.SharedPick`), and send none themselves
+(`TableInput.Following`), so any of them can drag from where the models stand, place or cancel. The server relays the number and refuses
+a Place of a unit already placed (`HandMoves.AlreadyPlaced`), under every enforcement setting. The browser client neither sends nor shows placements.
+
 `Remove` reads what the overlay last drew rather than `Session.Others`, because the session has
 already replaced the value by the time `PresenceChanged` fires.
 

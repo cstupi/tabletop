@@ -59,19 +59,29 @@ public static class DeployView
     }
 
     /// <summary>
-    /// The teammate placing my team's deploy pick now: another player of the unit's team whose presence proposes a placement of one of its
-    /// shelved models. Either player may place it, but one at a time, or the table shows the unit once per player. With ghosts of my own down
-    /// (<paramref name="mine"/>: both clicked before either saw the other) the lower participant id keeps the placement, so both clients settle on
-    /// the same player. Null when the placement is mine to make.
+    /// The teammate whose layout of my team's deploy pick stands, null when it is mine or no one's. The team shares one layout: any player of it
+    /// may pick its models up, and whoever did last holds it, the highest <see cref="Presence.Take"/>; two of the same number (both before either
+    /// saw the other) go to the lower participant id, so every client settles on the same player. <paramref name="mine"/> is my own number.
+    /// The holder's <see cref="Layout(MidDeploy, Presence)"/> is empty once they cancelled.
     /// </summary>
-    public static Guid? Placer(Projection p, GameInfo game, MidDeploy mid, IEnumerable<Presence> others, Guid? me, bool mine)
+    public static Presence? Holder(Projection p, GameInfo game, MidDeploy mid, IEnumerable<Presence> others, Guid? me, int? mine)
     {
         Guid? TeamOf(Guid participant) => game.Participants.FirstOrDefault(x => x.Id == participant)?.TeamId;
         if (p.Units.GetValueOrDefault(mid.UnitId) is not { } unit || TeamOf(unit.ParticipantId) is not { } team) return null;
-        return others.Where(o => o.ParticipantId != me && TeamOf(o.ParticipantId) == team
-                && o.Placements.Any(x => x.Kind == PlacementKind.Proposed && mid.ShelvedModelIds.Contains(x.PieceId)))
-            .Select(o => (Guid?)o.ParticipantId).Where(id => !mine || me is not { } self || id!.Value.CompareTo(self) < 0).Min();
+        var best = others.Where(o => o.ParticipantId != me && TeamOf(o.ParticipantId) == team && (o.Take is not null || Layout(mid, o).Count > 0))
+            .OrderByDescending(o => o.Take ?? 0).ThenBy(o => o.ParticipantId).FirstOrDefault();
+        if (best is null || mine is not { } own) return best;
+        var theirs = best.Take ?? 0;
+        return theirs > own || theirs == own && me is { } self && best.ParticipantId.CompareTo(self) < 0 ? best : null;
     }
+
+    /// <summary>The number that takes the pick over from everyone seen: one more than the highest.</summary>
+    public static int NextTake(IEnumerable<Presence> others, int? mine) => others.Select(o => o.Take ?? 0).Append(mine ?? 0).Max() + 1;
+
+    /// <summary>A teammate's layout of the pick: their proposed placements of its shelved models.</summary>
+    public static IReadOnlyList<ModelRelocation> Layout(MidDeploy mid, Presence of) =>
+        [.. of.Placements.Where(x => x.Kind == PlacementKind.Proposed && mid.ShelvedModelIds.Contains(x.PieceId))
+            .Select(x => new ModelRelocation(x.PieceId, new OnShelf(), new OnTable(new Placement(x.Position, x.Yaw))))];
 
     /// <summary>
     /// One relocation per model to a tight grid at yaw 0 — rows of five, a row spaced by the widest base across the facing (B) and the rows by
