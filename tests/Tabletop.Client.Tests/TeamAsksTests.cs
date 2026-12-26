@@ -61,6 +61,7 @@ public class TeamAsksTests
     static readonly MidDeploy Mid = new(CidsArmy.Units[0].Id, AskQuestions.Deploy, [CidsArmy.Units[0].Models[0].Id]);
     static Presence Proposing(Guid who, Guid piece, int? take = 1, PlacementKind kind = PlacementKind.Proposed) =>
         new(who, null, null, [new PresencePlacement(piece, new Point3(10, 10, 0), new Yaw(90), kind)], null, take);
+    static int Next(GameInfo game, int? mine, params Presence[] others) => DeployView.NextTake(With(Activate), game, Mid, others, Samples.P1, mine);
     static Guid? Holder(GameInfo game, int? mine, params Presence[] others) => DeployView.Holder(With(Activate), game, Mid, others, Samples.P1, mine)?.ParticipantId;
 
     /// <summary>Issue #109: both teammates laid the same unit out, so the table showed it twice. They share one layout, the last to take it.</summary>
@@ -76,9 +77,29 @@ public class TeamAsksTests
     [Fact]
     public void Taking_the_pick_beats_every_number_seen()
     {
-        Assert.Equal(1, DeployView.NextTake([], null));
-        Assert.Equal(6, DeployView.NextTake([Proposing(Cid, Shelved, take: 5)], 2));
-        Assert.Equal(8, DeployView.NextTake([Proposing(Cid, Shelved, take: 5)], 7));
+        Assert.Equal(1, Next(Game, null));
+        Assert.Equal(6, Next(Game, 2, Proposing(Cid, Shelved, take: 5)));
+        Assert.Equal(8, Next(Game, 7, Proposing(Cid, Shelved, take: 5)));
+    }
+
+    /// <summary>The server drops a presence over the limit whole, cursor and all.</summary>
+    [Fact]
+    public void Taking_the_pick_never_passes_the_servers_limit() =>
+        Assert.Equal(Presence.MaxTake, Next(Game, 2, Proposing(Cid, Shelved, take: Presence.MaxTake)));
+
+    [Fact]
+    public void An_opponents_number_does_not_count()
+    {
+        var bob = Guid.CreateVersion7();
+        var game = Game with { Participants = [.. Game.Participants, new Participant(bob, Guid.CreateVersion7(), "Bob", Samples.Team2, null)] };
+        Assert.Equal(3, Next(game, null, Proposing(bob, Shelved, take: 900), Proposing(Cid, Shelved, take: 2)));
+    }
+
+    [Fact]
+    public void A_layout_naming_a_model_twice_places_it_once()
+    {
+        var one = Proposing(Cid, Shelved);
+        Assert.Single(DeployView.Layout(Mid, one with { Placements = [.. one.Placements, .. one.Placements] }));
     }
 
     [Fact]

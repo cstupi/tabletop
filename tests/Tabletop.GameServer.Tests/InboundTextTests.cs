@@ -57,7 +57,10 @@ public class InboundTextTests
         Assert.True(PresenceLimits.Holds(P() with { Measurement = new Measurement(new(0, 0, 0), new(6, 0, 3), MeasureMode.Straight) }));
         Assert.False(PresenceLimits.Holds(P() with { Measurement = new Measurement(new(0, 0, 0), new(6, 0, 3), (MeasureMode)7) }));
         Assert.True(PresenceLimits.Holds(P() with { Take = 1 }));
-        Assert.False(PresenceLimits.Holds(P() with { Take = int.MaxValue }));                // no teammate could take the pick back from it
+        Assert.True(PresenceLimits.Holds(P() with { Take = Presence.MaxTake }));
+        Assert.False(PresenceLimits.Holds(P() with { Take = Presence.MaxTake + 1 }));
+        var piece = new PresencePlacement(Guid.NewGuid(), new(1, 1, 0), new Yaw(0), PlacementKind.Proposed);
+        Assert.False(PresenceLimits.Holds(P() with { Placements = [piece, piece] }));         // a piece is in one place
         Assert.False(PresenceLimits.Holds(P() with { Take = -1 }));
         Assert.False(PresenceLimits.Holds(new Ping(Guid.Empty, new(double.PositiveInfinity, 0, 0), null)));
     }

@@ -10,12 +10,13 @@ namespace Tabletop.GameServer.Session;
 /// </summary>
 public static class PresenceLimits
 {
-    public const int Placements = 64, SelectedModels = 64, Takes = 1_000_000;
+    public const int Placements = 64, SelectedModels = 64;
 
     public static bool Holds(Presence p) =>
         p.Placements is not null && p.Placements.Count <= Placements && (p.Selection is null || p.Selection.ModelIds is not null && p.Selection.ModelIds.Count <= SelectedModels)
-        && (p.Cursor is null || Finite(p.Cursor.Point)) && p.Take is null or >= 0 and <= Takes
+        && (p.Cursor is null || Finite(p.Cursor.Point)) && p.Take is null or >= 0 and <= Presence.MaxTake
         && (p.Measurement is null || Finite(p.Measurement.From) && Finite(p.Measurement.To) && (p.Measurement.Mode is not { } mode || Enum.IsDefined(mode)))
+        && p.Placements.Select(x => x.PieceId).Distinct().Count() == p.Placements.Count
         && p.Placements.All(x => Finite(x.Position) && double.IsFinite(x.Yaw.Degrees) && Enum.IsDefined(x.Kind));
 
     public static bool Holds(Ping p) => Finite(p.Point);

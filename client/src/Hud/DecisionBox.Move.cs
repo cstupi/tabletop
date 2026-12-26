@@ -383,7 +383,11 @@ public partial class DecisionBox
     Presence? HolderOf(MidDeploy mid) => _s.Projection is { } p && _s.Game is { } game ? DeployView.Holder(p, game, mid, _s.Others.All, _s.ParticipantId, _input.Take) : null;
 
     /// <summary>The layout is mine from here: every teammate's table follows it. Theirs, in hand or not, stays where I last saw it.</summary>
-    void TakeDeploy() { _input.Take = DeployView.NextTake(_s.Others.All, _input.Take); _input.Following = false; NamePlacer(_s.ParticipantId); }
+    void TakeDeploy()
+    {
+        if (_deployMid is { } mid && _s.Projection is { } p && _s.Game is { } game) _input.Take = DeployView.NextTake(p, game, mid, _s.Others.All, _s.ParticipantId, _input.Take);
+        _input.Following = false; NamePlacer(_s.ParticipantId);
+    }
 
     /// <summary>A drag has armed: a teammate's layout picked up is mine.</summary>
     void OnPickedUp(IReadOnlyList<Guid> modelIds)

@@ -66,21 +66,28 @@ public static class DeployView
     /// </summary>
     public static Presence? Holder(Projection p, GameInfo game, MidDeploy mid, IEnumerable<Presence> others, Guid? me, int? mine)
     {
-        Guid? TeamOf(Guid participant) => game.Participants.FirstOrDefault(x => x.Id == participant)?.TeamId;
-        if (p.Units.GetValueOrDefault(mid.UnitId) is not { } unit || TeamOf(unit.ParticipantId) is not { } team) return null;
-        var best = others.Where(o => o.ParticipantId != me && TeamOf(o.ParticipantId) == team && (o.Take is not null || Layout(mid, o).Count > 0))
+        var best = Teammates(p, game, mid, others, me).Where(o => o.Take is not null || Layout(mid, o).Count > 0)
             .OrderByDescending(o => o.Take ?? 0).ThenBy(o => o.ParticipantId).FirstOrDefault();
         if (best is null || mine is not { } own) return best;
         var theirs = best.Take ?? 0;
         return theirs > own || theirs == own && me is { } self && best.ParticipantId.CompareTo(self) < 0 ? best : null;
     }
 
-    /// <summary>The number that takes the pick over from everyone seen: one more than the highest.</summary>
-    public static int NextTake(IEnumerable<Presence> others, int? mine) => others.Select(o => o.Take ?? 0).Append(mine ?? 0).Max() + 1;
+    /// <summary>The number that takes the pick over from every teammate seen: one more than the highest, up to the server's limit.</summary>
+    public static int NextTake(Projection p, GameInfo game, MidDeploy mid, IEnumerable<Presence> others, Guid? me, int? mine) =>
+        Math.Min(Teammates(p, game, mid, others, me).Select(o => o.Take ?? 0).Append(mine ?? 0).Max(), Presence.MaxTake - 1) + 1;
+
+    /// <summary>The presences of the other players of the team whose pick it is.</summary>
+    static IEnumerable<Presence> Teammates(Projection p, GameInfo game, MidDeploy mid, IEnumerable<Presence> others, Guid? me)
+    {
+        Guid? TeamOf(Guid participant) => game.Participants.FirstOrDefault(x => x.Id == participant)?.TeamId;
+        return p.Units.GetValueOrDefault(mid.UnitId) is { } unit && TeamOf(unit.ParticipantId) is { } team
+            ? others.Where(o => o.ParticipantId != me && TeamOf(o.ParticipantId) == team) : [];
+    }
 
     /// <summary>A teammate's layout of the pick: their proposed placements of its shelved models.</summary>
     public static IReadOnlyList<ModelRelocation> Layout(MidDeploy mid, Presence of) =>
-        [.. of.Placements.Where(x => x.Kind == PlacementKind.Proposed && mid.ShelvedModelIds.Contains(x.PieceId))
+        [.. of.Placements.Where(x => x.Kind == PlacementKind.Proposed && mid.ShelvedModelIds.Contains(x.PieceId)).DistinctBy(x => x.PieceId)
             .Select(x => new ModelRelocation(x.PieceId, new OnShelf(), new OnTable(new Placement(x.Position, x.Yaw))))];
 
     /// <summary>
