@@ -133,7 +133,6 @@ public class GfScourge36Tests
         for (var i = 0; i < 6 && sim.AskForOrNull(Samples.Team1) is { } ask; i++)
             sim.Answer(Samples.Team1, ask.Question switch
             {
-                "shoot_or_not" => new Chosen("shoot"),
                 "declare_targets" => new Assigned(((Assignment)ask.Legal).Items.ToDictionary(o => o.Id, _ => target.Id)),
                 _ => new Passed(),
             });

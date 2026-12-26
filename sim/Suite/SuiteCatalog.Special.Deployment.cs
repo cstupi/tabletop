@@ -162,7 +162,7 @@ static partial class SpecialGames
         get
         {
             var script = AnswerScript.Build();
-            for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
+            for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
             return script.Match(AskQuestions.Deploy, (ask, p) => AskPicks.Pieces(ask, p, "Red unit 1")).Build();
         }
     }
@@ -211,17 +211,17 @@ static partial class SpecialGames
                     // The evidence is a charge whose charger stood within its charge distance of the Aircraft: everywhere else it was out of reach anyway.
                     var aircraft = run.Final.Units.Values.Single(u => u.Definition.Name == "Blue unit 1").Id;
                     var q = LogQueries.Of(run);
-                    var asks = q.Asks.Where(a => a.Ask.Question == "charge_target" && a.Ask.Legal is PieceSelection && a.Frame?.Context.ActorUnitId is not null).ToList();
+                    var asks = q.Steps.Where(s => s.Name == "charge-target" && s.Offered.Count > 0 && s.Frame.Context.ActorUnitId is not null).ToList();
                     if (asks.Count == 0) return "nobody charged";
-                    if (asks.FirstOrDefault(a => ((PieceSelection)a.Ask.Legal).Eligible.Contains(aircraft)) is { } offered)
-                        return $"the Aircraft was offered as a charge target to {UnitName(run, offered.Frame!.Context.ActorUnitId!.Value)}";
+                    if (asks.FirstOrDefault(a => a.Offered.Contains(aircraft)) is { } offered)
+                        return $"the Aircraft was offered as a charge target to {UnitName(run, offered.Frame.Context.ActorUnitId!.Value)}";
                     PlacedModel? At(IReadOnlyDictionary<Guid, Location> where, Guid model) => where[model] is OnTable t
                         ? new PlacedModel(new ModelBody(run.Final.Models[model].Slot.Base, run.Final.Models[model].Slot.Height), t.Placement) : null;
                     double Reach(string charger) => charger switch { "Red unit 3" => 16, "Red unit 2" => 8, _ => 12 };
                     var inReach = asks.Count(a =>
                     {
                         var where = q.LocationsBefore(a.Seq);
-                        var charger = a.Frame!.Context.ActorUnitId!.Value;
+                        var charger = a.Frame.Context.ActorUnitId!.Value;
                         var mine = run.Final.Models.Values.Where(m => m.UnitId == charger).Select(m => At(where, m.Id)).OfType<PlacedModel>().ToList();
                         var theirs = run.Final.Models.Values.Where(m => m.UnitId == aircraft).Select(m => At(where, m.Id)).OfType<PlacedModel>().ToList();
                         return mine.Any(m => theirs.Any(t => Distance.EdgeToEdge(m, t) <= Reach(UnitName(run, charger))));
@@ -238,7 +238,7 @@ static partial class SpecialGames
         get
         {
             var script = AnswerScript.Build();
-            for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
+            for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
             return script
                 .Match(AskQuestions.Activate, (ask, _) => AskPicks.Activate(ask, "Blue unit 1", "Hold"))
                 .Match("declare_targets", (ask, p) => AskPicks.AllAt(ask, p, "Red unit 3"))
@@ -255,7 +255,7 @@ static partial class SpecialGames
         get
         {
             var script = AnswerScript.Build();
-            for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
+            for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
             return script
                 .Match(AskQuestions.Activate, (ask, _) => new[] { "Red unit 3", "Red unit 1", "Red unit 2" }
                     .Select(unit => AskPicks.Activate(ask, unit, "Charge")).FirstOrDefault(a => a is not null)

@@ -191,7 +191,7 @@ static partial class SpecialGames
         get
         {
             var script = AnswerScript.Build();
-            for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
+            for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
             return script
                 .Match("takedown_target", (ask, p) => ask.Legal is PieceSelection s && s.Eligible.FirstOrDefault(id => p.Models[id].Slot.Properties.Any(r => r.Name == "Hero")) is var h && h != Guid.Empty
                     ? new SelectedPieces([h]) : null)
@@ -259,9 +259,6 @@ static partial class SpecialGames
         const string name = "special-artillery-emplacement";
         var script = AnswerScript.Build();
         for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
-        static bool Blue(string? unit) => unit?.StartsWith("Blue ", StringComparison.Ordinal) == true;
-        script.Match("shoot_or_not", (ask, p) => ask.Legal is Options { Choices: [var shoot, ..] } && shoot.Pieces is [var unit]
-            ? new Chosen(AskPicks.UnitNameOf(p, unit) is var shooter && Blue(shooter) && (p.Scheduler.Round > 1 || shooter == "Blue unit 3") ? "pass" : "shoot") : null);
         script.Match(AskQuestions.Activate, (ask, p) =>
             AskPicks.Activate(ask, "Red unit 1", "Hold") ?? AskPicks.Activate(ask, "Red unit 2", "Hold")
             ?? (p.Scheduler.Round == 1 ? AskPicks.Activate(ask, "Blue unit 2", "Advance") : AskPicks.Activate(ask, "Blue unit 2", "Hold"))
@@ -273,6 +270,7 @@ static partial class SpecialGames
         script.Match("declare_targets", (ask, p) => AskPicks.ShooterOf(ask, p) switch
         {
             "Red unit 1" or "Red unit 2" => AskPicks.AllAt(ask, p, "Blue unit 3") ?? AskPicks.AllAt(ask, p, "Blue unit 2"),
+            { } blue when blue == "Blue unit 3" || p.Scheduler.Round > 1 => new Passed(),
             "Blue unit 2" => AskPicks.AllAt(ask, p, "Red unit 2"),
             "Blue unit 1" => AskPicks.AllAt(ask, p, "Red unit 1"),
             _ => null,

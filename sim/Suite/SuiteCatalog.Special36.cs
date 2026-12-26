@@ -27,12 +27,11 @@ static partial class SpecialGames
         ImmobileCharged36().In36(),
     ];
 
-    /// <summary>Every shoot_or_not answered shoot and every strike_back strike; activations by the pick given, else the policy.</summary>
+    /// <summary>Every strike_back answered strike (the policy never passes a shot); activations by the pick given, else the policy.</summary>
     static AnswerScript Plays(Func<Ask, Projection, AskAnswer?> activate, params (string Question, Func<Ask, Projection, AskAnswer?> Pick)[] more)
     {
         var script = AnswerScript.Build()
             .Match(AskQuestions.Activate, activate)
-            .Match("shoot_or_not", (ask, _) => ask.Legal is Options o && o.Choices.Any(c => c.Id == "shoot") ? new Chosen("shoot") : null)
             .Match("strike_back", (ask, _) => new Chosen("strike"));
         foreach (var (question, pick) in more) script.Match(question, pick);
         return script.Build();

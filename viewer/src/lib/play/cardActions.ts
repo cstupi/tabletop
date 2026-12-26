@@ -25,7 +25,7 @@ export const commitWord = (ask: Ask): string => ask.rule ?? 'Commit';
 
 /** The button that declines the Ask, on the card and over the unit alike. */
 export const passWord = (ask: Ask, p: Projection): string =>
-  ask.question === 'act_or_end_phase' ? 'End phase' : ask.rule !== undefined ? `Skip ${ask.rule}` : targetGone(ask, p) ? 'End charge' : 'Pass';
+  ask.question === 'act_or_end_phase' ? 'End phase' : ask.question === 'declare_targets' ? "Don't shoot" : ask.rule !== undefined ? `Skip ${ask.rule}` : targetGone(ask, p) ? 'End charge' : 'Pass';
 
 /** The foot actions of an Ask's card, the primary first and Pass last, without keys or state. */
 export function actionsOf(ask: Ask, mode: AskMode, p: Projection): CardAction[] {

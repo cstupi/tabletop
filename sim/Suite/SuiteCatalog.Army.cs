@@ -253,7 +253,7 @@ public static partial class SuiteCatalog
         static DiceFix Fix(string roll, params int[] faces) => new(roll, 0, faces);
 
         /// <summary>
-        /// Every shoot_or_not and strike_back Ask answered yes (the option ids are the server's fixed ones); the moving side's activations are
+        /// Every strike_back Ask answered yes (the option ids are the server's fixed ones; the policy never passes a shot); the moving side's activations are
         /// picked by name, so no seed decides which action a move or charge occasion comes from. Moves: each unit charges when it may, else the
         /// first half of the units Advance and the rest Rush. Charges: the rule's units charge when they may, else Advance; Charged: the
         /// opponent's do. Shoots, Shot and ShotWhileMoving leave activation to the policy (a holding side has one action, Hold).
@@ -261,7 +261,7 @@ public static partial class SuiteCatalog
         static AnswerScript Script(Play play, string army, int units, int enemyUnits, Action<ScriptBuilder>? more = null, IReadOnlyList<(string Army, int Units)>? holds = null)
         {
             var script = AnswerScript.Build();
-            for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
+            for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
             var (mover, count) = play == Play.Charged ? ("Opponents", enemyUnits) : (army, units);
             Func<int, string>? otherwise = play switch
             {

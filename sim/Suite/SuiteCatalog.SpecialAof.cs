@@ -33,7 +33,6 @@ public static partial class SuiteCatalog
         {
             const string name = "special-command-group", army = "Command";
             var script = AnswerScript.Build()
-                .Match("shoot_or_not", (ask, _) => ask.Legal is Options o && o.Choices.Any(c => c.Id == "shoot") ? new Chosen("shoot") : null)
                 .Match("strike_back", (_, _) => new Chosen("strike"))
                 .Match("declare_targets", (ask, p) => AskPicks.AllAt(ask, p, "Opponents unit 1"))
                 .Match(AskQuestions.Activate, (ask, p) => AskPicks.Activate(ask, $"{army} unit 1", p.Scheduler.Round switch { 1 => "Advance", 2 => "Rush", _ => "Charge" }))

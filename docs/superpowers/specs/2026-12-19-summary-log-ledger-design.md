@@ -45,7 +45,7 @@ Looters · Charge → Berserkers · moved 3"   Hits  Blocks  Wounds
 - **Wounds ignored.** A roll per wound is a row, `Regeneration 5+: rolled 6 2, 1 ignored`, with `-1` under Wnds.
 - **Total.** When the ledger has more than one row: the columns summed, the wounds less those ignored.
 - **Losses.** `{Unit}: N models wounded` and `{Unit} lose N models · {left} of {size} left`, a line per unit (`CombatLog.Standing`:
-  the unit's models less those gone to the shelf and not back, as of that event; an undo drops later moves). Both logs' change
+  the unit's models less those gone to the shelf and not back, as of that event; an undo drops later moves). Models a step brings back and wounds it takes off read `{Unit}: N models restored` and `{Unit}: N wounds healed`. Both logs' change
   lines, a test's consequence and a block's chain read so.
 - **A condition several units take.** Within one activation, change lines that set the same condition (`{unit} · Fatigued` after
   each side of a melee) read once, where the last stood: `Looters, Berserkers · Fatigued`. Summary only.

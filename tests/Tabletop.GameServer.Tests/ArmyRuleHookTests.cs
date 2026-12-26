@@ -365,7 +365,7 @@ public partial class ArmyRuleHookTests
         var b = Unit("B", "4+", "4+", [], 1, []);
         Assert.Null(Rush(Unit("A", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)), [b], Core).AskForOrNull(Samples.Team1));
         var quick = Rush(Unit("Q", "4+", "4+", [], 1, [P("Quick Shot")], Gun("Rifle", "24\"", 1)), [b], Core);
-        Assert.Equal("shoot_or_not", quick.AskFor(Samples.Team1).Question);
+        Assert.Equal("declare_targets", quick.AskFor(Samples.Team1).Question);
     }
 
     static EntryDocument QuickShotSpell(EffectSubject subject) => new("Test Ecstasy", CatalogKind.Spell, false, null, 1, null, "Quick Shot.", new SpellTargeting(TargetSide.Enemy, TargetGrain.Unit, 1, 18),
@@ -380,7 +380,6 @@ public partial class ArmyRuleHookTests
         sim.Append([new GrantAdded(marked.Id, new Tabletop.Protocol.Grant(Guid.CreateVersion7(), props.Entry("Test Ecstasy")!.Effects[0].Id, "Test Ecstasy", a.Id, 1))]);
         sim.Start(GfNames.RushSeq, new SequenceContext(a.Id, [], [], GfNames.Rush));
         sim.Answer(Samples.Team1, new Passed());
-        sim.Answer(Samples.Team1, new Chosen("shoot"));
         var assignment = Assert.IsType<Assignment>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal([marked.Id], assignment.Targets);
         Assert.Single(sim.Unit(marked.Id).Grants);                                                       // offering reads nothing
@@ -398,14 +397,12 @@ public partial class ArmyRuleHookTests
         sim.Append([new GrantAdded(granted.Id, new Tabletop.Protocol.Grant(Guid.CreateVersion7(), props.Entry("Test Ecstasy")!.Effects[0].Id, "Test Ecstasy", granted.Id, 1))]);
         sim.Start(GfNames.RushSeq, new SequenceContext(granted.Id, [], [], GfNames.Rush));
         sim.Answer(Samples.Team1, new Passed());
-        sim.Answer(Samples.Team1, new Chosen("shoot"));
         Assert.Single(sim.Unit(granted.Id).Grants);
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.Empty(sim.Unit(granted.Id).Grants);
 
         var innate = Unit("Q", "4+", "4+", [], 1, [P("Quick Shot")], Gun("Rifle", "24\"", 1));
         var rush = Rush(innate, [b], props);
-        rush.Answer(Samples.Team1, new Chosen("shoot"));
         rush.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.DoesNotContain(rush.Emitted, e => e is GrantRemoved);
     }

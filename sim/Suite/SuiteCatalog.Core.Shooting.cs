@@ -22,7 +22,6 @@ internal static partial class CoreGames
         const string name = "core-firing-line";
         var script = AnswerScript.Build()
             .Match(AskQuestions.Activate, (ask, _) => AskPicks.Activate(ask, "Blue unit 1", "Hold") ?? AskPicks.Option(ask, c => c.Label.EndsWith(": Hold")))
-            .Match("shoot_or_not", (ask, _) => ask.Legal is Options o && o.Choices.Any(c => c.Id == "shoot") ? new Chosen("shoot") : null)
             .Match("declare_targets", (ask, p) =>
             {
                 if (ask.Legal is not Assignment a || AskPicks.ShooterOf(ask, p) is not { } name) return null;
@@ -144,12 +143,8 @@ internal static partial class CoreGames
         var script = AnswerScript.Build()
             .Match(AskQuestions.Activate, (ask, _) => Enumerable.Range(1, 3).Select(k => AskPicks.Activate(ask, $"Red unit {k}", "Hold")).FirstOrDefault(a => a is not null)
                 ?? AskPicks.Option(ask, c => c.Label.EndsWith(": Hold", StringComparison.Ordinal)))
-            .Match("shoot_or_not", (ask, p) => ask.Legal is Options o && p.Stack.LastOrDefault()?.Context.ActorUnitId is { } unit
-                ? AskPicks.UnitNameOf(p, unit)?.StartsWith("Red ", StringComparison.Ordinal) == true
-                    ? o.Choices.Any(c => c.Id == "shoot") ? new Chosen("shoot") : null
-                    : o.Choices.FirstOrDefault(c => c.Id != "shoot") is { } no ? new Chosen(no.Id) : null
-                : null)
-            .Match("declare_targets", (ask, p) => AskPicks.Aimed(ask, p, aims.GetValueOrDefault))
+            .Match("declare_targets", (ask, p) => AskPicks.ShooterOf(ask, p)?.StartsWith("Red ", StringComparison.Ordinal) == true
+                ? AskPicks.Aimed(ask, p, aims.GetValueOrDefault) : new Passed())
             .Build();
         var scenario = new ScenarioBuilder(name, seed: 119)
             .RoundCap(4).Table(48, 36)

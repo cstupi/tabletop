@@ -95,7 +95,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `ScriptBuilder.Match(question, pick)` answers every Ask of that question the pick answers; a keyed answer for the same ordinal wins,
   a null pick falls through to the policy. `AskPicks` picks by label or name, never by id: `Activate(ask, "Red unit 1", "Charge")`,
   `Labeled`, `Spell(ask, projection, "Zap!")`, `Pieces(ask, projection, "Blue unit 1")`, and for `declare_targets` `ShooterOf`, `AllAt(ask, projection,
-  "Blue unit 2")` (every weapon group at one unit) and `Aimed(ask, projection, shooter => target)`. Ids are minted at compile time, so a
+  "Blue unit 2")` (every weapon group at one unit) and `Aimed(ask, projection, shooter => target)`; `new Passed()` holds fire. A charge or a spell
+  with one legal target opens no Ask: a check reads `LoggedStep.Offered`. Ids are minted at compile time, so a
   script cannot name them.
 
 ## Timing

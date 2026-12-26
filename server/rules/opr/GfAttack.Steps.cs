@@ -176,8 +176,8 @@ public static partial class GfAttack
                 && v.Keys.Any(k => k.StartsWith(OfferPrefix, StringComparison.Ordinal)) ? last : null;
 
         /// <summary>
-        /// The repeat: the pools stand as the rolling run recorded them, so nothing is rolled again. Asks the roller's team `extra_attacks`, Options
-        /// Yes and No, pass is No; Yes rolls each pool's added dice at its Quality, labelled with no extra-attacks row of their own, and records the
+        /// The repeat: the pools stand as the rolling run recorded them, so nothing is rolled again. A Hazardous weapon's (AsksExtraAttacks) asks the
+        /// roller's team `extra_attacks`, Options Yes and No, pass is No; Yes, or no question, rolls each pool's added dice at its Quality, labelled with no extra-attacks row of their own, and records the
         /// optional rows as applied.
         /// </summary>
         static StepOutcome Offered(StepContext ctx, Interaction ix, LiveSet live, AttackKind kind, CompletedStep recording)
@@ -187,14 +187,15 @@ public static partial class GfAttack
                 .Select(x => (Pool: int.Parse(x.Key[0]), Quality: int.Parse(x.Key[1]), x.Dice)).OrderBy(p => p.Pool).ToList();
             var sources = pools.SelectMany(p => recording.Rolls[p.Pool].Dice.SelectMany(d => OptionalAttacks(live, d))).Select(x => x.Source).Distinct().ToList();
             var total = pools.Sum(p => p.Dice);
-            if (ctx.History.LastClosed(GfNames.ExtraAttacks) is not { } closed)
+            var closed = ctx.History.LastClosed(GfNames.ExtraAttacks);
+            if (closed is null && AsksExtraAttacks(live))
             {
                 var names = string.Join(", ", sources.Select(s => s.Entry.Name).Distinct());
                 return new OpenAsks([ctx.Ask(GfNames.ExtraAttacks, $"{names}: roll {total} extra {(total == 1 ? "attack" : "attacks")}?", ctx.TeamOf(ix.Attacker.UnitId)!.Value,
                     new Options([new AskOption("yes", "Yes", [ix.Attacker.UnitId]), new AskOption("no", "No", [])]), allowPass: true)]);
             }
             var values = new Dictionary<string, int>();
-            if (closed.Single is Chosen { OptionId: "yes" })
+            if (closed is null or { Single: Chosen { OptionId: "yes" } })
             {
                 foreach (var (pool, quality, dice) in pools)
                 {
@@ -207,6 +208,9 @@ public static partial class GfAttack
             }
             return new Complete(GfDeferred.Leave(ctx.Consume(live), ix, l => RollEffects.ReadPerDie(l, Side.Attacker, GfNames.Hit)), values);
         }
+
+        /// <summary>Extra attacks a rule says the unit "may" make are made; only a Hazardous weapon, whose 1s wound its own side, leaves a reason not to.</summary>
+        static bool AsksExtraAttacks(LiveSet live) => live.Has(Side.Attacker, GfNames.Hazardous);
 
         /// <summary>The attacks a successful die's mandatory extra-attacks rows add, recorded as having acted; nothing else a face decides is read here.</summary>
         static int AddedAttacks(LiveSet live, Die die)

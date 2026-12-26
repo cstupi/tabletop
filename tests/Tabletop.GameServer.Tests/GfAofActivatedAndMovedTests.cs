@@ -90,7 +90,6 @@ public class GfAofActivatedAndMovedTests
         var e = Unit("E", "4+", "4+", [], 1, []);
         var sim = Aof(State([a], [e], x1: -6, x2: 6), null, 1);                                       // every die a 1: the shot misses
         Act(sim, a.Id, GfNames.HoldSeq, GfNames.Hold);
-        sim.Answer(Samples.Team1, new Chosen("shoot"));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { [Assert.Single(((Assignment)sim.AskFor(Samples.Team1).Legal).Items).Id] = e.Id }));
         Drain(sim);
         Assert.Contains(sim.Emitted.OfType<SequenceStarted>(), s => s.Sequence == GfNames.Shooting);
