@@ -51,13 +51,14 @@ public class GfChargeTargetKilledTests
             .. a.Models.Select(m => new SpellTokensSet(m.Id, 3)),
             new RoundStarted(1, [Samples.Team1, Samples.Team2], []), new PhaseStarted(Tabletop.Engine.Scheduler.SchedulerBase.RoundsPhase)]);
         sim.Run();
-        var moved = false; var began = false; var told = 0;
+        var moved = false; var began = false; var told = 0; var ended = false;
         for (var i = 0; i < 60; i++)
         {
             var open = sim.State.Projection.OpenAsks.Values.FirstOrDefault(x => x.Ask.Teams.Any(t => !x.Answers.ContainsKey(t)));
             var ask = open!.Ask; var team = ask.Teams.First(t => !open.Answers.ContainsKey(t));
             var alive = sim.State.Projection.Models[e.Models[0].Id].Location is OnTable;
             if (ask.FrameId is null && began) { Assert.Equal(Samples.Team2, team); Assert.False(alive); Assert.True(told > 0 || !stop); return; }
+            Assert.False(ended, $"asked after the charge was ended: {ask.Prompt}");   // no spell list, which a stop on the move already offered
             if (ask.Legal is MoveRegion region && !alive)
             {
                 told++;
@@ -81,6 +82,7 @@ public class GfChargeTargetKilledTests
                 _ => new Passed(),
             };
             began = true;
+            ended = ask.Legal is MoveRegion && !alive && answer is Passed;
             if (ask.Legal is MoveRegion) moved = true;
             sim.Answer(team, answer);
         }

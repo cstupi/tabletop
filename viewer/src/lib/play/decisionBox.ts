@@ -14,7 +14,7 @@ import type {
   Ask, AskAnswer, AskOption, Assignment, Allocation, Command, GameEvent, GameInfo, Options, PieceSelection, Placement, Point3, Refused, TargetRange, TokenSpend,
 } from '../protocol/wire.generated';
 import { confirmLabel, mine as myAsk, spendableBy, answeredBy, type AskView } from './askView';
-import { actionsOf, expandedActions, numberActions, type CardAction } from './cardActions';
+import { actionsOf, expandedActions, passWord, numberActions, type CardAction } from './cardActions';
 import { placedAt } from './carriedMarkers';
 import { CasualtyPick } from './casualtyPick';
 import { closestOf, groupsOf, headOf, keyCap, targetText, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
@@ -323,7 +323,9 @@ export class DecisionBox {
     if (this.#renderedAsk === mine.ask.id && aside === this.#asideDrawn && rules === this.#rulesDrawn) return;
     this.#asideDrawn = aside; this.#rulesDrawn = rules;
     this.#reset(); this.#renderedAsk = mine.ask.id; this.#answering = team; this.#note = '';
-    this.#head = headOf(mine.ask, p, names);
+    // What the rule whose use this is does (#151); a target pick writes its own (#renderPick).
+    const does = mine.mode === 'pickPieces' || mine.ask.rule === undefined ? null : rules.textOf(mine.ask.rule);
+    this.#head = { ...headOf(mine.ask, p, names), ...(does === null || does === '' ? {} : { text: does }) };
     this.#numbered = model.numbered;
     this.#cardActions = actionsOf(mine.ask, mine.mode, p);
     this.glow(mine.highlights);
@@ -347,7 +349,7 @@ export class DecisionBox {
       }
       default: this.#renderPicks(mine, p, names); break;                    // PickPieces, Assign, Allocate
     }
-    if (mine.ask.allowPass) this.add(button('pass', mine.ask.question === 'act_or_end_phase' ? 'End phase' : 'Pass', undefined, false, 'skip'), () => this.#send(mine.ask, { kind: 'passed' }));
+    if (mine.ask.allowPass) this.add(button('pass', passWord(mine.ask, p), undefined, false, 'skip'), () => this.#send(mine.ask, { kind: 'passed' }));
     const who = answeredBy(st.log, mine.ask.id, team, st.participantId, names);
     if (who !== null) this.#note = `${who} answered for your team`;
   }

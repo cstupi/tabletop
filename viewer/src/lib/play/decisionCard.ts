@@ -14,7 +14,8 @@ import { pipsOf } from './unitCard';
 
 /** The card's title band: the Ask's icon key, its title, the unit it is about, and the prompt as a body line when the title is not it. `reach`: a move's walk
  *  and the jump in it (`12" + Teleport 6"`), written after the title. */
-export interface CardHead { readonly icon: string; readonly title: string; readonly subject: string | null; readonly prompt: string | null; readonly reach?: string }
+/** The card's title band; text is what the rule whose use the Ask is does (Ask.rule), under the prompt. */
+export interface CardHead { readonly text?: string; readonly icon: string; readonly title: string; readonly subject: string | null; readonly prompt: string | null; readonly reach?: string }
 export const fullTitle = (h: CardHead): string => (h.reach === undefined ? h.title : `${h.title} ${h.reach}`);
 /** One option as a tile: the word after the label's colon (the whole label with no unit), its icon key (null: none), its number key (0: none). */
 export interface OptionTile { readonly optionId: string; readonly key: number; readonly word: string; readonly icon: string | null; readonly pieces: readonly string[]; readonly label: string }
@@ -65,6 +66,22 @@ export function word(label: string): string {
   return at < 0 ? label : label.slice(at + 2);
 }
 
+/** What a rule's Ask says after its name, a sentence of its own: `Wave-Step: rolled 3, move up to 2"` is `Rolled 3, move up to 2"`. */
+function ofRule(ask: Ask): string {
+  const said = afterRule(ask, ask.prompt);
+  return said.length === 0 ? ask.prompt : said[0]!.toUpperCase() + said.slice(1);
+}
+
+const afterRule = (ask: Ask, text: string): string => (ask.rule !== undefined && text.startsWith(`${ask.rule}: `) ? text.slice(ask.rule.length + 2) : text);
+
+/** The acting unit's charge move once its target is gone (3.6.1 p.7: it "may complete its move in any direction and ends its activation"): the Ask names
+ *  nothing to make contact with, and its prompt says so. */
+export function targetGone(ask: Ask, p: Projection): boolean {
+  const l = ask.legal, frame = actionFrame(p);
+  return l.kind === 'move_region' && ask.rule === undefined && ask.allowPass && (l.contactWith ?? []).length === 0 && frame?.context.action === 'Charge'
+    && frame.id === ask.frameId && l.modelIds.length > 0 && p.models.get(l.modelIds[0]!)?.unitId === frame.context.actorUnitId;
+}
+
 export function headOf(ask: Ask, p: Projection, n: Names): CardHead {
   const acting = actionFrame(p)?.context;
   const actor = (): string | null => (acting?.actorUnitId !== undefined && acting.actorUnitId !== null ? n.unit(acting.actorUnitId) : null);
@@ -73,7 +90,9 @@ export function headOf(ask: Ask, p: Projection, n: Names): CardHead {
   if (l.kind === 'move_region') {
     const lead = l.modelIds.length > 0 ? p.models.get(l.modelIds[0]!) : undefined;
     const unit = lead !== undefined ? n.unit(lead.unitId) : actor();
-    if (isDisembark(l)) return head('advance', 'Disembark', unit);
+    if (ask.rule !== undefined) return head('advance', ask.rule, unit, ofRule(ask));
+    const gone = targetGone(ask, p) ? ask.prompt : null;
+    if (isDisembark(l)) return head('advance', 'Disembark', unit, gone);
     // A move that is not the acting unit's own action move (the charged unit's close-in, p.9; a consolidation, p.10, in the melee's frame)
     // is titled by its frame's current outline step, the book's name for it, where the frame has one.
     const frame = ask.frameId === undefined || ask.frameId === null ? undefined : p.stack.find((f) => f.id === ask.frameId);
@@ -84,7 +103,7 @@ export function headOf(ask: Ask, p: Projection, n: Names): CardHead {
     }
     const action = acting?.action ?? null;
     const { reach, some } = reachOf(l);
-    return { ...head(actionIcon(action) ?? 'advance', action ?? 'Move', unit, some), ...(reach === null ? {} : { reach }) };
+    return { ...head(actionIcon(action) ?? 'advance', action ?? 'Move', unit, gone ?? some), ...(reach === null ? {} : { reach }) };
   }
   if (l.kind === 'assignment') return head('shoot', 'Shoot', actor());
   const q = ask.question;
@@ -94,6 +113,7 @@ export function headOf(ask: Ask, p: Projection, n: Names): CardHead {
     : q === 'cast' || q === 'spell_targets' || q === 'spend_tokens' ? 'cast'
     : q === 'end_round' || q === 'confirm' || q === 'game_over' ? 'ready' : l.kind === 'marker_placement' ? 'objective' : 'activation';
   if (l.kind === 'marker_placement') return head(icon, `Place ${n.marker(l.markerId)}`, null, ask.prompt);
+  if (ask.rule !== undefined) return head(icon, ask.rule, actor(), ofRule(ask));
   if (q === 'game_over') return head(icon, 'End or continue?', null, ask.prompt);
   return ask.prompt.length <= SHORT_TITLE && !ask.prompt.includes('\n') ? head(icon, ask.prompt) : head(icon, words(q.replaceAll('_', ' ')), null, ask.prompt);
 }
@@ -107,7 +127,7 @@ export function groupsOf(ask: Ask, shown: readonly AskOption[], numbered: readon
   const activation = ACTIVATIONS.has(ask.question);
   const keyOf = (c: AskOption) => numbered.find((x) => x.optionId === c.id)?.key ?? 0;
   const tile = (c: AskOption, byUnit: boolean): OptionTile => {
-    const w = byUnit ? word(c.label) : c.label;
+    const w = byUnit ? word(c.label) : afterRule(ask, c.label);
     const icon = actionIcon(w) ?? (activation && byUnit ? 'activation' : ask.question === 'cast' ? 'cast' : null);
     return { optionId: c.id, key: keyOf(c), word: w, icon, pieces: c.pieces, label: c.label };
   };

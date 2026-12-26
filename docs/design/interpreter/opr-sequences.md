@@ -325,7 +325,9 @@ when budget remains, whether the window was answered, passed or offered nothing.
 the step. A stop drops every relocation that leaves a model where it stands, facing as it faces (`MoveStep.Unmoved`), so a
 stop with no drag sets nothing `moved`, uses no distance and is how a unit casts before it moves. An Aircraft cannot stop
 (its move is one mandatory segment), so it gets the checkpoint once before phase 0 as well, in `Values["before_move"]`.
-The window's Ask is titled with the point's own words (`Windows.Prompt`: `before-attacking` → *Before attacking*).
+The window's Ask is titled with the point's own words (`Windows.Prompt`: `before-attacking` → *Before attacking*). A team's only
+offer opens its sequence without that Ask when it is `Reaction.Direct` (spec `2026-12-25-rule-asks-design.md`). A charge whose
+target is destroyed and that the player ends (a pass) completes the step with no window after it.
 
 Phase 0's Ask is a `MoveRegion` carrying eight parameters: the unit's models still in play,
 `allowance − used`, the impassable volume ids, the difficult volume ids, what is left of `GfNames.DifficultCap`

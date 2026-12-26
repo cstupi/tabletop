@@ -272,6 +272,9 @@ public partial class DecisionBox : PanelContainer
         _cardActions = CardActions.Of(mine.Ask, mine.Mode, p);
         Head(DecisionCard.Head(mine.Ask, p, names), MyOrdinal);
         Glow(mine.Highlights);
+        // What the rule whose use this is does (#151); a target pick writes its own (RenderPick).
+        if (mine.Mode != AskMode.PickPieces && mine.Ask.Rule is { } rule && _s.Rules.TextOf(rule) is { Length: > 0 } does)
+            Add(new Label { Text = does, ThemeTypeVariation = Variation.Dim, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin });
         switch (mine.Mode)
         {
             case AskMode.Choose when ExpandingChoice.Expands(mine.Ask, _s.Rules): RenderExpanding(mine, names); break;

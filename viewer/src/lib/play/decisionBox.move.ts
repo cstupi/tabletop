@@ -20,7 +20,7 @@ import { coherencyOf, coherencyWarnings, NO_COHERENCY, withCoherency, type Coher
 import { CommitHold } from './commitHold';
 import { button, dim, type Control, type DecisionBox, type MoveHooks } from './decisionBox';
 import { barJump, barOf, inches } from './decisionCard';
-import { PLACING } from './cardActions';
+import { commitWord, PLACING } from './cardActions';
 import { stopLabel } from './decisionView';
 import { layout, type MidDeploy } from './deployView';
 import { GhostStash } from './ghostStash';
@@ -267,7 +267,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     const objectivesShown = legal.objectives !== undefined || legal.cannotHoldReason !== undefined;
     if (objectivesShown) box.add({ kind: 'line', id: 'objectives', text: '' });
     if (legal.standing !== undefined) box.add({ kind: 'line', id: 'standing', text: '' });   // where the unit would stand, never holding the commit
-    box.add(button('commit', 'Commit', undefined, true, 'ready'), () => relocate(false));
+    box.add(button('commit', commitWord(ask), undefined, true, 'ready'), () => relocate(false));
     const ids = ['commit'];
     const stop = isDisembark(legal) ? null : stopLabel(p, legal);
     if (stop !== null) {

@@ -30,7 +30,7 @@ public static class CardActions
             case AskMode.Confirm: list.Add(new(Confirm, AskViewModel.ConfirmLabel(ask), "ready", true)); break;
             case AskMode.TokenSpend: list.Add(new(Spend, "Spend", "cast", true)); break;
             case AskMode.Move when ask.Legal is MoveRegion m:
-                list.Add(new(Commit, "Commit", "ready", true));
+                list.Add(new(Commit, ask.Rule ?? "Commit", "ready", true));   // a rule's move is named for the rule (#151)
                 if (!MoveRuler.IsDisembark(m) && DecisionView.StopLabel(p, m) is { } word)
                     list.Add(new(Stop, word, word.StartsWith("Cast", StringComparison.Ordinal) ? "cast" : "hold", false));
                 // The move's two distances (MoveHand), each the button its bar stands on; the bar over the unit leaves them out.
@@ -46,7 +46,7 @@ public static class CardActions
                 break;
             case AskMode.PickPieces when ask.Legal is PieceSelection { Max: > 1 }: list.Add(new(Done, "Done", "ready", true)); break;
         }
-        if (ask.AllowPass) list.Add(new(Pass, ask.Question == AskQuestions.ActOrEndPhase ? "End phase" : "Pass", "skip", false));
+        if (ask.AllowPass) list.Add(new(Pass, ask.Question == AskQuestions.ActOrEndPhase ? "End phase" : ask.Rule is { } rule ? $"Skip {rule}" : DecisionCard.TargetGone(ask, p) ? "End charge" : "Pass", "skip", false));
         return list;
     }
 

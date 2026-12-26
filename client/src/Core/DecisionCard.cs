@@ -80,7 +80,9 @@ public static class DecisionCard
         if (ask.Legal is MoveRegion m)
         {
             var unit = m.ModelIds.Count > 0 && p.Models.GetValueOrDefault(m.ModelIds[0]) is { } lead ? n.Unit(lead.UnitId) : Actor();
-            if (MoveRuler.IsDisembark(m)) return new CardHead("advance", "Disembark", unit);
+            if (ask.Rule is { } moves) return new CardHead("advance", moves, unit, OfRule(ask));
+            var gone = TargetGone(ask, p) ? ask.Prompt : null;
+            if (MoveRuler.IsDisembark(m)) return new CardHead("advance", "Disembark", unit, gone);
             // A move that is not the acting unit's own action move (the charged unit's close-in, p.9; a consolidation, p.10, in the melee's
             // frame) is titled by its frame's current outline step, the book's name for it, where the frame has one.
             var frame = ask.FrameId is { } fid ? p.Stack.FirstOrDefault(f => f.Id == fid) : null;
@@ -89,7 +91,7 @@ public static class DecisionCard
             if (!own && HeaderView.Outline(frame!).FirstOrDefault(o => o.State == OutlineState.Current) is { } step) return new CardHead("advance", step.Label, unit);
             var action = acting?.Action;
             var (reach, some) = Reach(m);
-            return new CardHead(ActionIcon(action) ?? "advance", action ?? "Move", unit, some, reach);
+            return new CardHead(ActionIcon(action) ?? "advance", action ?? "Move", unit, gone ?? some, reach);
         }
         if (ask.Legal is Assignment) return new CardHead("shoot", "Shoot", Actor());
         var icon = ask.Question switch
@@ -106,11 +108,23 @@ public static class DecisionCard
             _ => "activation",
         };
         if (ask.Legal is MarkerPlacement drop) return new CardHead(icon, $"Place {n.Marker(drop.MarkerId)}", null, ask.Prompt);
+        if (ask.Rule is { } rule) return new CardHead(icon, rule, Actor(), OfRule(ask));
         if (ask.Question == AskQuestions.GameOver) return new CardHead(icon, "End or continue?", null, ask.Prompt);
         return ask.Prompt.Length <= ShortTitle && !ask.Prompt.Contains('\n')
             ? new CardHead(icon, ask.Prompt)
             : new CardHead(icon, RosterView.Words(ask.Question.Replace('_', ' ')), null, ask.Prompt);
     }
+
+    /// <summary>What a rule's Ask says after its name, a sentence of its own: "Wave-Step: rolled 3, move up to 2\"" is "Rolled 3, move up to 2\"".</summary>
+    static string OfRule(Ask ask) => AfterRule(ask, ask.Prompt) is { Length: > 0 } said ? char.ToUpperInvariant(said[0]) + said[1..] : ask.Prompt;
+
+    static string AfterRule(Ask ask, string text) => ask.Rule is { } rule && text.StartsWith(rule + ": ", StringComparison.Ordinal) ? text[(rule.Length + 2)..] : text;
+
+    /// <summary>The acting unit's charge move once its target is gone (3.6.1 p.7: it "may complete its move in any direction and ends its activation"): the
+    /// Ask names nothing to make contact with, and its prompt says so.</summary>
+    public static bool TargetGone(Ask ask, Projection p) => ask is { Rule: null, AllowPass: true, Legal: MoveRegion { ContactWith: null or { Count: 0 } } m }
+        && HeaderView.ActionFrame(p) is { Context: { Action: "Charge", ActorUnitId: var actor } } frame && frame.Id == ask.FrameId
+        && m.ModelIds.Count > 0 && p.Models.GetValueOrDefault(m.ModelIds[0])?.UnitId == actor;
 
     /// <summary>
     /// The options as tiles. An activation's options are grouped by unit, each run of options naming the same pieces with the same note one
@@ -123,7 +137,7 @@ public static class DecisionCard
         int KeyOf(AskOption c) => numbered.FirstOrDefault(x => x.OptionId == c.Id).Key;
         OptionTile Tile(AskOption c, bool byUnit)
         {
-            var word = byUnit ? Word(c.Label) : c.Label;
+            var word = byUnit ? Word(c.Label) : AfterRule(ask, c.Label);
             var icon = ActionIcon(word) ?? (activation && byUnit ? "activation" : ask.Question == "cast" ? "cast" : null);
             return new OptionTile(c.Id, KeyOf(c), word, icon, c.Pieces, c.Label);
         }

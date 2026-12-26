@@ -22,9 +22,7 @@ static partial class SpecialGames
         var asked = new Dictionary<Guid, int>();
         var script = Plays((ask, _) => AskPicks.Activate(ask, "Red unit 1", "Advance") ?? AskPicks.Activate(ask, "Red unit 2", "Hold") ?? AskPicks.Activate(ask, "Red unit 3", "Advance")
                 ?? AskPicks.Activate(ask, "Blue unit 1", "Hold"),
-            ("react", (ask, p) => ask.Prompt != "Before attacking" ? null
-                : AskPicks.ShooterOf(ask, p) == "Red unit 1" && ask.FrameId is { } f && asked.GetValueOrDefault(f) == 1 && ask.Legal is Options o && o.Choices.Any(c => c.Id == "cast") ? new Chosen("cast") : new Passed()),
-            ("cast", (ask, p) => AskPicks.Spell(ask, p, spell, "Red unit 1")),
+            ("cast", (ask, p) => p.Stack.LastOrDefault(f => asked.ContainsKey(f.Id)) is { } moving && asked[moving.Id] == 1 ? AskPicks.Spell(ask, p, spell, "Red unit 1") : new Passed()),
             ("spell_targets", (ask, p) => AskPicks.Pieces(ask, p, "Red unit 2")),
             (AskQuestions.SpendTokens, (_, _) => new TokensSpent(new Dictionary<Guid, int>())),
             ("move", (ask, p) =>
@@ -57,7 +55,7 @@ static partial class SpecialGames
                         if (casts.Count == 0) return "it cast nothing";
                         var moved = log.Steps.FirstOrDefault(s => s.Frame == f && s.Name == "move" && s.Seq > casts[0].Seq && s.Step.Changes.OfType<ModelsMoved>().Any());
                         if (moved is null) return "it never moved after its cast";
-                        var reopened = log.AsksOf("react").FirstOrDefault(a => a.Seq > moved.Seq && a.Frame is { } at && at.Under(f) && a.Ask.Legal is Options o && o.Choices.Any(c => c.Id == "cast"));
+                        var reopened = log.AsksOf("cast").FirstOrDefault(a => a.Seq > moved.Seq && a.Frame is { } at && at.Under(f));
                         return reopened is null ? null : $"a cast was offered again at seq {reopened.Seq}, after the move";
                     });
                 }),
@@ -96,9 +94,7 @@ static partial class SpecialGames
         const string name = "special-shred-and-amplifier";
         var cast = new HashSet<Guid>();   // the activation frames that have cast: one Shock Speed, every later window passed
         var script = Plays((ask, _) => AskPicks.Activate(ask, "Red unit 1", "Hold") ?? AskPicks.Activate(ask, "Red unit 2", "Hold") ?? AskPicks.Activate(ask, "Blue unit 1", "Hold"),
-            ("react", (ask, p) => ask.Prompt != "Before attacking" ? null
-                : AskPicks.ShooterOf(ask, p) == "Red unit 2" && ask.Legal is Options o && o.Choices.Any(c => c.Id == "cast") && !cast.Contains(ask.FrameId ?? Guid.Empty) ? new Chosen("cast") : new Passed()),
-            ("cast", (ask, p) => { if (p.Stack.FirstOrDefault(x => x.Id == ask.FrameId) is { } f && p.Stack.LastOrDefault(x => x.Sequence == "hold") is { } hold) cast.Add(hold.Id); return AskPicks.Spell(ask, p, spell, "Red unit 2"); }),
+            ("cast", (ask, p) => p.Stack.LastOrDefault(x => x.Sequence == "hold") is { } hold && AskPicks.ShooterOf(ask, p) == "Red unit 2" && cast.Add(hold.Id) ? AskPicks.Spell(ask, p, spell, "Red unit 2") : new Passed()),
             ("spell_targets", (ask, p) => AskPicks.Pieces(ask, p, "Red unit 2")),
             (AskQuestions.SpendTokens, (_, _) => new TokensSpent(new Dictionary<Guid, int>())),
             ("declare_targets", (ask, p) => AskPicks.ShooterOf(ask, p) == "Red unit 1" ? AskPicks.AllAt(ask, p, "Blue unit 1") : null));

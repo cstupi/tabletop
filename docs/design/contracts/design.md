@@ -517,7 +517,8 @@ passing is a real answer (`Passed`) that is logged.
 #### Ask inventory
 
 `Ask(Id, Question, Prompt, IRL<Guid> Teams, LegalSet Legal, bool AllowPass, bool Sealed,
-string? WindowKind, Guid? FrameId)`. Teams is a list because a sealed window addresses several at
+string? WindowKind, Guid? FrameId, string? Rule = null)`. `Rule` names the rule or spell whose use
+the Ask is (spec `2026-12-25-rule-asks-design.md`). Teams is a list because a sealed window addresses several at
 once. `FrameId` is null for the scheduler's own Asks. `WindowKind` names the window and is null
 when the Ask is not a window. `AskQuestions` holds only the engine's own nine names:
 `activate`, `act_or_end_phase`, `deploy`, `deploy_scouts`, `deploy_ambusher`, `end_round`,

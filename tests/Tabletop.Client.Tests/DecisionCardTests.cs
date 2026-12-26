@@ -193,4 +193,40 @@ public class DecisionCardTests
         Assert.Equal(("3", "0", ""), (DecisionCard.KeyCap(3), DecisionCard.KeyCap(10), DecisionCard.KeyCap(0)));
         Assert.Equal(("Hold", "Red unit 1"), (DecisionCard.Word("Red unit 1: Hold"), DecisionCard.Word("Red unit 1")));
     }
+
+    /// <summary>#151: a rule's move is titled by the rule, with its roll and distance, and its buttons are named for it.</summary>
+    [Fact]
+    public void A_rules_move_is_named_for_the_rule_on_the_card_its_buttons_and_over_the_unit()
+    {
+        var ask = AskOf("move", new MoveRegion([Samples.Model], 2, [], [], null), "Wave-Step: rolled 3, move up to 2\"") with { Rule = "Wave-Step", AllowPass = true };
+        var (p, _) = Two(new SequenceStarted(Samples.Frame, "activate", new SequenceContext(Samples.Unit, [], [], "Activate")),
+            new ModelsMoved([new ModelRelocation(Samples.Model, new OnShelf(), new OnTable(new(new(10, 10, 0), new(0))))]), new AskOpened(ask));
+        Assert.Equal(new CardHead("advance", "Wave-Step", "Battle Brothers", "Rolled 3, move up to 2\""), DecisionCard.Head(ask, p, new Names(Game, p)));
+        Assert.Equal(new[] { "Wave-Step", "Skip Wave-Step" }, CardActions.Of(ask, AskMode.Move, p).Select(a => a.Word));
+        var bar = UnitActionsView.Of(p, Game, Samples.Team1, null, watching: false)!;
+        Assert.Equal((Samples.Unit, "Wave-Step", null), (bar.UnitId, bar.Actions[0].Word, bar.Actions[0].Icon));   // no icon: the button reads the name
+    }
+
+    [Fact]
+    public void A_choice_of_effect_is_titled_by_its_rule_and_lists_the_effects_without_it()
+    {
+        var options = new Options([new AskOption("a", "Vinci Tech: AP(+1)", [Samples.Unit]), new AskOption("b", "Vinci Tech: +1 to hit", [Samples.Unit])]);
+        var ask = AskOf("choose_effect", options, "Vinci Tech: pick one effect") with { Rule = "Vinci Tech", AllowPass = true };
+        var (p, _) = Two(new SequenceStarted(Samples.Frame, "activate", new SequenceContext(Samples.Unit, [], [], "Activate")), new AskOpened(ask));
+        Assert.Equal(new CardHead("activation", "Vinci Tech", "Battle Brothers", "Pick one effect"), DecisionCard.Head(ask, p, new Names(Game, p)));
+        Assert.Equal(new[] { "AP(+1)", "+1 to hit" }, DecisionCard.Groups(ask, options.Choices, [], p, Game, new Names(Game, p), new Dictionary<Guid, int>()).Single().Tiles.Select(t => t.Word));
+        Assert.Equal("Skip Vinci Tech", Assert.Single(CardActions.Of(ask, AskMode.Choose, p)).Word);
+    }
+
+    /// <summary>#163: the charge's target died before contact.</summary>
+    [Fact]
+    public void A_charge_whose_target_is_gone_says_so_and_may_be_ended()
+    {
+        var (p, _) = Two(new SequenceStarted(Samples.Frame, "charge", new SequenceContext(Samples.Unit, [], [], "Charge")));
+        Ask Of(IReadOnlyList<Guid>? contact) => AskOf("move", new MoveRegion([Samples.Model], 12, [], [], null, ContactWith: contact), "E is destroyed. Move up to 12\" in any direction, or end the charge")
+            with { AllowPass = true, FrameId = Samples.Frame };
+        Assert.Equal(new CardHead("charge", "Charge", "Battle Brothers", Of(null).Prompt), DecisionCard.Head(Of(null), p, new Names(Game, p)));
+        Assert.Equal(new[] { "Commit", "End charge" }, CardActions.Of(Of(null), AskMode.Move, p).Select(a => a.Word));
+        Assert.Equal(new[] { "Commit", "Pass" }, CardActions.Of(Of([SecondModel]), AskMode.Move, p).Select(a => a.Word));
+    }
 }

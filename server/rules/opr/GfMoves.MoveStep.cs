@@ -95,6 +95,8 @@ public static partial class GfMoves
                 case 0:
                 {
                     var answered = ctx.History.LastClosed("move")!;
+                    // p.7 (above): the target is gone and the player ends the charge. The move offered the stop to cast, so no window follows.
+                    if (answered.Single is Passed && ignoreSeparation && target != Guid.Empty && Lookup.AliveModels(ctx.State, target).Count == 0) return new Complete(ReleaseHeld(ctx));
                     var continues = !aircraft && answered.Single is Destinations { Continues: true };
                     var read = GfAnswers.Reading(ctx.State, answered);
                     var proposed = read.Moves;
