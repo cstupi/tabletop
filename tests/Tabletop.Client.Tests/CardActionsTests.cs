@@ -12,13 +12,13 @@ public class CardActionsTests
     static IReadOnlyList<string> Ids(IEnumerable<CardAction> a) => a.Select(x => x.Id).ToList();
 
     [Fact]
-    public void Shooting_holds_fire_then_clear_then_pass()
+    public void Shooting_holds_fire_then_clear_then_dont_shoot()
     {
         var ask = AskOf(new Assignment([], [], 1), "declare_targets", allowPass: true);
         var a = CardActions.Of(ask, AskMode.Assign, P);
         Assert.Equal([CardActions.Fire, CardActions.Clear, CardActions.Pass], Ids(a));
         Assert.Equal([true, false, false], a.Select(x => x.Primary));
-        Assert.Equal(["Fire", "Clear", "Pass"], a.Select(x => x.Word));
+        Assert.Equal(["Fire", "Clear", "Don't shoot"], a.Select(x => x.Word));
     }
 
     [Fact]

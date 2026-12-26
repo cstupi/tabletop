@@ -46,7 +46,7 @@ public static class CardActions
                 break;
             case AskMode.PickPieces when ask.Legal is PieceSelection { Max: > 1 }: list.Add(new(Done, "Done", "ready", true)); break;
         }
-        if (ask.AllowPass) list.Add(new(Pass, ask.Question == AskQuestions.ActOrEndPhase ? "End phase" : ask.Rule is { } rule ? $"Skip {rule}" : DecisionCard.TargetGone(ask, p) ? "End charge" : "Pass", "skip", false));
+        if (ask.AllowPass) list.Add(new(Pass, ask.Question == AskQuestions.ActOrEndPhase ? "End phase" : ask.Question == "declare_targets" ? "Don't shoot" : ask.Rule is { } rule ? $"Skip {rule}" : DecisionCard.TargetGone(ask, p) ? "End charge" : "Pass", "skip", false));
         return list;
     }
 

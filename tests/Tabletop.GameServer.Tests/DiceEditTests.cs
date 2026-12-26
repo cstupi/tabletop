@@ -75,7 +75,7 @@ public class DiceEditTests
     }
 
     [Fact]
-    public void A_failed_cast_edited_to_a_five_passes_and_asks_for_targets()
+    public void A_failed_cast_edited_to_a_five_passes_and_takes_its_target()
     {
         var target = Unit("T", "4+", "4+", [], 3, []);
         var sim = Cast("Fireball", target, 2);
@@ -84,7 +84,7 @@ public class DiceEditTests
         Pass(sim);
         Assert.Equal(1, sim.Steps("result").Single().Values!["passed"]);
         Pass(sim);
-        Assert.Contains(target.Id, Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal).Eligible);
+        Assert.Equal(target.Id, sim.Took("targets"));
     }
 
     static SequenceContext Shoot(Tabletop.Content.Unit a, Tabletop.Content.Unit t) => new(a.Id, [t.Id], a.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold);

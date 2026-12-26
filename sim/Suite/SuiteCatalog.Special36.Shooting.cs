@@ -340,7 +340,7 @@ static partial class SpecialGames
                     var advance = log.FramesOf("advance").FirstOrDefault(f => f.Context.ActorUnitId == moving);
                     if (advance is null) return "the Cumbersome unit never advanced";
                     if (!log.Steps.Any(s => s.Frame == advance && s.Name == "move" && s.Step.Changes.OfType<ModelsMoved>().Any())) return "the Advance moved nothing";
-                    if (log.Descendants(advance).Any(f => f.Sequence == "shooting") || log.AsksOf("shoot_or_not").Any(a => a.Frame == advance)) return "the Cumbersome unit was offered a shot after moving";
+                    if (log.Descendants(advance).Any(f => f.Sequence == "shooting")) return "the Cumbersome unit was offered a shot after moving";
                     return log.FramesOf("shooting").Any(f => f.Context.ActorUnitId == holding) ? null : "the holding Cumbersome unit never shot";
                 }),
             ],

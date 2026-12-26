@@ -23,9 +23,11 @@ public class TargetRangeAskTests
     public void A_spells_target_question_names_the_spell_its_range_and_the_caster(string rules)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
-        var state = State([wizard], [Unit("B", "4+", "4+", [], 1, [])], x1: -4, x2: 4);
+        var (b, c) = (Unit("B", "4+", "4+", [], 1, []), Unit("C", "4+", "4+", [], 1, []));
+        var state = State([wizard], [b, c], x1: -4, x2: 4);
         var (s, inner) = rules == RuleSets.Gf360Id ? (state.Under(RuleSets.Gf360Id), GrimdarkFutureRules.V360) : (state, GrimdarkFutureRules.V351);
         var sim = new Sim(s, inner, TestProperties.WithSpells(Fireball), new ScriptedDice(Enumerable.Repeat(5, 20).ToArray()));
+        sim.Beside(b.Id, c.Id);
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(wizard.Id, [], [], GfNames.Hold));
         sim.Use(Samples.Team1, GfCasting.CastOption);

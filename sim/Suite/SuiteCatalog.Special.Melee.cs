@@ -169,7 +169,7 @@ static partial class SpecialGames
     {
         const string name = "special-command-squad";
         var script = AnswerScript.Build();
-        for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
+        for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
         script.Match(AskQuestions.Activate, (ask, p) =>
             AskPicks.Activate(ask, "Red unit 2", "Hold")
             ?? AskPicks.Activate(ask, "Red unit 1", p.Scheduler.Round is 2 or 3 ? "Advance" : "Hold")

@@ -235,7 +235,7 @@ public static partial class GfMoves
                 if (marks.Count > 0 || ctx.Rolls.Count > 0)
                     return new Complete(marks, new Dictionary<string, int> { ["activation_marked"] = 1, ["reanimation_restores"] = restores }, Repeat: true);
             }
-            // "For each 5+ you may restore one model/wound": asked once, then applied (GfReanimation.Offer).
+            // "For each 5+ you may restore one model/wound" (GfReanimation.Offer).
             if (ctx.Frame.Value("reanimation_restores") > 0 && ctx.Frame.Value("reanimation_asked") == 0 && ctx.Frame.Value("dangerous_dice") == 0
                 && GfReanimation.Offer(ctx, unit, ctx.Frame.Value("reanimation_restores")) is { } offered) return offered;
             var live = Lone(ctx, unit, ctx.Frame.Context.Action);
@@ -422,15 +422,15 @@ public static partial class GfMoves
             var unit = ctx.Frame.Context.ActorUnitId!.Value;
             if (ctx.Projection.Units[unit].Conditions.Contains(GfNames.Shaken)) return new Finish([new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Shaken, false)]);
             if (ctx.History.Children.Count > 0) return ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned ? new Complete([]) : new OpenAsks([]);
+            // `shoot_or_not`, which older logs asked here.
             if (ctx.History.LastClosed() is { } closed) return closed.Single is Chosen { OptionId: "shoot" } ? new Push(GfNames.Shooting, ctx.Frame.Context) : new Complete([]);
             // 3.6.0 p.14 Cumbersome: "can’t shoot when moving" — any model of this activation's move went some distance.
             if (ctx.Frame.Value("distance_used_tenths") > 0 && OprCore.Of(ctx.State).HasCumbersome && AnyModelHas(ctx.State, ctx.Properties, unit, GfNames.Cumbersome))
                 return new Complete([], new Dictionary<string, int> { ["cumbersome_no_shot"] = 1 });
             var canShoot = GfShooting.Groups(ctx.State, ctx.Properties, unit, null).Any(g => GfShooting.ValidTargets(ctx, unit, g).Count > 0);
             if (!canShoot) return new Complete([]);
-            // Instinctive: "it must immediately attack the closest valid target".
-            if (ctx.Projection.Units[unit].Conditions.Contains(GfNames.InstinctiveCondition)) return new Push(GfNames.Shooting, ctx.Frame.Context);
-            return new OpenAsks([ctx.Ask("shoot_or_not", "Shoot?", ctx.ActorTeam!.Value, new Options([new AskOption("shoot", "Shoot", [unit]), new AskOption("pass", "Don't shoot", [])]))]);
+            // Whether to shoot is the targets' question, which may be passed (GfShooting.DeclareTargetsStep).
+            return new Push(GfNames.Shooting, ctx.Frame.Context);
         }
     }
 

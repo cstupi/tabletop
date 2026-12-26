@@ -87,8 +87,7 @@ public class GfActivateTests
         Assert.Empty(sim.Unit(a.Id).Actions);
         Pick(sim, a.Id, GfNames.Charge);
         Assert.Equal([GfNames.Charge], sim.Unit(a.Id).Actions);
-        Assert.Equal("charge_target", sim.AskFor(Samples.Team1).Question);                     // no second activation-start window
-        sim.Answer(Samples.Team1, new SelectedPieces([e.Id]));
+        Assert.Equal(e.Id, sim.Took("charge-target"));                                         // no second activation-start window
         sim.Answer(Samples.Team1, By(sim, a, 11.24));
         Assert.Contains(sim.Emitted.OfType<SequenceStarted>(), s => s.Sequence == GfNames.Melee);
         Finish(sim);

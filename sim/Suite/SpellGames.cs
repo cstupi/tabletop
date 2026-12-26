@@ -129,7 +129,6 @@ public static class SpellGames
                     .Concat(Enumerable.Range(1, 3).Select(j => AskPicks.Activate(ask, UnitName(TargetArmy, j), blue(j)))).FirstOrDefault(a => a is not null))
             .Match(AskQuestions.React, (ask, _) => AskPicks.Labeled(ask, "Cast a spell"))
             // A target unit the setup has shoot always shoots (the server's fixed option id), so no policy choice decides the occasion.
-            .Match("shoot_or_not", (ask, _) => ask.Legal is Options o && o.Choices.Any(c => c.Id == "shoot") ? new Chosen("shoot") : null)
             // Where a shooting target unit aims (Aim: its name to the unit it shoots, null for the policy's pick).
             .Match("declare_targets", (ask, p) => setup?.Aim is { } aim ? AskPicks.Aimed(ask, p, aim) : null)
             .Match("cast", (ask, p) => SpellOf(p) is { } spell ? AskPicks.Spell(ask, p, spell) : null)

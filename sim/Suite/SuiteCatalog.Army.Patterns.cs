@@ -39,7 +39,7 @@ public static partial class SuiteCatalog
                      ? rolls.Any(r => r.Modifiers.Any(m => m.Source == "Defense Debuff" && m.Amount == -1)) : null)],
                 carriers: [Carrier("Defense Debuff")], units: 2, enemyUnits: 2, length: 26, more: UnitOneFirst(Ratmen.Army)), 15, 11), 1, 2, new(28, 1)), 0, "Opponents unit 1") with { Pattern = "Debuff" },
             // Moves: unit 1 Advances, unit 2 (the carrier's) Rushes 12" toward the one enemy unit, which puts it within 18", is offered the Mark
-            // before attacking, and may then shoot the marked unit after its Rush; the script answers every shoot_or_not "shoot".
+            // before attacking, and may then shoot the marked unit after its Rush; the policy never passes a shot.
             Game(LustDaemons, "pattern-mark-quick-shot", Play.Moves, ["Quick Shot Mark"], [], [],
                 [PickWithin("Quick Shot Mark", 18, friendly: false, QuickShotQuote), RushShotMarked("Quick Shot Mark", QuickShotQuote)],
                 carriers: [new ScenarioModel(2, 1, [R(2, "Quick Shot Mark")])], units: 2, enemyUnits: 1) with { Pattern = "Mark" },

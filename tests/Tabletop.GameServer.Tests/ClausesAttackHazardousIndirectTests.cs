@@ -125,7 +125,7 @@ public class ClausesAttackHazardousIndirectTests
     public void A_rush_offers_shooting_only_with_quick_shot(bool quick)
     {
         var sim = Rush(Unit("A", "4+", "4+", [], 1, quick ? [P(GfNames.QuickShot)] : [], Gun("Rifle", "24\"", 1)), Unit("B", "4+", "4+", [], 1, []));
-        Assert.Equal(quick ? "shoot_or_not" : null, sim.AskForOrNull(Samples.Team1)?.Question);
+        Assert.Equal(quick ? "declare_targets" : null, sim.AskForOrNull(Samples.Team1)?.Question);
     }
 
     [Fact]
@@ -135,7 +135,6 @@ public class ClausesAttackHazardousIndirectTests
         a = a with { Models = [a.Models[0] with { Properties = [P(GfNames.QuickShot)] }, a.Models[1]] };
         var b = Unit("B", "4+", "4+", [], 1, [P("Tough", 9)]);
         var sim = Rush(a, b);
-        sim.Answer(Samples.Team1, new Chosen("shoot"));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         var fired = sim.Emitted.OfType<SequenceStarted>().Where(s => s.Sequence == GfNames.AttackSequence).SelectMany(s => s.Context.WeaponIds).ToList();
         Assert.Contains(a.Models[0].Weapons[0].Id, fired);

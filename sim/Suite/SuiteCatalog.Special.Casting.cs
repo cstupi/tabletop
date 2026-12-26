@@ -22,7 +22,7 @@ static partial class SpecialGames
         const string name = "special-cast-mid-move";
         var asked = new Dictionary<Guid, int>();
         var script = AnswerScript.Build();
-        for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
+        for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
         // Red's casters always move: unit 1 Advances (Slow), unit 2 Rushes (Fast).
         script.Match("activate", (ask, _) => AskPicks.Activate(ask, "Red unit 1", "Advance") ?? AskPicks.Activate(ask, "Red unit 2", "Rush"));
         // Red unit 1 casts Shock Speed on its own unit at the stop before moving (its casting die fixed to 6): "moves +2" when using Advance actions …

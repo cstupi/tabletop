@@ -265,6 +265,7 @@ public static partial class GfCasting
             var from = Origin(ctx.State, ctx.Frame) ?? caster;
             var eligible = SpellTargets(ctx, from, spell);
             if (eligible.Count == 0) return new Finish([]);
+            if (eligible.Count == 1) return new Complete([]) { Answer = new SelectedPieces(eligible) };
             return new OpenAsks([ctx.Ask("spell_targets", spell.Targeting!.Count == 1 ? $"{spellName}: pick a target" : $"{spellName}: pick up to {spell.Targeting.Count} targets", ctx.ActorTeam!.Value,
                 new PieceSelection(eligible, 1, Math.Min(spell.Targeting.Count, eligible.Count), Range: new TargetRange(spellName, spell.Targeting.Range, from)), rule: spellName)]);
         }

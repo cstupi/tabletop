@@ -29,8 +29,7 @@ public class QuickShotMarkTests
         Assert.Single(sim.Unit(b.Id).Grants);
         Assert.Equal("move", sim.AskFor(Samples.Team1).Question);                         // the pick reopens the move: the Rush's 12" are still unspent
         sim.Answer(Samples.Team1, new Passed());
-        Assert.Equal("shoot_or_not", sim.AskFor(Samples.Team1).Question);
-        sim.Answer(Samples.Team1, new Chosen("shoot"));
+        Assert.Equal("declare_targets", sim.AskFor(Samples.Team1).Question);
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.Empty(sim.Unit(b.Id).Grants);                                              // once: spent by the shooting it allowed
     }
@@ -41,6 +40,6 @@ public class QuickShotMarkTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Quick Shot Mark")], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, []);
         var sim = Rushing(a, b);
         sim.Answer(Samples.Team1, new Passed());                                          // the react Ask: the Mark is not used
-        Assert.NotEqual("shoot_or_not", sim.AskForOrNull(Samples.Team1)?.Question);
+        Assert.NotEqual("declare_targets", sim.AskForOrNull(Samples.Team1)?.Question);
     }
 }

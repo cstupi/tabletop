@@ -63,7 +63,7 @@ public class ClausesActivateInstinctiveTests
         var sim = Sim.Gf36(state, Enumerable.Repeat(4, 20).ToArray());
         sim.Append([new ActionRecorded(a.Id, GfNames.Charge)]);
         sim.Start(GfNames.ChargeSeq, new SequenceContext(a.Id, [], [], GfNames.Charge));
-        Assert.Equal([near.Id], ((PieceSelection)sim.AskFor(Samples.Team1).Legal).Eligible);                        // N3
+        Assert.Equal(near.Id, sim.Took("charge-target"));                                                  // N3
 
         var plain = Unit("P", "4+", "4+", [], 1, [], Melee("Claws", 1));
         var control = Sim.Gf36(State([plain], [E("N"), E("F")], x1: -2, x2: 2), 4);

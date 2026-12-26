@@ -145,12 +145,8 @@ internal static partial class CoreGames
             .Match(AskQuestions.Activate, (ask, p) => (p.Scheduler.Round == 1 ? AskPicks.Activate(ask, "Red unit 2", "Advance") ?? AskPicks.Activate(ask, "Red unit 3", "Advance")
                     : p.Scheduler.Round == 2 ? AskPicks.Activate(ask, "Red unit 2", "Advance") : null)
                 ?? AskPicks.Option(ask, c => c.Label.EndsWith(": Hold", StringComparison.Ordinal)))
-            .Match("shoot_or_not", (ask, p) => ask.Legal is Options o && p.Stack.LastOrDefault()?.Context.ActorUnitId is { } unit
-                ? p.Scheduler.Round >= 3 && Named(p, unit)?.StartsWith("Blue ", StringComparison.Ordinal) == true
-                    ? o.Choices.Any(c => c.Id == "shoot") ? new Chosen("shoot") : null
-                    : o.Choices.FirstOrDefault(c => c.Id != "shoot") is { } no ? new Chosen(no.Id) : null
-                : null)
-            .Match("declare_targets", (ask, p) => AskPicks.AllAt(ask, p, "Red unit 1"))
+            .Match("declare_targets", (ask, p) => p.Scheduler.Round >= 3 && AskPicks.ShooterOf(ask, p)?.StartsWith("Blue ", StringComparison.Ordinal) == true
+                ? AskPicks.AllAt(ask, p, "Red unit 1") : new Passed())
             .Match("move", (ask, p) =>
             {
                 if (ask.Legal is not MoveRegion m) return null;

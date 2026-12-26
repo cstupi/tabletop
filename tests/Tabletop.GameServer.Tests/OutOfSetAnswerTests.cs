@@ -92,8 +92,9 @@ public class OutOfSetAnswerTests
     static (Sim Sim, Tabletop.Content.Unit Charger, Tabletop.Content.Unit Target) Charging(Enforcement enforcement = Enforcement.Warn)
     {
         var warriors = Unit("Warriors", "4+", "4+", [], 1, [], Melee("CCW", 1));
-        var dwarves = Unit("Dwarves", "4+", "4+", [], 2, [], Melee("Hammer", 1));
-        var sim = Sim.Gf(State([warriors], [dwarves], x1: -8, x2: 0, enforcement: enforcement), 1, 1, 1, 1, 1, 1, 1, 1);
+        var dwarves = Unit("Dwarves", "4+", "4+", [], 2, [], Melee("Hammer", 1)); var others = Unit("Others", "4+", "4+", [], 1, []);
+        var sim = Sim.Gf(State([warriors], [dwarves, others], x1: -8, x2: 0, enforcement: enforcement), 1, 1, 1, 1, 1, 1, 1, 1);
+        sim.Beside(dwarves.Id, others.Id);
         sim.Start(GfNames.ChargeSeq, new SequenceContext(warriors.Id, [], [], GfNames.Charge));
         return (sim, warriors, dwarves);
     }
@@ -187,8 +188,9 @@ public class OutOfSetAnswerTests
 
     static (Sim Sim, Tabletop.Content.Unit Wizard) Casting(params int[] dice)
     {
-        var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]); var grunts = Unit("Grunts", "4+", "5+", [], 3, []);
-        var sim = new Sim(State([wizard], [grunts], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(Fireball), new ScriptedDice(dice));
+        var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]); var grunts = Unit("Grunts", "4+", "5+", [], 3, []); var others = Unit("Others", "4+", "5+", [], 1, []);
+        var sim = new Sim(State([wizard], [grunts, others], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(Fireball), new ScriptedDice(dice));
+        sim.Beside(grunts.Id, others.Id);
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         return (sim, wizard);

@@ -33,6 +33,9 @@ public sealed record LoggedStep(long Seq, StepCompleted Step, LoggedFrame Frame,
     /// <summary>Whether the step's Applied names the entry.</summary>
     public bool Lists(string entry) => Step.Applied?.Contains(entry) == true;
     public int Value(string key) => Step.Values?.GetValueOrDefault(key) ?? 0;
+    /// <summary>The pieces a target step had to pick from: its Ask's, or the one it took without asking; none for any other step.</summary>
+    public IReadOnlyList<Guid> Offered =>
+        Asks.Select(a => a.Legal).OfType<PieceSelection>().LastOrDefault()?.Eligible ?? (Step.Answer as SelectedPieces)?.PieceIds ?? [];
     internal readonly List<LoggedRoll> RollList = [];
     /// <summary>The step's rolls with their dice as they stand (edits and rerolls applied). Step.Rolls holds the dice as first rolled.</summary>
     public IReadOnlyList<LoggedRoll> AllRolls => RollList;

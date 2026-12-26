@@ -119,7 +119,7 @@ public class Batch2PickContentTests
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         if (offered)
         {
-            Assert.Equal("shoot_or_not", sim.AskFor(Samples.Team1).Question);
+            Assert.Equal("declare_targets", sim.AskFor(Samples.Team1).Question);
             sim.Answer(Samples.Team1, new Chosen("pass"));
         }
         Assert.Null(sim.AskForOrNull(Samples.Team1));

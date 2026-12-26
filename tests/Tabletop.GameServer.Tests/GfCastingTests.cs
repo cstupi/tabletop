@@ -49,9 +49,7 @@ public class GfCastingTests
         Assert.Equal(1, sim.Model(enemyCaster.Models[0].Id).SpellTokens);
         var roll = sim.Steps("roll").Single().Rolls.Single();
         Assert.Equal((GfNames.Casting, 4, 5, 4, true), (roll.Roll, roll.Threshold, roll.Dice[0].Raw, roll.Dice[0].Modified, roll.Dice[0].Success));
-        var targets = Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal);
-        Assert.Equal((1, 1), (targets.Min, targets.Max)); Assert.Contains(grunts.Id, targets.Eligible);
-        sim.Answer(Samples.Team1, new SelectedPieces([grunts.Id]));
+        Assert.Equal(grunts.Id, sim.Took("targets"));
         var hit = sim.Steps("hit").Single();
         Assert.Empty(hit.Rolls); Assert.Equal(3, hit.Values!["hits"]);
         Assert.DoesNotContain(hit.Values!.Keys, k => k.StartsWith("granted_"));                         // AP(1) is the spell's whole-group rule, not a per-die subset

@@ -66,7 +66,7 @@ R2 · Team 1 · Marksmen · Hold → Blue unit 1
 - **Other rolls:** the label and target, `rolled N` for one die (`Team 1 rolled 3` per team for a roll-off) or a table, the
   rerolls, the result with its consequence, `Rules:`.
 - **Wounds:** a change line of models wounded or removed lists each model: `Raider (Raiders) · 2 wounds` (the wounds the
-  step put on it), `Raider (Raiders) · removed`; a roll-less step's removed rules lead it (`Regeneration ignored: Rending`).
+  step put on it), `Raider (Raiders) · removed`, `Raider (Raiders) · restored`, `Raider (Raiders) · 1 wound healed`; a roll-less step's removed rules lead it (`Regeneration ignored: Rending`).
 - A paragraph of several lines ends with an empty line.
 
 Melee (strikes, strike back, fatigue's `unmodified 6+`), casting, dangerous terrain, regeneration rolls and the roll-off read the same

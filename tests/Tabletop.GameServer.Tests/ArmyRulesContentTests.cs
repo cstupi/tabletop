@@ -77,7 +77,6 @@ public class ArmyRulesContentTests
         sim.Answer(Samples.Team1, new SelectedPieces([b.Id]));
         Assert.Equal("Defense Debuff", Assert.Single(sim.Unit(b.Id).Grants).EntryName);
         static bool Debuffed(StepCompleted s) => s.Rolls.SelectMany(r => r.Modifiers).Any(m => m.Source == "Defense Debuff" && m.Amount == -1);
-        sim.Answer(Samples.Team1, new Chosen("shoot"));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.True(Debuffed(sim.Steps("roll-to-block").Single()));
         Assert.Empty(sim.Unit(b.Id).Grants);

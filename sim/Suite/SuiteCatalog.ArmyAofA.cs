@@ -89,7 +89,6 @@ public static partial class SuiteCatalog
             var script = AnswerScript.Build()
                 .Match(AskQuestions.Activate, (ask, p) => AskPicks.Activate(ask, unit, p.Scheduler.Round <= 2 ? "Hold" : "Charge")
                     ?? AskPicks.Activate(ask, NearUnit, "Hold") ?? AskPicks.Activate(ask, FarUnit, "Hold"))
-                .Match("shoot_or_not", (ask, _) => AskPicks.Option(ask, c => c.Id == "shoot"))
                 .Match("declare_targets", (ask, p) => AskPicks.ShooterOf(ask, p) == unit ? AskPicks.AllAt(ask, p, p.Scheduler.Round == 1 ? FarUnit : NearUnit) : null)
                 .Match("charge_target", (ask, p) => AskPicks.Pieces(ask, p, p.Scheduler.Round == 3 ? NearUnit : FarUnit))
                 .Match("strike_back", (ask, _) => AskPicks.Option(ask, c => c.Id == "pass"));
