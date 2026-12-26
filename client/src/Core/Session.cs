@@ -107,6 +107,9 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
     public IReadOnlyDictionary<Guid, IReadOnlyList<string>> Standing { get; private set; } = new Dictionary<Guid, IReadOnlyList<string>>();
     /// <summary>Per objective marker, what the round end would decide now, from the latest ModelFacts (objective standing spec); empty from a server that sends none.</summary>
     public IReadOnlyList<ObjectiveStanding> Objectives { get; private set; } = [];
+    /// <summary>Each team's number under the game's scoring and what it counts (ModelFacts.Scores); null in a replay, whose table is not the live one, and before any.</summary>
+    public ScoreLine? Scores => Replaying ? null : _scores;
+    ScoreLine? _scores;
     /// <summary>From a board until the join's log has arrived: the first ModelFacts after it, or an empty page (the end of setup).
     /// The server pages the log 500 events at a time, so one batch is not the whole catch-up.</summary>
     public bool CatchingUp { get; private set; }
@@ -487,7 +490,7 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
                 _threats = f.Threats is { } threats ? new Dictionary<Guid, UnitThreat>(threats) : new Dictionary<Guid, UnitThreat>();
                 _inCover = new HashSet<Guid>(f.InCover ?? []);
                 Standing = f.Standing ?? _inCover.ToDictionary(u => u, IReadOnlyList<string> (_) => [UnitMarkers.Cover]);
-                Objectives = f.Objectives ?? [];
+                Objectives = f.Objectives ?? []; _scores = f.Scores;
                 CatchingUp = false;
                 RaiseFacts();
                 break;
@@ -607,7 +610,7 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
         _threats = new Dictionary<Guid, UnitThreat>();
         _inCover = new HashSet<Guid>();
         Standing = new Dictionary<Guid, IReadOnlyList<string>>();
-        Objectives = [];
+        Objectives = []; _scores = null;
         CatchingUp = true;
         RaiseBoard();
     }

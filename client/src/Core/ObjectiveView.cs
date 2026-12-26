@@ -43,7 +43,7 @@ public static class ObjectiveView
 
     /// <summary>The objective markers: the setup rows not moved in play, then the moved ones (GfObjectives.Markers, TableView's order).</summary>
     public static IReadOnlyList<Marker> Markers(Projection p) =>
-        p.Board.Table.Markers.Where(m => !p.Markers.ContainsKey(m.Id)).Concat(p.Markers.Values).ToList();
+        p.MarkersOnTable;
 
     /// <summary>A standing as a forecast: the contesting teams are the teams of its counting units.</summary>
     public static ObjectiveForecast Forecast(Projection p, GameInfo game, ObjectiveStanding s) =>
@@ -65,6 +65,9 @@ public static class ObjectiveView
                 var ordinal = Ordinal(game, team);
                 return team == holder ? new(ObjectiveRing.Team, [ordinal], [], null)
                     : new(ObjectiveRing.Team, [ordinal], [ordinal], $"{names.Team(team)} takes it at round end");
+            case ObjectiveOutcome.Destroyed when f.TeamId is { } team:
+                var by = Ordinal(game, team);
+                return new(ObjectiveRing.Team, [by], [by], $"{names.Team(team)} destroys it at round end");
             case ObjectiveOutcome.Contested:
                 var teams = f.Contesting.Select(t => Ordinal(game, t)).Where(o => o > 0).Order().ToList();
                 return holder is null ? new(ObjectiveRing.Contested, teams, [], null)
@@ -94,6 +97,7 @@ public static class ObjectiveView
     public static string Sentence(Names names, Guid? holder, ObjectiveOutcome outcome, Guid? team) => outcome switch
     {
         ObjectiveOutcome.Taken when team is { } t => t == holder ? $"{names.Team(t)} keeps it at round end" : $"{names.Team(t)} takes it at round end",
+        ObjectiveOutcome.Destroyed when team is { } t => $"{names.Team(t)} destroys it at round end",
         ObjectiveOutcome.Contested => holder is null ? "Contested: stays neutral at round end" : "Contested: goes neutral at round end",
         _ => holder is { } h ? $"Nobody in range: it stays with {names.Team(h)}" : "Nobody in range: it stays neutral",
     };
@@ -108,6 +112,7 @@ public static class ObjectiveView
         var tail = standing.Outcome switch
         {
             ObjectiveOutcome.Taken when standing.TeamId is { } t => t == holder ? $"{names.Team(t)} keeps it" : $"{names.Team(t)} takes it",
+            ObjectiveOutcome.Destroyed when standing.TeamId is { } t => $"{names.Team(t)} destroys it",
             ObjectiveOutcome.Contested => holder is null ? "contested" : "contested → neutral",
             _ => "nobody in range",
         };

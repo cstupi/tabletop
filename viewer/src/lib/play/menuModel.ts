@@ -3,7 +3,7 @@
 // through the same path automation uses. No admin mode.
 
 import type { Ask, Command, GameEvent, GameInfo, ModelRelocation, Point3 } from '../protocol/wire.generated';
-import type { ModelInPlay, Projection } from '../live/apply';
+import { markersOnTable, type ModelInPlay, type Projection } from '../live/apply';
 import type { MarkerLocks } from './markerLocks';
 import type { Names } from './names';
 import type { GrantChoice } from './ruleTexts';
@@ -155,7 +155,7 @@ export function forTeam(_game: GameInfo, _p: Projection, teamId: string): MenuIt
  */
 export function forMarker(game: GameInfo, p: Projection, markerId: string, locks?: MarkerLocks): MenuItem[] {
   const items: MenuItem[] = [];
-  if (p.board.table.markers.every((m) => m.id !== markerId)) return items;
+  if (markersOnTable(p).every((m) => m.id !== markerId)) return items;
   for (const team of [...game.teams].sort((a, b) => a.ordinal - b.ordinal))
     items.push(item(`Give to Team ${team.ordinal}`, 'none', () => ({ kind: 'set_objective_control', markerId, teamId: team.id })));
   items.push(item('Make neutral', 'none', () => ({ kind: 'set_objective_control', markerId })));

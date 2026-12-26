@@ -239,4 +239,18 @@ public class EventApplierTests
         Assert.Equal(["move", "shoot"], a.Projection.Stack.Single().Outline.Select(o => o.Step));
         Assert.Equal(["Move", "Shoot"], a.Projection.Stack.Single().Outline.Select(o => o.Label));
     }
+
+    [Fact]
+    public void A_destroyed_objective_leaves_the_table_and_its_holder_and_an_undo_brings_it_back()
+    {
+        var a = Fresh();
+        var objective = a.Projection.Board.Table.Markers.Single().Id;
+        a.ApplyAll([Ev(1, new MarkerMoved(objective, new(2, 2, 0), new(90))), Ev(2, new ObjectiveControlSet(objective, Samples.Team1)),
+            Ev(3, new RoundEnded(1, [new ObjectiveDestroyed(objective)]))]);
+        Assert.Empty(a.Projection.MarkersOnTable);
+        Assert.Empty(a.Projection.Control);
+        a.Apply(Ev(4, new Undone(2)));
+        Assert.Equal(new(2, 2, 0), a.Projection.MarkersOnTable.Single().Position);
+        Assert.Equal(Samples.Team1, a.Projection.Control[objective]);
+    }
 }

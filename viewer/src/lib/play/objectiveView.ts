@@ -2,7 +2,7 @@
 // client/src/Core/ObjectiveView.cs and ObjectiveReach.cs, member for member (objective standing spec): every word and colour the round-end
 // forecast shows, from the server's ModelFacts.objectives, and the mover's preview over the move Ask's two outcomes. No rule here.
 
-import type { Projection } from '../live/apply';
+import { markersOnTable, type Projection } from '../live/apply';
 import type { GameInfo, Marker, MoveRegion, ObjectiveOutcome, ObjectiveStanding } from '../protocol/wire.generated';
 import type { PlacedModel } from '../geometry/types';
 import { Names } from './names';
@@ -30,9 +30,7 @@ export interface ObjectiveHover {
 export const CAVEAT = 'if nothing else changes';
 
 /** The objective markers: the setup rows not moved in play, then the moved ones. */
-export function objectiveMarkers(p: Projection): Marker[] {
-  return [...p.board.table.markers.filter((m) => !p.markers.has(m.id)), ...p.markers.values()];
-}
+export const objectiveMarkers = (p: Projection): Marker[] => markersOnTable(p);
 
 const ordinalOf = (game: GameInfo, team: string | null | undefined): number =>
   team === null || team === undefined ? 0 : game.teams.find((t) => t.id === team)?.ordinal ?? 0;
@@ -49,6 +47,10 @@ export function lookOf(game: GameInfo, names: Names, holder: string | null, f: O
     const o = ordinalOf(game, f.teamId);
     return f.teamId === holder ? { ring: 'team', ringTeams: [o], chipTeams: [], chipWords: null }
       : { ring: 'team', ringTeams: [o], chipTeams: [o], chipWords: `${names.team(f.teamId)} takes it at round end` };
+  }
+  if (f.outcome === 'destroyed' && f.teamId !== null) {
+    const o = ordinalOf(game, f.teamId);
+    return { ring: 'team', ringTeams: [o], chipTeams: [o], chipWords: `${names.team(f.teamId)} destroys it at round end` };
   }
   if (f.outcome === 'contested') {
     const teams = f.contesting.map((t) => ordinalOf(game, t)).filter((o) => o > 0).sort((a, b) => a - b);
@@ -75,6 +77,7 @@ export function looksOf(p: Projection, game: GameInfo, standings: readonly Objec
 export function sentence(names: Names, holder: string | null, outcome: ObjectiveOutcome, team: string | null | undefined): string {
   if (outcome === 'taken' && team !== null && team !== undefined)
     return team === holder ? `${names.team(team)} keeps it at round end` : `${names.team(team)} takes it at round end`;
+  if (outcome === 'destroyed' && team !== null && team !== undefined) return `${names.team(team)} destroys it at round end`;
   if (outcome === 'contested') return holder === null ? 'Contested: stays neutral at round end' : 'Contested: goes neutral at round end';
   return holder !== null ? `Nobody in range: it stays with ${names.team(holder)}` : 'Nobody in range: it stays neutral';
 }

@@ -32,7 +32,7 @@
     const deploying = game.status === 'playing' && waitHolds(game, shown.board, shown.lastSeq) ? waitingTeams(game, shown.board) : [];
     const quiet = waitingForPlayers(deploying) ?? (replaying ? REPLAYING : isWatching(snap) ? WATCHING : null);
     return {
-      game, names, model: headerOf(shown, game, names), tiles: tiles(shown, game, names, myTeams), chips: objectives(shown),
+      game, names, model: headerOf(shown, game, names), tiles: tiles(shown, game, names, myTeams, replaying ? null : snap.scores), chips: objectives(shown),
       activation: activationLine(shown, game, names, actingTeam, fit), quiet, wait: quiet === null ? waitLineOf(shown, game, names, myTeams) : null,
       round: roundText(shown.scheduler.round, shown.scheduler.round === 0 ? shown.scheduler.phase : null),
       as: playingAs(game, myTeams, actingTeam),
@@ -78,7 +78,7 @@
           oncontextmenu={(e) => { e.preventDefault(); onTeamMenu(t.teamId, { x: e.clientX, y: e.clientY }); }}>
           {#if t.mine}<span class="ink"><HudIcon name="player" size={16} /></span>{/if}
           <span class="name">{names.team(t.teamId)}</span>
-          <span class="points num">{t.score}</span><span class="vp">VP</span>
+          <span class="points num">{t.score}</span><span class="vp">{t.word}</span>
           {#if model.round > 0 && game.status === 'playing' && t.inPlay > 0}
             <span class="dots ink">{tileDots(t) ? '●'.repeat(t.acted) + '○'.repeat(t.inPlay - t.acted) : tileCount(t)}</span>
           {/if}

@@ -108,6 +108,12 @@ public interface IGameRules
     /// <summary>Per objective marker, what the round end would decide if the round ended now (objective standing spec), for the clients' rings,
     /// chips and hover. Empty by default. Wrapping rulesets must forward it.</summary>
     IReadOnlyList<ObjectiveStanding> ObjectiveStandings(GameState state, PropertySet properties) => [];
+    /// <summary>Each team's number under the game's scoring and the word for what it counts, for the clients' team tiles. Null: the rule set scores
+    /// nothing. Wrapping rulesets must forward it.</summary>
+    ScoreLine? Scores(GameState state) => null;
+    /// <summary>Why play cannot start on this table with these teams under the game's optional rules, in the players' words; null when it can.
+    /// Wrapping rulesets must forward it.</summary>
+    string? SetupProblem(GameInfo info, Tabletop.Content.TableState table) => null;
     /// <summary>Per unit with a living model on the table, the terrain effects that apply where it stands now, as declaration names in order (terrain
     /// standing spec), a unit with none left out, for the icons over a unit. Empty by default. Wrapping rulesets must forward it.</summary>
     IReadOnlyDictionary<Guid, IReadOnlyList<string>> TerrainStanding(GameState state, PropertySet properties) => new Dictionary<Guid, IReadOnlyList<string>>();

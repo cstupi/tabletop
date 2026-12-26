@@ -65,7 +65,7 @@ public static class Samples
         new SpellTokensSet(Model, 3), new WoundsThisActivationSet(Unit, 2), new ScoreSet(Team1, 4),
         new MarkerMoved(Objective.Id, new Point3(2, 2, 0), new Yaw(90)),
         new GameEnded("over", [Team1]),
-        new RoundEnded(4, [new ObjectiveControlSet(Objective.Id, Team1)]), new ObjectiveControlSet(Objective.Id, null),
+        new RoundEnded(4, [new ObjectiveControlSet(Objective.Id, Team1), new ScoreSet(Team1, 4, 4)]), new ObjectiveDestroyed(Objective.Id), new ObjectiveControlSet(Objective.Id, null),
     ];
     public static readonly Command[] Commands =
     [

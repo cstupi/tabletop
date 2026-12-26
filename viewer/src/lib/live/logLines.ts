@@ -76,6 +76,7 @@ export function lineOf(event: GameEvent, after: Projection, ordinals: ReadonlyMa
     case 'spell_tokens_set': return `${model(after, e.modelId)} holds ${e.tokens} token(s)`;
     case 'wounds_this_activation_set': return `${unit(after, e.unitId)} has taken ${e.wounds} wound(s) this activation`;
     case 'score_set': return `${team(ordinals, e.teamId)} scores ${e.score}`;
+    case 'objective_destroyed': return `${marker(after, e.markerId)} destroyed`;
     case 'marker_moved': return 'marker moved';
     case 'round_ended': return `Round ${e.round} ended`;
     case 'objective_control_set':

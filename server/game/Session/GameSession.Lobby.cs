@@ -137,6 +137,8 @@ public sealed partial class GameSession
         IGameRules newRules;
         try { newRules = newId == Rules.Id ? Rules : _services.Modules.Resolve(newId); }
         catch (UnknownGameRulesException) { await RefuseEdit(from, editId, RefusalReason.Unknown, $"no game rules {newId}"); return; }
+        // Another rule set may not offer a value the last one did: that option goes back to the new set's default.
+        if (newRules != Rules) c = c with { OptionalRules = c.OptionalRules.Where(kv => !(Offers(Rules, kv) && !Offers(newRules, kv))).ToDictionary(kv => kv.Key, kv => kv.Value) };
         if (newRules.OptionProblems(c.OptionalRules) is { Count: > 0 } problems) { await RefuseEdit(from, editId, RefusalReason.Unknown, string.Join("; ", problems)); return; }
         await rows.SetConfigurationAsync(GameId, c, ct);
         if (newRules != Rules)
@@ -149,6 +151,8 @@ public sealed partial class GameSession
         }
         await ReloadInfoAsync();
     }
+
+    static bool Offers(IGameRules rules, KeyValuePair<string, string> option) => rules.OptionProblems(new Dictionary<string, string> { [option.Key] = option.Value }).Count == 0;
 
     /// <summary>The seat an army goes to: the account's row on teamId; with no team named, its first row (the oldest, the connection's).</summary>
     private static Participant? SeatFor(IReadOnlyList<Participant> seats, Guid? teamId) =>

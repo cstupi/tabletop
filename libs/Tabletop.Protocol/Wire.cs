@@ -118,11 +118,12 @@ public sealed record SightLine(Guid FromModelId, Guid ToModelId, bool Clear, boo
 /// text, for the deployment chip; null from a server that does not send it. Objectives: per objective marker, what the round end would decide now
 /// (objective standing spec), for the marker's ring, chip and hover; null from a server that does not send it. Standing: per unit with a living model on the table,
 /// the terrain effects that apply where it stands now, as declaration names in order (cover, difficult, dangerous; terrain standing spec), a unit with
-/// none left out; null from a server that does not send it.</summary>
+/// none left out; null from a server that does not send it. Scores: each team's number under the game's scoring and what it counts; null when the
+/// rule set scores nothing, and from a server that does not send it.</summary>
 public sealed record ModelFacts(IReadOnlyDictionary<Guid, int> MaxWounds, IReadOnlyDictionary<Guid, IReadOnlyList<Guid>>? DeployInside = null,
     IReadOnlyList<Guid>? MaySetAside = null, IReadOnlyDictionary<Guid, UnitThreat>? Threats = null, IReadOnlyList<Guid>? InCover = null,
     IReadOnlyDictionary<Guid, SetAsideRule>? SetAsideRules = null, IReadOnlyList<ObjectiveStanding>? Objectives = null,
-    IReadOnlyDictionary<Guid, IReadOnlyList<string>>? Standing = null) : SocketMessage;
+    IReadOnlyDictionary<Guid, IReadOnlyList<string>>? Standing = null, ScoreLine? Scores = null) : SocketMessage;
 /// <summary>A rule that lets a unit be set aside before deployment: its name as the army book prints it, and its rule text.</summary>
 public sealed record SetAsideRule(string Name, string Text);
 /// <summary>A unit's reach in its next activation, in inches from each model's base edge. Charge: its charge move, null when it may not charge.

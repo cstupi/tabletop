@@ -21,6 +21,7 @@ namespace Tabletop.Protocol;
 [JsonDerivedType(typeof(ScoreSet), "score_set")]
 [JsonDerivedType(typeof(MarkerMoved), "marker_moved")]
 [JsonDerivedType(typeof(ObjectiveControlSet), "objective_control_set")]
+[JsonDerivedType(typeof(ObjectiveDestroyed), "objective_destroyed")]
 public abstract record StateChange : EventPayload;
 
 /// <summary>Start and stop for each model. Deployment, hand moves, casualties, embarking: all this one kind. Rule: the rule that placed them there
@@ -35,8 +36,11 @@ public sealed record GrantAdded(Guid UnitId, Grant Grant) : StateChange;
 public sealed record GrantRemoved(Guid UnitId, Guid GrantId) : StateChange;
 public sealed record SpellTokensSet(Guid ModelId, int Tokens) : StateChange;
 public sealed record WoundsThisActivationSet(Guid UnitId, int Wounds) : StateChange;
-public sealed record ScoreSet(Guid TeamId, int Score) : StateChange;
+/// <summary>A team's score, in full. Gained: what a round end added to reach it; null when a player set it by hand.</summary>
+public sealed record ScoreSet(Guid TeamId, int Score, int? Gained = null) : StateChange;
 /// <summary>A setup marker moved in play; the projection holds its moved copy from then on.</summary>
 public sealed record MarkerMoved(Guid MarkerId, Point3 Position, Yaw Yaw) : StateChange;
 /// <summary>Who controls an objective marker (GF p.6); TeamId null is neutral. Written by the round-end step and by the menu.</summary>
 public sealed record ObjectiveControlSet(Guid MarkerId, Guid? TeamId) : StateChange;
+/// <summary>An objective marker destroyed and "removed from play" (OPR Sabotage and Demolition): off the table and held by nobody from then on. Written by the round-end step.</summary>
+public sealed record ObjectiveDestroyed(Guid MarkerId) : StateChange;

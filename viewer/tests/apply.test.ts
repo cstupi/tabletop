@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadFixture } from './fixture';
-import { Applier, ProjectionDesyncError, effectiveLog, initialProjection, projectTo } from '../src/lib/live/apply';
+import { markersOnTable, Applier, ProjectionDesyncError, effectiveLog, initialProjection, projectTo } from '../src/lib/live/apply';
 import { lineOf } from '../src/lib/live/logLines';
 import { FrameProjector, declarationsOf } from '../src/lib/live/project';
 import type { Board, GameEvent, GameInfo } from '../src/lib/protocol/wire.generated';
@@ -283,6 +283,14 @@ describe('the ported board projection', () => {
       expect(a.projection.control.get(K1)).toBe(T1);
       a.apply(ev(2, { kind: 'objective_control_set', markerId: K1 }));
       expect(a.projection.control.size).toBe(0);
+    });
+
+    it('a destroyed marker leaves the table and its holder', () => {
+      const a = new Applier(board, game);
+      const before = markersOnTable(a.projection).length;
+      a.apply(ev(1, { kind: 'objective_control_set', markerId: K1, teamId: T1 }));
+      a.apply(ev(2, { kind: 'round_ended', round: 1, changes: [{ kind: 'objective_destroyed', markerId: K1 }, { kind: 'score_set', teamId: T1, score: 4, gained: 4 }] }));
+      expect([markersOnTable(a.projection).length, a.projection.control.size, a.projection.scores.get(T1)]).toEqual([before - 1, 0, 4]);
     });
 
     it('reads as the recording reads it', () => {

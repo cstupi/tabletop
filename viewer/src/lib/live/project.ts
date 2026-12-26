@@ -9,7 +9,7 @@ import type {
   RecordedAsk, RecordedAskOption, RecordedBoard, RecordedFrame, RecordedModel, RecordedModelState,
   RecordedRoll, RecordedTerrain, RecordedUnitState, RecordedVolume,
 } from '../protocol/recording.generated';
-import { Applier, type ModelInPlay, type OpenAsk, type Projection, type UnitInPlay } from './apply';
+import { Applier, markersOnTable, type ModelInPlay, type OpenAsk, type Projection, type UnitInPlay } from './apply';
 import { lineOf } from './logLines';
 
 /** The [Flags] wire form ("none", or "cover, impassable") in the canonical declaration order C# emits. */
@@ -154,7 +154,7 @@ export class FrameProjector {
       models: [...p.models.values()].map(modelState),
       units: [...p.units.values()].map(unitState),
       // Setup markers not moved in play, then the moved ones' projection entries.
-      markers: [...p.board.table.markers.filter((m) => !p.markers.has(m.id)), ...p.markers.values()].map((m) => ({
+      markers: markersOnTable(p).map((m) => ({
         id: m.id, kind: m.kind, diameter: m.diameter, ...(m.label === undefined ? {} : { label: m.label }),
         x: m.position.x, y: m.position.y, z: m.position.z, yaw: m.yaw.degrees,
         ...(p.control.has(m.id) ? { controlledBy: p.control.get(m.id)! } : {}),

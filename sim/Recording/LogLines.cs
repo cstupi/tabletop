@@ -34,6 +34,7 @@ public static class LogLines
         GrantRemoved => "a grant was removed",
         SpellTokensSet s => $"{Model(after, s.ModelId)} holds {s.Tokens} token(s)",
         WoundsThisActivationSet w => $"{Unit(after, w.UnitId)} has taken {w.Wounds} wound(s) this activation",
+        ObjectiveDestroyed r => $"{Marker(after, r.MarkerId)} destroyed",
         ScoreSet s => $"{Team(ordinals, s.TeamId)} scores {s.Score}",
         MarkerMoved => "marker moved",
         RoundEnded r => $"Round {r.Round} ended",

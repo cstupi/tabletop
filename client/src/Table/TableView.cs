@@ -148,9 +148,8 @@ public partial class TableView : Node3D
     /// it touches no other layer, so a dragged ghost stays where it is.</summary>
     void SyncMarkers(TableState table)
     {
-        // A play marker wins over a setup marker of the same id: one disc per id.
-        var played = _session.Projection?.Markers.Values.ToList() ?? [];
-        var markers = table.Markers.Where(m => played.All(q => q.Id != m.Id)).Concat(played);
+        // One disc per id: a play marker wins over a setup marker of the same id, and a destroyed one is gone.
+        var markers = _session.Projection?.MarkersOnTable ?? table.Markers;
         Color? ControlColour(Marker m) => _session.Projection?.Control.TryGetValue(m.Id, out var holder) == true
             && _session.Game?.Teams.FirstOrDefault(t => t.Id == holder) is { } team ? Palette.Team(team.Ordinal) : null;
         var range = _session.MarkerRange;

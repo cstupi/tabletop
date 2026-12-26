@@ -34,9 +34,11 @@ public class OprCoreTests
     }
 
     [Fact]
-    public void Both_editions_offer_the_same_option_catalog()
+    public void Both_editions_offer_the_same_options_but_for_the_scoring()
     {
-        Assert.Same(GrimdarkFutureRules.V351.OptionCatalog, GrimdarkFutureRules.V360.OptionCatalog);
+        var (old, now) = (GrimdarkFutureRules.V351.OptionCatalog, GrimdarkFutureRules.V360.OptionCatalog);
+        Assert.Equal(old.Options.Select(o => o.Key), now.Options.Select(o => o.Key));
+        Assert.Equal(ContentJson.Serialize(old with { Options = [.. old.Options.Where(o => o.Key != "scoring")] }), ContentJson.Serialize(now with { Options = [.. now.Options.Where(o => o.Key != "scoring")] }));
     }
 
     /// <summary>Welcome carries IGameRules.Zones: Side Battle's legs, 3.5.1 p.22 (54", 30") and 3.6.0 p.21 (48", 36") on 72×48.</summary>

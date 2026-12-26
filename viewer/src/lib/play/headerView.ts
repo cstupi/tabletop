@@ -5,7 +5,7 @@
 import type { Frame, Projection } from '../live/apply';
 import { byId } from '../lobby/seats';
 import { doing, waitingFor } from './decisionCard';
-import type { GameEnded, GameInfo, Location, SequenceContext } from '../protocol/wire.generated';
+import type { GameEnded, GameInfo, Location, ScoreLine, SequenceContext } from '../protocol/wire.generated';
 import { Names } from './names';
 import type { TeamWaiting } from './waiting';
 
@@ -67,7 +67,7 @@ function inPlay(p: Projection, at: Location): boolean {
 
 /** Objective markers in setup's order, with their controller (Projection.control); null is neutral. */
 export function objectives(p: Projection): { markerId: string; teamId: string | null }[] {
-  return p.board.table.markers.map((m) => ({ markerId: m.id, teamId: p.control.get(m.id) ?? null }));
+  return p.board.table.markers.filter((m) => !p.destroyedMarkers.has(m.id)).map((m) => ({ markerId: m.id, teamId: p.control.get(m.id) ?? null }));
 }
 
 /** "Orcs · Charge"; led by "Team 2 activating: " when the actor is not my team's (a watcher has none). */
@@ -114,17 +114,19 @@ export function waiting(p: Projection, n: Names, mine: readonly string[] = []): 
 export interface TeamTile {
   readonly teamId: string; readonly ordinal: number; readonly name: string; readonly score: number;
   readonly acted: number; readonly inPlay: number; readonly acting: boolean; readonly mine: boolean;
+  /** What the score counts ("VP", "held", "destroyed"), from the server. */
+  readonly word: string;
 }
 export const MAX_DOTS = 12;
 export const tileDots = (t: TeamTile): boolean => t.inPlay <= MAX_DOTS;
 export const tileCount = (t: TeamTile): string => `${t.acted}/${t.inPlay}`;
 
-/** One tile per team in ordinal order (HeaderView.Tiles). */
-export function tiles(p: Projection, game: GameInfo, n: Names, mine: readonly string[]): TeamTile[] {
+/** One tile per team in ordinal order (HeaderView.Tiles), its score the server's (ModelFacts.scores), else the projection's VP. */
+export function tiles(p: Projection, game: GameInfo, n: Names, mine: readonly string[], scores?: ScoreLine | null): TeamTile[] {
   return [...game.teams].sort((a, b) => a.ordinal - b.ordinal).map((t) => {
     const units = [...p.units.values()].filter((u) => game.participants.some((x) => x.id === u.participantId && x.teamId === t.id)
       && [...p.models.values()].some((m) => m.unitId === u.id && inPlay(p, m.location)));
-    return { teamId: t.id, ordinal: t.ordinal, name: n.team(t.id), score: p.scores.get(t.id) ?? 0, acted: units.filter((u) => u.actions.size > 0).length,
+    return { teamId: t.id, ordinal: t.ordinal, name: n.team(t.id), score: (scores ? scores.teams[t.id] : p.scores.get(t.id)) ?? 0, word: scores?.word ?? 'VP', acted: units.filter((u) => u.actions.size > 0).length,
       inPlay: units.length, acting: p.scheduler.activeTeamId === t.id, mine: mine.includes(t.id) };
   });
 }

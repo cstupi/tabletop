@@ -13,22 +13,57 @@ public enum GfUnitSightBlocking { Perimeter, PerModel }
 /// The optional rules a Grimdark Future game opted into, parsed from GameInfo.OptionalRules (optional-rules spec → How the rules read it).
 /// An absent key reads as Core's value. Each rule an option changes reads GfOptions.Of(state) where it decides; nothing caches it.
 /// </summary>
-public sealed record GfOptions(GfSightMethod LineOfSight, GfUnitSightBlocking UnitSightBlocking, bool MeleeSeparation)
+public sealed record GfOptions(GfSightMethod LineOfSight, GfUnitSightBlocking UnitSightBlocking, bool MeleeSeparation, GfScoringSystem Scoring = GfScoringSystem.MostMarkers)
 {
     public static readonly GfOptions Core = new(GfSightMethod.Core, GfUnitSightBlocking.Perimeter, MeleeSeparation: true);
 
-    const string UnitSightBlockingKey = "unit_sight_blocking", LineOfSightKey = "line_of_sight", MeleeSeparationKey = "melee_separation";
+    const string UnitSightBlockingKey = "unit_sight_blocking", LineOfSightKey = "line_of_sight", MeleeSeparationKey = "melee_separation", ScoringKey = "scoring";
+
+    static readonly IReadOnlyDictionary<string, GfScoringSystem> ScoringValues = new Dictionary<string, GfScoringSystem>
+    {
+        ["most_markers"] = GfScoringSystem.MostMarkers, ["progressive"] = GfScoringSystem.Progressive, ["domination"] = GfScoringSystem.Domination,
+        ["mosh_pit"] = GfScoringSystem.MoshPit, ["sabotage"] = GfScoringSystem.Sabotage, ["demolition"] = GfScoringSystem.Demolition,
+    };
+
+    const string ScoringText = "How objective markers decide who wins after round 4.", OwnMarkers = " Needs two teams and two objective markers; each marker belongs to the team whose deployment zone is nearest.";
+    static readonly RulesOptionValue MostMarkers = new("most_markers", "Most markers", "The team that controls most objective markers after round 4 wins."),
+        Sabotage = new("sabotage", "Sabotage", "A team that seizes the enemy's marker destroys it. The team that destroyed the enemy's marker and still has its own after round 4 wins." + OwnMarkers);
+
+    /// <summary>3.6.0 pp.24-25: "X VP for each objective marker they control, where X is the current round number".</summary>
+    static readonly RulesOption Scoring36 = new(ScoringKey, "Scoring",
+    [
+        MostMarkers,
+        new("progressive", "Progressive Scoring", "At the end of each round, a team gets VP equal to the round number for each objective marker it controls. Most VP after round 4 wins."),
+        new("mosh_pit", "Mosh Pit", "Progressive Scoring, and the team that seized a marker first gets the round number in VP again at the end of every round."),
+        Sabotage,
+        new("demolition", "Demolition", "A team that seizes the enemy's marker destroys it. At the end of each round, a team gets VP equal to the round number if its own marker stands, and again in the round it destroys the enemy's. Most VP after round 4 wins." + OwnMarkers),
+    ], "most_markers", ScoringText);
+
+    /// <summary>pp.25-26: 1 VP per marker, with 1 VP for controlling more markers at the game's end, or every round under Domination.</summary>
+    static readonly RulesOption Scoring351 = new(ScoringKey, "Scoring",
+    [
+        MostMarkers,
+        new("progressive", "Progressive Scoring", "At the end of each round, a team gets 1 VP for each objective marker it controls, and 1 VP at the end of the game if it controls more than its opponent. Most VP after round 4 wins."),
+        new("domination", "Domination", "At the end of each round, a team gets 1 VP for each objective marker it controls, and 1 VP if it controls more than its opponent. Most VP after round 4 wins."),
+        new("mosh_pit", "Mosh Pit", "At the end of each round, a team gets 1 VP for each objective marker it controls, and 1 VP for each it was the first to seize. Most VP after round 4 wins."),
+        Sabotage,
+        new("demolition", "Demolition", "A team that seizes the enemy's marker destroys it. At the end of each round, a team gets 1 VP if its own marker stands, and 1 VP when it destroys the enemy's after losing its own. Most VP after round 4 wins." + OwnMarkers),
+    ], "most_markers", ScoringText);
 
     /// <summary>
     /// The options, their book names and their values in display order; the first value is the default. Both editions offer the same, and
-    /// the pages they rest on read alike in both, so one text serves both. Each description says in table terms what the engine plays:
+    /// the pages they rest on read alike in both, so one text serves both, but for the scoring, whose VP differ (GfScoring). Each description says in table terms what the engine plays:
     /// unit sight blocking p.5 / 3.6.0 p.5 "the perimeter of other units" (the outline is the optional-rules spec's convex hull; the target's
     /// own unit blocks per model by owner ruling 2026-10-15); line of sight p.5 / 3.6.0 p.5 eye level, p.56 / 3.6.0 p.58 Hybrid True's size
     /// classes and exceptions; melee separation p.10 / 3.6.0 p.10 "players may agree not to separate units by 1"" (with it off,
     /// GfMoves.ContactBreach drops the 1" only against a unit the mover touched when its move started).
     /// </summary>
-    public static RulesOptionCatalog Catalog { get; } = new(
+    public static RulesOptionCatalog CatalogOf(OprCore core) => core.RoundNumberVp ? Catalog36 : Catalog351;
+    static readonly RulesOptionCatalog Catalog351 = Build(Scoring351), Catalog36 = Build(Scoring36);
+
+    static RulesOptionCatalog Build(RulesOption scoring) => new(
     [
+        scoring,
         new RulesOption(UnitSightBlockingKey, "Unit sight blocking",
             [
                 new RulesOptionValue("perimeter", "Each unit's perimeter blocks",
@@ -62,10 +97,14 @@ public sealed record GfOptions(GfSightMethod LineOfSight, GfUnitSightBlocking Un
     public static GfOptions Parse(IReadOnlyDictionary<string, string> map) => new(
         map.GetValueOrDefault(LineOfSightKey) == "hybrid_true" ? GfSightMethod.HybridTrue : GfSightMethod.Core,
         map.GetValueOrDefault(UnitSightBlockingKey) == "per_model" ? GfUnitSightBlocking.PerModel : GfUnitSightBlocking.Perimeter,
-        MeleeSeparation: map.GetValueOrDefault(MeleeSeparationKey) != "off");
+        MeleeSeparation: map.GetValueOrDefault(MeleeSeparationKey) != "off",
+        Scoring: ScoringValues.GetValueOrDefault(map.GetValueOrDefault(ScoringKey) ?? "", GfScoringSystem.MostMarkers));
 
     /// <summary>Every key the catalog does not hold, and every value its option does not offer, in map order.</summary>
-    public static IReadOnlyList<string> Problems(IReadOnlyDictionary<string, string> map) => map.Select(kv =>
-        Catalog.Options.FirstOrDefault(o => o.Key == kv.Key) is not { } option ? $"unknown option {kv.Key}"
+    public static IReadOnlyList<string> Problems(IReadOnlyDictionary<string, string> map, RulesOptionCatalog catalog) => map.Select(kv =>
+        catalog.Options.FirstOrDefault(o => o.Key == kv.Key) is not { } option ? $"unknown option {kv.Key}"
         : option.Values.All(v => v.Value != kv.Value) ? $"{kv.Key} has no value {kv.Value}" : null).OfType<string>().ToList();
 }
+
+/// <summary>How a game is scored: the core mission, or one of the extra missions' scorings (pp.25-26, 3.6.0 pp.24-25). Domination differs from Progressive in 3.5.1 alone.</summary>
+public enum GfScoringSystem { MostMarkers, Progressive, Domination, MoshPit, Sabotage, Demolition }
