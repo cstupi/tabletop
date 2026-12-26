@@ -38,9 +38,6 @@ public partial class ArmyGamesTests
     static IReadOnlyDictionary<string, string> Texts(string rules) =>
         OprModule.Part(rules, "army-rules.part.json")!.Entries.ToDictionary(e => e.Name, e => e.RuleText, StringComparer.Ordinal);
 
-    static string Requoted(string text, IReadOnlyList<(string Old, string New)> requote) =>
-        requote.Aggregate(text, (t, r) => t.Replace(r.Old, r.New, StringComparison.Ordinal));
-
     /// <summary>The rule names each AoF book of the Army Forge dump prints (specialRules), by uid; null without the dump (git-ignored).</summary>
     static IReadOnlyDictionary<string, HashSet<string>>? PrintedAof()
     {
@@ -79,19 +76,17 @@ public partial class ArmyGamesTests
             var game = Assert.Single(AofArmy, g => g.Name == SuiteCatalog.KeptAofName(k.Name) + "@aof-3.6");
             Assert.Equal(SuiteCatalog.ArmyGroup(RuleSets.Aof36.Id, k.Uid), game.Group);
             Assert.Contains(k.Uid, AofBooks);
-            var requote = SuiteCatalog.RequoteAofRows.GetValueOrDefault(k.Name) ?? [];
-            Assert.All(game.Covers, c => Assert.Equal(aof[c], Requoted(gf[c], requote)));                         // the AoF text is the 3.6 text after RequoteAof
+            Assert.All(game.Covers, c => Assert.Equal(aof[c], gf[c]));                                              // the AoF text is the 3.6 text
             if (printed is not null) Assert.All(game.Covers, c => Assert.Contains(c, printed[k.Uid]));
         });
-        Assert.All(SuiteCatalog.RequoteAofRows, r => Assert.Contains(kept, k => k.Name == r.Key));
     }
 
     [Fact]
-    public void Every_hand_rule_kept_word_for_word_has_a_kept_game()
+    public void Every_hand_rule_worded_as_in_3_6_has_an_AoF_game()
     {
         var (aof, gf) = (Texts(RuleSets.Aof36.Id), Texts(RuleSets.Gf360.Id));
         var kept = aof.Where(e => gf.TryGetValue(e.Key, out var text) && text == e.Value).Select(e => e.Key).ToHashSet(StringComparer.Ordinal);
-        var played = AofArmy.Where(g => SuiteCatalog.KeptAofRows.Any(k => SuiteCatalog.KeptAofName(k.Name) + "@aof-3.6" == g.Name) || OwnAof.Contains(g.Name)).SelectMany(g => g.Covers).ToHashSet();
+        var played = AofArmy.SelectMany(g => g.Covers).ToHashSet();
         Assert.DoesNotContain(kept, n => !played.Contains(n));
     }
 

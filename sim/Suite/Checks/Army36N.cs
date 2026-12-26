@@ -31,7 +31,7 @@ public static partial class SuiteCatalog
                 return Reasons(verdicts);
             }, [entry]);
 
-        /// <summary>"Units may only be moved once per round in this way": no use's target Ask offers a unit a use of the entry moved earlier that round, the
+        /// <summary>"Each unit may only be moved once per round in this way": no use's target Ask offers a unit a use of the entry moved earlier that round, the
         /// game has a target Ask after such a move, and a later round's target Ask offers a unit moved in an earlier round.</summary>
         static GameCheck MovedOncePerRound(string entry, string quote) =>
             GameCheck.Each($"{entry}: {quote}", run =>
@@ -122,19 +122,6 @@ public static partial class SuiteCatalog
                 }
                 var reasons = Reasons(verdicts).ToList();
                 reasons.AddRange(effects.Where(e => !shown.Contains(e.Condition)).Select(e => $"no attack rolled under \"{e.Condition}\""));
-                return reasons;
-            }, [entry]);
-
-        /// <summary>The rule's condition fails on every attack at its holders: no Ask of the question is opened, no roll carries the entry, and there is an attack.</summary>
-        static GameCheck NoAsk(string question, string entry, string quote) =>
-            GameCheck.Each($"{entry}: {quote}: no {question}", run =>
-            {
-                var log = LogQueries.Of(run);
-                var attacks = log.FramesOf(AttackSequence).Where(f => f.Context.TargetUnitIds is [var t, ..] && Holds(run, t, entry)).ToList();
-                var reasons = new List<string>();
-                if (attacks.Count == 0) reasons.Add("no attack at a holder");
-                if (log.AsksOf(question).Count() is var n and > 0) reasons.Add($"{n} {question} Asks");
-                if (log.AllRolls.Any(r => r.Roll.Modifiers.Any(m => m.Source == entry))) reasons.Add($"a roll under {entry}");
                 return reasons;
             }, [entry]);
 

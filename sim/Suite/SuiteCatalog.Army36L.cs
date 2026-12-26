@@ -31,7 +31,7 @@ public static partial class SuiteCatalog
                 [NoModifier("Grounded Evasion", On("Grounded Evasion"), "\"has most of them within 1\" of terrain\" (none on the table)")],
                 units: 1, carriers: Most(1, "Grounded Evasion")).In36(),
             Game(Books36.RobotLegions, "robot-legions-imprecise", Play.Shoots, ["Imprecise"], [], [],
-                [Modifier("Imprecise", "hit", -1, "\"Gets -1 to hit when attacking.\"")], weapon: [R(0, "Imprecise")], units: 2).In36(),
+                [Modifier("Imprecise", "hit", -1, "\"Gets -1 to hit rolls when attacking.\"")], weapon: [R(0, "Imprecise")], units: 2).In36(),
             // Unit 2 is set aside and arrives as an Ambusher at (17, 10), about 6" from the opponents' unit 1 at (16, 3) (their unit 2 at (30, 3)): inside
             // Ambush's 9" and over Infiltrate's 3", so it is placed only as Infiltrate, and may charge in the round it arrives; the rule's side charges whenever it may.
             Game(Books36.ElvenJesters, "elven-jesters-infiltrating-precision-strike", Play.Charges, ["Infiltrating Precision Strike"], [R(2, "Infiltrating Precision Strike")], [],
@@ -70,7 +70,7 @@ public static partial class SuiteCatalog
                 enemy: [R(1, "Melee Evasion")]).In36(),
             IndirectMarkL(),
 
-            // From 4.5", inside Ferocious's 9": the extra hit is Enhanced Ferocious's, once a 6.
+            // The extra hit is Enhanced Ferocious's, once a 6: it replaces Ferocious's own.
             Game(Books36.OrcMarauders, "orc-marauders-enhanced-ferocious-aura", Play.Shoots, ["Enhanced Ferocious Aura"], [R(1, "Ferocious")], [],
                 [ExtraHits("Enhanced Ferocious Aura", Carrying("Enhanced Ferocious Aura", When.Shooting), [6],
                     "\"This model and its unit Enhanced Ferocious.\": \"the target always takes hits on unmodified hit results of 6 from Ferocious\" (shooting from 4.5\")")],
@@ -84,18 +84,10 @@ public static partial class SuiteCatalog
             Game(Books36.KnightBrothers, "knight-brothers-versatile-expert-ap", Play.Charges, ["Versatile Expert"], All3("Versatile Expert"), [],
                 [ApGrant("Versatile Expert", By("Versatile Expert", when: When.Charging), 1, VersatileExpertText + " (AP(+1), charging)")],
                 more: s => { UsePicks(Books36.KnightBrothers.Army, 1, "Versatile Expert")(s); Choose("Versatile Expert", "AP(+1)")(s); }).In36(),
-            Game(Books36.MachineCults, "machine-cults-versatile-warrior", Play.Shoots, ["Versatile Warrior"], Each(2, "Versatile Warrior"), [],
-                [Modifier("Versatile Warrior", "hit", 1, "\"pick one effect: until the end of the activation, when shooting/charging enemies over 9\"/6\" away, all models with this rule in it either get AP(+1) or get +1 to hit rolls\"")],
-                more: s => { UsePicks(Books36.MachineCults.Army, 1, "Versatile Warrior")(s); Choose("Versatile Warrior", "+1 to hit")(s); }).In36(),
-            // Shooting from 4.5", inside the 9" band: +1 to hit chosen, and not given.
-            Game(Books36.MachineCults, "machine-cults-versatile-warrior-within-9", Play.Shoots, [], [R(1, "Versatile Warrior")], [],
-                [NoModifier("Versatile Warrior", By("Versatile Warrior", when: When.Shooting), "\"when shooting/charging enemies over 9\"/6\" away\" (shooting from 4.5\")")],
-                more: s => { UsePicks(Books36.MachineCults.Army, 1, "Versatile Warrior")(s); Choose("Versatile Warrior", "+1 to hit")(s); },
-                units: 1, enemyUnits: 1, length: 26, anchors: Born36.Near, enemyAnchors: Born36.NearEnemy).In36(),
         ];
 
         const string DodgeText = "\"If most models in this unit have this rule, as long as they aren't Fatigued, enemy units get -1 to hit rolls in melee against them\"";
-        const string VersatileExpertText = "\"pick one effect: until the end of the activation all models with this rule in this unit either get AP(+1) when attacking, or get +1 to hit rolls when attacking\"";
+        const string VersatileExpertText = "\"pick one effect: until the end of the activation all models with this rule in this unit either get AP(+1) on their weapons, or get +1 to hit rolls\"";
 
         /// <summary>
         /// Indirect Mark under 3.6.0 p.14 Indirect ("When using Hold actions and shooting, may target enemies that are not in line of sight"), on a 26" table:

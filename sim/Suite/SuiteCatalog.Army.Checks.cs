@@ -382,7 +382,7 @@ public static partial class SuiteCatalog
         /// read on that unit's hit rolls and blocks under the same shooting or melee.
         /// </summary>
         static GameCheck Unpredictable(string entry) =>
-            Exact(entry, "\"on a 1-3 they get AP(+1), and on a 4-6 they get +1 to hit rolls instead\"", (_, log) =>
+            Exact(entry, "\"on a 1-3 they get AP(+1) … and on a 4-6 they get +1 to hit rolls instead\"", (_, log) =>
                 from start in log.Steps
                 where start.Step.Step is "attack-start" or "melee-start"
                 from key in (start.Step.Values ?? new Dictionary<string, int>()).Keys
