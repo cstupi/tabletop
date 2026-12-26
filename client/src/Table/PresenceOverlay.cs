@@ -24,14 +24,17 @@ public partial class PresenceOverlay : Node3D
     {
         _view = view; _session = session;
         var layer = new CanvasLayer(); layer.AddChild(_pings); AddChild(layer);
-        session.PresenceChanged += Draw; session.Pinged += OnPing;
+        session.PresenceChanged += Draw; session.Pinged += OnPing; view.SharedPickChanged += DrawAll;
     }
 
     public override void _ExitTree()
     {
         if (_session is null) return;
         _session.PresenceChanged -= Draw; _session.Pinged -= OnPing;
+        if (IsInstanceValid(_view)) _view.SharedPickChanged -= DrawAll;
     }
+
+    void DrawAll() { foreach (var id in _drawn.Keys.ToList()) Draw(id); }
 
     Color ColourOf(Guid participantId)
     {
@@ -101,6 +104,7 @@ public partial class PresenceOverlay : Node3D
                 if (!keptRulers.Remove(placement.PieceId, out var ruler)) AddChild(ruler = new RulerNode());
                 ruler.Show(s, placement.Position, MoveRuler.Read(s.Horizontal, placement.Position.Horizontal, null), colour); _rulers[(value.ParticipantId, placement.PieceId)] = ruler;
             }
+            else if (_view.SharedPick.Contains(placement.PieceId)) continue;                     // the team's one layout: the decision box's ghosts are it
             else if (kept.Remove(placement.PieceId, out var ghost))
             {
                 if (ghost is PieceNode) { ghost.Position = WorldFrame.ToGodot(placement.Position); ghost.Rotation = new Vector3(0, WorldFrame.Radians(placement.Yaw), 0); }
