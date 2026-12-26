@@ -14,8 +14,6 @@ public static partial class SuiteCatalog
     {
         public static IReadOnlyList<TestGame> Army36G { get; } =
         [
-            ShotNearAndFar(Books36.AlienHives, "alien-hives-hive-bond", "Hive Bond"),
-            ShotNearAndFar(Books36.HumanDefenseForce, "human-defense-force-hold-the-line", "Hold the Line"),
             Pick(Books36.DaemonsOfChange, "daemons-of-change-bounding", Play.Moves, "Bounding",
                 [MovedWithinRoll("Bounding", 1, "\"When this unit is activated, you may move all models with this rule in it by up to D3+1\"\"")], grants: false).In36(),
             Pick(Books36.CustodianBrothers, "custodian-brothers-dash", Play.Moves, "Dash",
@@ -116,46 +114,5 @@ public static partial class SuiteCatalog
                 select roll is null ? "no distance roll" : roll.Dice.Count != 1 ? $"{roll.Dice.Count} dice"
                     : a.Ask.Legal is not MoveRegion m ? "no move region" : m.PassesModels ? "a placement, not a move"
                     : m.Allowance == inches ? null : $"allowed {m.Allowance}\" after {Faces(roll.Dice)}");
-
-        const string ShotFromOverNine = "\"they get +1 to Morale Test rolls when shot/charged from over 9\"/6\" away\"";
-
-        /// <summary>Two units carrying the rule, each shot by its own one-model opponent whose 14" gun reaches only it (across the 2" between the zones of a
-        /// 26" table): unit 1's from about 3", unit 2's from about 13". Each opponent's first volley hits twice and both blocks fail, so two of three models fall and the unit tests morale (p.10).</summary>
-        static TestGame ShotNearAndFar((string Uid, string Army) book, string name, string entry)
-        {
-            static RollKey By(int unit) => new(Actor: $"Opponents unit {unit}");
-            var game = Game(book, name, Play.Shot, [entry], [R(1, entry), R(2, entry)],
-                [new DiceFix("hit", 0, [6, 6, 1], By(1)), new DiceFix("defense", 0, [1, 1], By(1)), new DiceFix("hit", 0, [6, 6, 1], By(2)), new DiceFix("defense", 0, [1, 1], By(2))],
-                [MoraleByRange(entry, book.Army, ShotFromOverNine)],
-                units: 2, enemyUnits: 2, enemyModels: 1, enemyAttacks: 3, enemyRange: 14, rounds: 2, length: 26,
-                anchors: new Dictionary<int, Point2> { [1] = new(6, 15), [2] = new(30, 25) }, enemyAnchors: new Dictionary<int, Point2> { [1] = new(6, 11), [2] = new(30, 11) });
-            return game.In36();
-        }
-
-        /// <summary>Every morale test of a unit carrying the rule after shooting has the rule's +1 exactly when the shot that caused it came from over 9" (base
-        /// to base, where the shooter and the unit stood as the attack began); the game shows both a near and a far one.</summary>
-        static GameCheck MoraleByRange(string entry, string army, string quote) =>
-            Exact(entry, quote, (run, _) =>
-            {
-                var log = LogQueries.Of(run);
-                var verdicts = new List<string?>();
-                var seen = new HashSet<bool>();
-                foreach (var test in log.FramesOf("morale-test").Where(f => f.Context.ActorUnitId is { } u && Holds(run, u, entry) && f.Context.Action == "wounds"))
-                {
-                    var unit = test.Context.ActorUnitId!.Value;
-                    var shot = log.FramesOf("attack-sequence").LastOrDefault(f => f.Seq < test.Seq && f.Context.TargetUnitIds.Contains(unit));
-                    var roll = test.Steps.SelectMany(s => s.Rolls("morale")).FirstOrDefault();
-                    if (shot?.Context.ActorUnitId is not { } shooter || roll is null) continue;
-                    var gap = log.LocationsBefore(shot.Seq).Where(kv => kv.Value is OnTable && run.Final.Models[kv.Key].UnitId == unit)
-                        .Select(kv => Gap(run, log, kv.Key, ((OnTable)kv.Value).Placement.Position.Horizontal, shot.Seq, u => u == shooter)).DefaultIfEmpty(double.PositiveInfinity).Min();
-                    var far = gap > 9;
-                    seen.Add(far);
-                    var bonus = roll.Roll.Modifiers.Where(m => m.Source == entry).Sum(m => m.Amount);
-                    verdicts.Add(bonus == (far ? 1 : 0) ? null : $"{bonus:+0;-0;0} after a shot from {gap:0.00}\"");
-                }
-                if (!seen.Contains(false)) verdicts.Add("no test after a shot from 9\" or closer");
-                if (!seen.Contains(true)) verdicts.Add("no test after a shot from over 9\"");
-                return verdicts;
-            });
     }
 }

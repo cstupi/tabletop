@@ -15,7 +15,7 @@ public static partial class SuiteCatalog
             Game(Dao, "dao-union-good-shot", Play.Shoots, ["Good Shot"], Both("Good Shot"), [],
                 [Modifier("Good Shot", "hit", 1, "\"This model gets +1 to hit rolls when shooting.\"")]),
             Game(Hives, "alien-hives-precise", Play.Shoots, ["Precise"], Both("Precise"), [],
-                [Modifier("Precise", "hit", 1, "\"Gets +1 to hit when attacking.\"")]),
+                [Modifier("Precise", "hit", 1, "\"Gets +1 to hit … when attacking.\"")]),
             Game(Sisters, "blessed-sisters-point-blank-surge", Play.Shoots, ["Point-Blank Surge"], Both("Point-Blank Surge"), [],
                 [ExtraHits("Point-Blank Surge", Within(By("Point-Blank Surge", when: When.Shooting), 12), [6],
                     "\"When this model shoots at enemies within 12\", unmodified results of 6 to hit deal 1 extra hit\"")], length: 26),

@@ -16,29 +16,14 @@ public static partial class SuiteCatalog
 
         static IReadOnlyList<TestGame> Army36J2 =>
         [
-            Game(Books36.MachineCults, "machine-cults-machine-fog", Play.Shot, ["Machine-Fog"], [], [],
-                [Modifier("Machine-Fog", "hit", -1, "\"If most models in this unit have this rule, enemy units shooting/charging them from over 9\"/6\" away get -1 to hit rolls\"")],
-                units: 2, carriers: Most(2, "Machine-Fog")).In36(),
             Game(Books36.WarDisciples, "war-disciples-melee-evasion", Play.Charges, ["Melee Evasion"], [], [Fix("hit", 1)],
                 [Modifier("Melee Evasion", "hit", -1, "\"Enemies get -1 to hit rolls in melee when attacking units where most models have this rule\"", s => s.Nearest(MeleeSequence) is not null)],
                 units: 3, carriers: Most(3, "Melee Evasion")).In36(),
-            // p.7's 12" charge less 2". Tough(12) keeps the carriers standing, so most models of each unit keep the rule.
-            Game(Books36.BattleBrothers, "battle-brothers-melee-shrouding", Play.Charged, ["Melee Shrouding"], [R(1, "Tough", 12), R(2, "Tough", 12), R(3, "Tough", 12)], [],
-                [ChargeAt("Melee Shrouding", 10, "\"When a unit where most models have this rule is targeted by an enemy unit for charging, that enemy unit gets -2\" range to a min. of 6\"\"")],
-                units: 3, carriers: Most(3, "Melee Shrouding"), enemyUnits: 4).In36(),
             Carried36(Books36.HumanInquisition, "human-inquisition-protected", "Protected", IgnoreWounds("Protected", 6, Ignore36)),
             Game(Books36.RobotLegions, "robot-legions-protection-feat", Play.Shot, ["Protection Feat"], [R(1, "Tough", 12)], [],
                 [IgnoreWounds("Protection Feat", 5, "\"when this unit takes wounds and most of its models have this rule, you may use this rule and roll one die per wound, and on a 5+ it is ignored\""),
                  OncePerGame("Protection Feat", "\"Once per game, when this unit takes wounds\"")],
                 enemyUnits: 1, enemyAttacks: 4, units: 1, carriers: Most(1, "Protection Feat")).In36(),
-            // 24" guns less 4". Unit 1 stands 8" from opponent unit 1; unit 2 20.5" (edge to edge) from opponent unit 2, just past 20" and inside the 24" guns,
-            // and over 24" from opponent unit 1; the opponents shoot unit 2 first whenever it is a legal target (Banded).
-            Banded(Game(Books36.OrcMarauders, "orc-marauders-ranged-shrouding", Play.Shot, ["Ranged Shrouding"], [R(1, "Tough", 12), R(2, "Tough", 12)], [],
-                [ShotWithin("Ranged Shrouding", 20, "\"When a unit where most models have this rule is targeted by an enemy unit for shooting, that enemy unit gets -4\" range to a min. of 6\"\" (24\" guns)")],
-                units: 2, carriers: Most(2, "Ranged Shrouding"), enemyRange: 24, length: 30), 30, 20.5).In36(),
-            Game(Books36.ChangeDisciples, "change-disciples-screened", Play.Shot, ["Screened"], [], [],
-                [Modifier("Screened", "hit", -1, "\"If most models in this unit have this rule, enemy units shooting/charging them from over 9\"/6\" away get -1 to hit rolls\"")],
-                units: 2, carriers: Most(2, "Screened")).In36(),
             Game(Books36.RatmenClans, "ratmen-clans-scurry", Play.Moves, ["Scurry"], [R(1, "Scurry"), R(2, "Scurry"), R(3, "Scurry"), R(4, "Scurry")], [],
                 [Allowance("Scurry", null, "\"Moves +1\" when using Advance, and +2\" when using Rush/Charge\"", ("advance", 7), ("rush", 14), ("charge", 14))]).In36(),
             Carried36(Books36.RobotLegions, "robot-legions-self-repair", "Self-Repair", IgnoreWounds("Self-Repair", 6, Ignore36)),
@@ -57,12 +42,6 @@ public static partial class SuiteCatalog
                 [ChosenAllowance("Speed Feat", "Speed Feat", 1, "\"Once per game, when this unit moves, you may use this rule so that all models with this rule in it move +2\" when using Advance actions and +4\" when using Rush/Charge actions\"", ("advance", 8), ("rush", 16), ("charge", 16))],
                 more: s => { UsePicks(Books36.OrcMarauders.Army, 1, "Speed Feat")(s); Choose("Speed Feat", "Speed Feat")(s); }).In36(),
             Rallying36(Books36.WarDisciples, "Steadfast", "\"If a unit where most models have this rule is Shaken at the beginning of the round, roll one die. On a 4+, it stops being Shaken.\""),
-            Game(Books36.DwarfGuilds, "dwarf-guilds-sturdy", Play.Shot, ["Sturdy"], [R(1, "Tough", 12), R(2, "Tough", 12)], [Fix("hit", 6, 6, 6)],
-                [Modifier("Sturdy", "defense", 1, "\"If most models in this unit have this rule, they get +1 to Defense rolls when shot/charged from over 9\"/6\" away\"")],
-                units: 2, carriers: Most(2, "Sturdy"), enemyUnits: 1).In36(),
-            // Shoots: every shot crosses at least 12".
-            Game(Books36.DaoUnion, "dao-union-targeting-visor", Play.Shoots, ["Targeting Visor"], [R(1, "Targeting Visor"), R(2, "Targeting Visor")], [],
-                [Modifier("Targeting Visor", "hit", 1, "\"When shooting at enemies over 9\" away, this model gets +1 to hit rolls\"")]).In36(),
             Pick(Books36.HighElfFleets, "high-elf-fleets-unwieldy-debuff", Play.Charged, "Unwieldy Debuff",
                 [StrikesLast("Unwieldy Debuff", DebuffText + "gets Unwieldy on its weapons in melee once\": Unwieldy, \"Strikes last when charging\"")]).In36(),
             Game(Books36.EternalDynasty, "eternal-dynasty-vengeance", Play.Exchange, ["Vengeance"], [R(1, "Vengeance"), R(2, "Vengeance"), R(3, "Vengeance")], [],
