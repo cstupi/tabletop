@@ -52,6 +52,7 @@ export function describe(e: GameEvent, n: Names): string {
     case 'undone': text = `undid back to #${p.toSeq}`; break;
     case 'round_ended':
       text = `ended round ${p.round}${p.changes.length === 0 ? '' : `: ${p.changes.map((c) => roundChange(c, n)).join(', ')}`}`; break;
+    case 'objective_carried': case 'objective_dropped': text = roundChange(p, n); break;
     case 'objective_destroyed': text = `destroyed ${n.marker(p.markerId)}`; break;
     // a menu edit; inside round_ended the same change reads "took"
     case 'objective_control_set':
@@ -77,6 +78,8 @@ function result(winners: readonly string[], n: Names): string {
 
 /** A round end's change in words. Only objective control is written there today; anything else reads by its kind. */
 export function roundChange(c: StateChange, n: Names): string {
+  if (c.kind === 'objective_carried') return `${n.unit(c.unitId)} picked up ${n.marker(c.markerId)}`;
+  if (c.kind === 'objective_dropped') return `${n.marker(c.markerId)} was dropped`;
   if (c.kind === 'objective_destroyed') return `${n.marker(c.markerId)} was destroyed`;
   if (c.kind === 'score_set' && c.gained !== undefined) return `${n.team(c.teamId)} scored ${c.gained} VP (${c.score} in all)`;
   if (c.kind === 'objective_control_set')
@@ -164,6 +167,7 @@ export function answer(a: AskAnswer, n: Names): string {
     case 'assigned': return 'assigned targets';
     case 'destinations': return `moved ${plural(a.moves.length, 'model')}`;
     case 'tokens_spent': return `spent ${plural(sum(a.counts), 'token')} (${parts(a.counts, n)})`;
+    case 'marker_placed': return 'placed the marker';
     case 'confirmed': return 'confirmed';
     case 'passed': return 'passed';
     default: return 'answered';
@@ -192,7 +196,8 @@ export function touched(e: GameEvent): string[] {
     case 'wounds_set': case 'spell_tokens_set': return [p.modelId];
     case 'condition_set': return [p.subject.id];
     case 'action_recorded': case 'action_record_cleared': case 'grant_added': case 'grant_removed': case 'wounds_this_activation_set': return [p.unitId];
-    case 'marker_moved': return [p.markerId];
+    case 'marker_moved': case 'objective_dropped': return [p.markerId];
+    case 'objective_carried': return [p.unitId];
     case 'sequence_started':
       return [...(p.context.actorUnitId === undefined ? [] : [p.context.actorUnitId]), ...p.context.targetUnitIds];
     case 'step_completed': return p.changes.flatMap((c) => touched({ seq: 0, payload: c }));

@@ -23,17 +23,22 @@ public sealed record GfOptions(GfSightMethod LineOfSight, GfUnitSightBlocking Un
     {
         ["most_markers"] = GfScoringSystem.MostMarkers, ["progressive"] = GfScoringSystem.Progressive, ["domination"] = GfScoringSystem.Domination,
         ["mosh_pit"] = GfScoringSystem.MoshPit, ["sabotage"] = GfScoringSystem.Sabotage, ["demolition"] = GfScoringSystem.Demolition,
+        ["relic_hunt"] = GfScoringSystem.RelicHunt, ["capture_and_hold"] = GfScoringSystem.CaptureAndHold,
     };
 
     const string ScoringText = "How objective markers decide who wins after round 4.", OwnMarkers = " Needs two teams and two objective markers; each marker belongs to the team whose deployment zone is nearest.";
+    const string Carried = " A unit that seizes a marker carries it. When the unit is Shaken or destroyed, the opponent places the marker within 1\" of it. Played with three markers.";
     static readonly RulesOptionValue MostMarkers = new("most_markers", "Most markers", "The team that controls most objective markers after round 4 wins."),
-        Sabotage = new("sabotage", "Sabotage", "A team that seizes the enemy's marker destroys it. The team that destroyed the enemy's marker and still has its own after round 4 wins." + OwnMarkers);
+        Sabotage = new("sabotage", "Sabotage", "A team that seizes the enemy's marker destroys it. The team that destroyed the enemy's marker and still has its own after round 4 wins." + OwnMarkers),
+        RelicHunt = new("relic_hunt", "Relic Hunt", "Most markers after round 4 wins." + Carried);
 
     /// <summary>3.6.0 pp.24-25: "X VP for each objective marker they control, where X is the current round number".</summary>
     static readonly RulesOption Scoring36 = new(ScoringKey, "Scoring",
     [
         MostMarkers,
+        RelicHunt,
         new("progressive", "Progressive Scoring", "At the end of each round, a team gets VP equal to the round number for each objective marker it controls. Most VP after round 4 wins."),
+        new("capture_and_hold", "Capture & Hold", "At the end of each round, a team gets VP equal to the round number for each objective marker it controls. Most VP after round 4 wins." + Carried),
         new("mosh_pit", "Mosh Pit", "Progressive Scoring, and the team that seized a marker first gets the round number in VP again at the end of every round."),
         Sabotage,
         new("demolition", "Demolition", "A team that seizes the enemy's marker destroys it. At the end of each round, a team gets VP equal to the round number if its own marker stands, and again in the round it destroys the enemy's. Most VP after round 4 wins." + OwnMarkers),
@@ -43,7 +48,9 @@ public sealed record GfOptions(GfSightMethod LineOfSight, GfUnitSightBlocking Un
     static readonly RulesOption Scoring351 = new(ScoringKey, "Scoring",
     [
         MostMarkers,
+        RelicHunt,
         new("progressive", "Progressive Scoring", "At the end of each round, a team gets 1 VP for each objective marker it controls, and 1 VP at the end of the game if it controls more than its opponent. Most VP after round 4 wins."),
+        new("capture_and_hold", "Capture & Hold", "At the end of each round, a team gets 1 VP for each objective marker it controls, and 1 VP at the end of the game if it controls more than its opponent. Most VP after round 4 wins." + Carried),
         new("domination", "Domination", "At the end of each round, a team gets 1 VP for each objective marker it controls, and 1 VP if it controls more than its opponent. Most VP after round 4 wins."),
         new("mosh_pit", "Mosh Pit", "At the end of each round, a team gets 1 VP for each objective marker it controls, and 1 VP for each it was the first to seize. Most VP after round 4 wins."),
         Sabotage,
@@ -107,4 +114,4 @@ public sealed record GfOptions(GfSightMethod LineOfSight, GfUnitSightBlocking Un
 }
 
 /// <summary>How a game is scored: the core mission, or one of the extra missions' scorings (pp.25-26, 3.6.0 pp.24-25). Domination differs from Progressive in 3.5.1 alone.</summary>
-public enum GfScoringSystem { MostMarkers, Progressive, Domination, MoshPit, Sabotage, Demolition }
+public enum GfScoringSystem { MostMarkers, Progressive, Domination, MoshPit, Sabotage, Demolition, RelicHunt, CaptureAndHold }

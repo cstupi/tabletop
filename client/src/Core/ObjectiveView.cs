@@ -108,6 +108,7 @@ public static class ObjectiveView
         var names = new Names(game, p);
         var holder = Holder(p, marker);
         var head = holder is { } h ? $"{names.Marker(marker)} · {names.Team(h)}" : names.Marker(marker);
+        if (p.CarriedMarkers.TryGetValue(marker, out var carrier)) return $"{head} · carried by {names.Unit(carrier)}";
         if (standing is null) return head;
         var tail = standing.Outcome switch
         {

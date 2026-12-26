@@ -41,6 +41,7 @@
   import { midDeploy } from './deployView';
   import { PlacingFocus } from './setAsideView';
   import { KeepAwayCache, keepAwayFor, SHADE, SHADE_WORDS } from './keepAwayArea';
+  import { dropArea } from './carriedMarkers';
   import { TargetRangeCache, targetRangeFor } from './targetRangeArea';
   import { ZoneReachCache, zoneReachOrdinal } from './zoneReachArea';
   import { AllThreatCache, ThreatRingCache, pinnedThreat, shownThreats, threatsWanted } from './threatRings';
@@ -178,6 +179,7 @@
       send: (command) => conn.sendCommand(command),
       onRefused: (listener) => conn.onRefused((refused) => listener(refused)),
       selected: () => selection?.pieceId ?? null,
+      geometry: () => geometry,
     }, moves);
     const stops = [
       b.subscribe((p) => { panel = p; }),
@@ -398,9 +400,10 @@
   const targetLayer = $derived.by((): RingLayer | null => {
     const p = shown, s = snap;
     if (geometry === null || p === null || s === null || s.game === null || isWatching(s) || actingTeam === null) return null;
+    const ask = askMine(p, s.game, actingTeam)?.ask;
     // An expanding card's looked-over option (DecisionPanel.preview) while no target is being picked.
-    const range = targetRangeFor(askMine(p, s.game, actingTeam)?.ask) ?? panel.preview ?? null;
-    const ring = range === null ? null : targetRangeCache.of(geometry, p, range);
+    const range = targetRangeFor(ask) ?? panel.preview ?? null;
+    const ring = ask?.legal.kind === 'marker_placement' ? dropArea(geometry, ask.legal) : range === null ? null : targetRangeCache.of(geometry, p, range);
     const ordinal = s.game.teams.find((t) => t.id === actingTeam)?.ordinal ?? 1;
     return ring === null ? null : { rings: [ring], colour: teamColour(ordinal) };
   });

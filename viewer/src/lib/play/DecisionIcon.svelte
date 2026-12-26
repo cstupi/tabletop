@@ -24,6 +24,8 @@
     <path d="M16 4 L18.5 13.5 L28 16 L18.5 18.5 L16 28 L13.5 18.5 L4 16 L13.5 13.5 Z" />
   {:else if name === 'wound'}
     <path d="M16 4 C13 9 8 14 8 19.5 A8 8 0 0 0 24 19.5 C24 14 19 9 16 4 Z" />
+  {:else if name === 'objective'}
+    <circle cx="16" cy="16" r="12" /><circle cx="16" cy="16" r="6" /><circle cx="16" cy="16" r="1.5" />
   {:else if name === 'key'}
     <rect x="4" y="9" width="24" height="14" rx="2" /><path d="M8.5 13.5 H9.5 M13.5 13.5 H14.5 M18.5 13.5 H19.5 M23 13.5 H23.5 M10 18.5 H22" />
   {:else if name === 'army'}

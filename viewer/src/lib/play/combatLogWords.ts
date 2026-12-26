@@ -6,7 +6,7 @@ import type {
 } from '../protocol/wire.generated';
 import type { ActivationBlock } from './combatLog';
 import { OPENING, declares } from './headerView';
-import { describe } from './logText';
+import { describe, roundChange } from './logText';
 import { Names } from './names';
 import { type LogEntry, RollWords, capital, isTest } from './rollEntry';
 import { shownCondition } from './rosterReserve';
@@ -134,6 +134,7 @@ function otherLines(changes: readonly StateChange[], n: Names, outside: boolean,
     out.push((unit === actor ? '' : `${n.unit(unit)} · `) + capital(c.condition) + (c.present ? '' : ' cleared'));
   }
   for (const c of changes) if (c.kind === 'grant_added') out.push(`${n.unit(c.unitId)} gets ${c.grant.entryName}`);
+  for (const c of changes) if (c.kind === 'objective_carried' || c.kind === 'objective_dropped') out.push(roundChange(c, n));
   if (!outside) return out;
   for (const c of changes)
     if ((c.kind === 'models_moved' && c.moves.length > 0 && c.moves[0]!.from.kind === 'shelf' && c.moves[0]!.to.kind === 'table') || c.kind === 'objective_control_set')

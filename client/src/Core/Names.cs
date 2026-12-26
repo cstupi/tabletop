@@ -45,12 +45,13 @@ public sealed class Names(GameInfo game, Projection? projection, Guid? me = null
     /// An objective marker by its label, its moved copy's first. One with no label is "Objective" and its place in setup's order
     /// ("Objective 2"), never an id.
     /// </summary>
-    public string Marker(Guid id)
+    public string Marker(Guid id) => projection is null ? Short(id) : MarkerOf(projection, id);
+    public static string MarkerOf(Projection p, Guid id)
     {
-        var marker = projection?.Markers.GetValueOrDefault(id) ?? projection?.Board.Table.Markers.FirstOrDefault(m => m.Id == id);
+        var marker = p.Markers.GetValueOrDefault(id) ?? p.Board.Table.Markers.FirstOrDefault(m => m.Id == id);
         if (marker is null) return Short(id);
         if (!string.IsNullOrWhiteSpace(marker.Label)) return marker.Label;
-        return $"Objective {projection!.Board.Table.Markers.Select(m => m.Id).ToList().IndexOf(id) + 1}";
+        return $"Objective {p.Board.Table.Markers.Select(m => m.Id).ToList().IndexOf(id) + 1}";
     }
     public static string Short(Guid id) => id.ToString("N")[..8];
 }

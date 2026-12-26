@@ -82,6 +82,11 @@ public partial class RangeRingNode : Node3D
     {
         if (_s.IsWatching || _s.Projection is not { } p || _s.Game is not { } game || _s.MyTeamId is not { } team) return null;
         if (AskViewModel.Mine(p, game, team)?.Ask is not { } ask) return null;
+        if (ask.Legal is MarkerPlacement drop)                                                 // where a dropped marker may be placed
+        {
+            var mine = Palette.Team(game.Teams.First(t => t.Id == team).Ordinal);
+            return _kept.Get(ask.Id, [], () => Shape([CarriedMarkers.Area(drop)], mine)) is { Rings.Count: > 0 } area ? (area, mine) : null;
+        }
         var picking = TargetRangeArea.For(ask);
         if ((picking ?? _preview) is not { } range || TargetRangeArea.Stamp(p, range) is not { } stamp) return null;
         var colour = Palette.Team(game.Teams.First(t => t.Id == team).Ordinal);

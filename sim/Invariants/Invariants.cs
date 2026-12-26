@@ -250,11 +250,12 @@ public static class Invariants
         {
             if (effective[i].Payload is not RoundStarted { Round: >= 2 } started) continue;
             if (effective[i].Actor is not null) continue;                                   // the menu's set_round: an override, and logged
-            var closed = effective.Take(i).LastOrDefault(e => e.Payload is AskClosed c && asked.GetValueOrDefault(c.AskId)?.Question != AskQuestions.GameOver);   // warn's game_over follows end_round
-            var question = closed?.Payload is AskClosed c && asked.TryGetValue(c.AskId, out var ask) ? ask.Question : null;
-            if (question != AskQuestions.EndRound)
+            // The boundary's own questions may follow the answer (warn's game_over, a rule set's BeforeRoundEnd): no turn may.
+            var closed = effective.Take(i).Reverse().TakeWhile(e => e.Payload is not (TurnStarted or RoundStarted))
+                .Select(e => e.Payload is AskClosed c ? asked.GetValueOrDefault(c.AskId)?.Question : null).Where(q => q is not null).ToList();
+            if (!closed.Contains(AskQuestions.EndRound))
                 return new InvariantResult(nameof(TheRoundAdvancedOnlyThroughTheBoundaryAsk), false,
-                    $"seq {effective[i].Seq} started round {started.Round} without a closed '{AskQuestions.EndRound}' ask (nearest closed ask: {question ?? "none"})");
+                    $"seq {effective[i].Seq} started round {started.Round} without a closed '{AskQuestions.EndRound}' ask since the last turn (closed since: {(closed.Count == 0 ? "none" : string.Join(", ", closed))})");
         }
         return new InvariantResult(nameof(TheRoundAdvancedOnlyThroughTheBoundaryAsk), true, null);
     }

@@ -41,6 +41,7 @@ function answerOf(answer: AskAnswer | undefined): string {
     case 'assigned': return `${Object.keys(answer.targets).length} assignment(s)`;
     case 'destinations': return `${answer.moves.length} destination(s)`;
     case 'tokens_spent': return `${Object.values(answer.counts).reduce((a, b) => a + b, 0)} token(s) spent`;
+    case 'marker_placed': return 'a place';
     case 'confirmed': return 'yes';
     case 'passed': return 'a pass';
     default: { const unreachable: never = answer; return (unreachable as { kind: string }).kind; }
@@ -77,6 +78,8 @@ export function lineOf(event: GameEvent, after: Projection, ordinals: ReadonlyMa
     case 'wounds_this_activation_set': return `${unit(after, e.unitId)} has taken ${e.wounds} wound(s) this activation`;
     case 'score_set': return `${team(ordinals, e.teamId)} scores ${e.score}`;
     case 'objective_destroyed': return `${marker(after, e.markerId)} destroyed`;
+    case 'objective_carried': return `${unit(after, e.unitId)} carries ${marker(after, e.markerId)}`;
+    case 'objective_dropped': return `${marker(after, e.markerId)} dropped`;
     case 'marker_moved': return 'marker moved';
     case 'round_ended': return `Round ${e.round} ended`;
     case 'objective_control_set':

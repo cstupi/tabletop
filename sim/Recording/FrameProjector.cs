@@ -74,6 +74,7 @@ public sealed class FrameProjector(CompiledScenario scenario)
             Assignment a => ("assignment", a.Items.Select(OptionOf).ToList(), a.Targets, null),
             MoveRegion m => ("move_region", [], m.ModelIds, m.Allowance),
             TokenSpend t => ("token_spend", [], t.MaxByModel.Keys.ToList(), (double)t.MaxByModel.Values.Sum()),
+            MarkerPlacement m => ("marker_placement", [], [], m.Within),
             Confirmation => ("confirmation", [], [], null),
             _ => (ask.Legal.GetType().Name, [], [], null),
         };

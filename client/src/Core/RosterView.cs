@@ -4,14 +4,14 @@ namespace Tabletop.Client.Core;
 /// <summary>Inside: the name of the unit whose model holds this one (passengers spec: the roster's "in {Transport}"), else null. Reserve: the unit is
 /// held off the table until a property places it (ReserveOf), else null. SetAside: during deployment, the rule that lets the unit be held off the table (SetAsideView), else null.</summary>
 public sealed record RosterRow(Guid UnitId, string Name, bool Activated, int Left, int Max, bool OffTable, IReadOnlyList<string> Conditions, string? Inside = null, string? Reserve = null,
-    bool Acting = false, SetAsideChip? SetAside = null)
+    bool Acting = false, SetAsideChip? SetAside = null, string? Carries = null)
 {
     /// <summary>The row's mark: ○ may still act, ✓ activated, — off the table.</summary>
     public RosterMark Mark => OffTable ? RosterMark.OffTable : Activated ? RosterMark.Activated : RosterMark.MayAct;
 
     /// <summary>By value, the conditions in order: the roster redraws a row only when what it shows changed.</summary>
     public bool Equals(RosterRow? other) => other is not null && UnitId == other.UnitId && Name == other.Name && Activated == other.Activated && Left == other.Left
-        && Max == other.Max && OffTable == other.OffTable && Acting == other.Acting && Inside == other.Inside && Reserve == other.Reserve && SetAside == other.SetAside && Conditions.SequenceEqual(other.Conditions);
+        && Max == other.Max && OffTable == other.OffTable && Acting == other.Acting && Inside == other.Inside && Reserve == other.Reserve && SetAside == other.SetAside && Carries == other.Carries && Conditions.SequenceEqual(other.Conditions);
     public override int GetHashCode() => HashCode.Combine(UnitId, Activated, Left, Conditions.Count);
 }
 public enum RosterMark { MayAct, Activated, OffTable }
@@ -46,7 +46,7 @@ public static class RosterView
         bool OnTable(ModelInPlay m) => m.Location is OnTable || (m.Location is Inside i && p.Models.GetValueOrDefault(i.ContainerId)?.Location is OnTable);
         return new(u.Id, u.Definition.Name, u.Actions.Count > 0, left, models.Sum(x => x.Max), !models.Any(x => OnTable(x.M)),
             u.Conditions.Concat(models.SelectMany(x => x.M.Conditions)).Where(Bookkeeping.Shown).Distinct().Order(StringComparer.Ordinal).ToList(),
-            holder is not null && p.Units.GetValueOrDefault(holder.UnitId) is { } h ? h.Definition.Name : null, ReserveOf(p, u), u.Id == acting, SetAsideView.Of(p, u.Id, rules));
+            holder is not null && p.Units.GetValueOrDefault(holder.UnitId) is { } h ? h.Definition.Name : null, ReserveOf(p, u), u.Id == acting, SetAsideView.Of(p, u.Id, rules), CarriedMarkers.Text(p, u.Id));
     }
 
     /// <summary>"Reserve: {property} ({unit})" for a unit the army holds off the table (every model on the shelf) until that property, held at a model or a unit of the same army,

@@ -67,9 +67,10 @@
                     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
                     <span class="menu" class:none={!hasMenu(row.unitId)} title="Unit menu" onclick={(e) => { e.stopPropagation(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); onMenu(row.unitId, { x: r.right, y: r.top }); }}>▸</span>
                   </span>
-                  {#if row.conditions.length > 0 || row.inside !== null || row.reserve !== null || row.setAside !== null}
+                  {#if row.conditions.length > 0 || row.carries !== null || row.inside !== null || row.reserve !== null || row.setAside !== null}
                     <span class="tags">
                       {#each row.conditions as c (c)}<span class="tag warn">{words(c)}</span>{/each}
+                      {#if row.carries !== null}<span class="tag">{row.carries}</span>{/if}
                       {#if row.inside !== null}<span class="tag">In {row.inside}</span>{/if}
                       {#if row.reserve !== null}<span class="tag">{row.reserve}</span>{/if}
                       {#if row.setAside !== null}<span class="tag aside" title={row.setAside.tip}><HudIcon name="wait" size={12} />{row.setAside.name}</span>{/if}

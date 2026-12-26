@@ -11,7 +11,9 @@ VP, destroys markers and names the winner; the clients draw what it sends. The c
 | Value | Missions it scores | The rule |
 | --- | --- | --- |
 | `most_markers` | Core p.6, Duel, Seize Ground, Breakthrough, King of the Hill | "the player that controls most markers wins" |
+| `relic_hunt` | Relic Hunt | as `most_markers`, a carried marker its carrier's team's (Carried markers) |
 | `progressive` | Pitched Battle, Headquarters, 3.6 Domination | VP at each round end for each marker controlled; most VP wins |
+| `capture_and_hold` | Capture & Hold | as `progressive`, with carried markers |
 | `domination` | 3.5.1 Domination | as `progressive`, the 1 VP for more markers every round |
 | `mosh_pit` | Mosh Pit | VP for the marker controlled and for having seized it first |
 | `sabotage` | Sabotage | "the player that managed to destroy the enemy marker whilst keeping their own marker intact wins" |
@@ -50,7 +52,32 @@ marker's place on the edge is the players'.
 A marker its owner's opponent alone would seize is destroyed: `objective_destroyed` in that `round_ended`. It leaves the table, the header, the
 menu and control for good (`Projection.DestroyedMarkers`), and an undo brings it back. The standing forecasts it as `destroyed`.
 
+## Carried markers
+
+Relic Hunt and Capture & Hold (3.5.1 pp.25–26, 3.6.1 pp.24–25): "If a unit seizes a marker, remove it from the table, and it counts as being
+carried by the unit. If the unit is Shaken or destroyed at any point, the marker is dropped within 1” (placed by the opponent)."
+
+- A round end's seizure picks the marker up: `objective_control_set`, then `objective_carried`. The marker leaves the table and stays its
+  team's: it counts, pays VP and keeps its header chip.
+- When several units of the team seize a marker, that team picks the carrier (`carry_marker`) after `end_round` is answered and before
+  `round_ended`. The book names no unit.
+- A unit may carry any number of markers. A carrier inside a transport keeps its marker (owner, 2026-12-25), and so does one set aside to deploy
+  again.
+- A carrier that is Shaken or destroyed drops its markers at once, before the next step of whatever is running, one question each
+  (`drop_marker`): the marker's centre within 1" of the unit's bases, or of where its last models stood; a unit inside a transport drops from the
+  transport. With several enemy teams the active one places it, else the next in turn order.
+- A dropped marker stays under its team's control until it is seized or contested (p.6: "Markers stay under the player's control even if units move
+  away from them").
+- The missions place three markers; the option says so, and setup does not enforce it.
+- The menu neither moves nor reassigns a carried marker.
+
+In the clients a gold objective badge stands over the carrier, or over the transport it is inside; its card and roster row say "Carries Objective
+2"; the drop's area is drawn in the placing team's colour, a click inside it places the marker, and one outside it leaves the question open.
+
 ## Wire
+
+- `objective_carried` (marker, unit) and `objective_dropped` (marker, position); `Projection.CarriedMarkers`. The legal set `marker_placement`
+  (marker, the models it is measured from, the distance) is answered by `marker_placed` (position).
 
 - `round_ended` carries the seizures, then a `score_set` per team paid, with `gained`; a team paid nothing has none.
 - `ModelFacts.Scores` (`ScoreLine`): a word and a number per team for the team tiles and the end screen: `VP`, `held` (markers held, under
@@ -60,4 +87,4 @@ menu and control for good (`Projection.DestroyedMarkers`), and an undo brings it
 
 ## Not covered
 
-Relic Hunt and Capture & Hold (units carrying markers), Attack & Defend, side missions, and each mission's marker count and placement.
+Attack & Defend, side missions, and each mission's marker count and placement.

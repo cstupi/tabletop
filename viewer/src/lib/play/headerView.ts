@@ -66,8 +66,8 @@ function inPlay(p: Projection, at: Location): boolean {
 }
 
 /** Objective markers in setup's order, with their controller (Projection.control); null is neutral. */
-export function objectives(p: Projection): { markerId: string; teamId: string | null }[] {
-  return p.board.table.markers.filter((m) => !p.destroyedMarkers.has(m.id)).map((m) => ({ markerId: m.id, teamId: p.control.get(m.id) ?? null }));
+export function objectives(p: Projection): { markerId: string; teamId: string | null; carrierId: string | null }[] {
+  return p.board.table.markers.filter((m) => !p.destroyedMarkers.has(m.id)).map((m) => ({ markerId: m.id, teamId: p.control.get(m.id) ?? null, carrierId: p.carriedMarkers.get(m.id) ?? null }));
 }
 
 /** "Orcs · Charge"; led by "Team 2 activating: " when the actor is not my team's (a watcher has none). */

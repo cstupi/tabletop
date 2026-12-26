@@ -16,7 +16,7 @@ public class GfScoringTests
     const string Gf36 = RuleSets.Gf360Id, Gf35 = RuleSets.Gf351Id;
 
     /// <summary>A 72×48 table on Frontline zones: team 1 deploys along y 36-48, team 2 along y 0-12.</summary>
-    sealed class Game
+    internal sealed class Game
     {
         public readonly Tabletop.Content.Unit Red = Unit("Red", "4+", "4+", [], 1, []), Blue = Unit("Blue", "4+", "4+", [], 1, []);
         public readonly GameState S;

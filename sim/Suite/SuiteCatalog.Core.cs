@@ -13,6 +13,8 @@ public static partial class SuiteCatalog
         CoreGames.Overkill().BothEditions(), CoreGames.HoldTheMarkers().BothEditions(), CoreGames.Deployment(), CoreGames.OverALowerModel().BothEditions(), CoreGames.RoundTheTerrain().BothEditions(), CoreGames.OffTheHill().BothEditions(), CoreGames.ChargeFromWood().BothEditions(),
         CoreGames.ScoringProgressive().BothEditions(), CoreGames.ScoringDomination(), CoreGames.ScoringMoshPit().BothEditions(), CoreGames.ScoringSabotage().BothEditions(),
         CoreGames.ScoringDemolition().BothEditions(),
+        CoreGames.ScoringRelicHunt().BothEditions(),
+        CoreGames.ScoringCaptureAndHold().BothEditions(),
         CoreGames.PerimeterSight().BothEditions(), CoreGames.PerModelSight().BothEditions(), CoreGames.HybridSight().BothEditions(), CoreGames.MeleeNoSeparation().BothEditions(), CoreGames.SelfPlay().BothEditions(), CoreGames.TeamGame().BothEditions(), CoreGames.FourTeams().BothEditions(), CoreGames.MoveDangers().BothEditions(), .. CoreGames.All36()];
 }
 

@@ -282,12 +282,17 @@ public partial class DecisionBox : PanelContainer
                 _onEnter = () => Send(mine.Ask, new Confirmed());
                 Foot(Act(CardActions.Confirm, _onEnter));
                 break;
+            case AskMode.PlaceMarker: RenderPlaceMarker(mine.Ask, (MarkerPlacement)mine.Ask.Legal); break;
             default: RenderPicks(mine, p, names); break;                       // PickPieces, Assign, Allocate
         }
         if (mine.Ask.AllowPass) Foot(Act(CardActions.Pass, () => Send(mine.Ask, new Passed())));
         Rekey();
         AnsweredNote(mine.Ask);
     }
+
+    /// <summary>A dropped marker: a click inside the drawn area (RangeRingNode) places it there; one outside leaves the question open.</summary>
+    void RenderPlaceMarker(Ask ask, MarkerPlacement legal) =>
+        _input.PlacementPoint = at => { if (CarriedMarkers.Placed(legal, at) is { } placed) Send(ask, placed); };
 
     /// <summary>"Ann answered for your team", read from the log the projection shows: under an undo's prediction the log up to its target,
     /// not the answer it undoes; read again once the marker lands.</summary>

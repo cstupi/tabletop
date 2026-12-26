@@ -105,6 +105,7 @@ function askOf(open: OpenAsk): RecordedAsk {
       pieces = Object.keys(legal.maxByModel);
       allowance = Object.values(legal.maxByModel).reduce((a, b) => a + b, 0);
       break;
+    case 'marker_placement': allowance = legal.within; break;
     case 'confirmation': break;
     default: { const unreachable: never = legal; kind = (unreachable as { kind: string }).kind; }
   }

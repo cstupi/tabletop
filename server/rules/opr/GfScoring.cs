@@ -17,7 +17,9 @@ public static class GfScoring
 {
     /// <summary>The scorings whose markers belong to a team and are destroyed when its opponent seizes them.</summary>
     static bool Owned(GfScoringSystem s) => s is GfScoringSystem.Sabotage or GfScoringSystem.Demolition;
-    static bool PaysVp(GfScoringSystem s) => s is not (GfScoringSystem.MostMarkers or GfScoringSystem.Sabotage);
+    /// <summary>"the player that controls most markers wins".</summary>
+    static bool CountsMarkers(GfScoringSystem s) => s is GfScoringSystem.MostMarkers or GfScoringSystem.RelicHunt;
+    static bool PaysVp(GfScoringSystem s) => !CountsMarkers(s) && s != GfScoringSystem.Sabotage;
 
     /// <summary>The round's seizures, then the VP they pay, as one event's changes.</summary>
     public static IReadOnlyList<StateChange> RoundEnd(GameState state, PropertySet props, int round)
@@ -34,7 +36,7 @@ public static class GfScoring
 
     static Dictionary<Guid, int> Markers(GameState state, IReadOnlyList<StateChange> seized, GfScoringSystem scoring, OprCore core, int round, int x)
     {
-        var markers = GfObjectives.Markers(state).Select(m => m.Id).ToHashSet();
+        var markers = GfObjectives.InPlay(state);
         var control = state.Projection.Control.Where(kv => markers.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
         foreach (var c in seized.OfType<ObjectiveControlSet>()) if (c.TeamId is { } team) control[c.MarkerId] = team; else control.Remove(c.MarkerId);
         var held = state.Info.Teams.ToDictionary(t => t.Id, t => control.Values.Count(v => v == t.Id));
@@ -42,13 +44,13 @@ public static class GfScoring
         if (scoring == GfScoringSystem.MoshPit)
             // "plus X VP if they were the first to seize it": every round from the first seize on, held or not (owner ruling, 2026-12-25).
             foreach (var team in FirstSeizers(state, seized, markers)) gains[team] = gains.GetValueOrDefault(team) + x;
-        var bonus = !core.RoundNumberVp && (scoring == GfScoringSystem.Domination || scoring == GfScoringSystem.Progressive && round == GrimdarkFutureRules.FinalRound);
+        var bonus = !core.RoundNumberVp && (scoring == GfScoringSystem.Domination || scoring is GfScoringSystem.Progressive or GfScoringSystem.CaptureAndHold && round == GrimdarkFutureRules.FinalRound);
         if (bonus && held.Where(h => h.Value == held.Values.Max()).ToList() is [var most]) gains[most.Key] += 1;
         return gains;
     }
 
     /// <summary>Per marker, the team its first round-end seizure went to; a hand edit of control seizes nothing.</summary>
-    static IEnumerable<Guid> FirstSeizers(GameState state, IReadOnlyList<StateChange> seized, HashSet<Guid> markers) =>
+    static IEnumerable<Guid> FirstSeizers(GameState state, IReadOnlyList<StateChange> seized, IReadOnlySet<Guid> markers) =>
         SchedulerLog.Of(state).Effective.Select(e => e.Payload).OfType<RoundEnded>().SelectMany(r => r.Changes).Concat(seized)
             .OfType<ObjectiveControlSet>().Where(c => c.TeamId is not null && markers.Contains(c.MarkerId))
             .GroupBy(c => c.MarkerId).Select(g => g.First().TeamId!.Value);
@@ -102,7 +104,7 @@ public static class GfScoring
     public static IReadOnlyList<Guid> Winners(GameState state)
     {
         var scoring = GfOptions.Of(state).Scoring;
-        if (scoring == GfScoringSystem.MostMarkers) return GfObjectives.Winners(state);
+        if (CountsMarkers(scoring)) return GfObjectives.Winners(state);
         var teams = state.Info.Teams.OrderBy(t => t.Ordinal).Select(t => t.Id).ToList();
         if (scoring == GfScoringSystem.Sabotage)
         {
@@ -120,7 +122,7 @@ public static class GfScoring
     public static string Standing(GameState state)
     {
         var scoring = GfOptions.Of(state).Scoring;
-        if (scoring == GfScoringSystem.MostMarkers) return GfObjectives.Standing(state);
+        if (CountsMarkers(scoring)) return GfObjectives.Standing(state);
         var (head, numbers) = scoring == GfScoringSystem.Sabotage ? ("Markers destroyed", Destroyed(state)) : ("Victory points", state.Projection.Scores);
         return $"{head}: {string.Join(", ", state.Info.Teams.OrderBy(t => t.Ordinal).Select(t => $"Team {t.Ordinal}: {numbers.GetValueOrDefault(t.Id)}"))}.";
     }

@@ -47,6 +47,8 @@ public static class LogText
             Undone u => $"undid back to #{u.ToSeq}",
             RoundEnded r => $"ended round {r.Round}{(r.Changes.Count == 0 ? "" : $": {string.Join(", ", r.Changes.Select(c => RoundChange(c, n)))}")}",
             ObjectiveDestroyed r => $"destroyed {n.Marker(r.MarkerId)}",
+            ObjectiveCarried o => PickedUp(o, n),
+            ObjectiveDropped d => Dropped(d, n),
             ObjectiveControlSet { TeamId: { } team } o => $"gave {n.Marker(o.MarkerId)} to {n.Team(team)}",   // a menu edit; inside round_ended the same change reads "took"
             ObjectiveControlSet o => $"made {n.Marker(o.MarkerId)} neutral",
             GameEnded g => $"Game ended: {Reason(g)}{Result(g.Winners, n)}",
@@ -115,12 +117,17 @@ public static class LogText
         _ => $"; tied between {string.Join(", ", winners.Select(n.Team))}",
     };
 
+    static string PickedUp(ObjectiveCarried c, Names n) => $"{n.Unit(c.UnitId)} picked up {n.Marker(c.MarkerId)}";
+    static string Dropped(ObjectiveDropped d, Names n) => $"{n.Marker(d.MarkerId)} was dropped";
+
     /// <summary>A round end's change in words: objective control, a marker destroyed, the VP it paid; anything else reads by its kind.</summary>
     public static string RoundChange(StateChange c, Names n) => c switch
     {
         ObjectiveControlSet { TeamId: { } team } o => $"{n.Team(team)} took {n.Marker(o.MarkerId)}",
         ObjectiveControlSet o => $"{n.Marker(o.MarkerId)} became neutral",
         ObjectiveDestroyed r => $"{n.Marker(r.MarkerId)} was destroyed",
+        ObjectiveCarried o => PickedUp(o, n),
+        ObjectiveDropped d => Dropped(d, n),
         ScoreSet { Gained: { } gained } s => $"{n.Team(s.TeamId)} scored {gained} VP ({s.Score} in all)",
         _ => EventKinds.Of(c),
     };
@@ -155,6 +162,7 @@ public static class LogText
         Assigned => "assigned targets",
         Destinations d => $"moved {d.Moves.Count} model{(d.Moves.Count == 1 ? "" : "s")}",
         TokensSpent t => $"spent {t.Counts.Values.Sum()} token{(t.Counts.Values.Sum() == 1 ? "" : "s")} ({Parts(t.Counts, n)})",
+        MarkerPlaced => "placed the marker",
         Confirmed => "confirmed",
         Passed => "passed",
         _ => "answered",
@@ -178,7 +186,7 @@ public static class LogText
         WoundsSet w => [w.ModelId], SpellTokensSet s => [s.ModelId],
         ConditionSet c => [c.Subject.Id], ActionRecorded a => [a.UnitId], ActionRecordCleared a => [a.UnitId],
         GrantAdded g => [g.UnitId], GrantRemoved g => [g.UnitId], WoundsThisActivationSet w => [w.UnitId],
-        MarkerMoved m => [m.MarkerId],
+        MarkerMoved m => [m.MarkerId], ObjectiveCarried o => [o.UnitId], ObjectiveDropped d => [d.MarkerId],
         SequenceStarted s => new[] { s.Context.ActorUnitId }.Where(x => x is not null).Select(x => x!.Value).Concat(s.Context.TargetUnitIds).ToList(),
         StepCompleted s => s.Changes.SelectMany(c => Touched(new GameEvent(0, null, c, null))).ToList(),
         AskOpened a => a.Ask.Legal is Options o ? o.Choices.SelectMany(c => c.Pieces).Distinct().ToList() : a.Ask.Legal is PieceSelection p ? p.Eligible : [],

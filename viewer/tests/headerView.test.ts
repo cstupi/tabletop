@@ -108,9 +108,9 @@ describe('HeaderView', () => {
     const counts = notActivated(p, s.game);
     expect([counts.get(TEAM1), counts.get(TEAM2)]).toEqual([0, 0]);
     expect(notActivated(projectionOf(s.game, board, [deploy]).projection, s.game).get(TEAM1)).toBe(1);
-    expect(objectives(p)).toEqual([{ markerId: objective.id, teamId: null }]);
+    expect(objectives(p)).toEqual([{ markerId: objective.id, teamId: null, carrierId: null }]);
     const taken = projectionOf(s.game, board, [{ kind: 'objective_control_set', markerId: objective.id, teamId: TEAM2 }]).projection;
-    expect(objectives(taken)).toEqual([{ markerId: objective.id, teamId: TEAM2 }]);
+    expect(objectives(taken)).toEqual([{ markerId: objective.id, teamId: TEAM2, carrierId: null }]);
   });
 
   it('not activated counts a unit inside a transport on the table, not one inside a shelved transport', () => {

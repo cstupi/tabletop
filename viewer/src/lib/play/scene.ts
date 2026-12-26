@@ -6,6 +6,7 @@ import { baseOutline, type MarkerLook, type MarkerShape, type ModelShape, type O
 import { sceneOfTable, type ZonePolygons } from '../board/table';
 import { rotate } from '../board/transform';
 import type { Projection } from '../live/apply';
+import { badgedModels } from './carriedMarkers';
 import type { GameInfo, Marker, Placement, TerrainPlacement, ZoneLegs } from '../protocol/wire.generated';
 
 /**
@@ -37,11 +38,12 @@ export function sceneOfPlay(
   };
   const setupIds = new Set(p.board.table.markers.map((m) => m.id));
   const markers: MarkerShape[] = [
-    ...p.board.table.markers.filter((m) => !p.destroyedMarkers.has(m.id)).map((m) => markerShape(p.markers.get(m.id) ?? m)),
+    ...p.board.table.markers.filter((m) => !p.destroyedMarkers.has(m.id) && !p.carriedMarkers.has(m.id)).map((m) => markerShape(p.markers.get(m.id) ?? m)),
     ...[...p.markers.values()].filter((m) => !setupIds.has(m.id)).map(markerShape),
   ];
 
   const models: ModelShape[] = [];
+  const badged = badgedModels(p);
   const offTable: OffTable[] = [];
   for (const m of p.models.values()) {
     const unit = p.units.get(m.unitId);
@@ -67,7 +69,7 @@ export function sceneOfPlay(
       elevated: placement.position.z > 0.01, z: placement.position.z,
       activated: m.location.kind === 'table' && (unit?.actions.size ?? 0) > 0,
       circle: { kind: 'circle', centre, radius: Math.max(a, b) / 2 },
-      ...(ghosts.has(m.id) ? { ghost: true as const } : {}),
+      ...(ghosts.has(m.id) ? { ghost: true as const } : {}), ...(badged.has(m.id) ? { carries: true as const } : {}),
     });
   }
   const drawn = [...models.filter((m) => !ghosts.has(m.id)), ...models.filter((m) => ghosts.has(m.id))];
