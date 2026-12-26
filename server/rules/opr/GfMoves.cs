@@ -267,7 +267,7 @@ public static partial class GfMoves
     {
         public string Name => "casting-window";
         public StepOutcome Run(StepContext ctx) =>
-            Tabletop.Engine.Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) ?? new Complete([], GfCasting.MarkWindow(ctx), Repeat: ctx.History.Children.Count > 0);
+            Tabletop.Engine.Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) ?? new Complete([], GfCasting.MarkWindow(ctx), Repeat: Tabletop.Engine.Interpreter.Windows.Reopens(ctx));
     }
 
     /// <summary>
@@ -471,6 +471,6 @@ public static partial class GfMoves
         public string Name => name;
         /// <summary>A use taken here reopens the window with a fresh history, as the casting window does, so a unit holding several rules at the point is
         /// offered each; a rule's own usage_count keeps it from being offered again. An activation opened before its action ran the activation-start window then (GfActivate). A rule's optional roll at the point is asked first (GfHooks.OptionalRoll).</summary>
-        public StepOutcome Run(StepContext ctx) => point == GfNames.ActivationStart && GfActivate.Opened(ctx.Frame) ? new Complete([]) : GfHooks.OptionalRoll(ctx, point) ?? Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
+        public StepOutcome Run(StepContext ctx) => point == GfNames.ActivationStart && GfActivate.Opened(ctx.Frame) ? new Complete([]) : GfHooks.OptionalRoll(ctx, point) ?? Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], Tabletop.Engine.Interpreter.Windows.Skips(ctx, point), Repeat: Tabletop.Engine.Interpreter.Windows.Reopens(ctx));
     }
 }

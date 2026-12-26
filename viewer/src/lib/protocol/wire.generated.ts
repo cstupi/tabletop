@@ -78,6 +78,7 @@ export interface Ask {
   readonly sealed: boolean;
   readonly windowKind?: string;
   readonly frameId?: string;
+  readonly rule?: string;
 }
 
 export type AskAnswer = Chosen | SelectedPieces | Allocated | Assigned | Destinations | TokensSpent | MarkerPlaced | Confirmed | Passed;

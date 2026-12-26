@@ -24,7 +24,7 @@ public class QuickShotMarkTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Quick Shot Mark")], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, []);
         var sim = Rushing(a, b);
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Quick Shot Mark", a.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key("Quick Shot Mark", a.Models[0].Id));
         sim.Answer(Samples.Team1, new SelectedPieces([b.Id]));
         Assert.Single(sim.Unit(b.Id).Grants);
         Assert.Equal("move", sim.AskFor(Samples.Team1).Question);                         // the pick reopens the move: the Rush's 12" are still unspent

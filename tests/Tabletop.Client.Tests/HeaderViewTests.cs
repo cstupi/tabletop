@@ -141,4 +141,12 @@ public class HeaderViewTests
         Assert.Equal("Before round 1", Of(After()).TopLine);
         Assert.Equal(("3 VP", "all activated", "2 not activated"), (HeaderView.ScoreText(3), HeaderView.NotActivatedText(0), HeaderView.NotActivatedText(2)));
     }
+
+    [Fact]
+    public void A_step_completed_to_run_again_is_still_the_current_one()
+    {
+        var started = new SequenceStarted(Samples.Frame, "advance", new SequenceContext(Samples.Unit, [], [], "Advance"), AdvanceOutline);
+        var stopped = Of(After(started, new StepCompleted(Samples.Frame, "move", null, [], []) { Values = new Dictionary<string, int> { ["$repeat"] = 1 } }));
+        Assert.Equal(new[] { OutlineState.Current, OutlineState.Next, OutlineState.Next }, stopped.Outline.Select(o => o.State));
+    }
 }

@@ -143,9 +143,13 @@ public static class HeaderView
         return fit == HeaderFit.Full && team is { } t && t != myTeam ? $"{n.Team(t)} activating: {line}" : line;
     }
 
+    /// <summary>The value a step completed only to run again carries (the engine's StepRepeat.Key).</summary>
+    const string Repeats = "$repeat";
+
     /// <summary>
     /// Every outline step up to the last one the frame has completed is done, the next is current, the rest are next. A frame
-    /// pushed by a step completes nothing on this one, so the step it runs under stays current. No outline, no strip.
+    /// pushed by a step completes nothing on this one, so the step it runs under stays current; so does a step completed only to run again (a move a stop
+    /// or a cast split). No outline, no strip.
     /// </summary>
     public static IReadOnlyList<OutlineItem> Outline(Frame frame)
     {
@@ -153,6 +157,7 @@ public static class HeaderView
         var last = -1;
         for (var i = 0; i < frame.Outline.Count; i++)
             if (completed.Contains(frame.Outline[i].Step)) last = i;
+        if (last >= 0 && frame.Steps[^1] is { } latest && latest.Step == frame.Outline[last].Step && latest.Values?.ContainsKey(Repeats) == true) last--;
         return frame.Outline.Select((o, i) => new OutlineItem(o.Label,
             i <= last ? OutlineState.Done : i == last + 1 ? OutlineState.Current : OutlineState.Next)).ToList();
     }

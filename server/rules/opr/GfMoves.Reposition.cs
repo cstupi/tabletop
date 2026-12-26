@@ -37,9 +37,9 @@ public static partial class GfMoves
                 var rules = TerrainFor(ctx, unit, live, movers);
                 var (impassable, difficult, steep) = RegionVolumes(ctx.State, rules);
                 var (dangerous, unstable, unstableOver) = RegionDangers(ctx.State, rules, null);
-                return new OpenAsks([ctx.Ask("move", $"{entry}: move up to {allowance:0.#}\"", ctx.ActorTeam!.Value,
+                return new OpenAsks([ctx.Ask("move", $"{entry}: {Rolled(ctx.Frame, entry, row)}move up to {allowance:0.#}\"", ctx.ActorTeam!.Value,
                     new MoveRegion(movers, allowance, impassable, difficult, rules.DifficultCap, Separation: rules.Aircraft || MayEndClose(ctx, unit, allowance) ? null : GfNames.Separation, PassesModels: rules.PassesModels, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep,
-                        DangerousVolumeIds: dangerous, UnstableVolumeIds: unstable, UnstableOver: unstableOver, KeepAway: KeptBy(ctx, unit, entry), Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit)), allowPass: true)]);   // the cap ApplyMove holds the move to
+                        DangerousVolumeIds: dangerous, UnstableVolumeIds: unstable, UnstableOver: unstableOver, KeepAway: KeptBy(ctx, unit, entry), Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit)), allowPass: true, rule: entry)]);   // the cap ApplyMove holds the move to
             }
             var applied = ApplyMove(ctx, unit, live, allowance, [.. GfAnswers.Moves(ctx.State, closed).Where(m => row.AmountDice is null || movers.Contains(m.ModelId))], null,
                 region: closed.Ask.Legal as MoveRegion);
@@ -63,8 +63,8 @@ public static partial class GfMoves
             var distance = row.AmountDice is null ? row.EffectiveAmount(null) : Distance(ctx.Frame, entry, row);
             var models = Holders(ctx, unit, entry);
             if (ctx.History.LastClosed("move") is not { } placed)
-                return new OpenAsks([ctx.Ask("move", $"{entry}: place anywhere fully within {distance:0.#}\"", ctx.ActorTeam!.Value,
-                    PlacementRegion(models, distance, IsAircraft(ctx, unit), charging: ActionOf(ctx.Frame) == GfNames.Charge || MayEndClose(ctx, unit, distance)) with { KeepAway = KeptBy(ctx, unit, entry) }, allowPass: true)]);
+                return new OpenAsks([ctx.Ask("move", $"{entry}: {Rolled(ctx.Frame, entry, row)}place anywhere fully within {distance:0.#}\"", ctx.ActorTeam!.Value,
+                    PlacementRegion(models, distance, IsAircraft(ctx, unit), charging: ActionOf(ctx.Frame) == GfNames.Charge || MayEndClose(ctx, unit, distance)) with { KeepAway = KeptBy(ctx, unit, entry) }, allowPass: true, rule: entry)]);
             var changes = ApplyPlacement(ctx, unit, distance, models, GfAnswers.Moves(ctx.State, placed)).ToList();
             if (changes.Count == 0) return new Complete([]);
             changes.AddRange(MarkActivationMove(ctx, unit, changes.OfType<ModelsMoved>().SelectMany(m => m.Moves).ToList()));
@@ -89,6 +89,10 @@ public static partial class GfMoves
             var record = ctx.Roll(new Tabletop.Engine.Dice.RollPlan(entry, null, [], ctx.Rules.RollSpec(GfNames.Hit).Convention, null, new HashSet<int>()), DiceCount(source, row));
             return new Complete([], new Dictionary<string, int> { ["distance_tenths"] = (int)Math.Round(Inches(record, row) * 10) }, Repeat: true);
         }
+
+        /// <summary>"rolled a 5, ": the dice of a rolled distance as they now stand, before what they give; empty for a fixed one.</summary>
+        static string Rolled(FrameView frame, string entry, Effect row) => row.AmountDice is null ? ""
+            : frame.Frame.Steps.SelectMany(s => s.Rolls).LastOrDefault(r => r.Roll == entry) is { } roll ? $"rolled {string.Join(" + ", roll.Dice.Select(d => d.Raw))}, " : "";
 
         /// <summary>A rolled distance's dice: the row's count plus the instance's parameter.</summary>
         internal static int DiceCount(LiveProperty source, Effect row) => row.EffectiveAmount(null) + (source.Parameter ?? 0);

@@ -126,7 +126,8 @@ public static class Conditions
 
     /// <summary>How many times the rule has been used. A weapon rule with no scope counts the sequences that used the weapon (Limited, "once per game").
     /// A scope of `round` or `activation` counts the sequences this rule started for its holder's unit (its name is their Action) since the
-    /// last round_started, or since the unit's activation began (ActivationStart) (army-rule hooks spec), or with `game` over the whole log ("once per game").</summary>
+    /// last round_started, or since the unit's activation began (ActivationStart) (army-rule hooks spec), or with `game` over the whole log ("once per game").
+    /// A sequence that ended with nothing done was declined and is no use.</summary>
     static int Usage(Interaction ix, LiveProperty source, EffectCondition c)
     {
         var log = EventApplier.EffectiveLog(ix.State.Applier.Log).ToList();
@@ -139,8 +140,12 @@ public static class Conditions
                 "activation" => ActivationStart(log, unit),
                 _ => 0,
             };
-            return log.Skip(Math.Max(0, from)).Count(e => e.Payload is SequenceStarted s && s.Context.Action == source.Entry.Name && s.Context.ActorUnitId == unit);
+            return log.Skip(Math.Max(0, from)).Count(e => e.Payload is SequenceStarted s && s.Context.Action == source.Entry.Name && s.Context.ActorUnitId == unit && !Declined(log, s.FrameId));
         }
         return source.WeaponId is not { } w ? 0 : log.Count(e => e.Payload is SequenceStarted s && s.Context.WeaponIds.Contains(w));
     }
+
+    static bool Declined(IReadOnlyList<GameEvent> log, Guid frame) =>
+        log.Any(e => e.Payload is SequenceFinished f && f.FrameId == frame || e.Payload is SequenceAbandoned a && a.FrameId == frame)
+        && !log.Any(e => e.Payload is StepCompleted s && s.FrameId == frame && Interpreter.FrameReader.Acted(s));
 }

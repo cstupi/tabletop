@@ -175,7 +175,6 @@ static partial class SpecialGames
             ?? AskPicks.Activate(ask, "Red unit 1", p.Scheduler.Round is 2 or 3 ? "Advance" : "Hold")
             ?? AskPicks.Activate(ask, "Red unit 3", "Hold")
             ?? AskPicks.Activate(ask, "Blue unit 1", "Hold") ?? AskPicks.Activate(ask, "Blue unit 2", "Hold"));
-        script.Match("react", (ask, p) => ask.Prompt == "Before attacking" && ask.Legal is Options o && o.Choices.Any(c => c.Id == "cast") ? new Chosen("cast") : null);
         script.Match("move", (ask, p) => ask.Legal is MoveRegion { Containment.Enterable: [var transport, ..] } m && m.ModelIds.All(id => AskPicks.UnitNameOf(p, id) == "Red unit 1")
             ? new Destinations([.. m.ModelIds.Select(id => new ModelRelocation(id, p.Models[id].Location, new Inside(transport)))]) : null);
         script.Match("declare_targets", (ask, p) => AskPicks.ShooterOf(ask, p) switch

@@ -27,15 +27,13 @@ static partial class SpecialGames
         script.Match("activate", (ask, _) => AskPicks.Activate(ask, "Red unit 1", "Advance") ?? AskPicks.Activate(ask, "Red unit 2", "Rush"));
         // Red unit 1 casts Shock Speed on its own unit at the stop before moving (its casting die fixed to 6): "moves +2" when using Advance actions …
         // once (next time the effect would apply)", and the next time is the rest of the Advance it is making. Red unit 2 (two tokens) casts what it can.
-        script.Match("cast", (ask, p) => AskPicks.Spell(ask, p, "Shock Speed", "Red unit 1"));
+        // After the part-way stop, pass, so only the stop carries the move on.
+        script.Match("cast", (ask, p) => p.Stack.LastOrDefault(f => asked.ContainsKey(f.Id)) is { } moving && asked[moving.Id] == 2 ? new Passed()
+            : AskPicks.Spell(ask, p, "Shock Speed", "Red unit 1"));
         // No token is spent on a casting roll, so the other casters keep theirs and the move stays stoppable after the cast.
         script.Match(AskQuestions.SpendTokens, (_, _) => new TokensSpent(new Dictionary<Guid, int>()));
         script.Match("spell_targets", (ask, p) => p.Stack.LastOrDefault(f => f.Sequence == "casting")?.Context.ActorUnitId is { } caster
             && AskPicks.UnitNameOf(p, caster) == "Red unit 1" ? AskPicks.Pieces(ask, p, "Red unit 1") : null);
-        // After the stop before moving, cast; after the part-way stop, pass, so only the stop carries the move on.
-        script.Match("react", (ask, _) => ask.Prompt != "Before attacking" || ask.FrameId is not { } frame ? null
-            : asked.GetValueOrDefault(frame) == 1 ? (ask.Legal is Options o && o.Choices.Any(c => c.Id == "cast") ? new Chosen("cast") : null)
-            : asked.GetValueOrDefault(frame) == 2 ? new Passed() : null);
         script.Match("move", (ask, p) =>
         {
             if (ask.Legal is not MoveRegion { Stoppable: true, Containment: null } region || ask.FrameId is not { } frame) return null;
@@ -61,7 +59,7 @@ static partial class SpecialGames
                     var log = LogQueries.Of(run);
                     return LogQueries.Each(Stops(log).Where(s => s.Ask.Answer is Destinations { Moves.Count: 0 }), "a stop before moving", s =>
                     {
-                        if (s.Window?.Ask.Prompt != "Before attacking") return $"no window titled Before attacking after the stop (got {s.Window?.Ask.Prompt ?? "none"})";
+                        if (s.Window is null) return "no spell was offered after the stop";
                         if (s.Step?.Step.Changes.OfType<ModelsMoved>().Any() == true) return "the stop moved models";
                         if (s.Step?.Step.Changes.OfType<ConditionSet>().Any(c => c.Condition == "moved" && c.Present) == true) return "the stop set moved";
                         if (s.Next is not { } next) return "the move never asked again";
@@ -109,12 +107,12 @@ static partial class SpecialGames
 
     sealed record Stop(LoggedAsk Ask, LoggedStep? Step, LoggedAsk? Window, LoggedAsk? Next);
 
-    /// <summary>Every move Ask answered as a stop, with the move step that applied it, the window after it and the next move Ask of its frame.</summary>
+    /// <summary>Every move Ask answered as a stop, with the move step that applied it, the spell list after it and the next move Ask of its frame.</summary>
     static IEnumerable<Stop> Stops(LogQueries log) =>
         log.AsksOf("move").Where(a => a.Answer is Destinations { Continues: true } && a.Frame is not null).Select(a =>
         {
             var next = log.AsksOf("move").FirstOrDefault(b => b.Frame == a.Frame && b.Seq > a.Seq);
-            var window = log.AsksOf("react").FirstOrDefault(r => r.Frame == a.Frame && r.Seq > a.Seq && (next is null || r.Seq < next.Seq));
+            var window = log.AsksOf("cast").FirstOrDefault(r => r.Frame?.Parent == a.Frame && r.Seq > a.Seq && (next is null || r.Seq < next.Seq));
             var step = log.Steps.FirstOrDefault(s => s.Step.Step == "move" && s.Asks.Any(x => x.Id == a.Ask.Id));
             return new Stop(a, step, window, next);
         });

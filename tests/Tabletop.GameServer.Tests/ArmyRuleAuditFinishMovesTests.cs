@@ -29,7 +29,7 @@ public class ArmyRuleAuditFinishMovesTests
     }
 
     static IReadOnlyList<string> Offered(Sim sim) =>
-        sim.AskForOrNull(Samples.Team1) is { Question: AskQuestions.React, Legal: Options o } ? o.Choices.Select(c => c.Label).ToList() : [];
+        [.. sim.Offered(Samples.Team1).Select(c => c.Label)];
 
     [Theory]
     [InlineData("Hit & Run")]

@@ -36,10 +36,11 @@
     return { x: centre.x, y };
   }
 
+  let width = $state(0);                                             // the bar's, as laid out
   const count = $derived(actions.options.length + actions.actions.length);
   const rect = $derived.by(() => {
     const at = topOf(actions.unitId, actions.anchor);
-    const w = count * BUTTON + (count - 1) * GAP;
+    const w = Math.max(width, count * BUTTON + (count - 1) * GAP);   // a button with no icon is as wide as its word
     // Above the unit's name label too, shown or not, so a button that brings it up never moves out from under the pointer.
     return placeRect(at.x, at.y, w, BUTTON, view, obstacles, SPACE, hoverLabelBox(scene, actions.unitId, woundLine, project, scale));
   });
@@ -68,23 +69,23 @@
     return { target: t, rect: placeRect(at.x, at.y, BUTTON, BUTTON, view, obstacles, SPACE, hoverLabelBox(scene, t.unitId, false, project, scale)) };
   }));
   // The foot's actions as the card shows them now (enabled as its buttons, a dim one's reason), else as the bar was made.
-  const live = $derived.by((): readonly CardAction[] => { void panel; const now = box.actions; return actions.actions.map((a) => now.find((x) => x.id === a.id) ?? { ...a, enabled: false }); });
+  const live = $derived.by((): readonly CardAction[] => { void panel; const now = box.actions; return actions.actions.map((a) => { const x = now.find((y) => y.id === a.id); return x === undefined ? { ...a, enabled: false } : { ...x, icon: a.icon }; }); });
   const lit = (_: DecisionPanel, optionId: string): boolean => box.hoveredControl === `opt:${optionId}`;
   const noFocus = (e: Event) => e.preventDefault();
 </script>
 
 <svelte:window onpointerdowncapture={() => { pressed = true; }} onpointerupcapture={() => { pressed = false; }} onblur={() => { pressed = false; }} />
 
-<div class="actions" role="toolbar" tabindex="-1" aria-label="Actions" style:left="{(drawn ?? rect).x}px" style:top="{(drawn ?? rect).y}px"
+<div class="actions" role="toolbar" tabindex="-1" aria-label="Actions" bind:offsetWidth={width} style:left="{(drawn ?? rect).x}px" style:top="{(drawn ?? rect).y}px"
   onpointerenter={() => { over = true; }} onpointerleave={() => { over = false; }}>
   {#each actions.options as o (o.optionId)}
-    <button type="button" class="act" class:lit={lit(panel, o.optionId)} tabindex="-1" title={tipOf(o)} aria-label={tipOf(o)} onmousedown={noFocus}
+    <button type="button" class="act" class:word={o.icon === null} class:lit={lit(panel, o.optionId)} tabindex="-1" title={tipOf(o)} aria-label={tipOf(o)} onmousedown={noFocus}
       onclick={() => box.press(`opt:${o.optionId}`)} onpointerenter={() => box.hover(`opt:${o.optionId}`)} onpointerleave={() => box.hover(null)}>
       {#if o.icon !== null}<DecisionIcon name={o.icon} size={26} />{:else}{o.word}{/if}
     </button>
   {/each}
   {#each live as a (a.id)}
-    <button type="button" class="act" class:primary={a.primary} tabindex="-1" title={actionTip(a)} aria-label={actionTip(a)} disabled={!a.enabled}
+    <button type="button" class="act" class:word={a.icon === null} class:primary={a.primary} tabindex="-1" title={actionTip(a)} aria-label={actionTip(a)} disabled={!a.enabled}
       onmousedown={noFocus} onclick={() => box.press(a.id)}>
       {#if a.icon !== null}<DecisionIcon name={a.icon} size={26} />{:else}{a.word}{/if}
     </button>
@@ -101,9 +102,11 @@
 <style>
   .actions { position: absolute; z-index: 1; display: flex; gap: var(--space-1); }
   .act { width: 42px; height: 42px; min-height: 0; padding: var(--space-2); border-radius: 50%; clip-path: none; border-image: none; background-color: var(--panel-solid); border: 1px solid var(--panel-border); box-shadow: 0 2px 8px #0000004d; }
+  .act.word { width: auto; min-width: 42px; padding: var(--space-2) var(--space-3); border-radius: 21px; white-space: nowrap; }
   .act.lit:not(:disabled) { background-color: color-mix(in srgb, var(--accent) 25%, var(--panel-solid)); }
   .act.primary:not(:disabled) { background-color: var(--accent); color: var(--bg); }
+  .act.word.primary:not(:disabled) { color: var(--text); }          /* the theme's plate is dark under a word */
   .act:disabled { opacity: 0.45; }
   .target { position: absolute; z-index: 1; }
-  :global([data-theme='fantasy']) .act { border-radius: 50%; }
+  :global([data-theme='fantasy']) .act:not(.word) { border-radius: 50%; }
 </style>

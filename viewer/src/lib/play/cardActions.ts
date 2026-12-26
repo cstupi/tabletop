@@ -6,7 +6,7 @@ import type { Projection } from '../live/apply';
 import type { Ask } from '../protocol/wire.generated';
 import { confirmLabel, type AskMode } from './askView';
 import { wordsOf } from './expandingChoice';
-import { barJump, keyCap } from './decisionCard';
+import { barJump, keyCap, targetGone } from './decisionCard';
 import { stopLabel } from './decisionView';
 import { actionFrame } from './headerView';
 import { isDisembark } from './moveRuler';
@@ -20,6 +20,13 @@ export interface CardAction {
 const KEYED = 10;
 const act = (id: string, word: string, icon: string | null, primary = false): CardAction => ({ id, word, icon, primary, key: 0, enabled: true, reason: null });
 
+/** The move's button: a rule's move is named for the rule (#151). */
+export const commitWord = (ask: Ask): string => ask.rule ?? 'Commit';
+
+/** The button that declines the Ask, on the card and over the unit alike. */
+export const passWord = (ask: Ask, p: Projection): string =>
+  ask.question === 'act_or_end_phase' ? 'End phase' : ask.rule !== undefined ? `Skip ${ask.rule}` : targetGone(ask, p) ? 'End charge' : 'Pass';
+
 /** The foot actions of an Ask's card, the primary first and Pass last, without keys or state. */
 export function actionsOf(ask: Ask, mode: AskMode, p: Projection): CardAction[] {
   const list: CardAction[] = [];
@@ -29,7 +36,7 @@ export function actionsOf(ask: Ask, mode: AskMode, p: Projection): CardAction[] 
     case 'tokenSpend': list.push(act('spend', 'Spend', 'cast', true)); break;
     case 'move':
       if (legal.kind !== 'move_region') break;
-      list.push(act('commit', 'Commit', 'ready', true));
+      list.push(act('commit', commitWord(ask), 'ready', true));
       if (!isDisembark(legal)) { const word = stopLabel(p, legal); if (word !== null) list.push(act('stop', word, word.startsWith('Cast') ? 'cast' : 'hold')); }
       // The move's two distances (moveHand.ts), each the button its bar stands on; the bar over the unit leaves them out.
       { const jump = barJump(legal); if (jump !== undefined) list.push(act('walk', actionFrame(p)?.context.action ?? 'Move', null), act('jump', jump.rule, null)); }
@@ -39,7 +46,7 @@ export function actionsOf(ask: Ask, mode: AskMode, p: Projection): CardAction[] 
     case 'pickPieces': if (legal.kind === 'pieces' && legal.max > 1) list.push(act('done', 'Done', 'ready', true)); break;
     default: break;
   }
-  if (ask.allowPass) list.push(act('pass', ask.question === 'act_or_end_phase' ? 'End phase' : 'Pass', 'skip'));
+  if (ask.allowPass) list.push(act('pass', passWord(ask, p), 'skip'));
   return list;
 }
 

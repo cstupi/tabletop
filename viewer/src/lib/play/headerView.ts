@@ -89,6 +89,9 @@ export function outline(frame: Frame): OutlineItem[] {
   const completed = new Set(frame.steps.map((x) => x.step));
   let last = -1;
   frame.outline.forEach((o, i) => { if (completed.has(o.step)) last = i; });
+  // A step completed only to run again (a move a stop or a cast split) is still the current one: the engine's StepRepeat.Key.
+  const latest = frame.steps[frame.steps.length - 1];
+  if (last >= 0 && latest !== undefined && latest.step === frame.outline[last]!.step && latest.values?.['$repeat'] !== undefined) last--;
   return frame.outline.map((o, i): OutlineItem => ({ label: o.label, state: i <= last ? 'done' : i === last + 1 ? 'current' : 'next' }));
 }
 

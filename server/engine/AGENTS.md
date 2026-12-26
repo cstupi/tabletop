@@ -46,7 +46,7 @@ command dispatch, setup limits, property sets and the `IGameModule` contract. It
   no interruption is running. It is read from the state alone, so its frame must settle what it is owed for. The frame below never sees it (`FrameReader`), nor does the turn cycle
   (`TurnCycle`). `BeforeRoundEnd` runs its sequences after `end_round` is answered and before `round_ended`, until it names none.
 - `IStep.Label` puts a step in its sequence's outline; `SequenceStarted.Outline` carries the labelled steps in order.
-- `Windows` offers interrupting reactions as one Ask per eligible team, in reaction order (`GameRules.OrderReactions`, else turn order after the actor's team); each option carries its `Reaction.Range` as `AskOption.Range`.
+- `Windows` offers interrupting reactions as one Ask per eligible team, in reaction order (`GameRules.OrderReactions`, else turn order after the actor's team); each option carries its `Reaction.Range` as `AskOption.Range`. A team's only offer opens its sequence without that Ask when it is `Reaction.Direct` (spec `2026-12-25-rule-asks-design.md`); a sequence that ended with nothing done is a skip (`Windows.Skips`), not a use (`FrameReader.Acted`).
 - Before round one a menu edit is read at once (`SchedulerBase.Withdrawn`): the active team's deploy Ask whose `PieceSelection` differs from a fresh
   `LegalTurn` (a unit set aside, returned to deployment, put in a Transport) closes with no answers and is asked again, or the turn ends unpassed
   when nothing is left; a pick whose unit was set aside before any model left the shelf (`IGameRules.ActivationWithdrawn`) likewise. A game whose

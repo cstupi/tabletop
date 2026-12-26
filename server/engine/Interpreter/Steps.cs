@@ -56,7 +56,11 @@ public sealed record AskRecord(Ask Ask, IReadOnlyDictionary<Guid, AskAnswer>? An
     public bool Closed => Answers is not null;
     public AskAnswer? Single => Answers is { Count: 1 } a ? a.Values.First() : null;
 }
-public sealed record ChildRecord(Guid FrameId, string Sequence, SequenceContext Context, bool Finished, bool Abandoned);
+/// <summary>A sequence a step pushed. Acted: one of its own steps did something (FrameReader.Acted); a finished child that did not was declined.</summary>
+public sealed record ChildRecord(Guid FrameId, string Sequence, SequenceContext Context, bool Finished, bool Abandoned, bool Acted = false)
+{
+    public bool Declined => (Finished || Abandoned) && !Acted;
+}
 
 public sealed record StepHistory(IReadOnlyList<AskRecord> Asks, IReadOnlyList<ChildRecord> Children)
 {

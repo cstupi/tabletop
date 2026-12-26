@@ -77,7 +77,7 @@ public static class ScenarioCatalog
                 weapons: [Rifle, HandWeapon])
             .Terrain("ruin", new Point3(36, 24, 0), volumes:
                 [new Volume(VolumeKind.Solid, Footprint.Rect(6, 6), new Point2(0, 0), new Yaw(0), 0, 3, TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Cover, null)])
-            .Expect(new Expectation.AskAsked("react"))
+            .Expect(new Expectation.RuleOpened())
             .Build(),
 
         // The core mission scored (p.6): "At the end of each round, if a unit is within 3" of a marker whilst no enemies are, then it counts

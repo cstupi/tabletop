@@ -109,8 +109,8 @@ public static partial class GfCasting
     {
         if (!OprCore.Of(ctx.State).OneCastWindow) return values;
         var unit = ctx.Frame.Context.ActorUnitId!.Value;
-        if (ctx.History.Children.Any(c => c.Sequence == GfNames.CastingSeq)) (values ??= [])[UsedKey(unit)] = 1;
-        else if (ctx.History.Children.Count == 0 && ctx.Frame.Value(UsedKey(unit)) > 0) (values ??= [])[ClosedKey(unit)] = 1;
+        if (ctx.History.Children.Any(c => c.Sequence == GfNames.CastingSeq && !c.Declined)) (values ??= [])[UsedKey(unit)] = 1;
+        else if (ctx.History.Children.All(c => c.Declined) && ctx.Frame.Value(UsedKey(unit)) > 0) (values ??= [])[ClosedKey(unit)] = 1;
         return values;
     }
 
@@ -265,8 +265,8 @@ public static partial class GfCasting
             var from = Origin(ctx.State, ctx.Frame) ?? caster;
             var eligible = SpellTargets(ctx, from, spell);
             if (eligible.Count == 0) return new Finish([]);
-            return new OpenAsks([ctx.Ask("spell_targets", $"{spellName}: pick up to {spell.Targeting!.Count}", ctx.ActorTeam!.Value,
-                new PieceSelection(eligible, 1, Math.Min(spell.Targeting.Count, eligible.Count), Range: new TargetRange(spellName, spell.Targeting.Range, from)))]);
+            return new OpenAsks([ctx.Ask("spell_targets", spell.Targeting!.Count == 1 ? $"{spellName}: pick a target" : $"{spellName}: pick up to {spell.Targeting.Count} targets", ctx.ActorTeam!.Value,
+                new PieceSelection(eligible, 1, Math.Min(spell.Targeting.Count, eligible.Count), Range: new TargetRange(spellName, spell.Targeting.Range, from)), rule: spellName)]);
         }
     }
 
@@ -404,8 +404,8 @@ public static partial class GfCasting
                 var (forced, values) = GfMoves.ApplyForcedMove(ctx, target, move.EffectiveAmount(null), GfAnswers.Moves(ctx.State, moved));
                 return new Complete([.. changes, .. forced], values.Count > 0 ? values : null);
             }
-            return new OpenAsks([ctx.Ask("move", $"Move up to {move.EffectiveAmount(null)}\" in a straight line", ctx.ActorTeam!.Value,
-                GfMoves.ForcedMoveRegion(ctx, target, move.EffectiveAmount(null)), allowPass: true)]);
+            return new OpenAsks([ctx.Ask("move", $"{spell.Name}: move up to {move.EffectiveAmount(null)}\" in a straight line", ctx.ActorTeam!.Value,
+                GfMoves.ForcedMoveRegion(ctx, target, move.EffectiveAmount(null)), allowPass: true, rule: spell.Name)]);
         }
 
         /// <summary>The morale test this frame pushed failed: its consequence step recorded passed = 0. A test that finished with no model to test records nothing and does not count as failed.</summary>

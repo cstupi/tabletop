@@ -40,6 +40,11 @@ describe('HeaderView', () => {
     expect(actionFrame(p)).toBe(p.stack[0]);
   });
 
+  it('a step completed to run again is still the current one', () => {
+    const p = after(round(1), started(FRAME, 'Advance', OUTLINE), { kind: 'step_completed', frameId: FRAME, step: 'move', rolls: [], changes: [], values: { $repeat: 1 } });
+    expect(of(p).outline.map((o) => o.state)).toEqual(['current', 'next', 'next']);
+  });
+
   it('an opened activation reads as the action once it is declared', () => {
     const at = (frameId: string, sequence: string, action: string): EventPayload =>
       ({ kind: 'sequence_started', frameId, sequence, context: { actorUnitId: s.squad.id, targetUnitIds: [], weaponIds: [], action } });
