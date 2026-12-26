@@ -55,6 +55,7 @@ public static class GameOverChoices
 [JsonDerivedType(typeof(Assignment), "assignment")]
 [JsonDerivedType(typeof(MoveRegion), "move_region")]
 [JsonDerivedType(typeof(TokenSpend), "token_spend")]
+[JsonDerivedType(typeof(MarkerPlacement), "marker_placement")]
 [JsonDerivedType(typeof(Confirmation), "confirmation")]
 public abstract record LegalSet;
 public sealed record Options(IReadOnlyList<AskOption> Choices) : LegalSet;
@@ -189,6 +190,14 @@ public sealed record AwayFrom(Guid UnitId, double Over);
 /// serves every addressed team, and it discloses nothing: token counts are in every client's projection.
 /// </summary>
 public sealed record TokenSpend(IReadOnlyDictionary<Guid, int> MaxByModel) : LegalSet;
+/// <summary>
+/// Put an objective marker on the table with its centre within Within inches of the base edge of any of Near (OPR Relic Hunt, Capture &amp; Hold: "dropped within
+/// 1”"). Near is the models where they stand or, for a destroyed unit, last stood, with their bodies, since those are no longer on the table.
+/// </summary>
+public sealed record MarkerPlacement(Guid MarkerId, IReadOnlyList<PlacedModel> Near, double Within) : LegalSet
+{
+    public bool Allows(Point2 centre) => Near.Any(m => Distance.EdgeToEdge(m, centre) <= Within + 1e-6);
+}
 public sealed record Confirmation : LegalSet;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -198,6 +207,7 @@ public sealed record Confirmation : LegalSet;
 [JsonDerivedType(typeof(Assigned), "assigned")]
 [JsonDerivedType(typeof(Destinations), "destinations")]
 [JsonDerivedType(typeof(TokensSpent), "tokens_spent")]
+[JsonDerivedType(typeof(MarkerPlaced), "marker_placed")]
 [JsonDerivedType(typeof(Confirmed), "confirmed")]
 [JsonDerivedType(typeof(Passed), "passed")]
 public abstract record AskAnswer;
@@ -211,6 +221,7 @@ public sealed record Destinations(IReadOnlyList<ModelRelocation> Moves, bool Con
 public sealed record ModelJump(Guid ModelId, string Rule, Placement From, Placement To);
 /// <summary>Tokens paid per model. A model absent from Counts paid nothing; an empty map says what Passed says.</summary>
 public sealed record TokensSpent(IReadOnlyDictionary<Guid, int> Counts) : AskAnswer;
+public sealed record MarkerPlaced(Point3 Position) : AskAnswer;
 public sealed record Confirmed : AskAnswer;
 /// <summary>A real answer, logged; only legal when the Ask allows it.</summary>
 public sealed record Passed : AskAnswer;

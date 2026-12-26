@@ -102,8 +102,10 @@ public static class DecisionCard
             "shoot_or_not" => "shoot",
             "cast" or "spell_targets" or AskQuestions.SpendTokens => "cast",
             AskQuestions.EndRound or AskQuestions.Confirm or AskQuestions.GameOver => "ready",
+            _ when ask.Legal is MarkerPlacement => CarriedMarkers.Icon,
             _ => "activation",
         };
+        if (ask.Legal is MarkerPlacement drop) return new CardHead(icon, $"Place {n.Marker(drop.MarkerId)}", null, ask.Prompt);
         if (ask.Question == AskQuestions.GameOver) return new CardHead(icon, "End or continue?", null, ask.Prompt);
         return ask.Prompt.Length <= ShortTitle && !ask.Prompt.Contains('\n')
             ? new CardHead(icon, ask.Prompt)

@@ -48,6 +48,7 @@ public static partial class CombatLog
             yield return (unit == actor ? "" : $"{n.Unit(unit)} · ") + RollEntry.Capital(c.Condition) + (c.Present ? "" : " cleared");
         }
         foreach (var g in changes.OfType<GrantAdded>()) yield return $"{n.Unit(g.UnitId)} gets {g.Grant.EntryName}";
+        foreach (var c in changes.Where(c => c is ObjectiveCarried or ObjectiveDropped)) yield return LogText.RoundChange(c, n);
         if (!outside) yield break;
         foreach (var c in changes)
             if (c is ModelsMoved { Moves: [{ From: OnShelf, To: OnTable }, ..] } or ObjectiveControlSet) yield return Change(c, n);

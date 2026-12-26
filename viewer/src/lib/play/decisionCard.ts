@@ -92,7 +92,8 @@ export function headOf(ask: Ask, p: Projection, n: Names): CardHead {
     : q === 'remove_casualties' ? 'wound' : q === 'charge_target' ? 'charge'
     : q === 'takedown_target' || q === 'strike_back' || q === 'counter' ? 'melee' : q === 'shoot_or_not' ? 'shoot'
     : q === 'cast' || q === 'spell_targets' || q === 'spend_tokens' ? 'cast'
-    : q === 'end_round' || q === 'confirm' || q === 'game_over' ? 'ready' : 'activation';
+    : q === 'end_round' || q === 'confirm' || q === 'game_over' ? 'ready' : l.kind === 'marker_placement' ? 'objective' : 'activation';
+  if (l.kind === 'marker_placement') return head(icon, `Place ${n.marker(l.markerId)}`, null, ask.prompt);
   if (q === 'game_over') return head(icon, 'End or continue?', null, ask.prompt);
   return ask.prompt.length <= SHORT_TITLE && !ask.prompt.includes('\n') ? head(icon, ask.prompt) : head(icon, words(q.replaceAll('_', ' ')), null, ask.prompt);
 }

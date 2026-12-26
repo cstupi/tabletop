@@ -49,6 +49,8 @@ public sealed partial class GrimdarkFutureRules
         GfContainers.TransportDestroyed(Core),
         GfReserves.PlaceReserve(),
         GfSpellSupport.Pick(),
+        GfCarrying.PickUp(),
+        GfCarrying.Drop(),
     }.ToDictionary(s => s.Name);
 
     public Sequence Sequence(string name) => _sequences.Value.TryGetValue(name, out var s) ? s : throw new UnknownSequenceException(name);

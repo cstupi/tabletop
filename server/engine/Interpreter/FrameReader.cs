@@ -22,7 +22,7 @@ public static class FrameReader
             var runs = frame.Steps.Count - frame.Steps.Zip(frame.Steps.Skip(1)).Count(p => p.First.Step == p.Second.Step);
             var repeating = frame.Steps.Count > 0 && (frame.Steps[^1].Values?.ContainsKey(StepRepeat.Key) ?? false);
             var position = runs - (repeating ? 1 : 0);
-            views.Add(new FrameView(frame, position, values, History(log, frame.Id, Math.Max(started, lastStep) + 1), views.LastOrDefault()));
+            views.Add(new FrameView(frame, position, values, History(log, frame.Id, Math.Max(started, lastStep) + 1, state.Rules), views.LastOrDefault()));
         }
         return views;
     }
@@ -34,8 +34,9 @@ public static class FrameReader
     public static Ask? Recorded(GameState state, Guid frameId, string question) =>
         EventApplier.EffectiveLog(state.Applier.Log).Select(e => e.Payload).OfType<AskOpened>().LastOrDefault(o => o.Ask.FrameId == frameId && o.Ask.Question == question)?.Ask;
 
-    /// <summary>Everything that happened to this frame since its current step began: its Asks, and the sequences it pushed (depth 1 only).</summary>
-    static StepHistory History(IReadOnlyList<GameEvent> log, Guid frameId, int from)
+    /// <summary>Everything that happened to this frame since its current step began: its Asks, and the sequences it pushed (depth 1 only).
+    /// An interruption is no child: a step that counts what it pushed would count it too.</summary>
+    static StepHistory History(IReadOnlyList<GameEvent> log, Guid frameId, int from, IGameRules rules)
     {
         var asks = new List<AskRecord>();
         var children = new List<ChildRecord>();
@@ -48,7 +49,7 @@ public static class FrameReader
                 case AskClosed c when asks.FindIndex(a => a.Ask.Id == c.AskId) is var k and >= 0:
                     asks[k] = asks[k] with { Answers = c.Answers.ToDictionary(a => a.TeamId, a => a.Answer) }; break;
                 case SequenceStarted s when s.FrameId != frameId:
-                    if (depth == 0) children.Add(new ChildRecord(s.FrameId, s.Sequence, s.Context, false, false));
+                    if (depth == 0 && !rules.IsInterruption(s.Sequence)) children.Add(new ChildRecord(s.FrameId, s.Sequence, s.Context, false, false));
                     depth++; break;
                 case SequenceFinished f when f.FrameId != frameId: Close(children, f.FrameId, abandoned: false); depth = Math.Max(0, depth - 1); break;
                 case SequenceAbandoned a when a.FrameId != frameId: Close(children, a.FrameId, abandoned: true); depth = Math.Max(0, depth - 1); break;

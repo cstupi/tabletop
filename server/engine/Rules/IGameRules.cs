@@ -79,6 +79,15 @@ public interface IGameRules
     /// <summary>Changes written as one round_ended event when a player has ended <paramref name="round"/>, before the next round_started (OPR: objectives seized). Empty: no event.</summary>
     IReadOnlyList<StateChange> OnRoundEnded(GameState state, PropertySet properties, int round) => [];
 
+    /// <summary>A sequence to run when a player has ended <paramref name="round"/>, before OnRoundEnded (OPR: which unit carries a marker several seized). Read again
+    /// after each, until null. Wrapping rulesets must forward it.</summary>
+    SequenceStart? BeforeRoundEnd(GameState state, PropertySet properties, int round) => null;
+    /// <summary>A sequence the state owes before anything else happens, whatever is running (OPR: a Shaken carrier drops its marker). Read from the state between
+    /// steps while no Ask is open; its frame must settle what it is owed for. The frame below never sees it (FrameReader). Wrapping rulesets must forward it.</summary>
+    SequenceStart? Interruption(GameState state, PropertySet properties) => null;
+    /// <summary>Whether Interruption starts this sequence. Wrapping rulesets must forward it.</summary>
+    bool IsInterruption(string sequence) => false;
+
     /// <summary>A sequence under which a once grant a step reads is held rather than spent, to the step that closes it (OPR: the attack is "next time the
     /// effect would apply"; StepContext.Consume). None by default. Wrapping rulesets must forward it.</summary>
     bool HoldsOnceGrants(string sequence) => false;

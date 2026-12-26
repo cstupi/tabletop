@@ -38,7 +38,7 @@ public sealed partial class AnswerPolicy(Chooser chooser, PolicyOptions? options
 
     /// <summary>Every LegalSet member the Protocol declares. A shape missing here is a compile-time hole, not a runtime one.</summary>
     public static IReadOnlyList<string> ShapeNames { get; } =
-        ["options", "pieces", "allocation", "assignment", "move_region", "token_spend", "confirmation"];
+        ["options", "pieces", "allocation", "assignment", "move_region", "token_spend", "marker_placement", "confirmation"];
 
     public AskAnswer Answer(Ask ask, PolicyView view) => ask.Legal switch
     {
@@ -48,12 +48,26 @@ public sealed partial class AnswerPolicy(Chooser chooser, PolicyOptions? options
         Assignment a => AnswerAssignment(ask, a),
         MoveRegion m => AnswerMove(ask, m, view),
         TokenSpend t => AnswerSpend(ask, t),
+        MarkerPlacement m => AnswerPlacement(m, view),
         Confirmation => new Confirmed(),
         _ => throw new NotSupportedException($"legal set {ask.Legal.GetType().Name} has no policy; add it to AnswerPolicy and to ShapeNames"),
     };
 
     /// <summary>A pass, when the Ask allows one and the dice say so. Null means "answer the shape instead".</summary>
     private AskAnswer? Pass(Ask ask) => ask.AllowPass && chooser.Chance(_o.PassProbability) ? new Passed() : null;
+
+    /// <summary>A point drawn round one of the models until it is within reach and on the table; that model's own centre when none is found.</summary>
+    private AskAnswer AnswerPlacement(MarkerPlacement m, PolicyView view)
+    {
+        var near = chooser.Pick(m.Near);
+        var (centre, reach) = (near.Placement.Position, Math.Max(near.Body.Base.A, near.Body.Base.B) / 2 + m.Within);
+        for (var i = 0; i < _o.MoveSamples; i++)
+        {
+            var at = new Point3(centre.X + (chooser.Next(2001) - 1000) / 1000.0 * reach, centre.Y + (chooser.Next(2001) - 1000) / 1000.0 * reach, 0);
+            if (at.X >= 0 && at.Y >= 0 && at.X <= view.Table.Width && at.Y <= view.Table.Length && m.Allows(at.Horizontal)) return new MarkerPlaced(at);
+        }
+        return new MarkerPlaced(centre);
+    }
 
     private AskAnswer AnswerOptions(Ask ask, Options o)
     {

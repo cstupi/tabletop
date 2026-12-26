@@ -25,8 +25,11 @@ public static class GfObjectives
     /// <summary>Tabletop.Geometry's own distance tolerance, which that library keeps internal.</summary>
     const double Epsilon = 1e-6;
 
-    /// <summary>The objective markers: the setup rows not moved in play, then the moved ones' projection entries, without the destroyed.</summary>
+    /// <summary>The objective markers: the setup rows not moved in play, then the moved ones' projection entries, without the destroyed and the carried.</summary>
     public static IReadOnlyList<Marker> Markers(GameState state) => state.Projection.MarkersOnTable;
+
+    /// <summary>The markers a team may control: those on the table and those carried.</summary>
+    public static IReadOnlySet<Guid> InPlay(GameState state) => Markers(state).Select(m => m.Id).Concat(state.Projection.CarriedMarkers.Keys).ToHashSet();
 
     /// <summary>One ObjectiveControlSet per marker whose controller changes at this round end, one ObjectiveDestroyed per marker destroyed; none when nothing changes. Read from
     /// <see cref="Standings"/>, so the round end and the forecast the clients show cannot disagree.</summary>
@@ -36,6 +39,8 @@ public static class GfObjectives
         foreach (var standing in Standings(state, props))
         {
             if (standing.Outcome == ObjectiveOutcome.Destroyed) { changes.Add(new ObjectiveDestroyed(standing.MarkerId)); continue; }
+            // A marker several units seize was given to one of them before this (GfCarrying.RoundEnd).
+            if (standing is { Outcome: ObjectiveOutcome.Taken, TeamId: { } team } && GfCarrying.On(state)) { changes.AddRange(GfCarrying.Taken(state, standing.MarkerId, team, standing.Counting[0].UnitId)); continue; }
             Guid? now = state.Projection.Control.TryGetValue(standing.MarkerId, out var held) ? held : null;
             var next = Next(standing.Outcome, standing.TeamId, now);
             if (next != now) changes.Add(new ObjectiveControlSet(standing.MarkerId, next));
@@ -128,7 +133,7 @@ public static class GfObjectives
 
     internal static IReadOnlyList<(Team Team, int Count)> Held(GameState state)
     {
-        var markers = Markers(state).Select(m => m.Id).ToHashSet();
+        var markers = InPlay(state);
         return state.Info.Teams.OrderBy(t => t.Ordinal)
             .Select(t => (t, state.Projection.Control.Count(kv => kv.Value == t.Id && markers.Contains(kv.Key)))).ToList();
     }

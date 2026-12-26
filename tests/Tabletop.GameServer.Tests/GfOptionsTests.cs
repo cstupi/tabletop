@@ -50,7 +50,7 @@ public class GfOptionsTests
         var catalog = GrimdarkFutureRules.V351.OptionCatalog;
         Assert.Equal(
         [
-            ("scoring", "Scoring", "most_markers", "most_markers,progressive,domination,mosh_pit,sabotage,demolition"),
+            ("scoring", "Scoring", "most_markers", "most_markers,relic_hunt,progressive,capture_and_hold,domination,mosh_pit,sabotage,demolition"),
             ("unit_sight_blocking", "Unit sight blocking", "perimeter", "perimeter,per_model"),
             ("line_of_sight", "Line of sight method", "core", "core,hybrid_true"),
             ("melee_separation", "Melee separation", "on", "on,off"),
@@ -66,7 +66,7 @@ public class GfOptionsTests
     {
         foreach (var rules in new[] { GrimdarkFutureRules.V360, GrimdarkFutureRules.Aof36 })
         {
-            Assert.Equal("most_markers,progressive,mosh_pit,sabotage,demolition", string.Join(",", rules.OptionCatalog.Options.Single(o => o.Key == "scoring").Values.Select(v => v.Value)));
+            Assert.Equal("most_markers,relic_hunt,progressive,capture_and_hold,mosh_pit,sabotage,demolition", string.Join(",", rules.OptionCatalog.Options.Single(o => o.Key == "scoring").Values.Select(v => v.Value)));
             Assert.Equal(["scoring has no value domination"], rules.OptionProblems(Map(("scoring", "domination"))));
         }
         Assert.Equal(GfScoringSystem.MoshPit, GfOptions.Parse(Map(("scoring", "mosh_pit"))).Scoring);

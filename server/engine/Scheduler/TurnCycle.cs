@@ -86,7 +86,7 @@ public sealed class TurnCycle(PropertySet properties)
             case ActivationEnded e:
             {
                 var turn = new TurnContext(teamId, e.Activation, e.AnsweredAt, e.EndedAt);
-                var hookRan = log.SinceCycle.Any(ev => ev.Seq > e.EndedAt && ev.Payload is SequenceStarted);
+                var hookRan = log.SinceCycle.Any(ev => ev.Seq > e.EndedAt && ev.Payload is SequenceStarted s && !state.Rules.IsInterruption(s.Sequence));
                 if (hookRan) return state.Projection.Stack.Count == 0 ? new CycleComplete(turn) : new CycleWaiting();
                 var starts = state.Rules.EndOfTurnSequences(state, properties, turn).SelectMany(s => starter.Start(state, s.Sequence, s.Context)).ToList();
                 return starts.Count == 0 ? new CycleComplete(turn) : new CycleEmit(starts);

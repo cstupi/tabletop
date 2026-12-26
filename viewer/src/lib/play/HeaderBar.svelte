@@ -89,7 +89,7 @@
         <div class="objectives" aria-label="Objectives">
           {#each v.chips as chip (chip.markerId)}
             {@const held = chip.teamId === null ? null : teamColour(ordinalOf(chip.teamId))}
-            <span class="objective" class:held={held !== null} style:--held={held} title={chip.teamId === null ? 'Objective: nobody holds it' : `Objective held by ${names.team(chip.teamId)}`}>
+            <span class="objective" class:held={held !== null} style:--held={held} title={chip.teamId === null ? 'Objective: nobody holds it' : `Objective held by ${names.team(chip.teamId)}${chip.carrierId === null ? '' : `, carried by ${names.unit(chip.carrierId)}`}`}>
               <Icon name="objective" size="1.1rem" />
             </span>
           {/each}

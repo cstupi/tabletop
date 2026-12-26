@@ -56,6 +56,8 @@ public abstract class SchedulerBase(PropertySet properties) : IScheduler
         }
         // Round one on: the round is over, and it does not advance on its own — a player ends it.
         if (!PlayerEndedRound(state, log, teams, out var gate)) return gate;
+        if (log.SinceRound.All(e => e.Payload is not RoundEnded) && state.Rules.BeforeRoundEnd(state, Properties, s.Round) is { } first)
+            return state.Projection.Stack.Count > 0 ? [] : starter.Start(state, first.Sequence, first.Context);
         // Then the round's end, once (objectives spec → Where the seize runs): written only when the ruleset changes something.
         if (log.SinceRound.All(e => e.Payload is not RoundEnded) && state.Rules.OnRoundEnded(state, Properties, s.Round) is { Count: > 0 } changes)
             return [new RoundEnded(s.Round, changes)];

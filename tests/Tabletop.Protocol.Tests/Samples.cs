@@ -39,13 +39,14 @@ public static class Samples
         new MoveRegion([Model], 6, [], [], 6, new MoveContainment([Container], null, null)),                 // may embark
         new MoveRegion([Model], 6, [], [], 6, new MoveContainment([], Container, 6)),                        // is disembarking
         new TokenSpend(new Dictionary<Guid, int> { [Model] = 2 }), new Confirmation(),
+        new MarkerPlacement(Objective.Id, [new PlacedModel(new ModelBody(Base.Circle(1.26), 1.5), new Placement(new Point3(1, 2, 0), new Yaw(0)))], 1),
     ];
     public static readonly AskAnswer[] Answers =
     [
         new Chosen("a"), new SelectedPieces([Unit]), new Allocated(new Dictionary<Guid, int> { [Model] = 3 }),
         new Assigned(new Dictionary<string, Guid> { ["g1"] = Unit }), new Destinations([Deploy]), new Destinations([Embark]), new Destinations([Disembark]),
         new Destinations([Deploy], Jumps: [new ModelJump(Model, "Teleport", new Placement(new Point3(1, 2, 0), new Yaw(0)), new Placement(new Point3(5, 2, 0), new Yaw(0)))]),
-        new TokensSpent(new Dictionary<Guid, int> { [Model] = 2 }), new Confirmed(), new Passed(),
+        new TokensSpent(new Dictionary<Guid, int> { [Model] = 2 }), new Confirmed(), new Passed(), new MarkerPlaced(new Point3(1, 2, 0)),
     ];
     public static Ask Ask => new(AskId, AskQuestions.Activate, "Activate", [Team1], LegalSets[0], true, false, null, null);
 
@@ -65,7 +66,7 @@ public static class Samples
         new SpellTokensSet(Model, 3), new WoundsThisActivationSet(Unit, 2), new ScoreSet(Team1, 4),
         new MarkerMoved(Objective.Id, new Point3(2, 2, 0), new Yaw(90)),
         new GameEnded("over", [Team1]),
-        new RoundEnded(4, [new ObjectiveControlSet(Objective.Id, Team1), new ScoreSet(Team1, 4, 4)]), new ObjectiveDestroyed(Objective.Id), new ObjectiveControlSet(Objective.Id, null),
+        new RoundEnded(4, [new ObjectiveControlSet(Objective.Id, Team1), new ScoreSet(Team1, 4, 4)]), new ObjectiveDestroyed(Objective.Id), new ObjectiveCarried(Objective.Id, Unit), new ObjectiveDropped(Objective.Id, new Point3(3, 2, 0)), new ObjectiveControlSet(Objective.Id, null),
     ];
     public static readonly Command[] Commands =
     [

@@ -22,6 +22,8 @@ namespace Tabletop.Protocol;
 [JsonDerivedType(typeof(MarkerMoved), "marker_moved")]
 [JsonDerivedType(typeof(ObjectiveControlSet), "objective_control_set")]
 [JsonDerivedType(typeof(ObjectiveDestroyed), "objective_destroyed")]
+[JsonDerivedType(typeof(ObjectiveCarried), "objective_carried")]
+[JsonDerivedType(typeof(ObjectiveDropped), "objective_dropped")]
 public abstract record StateChange : EventPayload;
 
 /// <summary>Start and stop for each model. Deployment, hand moves, casualties, embarking: all this one kind. Rule: the rule that placed them there
@@ -44,3 +46,7 @@ public sealed record MarkerMoved(Guid MarkerId, Point3 Position, Yaw Yaw) : Stat
 public sealed record ObjectiveControlSet(Guid MarkerId, Guid? TeamId) : StateChange;
 /// <summary>An objective marker destroyed and "removed from play" (OPR Sabotage and Demolition): off the table and held by nobody from then on. Written by the round-end step.</summary>
 public sealed record ObjectiveDestroyed(Guid MarkerId) : StateChange;
+/// <summary>An objective marker a unit picked up (OPR Relic Hunt, Capture &amp; Hold: "remove it from the table, and it counts as being carried by the unit"): off the table, its control unchanged.</summary>
+public sealed record ObjectiveCarried(Guid MarkerId, Guid UnitId) : StateChange;
+/// <summary>A carried objective marker put back on the table, its control unchanged.</summary>
+public sealed record ObjectiveDropped(Guid MarkerId, Point3 Position) : StateChange;

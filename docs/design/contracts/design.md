@@ -473,6 +473,8 @@ tests read.
 | State change | `score_set` | per team; `Gained` what a round end paid, null by hand | scoring → Wire |
 | State change | `marker_moved` | a setup objective moved in play | setup content → Markers |
 | State change | `objective_destroyed` | an objective destroyed at a round end | scoring → Sabotage and Demolition |
+| State change | `objective_carried` | a seized objective leaves the table with the unit | scoring → Carried markers |
+| State change | `objective_dropped` | a carried objective back on the table, where the opponent placed it | scoring → Carried markers |
 
 Two shapes in this table need more than a table row.
 

@@ -76,6 +76,7 @@ public static class KeyOverlayView
             R("turn each held model", ["⇧", .. k.CapsOf(Intent.TurnLeft), .. k.CapsOf(Intent.TurnRight)]), R("pick a model", "⇧", "Click"), R("box models", "⇧", "Drag"),
             R("place freely", "Alt"), R("lower or raise held", [.. k.CapsOf(Intent.Lower), .. k.CapsOf(Intent.Raise)]),
         ],
+        AskMode.PlaceMarker => [R("place the marker", "Click")],
         AskMode.Assign => [R("aim at a target", "Click")],
         AskMode.Allocate => [R("pick a model", "Click")],
         AskMode.PickPieces => [R("pick a unit", "Click"), R("pick by number", "1–9, 0"), R("place freely", "Alt")],

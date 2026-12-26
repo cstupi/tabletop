@@ -12,6 +12,10 @@ public sealed partial class GrimdarkFutureRules
     /// <summary>The objective standing spec: what this round's end would decide now, by the same reading as the seize (GfObjectives.Standings).</summary>
     public IReadOnlyList<ObjectiveStanding> ObjectiveStandings(GameState state, PropertySet properties) => GfObjectives.Standings(state, properties);
 
+    public SequenceStart? BeforeRoundEnd(GameState state, PropertySet properties, int round) => round < 1 ? null : GfCarrying.RoundEnd(state, properties);
+    public SequenceStart? Interruption(GameState state, PropertySet properties) => GfCarrying.Interruption(state);
+    public bool IsInterruption(string sequence) => sequence == GfCarrying.DropSeq;
+
     public ScoreLine? Scores(GameState state) => GfScoring.Line(state);
     public string? SetupProblem(GameInfo info, Tabletop.Content.TableState table) => GfScoring.SetupProblem(info, table, Core.Zones);
 }

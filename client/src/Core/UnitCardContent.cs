@@ -98,6 +98,7 @@ public sealed record UnitCardContent(UnitSheetModel Sheet, int Team, IReadOnlyLi
     {
         ChipKind.Activated => c.Text.StartsWith(StoodPrefix, StringComparison.Ordinal) ? "hold" : "activated",
         ChipKind.Condition => c.Condition,
+        ChipKind.Carries => CarriedMarkers.Icon,
         _ => null,
     };
 

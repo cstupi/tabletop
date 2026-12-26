@@ -6,13 +6,16 @@
 
 import type { SendOutcome } from '../connection/gameConnection';
 import { SendError, type ConnectionState } from '../connection/gameConnection';
+import type { Geometry } from '../geometry';
 import type { Projection } from '../live/apply';
 import { playingAs } from '../lobby/seats';
 import type {
+  MarkerPlacement,
   Ask, AskAnswer, AskOption, Assignment, Allocation, Command, GameEvent, GameInfo, Options, PieceSelection, Placement, Point3, Refused, TargetRange, TokenSpend,
 } from '../protocol/wire.generated';
 import { confirmLabel, mine as myAsk, spendableBy, answeredBy, type AskView } from './askView';
 import { actionsOf, expandedActions, numberActions, type CardAction } from './cardActions';
+import { placedAt } from './carriedMarkers';
 import { CasualtyPick } from './casualtyPick';
 import { closestOf, groupsOf, headOf, keyCap, targetText, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
 import { clickAnswers, narrowed, othersPiece, decisionOf, number as numberChoices, unitNamed, type Numbered } from './decisionView';
@@ -79,6 +82,8 @@ export interface DecisionHost {
   onRefused(listener: (refused: Refused) => void): () => void;
   /** The selected unit or model (TableInput.Selected): an activation drawn again with one selected starts narrowed to it. */
   selected?(): string | null;
+  /** The geometry a click is measured with; null until it loads. */
+  geometry?(): Geometry | null;
 }
 
 /** DecisionBox.Move.cs's half, filled by D2; null renders a move's title and hint with no controls. */
@@ -329,6 +334,15 @@ export class DecisionBox {
       case 'confirm': {                                                      // "Continue" for a step gate, "End the round" at the round boundary
         this.handlers.onEnter = () => this.#send(mine.ask, { kind: 'confirmed' });
         this.add(button('confirm', confirmLabel(mine.ask), undefined, true, 'ready'), this.handlers.onEnter);
+        break;
+      }
+      case 'placeMarker': {                                                  // a click inside the drawn area places it there; one outside leaves the question open
+        const legal = mine.ask.legal as MarkerPlacement;
+        this.placementPoint = (at) => {
+          const g = this.#host.geometry?.() ?? null;
+          const placed = g === null ? null : placedAt(legal, at, (m, q) => g.edgeToPoint(m, q));
+          if (placed !== null) this.#send(mine.ask, placed);
+        };
         break;
       }
       default: this.#renderPicks(mine, p, names); break;                    // PickPieces, Assign, Allocate
