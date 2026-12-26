@@ -82,7 +82,7 @@ public class GfSpellTokens36Tests
         var sim = new Sim(State([a], [enemy], x1: -6, x2: 6).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, Props, new ScriptedDice(moraleDie, moraleDie));
         sim.Append([new SpellTokensSet(enemy.Models[0].Id, 3), new SpellTokensSet(enemy.Models[1].Id, 2)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key(Drain.Name, a.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key(Drain.Name, a.Models[0].Id));
         sim.Answer(Samples.Team1, new SelectedPieces([enemy.Models[0].Id]));
         Assert.Equal((left, 2), (sim.Model(enemy.Models[0].Id).SpellTokens, sim.Model(enemy.Models[1].Id).SpellTokens));
     }

@@ -49,7 +49,7 @@ public class GfActivateTests
     static void Step(Sim sim, Unit unit, string rule, double dx)
     {
         Pick(sim, unit.Id, ActivationOption.Activate);
-        sim.Answer(Samples.Team1, new Chosen($"{rule}|{unit.Id:N}"));
+        sim.Use(Samples.Team1, $"{rule}|{unit.Id:N}");
         sim.Answer(Samples.Team1, By(sim, unit, dx));
     }
 
@@ -174,8 +174,6 @@ public class GfActivateTests
         Assert.Equal(2, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);      // the same roll, the move open again
         Assert.Equal(step - 2, X());
         Undo();
-        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);
-        Undo();
         Assert.Equal([ActivationOption.Activate], Offered(sim, a.Id));
         Step(sim, a, "Wave-Step", 2);
         Pick(sim, a.Id, GfNames.Charge);
@@ -239,7 +237,7 @@ public class GfActivateTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Rapid Blink"), P("Artillery")], Melee("Fist", 1));
         var sim = Game(RuleSets.Gf351Id, [a], [Enemy()], x1: 10, x2: 13.26);
         Pick(sim, a.Id, ActivationOption.Activate);
-        sim.Answer(Samples.Team1, new Chosen($"Rapid Blink|{a.Id:N}"));
+        sim.Use(Samples.Team1, $"Rapid Blink|{a.Id:N}");
         var ask = sim.AskFor(Samples.Team1);
         Assert.Equal(1, Assert.IsType<MoveRegion>(ask.Legal).Separation);
         Assert.IsType<Refused>(sim.Dispatch(new AnswerAsk(ask.Id, By(sim, a, 1.2)), Samples.P1, Samples.Team1));
@@ -254,7 +252,7 @@ public class GfActivateTests
             [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Area, Footprint.Rect(0.1, 40), new Point2(0, 0), new Yaw(0), 0, 3, TerrainDeclarations.Impassable, null))]);
         var sim = Game(RuleSets.Gf351Id, [a], [Enemy()], x1: 10, x2: 13.5, terrain: [wall]);
         Pick(sim, a.Id, ActivationOption.Activate);
-        sim.Answer(Samples.Team1, new Chosen($"Rapid Blink|{a.Id:N}"));
+        sim.Use(Samples.Team1, $"Rapid Blink|{a.Id:N}");
         var ask = sim.AskFor(Samples.Team1);
         var refused = Assert.IsType<Refused>(sim.Dispatch(new AnswerAsk(ask.Id, By(sim, a, 1.6)), Samples.P1, Samples.Team1));   // 0.64" from the enemy
         Assert.Contains("no way back", refused.Detail);
@@ -269,7 +267,7 @@ public class GfActivateTests
         var a = Walker(rule, models: 2);                                                       // bases 0.24" apart
         var sim = Game(rules, [a], [Enemy()], x1: 10, x2: 40);
         Pick(sim, a.Id, ActivationOption.Activate);
-        sim.Answer(Samples.Team1, new Chosen($"{rule}|{a.Id:N}"));
+        sim.Use(Samples.Team1, $"{rule}|{a.Id:N}");
         var ask = sim.AskFor(Samples.Team1);
         var apart = By(sim, a, 0, 2) is var both ? both with { Moves = [both.Moves[1]] } : null;    // one model alone, 2.24" off
         Assert.IsType<Refused>(sim.Dispatch(new AnswerAsk(ask.Id, apart!), Samples.P1, Samples.Team1));
@@ -297,7 +295,7 @@ public class GfActivateTests
         var a = Walker("Wave-Step"); var e = Enemy();
         var sim = Game(RuleSets.Aof36Id, [a], [e], x1: 10, x2: 40, enforcement: Enforcement.Silent);
         Pick(sim, a.Id, ActivationOption.Activate);
-        Assert.IsNotType<Refused>(sim.Dispatch(new AbandonSequence(sim.State.Projection.Stack[^1].Id), Samples.P1, Samples.Team1));
+        Assert.IsNotType<Refused>(sim.Dispatch(new AbandonSequence(sim.State.Projection.Stack.Single(f => f.Sequence == GfNames.ActivateSeq).Id), Samples.P1, Samples.Team1));
         sim.Run();
         Assert.Equal([ActivationOption.Idle], sim.Unit(a.Id).Actions);
         Assert.Equal([Samples.Team2], sim.State.Projection.OpenAsks.Values.Single().Ask.Teams);

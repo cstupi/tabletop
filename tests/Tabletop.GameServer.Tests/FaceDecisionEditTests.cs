@@ -228,14 +228,13 @@ public class FaceDecisionEditTests
 
     // ---- dice-distance placement (Rapid Blink: "anywhere fully within D3"; p.4: a D6 halved, rounded up) --------------------------------
 
-    /// <summary>Rapid Blink chosen at activation start: the D3 is rolled and the placement waits at the gate before it asks.</summary>
+    /// <summary>Rapid Blink at activation start: the D3 is rolled and the placement waits at the gate before it asks.</summary>
     static (Sim Sim, Unit Unit) Blinking(int face)
     {
         var a = Unit("A", "4+", "4+", [P("Rapid Blink")], 1, []);
         var sim = Game([a], [Unit("B", "4+", "4+", [], 1, [])], -20, 20, null, face);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         Pass(sim);                                                                                  // before activation-start
-        sim.Answer(Samples.Team1, new Chosen($"Rapid Blink|{a.Id:N}"));
         Assert.Single(sim.Steps("reposition").Single().Rolls);
         Assert.True(Gated(sim));
         return (sim, a);

@@ -27,7 +27,7 @@ public class GfPickTests
     }
 
     static IReadOnlyList<string> Offered(Sim sim) =>
-        sim.AskForOrNull(Samples.Team1) is { Question: AskQuestions.React, Legal: Options o } ? o.Choices.Select(c => c.Id).ToList() : [];
+        [.. sim.Offered(Samples.Team1).Select(c => c.Id)];
 
     [Fact]
     public void Before_attacking_offers_a_use_per_carrying_model()
@@ -53,7 +53,7 @@ public class GfPickTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Test Buff")]); var b = Unit("B", "4+", "4+", [], 1, []);
         var sim = Holding(a, [b], [Unit("E", "4+", "4+", [], 1, [])]);
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Test Buff", a.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key("Test Buff", a.Models[0].Id));
         var ask = sim.AskFor(Samples.Team1);
         Assert.Equal(GfNames.RuleTarget, ask.Question);
         Assert.True(ask.AllowPass);
@@ -70,22 +70,22 @@ public class GfPickTests
     {
         var a = Unit("A", "4+", "4+", [], 2, [P("Test Buff")]);
         var sim = Holding(a, [], [Unit("E", "4+", "4+", [], 1, [])]);
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Test Buff", a.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key("Test Buff", a.Models[0].Id));
         sim.Answer(Samples.Team1, new SelectedPieces([a.Id]));
         Assert.Equal([GfPick.Key("Test Buff", a.Models[1].Id)], Offered(sim));
     }
 
     [Fact]
-    public void Passing_the_target_uses_nothing_and_the_pick_is_offered_again()
+    public void Passing_the_target_uses_nothing_and_passes_the_window()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Test Buff")]);
         var sim = Holding(a, [], [Unit("E", "4+", "4+", [], 1, [])]);
         var key = GfPick.Key("Test Buff", a.Models[0].Id);
-        sim.Answer(Samples.Team1, new Chosen(key));
+        sim.Use(Samples.Team1, key);
         sim.Answer(Samples.Team1, new Passed());
         Assert.Empty(sim.Unit(a.Id).Grants);
         Assert.Equal(0, GfPick.Uses(sim.State, a.Id, key));
-        Assert.Equal([key], Offered(sim));
+        Assert.Empty(Offered(sim));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public class GfPickTests
         var sim = Holding(a, [], [Unit("E", "4+", "4+", [], 1, [])]);
         foreach (var m in a.Models)
         {
-            sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Test Buff", m.Id)));
+            sim.Use(Samples.Team1, GfPick.Key("Test Buff", m.Id));
             sim.Answer(Samples.Team1, new SelectedPieces([a.Id]));
         }
         Assert.Single(sim.Unit(a.Id).Grants);

@@ -51,12 +51,16 @@ public static class FrameReader
                 case SequenceStarted s when s.FrameId != frameId:
                     if (depth == 0 && !rules.IsInterruption(s.Sequence)) children.Add(new ChildRecord(s.FrameId, s.Sequence, s.Context, false, false));
                     depth++; break;
+                case StepCompleted s when Acted(s) && children.FindIndex(c => c.FrameId == s.FrameId) is var c and >= 0: children[c] = children[c] with { Acted = true }; break;
                 case SequenceFinished f when f.FrameId != frameId: Close(children, f.FrameId, abandoned: false); depth = Math.Max(0, depth - 1); break;
                 case SequenceAbandoned a when a.FrameId != frameId: Close(children, a.FrameId, abandoned: true); depth = Math.Max(0, depth - 1); break;
             }
         }
         return new StepHistory(asks, children);
     }
+
+    /// <summary>The step did something: it changed the game, rolled dice or recorded a value. A rule's sequence with no such step was offered and declined.</summary>
+    public static bool Acted(StepCompleted s) => s.Changes.Count > 0 || s.Rolls.Count > 0 || s.Values?.Keys.Any(k => k != StepRepeat.Key) == true;
 
     static void Close(List<ChildRecord> children, Guid frameId, bool abandoned)
     {

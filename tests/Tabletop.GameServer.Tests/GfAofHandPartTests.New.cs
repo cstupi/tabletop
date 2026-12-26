@@ -159,7 +159,7 @@ public partial class GfAofHandPartTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Ethereal")]);
         var sim = Sim.Aof(State([a], [Unit("E", "4+", "4+", [], 1, [])]));
         Act(sim, a.Id, GfNames.HoldSeq, GfNames.Hold);
-        sim.Answer(Samples.Team1, new Chosen(Assert.Single(((Options)sim.AskFor(Samples.Team1).Legal).Choices, c => c.Label.StartsWith("Ethereal", StringComparison.Ordinal)).Id));
+        sim.Use(Samples.Team1, Assert.Single(sim.Offered(Samples.Team1), c => c.Id.StartsWith("Ethereal", StringComparison.Ordinal)).Id);
         Assert.Equal(6.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
         var at = ((OnTable)sim.Model(a.Models[0].Id).Location).Placement.Position;
         sim.Answer(Samples.Team1, new Destinations([At(sim, a.Models[0].Id, at.X + 5, at.Y)]));

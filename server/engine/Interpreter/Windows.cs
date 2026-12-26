@@ -23,24 +23,50 @@ public static class Windows
     /// <summary>The point's own words as the Ask's title: "before-attacking" → "Before attacking".</summary>
     public static string Prompt(string point) => point.Length == 0 ? point : char.ToUpperInvariant(point[0]) + point[1..].Replace('-', ' ');
 
+    static string SkipKey(string point, string optionId) => $"skip_{point}_{optionId}";
+
+    static ChildRecord? ChildOf(StepContext ctx, Reaction r) => ctx.History.Children.FirstOrDefault(c => c.Sequence == r.Sequence && c.Context.Action == r.Context.Action
+        && c.Context.ActorUnitId == r.Context.ActorUnitId && c.Context.TargetUnitIds.SequenceEqual(r.Context.TargetUnitIds));
+
+    /// <summary>
+    /// Whether the window opens again once Run has nothing left: something was done in it, or an option picked from its list was declined, so the list's
+    /// others are still to be offered. Declining the one option a window opened on its own (Reaction.Direct) is passing the window.
+    /// </summary>
+    public static bool Reopens(StepContext ctx) =>
+        ctx.History.Children.Any(c => !c.Declined) || ctx.History.Children.Count > 0 && ctx.History.Asks.Any(a => a.Ask.Question == AskQuestions.React && a.Single is Chosen);
+
+    /// <summary>What a point window records as it closes: each offer it opened on its own and its team declined, which Run then leaves out where another team's use reopens the window.</summary>
+    public static IReadOnlyDictionary<string, int>? Skips(StepContext ctx, string point)
+    {
+        if (!ctx.History.Children.Any(c => c.Declined)) return null;
+        var skipped = ctx.Rules.ReactionsAt(ctx.State, ctx.Properties, point, ctx.Frame).Where(r => r.Direct && ChildOf(ctx, r) is { Declined: true }
+            && !ctx.History.Asks.Any(a => a.Ask.Question == AskQuestions.React && a.Ask.Teams[0] == r.TeamId)).ToDictionary(r => SkipKey(point, r.OptionId), _ => 1);
+        return skipped.Count == 0 ? null : skipped;
+    }
+
+    /// <summary>The window at a point: each reacting team in turn picks from a list of its offers, and what it picks is pushed. A team whose only offer is Direct is not
+    /// asked: the offer opens at once.</summary>
     public static StepOutcome? Run(StepContext ctx, string point)
     {
-        var reactions = ctx.Rules.ReactionsAt(ctx.State, ctx.Properties, point, ctx.Frame);
+        var reactions = ctx.Rules.ReactionsAt(ctx.State, ctx.Properties, point, ctx.Frame).Where(r => ctx.Frame.Value(SkipKey(point, r.OptionId)) == 0).ToList();
         if (reactions.Count == 0) return null;
         var asks = ctx.History.Asks.Where(a => a.Ask.WindowKind == point && a.Ask.Question == AskQuestions.React).ToList();
-        var pushed = 0;
         foreach (var team in ReactionOrder(ctx.State, ctx.ActorTeam, reactions.Select(r => r.TeamId).Distinct().ToList(), keepPassed: true))
         {
             var mine = reactions.Where(r => r.TeamId == team).ToList();
             if (mine.Count == 0) continue;
             var ask = asks.FirstOrDefault(a => a.Ask.Teams[0] == team);
+            if (ask is null && mine is [{ Direct: true } only])
+            {
+                if (ChildOf(ctx, only) is null) return new Push(only.Sequence, only.Context);
+                continue;
+            }
             if (ask is null)
                 return new OpenAsks([ctx.Ask(AskQuestions.React, Prompt(point), team, new Options(mine.Select(r => new AskOption(r.OptionId, r.Label, [r.Context.ActorUnitId ?? Guid.Empty], Range: r.Range)).ToList()), allowPass: true, windowKind: point)]);
             if (!ask.Closed) return new OpenAsks([]);   // unreachable: Advance returns before running a waiting step
             if (ask.Single is not Chosen chosen) continue;   // passed, or an out-of-set answer accepted under warn/silent
             if (mine.FirstOrDefault(r => r.OptionId == chosen.OptionId) is not { } reaction) continue;   // an option the Ask did not offer is a pass
-            if (ctx.History.Children.Count <= pushed) return new Push(reaction.Sequence, reaction.Context);
-            pushed++;   // its child exists and, since this frame is on top, has finished or was abandoned
+            if (ChildOf(ctx, reaction) is null) return new Push(reaction.Sequence, reaction.Context);   // else its child, since this frame is on top, has finished or was abandoned
         }
         return null;
     }

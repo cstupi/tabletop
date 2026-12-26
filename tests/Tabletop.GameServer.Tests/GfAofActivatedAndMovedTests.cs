@@ -155,8 +155,7 @@ public class GfAofActivatedAndMovedTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Hop")]);
         var sim = Aof(State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -12, x2: 12), AofHop);
         Act(sim, a.Id, GfNames.HoldSeq, GfNames.Hold);
-        var use = Assert.Single(((Options)sim.AskFor(Samples.Team1).Legal).Choices, c => c.Label.StartsWith("Hop", StringComparison.Ordinal));
-        sim.Answer(Samples.Team1, new Chosen(use.Id));
+        sim.Use(Samples.Team1, $"Hop|{a.Id:N}");
         Assert.Equal(3.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
         return (sim, a);
     }
@@ -221,7 +220,7 @@ public class GfAofActivatedAndMovedTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Blink")]);
         var sim = Aof(State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -12, x2: 12), props);
         Act(sim, a.Id, GfNames.AdvanceSeq, GfNames.Advance);
-        sim.Answer(Samples.Team1, new Chosen(Assert.Single(((Options)sim.AskFor(Samples.Team1).Legal).Choices, c => c.Label.StartsWith("Blink", StringComparison.Ordinal)).Id));
+        sim.Use(Samples.Team1, $"Blink|{a.Id:N}");
         Assert.StartsWith("Blink: place", sim.AskFor(Samples.Team1).Prompt);
         sim.Answer(Samples.Team1, By(sim, [a.Models[0].Id], 2));
         Assert.True(Marked(sim, a.Id));
@@ -245,7 +244,7 @@ public class GfAofActivatedAndMovedTests
             new Tabletop.Engine.Scheduler.TurnContext(Samples.Team1, new Tabletop.Engine.Scheduler.Activation(a.Id, GfNames.Hold, true, []), 0, 0)), x => x.Sequence == GfNames.ActivationEndSeq);
         Assert.Equal(a.Id, end.Context.ActorUnitId);
         sim.Start(end.Sequence, end.Context);
-        sim.Answer(Samples.Team1, new Chosen(Assert.Single(((Options)sim.AskFor(Samples.Team1).Legal).Choices, c => c.Label.StartsWith("Hop Away", StringComparison.Ordinal)).Id));
+        sim.Use(Samples.Team1, $"Hop Away|{a.Id:N}");
         sim.Answer(Samples.Team1, By(sim, [a.Models[0].Id], 2));
         Drain(sim);
         Assert.True(Marked(sim, a.Id));

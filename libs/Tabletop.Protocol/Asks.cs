@@ -8,10 +8,12 @@ namespace Tabletop.Protocol;
 /// Any seat of an addressed team may answer it, for any unit of the team (rulebook p.50 Team Games: "the turn order is on a team basis and not
 /// on a player basis"; owner ruling: "Either player from the team can take the activation across any unit in their team."); the log records
 /// who. FrameId is null for the scheduler's Asks. WindowKind names the window (before-attacking, casting); null when the Ask is not a window.
+/// Rule names the rule or spell whose use the Ask is, which the clients title it by, show the text of and name its buttons for (a move Hit & Run or
+/// Mind Control makes, Versatile Attack's effects, a Buff's target); null for the game's own questions.
 /// </summary>
 public sealed record Ask(
     Guid Id, string Question, string Prompt, IReadOnlyList<Guid> Teams, LegalSet Legal,
-    bool AllowPass, bool Sealed, string? WindowKind, Guid? FrameId);
+    bool AllowPass, bool Sealed, string? WindowKind, Guid? FrameId, string? Rule = null);
 
 /// <summary>
 /// A discrete choice. Pieces are the ids to highlight (for activate: the unit). Note, when set, is the ruleset's reason this

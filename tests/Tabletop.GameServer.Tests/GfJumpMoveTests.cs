@@ -537,7 +537,7 @@ public class GfJumpMoveTests
     {
         var a = Mover(Ethereal);
         var sim = Game(RuleSets.Aof36Id, a, GfNames.Hold);
-        Assert.Equal([$"{Ethereal}|{a.Id:N}"], Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal).Choices.Select(c => c.Id));
+        Assert.Equal([$"{Ethereal}|{a.Id:N}"], sim.Offered(Samples.Team1).Select(c => c.Id));
     }
 
     [Fact]
@@ -545,7 +545,7 @@ public class GfJumpMoveTests
     {
         var a = Mover(Teleport, 1, P("Aircraft"));
         var sim = Game(RuleSets.Gf360Id, a, GfNames.Advance);
-        Assert.Equal([$"{Teleport}|{a.Id:N}"], Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal).Choices.Select(c => c.Id));
+        Assert.Equal([$"{Teleport}|{a.Id:N}"], sim.Offered(Samples.Team1).Select(c => c.Id));
         sim.Answer(Samples.Team1, new Passed());
         Assert.Null(Region(sim).Jumps);
     }
@@ -560,8 +560,8 @@ public class GfJumpMoveTests
         Act(sim, a.Id, GfNames.Advance);
         Assert.Null(Region(sim).Jumps);
         sim.Answer(Samples.Team1, new Destinations([Put(sim, m, (14, 24))]));
-        Assert.Equal([$"{Teleport}|{a.Id:N}"], Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal).Choices.Select(c => c.Id));
-        sim.Answer(Samples.Team1, new Chosen($"{Teleport}|{a.Id:N}"));
+        Assert.Equal([$"{Teleport}|{a.Id:N}"], sim.Offered(Samples.Team1).Select(c => c.Id));
+        sim.Use(Samples.Team1, $"{Teleport}|{a.Id:N}");
         sim.Answer(Samples.Team1, new Destinations([Put(sim, m, (17, 24))]));
         Assert.Equal(17, Where(sim, m).X, 9);
     }

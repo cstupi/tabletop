@@ -19,7 +19,10 @@ public static class GfTargets
     /// <summary>Every candidate within 0.01" of the least unit-to-unit distance.</summary>
     public static IReadOnlyList<Guid> Closest(GameState state, Guid unit, IReadOnlyList<Guid> candidates)
     {
-        var distances = candidates.Select(c => (Unit: c, Distance: Battlefield.UnitDistance(state, unit, c))).Where(x => x.Distance is not null).ToList();
+        // A unit charging out of its Transport has no position of its own: its distances are the Transport's, as its charge reach is (GfMelee.ChargeTargets).
+        double? From(Guid target) => Lookup.ContainerOf(state, unit) is not { } container ? Battlefield.UnitDistance(state, unit, target)
+            : Lookup.LivingModels(state, target).Select(m => (double?)Battlefield.Distance(state, container, m)).Min();
+        var distances = candidates.Select(c => (Unit: c, Distance: From(c))).Where(x => x.Distance is not null).ToList();
         if (distances.Count == 0) return [];
         var least = distances.Min(x => x.Distance!.Value);
         return [.. distances.Where(x => x.Distance!.Value <= least + Tie).Select(x => x.Unit)];

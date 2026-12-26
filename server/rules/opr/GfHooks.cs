@@ -119,16 +119,18 @@ public static class GfHooks
         // 3.6.0 p.13 "Once per activation": no cast once the activation's one window is over (GfCasting.WindowClosed).
         if (point == GfNames.BeforeAttacking && !Shaken(state, actor) && !(OprCore.Of(state).OneCastWindow && GfCasting.WindowClosed(frame, actor))
             && GfCasting.SpellOptions(state, props, actor).Count > 0 && Teams.Of(state, actor) is { } own)
-            reactions.Add(new Reaction(own, GfCasting.CastOption, "Cast a spell", GfNames.CastingSeq, new SequenceContext(actor, [], [], null)));
+            reactions.Add(new Reaction(own, GfCasting.CastOption, "Cast a spell", GfNames.CastingSeq, new SequenceContext(actor, [], [], null), Direct: true));
         IEnumerable<Guid> units = point == GfNames.AfterMelee ? [actor, .. frame.Context.TargetUnitIds.Take(1)] : [actor];
         foreach (var unit in units)
         {
-            if (Shaken(state, unit) || Lookup.LivingModels(state, unit).Count == 0 || Teams.Of(state, unit) is not { } team) continue;
+            // A unit inside a Transport is activated there and makes the choices of its activation's start; it has no position for any other point's rules.
+            var standing = Lookup.LivingModels(state, unit).Count > 0;
+            if (Shaken(state, unit) || !(standing || point == GfNames.ActivationStart && Lookup.AliveModels(state, unit).Count > 0) || Teams.Of(state, unit) is not { } team) continue;
             // Army-book rules spec → the pick: one use per carrying model that has not used it this activation and has a target now.
             if (point == GfNames.BeforeAttacking)
                 foreach (var (entry, model) in GfPick.Offers(state, props, unit))
                     reactions.Add(new Reaction(team, GfPick.Key(entry.Name, model), $"{entry.Name} ({state.Projection.Models[model].Slot.Name}): pick a target",
-                        GfNames.PickRuleSeq, new SequenceContext(unit, [], [], GfPick.Key(entry.Name, model)), new TargetRange(entry.Name, entry.Targeting!.Range, model)));
+                        GfNames.PickRuleSeq, new SequenceContext(unit, [], [], GfPick.Key(entry.Name, model)), new TargetRange(entry.Name, entry.Targeting!.Range, model), GfPick.OpensDirectly(entry)));
             // Spawn: "Once per game, when this model is activated, you may place a new unit of X" (GfReserves).
             if (point == GfNames.ActivationStart)
                 foreach (var (model, reserve) in GfReserves.SpawnOffers(state, unit))
@@ -143,14 +145,17 @@ public static class GfHooks
                 reactions.Add(new Reaction(team, $"{GfAmbush.AmbushReDeployment}|{unit:N}", $"{GfAmbush.AmbushReDeployment}: remove, and deploy as an Ambusher next round",
                     GfAmbush.AmbushRedeploySeq, new SequenceContext(unit, [], [], GfAmbush.AmbushReDeployment)));
             // A set_condition row at a point is one effect of a rule's choice ("pick one effect"): the rule offers one choose-effect use, which asks which.
-            var unmoved = GfMoves.MayNotBeMoved(state, props, unit);
+            var unmoved = Unmoved(state, props, unit);
             foreach (var (source, row) in atPoint.Where(x => x.Effect.Kind is EffectKind.SetCondition || !unmoved && x.Effect.Kind is EffectKind.Move or EffectKind.Place).DistinctBy(x => x.Source.Entry.Name)
                 .Where(x => !(point == GfNames.BeforeAttacking && GfMoves.IsJump(x.Effect) && GfMoves.Drags(state, props, unit, frame) && !Prompted(state, frame, unit, x.Source.Entry.Name))))
                 reactions.Add(new Reaction(team, $"{source.Entry.Name}|{unit:N}", Label(source, row),
-                    row.Kind == EffectKind.SetCondition ? GfNames.ChooseEffectSeq : GfNames.RepositionSeq, new SequenceContext(unit, [], [], source.Entry.Name)));
+                    row.Kind == EffectKind.SetCondition ? GfNames.ChooseEffectSeq : GfNames.RepositionSeq, new SequenceContext(unit, [], [], source.Entry.Name), Direct: !OncePerGame(source.Entry)));
         }
         return reactions;
     }
+
+    /// <summary>No rule moves or places the unit now: it may not be moved (GfMoves.MayNotBeMoved), or it is inside a Transport and has no position to move from.</summary>
+    internal static bool Unmoved(GameState state, PropertySet props, Guid unit) => Lookup.LivingModels(state, unit).Count == 0 || GfMoves.MayNotBeMoved(state, props, unit);
 
     /// <summary>This frame's window has offered the rule's placement on its own, and no move has taken it as a jump since: a game saved with that Ask open,
     /// before a move carried its jumps (GfMoves.JumpsLeft), finishes it as it began.</summary>
@@ -169,7 +174,7 @@ public static class GfHooks
     public static StepOutcome? OptionalRoll(StepContext ctx, string point)
     {
         if (!HasOptionalRoll(ctx.Properties) || ctx.Frame.Context.ActorUnitId is not { } unit || !ctx.Projection.Units.ContainsKey(unit) || Shaken(ctx.State, unit)
-            || Lookup.LivingModels(ctx.State, unit).Count == 0 || ctx.TeamOf(unit) is null) return null;
+            || Lookup.AliveModels(ctx.State, unit).Count == 0 || ctx.TeamOf(unit) is null) return null;
         var terrain = Battlefield.TerrainUnder(ctx.State, unit);
         string Key(string entry) => GfAttack.FeatKey(unit, entry);
         var rows = HolderParties(ctx.State, ctx.Properties, unit)
@@ -244,6 +249,8 @@ public static class GfHooks
     }
 
     internal static bool Shaken(GameState state, Guid unit) => state.Projection.Units[unit].Conditions.Contains(GfNames.Shaken);
+    /// <summary>"Once per game" on an entry: a usage_count row scoped to the game. Such a rule is asked for by name before it opens (Reaction.Direct).</summary>
+    internal static bool OncePerGame(CatalogEntry e) => e.Effects.Any(f => f.Conditions.Any(c => c is { Kind: ConditionKind.UsageCount, Values: ["game", ..] }));
     static string Label(LiveProperty source, Effect row) => row.Kind == EffectKind.Place
         ? $"{source.Entry.Name}: place within {Amount(source, row)}\""
         : row.Kind == EffectKind.SetCondition ? $"{source.Entry.Name}: pick an effect"

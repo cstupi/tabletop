@@ -108,8 +108,8 @@ public class GfCasting36Tests
     /// <summary>Casts a Ward that fails at the open window, then answers whatever the cast asks until the window or the move asks again.</summary>
     static void CastAndFail(Sim sim)
     {
-        sim.Answer(Samples.Team1, new Chosen("cast"));
-        for (var i = 0; i < 10 && sim.AskFor(Samples.Team1).Question is not ("move" or AskQuestions.React); i++)
+        sim.Use(Samples.Team1, GfCasting.CastOption);
+        for (var i = 0; i < 10 && (i == 0 || sim.AskFor(Samples.Team1).Question is not ("move" or "cast")); i++)
         {
             var ask = sim.AskFor(Samples.Team1);
             sim.Answer(Samples.Team1, ask.Legal switch
@@ -137,12 +137,12 @@ public class GfCasting36Tests
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.RushSeq, new SequenceContext(wizard.Id, [], [], GfNames.Rush));
         sim.Answer(Samples.Team1, new Destinations([], Continues: true));
-        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);
+        Assert.Equal("cast", sim.AskFor(Samples.Team1).Question);
         if (cast) CastAndFail(sim); else sim.Answer(Samples.Team1, new Passed());
         Assert.True(Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Stoppable);
         sim.Answer(Samples.Team1, new Destinations([Shifted(sim, wizard.Models[0].Id, 3)]));
         var window = sim.AskForOrNull(Samples.Team1);
-        Assert.Equal(offeredAfterMove, window?.Question == AskQuestions.React && Assert.IsType<Options>(window.Legal).Choices.Any(c => c.Id == GfCasting.CastOption));
+        Assert.Equal(offeredAfterMove, window?.Question == "cast");
         if (!offeredAfterMove) Assert.Empty(sim.State.Projection.Stack);
     }
 
@@ -161,12 +161,8 @@ public class GfCasting36Tests
         sim.Start(sequence, new SequenceContext(shaman.Id, [], [], action));
         if (sequence == GfNames.AdvanceSeq) sim.Answer(Samples.Team1, new Destinations([Shifted(sim, shaman.Models[0].Id, 3)]));   // the window follows the move
         var window = sim.AskFor(Samples.Team1);
-        Assert.Equal(AskQuestions.React, window.Question);
-        Assert.Contains(Assert.IsType<Options>(window.Legal).Choices, c => c.Id == GfCasting.CastOption);
-        sim.Answer(Samples.Team1, new Chosen(GfCasting.CastOption));
-        var pick = sim.AskFor(Samples.Team1);
-        Assert.Equal("cast", pick.Question);
-        Assert.Equal([$"Shroud|{shaman.Models[0].Id}"], Assert.IsType<Options>(pick.Legal).Choices.Select(c => c.Id));
+        Assert.Equal("cast", window.Question);
+        Assert.Equal([$"Shroud|{shaman.Models[0].Id}"], Assert.IsType<Options>(window.Legal).Choices.Select(c => c.Id));
     }
 
     /// <summary>An Aircraft's checkpoint before its one segment, passed, leaves the cast to the checkpoint after it; a cast before the move ends the window.</summary>
@@ -180,11 +176,11 @@ public class GfCasting36Tests
         var sim = new Sim(state, inner, Book, new ScriptedDice(1));
         sim.Append([new SpellTokensSet(jet.Models[0].Id, 3)]);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(jet.Id, [], [], GfNames.Advance));
-        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);
+        Assert.Equal("cast", sim.AskFor(Samples.Team1).Question);
         if (castBefore) CastAndFail(sim);
         sim.Answer(Samples.Team1, new Passed());                                       // the window (reopened after a cast: Shroud is untried)
         Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         sim.Answer(Samples.Team1, new Destinations([Shifted(sim, jet.Models[0].Id, 31)]));
-        Assert.Equal(offeredAfter, sim.AskForOrNull(Samples.Team1)?.Question == AskQuestions.React);
+        Assert.Equal(offeredAfter, sim.AskForOrNull(Samples.Team1)?.Question == "cast");
     }
 }

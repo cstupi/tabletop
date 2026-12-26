@@ -81,6 +81,31 @@ public sealed class Sim
         return Run();
     }
 
+    /// <summary>The option a window opened without asking, being the team's only offer (Windows.Run): that of the frame asking the team its first question.</summary>
+    AskOption? Opened(Guid team)
+    {
+        if (AskForOrNull(team) is not { FrameId: { } id } ask || State.Projection.Stack.FirstOrDefault(f => f.Id == id) is not { } frame || frame.Steps.Any(s => s.Answer is not null)) return null;
+        var option = frame.Sequence switch
+        {
+            GfNames.CastingSeq => GfCasting.CastOption,
+            GfNames.PickRuleSeq => frame.Context.Action,
+            GfNames.RepositionSeq or GfNames.ChooseEffectSeq => $"{frame.Context.Action}|{frame.Context.ActorUnitId:N}",
+            _ => null,
+        };
+        return option is null ? null : new AskOption(option, ask.Prompt, []);
+    }
+
+    /// <summary>What the open window offers the team: its list, or the one offer it opened (labelled with that offer's own question).</summary>
+    public IReadOnlyList<AskOption> Offered(Guid team) =>
+        AskForOrNull(team) is { Question: AskQuestions.React, Legal: Options o } ? o.Choices : Opened(team) is { } only ? [only] : [];
+
+    /// <summary>Uses a window's offer: picked from its list, or the one it opened.</summary>
+    public void Use(Guid team, string optionId)
+    {
+        Xunit.Assert.Contains(optionId, Offered(team).Select(o => o.Id));
+        if (AskFor(team).Question == AskQuestions.React) Answer(team, new Chosen(optionId));
+    }
+
     /// <summary>Answer every open step-boundary Confirm, whoever it is addressed to, until none is open; then the open Asks are the steps' own.</summary>
     public void Confirm()
     {
