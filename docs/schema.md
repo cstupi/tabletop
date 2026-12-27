@@ -447,7 +447,10 @@ with its own army), and the unique index `participant_seat_key` on `(game_id, ac
 where account_id is not null` (migrations 018, 038) stops it holding a team twice or joining twice without one.
 `account_id` is nullable and `on delete set null` (migration 038): a seat outlives its account's deletion, and
 `participant_account_removed_check` holds such a row to `left_at` set and `name` set. `name` is null while the account
-is linked, whose name is read then; account deletion copies the account's name onto the seats it keeps. `army_id` is the lobby's
+is linked, whose name is read then; account deletion copies the account's name onto the seats it keeps. `computer`
+(migration 043) is the level of the computer that plays the seat (`easy`, `normal`) and null on a person's: such a row has
+no account and no `left_at`, its `name` is `AI · Normal`, and `participant_computer_key` allows one a team. It holds no
+game open: a game ends when its last person leaves. `army_id` is the lobby's
 pick, nullable and `on delete set null`. It stands until `army_snapshot` is written at the start of
 setup, after which the snapshot is what plays, and the army may then change or be deleted without
 touching the game.

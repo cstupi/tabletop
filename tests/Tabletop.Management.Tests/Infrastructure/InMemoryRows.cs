@@ -44,7 +44,7 @@ public sealed class InMemoryRows
         public DateTimeOffset CreatedAt = DateTimeOffset.UtcNow; public DateTimeOffset? DecidedAt; public List<Guid> AssetIds = [];
     }
     /// <summary>AccountId null: the account was deleted, and Name holds its name (null while the account is linked).</summary>
-    public sealed class ParticipantRow { public Guid Id; public Guid GameId; public Guid? AccountId; public string? Name; public Guid? TeamId; public Guid? ArmyId; public ArmySnapshot? Snapshot; public bool Left; }
+    public sealed class ParticipantRow { public Guid Id; public Guid GameId; public Guid? AccountId; public string? Name; public Guid? TeamId; public Guid? ArmyId; public ArmySnapshot? Snapshot; public bool Left; public string? Computer; }
     public sealed record TeamRow(Guid Id, Guid GameId, int Ordinal);
 
     public readonly object Gate = new();
@@ -142,6 +142,17 @@ public sealed class InMemoryRows
         {
             if (armyId is { } a && !Armies.ContainsKey(a)) throw new InvalidOperationException($"foreign key violation: no army {a}");
             foreach (var p in Participants.Where(p => p.GameId == gameId && p.AccountId == accountId)) p.ArmyId = armyId;
+        }
+    }
+
+    /// <summary>A computer's seat on a team of its own, as the game server's AddComputer writes it.</summary>
+    public void SeedComputer(Guid gameId, int ordinal, string level)
+    {
+        lock (Gate)
+        {
+            var team = new TeamRow(NextId(), gameId, ordinal);
+            Teams.Add(team);
+            Participants.Add(new ParticipantRow { Id = NextId(), GameId = gameId, TeamId = team.Id, Computer = level, Name = Tabletop.Protocol.ComputerSeats.NameOf(level) });
         }
     }
 

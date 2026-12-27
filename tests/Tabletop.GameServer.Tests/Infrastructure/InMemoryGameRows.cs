@@ -20,7 +20,7 @@ public sealed class InMemoryGameRows(IPropertiesStore properties) : IGameRows
     }
     public sealed record TeamRow(Guid Id, Guid GameId, int Ordinal);
     /// <summary>AccountId null: the account was deleted, and Name holds its name (null while the account is linked). Left: left_at is set.</summary>
-    public sealed record ParticipantRow(Guid Id, Guid GameId, Guid? TeamId, Guid? AccountId, Guid? ArmyId, ArmySnapshot? ArmySnapshot, string? Name = null, bool Left = false);
+    public sealed record ParticipantRow(Guid Id, Guid GameId, Guid? TeamId, Guid? AccountId, Guid? ArmyId, ArmySnapshot? ArmySnapshot, string? Name = null, bool Left = false, string? Computer = null);
     /// <summary>A table_state: a game's draft (GameId set) or a saved layout (OwnerId set).</summary>
     public sealed record TableRow(Guid? GameId, Guid? OwnerId, TableState Table);
 
@@ -74,10 +74,11 @@ public sealed class InMemoryGameRows(IPropertiesStore properties) : IGameRows
         {
             if (_participants.ContainsKey(participant.Id)) throw Duplicate("participant", participant.Id);
             if (!_games.ContainsKey(participant.GameId)) throw MissingKey("game", participant.GameId);
-            if (participant.AccountId is not { } account || !_accounts.ContainsKey(account)) throw MissingKey("account", participant.AccountId ?? Guid.Empty);
+            if (participant.Computer is null != participant.AccountId is not null) throw new InvalidOperationException("check violation: a seat is an account's or a computer's");
+            if (participant.AccountId is { } account && !_accounts.ContainsKey(account)) throw MissingKey("account", participant.AccountId ?? Guid.Empty);
             if (participant.TeamId is { } t && !_teams.ContainsKey(t)) throw MissingKey("team", t);
             // unique nulls not distinct (game_id, account_id, team_id): an account holds one row per team, and at most one with none.
-            if (_participants.Values.Any(p => p.GameId == participant.GameId && p.AccountId == participant.AccountId && p.TeamId == participant.TeamId))
+            if (_participants.Values.Any(p => p.GameId == participant.GameId && p.AccountId == participant.AccountId && p.Computer is null == participant.Computer is null && p.TeamId == participant.TeamId))
                 throw new InvalidOperationException($"account {participant.AccountId} already holds that seat in game {participant.GameId}");
             _participants[participant.Id] = participant;
         }
@@ -188,7 +189,7 @@ public sealed class InMemoryGameRows(IPropertiesStore properties) : IGameRows
             if (!_games.TryGetValue(gameId, out var g)) return Task.FromResult<GameInfo?>(null);
             var teams = _teams.Values.Where(t => t.GameId == gameId).OrderBy(t => t.Ordinal).Select(t => new Team(t.Id, t.Ordinal)).ToList();
             var participants = _participants.Values.Where(p => p.GameId == gameId).OrderBy(p => p.Id)
-                .Select(p => new Participant(p.Id, p.AccountId, p.AccountId is { } account ? _accounts[account] : p.Name!, p.TeamId, p.ArmyId, (p.ArmyId is { } a && _armies.TryGetValue(a, out var owned) ? owned.Army.Name : null) ?? p.ArmySnapshot?.Name) { Left = p.Left }).ToList();
+                .Select(p => new Participant(p.Id, p.AccountId, p.AccountId is { } account ? _accounts[account] : p.Name!, p.TeamId, p.ArmyId, (p.ArmyId is { } a && _armies.TryGetValue(a, out var owned) ? owned.Army.Name : null) ?? p.ArmySnapshot?.Name) { Left = p.Left, Computer = p.Computer }).ToList();
             return Task.FromResult<GameInfo?>(new GameInfo(g.Id, g.Name, g.Status, g.CreatedBy, g.GameRules, g.PropertiesHash, g.SchedulerShape, g.Enforcement,
                 g.WaitsBetweenSteps, g.RngSeed, teams, participants) { OptionalRules = new Dictionary<string, string>(g.OptionalRules), RuleSet = RuleSetName(g.PropertiesHash) });
         }
@@ -290,17 +291,29 @@ public sealed class InMemoryGameRows(IPropertiesStore properties) : IGameRows
         return Task.CompletedTask;
     }
 
+    public Task AddComputerSeatAsync(Guid id, Guid gameId, Guid teamId, string level, CancellationToken ct)
+    {
+        InsertParticipant(new ParticipantRow(id, gameId, teamId, null, null, null, ComputerSeats.NameOf(level), Computer: level));
+        return Task.CompletedTask;
+    }
+
+    public Task SetComputerLevelAsync(Guid participantId, string level, CancellationToken ct)
+    {
+        lock (_gate) if (_participants.TryGetValue(participantId, out var p) && p.Computer is not null) _participants[participantId] = p with { Computer = level, Name = ComputerSeats.NameOf(level) };
+        return Task.CompletedTask;
+    }
+
     public Task RemoveSeatAsync(Guid participantId, CancellationToken ct)
     {
         lock (_gate) _participants.Remove(participantId);
         return Task.CompletedTask;
     }
 
-    public Task JoinArmyAsync(Guid gameId, Guid participantId, Guid armyId, ArmySnapshot snapshot, CancellationToken ct)
+    public Task JoinArmyAsync(Guid gameId, Guid participantId, Guid? armyId, ArmySnapshot snapshot, CancellationToken ct)
     {
         lock (_gate)
         {
-            if (!_armies.ContainsKey(armyId)) throw MissingKey("army", armyId);
+            if (armyId is { } picked && !_armies.ContainsKey(picked)) throw MissingKey("army", picked);
             if (!_games.TryGetValue(gameId, out var g) || g.Status != GameStatus.Playing || !_participants.TryGetValue(participantId, out var p) || p.GameId != gameId || p.ArmySnapshot is not null)
                 throw new InvalidOperationException("the participant already brought an army, or the game is not playing");
             _participants[participantId] = p with { ArmyId = armyId, ArmySnapshot = snapshot };

@@ -19,6 +19,12 @@ export interface ActionRecorded {
   readonly action: string;
 }
 
+export interface AddComputer {
+  readonly kind: 'add_computer';
+  readonly teamId: string;
+  readonly level: string;
+}
+
 export interface AddGrant {
   readonly kind: 'add_grant';
   readonly unitId: string;
@@ -53,6 +59,7 @@ export interface AnswerAsk {
   readonly askId: string;
   readonly answer: AskAnswer;
   readonly teamId?: string;
+  readonly reason?: string;
 }
 
 export interface ArmyInPlay {
@@ -90,6 +97,7 @@ export interface AskAnswered {
   readonly answer?: AskAnswer;
   readonly outsideLegalSet: boolean;
   readonly breach?: string;
+  readonly reason?: string;
 }
 
 export interface AskClosed {
@@ -171,6 +179,14 @@ export interface CommandMessage {
   readonly command: Command;
 }
 
+export interface ComputerOffer {
+  readonly levels: readonly string[];
+  readonly gameRules: string;
+  readonly ruleSet: string;
+  readonly army: string;
+  readonly points: number;
+}
+
 export interface ConditionSet {
   readonly kind: 'condition_set';
   readonly subject: Subject;
@@ -250,7 +266,7 @@ export interface DieValue {
   readonly raw: number;
 }
 
-export type Edit = CreateTeam | PickTeam | PickArmy | LeaveTeam | SetConfiguration | StartSetup | EndSetup | SetTableSize | SetTexture | AddTerrain | MoveTerrain | ScaleTerrain | RemoveTerrain | OverrideTerrainVolumes | SwapTerrainMesh | AddSetupMarker | MoveSetupMarker | RemoveSetupMarker | SetZoneStyle | SwapZones | ReplaceDraft;
+export type Edit = CreateTeam | PickTeam | PickArmy | LeaveTeam | AddComputer | SetComputerLevel | RemoveComputer | SetConfiguration | StartSetup | EndSetup | SetTableSize | SetTexture | AddTerrain | MoveTerrain | ScaleTerrain | RemoveTerrain | OverrideTerrainVolumes | SwapTerrainMesh | AddSetupMarker | MoveSetupMarker | RemoveSetupMarker | SetZoneStyle | SwapZones | ReplaceDraft;
 
 export interface EditMessage {
   readonly kind: 'edit';
@@ -592,6 +608,7 @@ export interface Participant {
   readonly armyId?: string;
   readonly armyName?: string;
   readonly left?: boolean;
+  readonly computer?: string;
 }
 
 export interface Passed {
@@ -691,6 +708,11 @@ export type RejectReason = 'upgrade_required' | 'invalid_session' | 'not_a_parti
 export interface Rejected {
   readonly kind: 'rejected';
   readonly reason: RejectReason;
+}
+
+export interface RemoveComputer {
+  readonly kind: 'remove_computer';
+  readonly participantId: string;
 }
 
 export interface RemoveGrant {
@@ -848,6 +870,12 @@ export interface SetActiveTeam {
 export interface SetAsideRule {
   readonly name: string;
   readonly text: string;
+}
+
+export interface SetComputerLevel {
+  readonly kind: 'set_computer_level';
+  readonly participantId: string;
+  readonly level: string;
 }
 
 export interface SetCondition {
@@ -1177,6 +1205,7 @@ export interface Welcome {
   readonly markerRange?: number;
   readonly coherency?: UnitCoherency;
   readonly activationMoveCondition?: string;
+  readonly computers?: ComputerOffer;
 }
 
 export interface WoundBatch {

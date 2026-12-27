@@ -147,6 +147,33 @@ public abstract partial class RepositoryContract
     }
 
     [Fact]
+    public async Task A_computers_seat_is_ready_is_no_player_and_holds_no_game_open()
+    {
+        var hash = await NewProperties();
+        var (a, b) = (await NewAccount("A"), await NewAccount("B"));
+        var game = (await Games.Create(a, GameRequest(hash)))!.Id;
+        await SeedComputer(game, 2, "normal");
+        var seat = (await Games.Get(game))!.Participants.Single(p => p.Computer is not null);
+        Assert.Equal(("normal", "AI · Normal", null, true), (seat.Computer, seat.Name, seat.AccountId, seat.HasArmy));
+        var row = (await Games.List(new Keyset(50, null), a)).Single(g => g.Id == game);
+        Assert.Equal((1, 1, 1), (row.Participants, row.Teams, row.TeamsReady));
+        Assert.Equal(["A"], row.ParticipantNames);
+        Assert.True(await Games.Leave(game, a));
+        Assert.Equal(GameStatus.Ended, (await Games.Get(game))!.Status);
+
+        // Deleting an account: the game it made with the AI alone goes; another's that it was the last player of ends.
+        var alone = (await Games.Create(b, GameRequest(hash)))!.Id;
+        await SeedComputer(alone, 2, "easy");
+        var others = (await Games.Create(a, GameRequest(hash)))!.Id;
+        await Games.Join(others, b);
+        await SeedComputer(others, 2, "easy");
+        Assert.True(await Games.Leave(others, a));
+        await Accounts.Delete(b);
+        Assert.Null(await Games.Get(alone));
+        Assert.Equal(GameStatus.Ended, (await Games.Get(others))!.Status);
+    }
+
+    [Fact]
     public async Task Game_last_leave_ends_a_lobby_game_under_concurrent_leaves()
     {
         var hash = await NewProperties();

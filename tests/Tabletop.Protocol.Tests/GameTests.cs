@@ -84,5 +84,41 @@ public class GameTests
     }
 
     [Fact]
+    public void A_game_with_no_computer_reads_on_the_wire_as_it_did_before_there_was_one()
+    {
+        var id = Guid.CreateVersion7();
+        Assert.Equal($"{{\"id\":\"{id}\",\"name\":\"Ann\"}}", ContentJson.Serialize(new Participant(id, null, "Ann", null, null)));
+        Assert.DoesNotContain("reason", WireJson.Serialize(new CommandMessage(id, new AnswerAsk(id, new Passed()))));
+        Assert.DoesNotContain("reason", WireJson.Serialize(new EventsMessage([new GameEvent(1, null, new AskAnswered(id, id, new Passed(), false), null)])));
+        Assert.DoesNotContain("computers", WireJson.Serialize(new Welcome(id, Samples.Game)));
+        Assert.Null(((Welcome)WireJson.Deserialize(WireJson.Serialize(new Welcome(id, Samples.Game)))).Computers);
+    }
+
+    [Fact]
+    public void A_computers_seat_round_trips_and_brings_an_army()
+    {
+        var seat = new Participant(Guid.CreateVersion7(), null, "AI · Normal", Samples.Team2, null) { Computer = "normal" };
+        var json = ContentJson.Serialize(seat);
+        Assert.Contains("\"computer\":\"normal\"", json);
+        Assert.DoesNotContain("hasArmy", json);
+        var back = ContentJson.Deserialize<Participant>(json);
+        Assert.Equal(("normal", true, false), (back.Computer, back.HasArmy, back.Left));
+    }
+
+    [Theory]
+    [InlineData("grimdark-future-3.6", SchedulerShape.AlternatingActivation, 2, null)]
+    [InlineData("grimdark-future", SchedulerShape.AlternatingActivation, 2, "Needs Grimdark Future 3.6")]
+    [InlineData("age-of-fantasy-3.6", SchedulerShape.AlternatingActivation, 2, "Needs Grimdark Future 3.6")]
+    [InlineData("grimdark-future-3.6", SchedulerShape.PlayerTurn, 2, "Needs alternating activation")]
+    [InlineData("grimdark-future-3.6", SchedulerShape.AlternatingActivation, 3, "Needs two teams")]
+    [InlineData("grimdark-future-3.6", SchedulerShape.AlternatingActivation, 1, "Needs two teams")]
+    public void A_computer_sits_where_its_offer_plays(string rules, SchedulerShape shape, int teams, string? problem)
+    {
+        var offer = new ComputerOffer(["easy", "normal"], "grimdark-future-3.6", "Grimdark Future 3.6", "Battle Brothers", 1000);
+        var game = Samples.Game with { GameRules = rules, SchedulerShape = shape, Teams = Enumerable.Range(1, teams).Select(n => new Team(n == 1 ? Samples.Team1 : Guid.CreateVersion7(), n)).ToList() };
+        Assert.Equal(problem, ComputerSeats.Problem(game, offer));
+    }
+
+    [Fact]
     public void Version_check_constants() => Assert.Equal((5, 426), (ProtocolVersion.Current, ProtocolVersion.UpgradeRequiredStatusCode));
 }

@@ -28,7 +28,11 @@ public abstract record Command;
 
 /// <summary>The only way to act inside a turn or a sequence, and the only way to pass. TeamId is the team answering, one the sender's account
 /// holds (a player holding two teams answers for each); null is the first team of the sender's the Ask addresses that has not answered.</summary>
-public sealed record AnswerAsk(Guid AskId, AskAnswer Answer, Guid? TeamId = null) : Command;
+public sealed record AnswerAsk(Guid AskId, AskAnswer Answer, Guid? TeamId = null) : Command
+{
+    /// <summary>Why, in one line for the log (AskAnswered.Reason). A computer's seat alone gives one: the server drops a person's.</summary>
+    public string? Reason { get; init; }
+}
 /// <summary>A hand move: start and stop per model. Never ends a turn.</summary>
 public sealed record MoveModels(IReadOnlyList<ModelRelocation> Moves) : Command;
 /// <summary>Moves an objective marker the table holds.</summary>

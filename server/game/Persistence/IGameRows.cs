@@ -40,9 +40,13 @@ public interface IGameRows
     Task AddSeatAsync(Guid participantId, Guid gameId, Guid accountId, Guid teamId, CancellationToken ct);
     /// <summary>Deletes one of an account's participant rows; the session calls it only while the account keeps another.</summary>
     Task RemoveSeatAsync(Guid participantId, CancellationToken ct);
-    /// <summary>While deployment waits for players: the army a participant brings after the flip, its army_id and army_snapshot in one write,
+    /// <summary>A computer's seat: a participant row with no account, its level and its name (ComputerSeats.NameOf), on teamId.</summary>
+    Task AddComputerSeatAsync(Guid participantId, Guid gameId, Guid teamId, string level, CancellationToken ct);
+    /// <summary>A computer's seat plays at another level, and is named for it.</summary>
+    Task SetComputerLevelAsync(Guid participantId, string level, CancellationToken ct);
+    /// <summary>While deployment waits for players: the army a participant brings after the flip, its army_id (null for a computer's) and army_snapshot in one write,
     /// guarded on playing and on no snapshot yet.</summary>
-    Task JoinArmyAsync(Guid gameId, Guid participantId, Guid armyId, ArmySnapshot snapshot, CancellationToken ct);
+    Task JoinArmyAsync(Guid gameId, Guid participantId, Guid? armyId, ArmySnapshot snapshot, CancellationToken ct);
     Task SetConfigurationAsync(Guid gameId, SetConfiguration configuration, CancellationToken ct);
     /// <summary>Inserts the game's table_state tree and flips status to setup, in one transaction.</summary>
     Task StartSetupAsync(Guid gameId, TableState draft, CancellationToken ct);

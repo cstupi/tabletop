@@ -62,7 +62,7 @@ public sealed class AccountRepository(Database db) : IAccountRepository
             where a.id = p.account_id and p.account_id = @accountId and p.army_snapshot is not null", new { accountId }, tx);
         await c.ExecuteAsync("delete from participant where account_id = @accountId and army_snapshot is null", new { accountId }, tx);
         await c.ExecuteAsync(@"update game g set status = 'ended', ended_at = coalesce(g.ended_at, now()) where g.id = any(@touched)
-            and not exists (select 1 from participant p where p.game_id = g.id and p.left_at is null)", new { touched }, tx);
+            and not exists (select 1 from participant p where p.game_id = g.id and p.left_at is null and p.computer is null)", new { touched }, tx);
         await c.ExecuteAsync("delete from account where id = @accountId", new { accountId }, tx);
         await tx.CommitAsync();
     }
