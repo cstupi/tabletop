@@ -193,6 +193,7 @@ public sealed record TimingArguments(string Scenario, ulong? Seed)
 
     public static string Usage => """
         dotnet run --project sim -c Release -- timing <scenario> [--seed N]
+        dotnet run --project sim -c Release -- timing computer     how long the AI thinks, against a horde
 
           --seed N              the seed to play (default: the scenario's own)
 

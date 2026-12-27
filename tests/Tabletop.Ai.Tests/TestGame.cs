@@ -1,4 +1,5 @@
 using Tabletop.Ai.Armies;
+using Tabletop.Ai.Thinking;
 using Tabletop.Content;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
@@ -52,6 +53,22 @@ sealed class TestGame
     /// <summary>A unit stood in a row from its first model's place.</summary>
     public void Stand(Unit unit, double x, double y, double step = 1.6) => Play(new ModelsMoved([.. unit.Models.Select((m, i) =>
         new ModelRelocation(m.Id, new OnShelf(), new OnTable(new Placement(new Point3(x + i * step, y, 0), new Yaw(0)))))]));
+
+    /// <summary>The server's facts for the units on the table: a move of 6" and 12", a Fast unit's 8" and 16".</summary>
+    public void Facts()
+    {
+        var threats = Board.Armies.SelectMany(a => a.Snapshot.Units).ToDictionary(u => u.Id, u => u.Models.Any(m => m.Properties.Any(p => p.Name == "Fast"))
+            ? new UnitThreat(16, 8, new Dictionary<Guid, double>()) : new UnitThreat(12, 6, new Dictionary<Guid, double>()));
+        Player.Receive(new ModelFacts(Board.Armies.SelectMany(a => a.Snapshot.Units).SelectMany(u => u.Models)
+            .ToDictionary(m => m.Id, m => m.Properties.FirstOrDefault(p => p.Name == "Tough")?.Parameter ?? 1), Threats: threats));
+    }
+
+    /// <summary>The position as the AI's thinking reads it.</summary>
+    public Battle Table() => new(Player.Position(new OwedAnswer(new Ask(Guid.CreateVersion7(), "", "", [MyTeam], new Confirmation(), false, false, null, null))));
+
+    /// <summary>Every action of every unit named.</summary>
+    public static IReadOnlyList<AskOption> Offers(IReadOnlyList<Unit> units) =>
+        [.. units.SelectMany(u => new[] { "Hold", "Advance", "Rush", "Charge" }.Select(a => new AskOption($"{u.Id:N}/{a}", $"{u.Name}: {a}", [u.Id])))];
 
     public static MoveRegion Region(Unit unit, double inches) => new([.. unit.Models.Select(m => m.Id)], inches, [], [], null, Separation: 1);
 }

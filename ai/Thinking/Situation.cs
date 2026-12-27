@@ -30,9 +30,14 @@ sealed class Situation
     public required IReadOnlyList<WorldVolume> Volumes { get; init; }
     public required IReadOnlyList<DeploymentZone> Zones { get; init; }
     public required IReadOnlyList<Marker> Markers { get; init; }
+    /// <summary>The team that holds each marker held.</summary>
+    public required IReadOnlyDictionary<Guid, Guid> Control { get; init; }
+    /// <summary>Each marker's name as both clients write it.</summary>
+    public required IReadOnlyDictionary<Guid, string> MarkerNames { get; init; }
     public required IReadOnlyDictionary<Guid, UnitView> Units { get; init; }
     public required IReadOnlyDictionary<Guid, ModelView> Models { get; init; }
     public required ModelFacts? Facts { get; init; }
+    public required long Seq { get; init; }
     public required int Round { get; init; }
     public required double MarkerRange { get; init; }
     public required UnitCoherency Coherency { get; init; }
@@ -46,7 +51,8 @@ sealed class Situation
         {
             Owed = owed, Team = team, TeamOrdinal = game.Teams.First(t => t.Id == team).Ordinal, Person = person,
             Size = p.Board.Table.Size, Legs = welcome.Zones, Volumes = [.. p.Board.Table.Terrain.SelectMany(t => t.WorldVolumes())], Zones = p.Board.Table.Zones,
-            Markers = [.. p.MarkersOnTable], Models = models, Facts = facts, Round = p.Scheduler.Round, MarkerRange = welcome.MarkerRange ?? 3, Coherency = welcome.Coherency ?? new UnitCoherency(1, 3, 9),
+            Markers = [.. p.MarkersOnTable], Control = p.Control.ToDictionary(kv => kv.Key, kv => kv.Value),
+            MarkerNames = p.Board.Table.Markers.Select((m, i) => (m, i)).ToDictionary(x => x.m.Id, x => string.IsNullOrWhiteSpace(x.m.Label) ? $"objective {x.i + 1}" : x.m.Label.All(char.IsAsciiDigit) ? $"objective {x.m.Label}" : x.m.Label), Models = models, Facts = facts, Seq = p.LastSeq, Round = p.Scheduler.Round, MarkerRange = welcome.MarkerRange ?? 3, Coherency = welcome.Coherency ?? new UnitCoherency(1, 3, 9),
             Units = p.Units.Values.ToDictionary(u => u.Id, u => new UnitView(u.Id, teamOf.GetValueOrDefault(u.ParticipantId), u.Definition,
                 [.. u.Definition.Models.Select(m => models[m.Id])], u.Actions.ToHashSet(), u.Conditions.ToHashSet())),
         };

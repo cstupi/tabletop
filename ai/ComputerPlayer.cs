@@ -14,21 +14,47 @@ public sealed record ComputerMove(Command Command, string? Reason, bool Activati
 /// come out of <see cref="Decide"/>, and it reads nothing else. Receive and Decide may run on different threads: Decide thinks on a copy of the
 /// position taken as it starts.
 /// </summary>
-public sealed class ComputerPlayer(ComputerLevel level, ulong seed)
+public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? weights = null)
 {
     readonly object _gate = new();
     readonly Following _following = new();
 
+    /// <summary>The time any answer but an activation's gets.</summary>
+    static readonly TimeSpan Short = TimeSpan.FromSeconds(0.4);
+
+    readonly Weights _weights = weights ?? Weights.Normal;
+    Plan? _plan;
+    /// <summary>The move question the plan steered: any later move in the activation (a consolidation) is weighed afresh.</summary>
+    Guid? _steered;
+
     public ComputerLevel Level { get; } = level;
-    internal ulong Seed { get; } = seed;
 
     public void Receive(SocketMessage message) { lock (_gate) _following.Receive(message); }
 
     /// <summary>A question to its team waits on an answer, or a unit it picked waits on a place.</summary>
     public bool Owes { get { lock (_gate) return _following.Owed() is not null; } }
 
-    /// <summary>What to send now; null when it owes nothing, or has no legal way to pay it.</summary>
-    public ComputerMove? Decide(TimeSpan limit, CancellationToken stop) => Fallback();
+    internal Situation Position(Owed owed) { lock (_gate) return _following.Position(owed); }
+
+    /// <summary>What to send now; null when it owes nothing, or has no legal way to pay it. It answers within the limit, and stops early, with the best
+    /// it has, once told to.</summary>
+    public ComputerMove? Decide(TimeSpan limit, CancellationToken stop)
+    {
+        Situation s;
+        lock (_gate) { if (_following.Owed() is not { } owed) return null; s = _following.Position(owed); }
+        if (s.Owed is OwedAnswer { Ask: { Legal: Options { Choices: { Count: > 0 } choices } } activate } && activate.Question == AskQuestions.Activate)
+        {
+            var battle = new Battle(s);
+            var ranked = Planner.Rank(battle, _weights, choices, Deadline.In(limit, stop));
+            if (ranked.Count == 0) return Fallback();
+            _steered = null;
+            _plan = Levels.Pick(ranked, Level, _weights, new Random(unchecked((int)(seed * 0x9E3779B97F4A7C15 >> 33) ^ (int)s.Seq)));
+            return new ComputerMove(new AnswerAsk(activate.Id, new Chosen($"{_plan.Unit.Id:N}/{_plan.Action}"), s.Team), Reasons.Of(battle, _plan), true);
+        }
+        var plan = _plan;
+        if (s.Owed is OwedAnswer { Ask: { Legal: MoveRegion } move } && (_steered ??= move.Id) != move.Id) plan = null;
+        return Answering.For(s, _weights, plan, Deadline.In(limit < Short ? limit : Short, stop)) is { } command ? new ComputerMove(command, null, false) : Fallback();
+    }
 
     /// <summary>A legal answer read off the shape of the question alone, for when thinking fails or runs out of time.</summary>
     public ComputerMove? Fallback()

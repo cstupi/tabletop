@@ -18,7 +18,11 @@ namespace Tabletop.Sim.Computer;
 
 /// <summary>One game's result. Winner is "a", "b" or null for a draw; Failure is why it did not end, null when it did.</summary>
 public sealed record ComputerResult(ulong Seed, string? Winner, int Rounds, int Commands, TimeSpan LongestActivation, TimeSpan LongestAnswer,
-    IReadOnlyList<string> Refusals, IReadOnlyList<string> Fallbacks, string? Failure);
+    IReadOnlyList<string> Refusals, IReadOnlyList<string> Fallbacks, string? Failure)
+{
+    /// <summary>How long each activation took to decide, by player.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<TimeSpan>> Activations { get; init; } = new Dictionary<string, IReadOnlyList<TimeSpan>>();
+}
 
 /// <summary>A game of the shipped army against itself on a predefined table, both seats held by computer players connected as clients.</summary>
 public static class ComputerMatch
@@ -26,14 +30,14 @@ public static class ComputerMatch
     static readonly string[] Tables = ["death", "hospitable", "ruins", "wasteland"];
     const int MostCommands = 5000;
 
-    public static async Task<ComputerResult> PlayAsync(ulong seed, string a, string b, CancellationToken ct)
+    public static async Task<ComputerResult> PlayAsync(ulong seed, string a, string b, CancellationToken ct, Func<Army>? armyB = null)
     {
-        var game = Compile(seed);
+        var swapped = seed % 2 == 0;
+        var game = Compile(seed, armyB, swapped);
         var services = new SessionServices(new ScenarioRows(game), new InMemoryEventLog(),
             new RulesEngineFactory(new InMemoryPropertiesStore().Add(game.Properties), new DiceSource(), new SchedulerFactory(), acceptsSetDice: true),
             new GameServerOptions { DbConnection = "", StytchProjectId = "sim", StytchJwksUrl = "unused" }, NullLoggerFactory.Instance, GameModules.Shipped);
         var session = await Hydrator.HydrateAsync(game.Info.Id, services, ct);
-        var swapped = seed % 2 == 0;
         var seats = new[] { new ComputerSeat(swapped ? b : a, game.ParticipantIds[0], seed), new ComputerSeat(swapped ? a : b, game.ParticipantIds[1], seed + 1_000_003) };
         var commands = 0;
         string? failure = null;
@@ -60,7 +64,8 @@ public static class ComputerMatch
         var p = session.Play!.Projection;
         var winner = p.Ended is { Winners: [var won] } ? (won == game.TeamIds[0]) != swapped ? "a" : "b" : null;
         var result = new ComputerResult(seed, winner, p.Scheduler.Round, commands, seats.Max(s => s.LongestActivation), seats.Max(s => s.LongestAnswer),
-            [.. seats.SelectMany(s => s.Refusals)], [.. seats.SelectMany(s => s.Fallbacks)], failure);
+            [.. seats.SelectMany(s => s.Refusals)], [.. seats.SelectMany(s => s.Fallbacks)], failure)
+            { Activations = seats.Select((s, i) => (Side: (i == 0) != swapped ? "A" : "B", s.Activations)).ToDictionary(x => x.Side, x => (IReadOnlyList<TimeSpan>)x.Activations) };
         await session.DrainAsync("match finished");
         return result;
     }
@@ -69,7 +74,7 @@ public static class ComputerMatch
         string.Join(", ", session.Play!.Projection.OpenAsks.Values.Select(x => x.Ask.Question).DefaultIfEmpty($"no question, phase {session.Play.Projection.Scheduler.Phase}"));
 
     /// <summary>The game a seed gives: its table, its three to five markers over 9" apart and outside the zones, and its dice.</summary>
-    static CompiledScenario Compile(ulong seed)
+    static CompiledScenario Compile(ulong seed, Func<Army>? armyB, bool swapped)
     {
         var table = Table(Tables[seed % (ulong)Tables.Length]);
         var random = new Random(unchecked((int)seed));
@@ -79,7 +84,7 @@ public static class ComputerMatch
             Markers = Markers(random, table.Size),
             Zones = [.. ZoneStyles.ShapesOf(ZoneStyles.Frontline).Select((s, i) => new DeploymentZone(Guid.CreateVersion7(), s, i + 1))],
         };
-        var armies = compiled.ParticipantIds.Select(p => new ArmyInPlay(p, ArmySnapshot.Of(ComputerArmies.For(RuleSets.Gf360Id), Guid.CreateVersion7()))).ToList();
+        var armies = compiled.ParticipantIds.Select((p, i) => new ArmyInPlay(p, ArmySnapshot.Of(armyB is not null && (i == 1) != swapped ? armyB() : ComputerArmies.For(RuleSets.Gf360Id), Guid.CreateVersion7()))).ToList();
         // A computer's seat has no account, which is how each knows there is no person to leave a round's end to.
         var info = compiled.Info with { Participants = [.. compiled.Info.Participants.Select(p => p.TeamId is null ? p : p with { AccountId = null })] };
         return compiled with { Info = info, Board = new Board(snapshot, armies), Snapshot = snapshot };

@@ -1,0 +1,43 @@
+namespace Tabletop.Ai.Thinking;
+
+/// <summary>A plan in one line for the log: what the unit does and why, with no number but an objective's.</summary>
+static class Reasons
+{
+    public const int Longest = 160;
+
+    public static string Of(Battle battle, Plan p)
+    {
+        var name = Plain(p.Unit.View.Definition.Name);
+        var target = p.Target is { } t ? Plain(t.View.Definition.Name) : null;
+        var marker = p.Marker is { } m ? battle.Situation.MarkerNames.GetValueOrDefault(m, "an objective") : "an objective";
+        var held = p.Marker is not { } id || !battle.Situation.Control.TryGetValue(id, out var by) ? "nobody holds it" : by == battle.Situation.Team ? "to keep it" : "the enemy holds it";
+        var does = p.Action switch
+        {
+            Actions.Advance => "advance", Actions.Rush => "rush", Actions.Charge => "charge", Actions.Idle => "stay idle", _ => "hold",
+        };
+        var shoots = target is null ? "" : p.Action == Actions.Charge ? $" {target}" : $" and shoot {target}";
+        var line = p.Aim switch
+        {
+            Aim.Rest => $"{name} {does}: they are Shaken",
+            Aim.Take or Aim.Approach when p.Action is Actions.Rush => $"{name} rush {(p.Aim == Aim.Take ? "to" : "toward")} {marker}: {held}",
+            Aim.Take or Aim.Approach when p.Action is Actions.Advance => $"{name} advance {(p.Aim == Aim.Take ? "to" : "toward")} {marker}{shoots}: {held}",
+            Aim.Take when p.Action is not Actions.Charge => $"{name} hold at {marker}{shoots}: {held}",
+            Aim.Hold when p.Action is not Actions.Charge => $"{name} {(p.Moves ? does : "stay")} at {marker}{shoots}: to keep it",
+            Aim.Help when p.For is { } other && target is not null => $"{name} {does}{shoots}: they block {Plain(other.View.Definition.Name)}",
+            Aim.Help when p.For is { } other => $"{name} {does}: out of the way of {Plain(other.View.Definition.Name)}",
+            Aim.Safe => $"{name} {does}: away from the enemy's reach",
+            _ when target is not null && p.Action == Actions.Charge => $"{name} charge {target}: the best fight in reach",
+            _ when target is not null => $"{name} {does}{shoots}: the best target in range",
+            _ => $"{name} {does}: nothing better in reach",
+        };
+        return line.Length <= Longest ? line : line[..Longest];
+    }
+
+    /// <summary>A unit's name on one line, without the upgrades in brackets.</summary>
+    static string Plain(string name)
+    {
+        var bracket = name.IndexOf(" (", StringComparison.Ordinal);
+        var bare = (bracket > 0 ? name[..bracket] : name).ReplaceLineEndings(" ").Trim();
+        return bare.Length <= 50 ? bare : bare[..50].TrimEnd();
+    }
+}

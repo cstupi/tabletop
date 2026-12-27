@@ -27,8 +27,22 @@ static class Moving
     }
 
     /// <summary>The unit with one model at a point and the rest formed up on it; null when the move does not reach it so.</summary>
-    public static Destinations? Towards(MoveRegion m, Situation s, Guid lead, Point2 at) =>
-        UnitFormation.Follow(Movers(m, s), Held(m, s), lead, at, TermsOf(m, s)) is { } formed ? To(m, s, formed) : null;
+    public static Destinations? Towards(MoveRegion m, Situation s, Guid lead, Point2 at)
+    {
+        var (movers, terms) = (Movers(m, s), TermsOf(m, s));
+        return Lands(movers.First(x => x.Id == lead).Start, at, terms) && UnitFormation.Follow(movers, Held(m, s), lead, at, terms) is { } formed ? To(m, s, formed) : null;
+    }
+
+    /// <summary>The one model UnitFormation.Follow takes at its word: its landing on no base, in no wall, clear of the other units, by a way its move has.</summary>
+    static bool Lands(PlacedModel start, Point2 at, FormationTerms t)
+    {
+        var there = start with { Placement = start.Placement with { Position = new Point3(at.X, at.Y, 0) } };
+        there = there with { Placement = there.Placement with { Position = there.Placement.Position with { Z = Collision.RestHeight(there, t.Volumes) } } };
+        if (t.Standing.Any(o => Overlap.Bases(there, o)) || t.Apart!.Any(o => Distance.BodyToBody(there, o) < t.Separation)
+            || Movement.Check(there, at, 0, t.Landing, [], null, null).CrossesImpassable) return false;
+        var way = Movement.Check(start, at, t.Allowance, t.Impassable, t.Difficult, t.DifficultCap, t.Table, t.PassesModels ? null : t.Standing, t.Volumes, steep: t.Steep, units: t.PassesModels ? null : t.Units);
+        return way is { WithinAllowance: true, CrossesImpassable: false, CrossesModels: false, LeavesTable: false };
+    }
 
     /// <summary>A unit out of coherency brought back into it, or nearer to it; null when it is in coherency or cannot close.</summary>
     public static Destinations? Regrouped(MoveRegion m, Situation s)

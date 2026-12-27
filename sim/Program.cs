@@ -41,6 +41,8 @@ public static class Program
                 try { return await RunLifecycleAsync(LifecycleArguments.Parse(args[1..]), Console.Out, LifecycleEndpoints.FromEnvironment(), cancel.Token); }
                 finally { Console.CancelKeyPress -= onCancel; }
             }
+            if (args is [TimingArguments.Verb, ComputerArguments.Verb])
+                return await ComputerTiming.RunAsync(Console.Out, CancellationToken.None);
             if (args.Length > 0 && args[0] == TimingArguments.Verb)
                 return await TimingRun.RunAsync(TimingArguments.Parse(args[1..]), Console.Out, CancellationToken.None);
             if (args.Length > 0 && args[0] == ComputerArguments.Verb)

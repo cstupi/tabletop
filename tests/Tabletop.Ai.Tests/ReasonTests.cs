@@ -1,0 +1,45 @@
+using Tabletop.Ai.Thinking;
+using Tabletop.Content;
+using Tabletop.Geometry;
+using Tabletop.Protocol;
+
+namespace Tabletop.Ai.Tests;
+
+public class ReasonTests
+{
+    static readonly Marker M = new(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(36, 24, 0), new Yaw(0), 1.5, null, VisualRef.OfBuiltin("objective"));
+
+    [Fact]
+    public void Names_the_objective_and_who_holds_it()
+    {
+        var g = new TestGame(markers: [M]);
+        g.Stand(g.MyUnits[1], 34, 11); g.Stand(g.TheirUnits[3], 4, 46);
+        g.Facts();
+        g.Play(new RoundStarted(2, [g.MyTeam, g.TheirTeam], []));
+        g.Open(AskQuestions.Activate, new Options(TestGame.Offers([g.MyUnits[1]])));
+        var move = g.Player.Decide(TimeSpan.FromSeconds(10), default)!;
+        Assert.True(move.Activation);
+        Assert.Equal("Battle Brothers rush to objective 1: nobody holds it", move.Reason);
+        Assert.Equal($"{g.MyUnits[1].Id:N}/Rush", Assert.IsType<Chosen>(Assert.IsType<AnswerAsk>(move.Command).Answer).OptionId);
+    }
+
+    [Fact]
+    public void Every_reason_is_one_short_line_with_no_number_but_an_objectives()
+    {
+        var g = new TestGame(markers: [M]);
+        g.Stand(g.MyUnits[1], 34, 11); g.Stand(g.MyUnits[2], 20, 11); g.Stand(g.MyUnits[3], 50, 11); g.Stand(g.TheirUnits[3], 34, 30); g.Stand(g.TheirUnits[1], 20, 22);
+        g.Facts();
+        g.Play(new RoundStarted(2, [g.MyTeam, g.TheirTeam], []));
+        var battle = g.Table();
+        foreach (var action in new[] { "Hold", "Advance", "Rush", "Charge", "Idle" })
+            foreach (var aim in Enum.GetValues<Aim>())
+                foreach (var target in new[] { null, battle.Force(g.TheirUnits[1].Id) })
+                {
+                    var u = battle.Force(g.MyUnits[1].Id);
+                    var line = Reasons.Of(battle, new Plan(u, action, u.Lead.At, u.Places, target, 0, aim, M.Id, battle.Force(g.MyUnits[2].Id)));
+                    Assert.InRange(line.Length, 10, 160);
+                    Assert.DoesNotContain('\n', line);
+                    Assert.DoesNotMatch("[0-9]", line.Replace("objective 1", ""));
+                }
+    }
+}

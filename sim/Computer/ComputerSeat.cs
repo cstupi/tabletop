@@ -17,7 +17,8 @@ sealed class ComputerSeat(string name, Guid participant, ulong seed) : ISessionC
     public Guid ParticipantId { get; } = participant;
     public bool Owes => _player.Owes;
     public string? Closed { get; private set; }
-    public TimeSpan LongestActivation { get; private set; }
+    public List<TimeSpan> Activations { get; } = [];
+    public TimeSpan LongestActivation => Activations.DefaultIfEmpty().Max();
     public TimeSpan LongestAnswer { get; private set; }
     public List<string> Refusals { get; } = [];
     /// <summary>Times it had no answer of its own and gave the fallback's.</summary>
@@ -41,7 +42,7 @@ sealed class ComputerSeat(string name, Guid participant, ulong seed) : ISessionC
             ComputerMove? move = null;
             try { move = _player.Decide(TimeSpan.FromSeconds(10), default); }
             catch (Exception e) { Fallbacks.Add(e.ToString()); }
-            if (move is { Activation: true }) LongestActivation = Max(LongestActivation, clock.Elapsed); else LongestAnswer = Max(LongestAnswer, clock.Elapsed);
+            if (move is { Activation: true }) Activations.Add(clock.Elapsed); else if (clock.Elapsed > LongestAnswer) LongestAnswer = clock.Elapsed;
             if (move is not null && await SendAsync(session, move)) return true;
             if (move is null && Fallbacks.Count == 0) Fallbacks.Add("no answer");
         }
@@ -58,6 +59,4 @@ sealed class ComputerSeat(string name, Guid participant, ulong seed) : ISessionC
         Refusals.Add($"{move.Command}: {refused.Reason} {refused.Detail}");
         return false;
     }
-
-    static TimeSpan Max(TimeSpan a, TimeSpan b) => a > b ? a : b;
 }

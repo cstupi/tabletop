@@ -1,7 +1,7 @@
 using Tabletop.Ai.Thinking;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
-using GeometryTable = Tabletop.Geometry.Table;
+
 
 namespace Tabletop.Ai.Answers;
 
@@ -98,7 +98,7 @@ static class Deploying
         }
 
         public bool Takes(PlacedModel m) =>
-            GeometryTable.ContainsBase(_s.Size, m) && InZone(m)
+            Table.ContainsBase(_s.Size, m) && InZone(m)
             && _standing.All(o => Distance.EdgeToEdge(m, o) > Gap / 2)
             && _blocked.All(v => Distance.EdgeToEdge(m, v) > 1e-3)
             && (_away.Count == 0 || Clearance.Breaks(m, _away, _over, [], 0) < 0);
