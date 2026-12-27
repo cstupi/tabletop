@@ -15,6 +15,7 @@ specifics.
 | `server/game/` | The WebSocket game server host: sessions, auth, Postgres adapters, the game-module registry. |
 | `server/engine/` | `Tabletop.Engine`, the game-agnostic engine: event log contract, interpreter, effects, dice, scheduler, dispatch, property sets, `IGameModule`. |
 | `server/rules/` | One game module per folder: `opr/` (`Tabletop.Rules.Opr`), the Grimdark Future and Age of Fantasy rule sets and their content. The rule-set catalog is `libs/Tabletop.Content/RuleSets.cs`. |
+| `ai/` | `Tabletop.Ai`, the computer opponent: a headless client that references `libs/` only. The game server seats it through its own `IComputerOpponents`. |
 | `server/management/` | The HTTP API (`/v1`): login through Stytch, accounts, armies, assets in MinIO, layouts, games, migrations. |
 | `web/` | The SvelteKit web app: accounts, army import, mesh upload (STL to GLB). |
 | `sim/` | A headless simulator that plays whole games against the server and writes recordings. Developer-only. |
