@@ -37,7 +37,7 @@ public class CombatLogFixtureLogTests
         if (Environment.GetEnvironmentVariable("TABLETOP_WRITE_FIXTURES") == "1")
         {
             var (_, scenario) = Logs.Single(c => c.Name == name);
-            await FixtureWriter.WriteFramesAsync(await FixtureWriter.RunAsync(scenario(), CancellationToken.None), name, dir, GfOptions.Catalog, CancellationToken.None);
+            await FixtureWriter.WriteFramesAsync(await FixtureWriter.RunAsync(scenario(), CancellationToken.None), name, dir, GfOptions.CatalogOf(OprCore.V351), CancellationToken.None);
         }
         var path = Path.Combine(dir, $"{name}.events.json");
         Assert.True(File.Exists(path), $"{path} is missing; run TABLETOP_WRITE_FIXTURES=1 dotnet test tests/Tabletop.Viewer.Tests --filter CombatLogFixtureLog");

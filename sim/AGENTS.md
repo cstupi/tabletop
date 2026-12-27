@@ -2,15 +2,17 @@
 
 `Tabletop.Sim`: plays a whole game with no Godot client, from a scenario, and writes one recording per run. Its `suite`
 verb plays the rules suite (themed games that check every catalog rule and spell); `lifecycle` plays whole games against the
-stack by the client's path (management over HTTP, the game over the socket); `serve` hosts the suite over HTTP.
+stack by the client's path (management over HTTP, the game over the socket); `serve` hosts the suite over HTTP;
+`timing` measures what each command costs the server.
 Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Tests`. Not shipped to players and not referenced by a server.
 
 ## Layout
 
 - `Program.cs`, `SimOptions.cs`, `Summary.cs`: console entry, option parsing (`UsageException`), the per-run summary table and `summary.json`.
 - `Scenarios/`: `Scenario`, `ScenarioBuilder`, `ScenarioCatalog` (the named scenarios), `ScenarioCompiler`, `Expectation`.
-- `Answers/`: `IAnswerSource`, `AnswerPolicy` (the default, with the `MoveGoal` delegate), `ObjectiveGoal`, `AnswerScript` (named answers by question and ordinal, plus `ScriptMatch` picks), `AskPicks`, `PolicyView`. `Chooser.cs` is the seeded random stream.
+- `Answers/`: `IAnswerSource`, `AnswerPolicy` (the default, with the `MoveGoal` delegate), `ObjectiveGoal`, `ClosingGoal`, `AnswerScript` (named answers by question and ordinal, plus `ScriptMatch` picks), `AskPicks`, `PolicyView`. `Chooser.cs` is the seeded random stream.
 - `Suite/`: the rules suite. `TestGame`, `DiceFix`, `GameCheck`, `KnownDefect` (`TestGame.cs`); `Checks`, `Fired`, `Coverage`, `LogQueries`; `SuiteRunner`, `SuiteReport`, `SuiteReportFiles`, `DiceFixingDriver`, `SuiteSocket`, `SuiteRows`; the games in `SuiteCatalog.Core*.cs`, `SuiteCatalog.Special*.cs`, `SuiteCatalog.Army*.cs`, `SuiteCatalog.Spells.cs` and `SpellGames.cs`.
+- `Timing/`: the timing verb. `TimingRun` (`TimeStats`, the output), `TimedGame` (one game and its log hash), `TimedDriver`, `WorkCounter`.
 - `Serve/`: `ServeApp` (the runner's minimal API), `ServeArguments`, `SuiteRun`.
 - `Drivers/`: `IGameDriver`, `InProcessDriver`, `SocketDriver` with `ISocketRows` (`SocketRowSeeder`, its Postgres implementation), `ScenarioRows`, `RecorderClient`, `IWebSocketConnector` (`ClientWebSocketConnector` offers permessage-deflate as the Godot client does, `Connect` and `Reauth` uncompressed), `SocketFrames` (the client socket's read loop).
 - `Lifecycle/`: the lifecycle suite. `LifecycleShape` (`LifecycleShapes`), `LifecycleRunner` (`LifecycleEndpoints`, `LifecycleResult`), `LifecycleGame` (partials `.Lobby`, `.Play`, `.Leave`, `.Whole` with `WholeGame` and `WholeGameRecord`), `LifecycleScenario`, `ClientSocket`, `ManagementApi`, `LifecycleArmy`, `LifecyclePlayer`.
@@ -20,7 +22,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 
 ## How it works
 
-- `ScenarioCatalog` holds `skirmish`, `terrain`, `player-turn`, `free-for-all`, `stalemate`, `final-round`, `final-round-warn`, `final-round-silent`, `casting`, `army-rules`, `objectives`. `--list` prints them.
+- `ScenarioCatalog` holds `skirmish`, `terrain`, `player-turn`, `free-for-all`, `stalemate`, `final-round`, `final-round-warn`, `final-round-silent`, `casting`, `army-rules`, `objectives`, `reference`, `reference-teleport`. `--list` prints them.
 - A scenario has a seed, a round cap, a scheduler shape, an enforcement setting, armies, terrain, an optional `AnswerScript` and `Expectation`s.
 - A scenario plays Grimdark Future v3.6.1 (`Scenario.Rules`, `ScenarioBuilder.Rules(id)`; default `RuleSets.Gf360`) unless it names
   `RuleSets.Gf351`; every catalog scenario plays 3.6.1, its rules named as the 3.6 books print them (`army-rules`: Grounded Defense).
@@ -53,7 +55,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - The one opt-in exception is a `MoveGoal` (`Scenario.Goal`, `ScenarioBuilder.Seeking`). It names a point per model and only ranks
   the destinations the uniform sampler already found legal: all `MoveSamples` are drawn and the passing one nearest the point wins.
   `ObjectiveGoal.Nearest` (the nearest objective marker the model's team does not control) reads team and control; `objectives`
-  is the only scenario that opts in. Build a run's policy with `Scenario.Policy()` so the goal comes along.
+  opts in to it. `ClosingGoal.NearestEnemy` (the nearest enemy model on the table) is `reference-teleport`'s. Build a run's policy with
+  `Scenario.Policy()` so the goal comes along.
 - `sim/` holds no second implementation of the rules. It asserts invariants over the log and projection.
 - `InProcessDriver` hosts the engine in the process. `SocketDriver` plays over the game server's WebSocket, after `ISocketRows` seeds the rows (`SocketRowSeeder`: Postgres) and the sessions are minted.
 - `DriverMode.StepAndWait` stops with one Ask open and answers nothing (`RunOutcome.Paused`).
@@ -88,12 +91,26 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `Scenario.OptionalRules` (builder `Options`) is the game's optional-rules map, in `GameInfo` and the socket seeder's row.
   `ScenarioArmy.Sizes` (builder `sizes:`) gives a unit its own model count; `ScenarioArmy.Anchors` (builder `anchors:`) fixes where a unit's
   first model deploys, its row following as `HandPlacement` lays one. `core-perimeter-sight` (the core game's perimeters), `core-per-model-sight`, `core-hybrid-sight` and
-  `core-melee-no-separation` (`SuiteCatalog.Core.Options.cs`) play the optional rules.
+  `core-melee-no-separation` (`SuiteCatalog.Core.Options.cs`) play the optional rules; `core-scoring-*` (`SuiteCatalog.Core.Scoring.cs`) play one scoring each and count its VP again from the log; the two carried-marker ones (`SuiteCatalog.Core.Carrying.cs`) also check each pick-up and drop.
 - `ScriptBuilder.Match(question, pick)` answers every Ask of that question the pick answers; a keyed answer for the same ordinal wins,
   a null pick falls through to the policy. `AskPicks` picks by label or name, never by id: `Activate(ask, "Red unit 1", "Charge")`,
   `Labeled`, `Spell(ask, projection, "Zap!")`, `Pieces(ask, projection, "Blue unit 1")`, and for `declare_targets` `ShooterOf`, `AllAt(ask, projection,
-  "Blue unit 2")` (every weapon group at one unit) and `Aimed(ask, projection, shooter => target)`. Ids are minted at compile time, so a
+  "Blue unit 2")` (every weapon group at one unit) and `Aimed(ask, projection, shooter => target)`; `new Passed()` holds fire. A charge or a spell
+  with one legal target opens no Ask: a check reads `LoggedStep.Offered`. Ids are minted at compile time, so a
   script cannot name them.
+
+## Timing
+
+- `dotnet run --project sim -c Release -- timing <scenario> [--seed N]` plays the game twice in process: the first warms the code up and counts
+  `EngineWork`, the second is timed with nothing listening. It prints milliseconds per submitted command, overall and by kind (the question
+  answered, a move's with its sequence; `!` marks a refused one), the three slowest, the work counts and a hash of the event log.
+- Times are per submitted command and counts per answered Ask: deployment's `MoveModels` answers no Ask, so the two totals differ.
+- The hash numbers ids by first appearance, so two builds that play the same events print the same one. A rules or content change may move it: compare
+  two builds, never pin it in a test. Exit code 1 when a game fails or the two games' hashes differ.
+- Compare times only between runs taken back to back, in Release; a Debug build prints a warning.
+- `reference` and `reference-teleport` are issue #156's games, 15 units of 5 a side; the second gives every unit Teleport among impassable walls.
+  `CommandCostTests` limits the rule gathers and weapon searches over `reference` and the contact searches over `reference-teleport`.
+- A `WorkCounter` counts only games started in the async flow that made it: construct it in the method that starts the game.
 
 ## The rules suite
 
@@ -160,7 +177,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   Banner), `special-brace-and-parry`, and the AoF games of the 3.6 ones `GrimdarkOnly` keeps from a twin (the gunline without Bad Shot, the casting
   games casting a Dragon Empire spell).
 - `SuiteCatalog.Core36.cs` and `SuiteCatalog.Special36*.cs` hold the 3.6-only games, one per rule whose 3.6.0 text changed or is new: a game declared `.In36()` (`Scripts36`, `Edition = RuleSets.Gf360`) runs under 3.6.0 alone as `<name>@3.6`, its checks quoting `3.6.0 p.N`; `core-side-battle` there runs both (`.BothEditions()`).
-- The 3.6.0 game files are `SuiteCatalog.Core36.cs`, `Special36*.cs`, `Spells36.cs`, `Army36.cs` and the army batches `Army36A.cs`, `Army36B.cs`, `Army36C.cs`, `Army36F.cs`, `Army36G.cs`, `Army36H.cs`/`Army36H2.cs`, `Army36I.cs`/`Army36I2.cs`, `Army36J.cs`/`Army36J2.cs`, `Army36K.cs`, `Army36L.cs`, `Army36M.cs`, `Army36N.cs`, `Army36P.cs` (a trailing `2` splits a batch; `Books36.cs` holds the 3.6 book table); `SuiteCatalog.All` reads them all. A `special` game carries three to five rules (rules-suite spec); the bound holds for 3.5.1 games only, a 3.6.0 game covers as many entries as its rule needs. A game cannot show a refused placement (the run loop reads a refusal as Stuck), so `GfScout36Tests` proves Scout's refusals. A `DiceFix` lands after the roll it names, so a forced re-roll inside roll-to-block (Bane, Lacerate, Smash, Decimate, Obliterate, Fragment, Reap) is decided on the faces as first rolled, and so is Shred's `Applied` record; Shred's wounds follow the faces as they stand, so a keyed 1 deals its extra wound. A check that needs a re-rolled face is held by a repeated game (`Repeated36`, `SuiteCatalog.SpellsAof.Repeated.cs`): enough dice that the face is missing in under one run in a million.
+- The 3.6.0 game files are `SuiteCatalog.Core36.cs`, `Special36*.cs`, `Spells36.cs`, `Army36.cs` and the army batches `Army36A.cs`, `Army36B.cs`, `Army36C.cs`, `Army36F.cs`, `Army36G.cs`, `Army36H.cs`/`Army36H2.cs`, `Army36I.cs`/`Army36I2.cs`, `Army36J.cs`/`Army36J2.cs`, `Army36K.cs`, `Army36L.cs`, `Army36M.cs`, `Army36N.cs`, `Army36P.cs`, `Army36R.cs` (the rules worded as in AoF, through the AoF batches' builders, which take a book of either rule set: `ArmyGames.Under`) (a trailing `2` splits a batch; `Books36.cs` holds the 3.6 book table); `SuiteCatalog.All` reads them all. A `special` game carries three to five rules (rules-suite spec); the bound holds for 3.5.1 games only, a 3.6.0 game covers as many entries as its rule needs. A game cannot show a refused placement (the run loop reads a refusal as Stuck), so `GfScout36Tests` proves Scout's refusals. A `DiceFix` lands after the roll it names, so a forced re-roll inside roll-to-block (Bane, Lacerate, Smash, Decimate, Obliterate, Fragment, Reap) is decided on the faces as first rolled, and so is Shred's `Applied` record; Shred's wounds follow the faces as they stand, so a keyed 1 deals its extra wound. A check that needs a re-rolled face is held by a repeated game (`Repeated36`, `SuiteCatalog.SpellsAof.Repeated.cs`): enough dice that the face is missing in under one run in a million.
 - Coverage: per shipped set (`SuiteRunner.CoverageOf`), every entry of each set with the games of its edition that cover it, whether it fired in all of them, and its exact checks. A
   run fails on a covered entry that did not fire; a full run also fails on an uncovered one of any set (`Coverage.Complete`: all three rule
   sets, Age of Fantasy 3.6 included, are gated), an `--only` run never does. A text-only

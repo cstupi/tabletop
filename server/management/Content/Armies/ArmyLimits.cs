@@ -37,13 +37,15 @@ public static class ArmyLimits
 
     private static string Inches(double v) => v.ToString("G4", CultureInfo.InvariantCulture);
 
-    /// <summary>Null when the patch's name, bases and heights are acceptable, else the problem detail. Asset references are
+    /// <summary>Null when the patch's names, bases and heights are acceptable, else the problem detail. Asset references are
     /// checked by the endpoint against the caller's assets.</summary>
     public static string? Patch(PatchArmyRequest p)
     {
         if (p.Name is not null && Limits.Text(p.Name, "name", Limits.Name) is { } bad) return bad;
         if (p.Units?.Count > MaxUnits) return $"A patch names at most {MaxUnits} units.";
         if (p.Slots?.Count > MaxModels) return $"A patch names at most {MaxModels} slots.";
+        foreach (var u in p.Units ?? [])
+            if (u.Name is not null && Limits.Text(u.Name, "name", Limits.Name) is { } badName) return $"Unit {u.UnitId}: {badName}";
         foreach (var s in p.Slots ?? [])
         {
             if (s.Base is { } b && Base(b) is { } badBase) return $"Slot {s.SlotId}: {badBase}";

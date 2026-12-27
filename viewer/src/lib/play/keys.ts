@@ -1,13 +1,13 @@
 // viewer/src/lib/play/keys.ts
 // Hotkeys.Of (client/src/Core/Hotkeys.cs), the keys the browser binds: digits are options (0 the tenth), Enter and Escape confirm and cancel, Q and E
-// turn, C stops, Ctrl+Z undoes, G, R and V toggle the log, the roster and the range rings, T every enemy unit's threat, Shift picks models (click picks a model, drag boxes models), L is the sight check, Delete removes.
+// turn, C stops, Ctrl+Z undoes, G, R and V toggle the log, the roster and the range rings, T every enemy unit's threat, Shift picks models (click picks a model, drag boxes models), L is the sight check, Tab (or P) pings the board, Delete removes.
 // Camera and measuring keys belong to Godot's 3D table and have no key here.
 
 import type { Modifiers } from '../board/interaction';
 
 export type Intent =
   | { readonly kind: 'option'; readonly key: number }
-  | { readonly kind: 'confirm' | 'cancel' | 'turnLeft' | 'turnRight' | 'stopHere' | 'undo' | 'sight' | 'toggleRangeRings' | 'toggleAllThreats' | 'toggleLog' | 'toggleRoster' | 'singleModel' | 'remove' };
+  | { readonly kind: 'confirm' | 'cancel' | 'turnLeft' | 'turnRight' | 'stopHere' | 'undo' | 'sight' | 'toggleRangeRings' | 'toggleAllThreats' | 'toggleLog' | 'toggleRoster' | 'singleModel' | 'remove' | 'ping' };
 
 /** KeyboardEvent.key in; Ctrl+Z is undo and every other Ctrl chord is nothing. */
 export function intentOf(key: string, mods: Modifiers): Intent | null {
@@ -27,6 +27,8 @@ export function intentOf(key: string, mods: Modifiers): Intent | null {
     case 'c': return { kind: 'stopHere' };
     case 'v': return { kind: 'toggleRangeRings' };
     case 't': return { kind: 'toggleAllThreats' };
+    case 'Tab': return mods.shift ? null : { kind: 'ping' };        // Shift+Tab stays the browser's
+    case 'p': return { kind: 'ping' };
     case 'Delete': case 'Backspace': return { kind: 'remove' };
     default: return null;
   }

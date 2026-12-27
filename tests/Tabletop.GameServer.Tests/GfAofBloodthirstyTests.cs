@@ -54,13 +54,16 @@ public class GfAofBloodthirstyTests
         return (sim, a, t);
     }
 
+    /// <summary>A Hazardous weapon, whose extra attacks are asked for: a 1 to hit wounds its own model.</summary>
+    static Weapon Asking(int attacks, params PropertyInstance[] rules) => Melee("Axe", attacks, [.. rules, P(GfNames.Hazardous)]);
+
     static List<SequenceStarted> Attacks(Sim sim) => [.. sim.Emitted.OfType<SequenceStarted>().Where(s => s.Sequence == GfNames.AttackSequence)];
     static IEnumerable<Ask> ExtraAttackAsks(Sim sim) => sim.Emitted.OfType<AskOpened>().Select(a => a.Ask).Where(a => a.Question == GfNames.ExtraAttacks);
 
     [Fact]
     public void Each_raw_1_to_block_offers_an_attack_with_that_weapon()
     {
-        var (sim, a, t) = Strike(Melee("Axe", 3), 6, 6, 6, 1, 1, 5, 6, 6, 5, 5);
+        var (sim, a, t) = Strike(Asking(3), 6, 6, 6, 1, 1, 5, 6, 6, 5, 5);
         var ask = sim.AskFor(Samples.Team1);
         Assert.Equal((GfNames.ExtraAttacks, $"{Bloodthirsty}: roll 2 extra attacks?", true), (ask.Question, ask.Prompt, ask.AllowPass));
         Assert.Equal(["Yes", "No"], ((Options)ask.Legal).Choices.Select(c => c.Label));
@@ -79,9 +82,19 @@ public class GfAofBloodthirstyTests
     }
 
     [Fact]
+    public void Without_Hazardous_the_attacks_are_rolled_unasked()
+    {
+        var (sim, _, _) = Strike(Melee("Axe", 3), 6, 6, 6, 1, 1, 5, 6, 6, 5, 5);
+        Assert.Empty(ExtraAttackAsks(sim));
+        Assert.Equal([3, 2], sim.Steps("roll-to-hit").SelectMany(s => s.Rolls).Select(r => r.Dice.Count));
+        Assert.Contains(Bloodthirsty, sim.Steps("roll-to-block").SelectMany(s => s.Applied ?? []));
+        Assert.Empty(sim.State.Projection.Stack);
+    }
+
+    [Fact]
     public void The_generated_attacks_add_none()
     {
-        var (sim, _, _) = Strike(Melee("Axe", 3), 6, 6, 6, 1, 1, 5, 6, 6, 1, 1);
+        var (sim, _, _) = Strike(Asking(3), 6, 6, 6, 1, 1, 5, 6, 6, 1, 1);
         sim.Answer(Samples.Team1, new Chosen("yes"));
         Assert.Single(ExtraAttackAsks(sim));
         Assert.Null(sim.AskForOrNull(Samples.Team1));
@@ -95,7 +108,7 @@ public class GfAofBloodthirstyTests
     [InlineData(1, 1)]
     public void A_rerolled_1_counts_as_it_stands(int rerolled, int offered)
     {
-        var (sim, _, _) = Strike(Melee("Axe", 3, P(Reroll)), 6, 6, 6, 1, 5, 5, rerolled, 5, 5);
+        var (sim, _, _) = Strike(Asking(3, P(Reroll)), 6, 6, 6, 1, 5, 5, rerolled, 5, 5);
         Assert.Contains(sim.Emitted, e => e is DiceRerolled);
         var ask = sim.AskForOrNull(Samples.Team1);
         if (offered == 0) { Assert.Null(ask); Assert.Single(Attacks(sim)); }
@@ -111,7 +124,7 @@ public class GfAofBloodthirstyTests
         Assert.Single(Attacks(shot));
 
         // Melee: a unit of two, one model holding the rule; each part strikes once, every hit lands and every block is a 1.
-        var a = Unit("A", "4+", "4+", [], 2, [], Melee("Axe", 1));
+        var a = Unit("A", "4+", "4+", [], 2, [], Asking(1));
         a = a with { Models = [a.Models[0] with { Properties = [P(Bloodthirsty)] }, a.Models[1]] };
         var t = Unit("T", "4+", "4+", [], 1, [P(GfNames.Tough, 20)]);
         var sim = Aof(State([a], [t], x1: -1, x2: 1), 6, 1);
@@ -137,7 +150,7 @@ public class GfAofBloodthirstyTests
     [InlineData(true)]
     public void No_adds_nothing_and_a_pass_is_No(bool pass)
     {
-        var (sim, _, _) = Strike(Melee("Axe", 3), 6, 6, 6, 1, 1, 5);
+        var (sim, _, _) = Strike(Asking(3), 6, 6, 6, 1, 1, 5);
         sim.Answer(Samples.Team1, pass ? new Passed() : new Chosen("no"));
         Assert.Single(Attacks(sim));
         Assert.Single(sim.Steps("roll-to-hit"));
@@ -150,7 +163,7 @@ public class GfAofBloodthirstyTests
     [Fact]
     public void The_generated_attacks_keep_the_spotter_tokens_and_ask_none()
     {
-        var a = Unit("A", "4+", "4+", [], 1, [P(Bloodthirsty)], Melee("Axe", 3)); var t = Target();
+        var a = Unit("A", "4+", "4+", [], 1, [P(Bloodthirsty)], Asking(3)); var t = Target();
         var sim = Aof(State([a], [t], x1: -1, x2: 1), 6, 6, 6, 1, 1, 5, 6, 6, 5, 5);
         var row = Props.Entry("Piercing Spotter")!.Effects[0].Children[0];
         sim.Append([new GrantAdded(t.Id, new Grant(Guid.CreateVersion7(), row.Id, "Piercing Spotter", a.Id, 1)), new GrantAdded(t.Id, new Grant(Guid.CreateVersion7(), row.Id, "Piercing Spotter", a.Id, 1))]);
@@ -170,7 +183,7 @@ public class GfAofBloodthirstyTests
     [Fact]
     public void The_generated_attacks_ask_the_defender_no_second_choice()
     {
-        var charger = Unit("Charger", "4+", "4+", [], 1, [P(Bloodthirsty)], Melee("Axe", 1));
+        var charger = Unit("Charger", "4+", "4+", [], 1, [P(Bloodthirsty)], Asking(1));
         var defender = Unit("Defender", "4+", "4+", [], 1, [P("Versatile Defense"), P(GfNames.Tough, 6)]);
         var sim = Aof(State([charger], [defender], x1: -12, x2: 0), 6, 1);
         sim.Start(GfNames.ChargeSeq, new SequenceContext(charger.Id, [], [], GfNames.Charge));
@@ -188,7 +201,6 @@ public class GfAofBloodthirstyTests
     public void The_generated_attacks_wounds_are_dealt()
     {
         var (sim, _, t) = Strike(Melee("Axe", 3), 6, 6, 6, 1, 1, 5, 6, 6, 2, 2);
-        sim.Answer(Samples.Team1, new Chosen("yes"));
         Assert.Equal(4, sim.Unit(t.Id).WoundsThisActivation);
         Assert.Equal(4, sim.Steps("roll-to-block").Sum(s => s.Values!.GetValueOrDefault("wounds")));
     }
@@ -197,7 +209,7 @@ public class GfAofBloodthirstyTests
     [Fact]
     public void A_holder_killed_before_the_push_rolls_none()
     {
-        var (sim, a, _) = Strike(Melee("Axe", 3), 6, 6, 6, 1, 1, 5, 6, 6, 5, 5);
+        var (sim, a, _) = Strike(Asking(3), 6, 6, 6, 1, 1, 5, 6, 6, 5, 5);
         sim.Append([new ModelsMoved([new ModelRelocation(a.Models[0].Id, sim.Model(a.Models[0].Id).Location, new OnShelf())])]);
         sim.Answer(Samples.Team1, new Chosen("yes"));
         Assert.Single(Attacks(sim));

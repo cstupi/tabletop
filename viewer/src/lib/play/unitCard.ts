@@ -63,10 +63,10 @@ export const chipText = (c: { kind: string; text: string }): string =>
     : c.text.startsWith(STOOD_PREFIX) ? `${c.text.slice(STOOD_PREFIX.length)} · didn't move`
     : c.text.startsWith(ACTIVATED_PREFIX) ? c.text.slice(ACTIVATED_PREFIX.length) : c.text;
 
-/** UnitCardContent.ChipIcon for the activated chip: the Hold icon for a unit that didn't move during its activation, else activated; null for
- * any other chip. */
-export const chipIcon = (c: { kind: string; text: string }): 'activated' | 'hold' | null =>
-  c.kind !== 'activated' ? null : c.text.startsWith(STOOD_PREFIX) ? 'hold' : 'activated';
+/** UnitCardContent.ChipIcon for the activated chip: the Hold icon for a unit that didn't move during its activation, else activated; the objective icon for a carried
+ * marker's; null for any other chip. */
+export const chipIcon = (c: { kind: string; text: string }): 'activated' | 'hold' | 'objective' | null =>
+  c.kind === 'carries' ? 'objective' : c.kind !== 'activated' ? null : c.text.startsWith(STOOD_PREFIX) ? 'hold' : 'activated';
 
 /** UnitCardContent.Marked: the group holds a picked model (the selection's model ids), so its row is marked. */
 export const groupMarked = (g: ModelGroup, picked: readonly string[]): boolean => g.standing.some((id) => picked.includes(id));

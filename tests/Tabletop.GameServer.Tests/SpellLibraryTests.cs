@@ -105,9 +105,12 @@ public class SpellLibraryTests
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"{name}|{wizard.Models[0].Id}"));
         sim.Answer(Samples.Team1, new Passed());                                                         // the spend window: no tokens for or against
-        var targets = Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal);
-        var target = spell.Targeting!.Side == TargetSide.Friendly ? wizard.Id : targets.Eligible[0];
-        sim.Answer(Samples.Team1, new SelectedPieces([target]));
+        var target = sim.Took("targets") ?? Guid.Empty;                                                 // the one unit it can reach
+        if (sim.AskForOrNull(Samples.Team1) is { Question: "spell_targets", Legal: PieceSelection targets })
+        {
+            target = spell.Targeting!.Side == TargetSide.Friendly ? wizard.Id : targets.Eligible[0];
+            sim.Answer(Samples.Team1, new SelectedPieces([target]));
+        }
         for (var i = 0; i < 50 && sim.State.Projection.OpenAsks.Count > 0; i++)
         {
             var open = sim.State.Projection.OpenAsks.Values.First();

@@ -57,6 +57,23 @@ public class EndSetupTests
     }
 
     [Fact]
+    public async Task Setup_does_not_end_on_a_table_the_scoring_cannot_be_played_on()
+    {
+        using var factory = GameServerFactory.WithoutScheduler(db);
+        var seeded = await db.SeedGameAsync(GameStatus.Lobby, teams: 2);
+        await using var creator = await TestClient.OpenAsync(factory);
+        var game = (await creator.ConnectAsync(seeded.CreatorAccountId, seeded.GameId)).Game;
+        await creator.SendAsync(Edit(new SetConfiguration(game.Name, game.PropertiesHash, game.SchedulerShape, game.Enforcement, game.WaitsBetweenSteps,
+            new Dictionary<string, string> { ["scoring"] = "sabotage" })));
+        await creator.ExpectAsync<GameInfoMessage>();
+        await creator.SendAsync(Edit(new StartSetup())); await creator.ExpectAsync<BoardMessage>();
+        await creator.SendAsync(Edit(new EndSetup()));
+        var refused = await creator.ExpectAsync<Refused>();
+        Assert.Equal((RefusalReason.Illegal, "Sabotage needs two objective markers, one for each team; the table has 0"), (refused.Reason, refused.Detail));
+        Assert.Equal(GameStatus.Setup, db.GameRows.Game(seeded.GameId)!.Status);
+    }
+
+    [Fact]
     public async Task A_fresh_process_hydrates_the_played_game_from_rows_and_log()
     {
         var seeded = await db.SeedGameAsync(GameStatus.Lobby, teams: 2);

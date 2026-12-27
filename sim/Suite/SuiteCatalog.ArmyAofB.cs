@@ -7,20 +7,20 @@ public static partial class SuiteCatalog
 {
     private static partial class ArmyGames
     {
-        const string GuardedAof = "\"If most models in this unit have this rule, as long as they haven't activated and moved during their activation this round, they get +1 to Defense rolls.\"";
-        const string HoldTheLineAof = "\"If most models in this unit have this rule, as long as they haven't activated and moved during their activation this round, they get +1 to Morale Test rolls.\"";
-        const string ScreenedAof = "\"If most models in this unit have this rule, as long as they haven't activated and moved during their activation round, enemy units shooting/charging them get -1 to hit rolls .\"";
-        const string ShadowbornAof = "\"If most models in this unit have this rule, as long as they haven't activated and moved during their activation this round, when they are targeted by an enemy unit for shooting/charging, the enemy unit gets -4\"/-2\" range to a min. of 6\".\"";
+        const string GuardedAof = "\"If most models in this unit have this rule, they get +1 to Defense rolls, as long as during this round this unit hasn't activated yet or activated but didn't move during its activation.\"";
+        const string HoldTheLineAof = "\"If most models in this unit have this rule, they get +1 to Morale Test rolls, as long as during this round this unit hasn't activated yet or activated but didn't move during its activation.\"";
+        const string ScreenedAof = "\"If most models in this unit have this rule, enemy units shooting/charging them get -1 to hit rolls, as long as during this round this unit hasn't activated yet or activated but didn't move during its activation\"";
+        const string ShadowbornAof = "\"If most models in this unit have this rule, when they are targeted by an enemy unit for shooting/charging, that unit gets -4\"/-2\" range to a min. of 6\", as long as during this round this unit hasn't activated yet or activated but didn't move during its activation.\"";
         const string WildVeilAof = ShadowbornAof;
-        const string RangedShroudingAof = "\"If most models in this unit have this rule, as long as they haven't activated and moved during their activation this round, when they are targeted by an enemy unit for shooting, the enemy unit gets -4\" range to a min. of 6\".\"";
-        const string MeleeShroudingAof = "\"If most models in this unit have this rule, as long as they haven't activated and moved during their activation this round, when they are targeted by an enemy unit for charging, the enemy unit gets -2\" range to a min. of 6\".\"";
-        const string VersatileDefenseAof = "\"When a unit where most models have this rule is attacked, as long as they haven't activated and moved during their activation this round, pick one effect: the unit either gets +1 to Defense rolls, or enemy units get -1 to hit rolls against it. Note that you may pick a different effect each time the unit is attacked.\"";
-        const string AngelicBlessingAof = "\"When a unit where most models have this rule takes wounds, roll one die for each. If the wound was from a spell, then it is ignored on a 2+. If the wound was not from a spell, and the models haven't activated and moved during their activation this round, then it is ignored on a 6+ instead.\"";
-        const string EnhancedSturdyAof = "\"If most models in this unit have Sturdy, they always get +1 to Defense rolls from Sturdy (instead of only as long as they haven't activated and moved during their activation).\"";
-        const string EnhancedHoldTheLineAof = "\"If most models in this unit have Hold the Line, they always get +1 to Morale Test rolls from Hold the Line (instead of only as long as they haven't activated and moved during their activation).\"";
-        const string EnhancedFogAof = "\"If most models in this unit have {0}, enemies attacking them always get -1 to hit rolls from {0} (instead of only as long as they haven't activated and moved during their activation).\"";
-        const string EnhancedAngelicBlessingAof = "\"If most models in this unit have Angelic Blessing, they always ignore shooting/charging wounds on rolls of 6+ from Angelic Blessing (instead of only as long as they haven't activated and moved during their activation).\"";
-        const string EnhancedVeilAof = "\"If most models in this unit have {0}, enemy units shooting/charging it always get -4\"/-2\" range when targeting it from {0} (instead of only as long as they haven't activated and moved during their activation).\"";
+        const string RangedShroudingAof = "\"If most models in this unit have this rule, when they are targeted by an enemy unit for shooting, that unit gets -4\" range to a min. of 6\", as long as during this round this unit hasn't activated yet or activated but didn't move during its activation.\"";
+        const string MeleeShroudingAof = "\"If most models in this unit have this rule, when they are targeted by an enemy unit for charging, that unit gets -2\" range to a min. of 6\", as long as during this round this unit hasn't activated yet or activated but didn't move during its activation.\"";
+        const string VersatileDefenseAof = "\"When a unit where most models have this rule is attacked, pick one effect: the unit either gets +1 to Defense rolls, or enemy units get -1 to hit rolls against it, as long as during this round this unit hasn't activated yet or activated but didn't move during its activation. Note that you may pick a different effect each time the unit is attacked.\"";
+        const string AngelicBlessingAof = "\"When a unit where most models have this rule takes wounds, roll one die for each. If the wound was from a spell, then it is ignored on a 2+. If the wound was not from a spell, then it is ignored on a 6+ instead, as long as during this round this unit hasn't activated yet or activated but didn't move during its activation.\"";
+        const string EnhancedSturdyAof = "\"If most models in this unit have Sturdy, they always get +1 to Defense rolls from Sturdy (instead of only as long as this unit hasn't activated yet or activated but didn't move during its activation).\"";
+        const string EnhancedHoldTheLineAof = "\"If most models in this unit have Hold the Line, they always get +1 to Morale Test rolls from Hold the Line (instead of only as long as this unit hasn't activated yet or activated but didn't move during its activation).\"";
+        const string EnhancedFogAof = "\"If most models in this unit have {0}, enemies attacking them always get -1 to hit rolls from {0} (instead of only as long as this unit hasn't activated yet or activated but didn't move during its activation).\"";
+        const string EnhancedAngelicBlessingAof = "\"If most models in this unit have Angelic Blessing, they always ignore shooting/charging wounds on rolls of 6+ from Angelic Blessing (instead of only as long as this unit hasn't activated yet or activated but didn't move during its activation).\"";
+        const string EnhancedVeilAof = "\"If most models in this unit have {0}, enemy units shooting/charging it always get -4\"/-2\" range when targeting it from {0} (instead of only as long as this unit hasn't activated yet or activated but didn't move during its activation).\"";
 
         /// <summary>
         /// Batch B's layout (StillB): unit 1, one Tough model holding the rules, is shot by two one-model opponent units over three rounds; the
@@ -30,10 +30,10 @@ public static partial class SuiteCatalog
             IReadOnlyList<DiceFix>? dice = null, int tough = 30, int enemyAttacks = 2, int enemyRange = 60, Action<ScriptBuilder>? more = null, bool near = false,
             IReadOnlyDictionary<int, Tabletop.Geometry.Point2>? anchors = null, IReadOnlyDictionary<int, Tabletop.Geometry.Point2>? enemyAnchors = null,
             string? enemyBook = null, IReadOnlyList<ScenarioModel>? enemyCarriers = null) =>
-            Aiming(Game(book, name, Play.Shot, covers, [.. rules, R(1, "Tough", tough)], dice ?? [], [check], models: 1, units: near ? 3 : 2, enemyUnits: near ? 3 : 2, enemyModels: 1,
+            Under(book, Aiming(Game(book, name, Play.Shot, covers, [.. rules, R(1, "Tough", tough)], dice ?? [], [check], models: 1, units: near ? 3 : 2, enemyUnits: near ? 3 : 2, enemyModels: 1,
                 enemyAttacks: enemyAttacks, enemyRange: enemyRange, rounds: 3, anchors: anchors ?? StillB.Units(StillB.Shot, near ? 3 : 2),
                 enemyAnchors: enemyAnchors ?? StillB.Units(StillB.ShotEnemy, near ? 3 : 2), enemyBook: enemyBook, enemyCarriers: enemyCarriers, holdByImmobile: false,
-                more: s => { StillB.Order(book.Army)(s); more?.Invoke(s); }), 1, $"{book.Army} unit 1").InAof();
+                more: s => { StillB.Order(book.Army)(s); more?.Invoke(s); }), 1, $"{book.Army} unit 1"));
 
         /// <summary>
         /// The layout charged: the opponents, within 10" of unit 1, charge it on each activation with blades of no attacks, and unit 1 never strikes
@@ -55,7 +55,7 @@ public static partial class SuiteCatalog
                 });
             var script = game.Scenario.Script;
             var kept = script.Answers.Where(kv => kv.Key.Question != "strike_back").ToDictionary(kv => kv.Key, kv => kv.Value);
-            return (game with { Scenario = game.Scenario with { Script = new AnswerScript(kept) { Matches = script.Matches } } }).InAof();
+            return Under(book, game with { Scenario = game.Scenario with { Script = new AnswerScript(kept) { Matches = script.Matches } } });
         }
 
         /// <summary>Each opponent's hits, every round, fixed at 6, so every occasion has dice to read.</summary>

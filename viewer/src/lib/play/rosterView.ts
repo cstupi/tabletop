@@ -3,6 +3,7 @@
 
 import type { ModelInPlay, Projection, UnitInPlay } from '../live/apply';
 import type { GameInfo } from '../protocol/wire.generated';
+import { carriesText } from './carriedMarkers';
 import { actionFrame } from './headerView';
 import type { Names } from './names';
 import { reserveOf, shownCondition } from './rosterReserve';
@@ -15,7 +16,7 @@ export { words } from './rosterReserve';
  * property places it, else null. */
 export interface RosterRow {
   readonly unitId: string; readonly name: string; readonly activated: boolean; readonly left: number; readonly max: number;
-  readonly offTable: boolean; readonly conditions: readonly string[]; readonly inside: string | null; readonly reserve: string | null;
+  readonly offTable: boolean; readonly conditions: readonly string[]; readonly inside: string | null; readonly carries: string | null; readonly reserve: string | null;
   /** The active unit (the action frame's actor): its row carries the turn mark. */
   readonly acting: boolean;
   /** During deployment, the rule that lets the unit be held off the table (setAsideView), else null. */
@@ -64,7 +65,7 @@ function rowOf(p: Projection, u: UnitInPlay, maxWounds: ReadonlyMap<string, numb
   return {
     unitId: u.id, name: u.definition.name, activated: u.actions.size > 0, left, max: models.reduce((sum, x) => sum + x.max, 0),
     offTable: !models.some((x) => onTable(x.m)), conditions: [...conditions].filter(shownCondition).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
-    inside: transport?.definition.name ?? null, reserve: reserveOf(p, u), acting: u.id === acting, setAside: setAsideChipOf(p, u.id, setAsideRules),
+    inside: transport?.definition.name ?? null, carries: carriesText(p, u.id), reserve: reserveOf(p, u), acting: u.id === acting, setAside: setAsideChipOf(p, u.id, setAsideRules),
   };
 }
 

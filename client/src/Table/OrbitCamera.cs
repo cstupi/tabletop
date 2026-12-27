@@ -19,7 +19,7 @@ public partial class OrbitCamera : Camera3D
     public float Distance { get => _distance; set { _distance = value; Apply(); } }
 
     public void FocusOn(TableSize size) { _size = size; _target = WorldFrame.ToGodot(new Point3(size.Width / 2, size.Length / 2, 0)); _distance = (float)Math.Max(size.Width, size.Length) * 0.9f; Apply(); }
-    /// <summary>Look at a point, keeping the distance and angle: Tab, Space and the roster bring a unit to the centre of the screen.
+    /// <summary>Look at a point, keeping the distance and angle: Next unit, Space and the roster bring a unit to the centre of the screen.
     /// The player's own focus (byPlayer) counts as a camera move for follow but does not stop its own glide.</summary>
     public void Centre(Vector3 target, bool byPlayer = false)
     {

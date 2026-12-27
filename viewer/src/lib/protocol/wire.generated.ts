@@ -78,9 +78,10 @@ export interface Ask {
   readonly sealed: boolean;
   readonly windowKind?: string;
   readonly frameId?: string;
+  readonly rule?: string;
 }
 
-export type AskAnswer = Chosen | SelectedPieces | Allocated | Assigned | Destinations | TokensSpent | Confirmed | Passed;
+export type AskAnswer = Chosen | SelectedPieces | Allocated | Assigned | Destinations | TokensSpent | MarkerPlaced | Confirmed | Passed;
 
 export interface AskAnswered {
   readonly kind: 'ask_answered';
@@ -263,7 +264,7 @@ export interface EndSetup {
 
 export type Enforcement = 'silent' | 'warn' | 'strict';
 
-export type EventPayload = RoundStarted | RoundEnded | GameEnded | TurnStarted | TurnEnded | PhaseStarted | SequenceStarted | StepCompleted | SequenceFinished | SequenceAbandoned | AskOpened | AskAnswered | AskClosed | DiceRerolled | DiceEdited | Undone | ModelsMoved | WoundsSet | ConditionSet | ActionRecorded | ActionRecordCleared | GrantAdded | GrantRemoved | SpellTokensSet | WoundsThisActivationSet | ScoreSet | MarkerMoved | ObjectiveControlSet;
+export type EventPayload = RoundStarted | RoundEnded | GameEnded | TurnStarted | TurnEnded | PhaseStarted | SequenceStarted | StepCompleted | SequenceFinished | SequenceAbandoned | AskOpened | AskAnswered | AskClosed | DiceRerolled | DiceEdited | Undone | ModelsMoved | WoundsSet | ConditionSet | ActionRecorded | ActionRecordCleared | GrantAdded | GrantRemoved | SpellTokensSet | WoundsThisActivationSet | ScoreSet | MarkerMoved | ObjectiveControlSet | ObjectiveDestroyed | ObjectiveCarried | ObjectiveDropped;
 
 export interface EventsMessage {
   readonly kind: 'events';
@@ -371,7 +372,7 @@ export interface LeaveTeam {
   readonly teamId: string;
 }
 
-export type LegalSet = Options | PieceSelection | Allocation | Assignment | MoveRegion | TokenSpend | Confirmation;
+export type LegalSet = Options | PieceSelection | Allocation | Assignment | MoveRegion | TokenSpend | MarkerPlacement | Confirmation;
 
 export type Location = OnTable | OnShelf | Inside;
 
@@ -394,6 +395,23 @@ export interface MarkerMoved {
   readonly yaw: Yaw;
 }
 
+export interface MarkerPlaced {
+  readonly kind: 'marker_placed';
+  readonly position: Point3;
+}
+
+export interface MarkerPlacement {
+  readonly kind: 'marker_placement';
+  readonly markerId: string;
+  readonly near: readonly PlacedModel[];
+  readonly within: number;
+}
+
+export interface ModelBody {
+  readonly base: Base;
+  readonly height: number;
+}
+
 export interface ModelFacts {
   readonly kind: 'model_facts';
   readonly maxWounds: { readonly [key: string]: number };
@@ -404,6 +422,7 @@ export interface ModelFacts {
   readonly setAsideRules?: { readonly [key: string]: SetAsideRule };
   readonly objectives?: readonly ObjectiveStanding[];
   readonly standing?: { readonly [key: string]: readonly string[] };
+  readonly scores?: ScoreLine;
 }
 
 export interface ModelJump {
@@ -499,10 +518,27 @@ export interface MoveTerrain {
   readonly yaw: Yaw;
 }
 
+export interface ObjectiveCarried {
+  readonly kind: 'objective_carried';
+  readonly markerId: string;
+  readonly unitId: string;
+}
+
 export interface ObjectiveControlSet {
   readonly kind: 'objective_control_set';
   readonly markerId: string;
   readonly teamId?: string;
+}
+
+export interface ObjectiveDestroyed {
+  readonly kind: 'objective_destroyed';
+  readonly markerId: string;
+}
+
+export interface ObjectiveDropped {
+  readonly kind: 'objective_dropped';
+  readonly markerId: string;
+  readonly position: Point3;
 }
 
 export interface ObjectiveIfMoved {
@@ -513,7 +549,7 @@ export interface ObjectiveIfMoved {
   readonly missedTeamId?: string;
 }
 
-export type ObjectiveOutcome = 'unreached' | 'taken' | 'contested';
+export type ObjectiveOutcome = 'unreached' | 'taken' | 'contested' | 'destroyed';
 
 export interface ObjectiveStanding {
   readonly markerId: string;
@@ -589,6 +625,22 @@ export interface PieceSelection {
   readonly closest?: readonly string[];
   readonly range?: TargetRange;
   readonly standing?: { readonly [key: string]: StandingTerms };
+}
+
+export interface Ping {
+  readonly sender: string;
+  readonly point: Point3;
+  readonly target?: string;
+}
+
+export interface PingMessage {
+  readonly kind: 'ping';
+  readonly ping: Ping;
+}
+
+export interface PlacedModel {
+  readonly body: ModelBody;
+  readonly placement: Placement;
 }
 
 export interface Placement {
@@ -746,10 +798,16 @@ export interface ScaleTerrain {
 
 export type SchedulerShape = 'player-turn' | 'alternating-activation';
 
+export interface ScoreLine {
+  readonly word: string;
+  readonly teams: { readonly [key: string]: number };
+}
+
 export interface ScoreSet {
   readonly kind: 'score_set';
   readonly teamId: string;
   readonly score: number;
+  readonly gained?: number;
 }
 
 export interface SelectedPieces {
@@ -898,7 +956,7 @@ export interface SightQuery {
   readonly targetUnitId: string;
 }
 
-export type SocketMessage = Connect | Welcome | GameInfoMessage | RulesOptionsMessage | BoardMessage | EventsMessage | Refused | Rejected | CommandMessage | EditMessage | AtRest | Reauth | SightQuery | SightAnswer | ModelFacts;
+export type SocketMessage = Connect | Welcome | GameInfoMessage | RulesOptionsMessage | BoardMessage | EventsMessage | Refused | Rejected | CommandMessage | EditMessage | AtRest | Reauth | SightQuery | SightAnswer | ModelFacts | PingMessage;
 
 export interface SpellTokensSet {
   readonly kind: 'spell_tokens_set';
@@ -918,7 +976,7 @@ export interface StartSetup {
   readonly kind: 'start_setup';
 }
 
-export type StateChange = ModelsMoved | WoundsSet | ConditionSet | ActionRecorded | ActionRecordCleared | GrantAdded | GrantRemoved | SpellTokensSet | WoundsThisActivationSet | ScoreSet | MarkerMoved | ObjectiveControlSet;
+export type StateChange = ModelsMoved | WoundsSet | ConditionSet | ActionRecorded | ActionRecordCleared | GrantAdded | GrantRemoved | SpellTokensSet | WoundsThisActivationSet | ScoreSet | MarkerMoved | ObjectiveControlSet | ObjectiveDestroyed | ObjectiveCarried | ObjectiveDropped;
 
 export interface StepCompleted {
   readonly kind: 'step_completed';

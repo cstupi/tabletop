@@ -323,7 +323,7 @@ public class ClausesWoundsCastingTests
         var (sim, _, c, foe) = Conduit();
         Assert.Equal("cast_from", sim.AskFor(Samples.Team1).Question);
         sim.Answer(Samples.Team1, new Chosen(fromConduit ? $"{c.Models[0].Id:N}" : "self"));
-        var targets = sim.AskForOrNull(Samples.Team1) is { Question: "spell_targets", Legal: PieceSelection ps } ? ps.Eligible : [];
+        var targets = sim.AskForOrNull(Samples.Team1) is { Question: "spell_targets", Legal: PieceSelection ps } ? ps.Eligible : sim.Took("targets") is { } only ? [only] : [];
         Assert.Equal(fromConduit, targets.Contains(foe.Id));                             // 10" from the conduit, 20" from the caster
         if (!fromConduit) { Assert.Empty(sim.Steps("roll")); return; }                  // no target from the caster: the cast ends before its roll
         Target(sim);

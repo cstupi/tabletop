@@ -5,13 +5,14 @@
 
 import type { ModelInPlay, Projection, UnitInPlay } from '../live/apply';
 import type { ModelSlot, PropertyInstance, Unit, Weapon } from '../protocol/wire.generated';
+import { carriesText } from './carriedMarkers';
 import type { Names } from './names';
 import { onCard, reserveOf, words } from './rosterReserve';
 import type { RuleTexts } from './ruleTexts';
 
 /** A rule as the sheet shows it: its label with the parameter, its catalog text, and the *not automated* tag (a loaded catalog without it). */
 export interface SheetRule { readonly label: string; readonly text: string | null; readonly notAutomated: boolean }
-export type ChipKind = 'activated' | 'condition' | 'spell_tokens' | 'grant' | 'reserve';
+export type ChipKind = 'activated' | 'condition' | 'spell_tokens' | 'grant' | 'reserve' | 'carries';
 /** UnitCardContent.ActivatedPrefix and StoodPrefix: the activated chip's text, and that of a unit that activated but didn't move during its activation. */
 export const ACTIVATED_PREFIX = 'Activated: ', STOOD_PREFIX = "Activated, didn't move: ";
 /** A status chip; a condition keeps the raw condition name, the key an icon is looked up by. */
@@ -106,6 +107,8 @@ function chipsOf(p: Projection, n: Names, unit: UnitInPlay, movedMark: string | 
     const prefix = movedMark !== null && !unit.conditions.has(movedMark) ? STOOD_PREFIX : ACTIVATED_PREFIX;
     chips.push({ kind: 'activated', text: `${prefix}${[...unit.actions].sort(ordinal).join(', ')}` });
   }
+  const carries = carriesText(p, unit.id);
+  if (carries !== null) chips.push({ kind: 'carries', text: carries });
   for (const c of onCard(unit.conditions).sort(ordinal)) chips.push({ kind: 'condition', text: words(c), condition: c });
   let tokens = 0;
   for (const m of p.models.values()) if (m.unitId === unit.id) tokens += m.spellTokens;

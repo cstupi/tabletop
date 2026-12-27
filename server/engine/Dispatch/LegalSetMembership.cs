@@ -27,6 +27,8 @@ public static class LegalSetMembership
         // Keys and per-key caps, and no total: a spend is any number up to a maximum (p.13). Whether the answering
         // team owns a key is the spend step's, as MoveRegion's distance is the move step's — no state answers it here.
         TokensSpent t => ask.Legal is TokenSpend ts && t.Counts.All(kv => ts.MaxByModel.TryGetValue(kv.Key, out var max) && kv.Value >= 0 && kv.Value <= max),
+        MarkerPlaced m => ask.Legal is MarkerPlacement mp && double.IsFinite(m.Position.X) && double.IsFinite(m.Position.Y) && double.IsFinite(m.Position.Z)
+                          && mp.Allows(m.Position.Horizontal),
         Confirmed => ask.Legal is Confirmation,
         _ => false,
     };

@@ -45,7 +45,7 @@ seven:
 | `RollSpec RollSpec(string roll)`, `sealed record RollSpec(string Roll, RollConvention Convention, Func<LiveSet, Side, int?> Threshold)` | convention and threshold derivation, per roll |
 | `string HitRoll { get; }` | the roll `ToHitPenalties` suppresses |
 | `string DefenseRoll { get; }` | the roll `PositiveDefense` suppresses |
-| `IRL<Reaction> ReactionsAt(GameState, PropertySet, string point, FrameView)`, `sealed record Reaction(Guid TeamId, string OptionId, string Label, string Sequence, SequenceContext Context)` | who may react at a window |
+| `IRL<Reaction> ReactionsAt(GameState, PropertySet, string point, FrameView)`, `sealed record Reaction(Guid TeamId, string OptionId, string Label, string Sequence, SequenceContext Context, TargetRange? Range = null, bool Direct = false)` | who may react at a window |
 | `IRL<SequenceStart> EndOfTurnSequences(GameState, PropertySet, TurnContext)`, `sealed record SequenceStart(string Sequence, SequenceContext Context)` | OPR: end-of-activation morale tests |
 | `IRL<StateChange> OnRoundStarted(GameState, PropertySet, int round)` | OPR: clear `fatigued`, grant `Caster(X)` tokens capped at 6; round 0 yields none |
 | `IRL<StateChange> OnTurnEnded(GameState, PropertySet, TurnContext)` | OPR: `WoundsThisActivation` to 0; an idle activation, or an Aircraft's Advance, clears `shaken` |
@@ -69,7 +69,7 @@ batch that started it; with it on, a gate holds it across dispatches. The order 
 `rolled_<ordinal>_<k>` (each team's k-th face, which the client shows as the roll-off's result).
 
 Ask questions a client may see, which the client-shell module renders from their legal-set
-shapes: `move`, `shoot_or_not`, `declare_targets`, `takedown_target`, `remove_casualties`, `charge_target`,
+shapes: `move`, `declare_targets`, `takedown_target`, `remove_casualties`, `charge_target`,
 `counter` (3.6.0), `strike_back`, `disembark`, `cast`, `spell_targets`, plus the engine's `confirm`, `react` and
 `spend_tokens`. Window kinds: `before-attacking`, `casting`; a client shows every window Ask and never passes one for the player.
 

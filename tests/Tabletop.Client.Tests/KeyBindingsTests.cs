@@ -18,10 +18,8 @@ public class KeyBindingsTests
         (HotKey.Shift, _, _) => Intent.SingleModel,
         (HotKey.L, _, _) => Intent.Sight,
         (HotKey.M, _, _) => Intent.Measure,
-        (HotKey.P, _, _) => Intent.Ping,
+        (HotKey.P or HotKey.Tab or HotKey.Backtab, _, _) => Intent.Ping,
         (HotKey.G, _, _) => Intent.ToggleLog,
-        (HotKey.Tab, false, _) => Intent.NextUnit,
-        (HotKey.Tab, true, _) or (HotKey.Backtab, _, _) => Intent.PreviousUnit,
         (HotKey.Space, _, _) => Intent.FocusCamera,
         (HotKey.Home, _, _) => Intent.CameraTop,
         (HotKey.End, _, _) => Intent.CameraLevel,
@@ -54,12 +52,13 @@ public class KeyBindingsTests
     }
 
     [Fact]
-    public void Backtab_is_shift_tab_so_previous_unit_reads_one_binding()
+    public void Backtab_is_shift_tab_and_next_and_previous_unit_have_no_key()
     {
-        Assert.Equal(["⇧", "Tab"], KeyBindings.Caps(Assert.Single(KeyBindings.Default.Of(Intent.PreviousUnit))));
+        Assert.Empty(KeyBindings.Default.Of(Intent.NextUnit)); Assert.Empty(KeyBindings.Default.Of(Intent.PreviousUnit));   // #159
+        Assert.Equal(Intent.Ping, KeyBindings.Default.Of(HotKey.Backtab, true, false));
         Assert.Equal(KeyBindings.Capture(Intent.PreviousUnit, HotKey.Tab, true, false), KeyBindings.Capture(Intent.PreviousUnit, HotKey.Backtab, false, false));
         var rebound = KeyBindings.Default.With(Intent.PreviousUnit, 0, new KeyBinding(HotKey.J));
-        Assert.Null(rebound.Of(HotKey.Backtab, true, false));
+        Assert.Equal(Intent.PreviousUnit, rebound.Of(HotKey.J, false, false));
     }
 
     [Fact]

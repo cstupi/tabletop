@@ -113,8 +113,8 @@ public sealed class StepContext(GameState state, PropertySet properties, IGameRu
     }
 
     /// <summary>An Ask to one team; any seat of the team answers it (rulebook p.50 Team Games).</summary>
-    public Ask Ask(string question, string prompt, Guid team, LegalSet legal, bool allowPass = false, string? windowKind = null) =>
-        new(Guid.CreateVersion7(), question, prompt, [team], legal, allowPass, false, windowKind, Frame.Id);
+    public Ask Ask(string question, string prompt, Guid team, LegalSet legal, bool allowPass = false, string? windowKind = null, string? rule = null) =>
+        new(Guid.CreateVersion7(), question, prompt, [team], legal, allowPass, false, windowKind, Frame.Id, rule);
 
     public Ask SealedAsk(string question, string prompt, IReadOnlyList<Guid> teams, LegalSet legal, string windowKind) =>
         new(Guid.CreateVersion7(), question, prompt, teams, legal, true, true, windowKind, Frame.Id);

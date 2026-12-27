@@ -26,7 +26,7 @@ public class GfDiceMoves36Tests
         a = a with { Models = [a.Models[0] with { Properties = [P(rule)] }, a.Models[1] with { Properties = [P(rule)] }, a.Models[2]] };
         var sim = Sim.Gf(rules, State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), 5);
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen($"{rule}|{a.Id:N}"));
+        sim.Use(Samples.Team1, $"{rule}|{a.Id:N}");
         var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal((allowance, placement), (region.Allowance, region.PassesModels));                // a 5 halved and rounded up, +1 for D3+1
         Assert.Equal([a.Models[0].Id, a.Models[1].Id], region.ModelIds);
@@ -41,7 +41,7 @@ public class GfDiceMoves36Tests
         a = a with { Models = [a.Models[0] with { Properties = [P("Rapid Blink")] }, a.Models[1]] };
         var sim = Sim.Gf36(State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), 3);   // D3 = 2
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen($"Rapid Blink|{a.Id:N}"));
+        sim.Use(Samples.Team1, $"Rapid Blink|{a.Id:N}");
         Assert.Equal(2.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
         var m = a.Models[0].Id; var at = ((OnTable)sim.Model(m).Location).Placement;
         sim.Answer(Samples.Team1, new Destinations([new ModelRelocation(m, sim.Model(m).Location, new OnTable(at with { Position = at.Position with { Y = at.Position.Y + 1.5 } }))]));
@@ -50,16 +50,14 @@ public class GfDiceMoves36Tests
     }
 
     [Theory]
-    [InlineData(RuleSets.Gf351Id, "Dash: place within D3+1\"", true)]
-    [InlineData(RuleSets.Gf360Id, "Dash: move up to D3+1\"", false)]
-    public void Dash_rolls_d3_plus_one_at_the_end_of_the_activation(string rules, string label, bool placement)
+    [InlineData(RuleSets.Gf351Id, "Dash: rolled 1, place anywhere fully within 2\"", true)]
+    [InlineData(RuleSets.Gf360Id, "Dash: rolled 1, move up to 2\"", false)]
+    public void Dash_rolls_d3_plus_one_at_the_end_of_the_activation(string rules, string prompt, bool placement)
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Dash")]);
         var sim = Sim.Gf(rules, State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), 1);   // D3 = 1, +1
         sim.Start(GfNames.ActivationEndSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
-        var use = Assert.Single(Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal).Choices);
-        Assert.Equal(label, use.Label);
-        sim.Answer(Samples.Team1, new Chosen(use.Id));
+        Assert.Equal((prompt, "Dash"), (sim.AskFor(Samples.Team1).Prompt, sim.AskFor(Samples.Team1).Rule));
         var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal((2.0, placement), (region.Allowance, region.PassesModels));
     }

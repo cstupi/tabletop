@@ -101,10 +101,10 @@ export class Names {
 
   /** An objective marker by its label, its moved copy's first. One with no label is "Objective" and its place in setup's order
    *  ("Objective 2"), never an id. */
-  marker(id: string): string {
-    const p = this.#projection;
-    const m = p?.markers.get(id) ?? p?.board.table.markers.find((x) => x.id === id);
-    if (p === null || p === undefined || m === undefined) return Names.short(id);
+  marker(id: string): string { return this.#projection === null ? Names.short(id) : Names.markerOf(this.#projection, id); }
+  static markerOf(p: Projection, id: string): string {
+    const m = p.markers.get(id) ?? p.board.table.markers.find((x) => x.id === id);
+    if (m === undefined) return Names.short(id);
     if (m.label !== undefined && m.label !== null && m.label.trim() !== '') return m.label;
     return `Objective ${p.board.table.markers.findIndex((x) => x.id === id) + 1}`;
   }

@@ -92,7 +92,8 @@ public class ObjectiveStandingTests
     public void A_game_without_markers_has_no_standings()
     {
         var full = State([Red], [Blue]);
-        var s = new GameState(full.Info, full.Board with { Table = full.Board.Table with { Markers = [] } }, full.Applier, full.Rules);
+        var board = full.Board with { Table = full.Board.Table with { Markers = [] } };
+        var s = new GameState(full.Info, board, new EventApplier(board, full.Info), full.Rules);
         Assert.Empty(GfObjectives.Standings(s, TestProperties.Core));
         Assert.Null(GfObjectives.IfMoved(s, TestProperties.Core, Red.Id));
     }

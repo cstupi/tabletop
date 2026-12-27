@@ -4,7 +4,7 @@
 // reauthenticates every minute and rebuilds from the server on every connect. It judges nothing: the server refuses.
 
 import type {
-  Board, Command, Connect, Edit, GameEvent, GameInfo, ObjectiveStanding, Refused, RulesOptionCatalog, SetAsideRule, SightAnswer, SocketMessage, TableState, UnitCoherency, UnitThreat, ZoneLegs,
+  Board, Command, Connect, Edit, GameEvent, GameInfo, ObjectiveStanding, Refused, RulesOptionCatalog, ScoreLine, SetAsideRule, SightAnswer, SocketMessage, TableState, UnitCoherency, UnitThreat, ZoneLegs, Ping, Point3,
 } from '../protocol/wire.generated';
 import { PROTOCOL_VERSION } from '../protocol/wire.generated';
 import { Applier, ProjectionDesyncError, type Projection } from '../live/apply';
@@ -55,6 +55,8 @@ export interface ConnectionState {
   readonly standing: ReadonlyMap<string, readonly string[]>;
   /** Each objective's round-end forecast (ModelFacts.objectives, objective standing spec): the board's rings and chips, the hover panel. */
   readonly objectives: readonly ObjectiveStanding[];
+  /** Each team's number under the game's scoring and what it counts (ModelFacts.scores); null before any. */
+  readonly scores: ScoreLine | null;
   /** From a board until a model_facts frame or an empty events page (Session.CatchingUp). */
   readonly catchingUp: boolean;
   /** Player text for the last close or rejection (feedback.ts); null while nothing went wrong. */
@@ -84,6 +86,10 @@ export interface GameConnection {
   onEvents(listener: (events: readonly GameEvent[]) => void): () => void;
   /** Every Refused, with Feedback.Refusal's text (null for a watcher's refused presence), even one for a send that already settled. */
   onRefused(listener: (refused: Refused, text: string | null) => void): () => void;
+  /** Every ping, mine too (the server relays a ping to everyone but its sender). */
+  onPing(listener: (ping: Ping) => void): () => void;
+  /** Points everyone at a place on the table; dropped while not connected. */
+  ping(at: Point3): void;
   /** Sends now when welcomed, queues while reconnecting (16 at most), else rejects with SendError('not_connected'). */
   sendEdit(edit: Edit): Promise<SendOutcome>;
   sendCommand(command: Command): Promise<SendOutcome>;
@@ -126,7 +132,7 @@ type Send = {
 
 const INITIAL: ConnectionState = {
   phase: 'connecting', game: null, participantId: null, options: NO_OPTIONS, zones: null, terrainWords: null, terrainRules: null, markerRange: null, coherency: null, activationMoveCondition: null, draft: null, board: null, log: [], projection: null,
-  maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), standing: new Map(), objectives: [], catchingUp: true, closeReason: null,
+  maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), standing: new Map(), objectives: [], scores: null, catchingUp: true, closeReason: null,
 };
 
 export function connectGame(options: ConnectionOptions): GameConnection {
@@ -137,6 +143,7 @@ export function connectGame(options: ConnectionOptions): GameConnection {
   let state: ConnectionState = INITIAL;
   const stateListeners = new Set<(state: ConnectionState) => void>();
   const eventListeners = new Set<(events: readonly GameEvent[]) => void>();
+  const pingListeners = new Set<(ping: Ping) => void>();
   const refusedListeners = new Set<(refused: Refused, text: string | null) => void>();
 
   let socket: SocketLike | null = null;
@@ -174,7 +181,7 @@ export function connectGame(options: ConnectionOptions): GameConnection {
     settled.clear();
     publish({
       game: null, participantId: null, draft: null, board: null, log: [], projection: null,
-      maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), standing: new Map(), objectives: [], catchingUp: true,
+      maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), standing: new Map(), objectives: [], scores: null, catchingUp: true,
     });
   }
 
@@ -334,6 +341,7 @@ export function connectGame(options: ConnectionOptions): GameConnection {
           inCover: new Set(frame.inCover ?? []),
           standing: new Map(frame.standing !== undefined ? Object.entries(frame.standing) : (frame.inCover ?? []).map((u) => [u, ['cover']] as const)),
           objectives: frame.objectives ?? [],
+          scores: frame.scores ?? null,
           catchingUp: false,
         });
         return;
@@ -363,10 +371,13 @@ export function connectGame(options: ConnectionOptions): GameConnection {
         (send!.resolve as (v: SightAnswer) => void)(frame);
         return;
       }
+      case 'ping':
+        for (const listener of [...pingListeners]) listener(frame.ping);
+        return;
       case 'rejected':
         return closeForGood(rejectedText(frame.reason));
       default:
-        return;                                   // presence, ping, presence_ended and kinds a later protocol adds
+        return;                                   // presence, presence_ended and kinds a later protocol adds
     }
   }
 
@@ -414,6 +425,14 @@ export function connectGame(options: ConnectionOptions): GameConnection {
     },
     onEvents(listener) { eventListeners.add(listener); return () => { eventListeners.delete(listener); }; },
     onRefused(listener) { refusedListeners.add(listener); return () => { refusedListeners.delete(listener); }; },
+    onPing(listener) { pingListeners.add(listener); return () => { pingListeners.delete(listener); }; },
+    ping(at) {
+      const sender = state.participantId;
+      if (state.phase !== 'connected' || !welcomed || socket === null || sender === null || sender === undefined) return;
+      const ping: Ping = { sender, point: at };
+      socket.send(JSON.stringify({ kind: 'ping', ping } satisfies SocketMessage));
+      for (const listener of [...pingListeners]) listener(ping);
+    },
     sendEdit(edit) {
       const editId = crypto.randomUUID();
       return submit(LOBBY_EDITS.has(edit.kind) ? 'game' : 'board', editId, { kind: 'edit', editId, edit }, false);

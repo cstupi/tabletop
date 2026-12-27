@@ -9,7 +9,7 @@ public static class GfNames
     public const string Shaken = "shaken", Fatigued = "fatigued", Moved = "moved";
     /// <summary>A unit that moved since the round began (Entrenched, Mobile Artillery: "hasn't moved during the round"); cleared as a round starts.</summary>
     public const string MovedThisRound = "moved this round";
-    /// <summary>The 3.6 books' "hasn't activated yet or activated but didn't move during its activation" (Sturdy, Guarded; AoF's Hold the Line): a model of the unit was relocated by a move
+    /// <summary>The 3.6 books' "hasn't activated yet or activated but didn't move during its activation" (Sturdy, Guarded, Hold the Line): a model of the unit was relocated by a move
     /// applied inside the unit's own activation (OprCore.MarksActivationMoves, GfMoves.MarkActivationMove); cleared as a round starts.</summary>
     public const string ActivatedAndMoved = "activated and moved this round";
     /// <summary>Unit conditions a rule's roll sets "until the end of the round" (Reckless Piercing's success and its failure); cleared as a round starts.</summary>

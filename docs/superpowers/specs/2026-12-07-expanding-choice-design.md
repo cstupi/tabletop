@@ -1,6 +1,7 @@
 # Expanding choice cards: Cast which spell?, Before attacking
 
 Both clients, every rule set. Follows PR #87 (a spell's and a Buff's, Mark's or Debuff's text and range on its target pick).
+A team with one offer sees no list: `2026-12-25-rule-asks-design.md`.
 
 ## Ruling (owner, 2026-12-07)
 

@@ -26,9 +26,6 @@ public class GfShootingTests
         sim.Answer(Samples.Team1, MoveAll(sim, squad, 2));
         Assert.Contains(GfNames.Moved, sim.Unit(squad.Id).Conditions);
         Assert.Equal(20, sim.Steps("move").First().Values!["distance_used_tenths"]);                           // the segment; the step completes again after the checkpoint
-        var shoot = sim.AskFor(Samples.Team1);
-        Assert.Equal(["shoot", "pass"], Assert.IsType<Options>(shoot.Legal).Choices.Select(c => c.Id));
-        sim.Answer(Samples.Team1, new Chosen("shoot"));
         var declare = Assert.IsType<Assignment>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal(["Rifle"], declare.Items.Select(i => i.Id));
         Assert.Equal((2, 2), (declare.Targets.Count, declare.MaxDistinctTargets));
@@ -191,8 +188,7 @@ public class GfShootingTests
         sim.Start(GfNames.HoldSeq, new SequenceContext(squad.Id, [], [], GfNames.Hold));
         sim.Confirm();
         var shoot = sim.AskFor(Samples.Team1);
-        Assert.Equal("shoot_or_not", shoot.Question);
-        Assert.Equal(["shoot", "pass"], Assert.IsType<Options>(shoot.Legal).Choices.Select(c => c.Id));
+        Assert.Equal(("declare_targets", true), (shoot.Question, shoot.AllowPass));
     }
 
     [Fact]

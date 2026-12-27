@@ -125,7 +125,7 @@ public class AnswerPolicyTests
     [Fact]
     public void Every_legal_set_shape_is_answered()
     {
-        Assert.Equal(["allocation", "assignment", "confirmation", "move_region", "options", "pieces", "token_spend"], AnswerPolicy.ShapeNames.Order());
+        Assert.Equal(["allocation", "assignment", "confirmation", "marker_placement", "move_region", "options", "pieces", "token_spend"], AnswerPolicy.ShapeNames.Order());
         var policy = Policy();
         LegalSet[] all =
         [
@@ -135,6 +135,7 @@ public class AnswerPolicyTests
             new Assignment([new AskOption("g", "", [])], [A], 1),
             new TokenSpend(new Dictionary<Guid, int> { [A] = 1 }),
             new Confirmation(),
+            new MarkerPlacement(A, [new PlacedModel(new ModelBody(Base.Circle(1.26), 1.5), new Placement(new Point3(5, 5, 0), new Yaw(0)))], 1),
         ];
         foreach (var legal in all) Assert.NotNull(policy.Answer(With(legal), EmptyViewForOtherTests()));
     }
