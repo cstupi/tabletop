@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../server/management/Tabletop.Management.csproj" />
+    <ProjectReference Include="../../ai/Tabletop.Ai.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

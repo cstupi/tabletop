@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <RootNamespace>Tabletop.Ai</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../libs/Tabletop.Geometry/Tabletop.Geometry.csproj" />
+    <ProjectReference Include="../libs/Tabletop.Content/Tabletop.Content.csproj" />
+    <ProjectReference Include="../libs/Tabletop.Protocol/Tabletop.Protocol.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Armies/*.json" LogicalName="Tabletop.Ai.Armies.%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
