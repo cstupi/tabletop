@@ -16,7 +16,7 @@
   import EnemyStrip from './EnemyStrip.svelte';
   import { HoverDistances, hoverOf } from './hoverView';
   import { hoverOverlay } from './hoverLabels';
-  import { intentOf, textFocused } from './keys';
+  import { intentOf, keyTaken, overlayOpen } from './keys';
   import { Names } from './names';
   import type { RuleTexts } from './ruleTexts';
   import { describeSelection, type Selection } from './selectionView';
@@ -176,7 +176,7 @@
   }));
 
   function onKeydown(e: KeyboardEvent): void {
-    if (e.defaultPrevented || textFocused(e.target) || !playing) return;
+    if (e.defaultPrevented || keyTaken(e.key, e.target, overlayOpen()) || !playing) return;
     const intent = intentOf(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
     if (intent?.kind === 'undo') { if (!watching) { undo?.press(); e.preventDefault(); } }
     else if (intent?.kind === 'toggleLog') { setLogOpen(!logOpen); e.preventDefault(); }
