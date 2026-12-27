@@ -71,6 +71,7 @@ public sealed partial class GameSession : IComputerTable
             var client = new ComputerClient(seat.Id, opponent, this, _services.Thinking ?? (_thinking ??= ThinkingSlots.ForThisMachine()), _services.Options.Computer, _log);
             _computers[seat.Id] = (client, seat.Computer!);
             await SendStateAsync(client, seat.Id, TeamsOf(client));
+            await client.SendAsync(Rest());
             _clients.Add(client);
         }
     }

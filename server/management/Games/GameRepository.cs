@@ -82,8 +82,9 @@ public sealed class GameRepository(Database db) : IGameRepository
         // A named record, not a ValueTuple: Dapper maps to constructor parameters by column name and cannot map tuple element names.
         var rows = await c.QueryAsync<SummaryRow>(@"select g.id as Id, g.name as Name, g.status as Status, g.created_by as CreatedBy, g.created_at as CreatedAt,
             (select count(distinct p.account_id) from participant p where p.game_id = g.id and p.left_at is null)::int as Participants,
-            array(select a.name from (select distinct on (p.account_id) p.account_id, p.id from participant p where p.game_id = g.id and p.left_at is null order by p.account_id, p.id) p
-                  join account a on a.id = p.account_id order by p.id) as ParticipantNames,
+            array(select coalesce(a.name, p.name) from (select distinct on (coalesce(p.account_id, p.id)) p.account_id, p.computer, p.name, p.id from participant p
+                  where p.game_id = g.id and p.left_at is null order by coalesce(p.account_id, p.id), p.id) p
+                  left join account a on a.id = p.account_id where a.id is not null or p.computer is not null order by p.id) as ParticipantNames,
             exists(select 1 from participant p where p.game_id = g.id and p.account_id = @viewer and p.left_at is null) as Joined,
             (select pr.name from properties pr where pr.content_hash = g.properties_hash) as RuleSet, g.game_rules as GameRules,
             (select count(*) from team t where t.game_id = g.id)::int as Teams,

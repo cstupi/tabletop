@@ -24,12 +24,21 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
 
     readonly Weights _weights = weights ?? Weights.Normal;
     Plan? _plan;
+    /// <summary>The position the plan was made in: an undo to it or before takes the activation, and its plan, away.</summary>
+    long _planned;
     /// <summary>The move question the plan steered: any later move in the activation (a consolidation) is weighed afresh.</summary>
     Guid? _steered;
 
     public ComputerLevel Level { get; } = level;
 
-    public void Receive(SocketMessage message) { lock (_gate) _following.Receive(message); }
+    public void Receive(SocketMessage message)
+    {
+        lock (_gate)
+        {
+            _following.Receive(message);
+            if (message is EventsMessage { Events: { } events } && events.Any(e => e.Payload is Undone u && u.ToSeq <= _planned)) _plan = null;
+        }
+    }
 
     /// <summary>A question to its team waits on an answer, or a unit it picked waits on a place.</summary>
     public bool Owes { get { lock (_gate) return _following.Owed() is not null; } }
@@ -49,6 +58,7 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
             if (stop.IsCancellationRequested) return null;      // the position is gone: this plan must not steer the next one
             if (ranked.Count == 0) return Fallback();
             _steered = null;
+            _planned = s.Seq;
             _plan = Levels.Pick(ranked, Level, _weights, new Random(unchecked((int)(seed * 0x9E3779B97F4A7C15 >> 33) ^ (int)s.Seq)));
             // Offered Activate alone, the unit has a choice to make first: its action is asked after it, and carries the reason.
             var acts = $"{_plan.Unit.Id:N}/{_plan.Action}";

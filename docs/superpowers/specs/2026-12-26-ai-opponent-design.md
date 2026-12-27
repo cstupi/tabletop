@@ -127,8 +127,8 @@ models. Weights are data, apart from the code, so that later levels and styles a
 ## Levels
 
 - **Normal** plays the best it finds.
-- **Easy** picks, about half the time, at random among its next few choices. Never a senseless one: a choice that scores below doing nothing is
-  not in the draw *(call: half; next three)*. Everything else is the same.
+- **Easy** picks, about half the time, at random among its next six choices. Never a senseless one: a choice that scores below doing nothing is
+  not in the draw *(call: half; next six)*. Everything else is the same.
 
 ## Its army
 

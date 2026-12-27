@@ -13,6 +13,9 @@ public class ComputerClientTests
     static readonly ComputerAction First = new(new AnswerAsk(Guid.NewGuid(), new Confirmed()), "why"), Second = new(new AnswerAsk(Guid.NewGuid(), new Passed()), null);
     static EventsMessage Events(long seq) => new([new GameEvent(seq, null, new RoundStarted(1, [], []), null)]);
 
+    /// <summary>A batch as a game sends it: its events, then that nothing more is coming.</summary>
+    static async Task AskedAsync(ComputerClient client, long seq) { await client.SendAsync(Events(seq)); await client.SendAsync(new AtRest(seq)); }
+
     /// <summary>It owes once an event has come, until its table takes something.</summary>
     sealed class Opponent : IComputerOpponent
     {
@@ -60,10 +63,27 @@ public class ComputerClientTests
     {
         var opponent = new Opponent(); var table = new Table(opponent);
         await using var client = Client(opponent, table);
-        await client.SendAsync(Events(7));
+        await AskedAsync(client, 7);
         await table.Rest.Task.WaitAsync(Soon);
         Assert.Equal([(First, 7L)], table.Played);
         Assert.False(client.Busy);
+    }
+
+    [Fact]
+    public async Task It_thinks_once_the_position_is_whole()
+    {
+        ModelFacts facts = new(new Dictionary<Guid, int>()); var known = false;
+        Opponent? opponent = null;
+        opponent = new Opponent { Thinks = (_, _) => { known = opponent!.Received.Contains(facts); return First; } }; var table = new Table(opponent);
+        await using var client = Client(opponent, table);
+        await client.SendAsync(Events(7));
+        await Task.Delay(200);
+        Assert.Equal(0, opponent.Decisions);        // the facts of this position are still to come
+        await client.SendAsync(facts);
+        await client.SendAsync(new AtRest(7));
+        while (table.Played.IsEmpty) await Task.Delay(10).WaitAsync(Soon);
+        Assert.True(known);
+        Assert.Equal((1, 7L), (opponent.Decisions, table.Played.Single().Seq));
     }
 
     [Fact]
@@ -72,7 +92,7 @@ public class ComputerClientTests
         var hold = new ManualResetEventSlim();
         var opponent = new Opponent { Thinks = (_, _) => { hold.Wait(Soon); return First; } }; var table = new Table(opponent);
         await using var client = Client(opponent, table);
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         Assert.True(client.Busy);
         hold.Set();
         await table.Rest.Task.WaitAsync(Soon);
@@ -86,9 +106,9 @@ public class ComputerClientTests
         var opponent = new Opponent { Thinks = (_, stop) => { thinking.Release(); return stop.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(300)) ? First : Second; } };
         var table = new Table(opponent);
         await using var client = Client(opponent, table);
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         Assert.True(await thinking.WaitAsync(Soon));
-        await client.SendAsync(Events(2));
+        await AskedAsync(client, 2);
         await table.Rest.Task.WaitAsync(Soon);
         Assert.Equal([(Second, 2L)], table.Played);
         Assert.Equal(2, opponent.Decisions);
@@ -108,9 +128,9 @@ public class ComputerClientTests
         } };
         var table = new Table(opponent);
         await using var client = Client(opponent, table, slots: new ThinkingSlots(4));
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         Assert.True(await started.WaitAsync(Soon));
-        await client.SendAsync(Events(2));
+        await AskedAsync(client, 2);
         await table.Rest.Task.WaitAsync(Soon);
         Assert.Equal((2, 1), (opponent.Decisions, most));
     }
@@ -122,7 +142,7 @@ public class ComputerClientTests
         var opponent = new Opponent { Thinks = (_, stop) => { told.TrySetResult(stop.WaitHandle.WaitOne(TimeSpan.FromSeconds(3))); return First; } };
         var table = new Table(opponent);
         await using var client = Client(opponent, table, limit: 0.3);
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         Assert.True(await told.Task.WaitAsync(Soon));
     }
 
@@ -133,9 +153,9 @@ public class ComputerClientTests
         var opponent = new Opponent { Thinks = (_, stop) => { started.Release(); stop.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(300)); return First; } };
         var table = new Table(opponent);
         await using var client = Client(new Watching(opponent, () => { if (Environment.CurrentManagedThreadId == Volatile.Read(ref sender)) readOnSender = true; }), table);
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         Assert.True(await started.WaitAsync(Soon));
-        var mailbox = new Thread(() => { Volatile.Write(ref sender, Environment.CurrentManagedThreadId); client.SendAsync(Events(2)).AsTask().Wait(); });
+        var mailbox = new Thread(() => { Volatile.Write(ref sender, Environment.CurrentManagedThreadId); AskedAsync(client, 2).Wait(); });
         mailbox.Start(); mailbox.Join();
         await table.Rest.Task.WaitAsync(Soon);
         Assert.False(readOnSender);
@@ -154,10 +174,10 @@ public class ComputerClientTests
     {
         var plays = 0;
         var opponent = new Opponent(); ComputerClient? client = null;
-        var table = new Table(opponent) { Judges = _ => { if (++plays > 1) return ComputerPlay.Taken; client!.SendAsync(Events(3)).AsTask().Wait(); return ComputerPlay.Stale; } };
+        var table = new Table(opponent) { Judges = _ => { if (++plays > 1) return ComputerPlay.Taken; AskedAsync(client!, 3).Wait(); return ComputerPlay.Stale; } };
         client = Client(opponent, table);
         await using var _ = client;
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         await table.Rest.Task.WaitAsync(Soon);
         Assert.Equal([1L, 3L], table.Played.Select(p => p.Seq));
         Assert.Equal(First, table.Played.Last().Action);
@@ -169,7 +189,7 @@ public class ComputerClientTests
         var log = new Errors();
         var opponent = new Opponent(); var table = new Table(opponent) { Judges = _ => ComputerPlay.Refused };
         await using var client = Client(opponent, table, log);
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         await table.Rest.Task.WaitAsync(Soon);
         Assert.Equal([First, Second], table.Played.Select(p => p.Action));
         Assert.Equal(1, table.Least);
@@ -184,7 +204,7 @@ public class ComputerClientTests
         var log = new Errors();
         var opponent = new Opponent { Thinks = (_, _) => throw new InvalidOperationException("lost my head") }; var table = new Table(opponent);
         await using var client = Client(opponent, table, log);
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         await table.Rest.Task.WaitAsync(Soon);
         Assert.Equal([Second], table.Played.Select(p => p.Action));
         Assert.Contains("lost my head", Assert.Single(log.Lines));
@@ -196,7 +216,7 @@ public class ComputerClientTests
         var log = new Errors(); var release = new ManualResetEventSlim();
         var opponent = new Opponent { Thinks = (_, _) => { release.Wait(Soon); return First; } }; var table = new Table(opponent);
         await using var client = Client(opponent, table, log, limit: 0.3);
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         await table.Rest.Task.WaitAsync(TimeSpan.FromSeconds(2));
         release.Set();
         Assert.Equal([Second], table.Played.Select(p => p.Action));
@@ -210,7 +230,7 @@ public class ComputerClientTests
         var opponent = new Opponent(); var table = new Table(opponent);
         await using var client = Client(new Throwing(opponent), table, log);
         await client.SendAsync(new GameInfoMessage(Samples.Game));
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         await table.Rest.Task.WaitAsync(Soon);
         Assert.NotEmpty(log.Lines);
         Assert.Equal(First, table.Played.Single().Action);
@@ -231,7 +251,7 @@ public class ComputerClientTests
         await using var client = Client(opponent, table);
         await client.SendAsync(new Welcome(Guid.CreateVersion7(), Samples.Game));
         await client.SendAsync(new GameInfoMessage(Samples.Game));
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         await table.Rest.Task.WaitAsync(Soon);
         Assert.NotEqual(0, Samples.Game.RngSeed);
         Assert.Equal([0L, 0L], opponent.Received.Select(m => m switch { Welcome w => w.Game.RngSeed, GameInfoMessage g => g.Game.RngSeed, _ => (long?)null }).OfType<long>());
@@ -243,10 +263,10 @@ public class ComputerClientTests
         var left = 3;
         var opponent = new Opponent(); var at = new ConcurrentQueue<DateTime>(); ComputerClient? client = null;
         // Each one taken, and then asked again.
-        var table = new Table(opponent) { Judges = _ => { at.Enqueue(DateTime.UtcNow); if (--left > 0) client!.SendAsync(Events(10 - left)).AsTask().Wait(); return ComputerPlay.Taken; } };
+        var table = new Table(opponent) { Judges = _ => { at.Enqueue(DateTime.UtcNow); if (--left > 0) AskedAsync(client!, 10 - left).Wait(); return ComputerPlay.Taken; } };
         client = Client(opponent, table, pause: 0.2);
         await using var _ = client;
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         while (at.Count < 3) await Task.Delay(10).WaitAsync(Soon);
         var times = at.ToArray();
         Assert.All(times.Zip(times.Skip(1)), p => Assert.True(p.Second - p.First > TimeSpan.FromMilliseconds(180), $"{(p.Second - p.First).TotalMilliseconds} ms"));
@@ -260,7 +280,7 @@ public class ComputerClientTests
         var opponents = new[] { new Opponent { Thinks = (_, _) => Think() }, new Opponent { Thinks = (_, _) => Think() } };
         var tables = opponents.Select(o => new Table(o)).ToArray();
         var clients = opponents.Zip(tables, (o, t) => Client(o, t, slots: slots)).ToArray();
-        foreach (var c in clients) await c.SendAsync(Events(1));
+        foreach (var c in clients) await AskedAsync(c, 1);
         await Task.WhenAll(tables.Select(t => t.Rest.Task)).WaitAsync(Soon);
         Assert.Equal(1, most);
         Assert.All(tables, t => Assert.Equal(First, t.Played.Single().Action));
@@ -273,7 +293,7 @@ public class ComputerClientTests
         var started = new SemaphoreSlim(0); var stopped = new SemaphoreSlim(0);
         var opponent = new Opponent { Thinks = (_, stop) => { started.Release(); stop.WaitHandle.WaitOne(Soon); stopped.Release(); return First; } }; var table = new Table(opponent);
         var client = Client(opponent, table);
-        await client.SendAsync(Events(1));
+        await AskedAsync(client, 1);
         Assert.True(await started.WaitAsync(Soon));
         await client.CloseAsync(System.Net.WebSockets.WebSocketCloseStatus.EndpointUnavailable, "released");
         Assert.True(await stopped.WaitAsync(Soon));

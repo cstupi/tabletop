@@ -82,7 +82,8 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
                     var accounts = Present(g.Key).Where(p => p.AccountId is not null).Select(p => p.AccountId!.Value).Distinct().ToList();   // an account holding several teams is one participant to the browser
                     var teams = rows.Teams.Where(t => t.GameId == g.Key).ToList();
                     var ready = teams.Count(t => seated.Any(p => p.TeamId == t.Id && (p.ArmyId is not null || p.Computer is not null)));
-                    return new GameSummary(g.Key, g.Value.Name, g.Value.Status, g.Value.CreatedBy, g.Value.CreatedAt, accounts.Count, accounts.Select(a => rows.Accounts[a].Name).ToList(), accounts.Contains(viewer),
+                    return new GameSummary(g.Key, g.Value.Name, g.Value.Status, g.Value.CreatedBy, g.Value.CreatedAt, accounts.Count,
+                        Present(g.Key).Where(p => p.AccountId is not null || p.Computer is not null).DistinctBy(p => p.AccountId ?? p.Id).Select(p => rows.NameOf(p)!).ToList(), accounts.Contains(viewer),
                         g.Value.GameRules, RuleSetName(g.Value.PropertiesHash), teams.Count, ready, g.Value.Progress, g.Value.EndedAt);
                 }).ToList());
     }

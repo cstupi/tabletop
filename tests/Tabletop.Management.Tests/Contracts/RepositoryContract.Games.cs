@@ -157,7 +157,7 @@ public abstract partial class RepositoryContract
         Assert.Equal(("normal", "AI · Normal", null, true), (seat.Computer, seat.Name, seat.AccountId, seat.HasArmy));
         var row = (await Games.List(new Keyset(50, null), a)).Single(g => g.Id == game);
         Assert.Equal((1, 1, 1), (row.Participants, row.Teams, row.TeamsReady));
-        Assert.Equal(["A"], row.ParticipantNames);
+        Assert.Equal(["A", "AI · Normal"], row.ParticipantNames);
         Assert.True(await Games.Leave(game, a));
         Assert.Equal(GameStatus.Ended, (await Games.Get(game))!.Status);
 

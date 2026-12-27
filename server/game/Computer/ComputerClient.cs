@@ -44,6 +44,8 @@ public sealed class ComputerClient : ISessionClient, IAsyncDisposable
     // The loop's own.
     /// <summary>The last event read: the position being thought about.</summary>
     long _seq;
+    /// <summary>The game is at rest there: the facts of the position have come as well as its events, so it can be thought about.</summary>
+    bool _whole;
     /// <summary>The position in which nothing it could send was taken; it owes nothing until the log moves.</summary>
     long _stuckAt = -1;
     DateTime _lastStep = DateTime.MinValue;
@@ -67,7 +69,7 @@ public sealed class ComputerClient : ISessionClient, IAsyncDisposable
         {
             Welcome w => w with { Game = w.Game with { RngSeed = 0 } },
             GameInfoMessage g => new GameInfoMessage(g.Game with { RngSeed = 0 }),
-            RulesOptionsMessage or BoardMessage or EventsMessage or ModelFacts => message,
+            RulesOptionsMessage or BoardMessage or EventsMessage or ModelFacts or AtRest => message,
             _ => null,
         };
         lock (_gate)
@@ -96,7 +98,7 @@ public sealed class ComputerClient : ISessionClient, IAsyncDisposable
                 await _news.WaitAsync(_closed.Token);
                 while (_news.Wait(0)) { }     // one reading takes every message queued
                 Read();
-                while (_opponent.Owes && _stuckAt != _seq) { await StepAsync(); Read(); }
+                while (_whole && _opponent.Owes && _stuckAt != _seq) { await StepAsync(); Read(); }
                 lock (_gate) { if (_queue.Count > 0) continue; _resting = true; }
                 _table.Rested(this);
             }
@@ -117,8 +119,9 @@ public sealed class ComputerClient : ISessionClient, IAsyncDisposable
         {
             SocketMessage message;
             lock (_gate) if (!_queue.TryDequeue(out message!)) return;
-            if (message is BoardMessage) _seq = 0;
-            if (message is EventsMessage { Events: { Count: > 0 } events }) _seq = events[^1].Seq;
+            if (message is BoardMessage) (_seq, _whole) = (0, false);
+            if (message is EventsMessage { Events: { Count: > 0 } events }) (_seq, _whole) = (events[^1].Seq, false);
+            if (message is AtRest rest) { (_seq, _whole) = (rest.Seq, true); continue; }
             try { _opponent.Receive(message); }
             catch (Exception e) { _log.LogError(e, "The computer's seat {Seat} could not follow {Message} at {Seq}", ParticipantId, message.GetType().Name, _seq); }
         }
