@@ -11,7 +11,7 @@
    "quality": 3,
    "defense": 3,
    "bases": {
-    "round": "25",
+    "round": "32",
     "square": "25"
    },
    "rules": [
@@ -134,7 +134,7 @@
    "quality": 3,
    "defense": 3,
    "bases": {
-    "round": "25",
+    "round": "32",
     "square": "25"
    },
    "rules": [
@@ -199,7 +199,7 @@
    "quality": 3,
    "defense": 3,
    "bases": {
-    "round": "25",
+    "round": "32",
     "square": "25"
    },
    "rules": [
@@ -252,7 +252,7 @@
    "quality": 3,
    "defense": 3,
    "bases": {
-    "round": "25",
+    "round": "32",
     "square": "25"
    },
    "rules": [

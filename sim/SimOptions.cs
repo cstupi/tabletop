@@ -16,6 +16,7 @@ public sealed record SimOptions(
         dotnet run --project sim -- suite [options]       the rules suite
         dotnet run --project sim -- lifecycle [options]   the lifecycle suite (the stack up)
         dotnet run --project sim -c Release -- timing <scenario> [--seed N]   what each command costs the server
+        dotnet run --project sim -c Release -- computer [--seeds A..B] [--a normal] [--b easy]   games between computer players
 
           --seed N              one seed (default: the scenario's own)
           --seeds A..B          a closed range of seeds, one game each

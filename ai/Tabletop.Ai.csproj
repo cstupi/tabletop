@@ -12,6 +12,9 @@
     <ProjectReference Include="../libs/Tabletop.Protocol/Tabletop.Protocol.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Tabletop.Ai.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <EmbeddedResource Include="Armies/*.json" LogicalName="Tabletop.Ai.Armies.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

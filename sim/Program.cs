@@ -1,6 +1,7 @@
 using Npgsql;
 using Tabletop.GameServer.Configuration;
 using Tabletop.Sim.Answers;
+using Tabletop.Sim.Computer;
 using Tabletop.Sim.Drivers;
 using Tabletop.Sim.Lifecycle;
 using Tabletop.Sim.Recording;
@@ -42,6 +43,8 @@ public static class Program
             }
             if (args.Length > 0 && args[0] == TimingArguments.Verb)
                 return await TimingRun.RunAsync(TimingArguments.Parse(args[1..]), Console.Out, CancellationToken.None);
+            if (args.Length > 0 && args[0] == ComputerArguments.Verb)
+                return await ComputerRun.RunAsync(ComputerArguments.Parse(args[1..]), Console.Out, CancellationToken.None);
             return await RunAsync(SimOptions.Parse(args), Console.Out, CancellationToken.None);
         }
         catch (UsageException usage) { Console.Error.WriteLine(usage.Message); return 2; }

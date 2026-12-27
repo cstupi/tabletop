@@ -1,0 +1,105 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Tabletop.Ai.Armies;
+using Tabletop.Content;
+using Tabletop.Engine.Dice;
+using Tabletop.Engine.Engine;
+using Tabletop.Engine.Log;
+using Tabletop.Engine.Properties;
+using Tabletop.Engine.Scheduler;
+using Tabletop.GameServer.Configuration;
+using Tabletop.GameServer.Modules;
+using Tabletop.GameServer.Session;
+using Tabletop.Geometry;
+using Tabletop.Protocol;
+using Tabletop.Sim.Drivers;
+using Tabletop.Sim.Scenarios;
+
+namespace Tabletop.Sim.Computer;
+
+/// <summary>One game's result. Winner is "a", "b" or null for a draw; Failure is why it did not end, null when it did.</summary>
+public sealed record ComputerResult(ulong Seed, string? Winner, int Rounds, int Commands, TimeSpan LongestActivation, TimeSpan LongestAnswer,
+    IReadOnlyList<string> Refusals, IReadOnlyList<string> Fallbacks, string? Failure);
+
+/// <summary>A game of the shipped army against itself on a predefined table, both seats held by computer players connected as clients.</summary>
+public static class ComputerMatch
+{
+    static readonly string[] Tables = ["death", "hospitable", "ruins", "wasteland"];
+    const int MostCommands = 5000;
+
+    public static async Task<ComputerResult> PlayAsync(ulong seed, string a, string b, CancellationToken ct)
+    {
+        var game = Compile(seed);
+        var services = new SessionServices(new ScenarioRows(game), new InMemoryEventLog(),
+            new RulesEngineFactory(new InMemoryPropertiesStore().Add(game.Properties), new DiceSource(), new SchedulerFactory(), acceptsSetDice: true),
+            new GameServerOptions { DbConnection = "", StytchProjectId = "sim", StytchJwksUrl = "unused" }, NullLoggerFactory.Instance, GameModules.Shipped);
+        var session = await Hydrator.HydrateAsync(game.Info.Id, services, ct);
+        var swapped = seed % 2 == 0;
+        var seats = new[] { new ComputerSeat(swapped ? b : a, game.ParticipantIds[0], seed), new ComputerSeat(swapped ? a : b, game.ParticipantIds[1], seed + 1_000_003) };
+        var commands = 0;
+        string? failure = null;
+        try
+        {
+            await session.StartAsync();
+            foreach (var seat in seats) await session.ConnectAsync(seat);
+            while (session.Play!.Projection.Ended is null)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (++commands > MostCommands) throw new InvalidOperationException($"no end after {MostCommands} commands");
+                var played = false;
+                foreach (var seat in seats)
+                {
+                    if (seat.Closed is { } why) throw new InvalidOperationException($"the server closed {seat.Name}: {why}");
+                    if (played = await seat.PlayAsync(session)) break;
+                }
+                // The mailbox is first in, first out: a marker at its back means every queued turn has run.
+                await session.RunAsync(() => Task.FromResult(0));
+                if (!played && session.Play!.Projection.Ended is null && !seats.Any(s => s.Owes)) throw new InvalidOperationException($"nobody owes an answer: {Waiting(session)}");
+            }
+        }
+        catch (Exception e) when (e is not OperationCanceledException) { failure = e.ToString(); }
+        var p = session.Play!.Projection;
+        var winner = p.Ended is { Winners: [var won] } ? (won == game.TeamIds[0]) != swapped ? "a" : "b" : null;
+        var result = new ComputerResult(seed, winner, p.Scheduler.Round, commands, seats.Max(s => s.LongestActivation), seats.Max(s => s.LongestAnswer),
+            [.. seats.SelectMany(s => s.Refusals)], [.. seats.SelectMany(s => s.Fallbacks)], failure);
+        await session.DrainAsync("match finished");
+        return result;
+    }
+
+    static string Waiting(GameSession session) =>
+        string.Join(", ", session.Play!.Projection.OpenAsks.Values.Select(x => x.Ask.Question).DefaultIfEmpty($"no question, phase {session.Play.Projection.Scheduler.Phase}"));
+
+    /// <summary>The game a seed gives: its table, its three to five markers over 9" apart and outside the zones, and its dice.</summary>
+    static CompiledScenario Compile(ulong seed)
+    {
+        var table = Table(Tables[seed % (ulong)Tables.Length]);
+        var random = new Random(unchecked((int)seed));
+        var compiled = ScenarioCompiler.Compile(new ScenarioBuilder("computer", seed).Rules(RuleSets.Gf360Id).Army("A", 1, 1).Army("B", 1, 1).Build());
+        var snapshot = table with
+        {
+            Markers = Markers(random, table.Size),
+            Zones = [.. ZoneStyles.ShapesOf(ZoneStyles.Frontline).Select((s, i) => new DeploymentZone(Guid.CreateVersion7(), s, i + 1))],
+        };
+        var armies = compiled.ParticipantIds.Select(p => new ArmyInPlay(p, ArmySnapshot.Of(ComputerArmies.For(RuleSets.Gf360Id), Guid.CreateVersion7()))).ToList();
+        // A computer's seat has no account, which is how each knows there is no person to leave a round's end to.
+        var info = compiled.Info with { Participants = [.. compiled.Info.Participants.Select(p => p.TeamId is null ? p : p with { AccountId = null })] };
+        return compiled with { Info = info, Board = new Board(snapshot, armies), Snapshot = snapshot };
+    }
+
+    static List<Marker> Markers(Random random, TableSize size)
+    {
+        var (count, at) = (random.Next(3, 6), new List<Point2>());
+        for (var tries = 0; at.Count < count && tries < 1000; tries++)
+        {
+            var p = new Point2(3 + random.NextDouble() * (size.Width - 6), 13 + random.NextDouble() * (size.Length - 26));
+            if (at.All(o => o.DistanceTo(p) > 9)) at.Add(p);
+        }
+        return [.. at.Select((p, i) => new Marker(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(p.X, p.Y, 0), new Yaw(0), 1.57, $"{i + 1}", VisualRef.OfBuiltin("objective")))];
+    }
+
+    static TableState Table(string name)
+    {
+        using var stream = typeof(ComputerMatch).Assembly.GetManifestResourceStream($"computer-table-{name}.json")!;
+        using var reader = new StreamReader(stream);
+        return ContentJson.Deserialize<TableState>(reader.ReadToEnd())!;
+    }
+}

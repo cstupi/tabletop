@@ -30,6 +30,10 @@ public class ComputerArmiesTests
         Assert.Empty(rules.Intersect(["Caster", "Transport", "Ambush", "Scout", "Aircraft", "Artillery"]));
     }
 
+    /// <summary>One Page Rules stands no infantry on a base under 32 mm.</summary>
+    [Fact]
+    public void No_base_is_under_32_mm() => Assert.All(Army.Units.SelectMany(u => u.Models), m => Assert.True(Math.Max(m.Base.A, m.Base.B) >= 32 / 25.4 - 1e-9));
+
     /// <summary>Both sides of a simulated game may bring it, so no id may repeat between two.</summary>
     [Fact]
     public void Each_call_gives_fresh_ids()
