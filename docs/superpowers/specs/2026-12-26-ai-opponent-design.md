@@ -37,11 +37,16 @@ than one unit helping another, reading the opponent's intentions, machine learni
 
 ## Constraints
 
-- Rules are named only in `server/rules/`. The scoring knows ranges, AP, Tough and morale, so it lives in `server/rules/opr/`. The part that
-  notices an open question, asks for an answer and sends it lives in `server/game/` and names no rule. The game module says whether it has a
-  computer player for a rule set, and its armies and levels.
+- **It is a module of its own** (owner: *"Make sure it's built modularly so it's not coupled to the other modules and can be broken out
+  completely in the future"*). `ai/` (`Tabletop.Ai`) holds the player, its weights, levels and armies. It references `libs/` only: no engine, no rules
+  module, no host. It is given the socket messages a player's client is given and gives back the commands a client sends, so it could run as a
+  separate program over the socket with nothing in it changed.
+- Nothing depends on it but one file of the host, which registers it, and the simulator. The host knows an interface of its own; with nothing registered
+  the server runs as today and Add AI is not offered. A test holds both reference lists.
+- Rules still live only in `server/rules/`. The AI names some (AP, Blast, Tough) to *estimate*, as a player does; it decides no outcome, and nothing
+  reads its estimates.
 - It runs in the game server, so no player's client has to stay open.
-- `GameSession` runs one mailbox per game and nothing may block it. Thinking happens off the mailbox on a copy of the state, and the answer
+- `GameSession` runs one mailbox per game and nothing may block it. Thinking happens off the mailbox on the AI's own copy, built from the messages it is given, and the answer
   is posted back to the mailbox and dropped if the question has closed or the log has moved on (an undo).
 - Not all its work is an open question. The answer to a deploy question picks the unit; its models are then placed with `MoveModels`, and the
   activation is unfinished until none is left on the shelf (`GfRules.Scheduling.cs`, `ActivationComplete`). "The AI owes a placement" is a second
@@ -71,7 +76,7 @@ simplify"*; the simplifications are below.
 1. **Expected wounds.** For each unit against each enemy unit, the average wounds dealt by shooting and by melee, from attacks, Quality,
    Defense, AP, Blast against the model count, Deadly, Tough, cover and the common special rules. Averages, never simulated dice.
    Recomputed for a unit when its models or conditions change. A rule the estimate does not know is ignored by it, and the engine still applies it.
-2. **Danger map.** An enemy threatens what it can reach by Advance plus weapon range, and by Charge (`IGameRules.Threats` gives both
+2. **Danger map.** An enemy threatens what it can reach by Advance plus weapon range, and by Charge (`ModelFacts.Threats`, sent to every client, gives both
    distances). Any spot reads the wounds to expect there. Enemies still to activate this round count in full; those already activated
    count less *(call: half)*.
 3. **A job per unit:** take an objective, hold one, kill a unit, stay safe, or help another unit. Jobs are given across the army before
@@ -114,6 +119,7 @@ models. Weights are data, apart from the code, so that later levels and styles a
 - When time is short, spots are cut first; the danger map and path clearing are kept.
 - Measured early, before the scoring is tuned, on a 1,000-point AI army against a 1,000-point horde on a table full of terrain. If it does not
   fit, the coarse grid and the number of exact checks shrink.
+- A new message from the server (an undo, say) stops the thinking it makes stale.
 - Thinking takes at most half the machine's cores across all games *(call)*; games wait their turn, inside the same 10 seconds.
 - Its steps are shown one at a time with about a second between them *(call)*, so a player can follow. That pause is not thinking time.
 
@@ -140,7 +146,7 @@ Battle Brothers, Grimdark Future 3.6.1, exactly 1,000 points *(owner: "It should
 Prices are the 3.6.1 army book's. A test adds up the shipped list and fails unless it is 1,000. No spells, transports, Ambush, Scout, Aircraft or
 Artillery *(call: the faction, units and upgrades; the owner asked for infantry, one tough unit and a hero)*.
 
-It ships with the game server and is in no player's library. It has no miniatures of its own: it is drawn as any army whose models have none
+It ships in `ai/` and is in no player's library. It has no miniatures of its own: it is drawn as any army whose models have none
 picked. The list and its level are kept so that further armies are added beside it.
 
 ## In the lobby
@@ -198,6 +204,6 @@ fallback; a second refusal passes or picks the first listed option. The player s
 
 ## Left to the builder
 
-The interfaces between host and module, how the state is copied, the grid's step and the number of exact checks, the first weights and their
+The interface between host and AI, the grid's step and the number of exact checks, the first weights and their
 tuning, how the AI seat is marked in the database and on the wire, the event or field carrying the reason, the wording of the reasons,
 and how the work is split into pull requests.
