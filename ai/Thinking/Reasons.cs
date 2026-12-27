@@ -24,7 +24,7 @@ static class Reasons
             Aim.Take or Aim.Approach when p.Action is Actions.Rush => $"{name} rush {(p.Aim == Aim.Take ? "to" : "toward")} {marker}: {held}",
             Aim.Take or Aim.Approach when p.Action is Actions.Advance => $"{name} advance {(p.Aim == Aim.Take ? "to" : "toward")} {At(held)}",
             Aim.Take when p.Action is not Actions.Charge => $"{name} hold at {At(held)}",
-            Aim.Hold when p.Action is not Actions.Charge => $"{name} {(p.Moves ? does : "stay")} at {At("to keep it")}",
+            Aim.Hold when p.Action is not Actions.Charge => $"{name} {(p.Moves ? "move" : "stay")} at {At("to keep it")}",
             Aim.Help when p.For is { } other && target is not null => $"{name} {does}{shoots}: they block {Plain(other.View.Definition.Name)}",
             Aim.Help when p.For is { } other => $"{name} {does}: out of the way of {Plain(other.View.Definition.Name)}",
             Aim.Safe => $"{name} {does}: away from the enemy's reach",

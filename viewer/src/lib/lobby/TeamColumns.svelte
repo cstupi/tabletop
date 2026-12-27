@@ -146,6 +146,8 @@
   .member[draggable='true'] { cursor: grab; }
   .member.you { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .name, .army { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+  .name { flex-wrap: wrap; }
+  .name .text { flex: 1 1 6rem; }   /* a narrow column drops the controls below the name */
   .player { color: var(--team); display: inline-flex; }
   .text { overflow-wrap: anywhere; min-width: 0; flex: 1 1 auto; }
   .army { padding-left: var(--space-3); font-size: .95rem; }

@@ -31,4 +31,5 @@
   .add { width: auto; min-width: 8rem; }
   .add.compact { min-width: 0; min-height: 0; padding: 0 var(--space-1); }
   .level, .remove { flex: none; width: auto; min-height: 1.8rem; padding: 0 var(--space-2); font-size: .9rem; }
+  .level { padding-right: var(--space-4); }   /* the arrow's */
 </style>
