@@ -112,6 +112,7 @@ public class SocketTests
 
         await a.SendAsync(new CommandMessage(Guid.CreateVersion7(), new SetScore(seeded.TeamIds[0], 5)));
         Assert.Equal(2L, Assert.IsType<EventsMessage>(await a.ReceiveAsync()).Events.Single().Seq);
+        Assert.Equal(5, Assert.IsType<ModelFacts>(await a.ReceiveAsync()).Scores!.Teams[seeded.TeamIds[0]]);
         Assert.Equal(2L, Assert.IsType<AtRest>(await a.ReceiveAsync()).Seq);           // after the batch's events, never before them
 
         await a.SendAsync(new CommandMessage(Guid.CreateVersion7(), new SetWounds(Guid.CreateVersion7(), 1)));

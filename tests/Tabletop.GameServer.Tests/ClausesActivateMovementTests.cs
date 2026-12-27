@@ -60,7 +60,7 @@ public class ClausesActivateMovementTests
         var sim = Sim.Gf36(State([squad], [Unit("T", "4+", "4+", [], 1, [])], x1: -10, x2: 10), 1);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(squad.Id, [], [], GfNames.Advance));
         sim.Answer(Samples.Team1, By(sim, squad, 2));
-        Assert.NotEqual("shoot_or_not", sim.AskForOrNull(Samples.Team1)?.Question);                              // K2 for the whole unit
+        Assert.NotEqual("declare_targets", sim.AskForOrNull(Samples.Team1)?.Question);                              // K2 for the whole unit
         Assert.Equal(1, Assert.Single(sim.Steps("shoot-or-not")).Values!["cumbersome_no_shot"]);
     }
 

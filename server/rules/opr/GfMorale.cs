@@ -49,9 +49,8 @@ public static class GfMorale
     }
 
     /// <summary>
-    /// The test's interaction: the testing unit is the attacker side, the unit whose attack caused the test the defender side. "When shot/charged from
-    /// over 9"/6" away" (3.6.0 Hive Bond, Hold the Line) reads the range and the opponent's action: after a melee, the distance the charge-target step
-    /// recorded and, for the unit charged, the charger's Charge; after shooting, the range the attack measured (determine-attacks' `range_hundredths`,
+    /// The test's interaction: the testing unit is the attacker side, the unit whose attack caused the test the defender side. It
+    /// carries the range and the opponent's action: after a melee, the distance the charge-target step recorded and, for the unit charged, the charger's Charge; after shooting, the range the attack measured (determine-attacks' `range_hundredths`,
     /// OprCore.AttackRangeRecorded; none under 3.5.1). A spell's test
     /// and a test with no attack behind it carry neither.
     /// </summary>

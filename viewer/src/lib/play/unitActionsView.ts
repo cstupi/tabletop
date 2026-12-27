@@ -54,7 +54,11 @@ export function unitActionsOf(p: Projection, game: GameInfo, myTeam: string | nu
   } else {
     const named = (u: string): boolean => view.highlights.some((id) => id === u || p.models.get(id)?.unitId === u);
     const actor = actionFrame(p)?.context.actorUnitId ?? null;
-    if (actor !== null && mineUnit(actor)) unit = actor;
+    const l = ask.legal;
+    // The unit a rule's move takes, which may be the other team's (Mind Control).
+    const moved = ask.rule !== undefined && l.kind === 'move_region' && l.modelIds.length > 0 ? p.models.get(l.modelIds[0]!)?.unitId : undefined;
+    if (moved !== undefined) unit = moved;
+    else if (actor !== null && mineUnit(actor)) unit = actor;
     else if (selected !== null && mineUnit(selected) && named(selected)) unit = selected;
     else return null;
     shown = ask.legal.kind === 'options' ? ask.legal.choices : [];
@@ -63,7 +67,8 @@ export function unitActionsOf(p: Projection, game: GameInfo, myTeam: string | nu
   const anchor = anchorOf(p, unit);
   if (anchor === null) return null;
   const tiles = groupsOf(ask, shown, keys, p, game, new Names(game, p), NO_WOUNDS).flatMap((g) => g.tiles);
-  const actions = numberActions(actionsOf(ask, view.mode, p), keys.length).filter((a) => a.id !== 'walk' && a.id !== 'jump');
+  const actions = numberActions(actionsOf(ask, view.mode, p), keys.length).filter((a) => a.id !== 'walk' && a.id !== 'jump')
+    .map((a) => (a.id === 'commit' && ask.rule !== undefined ? { ...a, icon: null } : a));                        // the rule's name over the unit it moves
   const targets = ask.legal.kind === 'assignment' ? targetsOf(p, new TargetAssignment(ask.legal).candidates) : [];
   return { askId: ask.id, unitId: unit, anchor, options: tiles, actions, targets };
 }

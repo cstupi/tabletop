@@ -102,10 +102,11 @@ public class ScenarioTests
     static void AssertPasses(RunReport report) => Assert.True(report.Passed, string.Join("\n", report.Failures));
 
     [Fact]
-    public void Only_the_objectives_scenario_seeks_the_markers_and_its_policy_carries_the_goal()
+    public void Only_the_objectives_and_teleport_reference_scenarios_seek_a_goal()
     {
-        Assert.Equal(["objectives"], ScenarioCatalog.Names.Where(n => ScenarioCatalog.Get(n).Goal is not null));
+        Assert.Equal(["objectives", "reference-teleport"], ScenarioCatalog.Names.Where(n => ScenarioCatalog.Get(n).Goal is not null));
         Assert.Equal(ObjectiveGoal.Nearest, ScenarioCatalog.Get("objectives").Goal);
+        Assert.Equal(ClosingGoal.NearestEnemy, ScenarioCatalog.Get("reference-teleport").Goal);
         Assert.Contains(new Expectation.EventOfKind("round_ended"), ScenarioCatalog.Get("objectives").Expectations);
         Assert.Null((ScenarioCatalog.Get("skirmish") with { ScriptOnly = true }).Policy());
     }
@@ -130,9 +131,9 @@ public class ScenarioTests
     // alike. Blue's unit ends a round within 3" of a marker, round_ended records it, and the 1–0 is a win. A seed-specific fact, so it
     // lives here and not in the catalog's expectations.
     [Fact]
-    public async Task Objectives_seed_3_seizes_a_marker_and_scores_a_win()
+    public async Task Objectives_seed_5_seizes_a_marker_and_scores_a_win()
     {
-        var scenario = ScenarioCatalog.Get("objectives").WithSeed(3) with
+        var scenario = ScenarioCatalog.Get("objectives").WithSeed(5) with
         {
             Goal = null,
             Expectations = [new Expectation.EventOfKind("round_ended"), new Expectation.Won(2), new Expectation.MostMarkersWin()],

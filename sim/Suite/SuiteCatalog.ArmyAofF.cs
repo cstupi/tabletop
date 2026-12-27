@@ -44,8 +44,7 @@ public static partial class SuiteCatalog
                 more: s => s.Match("takedown_target", (ask, _) => ask.Legal is PieceSelection p && p.Eligible.Count > 0 ? new SelectedPieces([p.Eligible[0]]) : null)),
             ApproachF(BooksAof.DarkElves, "dark-elves-predator-fighter", "Predator Fighter",
                 [ExtraAttacks("Predator Fighter", By("Predator Fighter", when: When.Charging), [6], $"{PredatorFighterF} (in melee)"),
-                 NoExtraAttacksF("Predator Fighter", By("Predator Fighter", when: When.Shooting), $"{PredatorFighterF} (shooting)")],
-                more: s => s.Match("extra_attacks", (ask, _) => AskPicks.Yes(ask))),
+                 NoExtraAttacksF("Predator Fighter", By("Predator Fighter", when: When.Shooting), $"{PredatorFighterF} (shooting)")]),
 
             // Three Tough(12) models carrying Brace in Melee hold; two one-model Opponents units with Impact(3) charge them in turn in round 1. The first
             // charge rolls 3 Impact dice less 1; the unit strikes back and is Fatigued when the second charges, which rolls all 3.

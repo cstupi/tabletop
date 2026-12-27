@@ -232,8 +232,8 @@ The answer is the same `Sight` the rules use, so the check tests the server.
 | M | measure tool (existing) |
 | Ctrl (held) | ruler from the point under the cursor as Ctrl goes down (a model's base edge, a terrain piece's top) to the cursor, no click; shown live to everyone; letting go removes the line |
 | H | measure 2D (across the table, the default) or 3D (through the height, label adds Δh); remembered per client |
-| P | ping (existing) |
-| Tab / Shift+Tab | next / previous of my units not yet activated: select it, camera to it |
+| Tab, P | ping the point under the pointer: a vertical arrow every player sees |
+| (none) | next / previous of my units not yet activated: select it, camera to it; a key only where the player binds one |
 | Space | camera to the active unit, else the selected one |
 | Ctrl+Z | press the **Undo** button (client UX spec → Undo) |
 | G | open or close the log |

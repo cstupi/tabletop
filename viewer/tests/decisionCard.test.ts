@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { actionsOf } from '../src/lib/play/cardActions';
 import { barOf, closestOf, doing, groupsOf, headOf, keyCap, quietOf, targetText, unitPips, word } from '../src/lib/play/decisionCard';
 import { decisionOf } from '../src/lib/play/decisionView';
 import { read } from '../src/lib/play/moveRuler';
@@ -70,6 +71,32 @@ describe('DecisionCard', () => {
     expect(headOf(askOf({ kind: 'assignment', items: [], targets: [], maxDistinctTargets: 2 }, { question: 'declare_targets' }), p, n).title).toBe('Shoot');
     const bare = projectionOf(s.game, s.board).projection;
     expect(headOf(move, bare, new Names(s.game, bare))).toEqual({ icon: 'advance', title: 'Move', subject: 'Battle Brothers', prompt: null });
+  });
+
+  it('a rule\'s use is titled by the rule, its buttons named for it and its effects listed without it', () => {
+    const p = projectionOf(s.game, s.board, [
+      { kind: 'sequence_started', frameId: FRAME, sequence: 'activate', context: { actorUnitId: s.squad.id, targetUnitIds: [], weaponIds: [], action: 'Activate' } },
+    ]).projection;
+    const n = new Names(s.game, p);
+    const move = { ...askOf(region, { question: 'move', prompt: 'Wave-Step: rolled 3, move up to 2"' }), rule: 'Wave-Step', allowPass: true };
+    expect(headOf(move, p, n)).toEqual({ icon: 'advance', title: 'Wave-Step', subject: 'Battle Brothers', prompt: 'Rolled 3, move up to 2"' });
+    expect(actionsOf(move, 'move', p).map((a) => a.word)).toEqual(['Wave-Step', 'Skip Wave-Step']);
+    const choices = [option('a', 'Vinci Tech: AP(+1)', [s.squad.id]), option('b', 'Vinci Tech: +1 to hit', [s.squad.id])];
+    const pick = { ...askOf({ kind: 'options', choices }, { question: 'choose_effect', prompt: 'Vinci Tech: pick one effect' }), rule: 'Vinci Tech' };
+    expect(headOf(pick, p, n)).toEqual({ icon: 'activation', title: 'Vinci Tech', subject: 'Battle Brothers', prompt: 'Pick one effect' });
+    expect(groupsOf(pick, choices, [], p, s.game, n, new Map())[0]!.tiles.map((t) => t.word)).toEqual(['AP(+1)', '+1 to hit']);
+  });
+
+  it('a charge whose target is gone says so and may be ended', () => {
+    const p = projectionOf(s.game, s.board, [
+      { kind: 'sequence_started', frameId: FRAME, sequence: 'charge', context: { actorUnitId: s.squad.id, targetUnitIds: [], weaponIds: [], action: 'Charge' } },
+    ]).projection;
+    const prompt = 'E is destroyed. Move up to 12" in any direction, or end the charge';
+    const gone = { ...askOf(region, { question: 'move', prompt }), frameId: FRAME, allowPass: true };
+    expect(headOf(gone, p, new Names(s.game, p))).toEqual({ icon: 'charge', title: 'Charge', subject: 'Battle Brothers', prompt });
+    expect(actionsOf(gone, 'move', p).map((a) => a.word)).toEqual(['Commit', 'End charge']);
+    const near = { ...gone, legal: { ...region, contactWith: [s.model.id] } };
+    expect(actionsOf(near, 'move', p).map((a) => a.word)).toEqual(['Commit', 'Pass']);
   });
 
   it('a move of another unit or in a nested frame is titled by the frame\'s current step (p.9 the target moves, p.10 consolidation)', () => {

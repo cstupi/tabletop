@@ -15,11 +15,11 @@ namespace Tabletop.GameServer.Tests;
 /// </summary>
 public class ApReductionTests
 {
-    static LiveSet Settle(Unit a, Unit b, AttackKind kind, string? action, double range)
+    static LiveSet Settle(Unit a, Unit b, AttackKind kind, string? action, double range, bool closest = false)
     {
         var s = State([a], [b]).Under(RuleSets.Gf360.Id);
         var weapons = a.Models.SelectMany(m => m.Weapons).Select(w => w.Id).ToList();
-        return LiveProperties.Settle(new Interaction(s, TestProperties.Core36, Party.Of(s, a.Id, a.Models.Select(m => m.Id), weapons), Party.Whole(s, b.Id), kind, action, range, []));
+        return LiveProperties.Settle(new Interaction(s, TestProperties.Core36, Party.Of(s, a.Id, a.Models.Select(m => m.Id), weapons), Party.Whole(s, b.Id), kind, action, range, []) { ClosestTarget = closest });
     }
 
     /// <summary>The AP the defense roll reads: the sum of the AP rows' modifiers, negated.</summary>
@@ -33,10 +33,10 @@ public class ApReductionTests
     }
 
     [Fact]
-    public void An_ap_1_gun_on_a_havocbound_unit_into_fortified_from_12_inches_is_ap_1()
+    public void An_ap_1_gun_on_a_havocbound_unit_into_a_fortified_closest_target_is_ap_1()
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Havocbound")], Gun("Gun", "24\"", 1, P("AP", 1)));
-        Assert.Equal(1, Ap(Settle(a, Unit("B", "4+", "4+", [], 1, [P("Fortified")]), AttackKind.Shooting, GfNames.Hold, 12)));
+        Assert.Equal(1, Ap(Settle(a, Unit("B", "4+", "4+", [], 1, [P("Fortified")]), AttackKind.Shooting, GfNames.Hold, 12, closest: true)));
     }
 
     [Fact]

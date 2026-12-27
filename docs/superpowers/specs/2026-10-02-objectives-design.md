@@ -3,7 +3,8 @@
 The engine scores Grimdark Future's core mission. At the end of every round it seizes, contests and keeps
 objective markers by p.6's rule, the projection holds who controls each marker, and after round 4 the team
 controlling most markers wins: `game_ended` carries the winner or the tied teams under `strict`, and the
-`warn` warning names the standing. The manual score counters stay as they are.
+`warn` warning names the standing. The other missions' scorings are
+[the scoring spec](2026-12-25-scoring-design.md)'s.
 
 Ruled by the owner on 2026-10-02, reversing the game-flow spec's *Scoring* ("no scoring triggers, and no
 mission logic evaluating the board"): seizing at the end of each round, the exclusions for Shaken, Aircraft

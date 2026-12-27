@@ -37,19 +37,20 @@ public static partial class SuiteCatalog
                 let sets = s.Step.Changes.OfType<SpellTokensSet>().ToList()
                 select sets.Count >= 2 && sets[0].Tokens == 0 ? null : "an accumulator paid while the caster kept tokens");
 
-        /// <summary>Reanimation: each roll is at 5+; a roll with a 5+ that can restore is followed by one `reanimation` Ask in its step, and the step
-        /// run after the Ask (the script answers Restore) restores no more models than 5+ results, and at least one model or wound.</summary>
+        /// <summary>Reanimation: each roll is at 5+; the runs of its step after the roll restore at least one model or wound for a roll with a 5+, and
+        /// no more models than 5+ results. No Ask offers to decline: `reanimation` asks only which model.</summary>
         static GameCheck Reanimates(string quote) =>
             Exact("Reanimation", quote, (_, log) =>
                 from s in log.Steps.Where(s => s.Rolls("Reanimation").Any())
                 let roll = s.Rolls("Reanimation").Single()
-                let ask = log.Asks.FirstOrDefault(a => a.Ask.Question == "reanimation" && a.Frame?.FrameId == s.Frame.FrameId && a.Steps > s.Index)
-                let after = ask is null ? null : log.Steps.FirstOrDefault(x => x.Frame.FrameId == s.Frame.FrameId && x.Index >= ask.Steps)
-                let restored = after?.Step.Changes.OfType<ModelsMoved>().SelectMany(m => m.Moves).Count(m => m.From is OnShelf && m.To is OnTable) ?? 0
-                let healed = after?.Step.Changes.OfType<WoundsSet>().Count() ?? 0
+                let passes = roll.Dice.Count(d => d.Raw >= 5)
+                let after = log.Steps.Where(x => x.Frame.FrameId == s.Frame.FrameId && x.Step.Step == s.Step.Step && x.Index >= s.Index).SelectMany(x => x.Step.Changes).ToList()
+                let restored = after.OfType<ModelsMoved>().SelectMany(m => m.Moves).Count(m => m.From is OnShelf && m.To is OnTable)
+                let healed = after.OfType<WoundsSet>().Count()
                 select roll.Threshold != 5 ? $"threshold {roll.Threshold}"
-                    : restored > roll.Dice.Count(d => d.Raw >= 5) ? $"{restored} restored for {Faces(roll.Dice)}"
-                    : ask is not null && restored + healed == 0 ? $"Restore answered, nothing restored for {Faces(roll.Dice)}" : null);
+                    : restored > passes ? $"{restored} restored for {Faces(roll.Dice)}"
+                    : passes > 0 && restored + healed == 0 ? $"nothing restored for {Faces(roll.Dice)}"
+                    : log.Asks.Any(x => x.Ask.Question == "reanimation" && x.Ask.AllowPass) ? "an Ask offered to decline" : null);
 
         public static IReadOnlyList<TestGame> Batch7 =>
         [
@@ -66,8 +67,7 @@ public static partial class SuiteCatalog
             // Played under Rebel Guerrillas, whose Courage Buff is the pick it extends (Human Defense Force prints the rule).
             ExtendedBuffRange(Guerrillas, "rebel-guerrillas-extended-buff-range", "Courage Buff"),
             Game(Robots, "robot-legions-reanimation", Play.Shot, ["Reanimation"], [R(1, "Reanimation"), R(1, "Tough", 3), R(2, "Reanimation"), R(2, "Tough", 3)], [],
-                [Reanimates("\"roll as many dice as the max. number of models/wounds it could restore. For each 5+ you may restore one model/wound\"")], enemyAttacks: 4, units: 2,
-                more: s => s.Match("reanimation", (ask, _) => AskPicks.Labeled(ask, "Restore"))),
+                [Reanimates("\"roll as many dice as the max. number of models/wounds it could restore. For each 5+ you may restore one model/wound\"")], enemyAttacks: 4, units: 2),
         ];
 
         /// <summary>Extended Buff Range on a Hero that carries the book's pick Buff (buff), which it extends.</summary>

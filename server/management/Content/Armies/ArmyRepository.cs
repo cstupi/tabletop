@@ -15,7 +15,12 @@ public sealed record ArmySummary(Guid Id, string Name, string GameSystem, string
     public string? DisabledReason { get; init; }
 }
 public sealed record ImportRequest(string Source);
-public sealed record UnitPatch(Guid UnitId, Guid? AssetId);
+/// <summary>Sets the mesh of every model of the unit (null clears it), or renames the unit, its Reinforcement copy with it: a patch with a <c>Name</c>
+/// and no asset leaves the meshes.</summary>
+public sealed record UnitPatch(Guid UnitId, Guid? AssetId, string? Name = null)
+{
+    [System.Text.Json.Serialization.JsonIgnore] public bool SetsMesh => AssetId is not null || Name is null;
+}
 public sealed record SlotPatch(Guid SlotId, Guid? AssetId, bool ClearAsset, Base? Base, double? Height);
 /// <summary>How many of the owner's slots, across all armies, hold this mesh under this unit and model name (the slot's name without its ordinal).</summary>
 public sealed record ArmyMeshUse(string UnitName, string ModelName, Guid AssetId, int Slots);
@@ -170,7 +175,13 @@ public sealed class ArmyRepository(Database db) : IArmyRepository
         await using var tx = await c.BeginTransactionAsync();
         if (await c.ExecuteAsync("update army set name = coalesce(@name, name) where id = @id and owner_id = @ownerId", new { id, ownerId, name = p.Name }, tx) == 0) return null;
         foreach (var u in p.Units ?? [])
+        {
+            if (u.Name is not null)
+                await c.ExecuteAsync("update unit set name = @name where army_id = @id and (id = @unitId or (reserve_of = @unitId and reserve_property = @copy))",
+                    new { id, unitId = u.UnitId, name = u.Name, copy = ArmyBookReserves.Reinforcement }, tx);
+            if (!u.SetsMesh) continue;
             await c.ExecuteAsync("update model_slot set asset_id = @asset where unit_id = @unitId and unit_id in (select id from unit where army_id = @id)", new { id, unitId = u.UnitId, asset = u.AssetId }, tx);
+        }
         foreach (var s in p.Slots ?? [])
             await c.ExecuteAsync(@"update model_slot set asset_id = case when @clear then null else coalesce(@asset, asset_id) end,
                 base_shape = coalesce(@shape, base_shape), base_a = coalesce(@a, base_a), base_b = coalesce(@b, base_b), height = coalesce(@height, height)

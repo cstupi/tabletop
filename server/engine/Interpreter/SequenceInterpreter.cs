@@ -31,7 +31,7 @@ public sealed class SequenceInterpreter(IGameRules rules, PropertySet properties
         var events = new List<EventPayload>();
         switch (step.Run(ctx))
         {
-            case Complete c: Completed(events, ctx, step, c.Changes, RepeatValues(c), finished: !c.Repeat && top.Position + 1 == sequence.Steps.Count); break;
+            case Complete c: Completed(events, ctx, step, c.Changes, RepeatValues(c), finished: !c.Repeat && top.Position + 1 == sequence.Steps.Count, c.Answer); break;
             case Finish f: Completed(events, ctx, step, f.Changes, f.Values, finished: true); break;
             case OpenAsks { Asks.Count: 0 }: throw new InvalidOperationException($"{top.Frame.Sequence}/{step.Name} suspended with no Ask open");
             case OpenAsks a: events.AddRange(a.Asks.Select(ask => new AskOpened(ask))); break;
@@ -91,9 +91,9 @@ public sealed class SequenceInterpreter(IGameRules rules, PropertySet properties
 
     static Guid? ActorTeam(GameState state, FrameView top) => top.Context.ActorUnitId is { } u ? Teams.Of(state, u) : null;
 
-    static void Completed(List<EventPayload> events, StepContext ctx, IStep step, IReadOnlyList<StateChange> changes, IReadOnlyDictionary<string, int>? values, bool finished)
+    static void Completed(List<EventPayload> events, StepContext ctx, IStep step, IReadOnlyList<StateChange> changes, IReadOnlyDictionary<string, int>? values, bool finished, AskAnswer? taken = null)
     {
-        var answer = ctx.History.ClosedExceptConfirm.LastOrDefault()?.Single;
+        var answer = ctx.History.ClosedExceptConfirm.LastOrDefault()?.Single ?? taken;
         if (ctx.Held.Count > 0)
         {
             var merged = values is null ? new Dictionary<string, int>() : new Dictionary<string, int>(values);

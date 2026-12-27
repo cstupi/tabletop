@@ -16,9 +16,12 @@ public static class GfAnswers
     public static IReadOnlyList<Guid> Pieces(AskAnswer? answer, Ask? ask) =>
         answer is SelectedPieces picked && ask?.Legal is PieceSelection set ? picked.PieceIds.Distinct().Where(set.Eligible.Contains).Take(set.Max).ToList() : [];
 
-    /// <summary>An earlier step's piece answer, read against the Ask that frame recorded for it.</summary>
-    public static IReadOnlyList<Guid> Pieces(GameState state, FrameView frame, string step, string question) =>
-        Pieces(frame.Frame.Steps.LastOrDefault(s => s.Step == step)?.Answer, FrameReader.Recorded(state, frame.Id, question));
+    /// <summary>An earlier step's piece answer, read against the Ask that frame recorded for it; as recorded when the step took its one possible target unasked.</summary>
+    public static IReadOnlyList<Guid> Pieces(GameState state, FrameView frame, string step, string question)
+    {
+        var answer = frame.Frame.Steps.LastOrDefault(s => s.Step == step)?.Answer;
+        return FrameReader.Recorded(state, frame.Id, question) is { } ask ? Pieces(answer, ask) : (answer as SelectedPieces)?.PieceIds ?? [];
+    }
 
     /// <summary>The option an answer chose, looked up among the Ask's own choices; null for a pass, another type or an id the Ask did not offer.</summary>
     public static AskOption? Option(AskRecord closed) =>

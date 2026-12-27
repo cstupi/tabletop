@@ -15,7 +15,7 @@ namespace Tabletop.Sim.Suite;
 /// </summary>
 public static partial class SuiteCatalog
 {
-    private static partial IEnumerable<TestGame> Army() => [.. ArmyGames.All, .. ArmyGames.Patterns, .. ArmyGames.Grants, .. ArmyGames.HitAndAp, .. ArmyGames.Defense, .. ArmyGames.Movement, .. ArmyGames.GrantAuras, .. ArmyGames.NumberAuras, .. ArmyGames.Unbatched, .. ArmyGames.Batch2, .. ArmyGames.Batch3, .. ArmyGames.Batch4, .. ArmyGames.Batch5, .. ArmyGames.Batch6, .. ArmyGames.Batch7, .. ArmyGames.Batch8, .. ArmyGames.Batch9, .. ArmyGames.Army36B, .. ArmyGames.Army36A, .. ArmyGames.Army36C, .. ArmyGames.Army36F, .. ArmyGames.Army36, .. ArmyGames.Army36G, .. ArmyGames.Army36I, .. ArmyGames.Army36H, .. ArmyGames.Army36H2, .. ArmyGames.Army36J, .. ArmyGames.Army36K, .. ArmyGames.Army36L, .. ArmyGames.Army36M, .. ArmyGames.Army36N, .. ArmyGames.Army36P,
+    private static partial IEnumerable<TestGame> Army() => [.. ArmyGames.All, .. ArmyGames.Patterns, .. ArmyGames.Grants, .. ArmyGames.HitAndAp, .. ArmyGames.Defense, .. ArmyGames.Movement, .. ArmyGames.GrantAuras, .. ArmyGames.NumberAuras, .. ArmyGames.Unbatched, .. ArmyGames.Batch2, .. ArmyGames.Batch3, .. ArmyGames.Batch4, .. ArmyGames.Batch5, .. ArmyGames.Batch6, .. ArmyGames.Batch7, .. ArmyGames.Batch8, .. ArmyGames.Batch9, .. ArmyGames.Army36B, .. ArmyGames.Army36A, .. ArmyGames.Army36C, .. ArmyGames.Army36F, .. ArmyGames.Army36, .. ArmyGames.Army36G, .. ArmyGames.Army36I, .. ArmyGames.Army36H, .. ArmyGames.Army36H2, .. ArmyGames.Army36J, .. ArmyGames.Army36K, .. ArmyGames.Army36L, .. ArmyGames.Army36M, .. ArmyGames.Army36N, .. ArmyGames.Army36P, .. ArmyGames.Army36R,
         .. ArmyGames.ArmyAof, .. ArmyGames.ArmyAofA, .. ArmyGames.ArmyAofB, .. ArmyGames.ArmyAofC, .. ArmyGames.ArmyAofE, .. ArmyGames.ArmyAofF, .. ArmyGames.ArmyAofG];
 
     private static partial class ArmyGames
@@ -253,7 +253,7 @@ public static partial class SuiteCatalog
         static DiceFix Fix(string roll, params int[] faces) => new(roll, 0, faces);
 
         /// <summary>
-        /// Every shoot_or_not and strike_back Ask answered yes (the option ids are the server's fixed ones); the moving side's activations are
+        /// Every strike_back Ask answered yes (the option ids are the server's fixed ones; the policy never passes a shot); the moving side's activations are
         /// picked by name, so no seed decides which action a move or charge occasion comes from. Moves: each unit charges when it may, else the
         /// first half of the units Advance and the rest Rush. Charges: the rule's units charge when they may, else Advance; Charged: the
         /// opponent's do. Shoots, Shot and ShotWhileMoving leave activation to the policy (a holding side has one action, Hold).
@@ -261,7 +261,7 @@ public static partial class SuiteCatalog
         static AnswerScript Script(Play play, string army, int units, int enemyUnits, Action<ScriptBuilder>? more = null, IReadOnlyList<(string Army, int Units)>? holds = null)
         {
             var script = AnswerScript.Build();
-            for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
+            for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
             var (mover, count) = play == Play.Charged ? ("Opponents", enemyUnits) : (army, units);
             Func<int, string>? otherwise = play switch
             {
@@ -302,20 +302,6 @@ public static partial class SuiteCatalog
         /// </summary>
         static TestGame Overreach(TestGame game, int unit, Point2 at) =>
             Aiming(AnchorAt(game, 1, unit, at), 0, $"{game.Scenario.Armies[1].Name} unit {unit}");
-
-        /// <summary>
-        /// A shrouding game laid out across a table of the given length: the rule's unit 1 at (4, length − 11) and opponent unit 1 at (4, 11), 8" or more
-        /// apart; the rule's unit 2 at x 30 inside its zone and opponent unit 2 straight below it, `edge` inches edge to edge (32mm bases), both over 24" from
-    /// the other side's unit 1;
-        /// the opponents shoot unit 2 first whenever it is a legal target, so a reach read past the rule's limit shoots it from inside the band.
-        /// </summary>
-        static TestGame Banded(TestGame game, double length, double edge)
-        {
-            var army = game.Scenario.Armies[0].Name;
-            var y = Math.Max(length - 11, 1 + edge + 1.26);
-            var laid = AnchorAt(AnchorAt(AnchorAt(AnchorAt(game, 0, 1, new(4, length - 11)), 0, 2, new(30, y)), 1, 1, new(4, 11)), 1, 2, new(30, y - edge - 1.26));
-            return Aiming(laid, 1, $"{army} unit 2");
-        }
 
         static ScenarioWeapon Gun(int attacks, IReadOnlyList<ScenarioRule> rules, int range = 60) =>
             new("Rifle", new Dictionary<string, string> { ["Range"] = $"{range}\"", ["Attacks"] = $"{attacks}" }, rules);

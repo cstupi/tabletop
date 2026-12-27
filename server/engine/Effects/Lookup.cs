@@ -41,6 +41,8 @@ public static class Lookup
     public static IEnumerable<(Guid WeaponId, Guid ModelId, PropertyInstance Property)> WeaponProperties(GameState state, IEnumerable<Guid> weaponIds)
     {
         var wanted = weaponIds.ToHashSet();
+        if (wanted.Count == 0) return [];   // a move or a charge distance names none, and asks for every unit that could act
+        EngineWork.SearchedForWeapons(state.Projection.Models.Count);
         return state.Projection.Models.Values.SelectMany(m => m.Slot.Weapons.Where(w => wanted.Contains(w.Id)).SelectMany(w => w.Properties.Select(p => (w.Id, m.Id, p))));
     }
 

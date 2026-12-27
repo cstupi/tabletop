@@ -114,7 +114,7 @@ for a strike-back.
 | `determine-attacks` | `GfAttack.EligibleModels` for the attacker's models that can reach the target, then `StatReader.Attacks` summed over the group's weapons on those models, **grouped by the Quality value each model tests against** (p.4: *"the model's Quality value"*, so a joined hero's own). Writes `Values["attacks"]` (the total), one `Values["attacks_q<n>"]` per value, `Values["eligible_models"]`, `Values["defender_models"]`, `Values["in_cover"]` and the cover verdict's `cover_models`, `cover_of`, `cover_indirect`. The counts come from `Values["attacks_<i>_q<n>"]` on the pushing frame, which `fire-groups` settled for every group before it pushed the first, so an earlier group's casualties do not shorten a later group (p.8 fires a unit's weapons simultaneously). It counts for itself only when the pushing step recorded nothing, which is every melee push: p.9 sequences melee by hand, so each push is already at the moment the rulebook fires it. `eligible_models` is the live figure either way. Shooting also writes `Values["aim_<shooter>_<target>"]` per eligible model on the table (`GfAttack.Aims`, read only by the Godot client's shot beams): the nearest target model in its range that it sees, valued at the index into `LineOfSight.TargetPoints` of the point its clear line reaches; an Indirect model that sees none aims at the nearest in range, at its body centre. Under 3.6.0 Indirect's *"not in line of sight"* half holds on a Hold action, or on any action when an attacking model holds Quick Throw (`GfAttack.IndirectApplies`, `OprCore.IndirectNeedsHold`) |
 | `defender-choice` | 3.6 only (`OprCore.DefenderChoice`). The attack's interaction at Point `attacked`: for each entry whose `set_condition` rows there act on the defender with their other conditions holding, an `Options` Ask `choose_effect` to the **defender's** team, one option per condition, pass allowed, in turn. Sets each chosen condition on the defending unit and clears the entry's others; `attack-end` clears every `attacked` condition on the defender (`GfAttack.Closing`), so the next attack asks again (Versatile Defense) |
 | `pick-target-model` | Nothing, unless the group shoots and carries `Takedown` and the target has more than one living model. Then a `PieceSelection(models, 1, 1)` to the **attacker's** team, `models` being the target's living models the group's weapon is in range of and, shooting without Indirect, sees with the target's own models ignored (p.14: *"other models in the target's unit don't block line of sight"*; all of `AliveModels(target)` if none qualifies), which names the model this group's wounds land on (p.14). One pick per group, and `GfShooting.Groups` makes a takedown weapon type one group per model, so the pick is that model's own. The answer stays on this step for `GfAttack.TakedownModel` to read |
-| `roll-to-hit` | `GfRolls.HitPlan`, one pooled roll per `Values["attacks_q<n>"]`, ascending, and the dice a success's extra-attacks row adds, judged on the faces as rolled. Each die carries what it set off as `Die.Triggered` (`RollEffects.Triggers`); an added die leaves out the extra-attacks rows, which do not apply to newly generated attacks. An `add_hit` row on `attacks` with `optional` (3.6.0 Predator, Primal: *"may"*) that set off dice is not added at once: the pool is rolled, then the step asks the roller's team `extra_attacks` ("roll N extra attacks?", Options Yes and No, pass is No) and rolls the added dice on Yes (`GfNames.ExtraAttacks`). Writes `Values["hit_multiplier"]` (`Blast(X)`, capped at `Values["defender_models"]`, which is p.13's models in the target counted with the attack counts rather than when this group fires; at one for a `Takedown` group's picked model, p.14's unit of [1]). Nothing a face decides: that is `score-hits`' (→ Dice edits). Consumes the grants it read except those `score-hits` reads |
+| `roll-to-hit` | `GfRolls.HitPlan`, one pooled roll per `Values["attacks_q<n>"]`, ascending, and the dice a success's extra-attacks row adds, judged on the faces as rolled. Each die carries what it set off as `Die.Triggered` (`RollEffects.Triggers`); an added die leaves out the extra-attacks rows, which do not apply to newly generated attacks. An `add_hit` row on `attacks` with `optional` (3.6.0 Predator, Primal: *"may"*) that set off dice is not added at once: the pool is rolled, then the step repeats and rolls the added dice; only while the attacker's weapon is Hazardous does the repeat ask the roller's team `extra_attacks` first ("roll N extra attacks?", Options Yes and No, pass is No; `GfNames.ExtraAttacks`). Writes `Values["hit_multiplier"]` (`Blast(X)`, capped at `Values["defender_models"]`, which is p.13's models in the target counted with the attack counts rather than when this group fires; at one for a `Takedown` group's picked model, p.14's unit of [1]). Nothing a face decides: that is `score-hits`' (→ Dice edits). Consumes the grants it read except those `score-hits` reads |
 | `score-hits` | Every `hit` roll of the frame as it now stands, through `RollEffects.PerDie`. Writes `Values["extra_hits"]` (`Surge`/`Relentless` per unmodified 6 on a success) and `Values["granted_<entry>_<amount>"]` counts for per-die grants (`Rending`'s 6s), both summed over every pool, and `Values["self_wounds"]` (`Hazardous`'s 1s) with `Values["wounds"]` equal to it. Consumes the per-die grants |
 | `resolve` | `Push(resolve-hits, ...)` |
 | `self-wounds` | `Push(deal-wounds)` at the attacker's own unit, with no actor, when `self_wounds` is above 0 |
@@ -286,8 +286,10 @@ and `ApplyMove` owes no dice once the unit is so marked on any frame above the m
 
 `shoot-or-not` (p.7–8: Hold and Advance may shoot) is three cases in order. A `Shaken` unit
 `Finish`es with `ConditionSet(unit, shaken, false)`, spending the activation idle and ceasing to
-be Shaken (p.10). No valid target `Complete`s. Otherwise `Options([shoot, pass])`, and `shoot`
-pushes `shooting`.
+be Shaken (p.10). No valid target `Complete`s. Otherwise it pushes `shooting`, whose
+`declare_targets` Ask is the choice: a pass (the clients' Don't shoot; none for an Instinctive unit) finishes
+the frame with nothing fired and no attack-start window. A log that closed the older
+`shoot_or_not` Ask still reads it.
 
 ### The move step's phase machine
 
@@ -325,7 +327,9 @@ when budget remains, whether the window was answered, passed or offered nothing.
 the step. A stop drops every relocation that leaves a model where it stands, facing as it faces (`MoveStep.Unmoved`), so a
 stop with no drag sets nothing `moved`, uses no distance and is how a unit casts before it moves. An Aircraft cannot stop
 (its move is one mandatory segment), so it gets the checkpoint once before phase 0 as well, in `Values["before_move"]`.
-The window's Ask is titled with the point's own words (`Windows.Prompt`: `before-attacking` → *Before attacking*).
+The window's Ask is titled with the point's own words (`Windows.Prompt`: `before-attacking` → *Before attacking*). A team's only
+offer opens its sequence without that Ask when it is `Reaction.Direct` (spec `2026-12-25-rule-asks-design.md`). A charge whose
+target is destroyed and that the player ends (a pass) completes the step with no window after it.
 
 Phase 0's Ask is a `MoveRegion` carrying eight parameters: the unit's models still in play,
 `allowance − used`, the impassable volume ids, the difficult volume ids, what is left of `GfNames.DifficultCap`
@@ -500,17 +504,18 @@ sequenceDiagram
     DT-->>M: Chosen
     M->>A: counter: the defender's Counter weapons strike first (3.6.0: on strike)
     M->>M: impact: Impact(X) dice (3.5.1: minus one per Counter model), threshold 2; the repeat resolves the hits as the dice then stand
-    M->>A: charger-attacks, then set fatigued on the charger
+    M->>A: charger-attacks, then set fatigued on the charger if it attacked
     M->>DT: strike-back: Options([strike, pass])
     DT-->>M: Chosen
-    M->>A: the defender's attack-sequence, then set fatigued on the defender
+    M->>A: the defender's attack-sequence, then set fatigued on the defender if it attacked
     M->>M: compare (3.5.1): wounds caused each way since melee-start plus Fear(X); fewer caused loses; a destroyed unit always loses
     M->>M: compare (3.6.0): wounds each unit took this activation (dangerous-terrain included) plus the enemy's Fear(X); more taken loses; a destroyed unit always loses
     M->>M: the loser pushes morale-test with Action = melee - a tie tests nobody
     M->>CT: consolidate: 3 inches if a unit died, else the charger falls back 1 inch
 ```
 
-Charge is offered (`GrimdarkFutureRules.ActivationChoices`) only when `GfMelee.ChargeTargets` finds a unit some charging model reaches
+Charge is offered (`GrimdarkFutureRules.ActivationChoices`) only when `GfMelee.HasChargeTarget` finds a unit some charging model reaches (the test
+`GfMelee.ChargeTargets` lists every unit by for `charge-target`, stopped at the first one found, the nearest tried first)
 by `Movement.ContactInReach` under the move's own terrain: impassable volumes, and for a unit that does not ignore Difficult terrain
 (Strider, Flying, the Banner of Eternal Flame) the 6" cap of 3.5.1 p.11 / 3.6.0 p.12 (*"If any model in a unit moves in or through Difficult
 terrain at any point of its move, then all models in the unit may not move more than 6” for that movement"*): a path past 6" goes round the
@@ -526,7 +531,8 @@ charge move's dangerous-terrain wounds count against the charger; `charger_wound
 
 `charge-target` offers enemy units with a model a charger model reaches in base contact within `StatReader.ActionDistance(Charge)`
 along a path round every impassable volume (`Movement.ContactDistance`; p.9 *"has a clear path to reach it"*, *"charge moves
-don't have to be in a straight line"*); a Flying charger's path is not blocked (p.13). The charge move's `MoveRegion.ContactWith` is the
+don't have to be in a straight line"*); a Flying charger's path is not blocked (p.13). With one such unit the step takes it
+without an Ask, as casting's `targets` does with one eligible target: the pick is the step's `StepCompleted.Answer`. The charge move's `MoveRegion.ContactWith` is the
 target's models on the table, and `GfMoves.ChargeContactBreach` (`charge_contact`) holds the move to p.9 *"must move by up to 12” to get into
 base contact with an enemy model from the target unit, or as close as possible"*: when contact is reachable, an answer that leaves no charging
 model within `GfNames.ChargeContactGrace` (0.5", `MoveRegion.ContactGrace`) of a target model is a breach. Owner ruling: *"charging base to base
@@ -553,15 +559,19 @@ routed, and otherwise makes the charger fall back 1 inch (p.10).
 
 Under `OprGame.RetreatingStrike` (Age of Fantasy) `retreating-strike` closes the melee after the `after-melee` window (`GfRetreatingStrike`): the
 charger, then the defender, each once per round, when it holds a played Retreating Strike and an enemy unit has a living model within 3" of one
-of its own. The unit's team picks one such unit (`rule_target`, no pass) and `rule-wounds` rolls the X of each living holder at 6+ with no block.
+of its own. The unit's team picks one such unit (`rule_target`, no pass; the only one is taken without an Ask) and `rule-wounds` rolls the X of each living holder at 6+ with no block.
 Grimdark Future's melee has no such step.
 
 A Feat (`GfAttack.IsFeat`: Piercing Feat, Precision Feat) is asked at the attack's start: the shooter at shooting's `attack-start`, the charger at
 `melee-start`, the defender in `counter` or `strike-choice` when it strikes. The Ask is `use_rule` (Yes or No, a pass is No), the answer
 `use_<unit>_<entry>` on the shooting or melee frame, and a Yes acts on every attack of that frame only (`Interaction.OnceUnused`).
 
-Fatigue is a unit condition set by the melee sequence when a unit first attacks in melee in a
-round and cleared at the round boundary by `OnRoundStarted`. It is read twice: by
+Fatigue is a unit condition set by the melee sequence when a unit has attacked in the melee and
+cleared at the round boundary by `OnRoundStarted`. A unit attacked when the `attacks_<i>` its strike
+steps recorded come to one or more (`GfMelee.Attacked`): `charger-attacks` with `unwieldy` for the
+charger, `counter` with `strike-back` for the defender. A miss counts; a strike no model reaches with,
+or whose Limited weapon was saved, sets nothing. Impact dice alone count under 3.5.1 (p.14 *"when
+attacking after charging"*) and not under 3.6 (p.14 *"before either unit attacks"*). It is read twice: by
 `GfRolls.HitQuality` and `GfRolls.HitPlan`, which set the value to 6 and the plan to `RequiredRaw = 6`,
 threshold 6, no modifiers, so a fatigued unit hits only on unmodified 6s (p.9) and every model of it
 shares one pool, since p.9 replaces the Quality value rather than modifying it; and by `Impact`'s

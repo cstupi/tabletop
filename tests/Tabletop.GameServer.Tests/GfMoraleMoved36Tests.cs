@@ -9,11 +9,11 @@ using static Tabletop.GameServer.Tests.Infrastructure.Armies;
 namespace Tabletop.GameServer.Tests;
 
 /// <summary>
-/// 3.6.0 Hive Bond and Hold the Line: "If most models in this unit have this rule, they get +1 to Morale Test rolls when shot/charged from over 9"/6" away."
-/// The morale test's interaction carries the charge's recorded range and the charger's Charge for the unit charged, and the shooter's distance after
-/// shooting. 3.5.1's "+1 to morale test rolls triggered by shooting/melee" reads neither.
+/// 3.6 Hive Bond and Hold the Line: "If most models in this unit have this rule, they get +1 to Morale Test rolls, as long as during this round this unit
+/// hasn't activated yet or activated but didn't move during its activation.", at any range. 3.5.1's "+1 to morale test rolls triggered by shooting/melee"
+/// reads neither.
 /// </summary>
-public class GfMoraleRange36Tests
+public class GfMoraleMoved36Tests
 {
     static Destinations BaseToBase(Sim sim, Tabletop.Content.Unit charger, Tabletop.Content.Unit target)
     {
@@ -22,11 +22,12 @@ public class GfMoraleRange36Tests
     }
 
     /// <summary>A charge from x1 at a Tough(3) unit carrying the rule at 0: the charger hits (6), the defender fails its block (1) and loses; its morale die is 3.</summary>
-    static Sim Charged(string rules, string rule, double x1)
+    static Sim Charged(string rules, string rule, double x1, bool moved)
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [], Melee("Claw", 1));
         var defender = Unit("Defender", "4+", "4+", [], 1, [P(rule), P("Tough", 3)]);
         var sim = Sim.Gf(rules, State([charger], [defender], x1: x1, x2: 0), 6, 1, 3);
+        if (moved) Moved(sim, defender);
         sim.Start(GfNames.ChargeSeq, new SequenceContext(charger.Id, [], [], GfNames.Charge));
         sim.Answer(Samples.Team1, new SelectedPieces([defender.Id]));
         sim.Answer(Samples.Team1, BaseToBase(sim, charger, defender));
@@ -35,22 +36,25 @@ public class GfMoraleRange36Tests
         return sim;
     }
 
+    static void Moved(Sim sim, Tabletop.Content.Unit unit) => sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, unit.Id), GfNames.ActivatedAndMoved, true)]);
+
     static int MoraleBonus(Sim sim, string rule) =>
         sim.Steps("test").SelectMany(s => s.Rolls).Where(r => r.Roll == GfNames.Morale).SelectMany(r => r.Modifiers).Where(m => m.Source == rule).Sum(m => m.Amount);
 
     [Theory]
-    [InlineData(RuleSets.Gf351Id, "Hive Bond", 1, 1)]
-    [InlineData(RuleSets.Gf360Id, "Hive Bond", 1, 0)]
-    [InlineData(RuleSets.Gf360Id, "Hold the Line", 1, 0)]
-    public void Charged_from_over_six_inches_gets_plus_one_under_3_6(string rules, string rule, int far, int near)
+    [InlineData(RuleSets.Gf351Id, "Hive Bond", 1)]
+    [InlineData(RuleSets.Gf360Id, "Hive Bond", 0)]
+    [InlineData(RuleSets.Gf360Id, "Hold the Line", 0)]
+    public void Charged_it_gets_plus_one_at_any_range_and_under_3_6_none_once_it_moved(string rules, string rule, int afterMoving)
     {
-        Assert.Equal(far, MoraleBonus(Charged(rules, rule, -12), rule));    // 12" between centres: 10.74" edge to edge
-        Assert.Equal(near, MoraleBonus(Charged(rules, rule, -6), rule));    // 4.74"
+        Assert.Equal(1, MoraleBonus(Charged(rules, rule, -12, moved: false), rule));    // 12" between centres: 10.74" edge to edge
+        Assert.Equal(1, MoraleBonus(Charged(rules, rule, -6, moved: false), rule));     // 4.74"
+        Assert.Equal(afterMoving, MoraleBonus(Charged(rules, rule, -6, moved: true), rule));
     }
 
-    /// <summary>The charger's own test reads no "charged": a Tough(3) charger that loses is tested with no bonus under 3.6.</summary>
+    /// <summary>The charger moved during its activation: a Tough(3) charger that loses is tested with no bonus under 3.6.</summary>
     [Fact]
-    public void The_charging_unit_is_not_charged()
+    public void The_charging_unit_moved()
     {
         var charger = Unit("Charger", "4+", "4+", [], 1, [P("Hive Bond"), P("Tough", 3)], Melee("Claw", 1));
         var defender = Unit("Defender", "4+", "4+", [], 1, [P("Tough", 3)], Melee("Fist", 1));
@@ -67,32 +71,17 @@ public class GfMoraleRange36Tests
 
     /// <summary>Shot: the general test after the shooter's activation, the shooter 12" or 6" away (centres).</summary>
     [Theory]
-    [InlineData(RuleSets.Gf351Id, -12, 1)]
-    [InlineData(RuleSets.Gf351Id, -6, 1)]
-    [InlineData(RuleSets.Gf360Id, -12, 1)]
-    [InlineData(RuleSets.Gf360Id, -6, 0)]
-    public void Shot_from_over_nine_inches_gets_plus_one_under_3_6(string rules, double x1, int bonus)
+    [InlineData(RuleSets.Gf351Id, -12, true, 1)]
+    [InlineData(RuleSets.Gf360Id, -12, false, 1)]
+    [InlineData(RuleSets.Gf360Id, -6, false, 1)]
+    [InlineData(RuleSets.Gf360Id, -12, true, 0)]
+    public void Shot_it_gets_plus_one_at_any_range_and_under_3_6_none_once_it_moved(string rules, double x1, bool moved, int bonus)
     {
         var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1));
         var target = Unit("Target", "4+", "4+", [], 1, [P("Hold the Line"), P("Tough", 3)]);
         var sim = Sim.Gf(rules, State([shooter], [target], x1: x1, x2: 0), 6, 1, 3);
+        if (moved) Moved(sim, target);
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [target.Id], shooter.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold));
-        sim.Start(GfNames.MoraleTest, new SequenceContext(target.Id, [], [], "wounds"));
-        Assert.Equal(bonus, MoraleBonus(sim, "Hold the Line"));
-    }
-
-    /// <summary>3.6.0 p.10 tests at the end of the activation: the range is the one the attack measured, not where the shooter stands after a later move.</summary>
-    [Theory]
-    [InlineData(-9.26, -12.26, 0)]   // shot from 8" edge to edge, then moved to 11"
-    [InlineData(-12.26, -9.26, 1)]   // shot from 11", then moved to 8"
-    public void The_range_is_the_shots_not_the_tests(double from, double to, int bonus)
-    {
-        var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1));
-        var target = Unit("Target", "4+", "4+", [], 1, [P("Hold the Line"), P("Tough", 3)]);
-        var sim = Sim.Gf36(State([shooter], [target], x1: from, x2: 0), 6, 1, 3);
-        sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [target.Id], shooter.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold));
-        var m = shooter.Models[0].Id; var at = ((OnTable)sim.Model(m).Location).Placement;
-        sim.Append([new ModelsMoved([new ModelRelocation(m, sim.Model(m).Location, new OnTable(at with { Position = at.Position with { X = to } }))])]);
         sim.Start(GfNames.MoraleTest, new SequenceContext(target.Id, [], [], "wounds"));
         Assert.Equal(bonus, MoraleBonus(sim, "Hold the Line"));
     }

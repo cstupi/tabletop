@@ -16,7 +16,7 @@ public partial class PieceNode : Node3D, IDrawn<ModelInPlay>
     MeshInstance3D _proxy = null!;
     Node3D? _mesh;
     Color _base = Palette.Proxy, _tint = Palette.Proxy;
-    bool _ghost, _showHitboxes = true;
+    bool _ghost, _moving, _showHitboxes = true;
     readonly HighlightLayers<Color> _highlights = new();
     Color? _warning;
     Node3D? _ring;
@@ -74,14 +74,15 @@ public partial class PieceNode : Node3D, IDrawn<ModelInPlay>
         public readonly string Name = name; public readonly float Lift = lift; public readonly Func<Base, Mesh> Mesh = mesh;
         public MeshInstance3D? Node; public Material? Material;
     }
-    readonly GroundMark _shaken = new("ShakenRing", 0.02f, Palette.StarRing), _activated = new("ActivatedBand", 0.035f, Palette.ActivatedBand);
+    readonly GroundMark _shaken = new("ShakenRing", 0.02f, Palette.StarRing), _activated = new("ActivatedBand", 0.035f, Palette.ActivatedBand),
+        _breach = new("BreachBand", 0.05f, Palette.ActivatedBand);   // over the activated band, which it covers
 
     void Band()
     {
-        if (_shaken.Material is null && _activated.Material is null) { Mark(_shaken, default); Mark(_activated, default); return; }
+        if (_shaken.Material is null && _activated.Material is null && _breach.Material is null) { Mark(_shaken, default); Mark(_activated, default); Mark(_breach, default); return; }
         var (x, z) = _mesh is null ? (0f, 0f) : Palette.GroundExtent(this, _mesh, _jolt);
         var round = ModelMarks.BandBase(_footprint, x, z);
-        Mark(_shaken, round); Mark(_activated, round);
+        Mark(_shaken, round); Mark(_activated, round); Mark(_breach, round);
     }
 
     void Mark(GroundMark m, Base round)
@@ -94,7 +95,7 @@ public partial class PieceNode : Node3D, IDrawn<ModelInPlay>
 
     /// <summary>
     /// A placement ghost (a deployment, a reserve or a disembark being placed, another player's proposal): the model's own mesh, once
-    /// loaded, drawn see-through under the ghost colour and casting no shadow, the hitbox faint beneath, and a ring on the base's
+    /// loaded, drawn see-through under the ghost colour and casting no shadow, the hitbox barely visible beneath, and a ring on the base's
     /// outline, so it reads as the model that will stand there and not as one that does. Until the mesh loads, the hitbox alone.
     /// </summary>
     public void SetGhost(Color colour)
@@ -137,25 +138,28 @@ public partial class PieceNode : Node3D, IDrawn<ModelInPlay>
     /// <summary>Show hitboxes (ClientSettings.ShowHitboxes), live. Off, a model with a mesh draws the mesh and a thin base ring in its team colour or highlight.</summary>
     public void SetShowHitboxes(bool on) { if (on == _showHitboxes) return; _showHitboxes = on; Apply(); }
 
-    /// <summary>A contact breach (Violations): the whole body drawn in the warning colour over whatever it shows, until cleared with null.</summary>
+    /// <summary>The model is on the move (TableView: in hand, moved by the open Ask, or gliding): its hitbox goes until it stands again.</summary>
+    public void SetMoving(bool on) { if (on == _moving) return; _moving = on; Apply(); }
+
+    /// <summary>A breach (Violations): a band in the warning colour round the base, and what shows of the hitbox and the base ring in it, until cleared with null.</summary>
     public void SetWarning(Color? colour)
     {
         if (colour == _warning) return;
-        _warning = colour; Apply();
+        _warning = colour; _breach.Material = colour is { } c ? Palette.Flat(c) : null;
+        Band(); Apply();
     }
 
     void Apply()
     {
-        if (_warning is { } w)
+        var look = HitboxLook.Piece(_showHitboxes, _mesh is not null, _ghost, _moving);
+        var colour = _warning ?? _base;
+        _proxy.Visible = look != PieceProxy.RingOnly;
+        if (look != PieceProxy.RingOnly)
         {
-            _proxy.Visible = true; _proxy.MaterialOverride = Palette.Translucent(w with { A = 0.55f });
+            _proxy.MaterialOverride = Palette.Translucent(colour with { A = HitboxLook.Alpha(look, colour.A, _warning is not null) });
             _ring?.QueueFree(); _ring = null; return;
         }
-        var look = HitboxLook.Piece(_showHitboxes, _mesh is not null, _ghost);
-        _proxy.Visible = look != PieceProxy.RingOnly;
-        _proxy.MaterialOverride = Palette.Translucent(look == PieceProxy.Solid ? _base : _base with { A = 0.12f });
-        if (look != PieceProxy.RingOnly) { _ring?.QueueFree(); _ring = null; return; }
-        var ringMaterial = Palette.Unshaded(_base with { A = 1 });
+        var ringMaterial = Palette.Unshaded(colour with { A = 1 });
         if (_ring is null) { AddChild(_ring = Palette.BaseRing(_footprint, ringMaterial)); _ring.Position += _jolt; }
         else foreach (var n in _ring.GetChildren()) if (n is MeshInstance3D m) m.MaterialOverride = ringMaterial;
     }

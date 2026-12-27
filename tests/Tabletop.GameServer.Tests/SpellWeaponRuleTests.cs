@@ -128,7 +128,6 @@ public class SpellWeaponRuleTests
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Confirm(); sim.Answer(Samples.Team1, new Chosen($"Rolled Bolt|{wizard.Models[0].Id}"));
         sim.Confirm(); sim.Answer(Samples.Team1, new Passed());
-        sim.Confirm(); sim.Answer(Samples.Team1, new SelectedPieces([t.Id]));
         for (var i = 0; i < 20 && sim.Steps("hit").Count == 0; i++) sim.Answer(sim.AskFor(Samples.Team1).Teams[0], new Confirmed());
         var record = sim.Steps("hit").Single().Rolls.Single();
         Assert.Equal(1, record.RequiredRaw);

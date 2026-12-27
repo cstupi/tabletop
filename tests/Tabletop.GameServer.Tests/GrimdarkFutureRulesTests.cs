@@ -73,6 +73,33 @@ public class GrimdarkFutureRulesTests
         Assert.Null(Rules.ReadAnswer(g.State, g.Teams[1], new Chosen("garbage")));
     }
 
+    /// <summary>The rotation skips a team on HasLegalTurn and builds its Ask from LegalTurn: a team one says has a turn and the other gives none would hang the game.</summary>
+    [Fact]
+    public void Has_legal_turn_agrees_with_legal_turn_in_every_phase()
+    {
+        var g = Game(); var a = Units(g, 0); var b = Units(g, 1);
+        var seen = new List<bool>();
+        void Agree()
+        {
+            foreach (var team in g.Teams)
+            {
+                var has = Rules.LegalTurn(g.State, Core, team) is not null;
+                Assert.Equal(has, Rules.HasLegalTurn(g.State, Core, team));
+                seen.Add(has);
+            }
+        }
+        TestGames.Apply(g, new PhaseStarted(Deployment)); Agree();
+        TestGames.Apply(g, TestGames.Place(g.State, a[0]), TestGames.Place(g.State, b[0]), TestGames.Place(g.State, b[1])); Agree();
+        TestGames.Apply(g, new PhaseStarted(Scouts)); Agree();
+        TestGames.Apply(g, new PhaseStarted(Rounds)); Agree();
+        TestGames.Apply(g, new ConditionSet(UnitSubject(b[0]), Shaken, true)); Agree();
+        TestGames.Apply(g, new ActionRecorded(a[0], "Hold")); Agree();                    // team 1 is done, team 2 is not
+        TestGames.Apply(g, new ActionRecorded(b[0], ActivationOption.Idle)); Agree();
+        TestGames.Apply(g, new ActionRecorded(b[1], "Hold")); Agree();
+        Assert.Equal([false, false], seen.TakeLast(2));
+        Assert.Contains(true, seen);
+    }
+
     [Fact]
     public void Aircraft_may_only_advance_even_when_shaken()
     {

@@ -37,7 +37,7 @@ public class ClausesAttackCrossingTests
         for (var i = 0; i < 20 && sim.AskForOrNull(Samples.Team1) is { } ask; i++)
         {
             if (ask.Question == "crossing_target") { picks.Add(ask); sim.Answer(Samples.Team1, new SelectedPieces([pick ?? ((PieceSelection)ask.Legal).Eligible[0]])); }
-            else if (ask.Question == "shoot_or_not") sim.Answer(Samples.Team1, new Chosen("pass"));
+            else if (ask.Question == "declare_targets") sim.Answer(Samples.Team1, new Passed());
             else sim.Answer(Samples.Team1, new Passed());
             if (sim.AskForOrNull(Samples.Team2) is { Legal: Allocation al }) sim.Answer(Samples.Team2, new Allocated(new Dictionary<Guid, int> { [al.Targets[0]] = al.Amount }));
         }

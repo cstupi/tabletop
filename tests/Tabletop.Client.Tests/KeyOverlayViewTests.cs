@@ -37,6 +37,16 @@ public class KeyOverlayViewTests
         Assert.Contains(new KeyRow(["T"], "all enemy threats"), KeyOverlayView.Table(KeyBindings.Default).Rows);
     }
 
+    /// <summary>#159: Tab pings, and Next unit and Previous unit have no key until the player gives them one.</summary>
+    [Fact]
+    public void The_ping_reads_Tab_and_an_action_with_no_key_has_no_row()
+    {
+        Assert.Equal(["Tab"], KeyOverlayView.Table(KeyBindings.Default).Rows.Single(r => r.Does == "ping").Keys);
+        Assert.DoesNotContain(KeyOverlayView.Camera(KeyBindings.Default).Rows, r => r.Does == "next of mine");
+        var bound = KeyBindings.Default.With(Intent.NextUnit, 0, new KeyBinding(HotKey.N, null, false));
+        Assert.Equal(["N"], KeyOverlayView.Camera(bound).Rows.Single(r => r.Does == "next of mine").Keys);
+    }
+
     [Fact]
     public void Each_key_the_overlay_names_is_one_the_hotkeys_map()
     {
@@ -49,13 +59,13 @@ public class KeyOverlayViewTests
     static KeyRow R(string does, params string[] keys) => new(keys, does);
 
     [Fact]
-    public void The_default_bindings_give_the_overlay_s_original_caps()
+    public void The_default_bindings_give_the_overlay_its_caps()
     {
         Assert.Equal([R("move", "W", "A", "S", "D"), R("orbit", "Q", "E"), R("zoom", "Wheel"), R("top-down", "Home"), R("level", "End"),
-            R("to the active unit", "Space"), R("next of mine", "Tab"), R("previous of mine", "⇧", "Tab")], KeyOverlayView.Camera(KeyBindings.Default).Rows);
+            R("to the active unit", "Space")], KeyOverlayView.Camera(KeyBindings.Default).Rows);
         Assert.Equal([R("ruler from the point", "Ctrl"), R("measure tool", "M"), R("2D or 3D", "H"), R("sight check", "L")], KeyOverlayView.Measure(KeyBindings.Default).Rows);
         Assert.Equal([R("range rings", "V"), R("all enemy threats", "T"), R("model hitboxes", "B"), R("terrain hitboxes", "⇧", "B"), R("roster", "R"), R("log", "G"),
-            R("undo", "Ctrl", "Z"), R("ping", "P"), R("remove (setup)", "Del"), R("this overlay", "F1")], KeyOverlayView.Table(KeyBindings.Default).Rows);
+            R("undo", "Ctrl", "Z"), R("ping", "Tab"), R("remove (setup)", "Del"), R("this overlay", "F1")], KeyOverlayView.Table(KeyBindings.Default).Rows);
         var move = KeyOverlayView.Of(AskMode.Move, "Advance", MoveActions, KeyBindings.Default)[0].Rows;
         Assert.Contains(R("turn each held model", "⇧", "Q", "E"), move);
         Assert.Contains(R("lower or raise held", "PgDn", "PgUp"), move);

@@ -42,15 +42,15 @@ Row actions, on my team's rows only (none for a watcher or a replay):
 
 Placed units have no action: the server has no command to take one back (strict refuses a table → shelf hand move); Undo does.
 
-### The banner (the header's third line during deployment)
+### The banner (under the header's first line during deployment)
 
-The header's top line already names the phase (`Deployment`, `Scouts`). `DeploymentView.Line` replaces the waiting line with
-- my deploy Ask open: `Your turn: place one unit` (Scouts: `Your turn: place a Scout`), in my team's colour;
-- my team's unit in hand: `Placing {unit}`;
-- another team's turn: `{Team} is placing a unit`, in its colour;
+The header's top line already names the phase (`Deployment`, `Scouts`). Under it, in place of the waiting line (`DeploymentView.Line`):
+- the headline, whose turn it is to place, large (`Variation.Headline`, 32 px) in that team's colour: `Your turn to place`, else
+  `{Team}'s turn to place` (Scouts: `… to place a Scout`). It stands from the turn's start until the next team's, a unit in hand included.
+- a line under it: `Placing {unit}` while that team has a unit in hand, then the units each team has left, other teams first:
+  `Team 2: 1 left · You: 2 left`, `all placed` at none.
 
-then the units each team has left, other teams first: `· Team 2: 1 left · You: 2 left`, `all placed` at none. An account holding several
-teams, and a watcher, read every team by name.
+An account holding several teams reads every team by name. A watcher's and a replay's header keep their own line.
 
 ### The decision box
 
@@ -66,6 +66,6 @@ The lobby, the terrain/objectives/zones tools, the play roster outside deploymen
 ## Tests
 
 `DeploymentViewTests` (Core): each state and its words, one order by name whatever the states, counts, the transport's `Carrying`, set aside with and without a rule, Place only on
-the eligible set of my open Ask, no actions for a watcher, banner texts for my turn, my unit in hand, another team's turn, Scouts, watcher.
+the eligible set of my open Ask, no actions for a watcher, headline and line for my turn, a unit in hand, another team's turn, Scouts, watcher.
 `HeaderViewTests` for the deployment top line. Godot: the panel, the hidden pick card and the placement card checked in the running client
 with screenshots for the pull request.

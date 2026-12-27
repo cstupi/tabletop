@@ -43,8 +43,8 @@ public class GfMoveStopTests
     /// <summary>Casts a Ward that fails at the open window, then answers whatever the cast asks until the window or the move asks again.</summary>
     static void CastAndFail(Sim sim)
     {
-        sim.Answer(Samples.Team1, new Chosen("cast"));
-        for (var i = 0; i < 10 && sim.AskFor(Samples.Team1).Question is not ("move" or AskQuestions.React); i++)
+        sim.Use(Samples.Team1, GfCasting.CastOption);
+        for (var i = 0; i < 10 && (i == 0 || sim.AskFor(Samples.Team1).Question is not ("move" or "cast")); i++)
         {
             var ask = sim.AskFor(Samples.Team1);
             sim.Answer(Samples.Team1, ask.Legal switch
@@ -63,7 +63,7 @@ public class GfMoveStopTests
         Assert.True(Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Stoppable);
         Stop(sim, Shifted(sim, wizard.Models[0].Id, 3));
         var window = sim.AskFor(Samples.Team1);
-        Assert.Equal((AskQuestions.React, "Before attacking"), (window.Question, window.Prompt));
+        Assert.Equal(("cast", "Cast which spell?"), (window.Question, window.Prompt));
         sim.Answer(Samples.Team1, new Passed());
         Assert.Equal(9.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
     }
@@ -87,7 +87,7 @@ public class GfMoveStopTests
         var sim = Caster(GfNames.RushSeq, GfNames.Rush, [], out var wizard, out _);
         Stop(sim, Shifted(sim, wizard.Models[0].Id, 0));
         Assert.DoesNotContain(GfNames.Moved, sim.Unit(wizard.Id).Conditions);
-        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);
+        Assert.Equal("cast", sim.AskFor(Samples.Team1).Question);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class GfMoveStopTests
     {
         var sim = Caster(GfNames.RushSeq, GfNames.Rush, [], out var wizard, out _);
         sim.Answer(Samples.Team1, new Destinations([Shifted(sim, wizard.Models[0].Id, 3)]));
-        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);
+        Assert.Equal("cast", sim.AskFor(Samples.Team1).Question);
         sim.Answer(Samples.Team1, new Passed());
         Assert.Null(sim.AskForOrNull(Samples.Team1));
         Assert.Empty(sim.State.Projection.Stack);
@@ -116,15 +116,15 @@ public class GfMoveStopTests
     public void An_aircraft_is_offered_the_window_before_its_one_segment_and_after_it()
     {
         var sim = Caster(GfNames.AdvanceSeq, GfNames.Advance, [P(GfNames.Aircraft)], out var jet, out _, x2: 30);
-        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);
+        Assert.Equal("cast", sim.AskFor(Samples.Team1).Question);
         CastAndFail(sim);
-        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);   // the window reopens after a cast: Shroud is untried
+        Assert.Equal("cast", sim.AskFor(Samples.Team1).Question);   // the window reopens after a cast: Shroud is untried
         sim.Answer(Samples.Team1, new Passed());
         var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         Assert.False(region.Stoppable);
         Assert.Equal(30.0, region.MinDistance);
         sim.Answer(Samples.Team1, new Destinations([Shifted(sim, jet.Models[0].Id, 31)], Continues: true));
-        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);
+        Assert.Equal("cast", sim.AskFor(Samples.Team1).Question);
         sim.Answer(Samples.Team1, new Passed());
         Assert.NotEqual("move", sim.AskForOrNull(Samples.Team1)?.Question);   // one segment: a Continues from an Aircraft is not a stop
     }
