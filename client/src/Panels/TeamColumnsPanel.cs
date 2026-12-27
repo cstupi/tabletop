@@ -1,3 +1,4 @@
+using Tabletop.Client.Hud;
 using Godot;
 using Tabletop.Client.Core;
 using Tabletop.Client.Theming;
@@ -90,7 +91,7 @@ public partial class TeamColumnsPanel : MarginContainer
         if (column.Join is { } join && !_compact)
         {
             var b = new Button { Text = join.Text, Disabled = !join.Enabled, TooltipText = join.Why ?? "", SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
-                CustomMinimumSize = new Vector2(140, 0) };
+                CustomMinimumSize = new Vector2(column.Computer is null ? 140 : 100, 0) };
             if (join.Edit is { } edit) b.Pressed += () => Guarded.Send(_s, edit);
             rows.AddChild(new Control { CustomMinimumSize = new Vector2(0, Space.XS) });
             var line = new HFlowContainer { Alignment = FlowContainer.AlignmentMode.Center };
@@ -176,7 +177,7 @@ public partial class TeamColumnsPanel : MarginContainer
             b.Pressed += () => Guarded.Send(_s, leave.Edit);
             top.AddChild(b);
         }
-        if (m.Computer is { } computer) foreach (var c in ComputerControls(_s, computer)) top.AddChild(c);
+        if (m.Computer is { } computer) foreach (var c in ComputerControls(_s, computer, _compact)) top.AddChild(c);
         // Watching rows name an army only when they have one, or on my row with its picker.
         if (column.TeamId is null && m.Army is null && m.MyArmy is null) return row;
         var army = new HBoxContainer(); army.AddThemeConstantOverride("separation", Space.S); lines.AddChild(army);
@@ -209,7 +210,7 @@ public partial class TeamColumnsPanel : MarginContainer
     }
 
     /// <summary>The AI's row, for the creator: its level, and Remove.</summary>
-    internal static IEnumerable<Control> ComputerControls(Session s, ComputerRow ai)
+    internal static IEnumerable<Control> ComputerControls(Session s, ComputerRow ai, bool compact)
     {
         var levels = ai.Levels;
         var level = new OptionButton { TooltipText = "Level", FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
@@ -217,7 +218,8 @@ public partial class TeamColumnsPanel : MarginContainer
         level.Select(ai.Offer.Levels.ToList().IndexOf(ai.Level));
         level.ItemSelected += i => Guarded.Send(s, levels[(int)i].Edit);
         yield return level;
-        var remove = new Button { Text = TeamColumns.RemoveComputer, FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var remove = compact ? HudBits.IconButton("remove", TeamColumns.RemoveComputer) : new Button { Text = TeamColumns.RemoveComputer, FocusMode = FocusModeEnum.None };
+        remove.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         remove.Pressed += () => Guarded.Send(s, ai.Remove);
         yield return remove;
     }

@@ -87,7 +87,7 @@ public partial class WaitingPanel : PanelContainer
             if (computer is not null)
             {
                 var controls = new HBoxContainer(); controls.AddThemeConstantOverride("separation", Space.XS); rows.AddChild(controls);
-                foreach (var c in TeamColumnsPanel.ComputerControls(s, computer)) controls.AddChild(c);
+                foreach (var c in TeamColumnsPanel.ComputerControls(s, computer, compact: true)) controls.AddChild(c);
             }
         }
         if (column.Join is { } join)

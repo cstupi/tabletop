@@ -3,7 +3,8 @@ using Tabletop.Protocol;
 namespace Tabletop.Client.Core;
 
 /// <summary>
-/// The Undo button and Ctrl+Z (client UX spec → Undo): undo the last action in the game, whoever took it. An action is a live event with
+/// The Undo button and Ctrl+Z (client UX spec → Undo): undo the last action in the game, whoever of the players took it (an AI's
+/// goes with the player's action before it: undone alone, the AI would take it again at once). An action is a live event with
 /// an actor (an engine event has none) that is neither an Undone marker nor an AskClosed: the close carries the actor of the answer that
 /// caused it, and is part of that answer. A pass on a window (an Ask with a WindowKind: before-attacking, a reaction) is no action either:
 /// undoing it alone only reopens the window it passed, so it goes with the action before it. The engine events after it go with it. The target is the live seq
@@ -29,7 +30,7 @@ public sealed class UndoPlan(long toSeq, GameEvent action, string tooltip, Func<
         HashSet<Guid>? windows = null;
         bool WindowPass(GameEvent e) => e.Payload is AskAnswered { Answer: Passed } a
             && (windows ??= live.Select(x => x.Payload).OfType<AskOpened>().Where(o => o.Ask.WindowKind is not null).Select(o => o.Ask.Id).ToHashSet()).Contains(a.AskId);
-        for (var i = live.Count - 1; i >= 0 && at < 0; i--) if (live[i].Actor is not null && live[i].Payload is not (Undone or AskClosed) && !WindowPass(live[i])) at = i;
+        for (var i = live.Count - 1; i >= 0 && at < 0; i--) if (live[i].Actor is not null && live[i].Payload is not (Undone or AskClosed) && !n.IsComputer(live[i].Actor) && !WindowPass(live[i])) at = i;
         if (at < 0) return null;
         var to = at == 0 ? 0 : live[at - 1].Seq;
         return new UndoPlan(to, live[at], "Undo: " + LogText.Describe(live[at], n), () => Lost(entries?.Invoke() ?? CombatLog.Build(log, n), to));

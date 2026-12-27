@@ -110,7 +110,8 @@ models. Weights are data, apart from the code, so that later levels and styles a
   answers End *(call)*.
 - **A question it does not know:** a legal answer from the shape of the legal set, never a stop.
 - **Enforcement:** it plays by the rules under every setting; under *warn* and *silent* it still sends only answers *strict* would accept.
-- **Undo by the player** is allowed as it is now. The AI thinks again from where the undo lands and may choose differently.
+- **Undo by the player** is allowed as it is now. The AI thinks again from where the undo lands and may choose differently. The Undo button
+  goes to the player's own last action: undone alone, the AI's would be taken again at once. The log's Undo to here reaches any entry.
 
 ## Time
 

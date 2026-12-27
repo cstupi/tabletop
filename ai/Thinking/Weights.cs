@@ -7,7 +7,7 @@ public sealed record Weights
 
     /// <summary>A point of enemy removed, and a point of its own lost.</summary>
     public double Dealt { get; init; } = 1;
-    public double Taken { get; init; } = 0.7;
+    public double Taken { get; init; } = 0.4;
     /// <summary>A unit removed whole is worth this share more than its points: it no longer acts or holds anything.</summary>
     public double Destroyed { get; init; } = 0.4;
     /// <summary>What a failed morale test is worth, as a share of the points still standing: Shaken, and Routed after a melee.</summary>
@@ -42,5 +42,5 @@ public sealed record Weights
     public double BadGround { get; init; } = 8;
     /// <summary>Easy's share of activations picked among the next few plans, and how many those are.</summary>
     public double Slips { get; init; } = 0.5;
-    public int SlipChoices { get; init; } = 3;
+    public int SlipChoices { get; init; } = 6;
 }

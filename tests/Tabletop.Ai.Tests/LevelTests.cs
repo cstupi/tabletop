@@ -20,7 +20,7 @@ public class LevelTests
         var plans = Plans();
         var picks = Enumerable.Range(0, 1000).Select(i => Levels.Pick(plans, ComputerLevel.Easy, Weights.Normal, new Random(i))).ToList();
         Assert.InRange(picks.Count(p => p == plans[0]), 450, 550);
-        Assert.Equal(4, picks.Distinct().Count());
+        Assert.InRange(picks.Distinct().Count(), 4, 1 + Weights.Normal.SlipChoices);
         Assert.All(picks, p => Assert.True(p.Score >= plans.Where(x => x.Unit == p.Unit && !x.Moves).Max(x => x.Score)));
     }
 

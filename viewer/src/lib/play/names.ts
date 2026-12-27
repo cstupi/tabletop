@@ -22,6 +22,11 @@ export class Names {
     return this.#game.participants.find((p) => p.id === id)?.name ?? Names.short(id);
   }
 
+  /** The participant is the AI's seat. */
+  isComputer(id: string | null | undefined): boolean {
+    return id !== null && id !== undefined && this.#game.participants.some((p) => p.id === id && p.computer !== undefined);
+  }
+
   /** The participant's name when it is another player than the reader (another account), else null. */
   other(id: string | null | undefined): string | null {
     if (id === null || id === undefined) return null;
