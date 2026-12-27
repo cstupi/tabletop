@@ -24,15 +24,16 @@ followed by someone learning, and beating it says something about a list.
 ## Non-goals
 
 Later, by the owner's word: harder levels, play styles, more list types. Also not here: a player choosing or editing the AI's army, points
-sizes other than 1,000, team games and more than two teams, two AIs in a player's lobby, Age of Fantasy, Grimdark Future 3.5.1, planning longer
+sizes other than 1,000, team games and more than two teams, two AIs in a player's lobby, Age of Fantasy, Grimdark Future 3.5.1, games under Player turn, planning longer
 than one unit helping another, reading the opponent's intentions, machine learning.
 
 ## Anti-goals
 
 - **A cheat.** It never reads the dice seed or coming dice, or an opponent's sealed answer, and never uses a command a player's client
-  would not send. It never uses the menu's edits (wounds, conditions, scores) or Undo.
+  would not send. It never uses the menu's edits (wounds, conditions, scores) or Undo. `MoveModels` it sends only to place a unit it picked to
+  deploy; that command shares the menu edits' command class, so the ban is on the edits by name.
 - **A second rules engine.** The server's questions and refusals decide what is legal. The AI's estimates only rank legal choices.
-- **A stuck game.** Whatever happens, an open question to the AI gets an answer.
+- **A stuck game.** Whatever happens, an open question to the AI gets an answer (`end_round` is the player's), and a unit it picked to deploy gets placed.
 
 ## Constraints
 
@@ -42,6 +43,9 @@ than one unit helping another, reading the opponent's intentions, machine learni
 - It runs in the game server, so no player's client has to stay open.
 - `GameSession` runs one mailbox per game and nothing may block it. Thinking happens off the mailbox on a copy of the state, and the answer
   is posted back to the mailbox and dropped if the question has closed or the log has moved on (an undo).
+- Not all its work is an open question. The answer to a deploy question picks the unit; its models are then placed with `MoveModels`, and the
+  activation is unfinished until none is left on the shelf (`GfRules.Scheduling.cs`, `ActivationComplete`). "The AI owes a placement" is a second
+  trigger beside "a question is open to the AI", for keeping the session, restarts, undo and the fallback alike.
 - `EnumerateLegalCommands` lists answers for two of the eight legal sets only; for the others, movement above all, the AI builds its own
   candidates. `sim/Answers/AnswerPolicy` already answers all eight legally and is the model for that. It stays a random player: *"The policy is
   not an AI opponent and must not become one"* (simulation spec).
@@ -97,7 +101,8 @@ models. Weights are data, apart from the code, so that later levels and styles a
   estimates. It always strikes back. Casualties come first from the models worth least.
 - **End of round:** the first answer to `end_round` starts the next round for everyone, so the AI leaves it to the player. With no human seat
   (the simulator) it answers.
-- **`game_over`:** End.
+- **`game_over`** (*warn*, after the last round): any End ends the game, so the AI answers Continue and the player decides. With no human seat it
+  answers End *(call)*.
 - **A question it does not know:** a legal answer from the shape of the legal set, never a stop.
 - **Enforcement:** it plays by the rules under every setting; under *warn* and *silent* it still sends only answers *strict* would accept.
 - **Undo by the player** is allowed as it is now. The AI thinks again from where the undo lands and may choose differently.
@@ -145,16 +150,18 @@ picked. The list and its level are kept so that further armies are added beside 
  Clay (you)
  My Orcs · 3.6          [ Join ]  [ Add AI ]
 
+ Add AI opens: Easy, Normal
+
  Team 2 after Add AI
  Ready
  AI · Normal            [ Normal ▾ ] [ Remove ]
  Battle Brothers · 1,000 pts
 ```
 
-- **Add AI** is the creator's, on a team no one holds, in the lobby and in setup, and while deployment waits for a player. It adds a Normal AI;
-  its row changes the level or removes it. Its level is fixed once play starts.
-- Offered only in a Grimdark Future 3.6 game of exactly two teams with a human on the other. Otherwise the button is disabled and says why.
-  A change that breaks this (another rule set, a third team) removes the AI.
+- **Add AI** is the creator's, on a team no one holds, in the lobby and in setup, and while deployment waits for a player. It asks
+  Easy or Normal, since play may start the moment the AI sits down. Its row changes the level or removes it until play starts.
+- Offered only in a Grimdark Future 3.6 game with alternating activation *(call)* and exactly two teams, a human on the other. Otherwise the button is disabled and says why.
+  A change that breaks this (another rule set, Player turn, a third team) removes the AI.
 - Its row is named `AI · Easy` or `AI · Normal` everywhere a player's name shows.
 - No points check against the player's list. The AI's row shows its points.
 - Rows and buttons keep their places when the AI is added or removed.
@@ -169,8 +176,8 @@ chosen, and hides nothing the opponent should not see.
 
 ## Coming back
 
-The AI plays on while its game is open on the server. A session with a question open to the AI is not released until it is answered. After a
-restart, or a player coming back, it takes up whatever question is open to it from the stored log alone.
+The AI plays on while its game is open on the server. A session is not released while the AI has a question to answer or a
+placement to make. After a restart, or a player coming back, it takes up whatever it owes from the stored log alone.
 
 ## When it goes wrong
 
