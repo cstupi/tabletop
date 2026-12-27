@@ -53,7 +53,9 @@ public class ClausesDeployReservesTests
         h.Answer(0, new SelectedPieces([au[1]])); h.Dispatch(h.At(au[1], 10, 30), 0);
         Assert.Equal(AskQuestions.DeployReinforcement, h.Open.Question);
         Assert.True(h.Open.AllowPass);
-        Assert.Equal([au[3]], Assert.IsType<PieceSelection>(h.Open.Legal).Eligible);
+        var copy = Assert.IsType<PieceSelection>(h.Open.Legal);
+        Assert.Equal([au[3]], copy.Eligible);
+        Assert.Equal(9, copy.EdgeReach![au[3]]);
         h.Answer(0, new SelectedPieces([au[3]])); h.Dispatch(h.At(au[3], 60, 45), 0);
         PlayRound(h);
         Assert.DoesNotContain(marker.Id, h.P.Control.Keys);                                                  // [F8] round two: not seized

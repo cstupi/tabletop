@@ -110,6 +110,8 @@ public abstract class GameRowsContract
         Assert.Equal((seat, null, "AI · Medium", seeded.TeamIds[1], "medium", false), (read.Id, read.AccountId, read.Name, read.TeamId, read.Computer, read.Left));
         await Rows.SetComputerLevelAsync(seat, "easy", Ct);
         Assert.Equal(("AI · Easy", "easy"), ((await Read()).Name, (await Read()).Computer));
+        await Rows.SetComputerLevelAsync(seat, "hard", Ct);
+        Assert.Equal(("AI · Hard", "hard"), ((await Read()).Name, (await Read()).Computer));
         await Assert.ThrowsAnyAsync<Exception>(() => Rows.AddComputerSeatAsync(Guid.CreateVersion7(), seeded.GameId, seeded.TeamIds[1], "medium", Ct));   // one a team
 
         var army = ArmySnapshot.Of(ArmyTests.Sample(), Guid.CreateVersion7());

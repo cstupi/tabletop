@@ -119,6 +119,23 @@ public class ClausesDeployRedeployTests
         Assert.Equal((AskQuestions.DeployScouts, h.Teams[1]), (h.Open.Question, h.Open.Teams.Single()));     // [D6] alternate
     }
 
+    /// <summary>A Scout set down by a team with Re-Deployment stands: only a unit on the table when it was picked is taken up again.</summary>
+    [Fact]
+    public void A_Scout_placed_beside_a_Re_Deployment_unit_stays_where_it_was_placed()
+    {
+        var h = new ClausesDeploy36([TestArmies.Build("A", 2, 1, unitRules: [(2, "Scout", null)], modelRules: [(1, GfAmbush.ReDeployment, null)]), TestArmies.Build("B", 1, 1)]);
+        h.Dice.Enqueue(6); h.Dice.Enqueue(1); h.Run();
+        var a = h.Units(0); var b = h.Units(1);
+        h.SetAside(a[1], 0);
+        h.Place(a[0], 40, 44); h.Place(b[0], 40, 4);
+        Assert.Equal((AskQuestions.DeployScouts, h.Teams[0]), (h.Open.Question, h.Open.Teams.Single()));
+        h.Answer(0, new SelectedPieces([a[1]]));
+        h.Dispatch(h.At(a[1], 20, 30), 0);
+        Assert.All(h.P.Units[a[1]].Definition.Models, m => Assert.IsType<OnTable>(h.P.Models[m.Id].Location));
+        Assert.DoesNotContain(GfAmbush.ReDeployed, h.P.Units[a[1]].Conditions);
+        Assert.Equal(a.Order(), Assert.IsType<PieceSelection>(h.Open.Legal).Eligible.Order());               // both may still be picked up
+    }
+
     /// <summary>[V1] the after-deploy window offers the move once the unit is placed; [V2] it may be passed and deployment goes on.</summary>
     [Theory]
     [InlineData("Vanguard")]

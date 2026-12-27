@@ -62,6 +62,7 @@ static class Deploying
         readonly Situation _s;
         readonly string? _shape;
         readonly double _reach;
+        readonly double? _edge;
         readonly List<PlacedModel> _standing;
         readonly IReadOnlyList<WorldVolume> _blocked;
         readonly IReadOnlyList<PlacedModel> _away;
@@ -77,6 +78,7 @@ static class Deploying
             // Round one on, what comes in is held by its distances alone.
             _shape = s.Round >= 1 ? null : s.Zones.FirstOrDefault(z => z.TeamOrdinal == s.TeamOrdinal)?.Shape;
             _reach = owed.Pick.ZoneReach?.GetValueOrDefault(owed.Unit) ?? 0;
+            _edge = owed.Pick.EdgeReach?.TryGetValue(owed.Unit, out var edge) == true ? edge : null;
             _standing = [.. s.OnTable.Select(m => m.At!.Value)];
             _blocked = [.. s.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable))];
             var away = (owed.Pick.KeepAway?.GetValueOrDefault(owed.Unit)?.Units ?? []).SelectMany(a => s.Units[a.UnitId].Standing.Select(m => (m.At!.Value, a.Over))).ToList();
@@ -99,7 +101,7 @@ static class Deploying
         }
 
         public bool Takes(PlacedModel m) =>
-            Table.ContainsBase(_s.Size, m) && InZone(m)
+            Table.ContainsBase(_s.Size, m) && InZone(m) && (_edge is not { } edge || Table.EdgeHoldsBase(_s.Size, m, edge))
             && _standing.All(o => Distance.EdgeToEdge(m, o) > Gap / 2)
             && _blocked.All(v => Distance.EdgeToEdge(m, v) > 1e-3)
             && (_away.Count == 0 || Clearance.Breaks(m, _away, _over, [], 0) < 0);

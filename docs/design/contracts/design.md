@@ -528,7 +528,7 @@ when the Ask is not a window. `AskQuestions` holds only the engine's own nine na
 | `LegalSet` | Answer | Used for |
 | --- | --- | --- |
 | `Options(IRL<AskOption> Choices)` | `Chosen(OptionId)` | activate (unit x action), act-or-end-phase, react, ruleset yes/no questions |
-| `PieceSelection(Eligible, Min, Max, KeepAway?)` | `SelectedPieces(PieceIds)` | deploy, deploy scouts, deploy ambushers, spell targets (1..`target_count`), a `Takedown`'s target model (p.14) |
+| `PieceSelection(Eligible, Min, Max, KeepAway?, EdgeReach?)` | `SelectedPieces(PieceIds)` | deploy, deploy scouts, deploy ambushers, spell targets (1..`target_count`), a `Takedown`'s target model (p.14) |
 | `Allocation(Targets, Amount, MaxTargets?)` | `Allocated(IRD<Guid,int>)` | wound assignment, casualty removal; the counts sum to `Amount` exactly, and at most `MaxTargets` targets get a count above zero (null: any) |
 | `Assignment(Items, Targets, MaxDistinctTargets, TargetsByItem?)` | `Assigned(IRD<string,Guid>)` | weapon groups to up to two targets (p.8); `TargetsByItem` is each group's own valid targets, `Targets` their union (null: every item may take any of `Targets`); an answer names at least one item, and an item it leaves out holds fire |
 | `MoveRegion(ModelIds, Allowance, ImpassableVolumeIds, DifficultVolumeIds, DifficultCap, Containment?, …, SteepVolumeIds?, DangerousVolumeIds?, UnstableVolumeIds?, UnstableOver?, KeepAway?)` | `Destinations(IRL<ModelRelocation>)` | every declared move, charge close-in, fall back, consolidation, embark, disembark |
@@ -547,7 +547,8 @@ each model's start (`Movement.SteepEntering`).
 `KeepAway(Units, IgnoredNear?, IgnoredWithin?)` with `AwayFrom(UnitId, Over)` is a placement "over X away from enemy units" (p.13 Ambush, 3.6.0 p.15
 Scout, 3.6 Reinforcement, Fanatic, Vanguard): each unit the rule counts and its distance, and the models whose reach lifts it (Ambush Beacon).
 A deploy pick carries one per eligible unit (`PieceSelection.KeepAway`, keyed by unit), a Fanatic or Vanguard move Ask one (`MoveRegion.KeepAway`);
-the clients draw the area with `Clearance.Outline` and mark a ghost by `Clearance.Breaks`, the test the server judges the placement with.
+`PieceSelection.EdgeReach`, keyed by unit, is how far from a table edge the unit may be placed (Reinforcement), judged by `Table.EdgeHoldsBase`;
+the clients draw the keep-away area with `Clearance.Outline` and mark a ghost by `Clearance.Breaks`, the test the server judges the placement with.
 
 `MoveContainment(Enterable, ExitingId, ExitWithin)` lets the move Ask name containers.
 `Location.Inside` and `ModelRelocation` already put an `Inside` destination on the wire, but nothing

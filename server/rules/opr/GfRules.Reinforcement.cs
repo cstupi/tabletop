@@ -39,7 +39,7 @@ public sealed partial class GrimdarkFutureRules
             next = eligible.FirstOrDefault(t => TeamUnits.IndexOf(order, t) > lastIndex, eligible[0]);
         }
         var ask = new Ask(Guid.CreateVersion7(), AskQuestions.DeployReinforcement, "Reinforcement: deploy a new copy of a unit, or pass", [next],
-            Selection(state, props, GfReserves.Reinforcements(state, next), u => GfKeepAway.Reinforcement(state, u)), AllowPass: true, Sealed: false, WindowKind: null, FrameId: null);
+            Selection(state, props, GfReserves.Reinforcements(state, next), u => GfKeepAway.Reinforcement(state, u), edge: OprCore.Of(state).ReinforcementEdgeReach), AllowPass: true, Sealed: false, WindowKind: null, FrameId: null);
         return new HookEmit([new AskOpened(ask)]);
     }
 }

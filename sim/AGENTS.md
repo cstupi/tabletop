@@ -115,13 +115,17 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 
 ## Computer matches
 
-- `dotnet run --project sim -c Release -- computer [--seeds A..B] [--a PLAYER] [--b PLAYER] [--army ARMY] [--weights W=N,W=N] [--out DIR]` plays
+- `dotnet run --project sim -c Release -- computer [--seeds A..B] [--a PLAYER] [--b PLAYER] [--army-a ARMY] [--army ARMY] [--weights W=N,W=N] [--out DIR]` plays
   a Grimdark Future 3.6 game per seed in process: a seed gives the table (one of the predefined four), three to five markers and the dice, and A and
-  B swap sides every seed. Players: `normal`, `easy`, `random`, `fallback` (the least legal answer to everything). It prints a line per game and A's
-  score, a draw a half, and exits 0 only when every game ended with none of the AI's answers refused and none replaced by the fallback.
-- `--army` is what B brings instead of the AI's own army. Another: an Army Forge list under `Lifecycle/Armies/3.6/`, a line in
+  B swap sides every seed. Players: `hard`, `medium`, `easy`, `first` (the AI as first
+  released, without slips), `random`, `fallback` (the least legal answer to everything). It prints a line per game and A's
+  score, a draw a half, with the average margin in points of the game's score ("by", and how far off it may be), and exits 0 only when every game ended with none of the AI's answers refused and none replaced by the fallback.
+- `--army-a` and `--army` are what A and B bring instead of Battle Brothers, by the AI's own army names (`orc-marauders`) or the simulator's. Another: an Army Forge list under `Lifecycle/Armies/3.6/`, a line in
   `ComputerArmyTests.The_simulators_armies_are_the_imports_of_its_lists`, then `TABLETOP_WRITE_AI_ARMY=1 dotnet test tests/Tabletop.Management.Tests
   --filter FullyQualifiedName~ComputerArmyTests` writes `Computer/Armies/<name>.json`.
+- `--army every-rule` (and `--army-a`) is a different army for each seed: eight units, each with two of the 3.6 books' rules drawn at random and one on each weapon, but for
+  Reinforcement and Split, whose copies an import makes. Some hundreds of games, a second or two each, are the check that the AI and the server get through whatever a
+  player brings: `computer --seeds 1..300 --a easy --b easy --army-a every-rule --army every-rule`. `ComputerMatchTests` plays a few.
 - `--weights` tries A with some of `Weights` changed (`Taken=0.5,Marker=60/90/140/320`). Forty games are within 8% of the truth two times in
   three, a hundred within 5%: compare on the same seeds, and check a winner on seeds it was not chosen on.
 - `--out` writes a recording per game; each activation's answer line ends with the AI's reason.
@@ -269,7 +273,10 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
 - Spec `docs/superpowers/specs/2026-10-20-lifecycle-suite-design.md`. Every step goes through management's `/v1` (`ManagementApi`) or
   the game socket (`ClientSocket` outside play, `SocketDriver` in it); nothing is written to Postgres, so it needs no database connection.
 - Shapes (`LifecycleShapes.All`): `two-players`, `two-players-3.5`, `two-players-aof`, `self-play`, `team-game`, `late-joiner`, `ambusher`, `four-teams`,
-  `goblins-vs-disciples`, `hdf-vs-ratmen`, `self-play-ratmen-hdf`, `whole-lists-aof`, `leave-and-delete`.
+  `goblins-vs-disciples`, `hdf-vs-ratmen`, `self-play-ratmen-hdf`, `whole-lists-aof`, `against-ai`, `leave-and-delete`.
+- `against-ai` (`LifecycleShape.Computer`, `LifecycleGame.Computer.cs`): the creator adds the server's AI, sets it to every level the Welcome offers and
+  plays it at the last, answered by a `ComputerPlayer` of the sim over the creator's socket: any refusal of its answers fails the shape. It is the AI through
+  management, the game server and Postgres with no client; the strength and the rules are `computer`'s to check.
   Account 0 creates; `lifecycle-player-0..7` take seats, `lifecycle-spectator` joins every played game and is the driver's recorder. Never deleted.
 - Armies come from `POST /v1/dev/armies/import` (dev mode only) with the body `LifecycleArmy.List(book, ambush, ruleSet)` builds, its books by the shape's rule set (`LifecycleArmy.Books(ruleSet)`). 3.6
   (the default): `Lifecycle/Armies/3.6/<uid>.json`, three units of each book at their default loadout, cut from the 3.6 Army Forge dump:
@@ -338,7 +345,7 @@ dotnet run --project sim -- suite --seed 3                     # every game on s
 dotnet run --project sim -- suite --list
 dotnet run --project sim -- lifecycle                          # every lifecycle shape against the stack (about 2 min)
 dotnet run --project sim -- lifecycle --only late-joiner,ambusher
-dotnet run --project sim -c Release -- computer --a normal --b easy --seeds 1..40   # the AI against itself
+dotnet run --project sim -c Release -- computer --a hard --b medium --seeds 1..40   # the AI against itself
 dotnet run --project sim -- serve                              # the runner service on 127.0.0.1:5180
 dotnet test tests/Tabletop.Sim.Tests                           # unit; --settings tests/e2e.runsettings for Postgres, the suite games and the lifecycle shapes
 ```

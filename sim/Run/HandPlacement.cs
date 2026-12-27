@@ -157,7 +157,7 @@ public static class HandPlacement
         return null;
     }
 
-    /// <summary>Reinforcement: an anchor at which every base is fully within 12" of one table edge (3.6: 9", OprCore.ReinforcementEdgeReach; GfReserves.NearEdge),
+    /// <summary>Reinforcement: an anchor at which every base is fully within 12" of one table edge (3.6: 9", OprCore.ReinforcementEdgeReach; Table.EdgeHoldsBase),
     /// touches no model and, under 3.6, stands over 9" from every enemy model (OprCore.ReinforcementClearance); null when none was drawn.</summary>
     private static Point2? EdgeAnchor(IReadOnlyList<ModelSlot> models, IReadOnlyList<Point2> offsets, TableSize table,
         IReadOnlyList<PlacedModel> occupied, Chooser chooser, OprCore edition, IReadOnlyList<PlacedModel> enemies)
@@ -168,7 +168,7 @@ public static class HandPlacement
             var placed = models.Select((m, i) => Placed(m, new Point2(candidate.X + offsets[i].X, candidate.Y + offsets[i].Y))).ToList();
             if (!placed.All(pm => Geometry.Table.ContainsBase(table, pm))) continue;
             if (placed.Any(pm => occupied.Any(o => Distance.EdgeToEdge(pm, o) <= 1e-6))) continue;
-            if (placed.All(pm => GfReserves.NearEdge(table, pm, edition.ReinforcementEdgeReach)
+            if (placed.All(pm => Table.EdgeHoldsBase(table, pm, edition.ReinforcementEdgeReach)
                 && enemies.All(e => edition.ReinforcementClearance <= 0 || Distance.EdgeToEdge(pm, e) > edition.ReinforcementClearance + AmbushMargin))) return candidate;
         }
         return null;

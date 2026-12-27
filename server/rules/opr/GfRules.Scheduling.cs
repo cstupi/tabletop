@@ -93,7 +93,7 @@ public sealed partial class GrimdarkFutureRules
     {
         // Re-Deployment's pick of a unit on the table in the Scouts phase: its models leave the table, to be deployed again.
         SelectedPieces { PieceIds: [var unit] } when state.Projection.Units.TryGetValue(unit, out var picked) && state.Projection.Scheduler.Phase == Scouts
-            && TeamUnits.ModelsOf(state, picked).Any(m => m.Location is OnTable) && GfAmbush.ReDeployable(state, teamId).Contains(unit)
+            && TeamUnits.ModelsOf(state, picked).Any(m => m.Location is OnTable) && GfAmbush.ReDeployable(state, teamId).Contains(unit) && !GfAmbush.PlacedSincePicked(state, picked)
             => new Activation(unit, Deploy, false, [new ModelsMoved(TeamUnits.ModelsOf(state, picked).Where(m => m.Location is OnTable).Select(m => new ModelRelocation(m.Id, m.Location, new OnShelf())).ToList()),
                 new ConditionSet(new Subject(SubjectKind.Unit, unit), GfAmbush.ReDeployed, true)]),
         SelectedPieces { PieceIds: [var unit] } when state.Projection.Units.ContainsKey(unit) => new Activation(unit, Deploy, false, []),

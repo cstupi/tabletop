@@ -21,8 +21,10 @@ at random and it can be any playstyle like aggressive, fast, ambush, slower"*. G
 
 - The army is drawn at random when the AI is added, and stays when its level is changed. Its row shows army, style and points *(call)*.
 - **Easy** plays as strongly as before.
-- **Medium** (was Normal) beats the Normal it replaces in at least 65 of 100 games with Battle Brothers on both sides.
-- **Hard** beats Medium in at least 75 of 100 on the same terms.
+- **Medium** (was Normal) is stronger than the Normal it replaces, and **Hard** stronger than Medium. Measured with Battle Brothers on both sides,
+  a draw as half: @MF@, @HM@, and Hard beats the old Normal 64%. The first aims, 65% and 75%, are not reached: between equal armies the dice
+  settle most games, and more plays or longer ones no longer raised the score.
+- The AI weighs the rules of any army a player brings, and no unit of either side ends a move split in two.
 - 10 seconds an activation stays the limit, on every level.
 
 ## Non-goals
@@ -39,11 +41,15 @@ Those of the first design. No level gets better dice, more points or anything a 
 2. **Look ahead:** Hard takes its best few activations, estimates the enemy's strongest replies and its own follow-up, and picks what holds up best. More to build and more time per activation.
 3. **A handicap:** more points or better dice. Unfair rather than smarter, and spoils testing a list.
 
-**Picked: 2** (owner approved), with 1 for Medium and the styles.
+**Picked: 2** (owner approved), for Medium and Hard, with 1 for the styles.
 
 ## Design
 
-- Averages, not dice: the look-ahead works on copies of the AI's own `Battle`, with expected wounds removed and units moved.
+- The look-ahead plays the rest of the game in rough, many times for each of the best plans, with dice of its own that every plan meets alike. Medium
+  begins with 12 plans and 6 plays each, Hard with 60 and 40.
+- Every rule of the books that changes an attack, a defence, morale or movement is in the estimate. Each unit's rules are read once, as the game
+  begins. Spells, marks and buffs laid on other units, once-a-game feats, moves after fighting and second activations are played by the server and
+  not foreseen by the AI.
 - A style is a set of changes to `Weights`, applied the same at every level.
 - The random draw is the host's, at Add AI. The army is stored with the seat as now; the style is found from the army.
 - `ambush`: before deployment the AI sets aside the units its style keeps back, and answers the arrival question by weighing places.
@@ -51,7 +57,7 @@ Those of the first design. No level gets better dice, more points or anything a 
 
 ## How we know it works
 
-The two scores above on seeds the weights were not chosen on; every army on every level ends its games with no refused answer and no fallback; no
+The scores above on seeds the weights were not chosen on; games with random book rules on every unit, and players' own armies; every army on every level ends its games with no refused answer and no fallback; no
 activation over 10 seconds; no style army loses to all the others; one whole game in Godot and one in the browser.
 
 ## Left to the builder

@@ -14,16 +14,18 @@ public sealed record Seat(int Account, int Team, int Book = 0, string? List = nu
 /// the seat's own account, on an empty team or one other accounts hold (PickTeam). Late is
 /// a seat left empty when setup ends and taken while deployment waits for players. Ambush: account 0's army carries Ambush on its
 /// riders (LifecycleArmy.AmbushUnit), set aside before deployment. LobbyOnly: no play; the leave and delete of a lobby game. Rules: the game-rules id the game is created on, RuleSets.Default
-/// unless the shape names another.
+/// unless the shape names another. Computer: the server's AI takes the team after the seats' (LifecycleGame.Computer.cs).
 /// </summary>
 public sealed record LifecycleShape(string Name, string Summary, Enforcement Enforcement, IReadOnlyList<Seat> Seats,
-    Seat? Late = null, bool Ambush = false, bool LobbyOnly = false, string? Rules = null)
+    Seat? Late = null, bool Ambush = false, bool LobbyOnly = false, string? Rules = null, bool Computer = false)
 {
     public string Rules { get; init; } = Rules ?? RuleSets.Default.Id;
 
     /// <summary>The army edition the shape's rule set takes; its armies are imported stamped with it.</summary>
     public string Edition => RuleSets.Of(Rules).Edition;
-    public int Teams => Seats.Append(Late).OfType<Seat>().Select(s => s.Team).DefaultIfEmpty(2).Max();
+    public int Teams => Seats.Append(Late).OfType<Seat>().Select(s => s.Team).DefaultIfEmpty(2).Max() + (Computer ? 1 : 0);
+    /// <summary>The armies on the board once setup ends.</summary>
+    public int Armies => Seats.Count + (Computer ? 1 : 0);
     /// <summary>A seat brings a whole list: the game is checked as a whole game (LifecycleGame.Whole.cs), and every seat sets aside before
     /// deployment every unit the server's ModelFacts says it may (Scout, Ambush), as a player who uses those rules does.</summary>
     public bool Whole => Seats.Append(Late).OfType<Seat>().Any(s => s.List is not null);
@@ -51,6 +53,8 @@ public static class LifecycleShapes
             [new(0, 1, List: "ratmen-clans"), new(0, 2, List: "hdf-artillery-blob")]),
         new("whole-lists-aof", "two accounts on the Age of Fantasy 3.6 rule set, the whole Vinci Wagons and Wood Elf Host lists", Enforcement.Strict,
             [new(0, 1, List: "vinci-wagons"), new(1, 2, List: "wood-elf-host")], Rules: RuleSets.Aof36.Id),
+        new("against-ai", "one account against the server's AI, set to each level in the lobby and played at the last", Enforcement.Strict,
+            [new(0, 1)], Computer: true),
         new("leave-and-delete", "a lobby game: a player joins, takes a team and leaves; the creator deletes it", Enforcement.Strict, [new(0, 1), new(1, 2)], LobbyOnly: true),
     ];
 

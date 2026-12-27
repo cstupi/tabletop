@@ -647,6 +647,7 @@ export interface PieceSelection {
   readonly closest?: readonly string[];
   readonly range?: TargetRange;
   readonly standing?: { readonly [key: string]: StandingTerms };
+  readonly edgeReach?: { readonly [key: string]: number };
 }
 
 export interface Ping {

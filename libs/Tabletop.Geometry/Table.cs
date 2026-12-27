@@ -13,6 +13,16 @@ public static class Table
     /// <summary>No part of the base off the battlefield (rulebook p.7).</summary>
     public static bool ContainsBase(TableSize size, PlacedModel model) => Outline(size).ContainsOutline(model.BaseOutline());
 
+    /// <summary>The whole base inside a strip of that depth along one edge of the table.</summary>
+    public static bool EdgeHoldsBase(TableSize size, PlacedModel model, double reach)
+    {
+        var (w, l) = (size.Width, size.Length);
+        return Strip(0, 0, reach, l) || Strip(w - reach, 0, w, l) || Strip(0, 0, w, reach) || Strip(0, l - reach, w, l);
+
+        bool Strip(double x0, double y0, double x1, double y1) =>
+            new PolygonOutline([new(x0, y0), new(x1, y0), new(x1, y1), new(x0, y1)]).ContainsOutline(model.BaseOutline());
+    }
+
     /// <summary>The footprint lies wholly on the slab, edges inclusive.</summary>
     public static bool ContainsVolume(TableSize size, WorldVolume volume) => Outline(size).ContainsOutline(volume.WorldOutline());
 

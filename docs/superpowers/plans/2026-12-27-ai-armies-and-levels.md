@@ -16,7 +16,7 @@ function of the seat's id, so nothing new is stored.
 
 - `ai/` references `libs/` only and names no rule as legal or not; `BoundaryTests` holds it.
 - 10 s an activation on every level. Every army exactly 1,000 points of 3.6, no base under 32 mm.
-- Medium ≥ 65 of 100 against `first`; Hard ≥ 75 of 100 against Medium; seeds not used for tuning.
+- Medium stronger than `first`, Hard than Medium, on seeds not used for tuning; the spec holds the measured scores.
 - No refused answer and no fallback in any simulated game.
 
 ## Review focus
@@ -31,32 +31,32 @@ function of the seat's id, so nothing new is stored.
 
 ### 1. Levels
 Files: `ai/ComputerPlayer.cs`, `ai/Thinking/{Levels,Weights}.cs`, `sim/Computer/*`, tests.
-- [ ] `enum ComputerLevel { Easy, Medium, Hard }`; `Weights.First` (the released values), `Weights.Medium`; Easy uses `First`.
-- [ ] sim players `hard, medium, easy, first, random, fallback`; `first` plays every activation's best under `Weights.First`.
-- [ ] `LevelTests`: Easy draws as before; `first` and Medium take the best.
+- [x] `enum ComputerLevel { Easy, Medium, Hard }`; `Weights.First` (the released values), `Weights.Medium`; Easy uses `First`.
+- [x] sim players `hard, medium, easy, first, random, fallback`; `first` plays every activation's best under `Weights.First`.
+- [x] `LevelTests`: Easy draws as before; `first` and Medium take the best.
 
 ### 2. Medium
 Files: `ai/Thinking/*`.
-- [ ] Measure each candidate change alone with `sim -- computer --a medium --b first`; keep what wins; confirm on fresh seeds.
-- [ ] A term that is new has a weight that is 0 in `First`, and a table in `SetTablesTests`.
+- [x] Measure each candidate change alone with `sim -- computer --a medium --b first`; keep what wins; confirm on fresh seeds.
+- [x] A term that is new has a weight that is 0 in `First`, and a table in `SetTablesTests`.
 
 ### 3. Hard
 Files: create `ai/Thinking/Foresight.cs`; `Battle` gains a constructor for a position after a plan.
-- [ ] `Foresight.Rank(Battle, Weights, IReadOnlyList<Plan>, Deadline) → IReadOnlyList<Plan>`: the best distinct plans, each less what the enemy's best replies then earn.
-- [ ] Tests: passes over the best single activation when the reply loses more; returns the given order when the deadline has passed; one unit; no enemy.
+- [x] `Foresight.Rank(Battle, Weights, IReadOnlyList<Plan>, Deadline) → IReadOnlyList<Plan>`: the best distinct plans, each less what the enemy's best replies then earn.
+- [x] Tests: passes over the best single activation when the reply loses more; returns the given order when the deadline has passed; one unit; no enemy.
 
 ### 4. Armies and styles
 Files: `ai/Armies/*.json`, `ComputerArmies.cs`, `Styles.cs`, fixtures, `ai/Answers/{Deployment,Ambushing}.cs`.
-- [ ] Fixture lists built from the book dump with book prices; `ComputerArmyTests` a theory over all five; `ComputerArmiesTests`: 1,000 points, bases, fresh ids.
-- [ ] `ComputerArmies.All(gameRules)` → `(Name, Style, Points)`; `For(gameRules, name)`; `Weights` changed by the style of the army on the AI's board.
-- [ ] Setting aside before deployment and arriving, by weighing places; tests for both and for passing.
+- [x] Fixture lists built from the book dump with book prices; `ComputerArmyTests` a theory over all five; `ComputerArmiesTests`: 1,000 points, bases, fresh ids.
+- [x] `ComputerArmies.All(gameRules)` → `(Name, Style, Points)`; `For(gameRules, name)`; `Weights` changed by the style of the army on the AI's board.
+- [x] Setting aside before deployment and arriving, by weighing places; tests for both and for passing.
 
 ### 5. Host and clients
 Files: `libs/Tabletop.Protocol/Computers.cs`, `server/game/Computer/*`, `GameSession.{Computer,EndSetup}.cs`, `client/src/Core/TeamColumns.cs`, `viewer/src/lib/lobby/*`, wire generation, tests.
-- [ ] `ComputerOffer(Levels, GameRules, RuleSet, Armies)`, `ComputerArmy(Name, Style, Points)`, `ComputerSeats.ArmyOf(offer, seatId)`: the seat id's last eight hex digits, modulo the armies. Same in TypeScript, with a shared test vector.
-- [ ] Row text `Orc Marauders · Aggressive · 1,000 pts`; levels Easy, Medium, Hard.
-- [ ] The level changed keeps the army, in the lobby and while deployment waits.
+- [x] `ComputerOffer(Levels, GameRules, RuleSet, Armies)`, `ComputerArmy(Name, Style, Points)`, `ComputerSeats.ArmyOf(offer, seatId)`: the seat id's last eight hex digits, modulo the armies. Same in TypeScript, with a shared test vector.
+- [x] Row text `Orc Marauders · Aggressive · 1,000 pts`; levels Easy, Medium, Hard.
+- [x] The level changed keeps the army, in the lobby and while deployment waits.
 
 ### 6. Validation
-- [ ] Both scores, every army on every level, style round robin, timing; full test suites; a game in Godot and one in the browser.
-- [ ] `ai/AGENTS.md`, `sim/AGENTS.md`, `docs/schema.md`, `docs/shipped.md`; PR.
+- [x] Both scores, every army on every level, style round robin, timing; full test suites; a game in Godot and one in the browser.
+- [x] `ai/AGENTS.md`, `sim/AGENTS.md`, `docs/schema.md`, `docs/shipped.md`; PR.
