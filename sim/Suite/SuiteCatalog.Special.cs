@@ -44,13 +44,13 @@ static partial class SpecialGames
     static IReadOnlyDictionary<string, string> Stats(int quality, int defense) =>
         new Dictionary<string, string> { ["Quality"] = $"{quality}+", ["Defense"] = $"{defense}+" };
 
-    /// <summary>Every shoot_or_not and strike_back Ask answered yes: the option ids are the server's fixed ones, so the dice decide the rest.</summary>
+    /// <summary>Every strike_back Ask answered yes (the policy never passes a shot): the option ids are the server's fixed ones, so the dice decide the rest.</summary>
     static AnswerScript ShootAndStrike
     {
         get
         {
             var script = AnswerScript.Build();
-            for (var i = 0; i < 80; i++) script.At("shoot_or_not", i, new Chosen("shoot")).At("strike_back", i, new Chosen("strike"));
+            for (var i = 0; i < 80; i++) script.At("strike_back", i, new Chosen("strike"));
             return script.Build();
         }
     }

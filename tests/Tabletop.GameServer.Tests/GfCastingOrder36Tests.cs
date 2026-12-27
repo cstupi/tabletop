@@ -23,9 +23,11 @@ public class GfCastingOrder36Tests
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
         var grunts = Unit("Grunts", "4+", "4+", [], 1, []);
-        var state = State([wizard], [grunts], x1: -4, x2: 4);
+        var others = Unit("Others", "4+", "4+", [], 1, []);
+        var state = State([wizard], [grunts, others], x1: -4, x2: 4);
         var (s, inner) = rules == RuleSets.Gf360.Id ? (state.Under(RuleSets.Gf360.Id), (IGameRules)GrimdarkFutureRules.V360) : (state, GrimdarkFutureRules.V351);
         var sim = new Sim(s, new WithSequences(over ?? inner, WithSequences.Parent("test-parent", "w")), Book, new ScriptedDice(dice));
+        sim.Beside(grunts.Id, others.Id);
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         sim.Answer(Samples.Team1, new Chosen($"Fireball|{wizard.Models[0].Id}"));

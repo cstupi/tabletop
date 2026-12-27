@@ -3,7 +3,13 @@ using Tabletop.Geometry;
 namespace Tabletop.Protocol;
 
 /// <summary>One value per connected participant, latest wins, never logged. Existence is connectedness.</summary>
-public sealed record Presence(Guid ParticipantId, Cursor? Cursor, Selection? Selection, IReadOnlyList<PresencePlacement> Placements, Measurement? Measurement);
+/// <param name="Take">Which teammate's layout of the team's deployment pick stands: a player who picks its models up, lays them out or cancels
+/// them sends one more than any the team has sent, and the highest holds. Null from a player who never did, and from a client that sends none.</param>
+public sealed record Presence(Guid ParticipantId, Cursor? Cursor, Selection? Selection, IReadOnlyList<PresencePlacement> Placements, Measurement? Measurement, int? Take = null)
+{
+    /// <summary>The highest <see cref="Take"/> the server relays.</summary>
+    public const int MaxTake = 1_000_000;
+}
 
 /// <summary>Where the ray landed, and the piece under it.</summary>
 public sealed record Cursor(Point3 Point, Guid? Target);

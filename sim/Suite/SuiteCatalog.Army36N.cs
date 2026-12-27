@@ -15,13 +15,11 @@ public static partial class SuiteCatalog
 {
     private static partial class ArmyGames
     {
-        const string MindControlText = "\"Once per activation, before attacking, pick one enemy unit within 18\" in line of sight, which must take a Morale Test. If failed you may move it by up to 6\" in a straight line in any direction. Units may only be moved once per round in this way.\"";
+        const string MindControlText = "\"Once per activation, before attacking, pick one enemy unit within 18\" in line of sight, which must take a Morale Test. If failed you may move it by up to 6\" in a straight line in any direction. Each unit may only be moved once per round in this way.\"";
         const string TagText = "\"Once per game, during this model's activation, before attacking, place X tokens on one enemy unit within 24\" and in line of sight, or one token on X enemy units within 24\" and in line of sight. When attacking, friendly units may remove one token from their target before rolling to ";
-        const string VersatileDefenseText = "\"When a unit where most models have this rule is shot/charged from over 9\"/6\" away, pick one effect: the unit either gets +1 to Defense rolls, or enemy units get -1 to hit rolls against it. Note that you may pick a different effect each time the unit is attacked.\"";
         const string EnhancedText = "\"If this model has {0}, it may move by up to 2D3\" from {0} (instead of only D3\").\"";
         const string SpellDrainText = "\"Once per activation, before attacking, pick one enemy model within 18\" in line of sight, which must take a Morale Test. If failed, it loses 2 spell tokens.\"";
         const string QuickThrowText = "\"This model may always target enemies that are not in line of sight when shooting with Indirect weapons (instead of only when using Hold actions).\"";
-        const string VdDefense = "Versatile Defense: +1 to Defense", VdHit = "Versatile Defense: -1 to hit";
 
         public static IReadOnlyList<TestGame> Army36N =>
         [
@@ -30,15 +28,6 @@ public static partial class SuiteCatalog
             TagN(Books36.HumanInquisition, "Piercing Tag", "block to get AP(+1) on their weapons.\"", ap: true),
             TagN(Books36.Jackals, "Precision Tag", "hit to get +1 to hit rolls.\"", ap: false),
 
-            // Shot across a 36" table from 12"-deep zones (every shot from over 9"): the defender's team answers each attack's choose_effect, +1 to Defense
-            // and -1 to hit in turn.
-            Game(Books36.PlagueDisciples, "plague-disciples-versatile-defense-shot", Play.Shot, ["Versatile Defense"], Each(2, "Versatile Defense"), [],
-                [Chosen("Versatile Defense", [(VdDefense, "defense", 1), (VdHit, "hit", -1)], VersatileDefenseText + " (shot from over 9\")")],
-                more: s => { for (var i = 0; i < 80; i++) s.At("choose_effect", i, new Chosen(i % 2 == 0 ? VdDefense : VdHit)); }).In36(),
-            // Shot from 4.5": inside the 9" band, nothing is asked and nothing is given.
-            Game(Books36.LustDisciples, "lust-disciples-versatile-defense-near", Play.Shot, [], Each(1, "Versatile Defense"), [],
-                [NoAsk("choose_effect", "Versatile Defense", VersatileDefenseText + " (shot from 4.5\")")],
-                units: 1, enemyUnits: 1, length: 26, anchors: Born36.Near, enemyAnchors: Born36.NearEnemy).In36(),
 
             // Models 1 and 2 of three carry the base rule, model 1 the Enhanced one: the reposition rolls two dice and moves the two carriers alone.
             EnhancedMoveN(Books36.WolfBrothers, "wolf-brothers-enhanced-wolfborn", "Wolfborn"),

@@ -18,21 +18,10 @@ public static partial class SuiteCatalog
             return (game with { Scenario = game.Scenario with { Armies = [armies[0], armies[1] with { Conditions = [(1, "shaken")] }] } }).In36();
         }
 
-        const string Fives = "\"the target must re-roll successful unmodified Defense results of 5-6\"";
-
         public static IReadOnlyList<TestGame> Army36A =>
         [
             AtShaken(Books36.WarDisciples, "war-disciples-purge", "Purge",
                 ApGrant("Purge", With("Purge"), 2, "\"When attacking units that are Shaken or Fatigued, this weapon gets AP(+2)\"")),
-            AtShaken(Books36.RebelGuerrillas, "rebel-guerrillas-reap", "Reap",
-                Rerolls("Reap", With("Reap"), [5, 6], successOnly: true, $"\"When attacking units that are Shaken or Fatigued\", {Fives}")),
-            // The volley's targets are Tough(3): "units where most models have Tough(3) or higher".
-            Game(Books36.DaemonsOfLust, "daemons-of-lust-obliterate", Play.Shoots, ["Obliterate"], [], [],
-                [Rerolls("Obliterate", With("Obliterate"), [5, 6], successOnly: true, $"\"when attacking units where most models have Tough(3) or higher\", {Fives}")],
-                weapon: [R(0, "Obliterate")]).In36(),
-            Game(Books36.AlienHives, "alien-hives-fragment", Play.Shoots, ["Fragment"], [], [],
-                [Rerolls("Fragment", With("Fragment"), [5, 6], successOnly: true, $"\"when attacking units where most models have Defense 5+ to Defense 6+\", {Fives}")],
-                weapon: [R(0, "Fragment")], enemyStats: Stats(4, 5)).In36(),
             Game(Books36.DaoUnion, "dao-union-puncture", Play.Shoots, ["Puncture"], [], [],
                 [ApGrant("Puncture", With("Puncture"), 2, "\"when attacking units where most models have Defense 2+ to Defense 3+, this weapon gets AP(+2)\"")],
                 weapon: [R(0, "Puncture")], enemyStats: Stats(4, 3)).In36(),

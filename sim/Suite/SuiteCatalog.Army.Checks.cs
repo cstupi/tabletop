@@ -241,7 +241,7 @@ public static partial class SuiteCatalog
 
         /// <summary>add_hit (attacks): one added die per successful pool die showing the faces as rolled (an edit draws no die), rolled once, and the
         /// added dice add none. A mandatory row's dice are in the pool's step; an optional row's ("may roll") in the frame's second roll-to-hit
-        /// completion, only when its `extra_attacks` Ask closed on Yes: No or a pass adds none.</summary>
+        /// completion, unasked, or for a Hazardous weapon when its `extra_attacks` Ask closed on Yes: No or a pass adds none.</summary>
         static GameCheck ExtraAttacks(string entry, Occasion occasion, IReadOnlyCollection<int> faces, string quote) =>
             Exact(entry, quote, (run, log) =>
                 from a in Of(run, log, occasion)
@@ -382,7 +382,7 @@ public static partial class SuiteCatalog
         /// read on that unit's hit rolls and blocks under the same shooting or melee.
         /// </summary>
         static GameCheck Unpredictable(string entry) =>
-            Exact(entry, "\"on a 1-3 they get AP(+1), and on a 4-6 they get +1 to hit rolls instead\"", (_, log) =>
+            Exact(entry, "\"on a 1-3 they get AP(+1) … and on a 4-6 they get +1 to hit rolls instead\"", (_, log) =>
                 from start in log.Steps
                 where start.Step.Step is "attack-start" or "melee-start"
                 from key in (start.Step.Values ?? new Dictionary<string, int>()).Keys

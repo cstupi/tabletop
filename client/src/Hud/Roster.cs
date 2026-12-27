@@ -273,6 +273,7 @@ public partial class Roster : PanelContainer
         var chips = c.ChipKids.Begin();
         void Chip(string text) => Look.Text((Label)chips.Take("chip", () => Roster.Chip("")).GetChild(0), text);
         foreach (var k in row.Conditions.Where(k => Ui.Icon(k) is null)) Chip(RosterView.Words(k));
+        if (row.Carries is { } carries) Chip(carries);
         if (row.Inside is { } transport) Chip($"in {transport}");
         if (row.Reserve is { } reserve) Chip(reserve);
         if (row.SetAside is { } aside) HudBits.FillAside(chips.Take("aside", HudBits.AsideChip), aside);   // the rule that lets it be held off the table (deployment only)

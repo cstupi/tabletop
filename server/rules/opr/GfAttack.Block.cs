@@ -91,7 +91,7 @@ public static partial class GfAttack
         public StepOutcome Run(StepContext ctx)
         {
             var (ix, live, kind) = Settle(ctx);
-            if (OfferRecording(ctx) is { } recording) return OfferedAttacks(ctx, ix, recording);
+            if (OfferRecording(ctx) is { } recording) return OfferedAttacks(ctx, ix, live, recording);
             var parent = ctx.Frame.Parent!;
             // Bloodthirsty Fighter: an optional add_hit attacks row of the attacker's acting on the defense roll offers the attacker added attacks with the
             // weapon for each face it reads; a generated attack's blocks offer none. opr-sequences.md → Dice edits: the rolling run maps what each face of
@@ -213,9 +213,9 @@ public static partial class GfAttack
             ctx.Frame.Frame.Steps is [.., var last] && last.Step == "roll-to-block" && last.Values is { } v && v.ContainsKey(StepRepeat.Key)
                 && v.Keys.Any(k => k.StartsWith(OfferAttacksPrefix, StringComparison.Ordinal)) ? last : null;
 
-        /// <summary>The repeat: counts each entry's offer on the defense dice as they now stand (forced rerolls and edits made); none, it ends. Asks the attacker's team `extra_attacks` (Yes or No, a pass is No); Yes records `added_attacks`,
+        /// <summary>The repeat: counts each entry's offer on the defense dice as they now stand (forced rerolls and edits made); none, it ends. A Hazardous weapon's asks the attacker's team `extra_attacks` (Yes or No, a pass is No); Yes, or no question, records `added_attacks`,
         /// which the attack-sequence's `attack-end` pushes as a generated attack-sequence (GfAttack.Generated), and lists the entries.</summary>
-        static StepOutcome OfferedAttacks(StepContext ctx, Interaction ix, CompletedStep recording)
+        static StepOutcome OfferedAttacks(StepContext ctx, Interaction ix, LiveSet live, CompletedStep recording)
         {
             var mapped = recording.Values!.Where(kv => kv.Key.StartsWith(OfferAttacksPrefix, StringComparison.Ordinal))
                 .Select(kv => (Parts: kv.Key[OfferAttacksPrefix.Length..].Split('_', 3), kv.Value))
@@ -227,10 +227,11 @@ public static partial class GfAttack
                 .Where(o => o.Attacks > 0).OrderBy(o => o.Entry, StringComparer.Ordinal).ToList();
             var total = offers.Sum(o => o.Attacks);
             if (total == 0) return new Complete([]);
-            if (ctx.History.LastClosed(GfNames.ExtraAttacks) is not { } closed)
+            var closed = ctx.History.LastClosed(GfNames.ExtraAttacks);
+            if (closed is null && live.Has(Side.Attacker, GfNames.Hazardous))
                 return new OpenAsks([ctx.Ask(GfNames.ExtraAttacks, $"{string.Join(", ", offers.Select(o => o.Entry))}: roll {total} extra {(total == 1 ? "attack" : "attacks")}?",
                     ctx.TeamOf(ix.Attacker.UnitId)!.Value, new Options([new AskOption("yes", "Yes", [ix.Attacker.UnitId]), new AskOption("no", "No", [])]), allowPass: true)]);
-            if (closed.Single is not Chosen { OptionId: "yes" }) return new Complete([]);
+            if (closed is not (null or { Single: Chosen { OptionId: "yes" } })) return new Complete([]);
             foreach (var (entry, _) in offers) ctx.Applied.Add(entry);
             return new Complete([], new Dictionary<string, int> { [AddedAttacksKey] = total });
         }

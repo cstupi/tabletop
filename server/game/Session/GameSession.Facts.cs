@@ -43,7 +43,7 @@ public sealed partial class GameSession
         Engine?.Properties is { } props ? state.Rules.Threats(state, props) : new Dictionary<Guid, UnitThreat>(), state.Rules.InCover(state),
         Engine?.Properties is { } ps ? state.Rules.SetAsideRules(state, ps) : new Dictionary<Guid, SetAsideRule>(),
         Engine?.Properties is { } po ? state.Rules.ObjectiveStandings(state, po) : [],
-        Engine?.Properties is { } pt ? state.Rules.TerrainStanding(state, pt) : new Dictionary<Guid, IReadOnlyList<string>>());
+        Engine?.Properties is { } pt ? state.Rules.TerrainStanding(state, pt) : new Dictionary<Guid, IReadOnlyList<string>>(), state.Rules.Scores(state));
 
     static bool Same(ModelFacts a, ModelFacts b) =>
         a.MaxWounds.Count == b.MaxWounds.Count && b.MaxWounds.All(kv => a.MaxWounds.TryGetValue(kv.Key, out var v) && v == kv.Value)
@@ -53,7 +53,11 @@ public sealed partial class GameSession
         && SameSetAside(a.SetAsideRules ?? new Dictionary<Guid, SetAsideRule>(), b.SetAsideRules ?? new Dictionary<Guid, SetAsideRule>())
         && SameThreats(a.Threats ?? new Dictionary<Guid, UnitThreat>(), b.Threats ?? new Dictionary<Guid, UnitThreat>())
         && SameStandings(a.Objectives ?? [], b.Objectives ?? [])
+        && SameScores(a.Scores, b.Scores)
         && SameTerrain(a.Standing ?? new Dictionary<Guid, IReadOnlyList<string>>(), b.Standing ?? new Dictionary<Guid, IReadOnlyList<string>>());
+
+    static bool SameScores(ScoreLine? a, ScoreLine? b) => a is null || b is null ? a == b
+        : a.Word == b.Word && a.Teams.Count == b.Teams.Count && b.Teams.All(kv => a.Teams.TryGetValue(kv.Key, out var v) && v == kv.Value);
 
     static bool SameTerrain(IReadOnlyDictionary<Guid, IReadOnlyList<string>> a, IReadOnlyDictionary<Guid, IReadOnlyList<string>> b) =>
         a.Count == b.Count && b.All(kv => a.TryGetValue(kv.Key, out var v) && v.SequenceEqual(kv.Value));

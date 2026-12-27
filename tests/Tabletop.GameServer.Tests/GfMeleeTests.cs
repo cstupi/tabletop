@@ -32,9 +32,7 @@ public class GfMeleeTests
         // The rest is constructed. In draw order: charger hits 3,4,5; blocks 3,4; strike-back hits 6,1,1 (one hit); block 5 (blocked); morale 2 (failed).
         var sim = Sim.Gf(State([warriors], [dwarves], x1: -8, x2: 0), 3, 4, 5, 3, 4, 6, 1, 1, 5, 2);
         sim.Start(GfNames.ChargeSeq, new SequenceContext(warriors.Id, [], [], GfNames.Charge));
-        var target = Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal);
-        Assert.Equal([dwarves.Id], target.Eligible);
-        sim.Answer(Samples.Team1, new SelectedPieces([dwarves.Id]));
+        Assert.Equal(dwarves.Id, sim.Took("charge-target"));
         Assert.Equal(12.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
         sim.Answer(Samples.Team1, Into(sim, warriors, dwarves));
         sim.Answer(Samples.Team2, new Passed());                                                    // no caster, so no checkpoint; the defender declines its 3" close
@@ -112,9 +110,7 @@ public class GfMeleeTests
             new ModelRelocation(hidden.Models[0].Id, sim.Model(hidden.Models[0].Id).Location, new Inside(truck.Models[0].Id))])]);
         sim.Start(GfNames.ChargeSeq, new SequenceContext(riders.Id, [], [], GfNames.Charge));
         // p.15: the reach is 6" from the bus, and a unit inside a container of its own is not a target at all.
-        var pick = Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal);
-        Assert.Equal([enemy.Id], pick.Eligible);
-        sim.Answer(Samples.Team1, new SelectedPieces([enemy.Id]));
+        Assert.Equal(enemy.Id, sim.Took("charge-target"));
         var move = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal((container, GfNames.ExitWithin), (move.Containment!.ExitingId!.Value, move.Containment.ExitWithin!.Value));
         Assert.Empty(move.Containment.Enterable);                                                   // p.14: a Charge disembarks; it never embarks
@@ -203,16 +199,14 @@ public class GfMeleeTests
     }
 
     [Fact]
-    public void A_charge_with_waits_between_steps_asks_for_the_target_and_then_the_move()
+    public void A_charge_with_waits_between_steps_takes_its_one_target_and_then_asks_for_the_move()
     {
         var warriors = Unit("Warriors", "4+", "4+", [], 1, [], Melee("CCW", 1));
         var dwarves = Unit("Dwarves", "4+", "4+", [], 1, [], Melee("Hammer", 1));
         var sim = Sim.Gf(State([warriors], [dwarves], x1: -8, x2: 0, waits: true), 1);
         sim.Start(GfNames.ChargeSeq, new SequenceContext(warriors.Id, [], [], GfNames.Charge));
         sim.Confirm();
-        Assert.Equal([dwarves.Id], Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal).Eligible);
-        sim.Answer(Samples.Team1, new SelectedPieces([dwarves.Id]));
-        sim.Confirm();
+        Assert.Equal(dwarves.Id, sim.Took("charge-target"));
         Assert.Equal(12.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);
     }
 

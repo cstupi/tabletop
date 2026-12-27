@@ -14,7 +14,7 @@ public sealed class PlayerTurnScheduler(PropertySet properties) : SchedulerBase(
     protected override bool IsFinished(GameState state, SchedulerLog log, Guid teamId) =>
         state.Projection.Scheduler.Round == 0
             ? base.IsFinished(state, log, teamId)
-            : log.LastTurnEndedByTeam(log.SinceRound).ContainsKey(teamId) || state.Rules.LegalTurn(state, Properties, teamId) is null;
+            : log.LastTurnEndedByTeam(log.SinceRound).ContainsKey(teamId) || !state.Rules.HasLegalTurn(state, Properties, teamId);
 
     protected override TurnAsk ShapeAsk(GameState state, TurnAsk ask) => ask with { Question = AskQuestions.ActOrEndPhase, AllowPass = true };
 

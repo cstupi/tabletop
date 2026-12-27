@@ -6,13 +6,16 @@
 
 import type { SendOutcome } from '../connection/gameConnection';
 import { SendError, type ConnectionState } from '../connection/gameConnection';
+import type { Geometry } from '../geometry';
 import type { Projection } from '../live/apply';
 import { playingAs } from '../lobby/seats';
 import type {
+  MarkerPlacement,
   Ask, AskAnswer, AskOption, Assignment, Allocation, Command, GameEvent, GameInfo, Options, PieceSelection, Placement, Point3, Refused, TargetRange, TokenSpend,
 } from '../protocol/wire.generated';
 import { confirmLabel, mine as myAsk, spendableBy, answeredBy, type AskView } from './askView';
-import { actionsOf, expandedActions, numberActions, type CardAction } from './cardActions';
+import { actionsOf, expandedActions, passWord, numberActions, type CardAction } from './cardActions';
+import { placedAt } from './carriedMarkers';
 import { CasualtyPick } from './casualtyPick';
 import { closestOf, groupsOf, headOf, keyCap, targetText, quietOf, unitPips, waitingFor, type AllowanceBar, type CardHead, type OptionGroup, type OptionTile, type RevealChip } from './decisionCard';
 import { clickAnswers, narrowed, othersPiece, decisionOf, number as numberChoices, unitNamed, type Numbered } from './decisionView';
@@ -79,6 +82,8 @@ export interface DecisionHost {
   onRefused(listener: (refused: Refused) => void): () => void;
   /** The selected unit or model (TableInput.Selected): an activation drawn again with one selected starts narrowed to it. */
   selected?(): string | null;
+  /** The geometry a click is measured with; null until it loads. */
+  geometry?(): Geometry | null;
 }
 
 /** DecisionBox.Move.cs's half, filled by D2; null renders a move's title and hint with no controls. */
@@ -318,7 +323,9 @@ export class DecisionBox {
     if (this.#renderedAsk === mine.ask.id && aside === this.#asideDrawn && rules === this.#rulesDrawn) return;
     this.#asideDrawn = aside; this.#rulesDrawn = rules;
     this.#reset(); this.#renderedAsk = mine.ask.id; this.#answering = team; this.#note = '';
-    this.#head = headOf(mine.ask, p, names);
+    // What the rule whose use this is does (#151); a target pick writes its own (#renderPick).
+    const does = mine.mode === 'pickPieces' || mine.ask.rule === undefined ? null : rules.textOf(mine.ask.rule);
+    this.#head = { ...headOf(mine.ask, p, names), ...(does === null || does === '' ? {} : { text: does }) };
     this.#numbered = model.numbered;
     this.#cardActions = actionsOf(mine.ask, mine.mode, p);
     this.glow(mine.highlights);
@@ -331,9 +338,18 @@ export class DecisionBox {
         this.add(button('confirm', confirmLabel(mine.ask), undefined, true, 'ready'), this.handlers.onEnter);
         break;
       }
+      case 'placeMarker': {                                                  // a click inside the drawn area places it there; one outside leaves the question open
+        const legal = mine.ask.legal as MarkerPlacement;
+        this.placementPoint = (at) => {
+          const g = this.#host.geometry?.() ?? null;
+          const placed = g === null ? null : placedAt(legal, at, (m, q) => g.edgeToPoint(m, q));
+          if (placed !== null) this.#send(mine.ask, placed);
+        };
+        break;
+      }
       default: this.#renderPicks(mine, p, names); break;                    // PickPieces, Assign, Allocate
     }
-    if (mine.ask.allowPass) this.add(button('pass', mine.ask.question === 'act_or_end_phase' ? 'End phase' : 'Pass', undefined, false, 'skip'), () => this.#send(mine.ask, { kind: 'passed' }));
+    if (mine.ask.allowPass) this.add(button('pass', passWord(mine.ask, p), undefined, false, 'skip'), () => this.#send(mine.ask, { kind: 'passed' }));
     const who = answeredBy(st.log, mine.ask.id, team, st.participantId, names);
     if (who !== null) this.#note = `${who} answered for your team`;
   }

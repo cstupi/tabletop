@@ -91,4 +91,35 @@ public class HeaderTilesTests
         Assert.Equal(new WaitLine(false, 2, "Waiting for Team 2 · removing casualties"), HeaderView.Wait(p, TableUx.Game, new Names(TableUx.Game, p), []));
         Assert.Null(HeaderView.Wait(TableUx.After(TableUx.Deploy), TableUx.Game, new Names(TableUx.Game, TableUx.After()), [TableUx.T1]));
     }
+
+    [Fact]
+    public void The_servers_scores_and_word_replace_the_projections_VP()
+    {
+        var p = TableUx.After(new ScoreSet(TableUx.T1, 4));
+        var names = new Names(TableUx.Game, p);
+        Assert.Equal([(4, "VP"), (0, "VP")], HeaderView.Tiles(p, TableUx.Game, names, []).Select(t => (t.Score, t.Word)));
+        var held = new ScoreLine("held", new Dictionary<Guid, int> { [TableUx.T1] = 1, [TableUx.T2] = 2 });
+        Assert.Equal([(1, "held"), (2, "held")], HeaderView.Tiles(p, TableUx.Game, names, [], held).Select(t => (t.Score, t.Word)));
+        Assert.Equal("2 held", HeaderView.ScoreText(2, "held"));
+    }
+
+    [Fact]
+    public void A_destroyed_objective_leaves_the_header_the_table_and_the_menu()
+    {
+        var marker = TableUx.After().Board.Table.Markers[0].Id;
+        var p = TableUx.After(new ObjectiveControlSet(marker, TableUx.T1), new ObjectiveDestroyed(marker));
+        Assert.Empty(HeaderView.Objectives(p));
+        Assert.Empty(ObjectiveView.Markers(p));
+        Assert.Empty(MenuModel.ForMarker(TableUx.Game, p, marker));
+        Assert.Empty(p.Control);
+    }
+
+    [Fact]
+    public void A_round_ends_VP_and_a_destroyed_marker_read_as_sentences()
+    {
+        var p = TableUx.After(); var n = new Names(TableUx.Game, p); var marker = p.Board.Table.Markers[0].Id;
+        Assert.Equal($"{n.Team(TableUx.T1)} scored 6 VP (10 in all)", LogText.RoundChange(new ScoreSet(TableUx.T1, 10, 6), n));
+        Assert.Equal($"{n.Marker(marker)} was destroyed", LogText.RoundChange(new ObjectiveDestroyed(marker), n));
+        Assert.Equal($"{n.Team(TableUx.T1)} destroys it at round end", ObjectiveView.Sentence(n, null, ObjectiveOutcome.Destroyed, TableUx.T1));
+    }
 }

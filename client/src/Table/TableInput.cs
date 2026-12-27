@@ -23,6 +23,10 @@ public partial class TableInput : Node
     public Selection? Selected { get; private set; }
     /// <summary>Models a declared move or a deployment placement is positioning: their drag streams proposed ghosts, and the release sends nothing (the decision box commits).</summary>
     public HashSet<Guid> Proposing { get; } = new();
+    /// <summary>My number in the team's shared deployment layout (Presence.Take), null until I first take it.</summary>
+    public int? Take { get; set; }
+    /// <summary>The deployment ghosts down here are a teammate's layout, drawn where their presence has them: mine to pick up, theirs to send.</summary>
+    public bool Following { get; set; }
     /// <summary>Models the open Ask holds still: a disembark's transport (or a reserve's anchor). A drag on one does not start.</summary>
     public HashSet<Guid> Pinned { get; } = new();
     /// <summary>The models in breach and why (ViolationMarks draws them): a hand move's are measured here as it drags, a move's or a deployment's
@@ -53,8 +57,6 @@ public partial class TableInput : Node
     public EscState EscState => new(Selection: Selected is not null, Holding: _drag is not null || _box is not null, Picks: HasPicks, Measuring: _tape.Line is not null, Arming: Arming);
     /// <summary>The held pieces where a drag frame (or Esc) put them, all at once: the decision box gates its ghosts once per frame, not once per model.</summary>
     public event Action<IReadOnlyList<(Guid Id, Point3 At)>>? ModelsDragged;
-    public event Action<Guid, Vector2>? PieceRightClicked;
-    public event Action<Vector3>? TableRightClicked;
     public event Action? SelectionChanged;
     public event Action<Guid>? PieceLeftClicked;
     public event Action<Guid?>? HoveredUnitChanged;
@@ -64,7 +66,7 @@ public partial class TableInput : Node
     public event Action<Guid?>? HoveredTerrainChanged;
     public event Action<Guid>? UnitClicked;
     public event Action<Guid>? TargetClicked;
-    public event Action<Guid, bool>? ModelClicked;
+    public event Action<Guid>? ModelClicked;
     public event Action<IReadOnlyList<Guid>>? HandMoved;
     public event Action<Intent>? IntentPressed;
     public event Action? EligibleChanged, SightHeldChanged;
@@ -126,11 +128,11 @@ public partial class TableInput : Node
     void OnPresenceTick()
     {
         var placements = Placements();
-        if (!_presenceDirty && placements.SequenceEqual(_sentPlacements)) return;
-        _presenceDirty = false; _sentPlacements = placements;
-        Observe(_session.SendPresenceAsync(new(_session.ParticipantId ?? Guid.Empty, _cursor, Selected, placements, _tape.Line)));
+        if (!_presenceDirty && Take == _sentTake && placements.SequenceEqual(_sentPlacements)) return;
+        _presenceDirty = false; _sentPlacements = placements; _sentTake = Take;
+        Observe(_session.SendPresenceAsync(new(_session.ParticipantId ?? Guid.Empty, _cursor, Selected, placements, _tape.Line, Take)));
     }
-    IReadOnlyList<PresencePlacement> _sentPlacements = [];
+    IReadOnlyList<PresencePlacement> _sentPlacements = []; int? _sentTake;
 
     public override void _ExitTree() { _presenceTimer.Timeout -= OnPresenceTick; if (_session is not null) _session.RefusedReceived -= OnRefused; }
 
@@ -153,7 +155,7 @@ public partial class TableInput : Node
     {
         var inHand = _drag is { Armed: true } d ? d.Current.ToDictionary(kv => kv.Key, kv => new Placement(kv.Value, d.Yaws[kv.Key])) : new Dictionary<Guid, Placement>();
         var ghosts = new Dictionary<Guid, Placement>();
-        foreach (var id in Proposing)
+        if (!Following) foreach (var id in Proposing)
             if (_view.PieceAt(id) is { } n && IsInstanceValid(n)) ghosts[id] = new Placement(WorldFrame.FromGodot(n.Position), WorldFrame.YawFrom(n.Rotation.Y));
         var models = _session.Projection?.Models;
         return PresencePlacements.Of(inHand, Proposing, ghosts, id => models?.GetValueOrDefault(id) is { Location: OnTable t } ? t.Placement : null);
@@ -295,11 +297,6 @@ public partial class TableInput : Node
             case InputEventMouseMotion m: OnMotion(m.Position); break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } b: OnLeftDown(b.Position, b.ShiftPressed); break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }: Observe(OnLeftUp()); break;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } b when !Input.IsMouseButtonPressed(MouseButton.Middle):
-                var (point, piece) = Pick(b.Position);
-                if (piece is PieceNode marked && Eligible.Contains(marked.ModelId)) { ModelClicked?.Invoke(marked.ModelId, true); break; }   // a casualty pick takes a wound back
-                if (piece is not null && !b.AltPressed) PieceRightClicked?.Invoke(IdOf(piece), GetTree().Root.GetMousePosition()); else if (b.AltPressed) TableRightClicked?.Invoke(WorldFrame.ToGodot(point));   // the menu opens in screen space; b.Position is the table viewport's, offset by the setup rail and panel
-                break;
             case InputEventKey k: OnKey(k); break;
         }
     }
@@ -391,7 +388,7 @@ public partial class TableInput : Node
         if (answers && piece is PieceNode target)
         {
             // A pick answers: it neither selects nor drags. A model-id set (casualties, a Takedown) names the model; a unit-id set the unit.
-            if (Eligible.Contains(target.ModelId)) ModelClicked?.Invoke(target.ModelId, false);
+            if (Eligible.Contains(target.ModelId)) ModelClicked?.Invoke(target.ModelId);
             TargetClicked?.Invoke(Eligible.Contains(target.ModelId) ? target.ModelId : target.UnitId);
             return;
         }
@@ -447,7 +444,7 @@ public partial class TableInput : Node
         _ => true,
     };
 
-    /// <summary>Select a unit, or one of its models, as a click would: Tab and the unit card's wound rows. A model so selected is the picks.</summary>
+    /// <summary>Select a unit, or one of its models, as a click would: Next unit and the unit card's wound rows. A model so selected is the picks.</summary>
     public void Select(Guid unitId, Guid? modelId = null)
     {
         _picks = modelId is { } m ? new ModelPicks(unitId, [m]) : ModelPicks.None;

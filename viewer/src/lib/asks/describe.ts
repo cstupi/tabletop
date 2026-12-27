@@ -33,6 +33,7 @@ export function describeLegal(ask: RecordedAsk): string {
     // The spend is per model (p.13): the recording carries the spender models in `pieces` and the
     // sum of their maxima in `allowance`, so the line says how much may be spent and by how many models.
     case 'token_spend': return `a token spend of up to ${ask.allowance ?? 0} over ${plural(ask.pieces.length, 'model')}`;
+    case 'marker_placement': return `a place within ${ask.allowance ?? 0}"`;
     case 'confirmation': return 'yes or no';
     default: return ask.legalKind;
   }

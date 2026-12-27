@@ -48,7 +48,7 @@ public class GfCumbersome36Tests
         var sim = Sim.Gf(rulesId, State([tank], [Unit("T", "4+", "4+", [], 1, [])], x1: -10, x2: 10), 1);
         sim.Start(GfNames.AdvanceSeq, new SequenceContext(tank.Id, [], [], GfNames.Advance));
         sim.Answer(Samples.Team1, MoveAll(sim, tank, 2));
-        Assert.Equal(shootsAfterMoving, sim.AskForOrNull(Samples.Team1)?.Question == "shoot_or_not");
+        Assert.Equal(shootsAfterMoving, sim.AskForOrNull(Samples.Team1)?.Question == "declare_targets");
         var step = sim.Steps("shoot-or-not");
         if (!shootsAfterMoving)
         {
@@ -59,13 +59,13 @@ public class GfCumbersome36Tests
         var held = Tank();
         var sim2 = Sim.Gf(rulesId, State([held], [Unit("T", "4+", "4+", [], 1, [])], x1: -10, x2: 10), 1);
         sim2.Start(GfNames.HoldSeq, new SequenceContext(held.Id, [], [], GfNames.Hold));
-        Assert.Equal("shoot_or_not", sim2.AskFor(Samples.Team1).Question);
+        Assert.Equal("declare_targets", sim2.AskFor(Samples.Team1).Question);
 
         // An Advance that does not move is not "moving": the shot is offered.
         var stayed = Tank();
         var sim3 = Sim.Gf(rulesId, State([stayed], [Unit("T", "4+", "4+", [], 1, [])], x1: -10, x2: 10), 1);
         sim3.Start(GfNames.AdvanceSeq, new SequenceContext(stayed.Id, [], [], GfNames.Advance));
         sim3.Answer(Samples.Team1, new Passed());
-        Assert.Equal("shoot_or_not", sim3.AskFor(Samples.Team1).Question);
+        Assert.Equal("declare_targets", sim3.AskFor(Samples.Team1).Question);
     }
 }

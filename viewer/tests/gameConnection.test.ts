@@ -126,6 +126,18 @@ describe('GameConnection', () => {
     await expect(setup).resolves.toMatchObject({ refused: null });
   });
 
+  it('hears every ping, and its own at once: the server relays a ping to everyone but its sender', async () => {
+    const h = harness();
+    const seen: Array<[string, number]> = [];
+    h.conn.onPing((ping) => seen.push([ping.sender, ping.point.x]));
+    h.conn.ping({ x: 1, y: 1, z: 0 });                                      // not connected yet: dropped
+    const s = await welcomed(h, setupWelcome);
+    s.deliver({ kind: 'ping', ping: { sender: 'p2', point: { x: 3, y: 3, z: 0 } } });
+    h.conn.ping({ x: 5, y: 5, z: 0 });
+    expect(lastFrame(s)).toEqual({ kind: 'ping', ping: { sender: 'p1', point: { x: 5, y: 5, z: 0 } } });
+    expect(seen).toEqual([['p2', 3], ['p1', 5]]);
+  });
+
   it('a refused edit settles with its Refused and reaches onRefused with Godot\'s text', async () => {
     const h = harness();
     const texts: Array<string | null> = [];

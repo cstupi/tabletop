@@ -23,6 +23,7 @@ public sealed record AskFingerprint(string Question, string Teams, string Legal,
         Assignment a => $"assignment:{a.MaxDistinctTargets}:{string.Join(",", a.Items.Select(i => i.Id).Order())}:{string.Join(",", a.Targets.Select(i => i.ToString("N")).Order())}",
         MoveRegion m => $"move:{m.Allowance}:{string.Join(",", m.ModelIds.Select(i => i.ToString("N")).Order())}",
         TokenSpend t => $"token_spend:{string.Join(",", t.MaxByModel.OrderBy(kv => kv.Key).Select(kv => $"{kv.Key:N}={kv.Value}"))}",
+        MarkerPlacement m => $"marker_placement:{m.MarkerId:N}",
         Confirmation => "confirmation",
         _ => legal.GetType().Name,
     };

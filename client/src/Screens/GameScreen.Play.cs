@@ -23,7 +23,6 @@ public partial class GameScreen
     ReplayBar? _replay;
     Roster? _roster; TurnBanner? _banner; UnitMarkerNodes? _markers; FloatingText? _floating; RangeRingNode? _rings; ModelMarkNodes? _modelMarks; Action<IReadOnlyList<GameEvent>>? _onFollow;
     // Input outlives the play parts: its subscriptions are fields and come off when they go.
-    Action<Guid, Vector2>? _onPieceRight; Action<MenuItem>? _onItem;
 
     partial void ShowPlayPanels(bool playing)
     {
@@ -65,11 +64,7 @@ public partial class GameScreen
         _animator = new Animator(_session, Table, Input);
         _menu = new PieceMenu(_session, Toast); AddChild(_menu);
         _menu.PickPieceRequested += Input.PickNextPiece; _menu.PickPointRequested += Input.PickNextPoint;
-        _onItem = item => Input.Locks.Chosen(item);                                       // Unlock and Lock are local
-        _menu.ItemChosen += _onItem;
-        // A watcher changes nothing (Session.IsWatching): no piece, team or roster menu. Giving up a seat is Home's ▸ Leave.
-        _onPieceRight = (id, at) => { if (MenuCtx() is { } ctx) _menu?.Open(Menus.Piece(ctx, id, Godot.Input.IsKeyPressed(Key.Shift)), at); };
-        Input.PieceRightClicked += _onPieceRight;
+        // A watcher changes nothing (Session.IsWatching): no team or roster menu. Giving up a seat is Home's ▸ Leave.
 
         // The parts die with the screen, so their own events need no unsubscribing.
         _header.TeamMenuRequested += OpenTeamMenu;
@@ -261,7 +256,6 @@ public partial class GameScreen
 
     void FreePlayPanels()
     {
-        if (Input is not null && IsInstanceValid(Input)) Input.PieceRightClicked -= _onPieceRight;
         if (_onFollow is not null) _session.EventsApplied -= _onFollow;
         _onFollow = null;
         _animator?.Dispose(); _animator = null;
@@ -270,7 +264,6 @@ public partial class GameScreen
         _header = null; _card = null; _decision = null; _dice = null; _logDrawer = null; _end = null; _keys = null;
         _hover = null; _violations = null; _sight = null; _targets = null; _fx = null; _sounds = null; _tableLayer = null; _undo = null; _menu = null;
         _replay = null; _roster = null; _banner = null; _markers = null; _floating = null; _rings = null; _modelMarks = null;
-        _onPieceRight = null; _onItem = null;
     }
 
     /// <summary>The team menu, from the header's team names (spec → Layout): what the team panel's right-click opened.</summary>

@@ -67,8 +67,7 @@ public class GfAofRecklessPiercingTests
 
     static void ShootFromHold(Sim sim, Guid target)
     {
-        Assert.Equal("shoot_or_not", sim.AskFor(Samples.Team1).Question);
-        sim.Answer(Samples.Team1, new Chosen("shoot"));
+        Assert.Equal("declare_targets", sim.AskFor(Samples.Team1).Question);
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = target }));
     }
 

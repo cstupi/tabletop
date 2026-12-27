@@ -57,7 +57,7 @@ public static partial class GfMoves
             {
                 if (Tabletop.Engine.Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) is { } before) return before;
                 // A cast reopens the window with a fresh history; a pass, or nothing offered, goes on to the move.
-                return ctx.History.Children.Count > 0 ? new Complete([], GfCasting.MarkWindow(ctx), Repeat: true)
+                return Tabletop.Engine.Interpreter.Windows.Reopens(ctx) ? new Complete([], GfCasting.MarkWindow(ctx), Repeat: true)
                     : new Complete([], GfCasting.MarkWindow(ctx, new Dictionary<string, int> { ["before_move"] = 1 }), Repeat: true);
             }
             switch (ctx.Frame.Value("phase"))
@@ -69,14 +69,20 @@ public static partial class GfMoves
                     var (jumps, slowed) = Jumps();
                     var containment = Containers(ctx, unit, action, remaining, rules.PassesImpassable ? [] : Declared(terrain, TerrainDeclarations.Impassable),
                         rules.PassesModels, jumps, slowed);
-                    var prompt = containment?.ExitingId is not null ? $"Disembark: place every model fully within {GfNames.ExitWithin:0.#}\" of the transport"
-                        : ignoreSeparation ? "Charge: move into contact" : aircraft ? AircraftPrompt(ctx, unit, remaining) : $"Move up to {remaining:0.#}\"";
+                    // p.7: "if being within charge distance becomes impossible (due to killed models, special rules, etc.), then the unit may complete its move in any
+                    // direction and ends its activation": a cast killed the target, and what is left of the charge is a move like another's.
+                    var destroyed = ignoreSeparation && target != Guid.Empty && ctx.Projection.Units.TryGetValue(target, out var gone) && Lookup.AliveModels(ctx.State, target).Count == 0 ? gone : null;
+                    var charging = ignoreSeparation && destroyed is null;
+                    var prompt = destroyed is not null ? $"{destroyed.Definition.Name} is destroyed. "
+                            + (containment?.ExitingId is not null ? $"Disembark fully within {GfNames.ExitWithin:0.#}\" of the transport, or end the charge" : $"Move up to {remaining:0.#}\" in any direction, or end the charge")
+                        : containment?.ExitingId is not null ? $"Disembark: place every model fully within {GfNames.ExitWithin:0.#}\" of the transport"
+                        : charging ? "Charge: move into contact" : aircraft ? AircraftPrompt(ctx, unit, remaining) : $"Move up to {remaining:0.#}\"";
                     // p.13: an Aircraft's move is mandatory, so it may not pass and must go at least 30" (MinimumBreach judges the answer).
                     // A stop is offered when the checkpoint after it has something for the mover now; an Aircraft's one segment never stops.
-                    var contact = ContactWith(ctx, target);
+                    var contact = destroyed is null ? ContactWith(ctx, target) : null;
                     var stoppable = !aircraft &&ctx.Rules.ReactionsAt(ctx.State, ctx.Properties, GfNames.BeforeAttacking, ctx.Frame).Any(r => r.TeamId == ctx.ActorTeam);
                     var region = new MoveRegion(Lookup.AliveModels(ctx.State, unit), remaining, impassable, difficult, cap, containment, aircraft ? GfNames.AircraftMove : null, stoppable,
-                        ignoreSeparation || aircraft ? null : GfNames.Separation, rules.PassesModels, rules.IgnoresAllTerrain,
+                        charging || aircraft ? null : GfNames.Separation, rules.PassesModels, rules.IgnoresAllTerrain,
                         contact, contact is null ? null : GfNames.ChargeContactGrace, steep, dangerous, unstable, unstableOver,
                         ContactVertical: contact is null ? null : OprCore.Of(ctx.State).MeleeVertical, Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit), Jumps: jumps, Slowed: slowed);
                     // The objective standing spec: each marker's round end whether or not the move ends within range, for the mover's preview.
@@ -89,6 +95,8 @@ public static partial class GfMoves
                 case 0:
                 {
                     var answered = ctx.History.LastClosed("move")!;
+                    // p.7 (above): the target is gone and the player ends the charge. The move offered the stop to cast, so no window follows.
+                    if (answered.Single is Passed && ignoreSeparation && target != Guid.Empty && Lookup.AliveModels(ctx.State, target).Count == 0) return new Complete(ReleaseHeld(ctx));
                     var continues = !aircraft && answered.Single is Destinations { Continues: true };
                     var read = GfAnswers.Reading(ctx.State, answered);
                     var proposed = read.Moves;
@@ -125,7 +133,7 @@ public static partial class GfMoves
                     // p.13: a caster may try more than one spell in an activation, so a finished cast reopens the window — back to the
                     // move when budget remains, otherwise round again on the checkpoint. After a stop the move goes on whether the window
                     // was answered or offered nothing. A pass after a whole move leaves no casting child and the step ends.
-                    var reacted = ctx.History.Children.Count > 0;
+                    var reacted = Tabletop.Engine.Interpreter.Windows.Reopens(ctx);
                     var resumes = !aircraft && (remaining > 0 || Jumps().Offers is not null);
                     var stopped = resumes && ctx.Frame.Value("continues") > 0;
                     var goesOn = reacted || stopped;

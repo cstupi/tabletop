@@ -30,11 +30,11 @@ public static class GfActivate
     /// </summary>
     public static IReadOnlyList<string> StartRules(GameState state, PropertySet props, Guid unit)
     {
-        if (state.Projection.Units[unit].Conditions.Contains(GfNames.Shaken) || Lookup.LivingModels(state, unit).Count == 0 || Teams.Of(state, unit) is null) return [];
+        if (state.Projection.Units[unit].Conditions.Contains(GfNames.Shaken) || Lookup.AliveModels(state, unit).Count == 0 || Teams.Of(state, unit) is null) return [];
         var names = new List<string>();
         if (GfReserves.SpawnOffers(state, unit).Any()) names.Add(GfReserves.Spawn);
         var terrain = Battlefield.TerrainUnder(state, unit);
-        var unmoved = GfMoves.MayNotBeMoved(state, props, unit);
+        var unmoved = GfHooks.Unmoved(state, props, unit);
         foreach (var party in GfHooks.HolderParties(state, props, unit))
         {
             var live = LiveProperties.Settle(new Interaction(state, props, party, null, null, ActivationOption.Activate, null, terrain, GfNames.ActivationStart));

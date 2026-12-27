@@ -15,6 +15,7 @@ public sealed record SimOptions(
         dotnet run --project sim -- <scenario> [options]
         dotnet run --project sim -- suite [options]       the rules suite
         dotnet run --project sim -- lifecycle [options]   the lifecycle suite (the stack up)
+        dotnet run --project sim -c Release -- timing <scenario> [--seed N]   what each command costs the server
 
           --seed N              one seed (default: the scenario's own)
           --seeds A..B          a closed range of seeds, one game each
@@ -181,5 +182,42 @@ public sealed record LifecycleArguments(IReadOnlyList<string> Only, bool List)
             }
         }
         return new LifecycleArguments(only, list);
+    }
+}
+
+/// <summary>`timing SCENARIO [--seed N]`. Seed is null unless given, and then the scenario's own is played.</summary>
+public sealed record TimingArguments(string Scenario, ulong? Seed)
+{
+    public const string Verb = "timing";
+
+    public static string Usage => """
+        dotnet run --project sim -c Release -- timing <scenario> [--seed N]
+
+          --seed N              the seed to play (default: the scenario's own)
+
+        Plays the game twice in process: the first counts the engine's work, the second is timed. `reference` and
+        `reference-teleport` are the games issue #156 measured. Compare hashes to see whether two builds played the same events.
+        """;
+
+    public static TimingArguments Parse(string[] args)
+    {
+        string? scenario = null;
+        ulong? seed = null;
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--seed":
+                    if (++i >= args.Length) throw new UsageException("--seed wants a value");
+                    seed = ulong.TryParse(args[i], out var value) ? value : throw new UsageException($"'{args[i]}' is not a seed");
+                    break;
+                default:
+                    if (args[i].StartsWith('-')) throw new UsageException($"unknown timing argument '{args[i]}'\n\n{Usage}");
+                    if (scenario is not null) throw new UsageException($"one scenario at a time; got '{scenario}' and '{args[i]}'");
+                    scenario = args[i];
+                    break;
+            }
+        }
+        return new TimingArguments(scenario ?? throw new UsageException(Usage), seed);
     }
 }

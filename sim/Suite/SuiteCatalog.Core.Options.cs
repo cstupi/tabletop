@@ -23,7 +23,6 @@ internal static partial class CoreGames
     /// </summary>
     static AnswerScript EveryoneHoldsAiming(IReadOnlyDictionary<string, string> aims) =>
         AnswerScript.Build().Match(AskQuestions.Activate, (ask, _) => AskPicks.Option(ask, c => c.Label.EndsWith(": Hold")))
-            .Match("shoot_or_not", (ask, _) => ask.Legal is Options o && o.Choices.Any(c => c.Id == "shoot") ? new Chosen("shoot") : null)
             .Match("declare_targets", (ask, p) => AskPicks.Aimed(ask, p, aims.GetValueOrDefault))
             .Build();
 
@@ -39,7 +38,7 @@ internal static partial class CoreGames
 
     // 48" by 36". Red's shooter at (24, 34); Red's four-model screen in a row at y 26, centres 1.76" apart from x 21.36, so its middle gap spans
     // x 23.75–24.25; Blue 1 at (24, 6), every line to it through that gap (0.18" either side of x 24 at y 26); Blue 2 at (40, 6), its lines
-    // passing the screen's east end at x 28.4 or more.
+    // passing the screen's east end at x 28.4 or more. Red shoots Blue 2 while it stands, so Blue 1 is there for every offer.
     const double ScreenY = 26;
 
     /// <summary>p.5: "Models can't see through solid obstacles, including the perimeter of other units (friendly or enemy)": the core game, no option set.</summary>
@@ -57,7 +56,7 @@ internal static partial class CoreGames
                 models: [.. Enumerable.Range(1, 4).Select(m => new ScenarioModel(2, m, Weapons: [HandWeapon()]))],
                 anchors: new Dictionary<int, Point2> { [1] = new(24, 34), [2] = new(24 - 2.64, ScreenY) })
             .Army("Blue", 2, 1, weapons: [HandWeapon()], anchors: new Dictionary<int, Point2> { [1] = new(24, 6), [2] = new(40, 6) })
-            .Scripted(EveryoneHolds())
+            .Scripted(EveryoneHoldsAiming(new Dictionary<string, string> { ["Red unit 1"] = "Blue unit 2" }))
             .Build();
         var verdict = gapSeen
             ? "(unit_sight_blocking per_model: Blue 1, seen through the gap in Red's screen, is a target; so is Blue 2 in the open)"
@@ -86,7 +85,7 @@ internal static partial class CoreGames
 
     // 48" by 36". Red's Tough(12) shooter at (24, 34). Blue 1 (no Tough) at (12, 6) behind Blue 2, five models without Tough in a row at y 10
     // centred on x 13.71, where every line to Blue 1 crosses the middle model; Blue 3 (no Tough) at (36, 6) behind Blue 4, five Tough(12)
-    // models in a row at y 10 centred on x 34.29.
+    // models in a row at y 10 centred on x 34.29. Red shoots Blue 4 alone, whose Tough outlasts the game, so both screens and both targets stand.
     const double HybridRowY = 10;
 
     /// <summary>p.56 Hybrid True Line of Sight: a Large model sees through a unit of smaller size class, not through one of its own class
@@ -101,7 +100,7 @@ internal static partial class CoreGames
             .Army("Red", 1, 1, weapons: [LongRifle()], modelRules: [new ScenarioRule(1, "Tough", 12)], anchors: new Dictionary<int, Point2> { [1] = new(24, 34) })
             .Army("Blue", 4, 1, weapons: [HandWeapon()], modelRules: [new ScenarioRule(4, "Tough", 12)], sizes: new Dictionary<int, int> { [2] = 5, [4] = 5 },
                 anchors: new Dictionary<int, Point2> { [1] = new(12, 6), [2] = new(13.714 - row, HybridRowY), [3] = new(36, 6), [4] = new(34.286 - row, HybridRowY) })
-            .Scripted(EveryoneHolds())
+            .Scripted(EveryoneHoldsAiming(new Dictionary<string, string> { ["Red unit 1"] = "Blue unit 4" }))
             .Build();
         return Game(name, scenario,
         [
