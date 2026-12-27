@@ -13,6 +13,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `Answers/`: `IAnswerSource`, `AnswerPolicy` (the default, with the `MoveGoal` delegate), `ObjectiveGoal`, `ClosingGoal`, `AnswerScript` (named answers by question and ordinal, plus `ScriptMatch` picks), `AskPicks`, `PolicyView`. `Chooser.cs` is the seeded random stream.
 - `Suite/`: the rules suite. `TestGame`, `DiceFix`, `GameCheck`, `KnownDefect` (`TestGame.cs`); `Checks`, `Fired`, `Coverage`, `LogQueries`; `SuiteRunner`, `SuiteReport`, `SuiteReportFiles`, `DiceFixingDriver`, `SuiteSocket`, `SuiteRows`; the games in `SuiteCatalog.Core*.cs`, `SuiteCatalog.Special*.cs`, `SuiteCatalog.Army*.cs`, `SuiteCatalog.Spells.cs` and `SpellGames.cs`.
 - `Timing/`: the timing verb. `TimingRun` (`TimeStats`, the output), `TimedGame` (one game and its log hash), `TimedDriver`, `WorkCounter`.
+- `Computer/`: matches between two of the AI's seats (Computer matches, below). `ComputerMatch` (one game and its `ComputerResult`), `ComputerSeat` (a `ComputerPlayer` of `ai/` connected as a client), `RandomPlayer` (`AnswerPolicy` as a seat), `MatchArmies` with `Armies/*.json`, `ComputerRun`, `ComputerArguments`.
 - `Serve/`: `ServeApp` (the runner's minimal API), `ServeArguments`, `SuiteRun`.
 - `Drivers/`: `IGameDriver`, `InProcessDriver`, `SocketDriver` with `ISocketRows` (`SocketRowSeeder`, its Postgres implementation), `ScenarioRows`, `RecorderClient`, `IWebSocketConnector` (`ClientWebSocketConnector` offers permessage-deflate as the Godot client does, `Connect` and `Reauth` uncompressed), `SocketFrames` (the client socket's read loop).
 - `Lifecycle/`: the lifecycle suite. `LifecycleShape` (`LifecycleShapes`), `LifecycleRunner` (`LifecycleEndpoints`, `LifecycleResult`), `LifecycleGame` (partials `.Lobby`, `.Play`, `.Leave`, `.Whole` with `WholeGame` and `WholeGameRecord`), `LifecycleScenario`, `ClientSocket`, `ManagementApi`, `LifecycleArmy`, `LifecyclePlayer`.
@@ -111,6 +112,20 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `reference` and `reference-teleport` are issue #156's games, 15 units of 5 a side; the second gives every unit Teleport among impassable walls.
   `CommandCostTests` limits the rule gathers and weapon searches over `reference` and the contact searches over `reference-teleport`.
 - A `WorkCounter` counts only games started in the async flow that made it: construct it in the method that starts the game.
+
+## Computer matches
+
+- `dotnet run --project sim -c Release -- computer [--seeds A..B] [--a PLAYER] [--b PLAYER] [--army ARMY] [--weights W=N,W=N] [--out DIR]` plays
+  a Grimdark Future 3.6 game per seed in process: a seed gives the table (one of the predefined four), three to five markers and the dice, and A and
+  B swap sides every seed. Players: `normal`, `easy`, `random`, `fallback` (the least legal answer to everything). It prints a line per game and A's
+  score, a draw a half, and exits 0 only when every game ended with none of the AI's answers refused and none replaced by the fallback.
+- `--army` is what B brings instead of the AI's own army. Another: an Army Forge list under `Lifecycle/Armies/3.6/`, a line in
+  `ComputerArmyTests.The_simulators_armies_are_the_imports_of_its_lists`, then `TABLETOP_WRITE_AI_ARMY=1 dotnet test tests/Tabletop.Management.Tests
+  --filter FullyQualifiedName~ComputerArmyTests` writes `Computer/Armies/<name>.json`.
+- `--weights` tries A with some of `Weights` changed (`Taken=0.5,Marker=60/90/140/320`). Forty games are within 8% of the truth two times in
+  three, a hundred within 5%: compare on the same seeds, and check a winner on seeds it was not chosen on.
+- `--out` writes a recording per game; each activation's answer line ends with the AI's reason.
+- `timing computer` prints the AI's thinking per activation against a hundred-model horde.
 
 ## The rules suite
 
@@ -323,6 +338,7 @@ dotnet run --project sim -- suite --seed 3                     # every game on s
 dotnet run --project sim -- suite --list
 dotnet run --project sim -- lifecycle                          # every lifecycle shape against the stack (about 2 min)
 dotnet run --project sim -- lifecycle --only late-joiner,ambusher
+dotnet run --project sim -c Release -- computer --a normal --b easy --seeds 1..40   # the AI against itself
 dotnet run --project sim -- serve                              # the runner service on 127.0.0.1:5180
 dotnet test tests/Tabletop.Sim.Tests                           # unit; --settings tests/e2e.runsettings for Postgres, the suite games and the lifecycle shapes
 ```

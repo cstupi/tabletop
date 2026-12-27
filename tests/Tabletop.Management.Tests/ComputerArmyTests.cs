@@ -8,7 +8,7 @@ using Tabletop.Management.Content.Armies;
 namespace Tabletop.Management.Tests;
 
 /// <summary>The AI's army is what an import of its Army Forge list makes, so it plays as a player's own copy of that list would.
-/// TABLETOP_WRITE_AI_ARMY=1 writes the shipped file from the list instead of comparing.</summary>
+/// So are the armies the simulator matches it against (sim/Computer/Armies/). TABLETOP_WRITE_AI_ARMY=1 writes the files from the lists instead of comparing.</summary>
 public partial class ComputerArmyTests
 {
     static string Root([CallerFilePath] string path = "") => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", ".."));
@@ -49,5 +49,23 @@ public partial class ComputerArmyTests
             return;
         }
         Assert.Equal(Shape(imported), Shape(ComputerArmies.For("grimdark-future-3.6")));
+    }
+
+    [Theory]
+    [InlineData("prsajf5ot936qznk")]
+    [InlineData("z65fgu0l29i4lnlu")]
+    [InlineData("78qp9l5alslt6yj8")]
+    [InlineData("1wj1ysgxpuuz9bc7")]
+    [InlineData("lists/goblin-reclaimers")]
+    [InlineData("lists/hdf-artillery-blob")]
+    [InlineData("lists/ratmen-clans")]
+    [InlineData("lists/war-disciples")]
+    public void The_simulators_armies_are_the_imports_of_its_lists(string name)
+    {
+        var list = ArmyForgeClient.Parse(File.ReadAllText(Path.Combine(Root(), "sim/Lifecycle/Armies/3.6", $"{name}.json")));
+        var imported = Shape(ArmyForgeImport.ToArmy(list, "sim", Catalog(), RuleSets.Gf360));
+        var file = Path.Combine(Root(), "sim/Computer/Armies", $"{Path.GetFileName(name)}.json");
+        if (Environment.GetEnvironmentVariable("TABLETOP_WRITE_AI_ARMY") == "1") File.WriteAllText(file, imported + "\n");
+        else Assert.Equal(imported, File.ReadAllText(file).TrimEnd());
     }
 }

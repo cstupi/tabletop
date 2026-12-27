@@ -8,7 +8,8 @@ static class Levels
         var best = ranked[0];
         if (level != ComputerLevel.Easy || random.NextDouble() >= weights.Slips) return best;
         var still = ranked.Where(p => !p.Moves).GroupBy(p => p.Unit.Id).ToDictionary(g => g.Key, g => g.Max(p => p.Score));
-        var next = ranked.Skip(1).Where(p => p.Score >= still.GetValueOrDefault(p.Unit.Id, double.MinValue)).Take(weights.SlipChoices).ToList();
+        // One plan of each unit, action and target, the best: the same move an inch to the side is no other choice.
+        var next = ranked.DistinctBy(p => (p.Unit.Id, p.Action, p.Target?.Id)).Skip(1).Where(p => p.Score >= still.GetValueOrDefault(p.Unit.Id, double.MinValue)).Take(weights.SlipChoices).ToList();
         return next.Count == 0 ? best : next[random.Next(next.Count)];
     }
 }

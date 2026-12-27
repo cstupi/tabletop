@@ -37,6 +37,21 @@ public class DeploymentTests
     }
 
     [Fact]
+    public void A_unit_of_forty_goes_down_whole_and_at_once()
+    {
+        var g = new TestGame(markers: [Objective(36, 24)], deploy: true, mine: a => a with
+        {
+            Units = [a.Units[1] with { Models = [.. Enumerable.Range(0, 40).Select(i => a.Units[1].Models[0] with { Id = Guid.CreateVersion7(), Ordinal = i, Name = $"{i}" })] }],
+        });
+        var ask = g.Open(AskQuestions.Deploy, new PieceSelection([g.MyUnits[0].Id], 1, 1));
+        g.Close(ask, new SelectedPieces([g.MyUnits[0].Id]));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var placed = Assert.IsType<MoveModels>(g.Player.Decide(TimeSpan.FromSeconds(5), default)!.Command);
+        Assert.Equal(40, placed.Moves.Count);
+        Assert.InRange(clock.Elapsed.TotalSeconds, 0, 0.5);
+    }
+
+    [Fact]
     public void No_unit_starts_in_difficult_ground()
     {
         var wood = new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfBuiltin("woods"), new Point3(36, 9, 0), new Yaw(0), 1,

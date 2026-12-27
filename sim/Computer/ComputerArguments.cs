@@ -1,10 +1,14 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Tabletop.Ai.Thinking;
+
 namespace Tabletop.Sim.Computer;
 
 /// <summary>The `computer` verb: games between two computer players on the predefined tables, one per seed.</summary>
-public sealed record ComputerArguments(ulong FromSeed, ulong ToSeed, string A, string B, string? Out)
+public sealed record ComputerArguments(ulong FromSeed, ulong ToSeed, string A, string B, string? Out, string? Army = null, Weights? WeightsA = null)
 {
     public const string Verb = "computer";
-    public static readonly IReadOnlyList<string> Players = ["normal", "easy", "fallback"];
+    public static readonly IReadOnlyList<string> Players = ["normal", "easy", "random", "fallback"];
 
     public static string Usage => $"""
         dotnet run --project sim -c Release -- computer [options]
@@ -13,12 +17,14 @@ public sealed record ComputerArguments(ulong FromSeed, ulong ToSeed, string A, s
           --seed N         one game
           --a PLAYER       {string.Join(", ", Players)} (default normal)
           --b PLAYER       the other side (default normal)
+          --army ARMY      what B brings: {string.Join(", ", MatchArmies.Names)}; the AI's own army without it
+          --weights W=N   A's weights where they differ from the shipped ones, e.g. Taken=0.5,Help=0.3
           --out DIR        write each game's recording there, for the viewer
         """;
 
     public static ComputerArguments Parse(string[] args)
     {
-        var (from, to, a, b, output) = (1ul, 10ul, "normal", "normal", (string?)null);
+        var (from, to, a, b, output, army, weights) = (1ul, 10ul, "normal", "normal", (string?)null, (string?)null, (Weights?)null);
         for (var i = 0; i < args.Length; i++)
         {
             string Next() => ++i < args.Length ? args[i] : throw new UsageException(Usage);
@@ -35,10 +41,24 @@ public sealed record ComputerArguments(ulong FromSeed, ulong ToSeed, string A, s
                     break;
                 case "--a": a = Player(Next()); break;
                 case "--b": b = Player(Next()); break;
+                case "--army": army = Next() is var name && MatchArmies.Names.Contains(name) ? name : throw new UsageException(Usage); break;
+                case "--weights": weights = Changed(Next()); break;
                 case "--out": output = Next(); break;
                 default: throw new UsageException(Usage);
             }
         }
-        return new ComputerArguments(from, to, a, b, output);
+        return new ComputerArguments(from, to, a, b, output, army, weights);
+    }
+
+    /// <summary>The shipped weights with those named changed; a list of numbers is joined by '/'.</summary>
+    static Weights Changed(string changes)
+    {
+        var json = JsonSerializer.SerializeToNode(Weights.Normal)!.AsObject();
+        foreach (var change in changes.Split(','))
+        {
+            if (change.Split('=') is not [var name, var value] || json[name] is not { } was) throw new UsageException($"--weights: {change} names no weight; they are {string.Join(", ", json.Select(w => w.Key))}");
+            json[name] = JsonNode.Parse(was is JsonArray ? $"[{value.Replace('/', ',')}]" : value);
+        }
+        return json.Deserialize<Weights>()!;
     }
 }

@@ -24,6 +24,7 @@
     <EmbeddedResource Include="Lifecycle/Armies/3.6/lists/*.json" LogicalName="lifecycle-list-3.6-%(Filename).json" />
     <EmbeddedResource Include="Lifecycle/Armies/aof-3.6/lists/*.json" LogicalName="lifecycle-list-aof-3.6-%(Filename).json" />
     <!-- The predefined tables, for the computer players' games. -->
+    <EmbeddedResource Include="Computer/Armies/*.json" LogicalName="computer-army-%(Filename).json" />
     <EmbeddedResource Include="../client/content/builtin/tables/*.json" LogicalName="computer-table-%(Filename).json" />
   </ItemGroup>
   <ItemGroup>

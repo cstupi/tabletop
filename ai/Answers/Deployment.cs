@@ -19,7 +19,7 @@ static class Deployment
         var unit = s.Units[owed.Unit];
         var goal = Goal(battle);
         var far = Longest(unit) >= LongRange;
-        var (across, deep) = (Math.Min(unit.Models.Count, 5) * (unit.Models.Max(m => Math.Max(m.Slot.Base.A, m.Slot.Base.B)) + 0.25) / 2, unit.Models.Max(m => m.Slot.Base.A) / 2);
+        var (across, deep) = (Math.Min(unit.Models.Count, Deploying.PerRow(unit.Models.Count)) * (unit.Models.Max(m => Math.Max(m.Slot.Base.A, m.Slot.Base.B)) + 0.25) / 2, unit.Models.Max(m => m.Slot.Base.A) / 2);
         // The block as a few points: its middle, ends and corners.
         var block = new[] { -1, -0.5, 0, 0.5, 1 }.SelectMany(x => new[] { -1, 0, 1 }.Select(y => new Point2(x * across, y * deep))).ToList();
         double Worth(Point2 at)

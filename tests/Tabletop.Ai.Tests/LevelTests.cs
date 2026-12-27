@@ -24,5 +24,13 @@ public class LevelTests
         Assert.All(picks, p => Assert.True(p.Score >= plans.Where(x => x.Unit == p.Unit && !x.Moves).Max(x => x.Score)));
     }
 
+    [Fact]
+    public void Easys_choices_differ_in_unit_action_or_target_not_by_an_inch()
+    {
+        var plans = Plans();
+        var picks = Enumerable.Range(0, 1000).Select(i => Levels.Pick(plans, ComputerLevel.Easy, Weights.Normal, new Random(i))).Distinct().ToList();
+        Assert.Equal(picks.Count, picks.Select(p => (p.Unit.Id, p.Action, p.Target?.Id)).Distinct().Count());
+    }
+
     [Fact] public void Normal_takes_the_best() { var plans = Plans(); Assert.All(Enumerable.Range(0, 50), i => Assert.Same(plans[0], Levels.Pick(plans, ComputerLevel.Normal, Weights.Normal, new Random(i)))); }
 }

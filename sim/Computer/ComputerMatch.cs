@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Tabletop.Ai.Armies;
+using Tabletop.Ai.Thinking;
 using Tabletop.Content;
 using Tabletop.Engine.Dice;
 using Tabletop.Engine.Engine;
@@ -12,6 +13,7 @@ using Tabletop.GameServer.Session;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
 using Tabletop.Sim.Drivers;
+using Tabletop.Sim.Recording;
 using Tabletop.Sim.Scenarios;
 
 namespace Tabletop.Sim.Computer;
@@ -30,15 +32,16 @@ public static class ComputerMatch
     static readonly string[] Tables = ["death", "hospitable", "ruins", "wasteland"];
     const int MostCommands = 5000;
 
-    public static async Task<ComputerResult> PlayAsync(ulong seed, string a, string b, CancellationToken ct, Func<Army>? armyB = null)
+    public static async Task<ComputerResult> PlayAsync(ulong seed, string a, string b, CancellationToken ct, Func<Army>? armyB = null, string? recordings = null, Weights? weightsA = null)
     {
         var swapped = seed % 2 == 0;
         var game = Compile(seed, armyB, swapped);
-        var services = new SessionServices(new ScenarioRows(game), new InMemoryEventLog(),
+        var log = new InMemoryEventLog();
+        var services = new SessionServices(new ScenarioRows(game), log,
             new RulesEngineFactory(new InMemoryPropertiesStore().Add(game.Properties), new DiceSource(), new SchedulerFactory(), acceptsSetDice: true),
             new GameServerOptions { DbConnection = "", StytchProjectId = "sim", StytchJwksUrl = "unused" }, NullLoggerFactory.Instance, GameModules.Shipped);
         var session = await Hydrator.HydrateAsync(game.Info.Id, services, ct);
-        var seats = new[] { new ComputerSeat(swapped ? b : a, game.ParticipantIds[0], seed), new ComputerSeat(swapped ? a : b, game.ParticipantIds[1], seed + 1_000_003) };
+        var seats = new[] { new ComputerSeat(swapped ? b : a, game, 0, seed, swapped ? null : weightsA), new ComputerSeat(swapped ? a : b, game, 1, seed + 1_000_003, swapped ? weightsA : null) };
         var commands = 0;
         string? failure = null;
         try
@@ -66,8 +69,22 @@ public static class ComputerMatch
         var result = new ComputerResult(seed, winner, p.Scheduler.Round, commands, seats.Max(s => s.LongestActivation), seats.Max(s => s.LongestAnswer),
             [.. seats.SelectMany(s => s.Refusals)], [.. seats.SelectMany(s => s.Fallbacks)], failure)
             { Activations = seats.Select((s, i) => (Side: (i == 0) != swapped ? "A" : "B", s.Activations)).ToDictionary(x => x.Side, x => (IReadOnlyList<TimeSpan>)x.Activations) };
+        if (recordings is not null) await RecordAsync(await log.ReadAsync(game.Info.Id, 0, ct), session.Play!.Projection, game, result, [seats[0].Name, seats[1].Name], recordings, ct);
         await session.DrainAsync("match finished");
         return result;
+    }
+
+    /// <summary>The game as the viewer opens it, from its log.</summary>
+    static async Task RecordAsync(IReadOnlyList<GameEvent> log, Projection final, CompiledScenario game, ComputerResult result, string[] players, string directory, CancellationToken ct)
+    {
+        var frames = new FrameProjector(game);
+        foreach (var e in log) frames.Add(e);
+        var ended = final.Ended;
+        var info = game.Info;
+        await RecordingJson.WriteAsync(frames.Build(new RecordingMeta($"computer {players[0]} v {players[1]}", result.Seed, "in-process", info.GameRules, info.PropertiesHash, "alternating_activation",
+            "strict", null, [.. info.Teams.Select((t, i) => new RecordedTeam(t.Id, t.Ordinal, $"{players[i]}: {game.Board.Armies[i].Snapshot.Name}", [players[i]]))],
+            ended is null ? "stuck" : "ended", result.Failure, ended is { Winners: [var won] } ? won : null, result.Rounds, final.LastSeq, DateTimeOffset.UtcNow, 0, info.RuleSet)
+            { Zones = game.Zones, TerrainWords = game.TerrainWords }), Path.Combine(directory, $"computer-{players[0]}-{players[1]}-{result.Seed}.json"), ct);
     }
 
     static string Waiting(GameSession session) =>
@@ -85,8 +102,8 @@ public static class ComputerMatch
             Zones = [.. ZoneStyles.ShapesOf(ZoneStyles.Frontline).Select((s, i) => new DeploymentZone(Guid.CreateVersion7(), s, i + 1))],
         };
         var armies = compiled.ParticipantIds.Select((p, i) => new ArmyInPlay(p, ArmySnapshot.Of(armyB is not null && (i == 1) != swapped ? armyB() : ComputerArmies.For(RuleSets.Gf360Id), Guid.CreateVersion7()))).ToList();
-        // A computer's seat has no account, which is how each knows there is no person to leave a round's end to.
-        var info = compiled.Info with { Participants = [.. compiled.Info.Participants.Select(p => p.TeamId is null ? p : p with { AccountId = null })] };
+        // A computer's seat has no account, which is how each knows there is no person to leave a round's end to, and its reasons are kept.
+        var info = compiled.Info with { Participants = [.. compiled.Info.Participants.Select(p => p.TeamId is null ? p : p with { AccountId = null, Computer = ComputerSeats.Normal })] };
         return compiled with { Info = info, Board = new Board(snapshot, armies), Snapshot = snapshot };
     }
 

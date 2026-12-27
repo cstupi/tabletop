@@ -9,7 +9,8 @@ namespace Tabletop.Ai.Answers;
 static class Deploying
 {
     const double Gap = 0.25, Step = 1, FineStep = 0.25;
-    const int PerRow = 5;
+    /// <summary>The widest row a block of the size starts from: five, and for a big unit as many as make it square, so that it is no deeper than it must be.</summary>
+    public static int PerRow(int models) => Math.Max(5, (int)Math.Ceiling(Math.Sqrt(models)));
 
     /// <summary>The models placed at the best block by <paramref name="worth"/> (nearest the middle of the zone when null); when no block fits, one by one
     /// wherever each fits; empty when none does.</summary>
@@ -21,7 +22,7 @@ static class Deploying
         foreach (var step in new[] { Step, FineStep })
         {
             var points = ground.Points(step).OrderByDescending(worth).ToList();
-            for (var columns = Math.Min(PerRow, models.Count); columns >= 1; columns--)
+            for (var columns = Math.Min(PerRow(models.Count), models.Count); columns >= 1; columns--)
             {
                 var block = Block(models, columns, ground.Facing);
                 if (points.Select(p => At(block, p, ground.Facing)).FirstOrDefault(b => b.All(ground.Takes)) is { } fits)

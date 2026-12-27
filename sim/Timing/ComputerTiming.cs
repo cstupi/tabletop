@@ -1,6 +1,4 @@
 using System.Globalization;
-using Tabletop.Content;
-using Tabletop.Geometry;
 using Tabletop.Sim.Computer;
 
 namespace Tabletop.Sim.Timing;
@@ -19,7 +17,7 @@ public static class ComputerTiming
         await ComputerMatch.PlayAsync(1, "normal", "normal", ct);      // so no time below holds the runtime's own compiling
         foreach (var seed in Seeds)
         {
-            var game = await ComputerMatch.PlayAsync(seed, "normal", "normal", ct, Horde);
+            var game = await ComputerMatch.PlayAsync(seed, "normal", "normal", ct, () => MatchArmies.Of("horde"));
             if (game.Failure is { } failure) { output.WriteLine($"seed {seed}: {failure}"); return 1; }
             foreach (var (side, all) in game.Activations) times[side].AddRange(all.Select(x => x.TotalSeconds));
         }
@@ -30,12 +28,4 @@ public static class ComputerTiming
         }
         return times.Values.SelectMany(x => x).Max() < Limit.TotalSeconds ? 0 : 1;
     }
-
-    static Army Horde() => new(Guid.CreateVersion7(), "Horde", RuleSets.Gf360.GameSystem, "", [.. Enumerable.Range(0, 10).Select(u => new Unit(Guid.CreateVersion7(), u, "Conscripts",
-        new Dictionary<string, string> { ["Quality"] = "5+", ["Defense"] = "5+" }, [],
-        [.. Enumerable.Range(0, 10).Select(m => new ModelSlot(Guid.CreateVersion7(), m, $"Conscripts {m + 1}", new Dictionary<string, string>(), [], Base.Circle(32 / 25.4), 1.2, null,
-        [
-            new Weapon(Guid.CreateVersion7(), "Rifle", new Dictionary<string, string> { ["Attacks"] = "1", ["Range"] = "24\"" }, []),
-            new Weapon(Guid.CreateVersion7(), "Hand Weapon", new Dictionary<string, string> { ["Attacks"] = "1" }, []),
-        ]))], Points: 100))]) { Edition = ArmyEditions.V36 };
 }
