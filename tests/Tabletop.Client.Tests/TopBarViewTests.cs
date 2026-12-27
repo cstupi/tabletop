@@ -100,6 +100,15 @@ public class TopBarViewTests
     public void Esc_passes_to_whatever_uses_it_first(EscState state) => Assert.Equal(EscPress.Pass, GameMenuView.OnEsc(state));
 
     [Fact]
+    public void The_open_menu_keeps_every_key_press_from_the_game_behind_it() => Assert.True(GameMenuView.TakesKey(menuOpen: true, pressed: true));
+
+    [Fact]
+    public void A_release_passes_the_open_menu_so_a_key_held_as_it_opened_lets_go() => Assert.False(GameMenuView.TakesKey(menuOpen: true, pressed: false));
+
+    [Theory, InlineData(true), InlineData(false)]
+    public void The_closed_menu_takes_no_key(bool pressed) => Assert.False(GameMenuView.TakesKey(menuOpen: false, pressed));
+
+    [Fact]
     public void Esc_on_home_asks_to_exit_when_nothing_else_takes_it() => Assert.Equal(HomeEsc.Open, ExitPrompt.OnHomeEsc(new HomeEscState()));
 
     [Fact]

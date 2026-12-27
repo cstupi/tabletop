@@ -234,6 +234,7 @@ public partial class GameScreen : Control
             }
         }
         ShowPlayPanels(playing);
+        if (_gameMenu.Visible) _gameMenu.MoveToFront();   // an open menu stays over the panels just built, and hears keys before them
         QueueLayout();
     }
 
