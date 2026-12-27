@@ -13,7 +13,7 @@ public sealed record PropertiesSummary(string ContentHash, string Name, string G
     public RuleSetFacts? RuleSetFacts => RuleSets.Facts(GameRules);
 }
 public sealed record CreateGameRequest(string Name, string PropertiesHash, SchedulerShape SchedulerShape, Enforcement Enforcement, bool WaitsBetweenSteps);
-/// <summary>A row of the public game list. ParticipantNames: the account names of its participants, in join order. Joined: the caller holds a
+/// <summary>A row of the public game list. ParticipantNames: the account names of its participants and the names of its computer seats, in join order. Participants counts the accounts. Joined: the caller holds a
 /// participant row in the game (what the client's Replay offers). Teams and TeamsReady: the game's teams, and those with a participant
 /// holding an army. Progress: where a game in play stands, as the game server last wrote it; null before its first write (lobby, setup). EndedAt:
 /// when it ended; null while not ended. GameRules: the game's rule-set id; RuleSetFacts its facts, null for a rule set outside <see cref="RuleSets.All"/>.</summary>

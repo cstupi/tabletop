@@ -20,7 +20,8 @@ const score: EventPayload = { kind: 'score_set', teamId: TEAM2, score: 1 };
 const phase: EventPayload = { kind: 'phase_started', phase: 'x' };
 const ask = askOf({ kind: 'options', choices: [option('a', 'Advance', [Unit])] }, { question: 'activate' });
 
-function plan(...history: H[]) {
+const plan = (...history: H[]) => planIn(GameSample, ...history);
+function planIn(GameSample: import('../src/lib/protocol/wire.generated').GameInfo, ...history: H[]) {
   const a = new Applier(BoardSample, GameSample);
   history.forEach(([actor, p], i) => a.apply(ev(i + 1, p, actor ?? undefined)));
   const n = new Names(GameSample, a.projection);
@@ -200,5 +201,15 @@ describe('UndoPrediction', () => {
     expect(heard).toBe(before + 1);
     stop();
     expect(NOTHING_TO_UNDO).toBe('Nothing to undo');
+  });
+});
+
+describe("the AI's actions", () => {
+  it('go with the player\'s last action before them', () => {
+    const { accountId: _, ...seat } = GameSample.participants.find((p) => p.id === P2) ?? { id: P2, name: 'AI · Normal', teamId: TEAM2 };
+    const game = { ...GameSample, participants: [...GameSample.participants.filter((p) => p.id !== P2), { ...seat, computer: 'normal' }] };
+    const undo = planIn(game, engine(phase), me(mv), them(score), them(score)).plan;
+    expect([undo?.toSeq, undo?.action.seq]).toEqual([1, 2]);
+    expect(planIn(game, engine(phase), them(score)).plan).toBeNull();
   });
 });

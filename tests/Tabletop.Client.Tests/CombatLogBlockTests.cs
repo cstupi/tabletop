@@ -26,6 +26,36 @@ public class CombatLogBlockTests
     static SequenceStarted Attack(Guid frame) => new(frame, "attack-sequence", new SequenceContext(Samples.Unit, [Enemy], [Rifle], "Hold"));
     static RollRecord One(string roll, int threshold, int face, bool success) => new(Guid.CreateVersion7(), roll, threshold, [], [new Die(face, face, success)]);
 
+    const string Why = "Battle Brothers hold and shoot Orcs: the best target in range";
+    static EventPayload[] Chose(string? reason)
+    {
+        var ask = new Ask(Guid.CreateVersion7(), "activate", "Activate a unit", [Samples.Team1], new Options([new AskOption($"{Samples.Unit:N}/Hold", "Hold", [Samples.Unit])]), false, false, null, null);
+        var answer = new Chosen($"{Samples.Unit:N}/Hold");
+        return [new AskOpened(ask), new AskAnswered(ask.Id, Samples.Team1, answer, false) { Reason = reason }, new AskClosed(ask.Id, [new TeamAnswer(Samples.Team1, answer)])];
+    }
+
+    /// <summary>AI opponent spec → The reason in the log: one line under the activation's header, in both logs.</summary>
+    [Fact]
+    public void An_answer_with_a_reason_is_the_first_line_under_the_header_it_opened()
+    {
+        var (entries, _, _) = Build([Round1, .. Chose(Why), Hold(Samples.Frame), new SequenceFinished(Samples.Frame), .. Chose(null), Hold(Guid.CreateVersion7())]);
+        var blocks = entries.OfType<ActivationBlock>().ToList();
+        Assert.Equal(Why, Assert.IsType<LineEntry>(blocks[0].Entries[0]).Text);
+        Assert.Empty(blocks[1].Entries);
+        foreach (var detailed in new[] { false, true })
+            Assert.Equal(["Round 1", detailed ? blocks[0].Header : blocks[0].Summary!, $"  {Why}"], LogSheet.Text(entries, detailed).Split('\n').Take(3));
+    }
+
+    [Fact]
+    public void An_undone_choices_reason_stays_with_the_undone_header()
+    {
+        var second = Guid.CreateVersion7();
+        var (entries, _, _) = Build([Round1, .. Chose(Why), Hold(Samples.Frame), new Undone(1), .. Chose(null), Hold(second), new SequenceFinished(second)]);
+        var blocks = entries.OfType<ActivationBlock>().ToList();
+        Assert.True(blocks[0].Undone && blocks[0].Entries.Single().Undone);
+        Assert.Empty(blocks[1].Entries);
+    }
+
     [Fact]
     public void A_spawn_placing_a_reserve_does_not_make_it_a_shooting_target()
     {

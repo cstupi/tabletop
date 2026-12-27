@@ -70,7 +70,7 @@ const catalog = parseCatalog(packedCatalog);
 export function stateOf(c: CallCase, log: CallLogFiles): ConnectionState {
   const { welcome, board, events } = parsed(log);
   const common = {
-    participantId: c.participantId ?? null, options: welcome.options ?? { options: [], presets: [] }, zones: null, terrainWords: null, terrainRules: null, markerRange: null, coherency: null, activationMoveCondition: null, catchingUp: false, closeReason: null,
+    participantId: c.participantId ?? null, options: welcome.options ?? { options: [], presets: [] }, zones: null, computers: null, terrainWords: null, terrainRules: null, markerRange: null, coherency: null, activationMoveCondition: null, catchingUp: false, closeReason: null,
     maxWounds: new Map(Object.entries(c.maxWounds)), deployInside: new Map(Object.entries(c.deployInside)), maySetAside: new Set(c.maySetAside), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), standing: new Map(), objectives: [], scores: null, phase: 'connected' as const,
   };
   if (c.status !== 'playing')
@@ -272,6 +272,15 @@ function editOf(c: CallCase, st: ConnectionState, g: Geometry, log: CallLogFiles
     case 'startSetup': return startSetup();
     case 'endSetup': return endSetup();
     case 'armySeat': { const seats = armySeats(game, pid); return x.seat < seats.length ? pickArmy(seats[x.seat]!, x.armyId) : null; }
+    case 'addComputer': case 'computerLevel': case 'removeComputer': {
+      const offer = { levels: ['easy', 'normal'], gameRules: game.gameRules, ruleSet: 'these rules', army: 'Battle Brothers', points: 1000 };
+      const open = waited(st, 2, 0, parsed(log).board).game;
+      const seat = { id: '019a0000-0000-7000-8000-0000000000c1', name: 'AI · Easy', teamId: game.teams.find((t) => t.ordinal === 2)!.id, computer: 'easy' };
+      const column = (g: GameInfo) => columnsOf(g, pid, c.creator === true, false, offer)[1]!;
+      const row = () => column({ ...open, participants: [...open.participants, seat] }).members[0]!.computer;
+      const at = offer.levels.indexOf(x.level);
+      return x.control === 'addComputer' ? column(open).computer?.levels[at]!.edit ?? null : x.control === 'computerLevel' ? row()?.levels[at]!.edit ?? null : row()?.remove ?? null;
+    }
     case 'waitingJoin': case 'waitingArmy': {
       const w = waited(st, x.dropPlayers, x.dropArmies, parsed(log).board);
       const lines = waitingLines(w.game, waitingTeams(w.game, w.board), pid);

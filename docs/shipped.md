@@ -2,6 +2,21 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-26, an AI opponent
+
+Issue #38. Spec `2026-12-26-ai-opponent-design.md`, module `ai/`.
+
+- The creator seats an AI on the other team of a two-team Grimdark Future 3.6 game with alternating activation: Add AI on an empty team's
+  column, Easy or Normal, changed or removed on its row, in the lobby, in setup and while deployment waits.
+- It brings Battle Brothers, exactly 1,000 points (owner ruling), an army of its own that no account holds.
+- An activation weighs every unit, action, destination and target: wounds dealt, what the enemy can do to it there, the objectives, and the
+  unit it stands in the way of. How far it moves is part of the choice. The limit is 10 s an activation (owner ruling); the longest seen is 3.2 s.
+- Easy picks among its best six choices instead of the best. Normal beats Easy in 72 of 100 games and a random player in 100 of 100.
+- The combat log gives the AI's reason under each of its activations, in the game and in the replay.
+- Undo skips the AI's actions and goes to the player's own last one, since the AI would take its action again at once.
+- `ai/` references `libs/` only. The game server knows `IComputerOpponents`; `server/game/Computer/ShippedComputers.cs` alone names the module.
+- The Godot combat log stays at its newest entry when its panel changes size.
+
 ## 2026-12-26, teammates place a unit together
 
 Issue #128. While a team's unit is being deployed, every player of the team sees one set of models and may drag, place or cancel them; before, the first to click kept the others out until they placed it, cancelled or disconnected.

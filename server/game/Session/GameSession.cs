@@ -4,6 +4,7 @@ using Tabletop.Content;
 using Tabletop.Engine.Dispatch;
 using Tabletop.Engine.Log;
 using Tabletop.Engine.Rules;
+using Tabletop.GameServer.Computer;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;
@@ -133,10 +134,10 @@ public sealed partial class GameSession
     private void ThrowIfRetired() { if (_retired) throw new SessionDrainedException(); }
 
     /// <summary>The registry's release decision, taken in the mailbox so a join queued before it counts: true, and no join is taken after,
-    /// when no socket is attached or the session has faulted. A drained session is already gone.</summary>
+    /// when no socket is attached and no computer's seat is busy, or the session has faulted. A drained session is already gone.</summary>
     public async Task<bool> RetireIfEmptyAsync()
     {
-        try { return await RunAsync(() => Task.FromResult(_retired = Faulted || _clients.Count + _watchers.Count == 0)); }
+        try { return await RunAsync(() => Task.FromResult(_retired = Faulted || _clients.All(c => c is ComputerClient) && _watchers.Count == 0 && !ComputersBusy)); }
         catch (SessionDrainedException) { return true; }
     }
 

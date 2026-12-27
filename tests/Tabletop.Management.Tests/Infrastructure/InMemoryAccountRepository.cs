@@ -60,7 +60,7 @@ public sealed class InMemoryAccountRepository(InMemoryRows rows) : IAccountRepos
             foreach (var p in rows.Participants.Where(p => p.AccountId == accountId && p.Snapshot is not null)) { p.Name = account.Name; p.Left = true; }
             rows.Participants.RemoveAll(p => p.AccountId == accountId && p.Snapshot is null);
             foreach (var g in touched)
-                if (rows.Games.TryGetValue(g, out var game) && !rows.Participants.Any(p => p.GameId == g && !p.Left)) { game.Status = GameStatus.Ended; game.EndedAt ??= DateTimeOffset.UtcNow; }
+                if (rows.Games.TryGetValue(g, out var game) && !rows.Participants.Any(p => p.GameId == g && !p.Left && p.Computer is null)) { game.Status = GameStatus.Ended; game.EndedAt ??= DateTimeOffset.UtcNow; }
             rows.RemoveAccount(accountId);
         }
         return Task.CompletedTask;

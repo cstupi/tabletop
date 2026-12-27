@@ -61,6 +61,8 @@ public sealed record Welcome(Guid ParticipantId, GameInfo Game) : SocketMessage
     /// <summary>The unit condition the game's rule set writes when a unit moves inside its own activation (IGameRules.ActivationMoveCondition):
     /// an activated unit without it didn't move. Null: the rule set writes none, and a client shows nothing for it.</summary>
     public string? ActivationMoveCondition { get; init; }
+    /// <summary>The computer opponent this server seats, for the lobby's Add AI. Null: it has none, and a client offers none.</summary>
+    public ComputerOffer? Computers { get; init; }
 }
 /// <summary>A rule set's unit coherency, in inches, edge to edge: every model within Chain of another, one chain, and within Spread of every
 /// other; Elevated in place of Chain to a model at a different elevation.</summary>

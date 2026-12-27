@@ -50,7 +50,7 @@
   let planet: Planet = $state('generic');
   let rolling = $state(false);
   let teamsOpen = $state(false);
-  const columns = $derived(snap.game === null ? [] : columnsOf(snap.game, snap.participantId, creator, true));
+  const columns = $derived(snap.game === null ? [] : columnsOf(snap.game, snap.participantId, creator, true, snap.computers));
   const teams = $derived([...(snap.game?.teams ?? [])].sort((a, b) => a.ordinal - b.ordinal).map((t) => t.ordinal));
   const pairs = $derived(teams.flatMap((a, i) => teams.slice(i + 1).map((b) => [a, b] as const)));
   let asking: Question | null = $state(null);

@@ -62,6 +62,21 @@ public sealed partial class PostgresGameRows
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    public async Task AddComputerSeatAsync(Guid id, Guid gameId, Guid teamId, string level, CancellationToken ct)
+    {
+        await using var cmd = db.CreateCommand("insert into management.participant (id, game_id, team_id, computer, name) values ($1, $2, $3, $4, $5)");
+        cmd.Parameters.AddWithValue(id); cmd.Parameters.AddWithValue(gameId); cmd.Parameters.AddWithValue(teamId); cmd.Parameters.AddWithValue(level);
+        cmd.Parameters.AddWithValue(ComputerSeats.NameOf(level));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task SetComputerLevelAsync(Guid participantId, string level, CancellationToken ct)
+    {
+        await using var cmd = db.CreateCommand("update management.participant set computer = $2, name = $3 where id = $1 and computer is not null");
+        cmd.Parameters.AddWithValue(participantId); cmd.Parameters.AddWithValue(level); cmd.Parameters.AddWithValue(ComputerSeats.NameOf(level));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     public async Task RemoveSeatAsync(Guid participantId, CancellationToken ct)
     {
         await using var cmd = db.CreateCommand("delete from management.participant where id = $1");
@@ -69,13 +84,14 @@ public sealed partial class PostgresGameRows
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    public async Task JoinArmyAsync(Guid gameId, Guid participantId, Guid armyId, ArmySnapshot snapshot, CancellationToken ct)
+    public async Task JoinArmyAsync(Guid gameId, Guid participantId, Guid? armyId, ArmySnapshot snapshot, CancellationToken ct)
     {
         await using var cmd = db.CreateCommand("""
             update management.participant p set army_id = $3, army_snapshot = $4 from management.game g
             where p.id = $1 and p.game_id = $2 and g.id = p.game_id and g.status = 'playing' and p.army_snapshot is null
             """);
-        cmd.Parameters.AddWithValue(participantId); cmd.Parameters.AddWithValue(gameId); cmd.Parameters.AddWithValue(armyId);
+        cmd.Parameters.AddWithValue(participantId); cmd.Parameters.AddWithValue(gameId);
+        cmd.Parameters.Add(new NpgsqlParameter { Value = (object?)armyId ?? DBNull.Value, NpgsqlDbType = NpgsqlDbType.Uuid });
         cmd.Parameters.Add(new NpgsqlParameter { Value = ContentJson.Serialize(snapshot), NpgsqlDbType = NpgsqlDbType.Jsonb });
         if (await cmd.ExecuteNonQueryAsync(ct) != 1) throw new InvalidOperationException("the participant already brought an army, or the game is not playing");
     }

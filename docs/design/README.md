@@ -196,7 +196,7 @@ name, so a new ruleset question needs no client release.
 
 The server answers `EnumerateLegalCommands` rather than only `IsLegal`. Validation falls out of
 enumeration; the reverse does not. The client needs the enumerated set anyway to draw
-affordances, and an AI opponent would get its action space from the same call.
+affordances, and the AI opponent (`ai/`) gets its action space from the same questions.
 
 Continuous choices are the exception. Movement is anywhere within an allowance, so the server
 sends parameters (allowance, impassable volume ids, difficult-terrain ids and cap, any

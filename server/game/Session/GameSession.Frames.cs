@@ -53,7 +53,7 @@ public sealed partial class GameSession
             await from.SendAsync(new Protocol.Refused(message.CommandId, RefusalReason.WrongStatus,
                 $"deployment has not begun: {string.Join("; ", WaitingForPlayers.Teams(Info, Play.Board).Select(w => w.Text))}"));
         else if (ActorFor(from, message.Command) is var actor)
-            switch (Dispatcher.Dispatch(Play, message.Command, actor))
+            switch (Dispatcher.Dispatch(Play, ReasonAllowed(message.Command, actor), actor))
             {
                 case Tabletop.Engine.Dispatch.Refused r: await from.SendAsync(new Protocol.Refused(message.CommandId, r.Reason, r.Detail)); break;
                 case Applied a:

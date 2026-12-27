@@ -24,6 +24,13 @@ public sealed record Participant(Guid Id, Guid? AccountId, string Name, Guid? Te
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Left { get; init; }
 
+    /// <summary>The level of the computer that plays this seat ("easy", "normal"; ComputerSeats); null on a person's seat. Such a seat has no account
+    /// and has not left.</summary>
+    public string? Computer { get; init; }
+
+    /// <summary>The seat brings an army: the one its player picked, or the computer's own.</summary>
+    [JsonIgnore] public bool HasArmy => ArmyId is not null || Computer is not null;
+
     /// <summary>One holder: the same seat, or two seats of one account. A seat with no account is held with no other seat, another such seat included.</summary>
     public bool SameHolder(Participant other) => Id == other.Id || AccountId is { } a && a == other.AccountId;
 }

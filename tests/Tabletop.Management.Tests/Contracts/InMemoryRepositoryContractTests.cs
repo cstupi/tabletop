@@ -50,6 +50,7 @@ public sealed class InMemoryRepositoryContractTests : RepositoryContract
     }
 
     protected override Task SeedTeam(Guid gameId, Guid accountId, int ordinal) { _rows.SeedTeam(gameId, accountId, ordinal); return Task.CompletedTask; }
+    protected override Task SeedComputer(Guid gameId, int ordinal, string level) { _rows.SeedComputer(gameId, ordinal, level); return Task.CompletedTask; }
     protected override Task SeedProgress(Guid gameId, Tabletop.Protocol.GameProgress progress) { _rows.SeedProgress(gameId, progress); return Task.CompletedTask; }
 
     protected override Task BackdateBlob(Guid ownerId, string hash, TimeSpan age)

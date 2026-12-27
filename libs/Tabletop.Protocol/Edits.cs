@@ -10,6 +10,9 @@ namespace Tabletop.Protocol;
 [JsonDerivedType(typeof(PickTeam), "pick_team")]
 [JsonDerivedType(typeof(PickArmy), "pick_army")]
 [JsonDerivedType(typeof(LeaveTeam), "leave_team")]
+[JsonDerivedType(typeof(AddComputer), "add_computer")]
+[JsonDerivedType(typeof(SetComputerLevel), "set_computer_level")]
+[JsonDerivedType(typeof(RemoveComputer), "remove_computer")]
 [JsonDerivedType(typeof(SetConfiguration), "set_configuration")]
 [JsonDerivedType(typeof(StartSetup), "start_setup")]
 [JsonDerivedType(typeof(EndSetup), "end_setup")]
@@ -43,6 +46,13 @@ public sealed record PickTeam(Guid? TeamId, Guid? ParticipantId = null) : LobbyE
 public sealed record PickArmy(Guid? ArmyId, Guid? TeamId = null) : LobbyEdit;
 /// <summary>The sender gives up one of its teams, and the army it brought to it; the account keeps its other teams. Lobby and setup only.</summary>
 public sealed record LeaveTeam(Guid TeamId) : LobbyEdit;
+/// <summary>Creator only: a computer player sits down on a team no one holds, at a level Welcome.Computers offers (ComputerSeats.Problem says when it may).
+/// It brings its own army. This and the next two are also taken while deployment waits for players.</summary>
+public sealed record AddComputer(Guid TeamId, string Level) : LobbyEdit;
+/// <summary>Creator only: the level of a computer's seat, until play starts.</summary>
+public sealed record SetComputerLevel(Guid ParticipantId, string Level) : LobbyEdit;
+/// <summary>Creator only: a computer's seat and its army go, until play starts.</summary>
+public sealed record RemoveComputer(Guid ParticipantId) : LobbyEdit;
 /// <summary>Creator only. OptionalRules replaces the game's map whole; the ruleset refuses a key or value it does not define (RefusalReason.Unknown).</summary>
 public sealed record SetConfiguration(string Name, string PropertiesHash, SchedulerShape SchedulerShape, Enforcement Enforcement, bool WaitsBetweenSteps,
     IReadOnlyDictionary<string, string> OptionalRules) : LobbyEdit;

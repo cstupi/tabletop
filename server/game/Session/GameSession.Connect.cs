@@ -22,6 +22,7 @@ public sealed partial class GameSession
         await SendStateAsync(client, client.ParticipantId, TeamsOf(client));
         await AttachCoreAsync(client);
         await client.SendAsync(Rest());
+        await SeatComputersAsync();
     });
 
     /// <summary>An admin watcher (admin watch spec): the frames a participant with no team gets, with no participant id, then held
@@ -38,7 +39,7 @@ public sealed partial class GameSession
 
     private async Task SendStateAsync(ISessionClient client, Guid participantId, IReadOnlySet<Guid> teams)
     {
-        await client.SendAsync(new Welcome(participantId, Info) { Options = Rules.OptionCatalog, Zones = Rules.Zones, TerrainWords = Rules.TerrainWords, TerrainRules = Rules.TerrainRules, MarkerRange = Rules.MarkerRange, Coherency = Rules.Coherency, ActivationMoveCondition = Rules.ActivationMoveCondition });
+        await client.SendAsync(new Welcome(participantId, Info) { Options = Rules.OptionCatalog, Zones = Rules.Zones, TerrainWords = Rules.TerrainWords, TerrainRules = Rules.TerrainRules, MarkerRange = Rules.MarkerRange, Coherency = Rules.Coherency, ActivationMoveCondition = Rules.ActivationMoveCondition, Computers = _services.Computers?.Offer });
         if (Draft is not null) await client.SendAsync(new BoardMessage(new Board(Draft, [])));
         if (Play is not null)
         {

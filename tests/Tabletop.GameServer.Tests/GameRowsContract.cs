@@ -100,6 +100,27 @@ public abstract class GameRowsContract
     }
 
     [Fact]
+    public async Task A_computers_seat_has_a_level_a_name_and_no_account()
+    {
+        var seeded = await Seeder.SeedGameAsync(GameStatus.Playing, teams: 2, participantsPerTeam: 0);
+        var seat = Guid.CreateVersion7();
+        await Rows.AddComputerSeatAsync(seat, seeded.GameId, seeded.TeamIds[1], "normal", Ct);
+        async Task<Participant> Read() => (await Rows.ReadGameAsync(seeded.GameId, Ct))!.Participants.Single();
+        var read = await Read();
+        Assert.Equal((seat, null, "AI · Normal", seeded.TeamIds[1], "normal", false), (read.Id, read.AccountId, read.Name, read.TeamId, read.Computer, read.Left));
+        await Rows.SetComputerLevelAsync(seat, "easy", Ct);
+        Assert.Equal(("AI · Easy", "easy"), ((await Read()).Name, (await Read()).Computer));
+        await Assert.ThrowsAnyAsync<Exception>(() => Rows.AddComputerSeatAsync(Guid.CreateVersion7(), seeded.GameId, seeded.TeamIds[1], "normal", Ct));   // one a team
+
+        var army = ArmySnapshot.Of(ArmyTests.Sample(), Guid.CreateVersion7());
+        await Rows.JoinArmyAsync(seeded.GameId, seat, null, army, Ct);
+        Assert.Equal(army.Id, Assert.Single(await Rows.ReadSnapshotsAsync(seeded.GameId, Ct)).Snapshot.Id);
+        Assert.Equal((null, army.Name), ((await Read()).ArmyId, (await Read()).ArmyName));
+        await Rows.RemoveSeatAsync(seat, Ct);
+        Assert.Empty((await Rows.ReadGameAsync(seeded.GameId, Ct))!.Participants);
+    }
+
+    [Fact]
     public async Task An_army_joins_a_playing_game_once()
     {
         var seeded = await Seeder.SeedGameAsync(GameStatus.Playing, teams: 2);

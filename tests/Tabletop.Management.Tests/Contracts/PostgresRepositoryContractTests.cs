@@ -84,6 +84,14 @@ public sealed class PostgresRepositoryContractTests : RepositoryContract, IClass
         await Execute("update management.participant set team_id = @id where game_id = @gameId and account_id = @accountId", new { id, gameId, accountId });
     }
 
+    protected override async Task SeedComputer(Guid gameId, int ordinal, string level)
+    {
+        var team = Guid.CreateVersion7();
+        await Execute("insert into management.team (id, game_id, ordinal) values (@team, @gameId, @ordinal)", new { team, gameId, ordinal });
+        await Execute("insert into management.participant (id, game_id, team_id, computer, name) values (@id, @gameId, @team, @level, @name)",
+            new { id = Guid.CreateVersion7(), gameId, team, level, name = Tabletop.Protocol.ComputerSeats.NameOf(level) });
+    }
+
     protected override Task SeedProgress(Guid gameId, Tabletop.Protocol.GameProgress progress) =>
         Execute("update management.game set round = @round, acting_team = @acting, waiting_on = @waiting, outcome = @outcome where id = @gameId",
             new { gameId, round = progress.Round, acting = progress.ActingTeam, waiting = progress.WaitingOn.ToArray(), outcome = progress.Outcome?.ToArray() });

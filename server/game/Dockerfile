@@ -4,6 +4,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY global.json Directory.Build.props ./
 COPY libs/ libs/
+COPY ai/ ai/
 COPY server/engine/ server/engine/
 COPY server/rules/ server/rules/
 COPY server/game/ server/game/

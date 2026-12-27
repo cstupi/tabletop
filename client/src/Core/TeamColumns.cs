@@ -9,7 +9,7 @@ public enum ColumnState { Ready, NeedsPlayer, NeedsArmy, Watching }
 /// <summary>One participant row in a column. Army is "Name · 3.6", null with none; NoArmyWarns when the team has no army at all. MyArmy is my
 /// picker on my own row. Moves are the targets this viewer may send the row to (spec 2026-11-07-lobby-and-setup-redesign-design.md).</summary>
 public sealed record ColumnMember(Guid ParticipantId, string Name, string? Army, bool NoArmyWarns, bool You, ArmySeat? MyArmy,
-    IReadOnlyList<ColumnMove> Moves);
+    IReadOnlyList<ColumnMove> Moves, ComputerRow? Computer = null);
 
 /// <summary>A row's move (its Move to menu entry, or on my row Leave team) and drop: the menu text and its edit (PickTeam, or LeaveTeam on my row while I hold several); TeamId null is Watching.</summary>
 public sealed record ColumnMove(Guid? TeamId, string Text, LobbyEdit Edit);
@@ -20,12 +20,28 @@ public sealed record ColumnJoin(string Text, PickTeam? Edit, string? Why)
     public bool Enabled => Edit is not null;
 }
 
+/// <summary>One entry of a level menu: its word and what picking it sends.</summary>
+public sealed record ComputerChoice(string Text, LobbyEdit Edit);
+
+/// <summary>A column's Add AI, the creator's on a team no one holds (AI opponent spec → In the lobby): a menu of levels, or the line that says why not.</summary>
+public sealed record ColumnComputer(Guid TeamId, ComputerOffer Offer, string? Why)
+{
+    public IReadOnlyList<ComputerChoice> Levels => [.. Offer.Levels.Select(l => new ComputerChoice(ComputerSeats.Word(l), new AddComputer(TeamId, l)))];
+}
+
+/// <summary>What the creator may do on the AI's row: its level's menu, and Remove.</summary>
+public sealed record ComputerRow(Guid ParticipantId, string Level, ComputerOffer Offer)
+{
+    public IReadOnlyList<ComputerChoice> Levels => [.. Offer.Levels.Select(l => new ComputerChoice(ComputerSeats.Word(l), new SetComputerLevel(ParticipantId, l)))];
+    public RemoveComputer Remove => new(ParticipantId);
+}
+
 /// <summary>One Still to do line; Missing for a team that lacks a player or an army (or no teams at all), drawn as a warning.</summary>
 public sealed record ToDoLine(string Text, bool Missing);
 
 /// <summary>One column: a team by ordinal (Ordinal 0 and TeamId null for Watching), its members and its button.</summary>
 public sealed record TeamColumn(Guid? TeamId, int Ordinal, string Title, ColumnState State, string StateText, IReadOnlyList<ColumnMember> Members,
-    ColumnJoin? Join);
+    ColumnJoin? Join, ColumnComputer? Computer = null);
 
 /// <summary>
 /// The lobby's and setup's team columns (spec 2026-11-07-lobby-and-setup-redesign-design.md): one column per team, then Watching. Every move is a
@@ -37,7 +53,8 @@ public static class TeamColumns
 {
     public const string Watching = "Watching", WatchingState = "Watches once play starts", Join = "Join", Watch = "Watch",
         JoinCompact = "+", NoArmy = "no army yet", AddTeam = "+ Add team", AddTeamCompact = "+ Team", You = "(you)",
-        MoveMenu = "Move to…", LeaveTeam = "Leave team", LeaveCompact = "Leave";
+        MoveMenu = "Move to…", LeaveTeam = "Leave team", LeaveCompact = "Leave",
+        AddComputer = "Add AI", AddComputerCompact = "+ AI", RemoveComputer = "Remove";
 
     /// <summary>My row's Leave team tooltip: the seat goes (Leave Team N, while I hold several), or my only seat watches.</summary>
     public static string LeaveTip(ColumnMove leave, string team) => leave.Edit is LeaveTeam ? $"Give up {team}; your other teams stay" : $"Leave {team} and watch";
@@ -54,23 +71,24 @@ public static class TeamColumns
     public static ColumnState StateOf(GameInfo game, Guid teamId)
     {
         var seats = game.Participants.Where(p => p.TeamId == teamId).ToList();
-        return seats.Count == 0 ? ColumnState.NeedsPlayer : seats.Any(p => p.ArmyId is not null) ? ColumnState.Ready : ColumnState.NeedsArmy;
+        return seats.Count == 0 ? ColumnState.NeedsPlayer : seats.Any(p => p.HasArmy) ? ColumnState.Ready : ColumnState.NeedsArmy;
     }
 
     /// <summary>The creator's name from the participant rows; "the creator" once they have left.</summary>
     public static string CreatorName(GameInfo game) => game.Participants.FirstOrDefault(p => p.AccountId == game.CreatedBy)?.Name ?? "the creator";
 
     /// <summary>The army line: its name and the game's display name ("Iron Legion · Grimdark Future 3.6"; the server clears an army of another
-    /// system or edition), the name alone when the game's display name is unknown, null with no army.</summary>
-    public static string? ArmyText(GameInfo game, Participant p)
+    /// system or edition), the name alone when the game's display name is unknown, null with no army. The AI's is the army the server says it brings and its points.</summary>
+    public static string? ArmyText(GameInfo game, Participant p, ComputerOffer? computers = null)
     {
+        if (p.Computer is not null) return computers is null ? null : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{computers.Army} · {computers.Points:N0} pts");
         var name = p.ArmyName ?? (p.ArmyId is null ? null : "army");
         if (name is null) return null;
         return game.RuleSetFacts?.DisplayName is { } rules ? $"{name} · {rules}" : name;
     }
 
     /// <summary>The teams by ordinal, then Watching. <paramref name="compact"/> (setup's side column) leaves Watching out while no one watches.</summary>
-    public static IReadOnlyList<TeamColumn> Of(GameInfo game, Guid? participantId, bool isCreator, bool compact = false)
+    public static IReadOnlyList<TeamColumn> Of(GameInfo game, Guid? participantId, bool isCreator, bool compact = false, ComputerOffer? computers = null)
     {
         var mine = Seats.Mine(game, participantId);
         var account = mine.FirstOrDefault()?.AccountId;
@@ -79,38 +97,43 @@ public static class TeamColumns
         foreach (var t in game.Teams.OrderBy(t => t.Ordinal))
         {
             var state = StateOf(game, t.Id);
-            var members = game.Participants.Where(p => p.TeamId == t.Id).Select(p => Member(game, p, participantId, isCreator, state == ColumnState.NeedsArmy)).ToList();
+            var members = game.Participants.Where(p => p.TeamId == t.Id).Select(p => Member(game, p, participantId, isCreator, state == ColumnState.NeedsArmy, computers)).ToList();
             ColumnJoin? join = null;
-            if (account is not null && mine.All(p => p.TeamId != t.Id))
+            if (account is not null && mine.All(p => p.TeamId != t.Id) && !HasComputer(game, t.Id))
                 join = new ColumnJoin(Join, new PickTeam(t.Id), null);                   // takes my teamless row, or adds a seat; never moves one. A team others hold too.
-            columns.Add(new TeamColumn(t.Id, t.Ordinal, $"Team {t.Ordinal}", state, StateText(state), members, join));
+            columns.Add(new TeamColumn(t.Id, t.Ordinal, $"Team {t.Ordinal}", state, StateText(state), members, join,
+                isCreator && computers is not null && members.Count == 0 ? new ColumnComputer(t.Id, computers, ComputerSeats.ProblemOn(game, computers, t.Id)) : null));
         }
-        var watching = game.Participants.Where(p => p.TeamId is null).Select(p => Member(game, p, participantId, isCreator, false)).ToList();
+        var watching = game.Participants.Where(p => p.TeamId is null).Select(p => Member(game, p, participantId, isCreator, false, computers)).ToList();
         if (!compact || watching.Count > 0)
             columns.Add(new TeamColumn(null, 0, Watching, ColumnState.Watching, WatchingState, watching,
                 held.Count > 0 ? new ColumnJoin(Watch, LobbyEdits.Watch(), null) : null));
         return columns;
     }
 
-    static ColumnMember Member(GameInfo game, Participant p, Guid? participantId, bool isCreator, bool teamNeedsArmy)
+    /// <summary>The AI plays its team alone.</summary>
+    static bool HasComputer(GameInfo game, Guid teamId) => game.Participants.Any(p => p.TeamId == teamId && p.Computer is not null);
+
+    static ColumnMember Member(GameInfo game, Participant p, Guid? participantId, bool isCreator, bool teamNeedsArmy, ComputerOffer? computers)
     {
         var you = Seats.Mine(game, participantId).Any(s => s.Id == p.Id);
         var army = you ? LobbyView.Armies(game, participantId).FirstOrDefault(a => a.TeamId == p.TeamId) : null;
-        return new ColumnMember(p.Id, p.Name, ArmyText(game, p), teamNeedsArmy, you, army, Moves(game, participantId, isCreator, p.Id));
+        return new ColumnMember(p.Id, p.Name, ArmyText(game, p, computers), teamNeedsArmy, you, army, Moves(game, participantId, isCreator, p.Id),
+            isCreator && computers is not null && p.Computer is { } level ? new ComputerRow(p.Id, level, computers) : null);
     }
 
     /// <summary>Where this viewer may send a row: the creator any row, anyone else their own; another column, never one the row's account already
-    /// holds (a team other accounts hold is open to it). Last, for a row on a team: "Leave Team N" (LeaveTeam) on my row while my
+    /// holds (a team other accounts hold is open to it), nor the AI's; the AI's own row goes nowhere. Last, for a row on a team: "Leave Team N" (LeaveTeam) on my row while my
     /// account holds several teams, else "Watch".</summary>
     public static IReadOnlyList<ColumnMove> Moves(GameInfo game, Guid? participantId, bool isCreator, Guid rowId)
     {
-        if (game.Participants.FirstOrDefault(p => p.Id == rowId) is not { } row) return [];
+        if (game.Participants.FirstOrDefault(p => p.Id == rowId) is not { Computer: null } row) return [];
         var mine = Seats.Mine(game, participantId);
         if (mine.Count == 0 || (!isCreator && mine.All(s => s.Id != rowId))) return [];
         var moves = new List<ColumnMove>();
         foreach (var t in game.Teams.OrderBy(t => t.Ordinal))
         {
-            if (row.TeamId == t.Id || game.Participants.Any(p => p.TeamId == t.Id && p.SameHolder(row))) continue;
+            if (row.TeamId == t.Id || HasComputer(game, t.Id) || game.Participants.Any(p => p.TeamId == t.Id && p.SameHolder(row))) continue;
             moves.Add(new ColumnMove(t.Id, $"Move to Team {t.Ordinal}", new PickTeam(t.Id, rowId)));
         }
         if (row.TeamId is { } at)
