@@ -43,7 +43,7 @@ approved) and their behaviour; changes where things sit. Spacing follows `2026-1
 - **Tool rail** (left edge, 56 px): icon buttons with tooltips, top to bottom: Terrain, Objectives, Table, Zones, Layouts, Teams, Game.
   One is open; clicking the open one closes its panel and gives the table the width. The last open tool is remembered per session.
 - **Tool panel** (beside the rail, 360 px): the open tool's heading and its controls only, as today's fold bodies (same controls, same
-  wire). Terrain's list takes the full panel height. A small badge on a rail icon carries a count where it helps (objectives placed).
+  wire). Terrain's list takes the full panel height, and the tool scrolls in a panel lower than it needs. A small badge on a rail icon carries a count where it helps (objectives placed).
 - **Teams tool:** the compact team columns, one a row at the panel's full width, Watching, + Team (unchanged behaviour). The head lines and columns no longer sit above every
   tool.
 - **Game tool:** the game settings (same controls as the lobby's Game settings; creator-only enabled). One place in setup. Setup has
@@ -51,14 +51,16 @@ approved) and their behaviour; changes where things sit. Spacing follows `2026-1
   Enter or focus-out; a bad name shows its problem and is not sent).
 - **Top bar** (across the top, right of the corner's Home): game name, status chip, one chip per team (team colour, state icon: ready /
   needs a player / needs an army; click opens Teams), **Still to do** as a count that opens its lines in a dropdown (none: hidden), the
-  creator's **End setup** (primary, with the pieces off the table it will remove, as today), and **☰** the game menu.
+  creator's **End setup** (primary, with the pieces off the table it will remove, as today), and **☰** the game menu. In a narrow window
+  (spec `2026-12-25-ui-scale-200-design.md`) the chips drop their titles, then End setup is cut with an ellipsis.
 - **Game menu** (☰, and Esc when nothing else takes Esc: no text focus, no open overlay, no open Ask's Cancel, no selection, held piece,
   picked models or measurement): Resume, Options, Leave game, Exit game, the same for everyone. In lobby, setup and play, replay and watching
   too; in play ☰ takes the header's gear place (Options is in the menu). Leave game closes the game to Home and keeps the seat, unasked.
   Exit game asks "Exit Tabletop?" (Cancel, Exit) and quits the application; Esc on Home, when nothing else takes it, asks the same. Giving
   up a seat is the Home ▸ menu's Leave alone; the right-click table menu and the LobbyPanel foot have none.
 - **Selected piece:** the terrain card stays in its right-hand slot; its Mesh and Volumes folds stay on the card.
-- **Key hint bar** (bottom, one line, quiet band, key caps per the shared vocabulary): the setup keys; hidden while text has focus.
+- **Key hint bar** (bottom, one line, quiet band, key caps per the shared vocabulary): the setup keys, those that fit;
+  hidden while text has focus.
 
 ## Lobby
 

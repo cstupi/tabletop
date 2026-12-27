@@ -35,7 +35,8 @@ scale's upper steps.
 - **Rail:** the categories as tall tabs, icon and word, the open one lit with an accent bar on its left edge.
 - **Rows:** label on the left edge, the control right-aligned in a fixed column; 48 px rows, 8 between rows, a dim group heading where a
   category has groups. The rows scroll; the rail and footer do not.
-- **Description pane:** the hovered or focused row's name and one or two plain lines (what it changes, its default). Fact only, no
+- **Description pane:** the hovered or focused row's name and one or two plain lines (what it changes, its default); under the rows in a
+  narrow window (spec `2026-12-25-ui-scale-200-design.md`). Fact only, no
   reassurance (memory: no AI-slop UI text).
 - **Footer:** Reset tab (this category to defaults), Revert (pending changes), Apply. Changes are pending until Apply; closing with pending
   changes asks Apply / Discard. A display-mode or resolution change applied shows a 15 s "Keep these settings?" countdown that reverts on
@@ -69,7 +70,7 @@ Frame rate limit; Show frame rate (new, a corner counter).
 **Audio:** Master volume; Effects volume (new); Mute when the window is in the background (new, off). Volumes are
 Godot audio buses (`Master`, `Effects`); every sound plays on one of them.
 
-**Interface:** Theme (tiles, as today); UI scale (new: 75–150 %, the window's content scale); Tooltip delay (new: 0–1 s, default 0.15);
+**Interface:** Theme (tiles, as today); UI scale (new: 75–200 %, the window's content scale, drawn smaller in a window too small for it: spec `2026-12-25-ui-scale-200-design.md`); Tooltip delay (new: 0–1 s, default 0.15);
 Toast duration (new).
 
 **Accessibility:** Colour-blind team colours (new: off / a palette whose team colours stay distinct under deuteranopia, protanopia and

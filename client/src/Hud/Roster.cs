@@ -8,7 +8,7 @@ namespace Tabletop.Client.Hud;
 public partial class Roster : PanelContainer
 {
     Session _s = null!; TableInput? _input; readonly VBoxContainer _list = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill }; bool _collapsed;
-    Action<RenderCause>? _onFrame; Action? _onChanged, _onSelection;
+    Action<RenderCause>? _onFrame; Action? _onChanged, _onSelection, _onHud; bool _covered;
     HudRect? _slot; bool _fitQueued; ScrollContainer _scroll = null!;
     Guid? _selected;
     public event Action<Guid>? UnitPicked;
@@ -25,6 +25,9 @@ public partial class Roster : PanelContainer
         if (!Touch) _list.SortChildren += SyncMenus;                                                                     // a row moved from under a still pointer hears no exit
         _onFrame = _ => Render(); _onChanged = () => { Clear(); Render(); };
         session.Frame.Render += _onFrame;                                                                              // every cause the frame carries
+        // In the compact frame the open log takes this column (HudFrame.Covered), and the roster hides.
+        _onHud = () => { if (_covered == _s.Hud.Covered(HudPart.Roster)) return; _covered = !_covered; Render(); };
+        session.HudChanged += _onHud; _covered = session.Hud.Covered(HudPart.Roster);
         Ui.Changed += _onChanged;                                                                                      // the theme's icons
         if (input is not null) { _onSelection = () => { if (input.Selected?.PieceId == _selected) return; _selected = input.Selected?.PieceId; Render(); }; input.SelectionChanged += _onSelection; }
         Render();
@@ -33,7 +36,7 @@ public partial class Roster : PanelContainer
     {
         Ui.Changed -= _onChanged;
         if (_input is not null && IsInstanceValid(_input)) _input.SelectionChanged -= _onSelection;
-        if (_s is null) return; _s.Frame.Render -= _onFrame;
+        if (_s is null) return; _s.Frame.Render -= _onFrame; _s.HudChanged -= _onHud;
     }
     /// <summary>Into its HudFrame slot: the slot's width, the list's height up to the slot's, against the slot's top.</summary>
     public void Place(HudRect slot) { _slot = slot; Fit(); HudPlacement.Top(this, slot); }
@@ -60,7 +63,7 @@ public partial class Roster : PanelContainer
     /// row is made) and puts the list in order; a new team line or the collapse rebuilds it. A selection or an activation sets two rows.</summary>
     void Render()
     {
-        Visible = _s.Projection is not null && _s.Game is not null;
+        Visible = _s.Projection is not null && _s.Game is not null && !_covered;
         if (_s.Projection is not { } p || _s.Game is not { } game) { Clear(); _deployKey = null; return; }
         if (RenderDeploy(p, game)) return;                                       // deployment: the panel by state (Roster.Deploy.cs)
         var teams = RosterView.Of(p, game, new Names(game, p), _s.MyTeamId, _s.MaxWounds, _s.MyTeamIds, _s.SetAsideRules);

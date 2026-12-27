@@ -170,6 +170,16 @@ public class UnitActionsViewTests
         var header = new HudRect(260, 0, 760, 96);
         Assert.Equal(new HudRect(580, 104, 120, 40), UnitActionsPlace.Rect(640, 68, 120, 40, view, [header], 8));   // under the header
     }
+
+    /// <summary>The compact play frame with the log open (960x540): beside the header the row would sit under the log, over the log under the
+    /// header, so it takes the clear corner between them.</summary>
+    [Fact]
+    public void The_row_takes_a_clear_corner_between_two_panels()
+    {
+        var view = new HudRect(0, 0, 960, 540);
+        HudRect corner = new(8, 8, 420, 40), header = new(436, 8, 408, 122), log = new(8, 138, 480, 394);
+        Assert.Equal(new HudRect(294, 88, 134, 42), UnitActionsPlace.Rect(440, 148, 134, 42, view, [corner, header, log], 8));
+    }
 }
 
 public class UnitActionsHoldTests

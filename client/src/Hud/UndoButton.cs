@@ -60,7 +60,11 @@ public partial class UndoButton : Button
         d.GetCancelButton().Flat = true; d.GetCancelButton().ThemeTypeVariation = Variation.FlatButton;   // Undo is the one lit button
         d.Confirmed += () => Send(plan.ToSeq);
         d.VisibilityChanged += () => { if (!d.Visible) { d.QueueFree(); _asking = null; } };
-        AddChild(d); d.PopupCentered();
+        AddChild(d);
+        var room = (int)(GetViewportRect().Size.X - 2 * HudFrame.M);
+        if (d.GetContentsMinimumSize().X <= room) { d.PopupCentered(); return; }
+        d.GetLabel().TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;   // a roll of 40 dice is wider than a narrow window: its line is cut
+        d.PopupCentered(new Vector2I(room, 0));
     }
 
     void Send(long to) => Guarded.Run(() => _s.UndoToAsync(to), message => Reported?.Invoke($"Undo failed: {message}"));

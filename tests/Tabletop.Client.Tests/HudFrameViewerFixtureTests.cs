@@ -14,7 +14,7 @@ public class HudFrameViewerFixtureTests
 {
     static string FixturePath => Path.Combine(CallCases.RepoRoot(), "viewer", "tests", "fixtures", "hudFrame.json");
 
-    static readonly (int W, int H)[] Sizes = [(1280, 720), (1366, 768), (1920, 1080), (2560, 1440)];
+    static readonly (int W, int H)[] Sizes = [(960, 540), (1280, 720), (1366, 768), (1920, 1080), (2560, 1440)];
 
     static readonly HudPart[] Play = [HudPart.Corner, HudPart.Header, HudPart.LogButton, HudPart.UndoButton, HudPart.Roster, HudPart.UnitCard, HudPart.Decision, HudPart.Dice];
 
@@ -47,7 +47,7 @@ public class HudFrameViewerFixtureTests
         foreach (var (w, h) in Sizes)
             foreach (var (name, rows, shown, measured) in States)
             {
-                var f = HudFrame.Of(w, h, shown.ToHashSet(), (part, _) => measured.TryGetValue(part, out var m) ? m : null, rows == "play" ? HudFrame.Play : HudFrame.Setup);
+                var f = HudFrame.Of(w, h, shown.ToHashSet(), (part, _) => measured.TryGetValue(part, out var m) ? m : null, rows == "play" ? null : HudFrame.Setup);
                 cases.Add(new JsonObject
                 {
                     ["name"] = name, ["w"] = w, ["h"] = h, ["rows"] = rows,

@@ -44,6 +44,7 @@ public partial class Main : Node
         ApplyInterface();
         GetWindow().MinSize = new Vector2I(GraphicsSettings.MinWindowWidth, GraphicsSettings.MinWindowHeight);
         ApplyGraphics(start: true);
+        GetWindow().SizeChanged += ApplyUiScale;
         Session.SettingsChanged += () =>
         {
             // A theme, its text size or team colours, or a key binding: every part draws again with the new theme (and the new key caps).
@@ -108,15 +109,23 @@ public partial class Main : Node
     /// <summary>What the built theme depends on: the theme, its text size and team colours, whether its images are at 2×, and the key bindings the parts draw as caps.</summary>
     static string ThemeKey(ClientSettings s) => $"{UiThemes.Resolve(s.Theme).Id}|{s.TextSize}|{s.ColourBlind}|{HiDpi(s)}|{string.Join(",", s.KeyOverrides.OrderBy(k => k.Key).Select(k => $"{k.Key}={string.Join("/", k.Value)}"))}";
 
-    /// <summary>Options → Interface and Audio: the UI scale (the window's content scale), the tooltip delay, the toast time, the bus volumes, the frame counter.</summary>
+    /// <summary>Options → Interface and Audio: the UI scale (ApplyUiScale), the tooltip delay, the toast time, the bus volumes, the frame counter.</summary>
     void ApplyInterface()
     {
-        var s = Session.Settings; var w = GetWindow();
-        if (!Mathf.IsEqualApprox(w.ContentScaleFactor, s.UiScale / 100f)) w.ContentScaleFactor = s.UiScale / 100f;
+        var s = Session.Settings;
+        ApplyUiScale();
         ProjectSettings.SetSetting("gui/timers/tooltip_delay_sec", s.TooltipMs / 1000.0);
         Toasts.Seconds = s.ToastSeconds;
-        AudioBuses.Apply(s, w.HasFocus());
+        AudioBuses.Apply(s, GetWindow().HasFocus());
         _fps.Visible = s.ShowFps;
+    }
+
+    /// <summary>The window's content scale: the UI scale, less in a window too small for it (ClientSettings.UiScaleIn). Setting it raises SizeChanged
+    /// again, so only a change sets it.</summary>
+    void ApplyUiScale()
+    {
+        var w = GetWindow(); var scale = Session.Settings.UiScaleIn(w.Size.X, w.Size.Y) / 100f;
+        if (!Mathf.IsEqualApprox(w.ContentScaleFactor, scale)) w.ContentScaleFactor = scale;
     }
 
     void ApplyTheme()
