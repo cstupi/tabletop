@@ -1,0 +1,776 @@
+{
+  "id": "01a2b9d0-a295-7a1d-808c-9a770ea97ccb",
+  "name": "Shadow Stalkers",
+  "gameSystem": "age-of-fantasy",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2b9d0-a294-7535-a39d-d282bc83ac50",
+      "ordinal": 1,
+      "name": "Reapers",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b9d0-a294-7203-9d07-bc10f599df88",
+          "ordinal": 1,
+          "name": "Reapers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-7f59-be56-11e37b2fc0e6",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2b9d0-a294-7840-8d67-732125950812",
+          "ordinal": 2,
+          "name": "Reapers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-71b9-b184-83e33e25fab2",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2b9d0-a294-750b-8187-188bb6d88178",
+          "ordinal": 3,
+          "name": "Reapers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-734d-9162-e1cf71b7a347",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2b9d0-a294-7fc1-8787-66f1fca5adc7",
+          "ordinal": 4,
+          "name": "Reapers 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-7178-ad0d-fabcc08cd034",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2b9d0-a294-7c8f-bf32-bc6a152054eb",
+          "ordinal": 5,
+          "name": "Reapers 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-7bd5-9b0c-484d55c3d757",
+              "name": "Reaper Great-Sword",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                },
+                {
+                  "name": "Shred"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2b9d0-a294-7adc-b098-bfbf74e9e238",
+          "ordinal": 6,
+          "name": "Reaper Champion 1",
+          "stats": {
+            "Quality": "3\u002B",
+            "Defense": "4\u002B"
+          },
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Hero"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Strider Aura"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-7e6b-8a59-9efe1f120850",
+              "name": "Master Great Weapon",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 225
+    },
+    {
+      "id": "01a2b9d0-a294-7972-bc66-f330525c1682",
+      "ordinal": 2,
+      "name": "Fiends (Venom Spitters, Strike)",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [
+        {
+          "name": "Ambush"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2b9d0-a294-7b44-8d20-66ea397dbd95",
+          "ordinal": 1,
+          "name": "Fiends 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-7fde-8f22-d266e590ee6c",
+              "name": "Venom Spitters",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2b9d0-a294-75f3-8942-18b50d0a4ac2",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2b9d0-a294-7d68-95b5-f410207f42c4",
+          "ordinal": 2,
+          "name": "Fiends 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-77a4-adff-51cb2477124b",
+              "name": "Venom Spitters",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2b9d0-a294-7c49-8bdf-2c67b6fea0d3",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2b9d0-a294-7b14-88ad-018a14e99bf9",
+          "ordinal": 3,
+          "name": "Fiends 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-73c8-aa79-e2316a6df26b",
+              "name": "Venom Spitters",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2b9d0-a294-758c-a277-e6461ce7a649",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 190
+    },
+    {
+      "id": "01a2b9d0-a295-7045-90ca-fdd62fe3789f",
+      "ordinal": 3,
+      "name": "Fiends (Repel Ambushers, Toxin Claws, Venom Sprayers)",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [
+        {
+          "name": "Ambush"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2b9d0-a294-7dfd-be0e-383a81f904a7",
+          "ordinal": 1,
+          "name": "Fiends 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-7fea-b2c3-8effb7c3265b",
+              "name": "Toxin Claws",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2b9d0-a294-7f42-a88d-dda036fd4bae",
+              "name": "Venom Sprayers",
+              "stats": {
+                "Attacks": "1",
+                "Range": "9\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2b9d0-a294-7a71-9e22-28209a1aa2c5",
+          "ordinal": 2,
+          "name": "Fiends 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-768f-8fa3-e15998e80fc2",
+              "name": "Toxin Claws",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2b9d0-a294-749e-a614-33b5203bbd3a",
+              "name": "Venom Sprayers",
+              "stats": {
+                "Attacks": "1",
+                "Range": "9\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2b9d0-a295-7150-bc33-a5893b2c28a7",
+          "ordinal": 3,
+          "name": "Fiends (Shadow Censer) 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Repel Ambushers"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a294-7ccc-9159-45b31026b02e",
+              "name": "Toxin Claws",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2b9d0-a294-7cdb-80c5-6cfce84d50c1",
+              "name": "Venom Sprayers",
+              "stats": {
+                "Attacks": "1",
+                "Range": "9\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 205
+    },
+    {
+      "id": "01a2b9d0-a295-774b-8ced-fd266c912e76",
+      "ordinal": 4,
+      "name": "Great Fiend",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [
+        {
+          "name": "Ambush"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2b9d0-a295-7293-abf1-b285a0126191",
+          "ordinal": 1,
+          "name": "Great Fiend 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 3.5433070866141736,
+            "b": 2.047244094488189
+          },
+          "height": 3.75,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a295-7f9f-a9fa-721df76b08c5",
+              "name": "Toxin Claws",
+              "stats": {
+                "Attacks": "6"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2b9d0-a295-741b-bd15-9134f1d78ea4",
+              "name": "Venom Sprayers",
+              "stats": {
+                "Attacks": "3",
+                "Range": "9\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 185
+    },
+    {
+      "id": "01a2b9d0-a295-7e43-9272-a0aa0d334357",
+      "ordinal": 5,
+      "name": "Great Winged Horror",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [
+        {
+          "name": "Ambush"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2b9d0-a295-7fb3-b051-be55ddba3765",
+          "ordinal": 1,
+          "name": "Great Winged Horror 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fear",
+              "parameter": 1
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Enhanced Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2b9d0-a295-7e04-9856-15ca8bca766d",
+              "name": "Stomp",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2b9d0-a295-758a-b85b-1d576c0b8a3b",
+              "name": "Mutated Claws",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b9d0-a295-7a9b-b5bc-889f922937d8",
+              "name": "Toxic Breath",
+              "stats": {
+                "Attacks": "1",
+                "Range": "6\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                },
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 195
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Age of Fantasy 3.6"
+}

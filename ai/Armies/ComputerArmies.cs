@@ -18,9 +18,17 @@ public static partial class ComputerArmies
             ("battle-brothers", ComputerStyle.Balanced), ("orc-marauders", ComputerStyle.Aggressive), ("dark-elf-raiders", ComputerStyle.Fast),
             ("alien-hives", ComputerStyle.Ambush), ("robot-legions", ComputerStyle.Slow),
         ],
+        [RuleSets.Aof36.Id] =
+        [
+            ("human-empire", ComputerStyle.Balanced), ("orcs", ComputerStyle.Aggressive), ("chivalrous-kingdoms", ComputerStyle.Fast),
+            ("shadow-stalkers", ComputerStyle.Ambush), ("dwarves", ComputerStyle.Slow),
+        ],
     };
     static readonly IReadOnlyDictionary<string, IReadOnlyList<ComputerArmyInfo>> Infos = Files.ToDictionary(kv => kv.Key,
         kv => (IReadOnlyList<ComputerArmyInfo>)[.. kv.Value.Select(f => (Army: Read(f.File), f.Style)).Select(x => new ComputerArmyInfo(x.Army.Name, x.Style, Points(x.Army)))]);
+
+    /// <summary>The rule sets it plays, in the order they ship.</summary>
+    public static IReadOnlyList<RuleSet> RuleSetsPlayed { get; } = [.. RuleSets.All.Where(r => Files.ContainsKey(r.Id))];
 
     public static bool Plays(string gameRules) => Files.ContainsKey(gameRules);
 
@@ -31,7 +39,7 @@ public static partial class ComputerArmies
     public static Army For(string gameRules, string name) => Infos[gameRules].Index().FirstOrDefault(x => x.Item.Name == name) is { Item: not null } found
         ? Read(Files[gameRules][found.Index].File) : throw new ArgumentException($"the AI has no army {name}");
 
-    /// <summary>How the army of that name is played: balanced when it is none of these.</summary>
+    /// <summary>How the army of that name is played: balanced when it is none of these. No two of its armies share a name, whatever they play.</summary>
     public static ComputerStyle StyleOf(string name) => Infos.Values.SelectMany(x => x).FirstOrDefault(x => x.Name == name)?.Style ?? ComputerStyle.Balanced;
 
     static Army Read(string file)

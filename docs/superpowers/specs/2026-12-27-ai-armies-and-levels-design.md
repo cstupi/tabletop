@@ -27,9 +27,13 @@ at random and it can be any playstyle like aggressive, fast, ambush, slower"*. G
 - The AI weighs the rules of any army a player brings, and no unit of either side ends a move split in two.
 - 10 seconds an activation stays the limit, on every level.
 
+- The AI also plays Age of Fantasy 3.6, with five armies of its own, each exactly 1,000 points within the rulebook's Force Organisation (owner:
+  *"add fantasy ai as well"*): Human Empire (Balanced), Orcs (Aggressive), Chivalrous Kingdoms (Fast), Shadow Stalkers (Ambush) and Dwarves (Slow)
+  *(call)*. A lobby moved from one game to the other keeps the AI, with an army of the new game.
+
 ## Non-goals
 
-A player choosing the AI's army or style, other points sizes, Age of Fantasy, 3.5.1, team games.
+A player choosing the AI's army or style, other points sizes, 3.5.1, team games.
 
 ## Anti-goals
 

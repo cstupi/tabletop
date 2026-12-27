@@ -14,8 +14,10 @@ public class ComputerLobbyTests
 {
     sealed class Opponents : IComputerOpponents
     {
-        public ComputerOffer Offer { get; } = new(["easy", "medium", "hard"], RuleSets.Gf360Id, "Grimdark Future 3.6", [new("Battle Brothers", "Balanced", 1000), new("Orc Marauders", "Aggressive", 1000)]);
-        public Army Army(string name) => ArmyTests.Sample() with { Id = Guid.CreateVersion7(), Name = name, Edition = ArmyEditions.V36 };
+        public ComputerOffer Offer(string gameRules) => gameRules == RuleSets.Aof36Id
+            ? new(["easy", "medium", "hard"], RuleSets.Aof36Id, "either", [new("Orcs", "Aggressive", 1000), new("Dwarves", "Slow", 1000)])
+            : new(["easy", "medium", "hard"], RuleSets.Gf360Id, "either", [new("Battle Brothers", "Balanced", 1000), new("Orc Marauders", "Aggressive", 1000)]);
+        public Army Army(string gameRules, string name) => ArmyTests.Sample() with { Id = Guid.CreateVersion7(), Name = name, Edition = ArmyEditions.V36, GameSystem = RuleSets.Of(gameRules).GameSystem };
         public IComputerOpponent Seat(string level, ulong seed) => new Silent();
         sealed class Silent : IComputerOpponent
         {
@@ -57,7 +59,7 @@ public class ComputerLobbyTests
         return lobby;
     }
 
-    static string Drawn(Guid seat) => ComputerSeats.ArmyOf(new Opponents().Offer, seat)!.Name;
+    static string Drawn(Guid seat) => ComputerSeats.ArmyOf(new Opponents().Offer(RuleSets.Gf360Id), seat)!.Name;
     static Participant? Computer(GameInfo game) => game.Participants.SingleOrDefault(p => p.Computer is not null);
 
     [Fact]
@@ -115,9 +117,23 @@ public class ComputerLobbyTests
     public async Task It_plays_no_other_rule_set_and_never_alone()
     {
         await using (var old = await LobbyAsync(v36: false))
-            Assert.Equal((RefusalReason.NotPermitted, "Needs Grimdark Future 3.6"), await old.RefusedAsync(new AddComputer(old.Free, "medium")));
+            Assert.Equal((RefusalReason.NotPermitted, "Needs either"), await old.RefusedAsync(new AddComputer(old.Free, "medium")));
         await using var alone = await LobbyAsync(seated: false);
         Assert.Equal((RefusalReason.NotPermitted, "Take the other team first"), await alone.RefusedAsync(new AddComputer(alone.Free, "medium")));
+    }
+
+    [Fact]
+    public async Task Moved_to_another_rule_set_it_plays_it_stays_with_an_army_of_that_game()
+    {
+        await using var l = await LobbyAsync();
+        var aof = await db.SeedPropertiesAsync(RuleSets.Aof36Id, "Age of Fantasy v3.6.1");
+        var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "hard")))!;
+        await l.Creator.SendAsync(Edit(Configure(aof)));
+        var options = await l.Creator.ExpectAsync<RulesOptionsMessage>();
+        Assert.Equal((RuleSets.Aof36Id, "Orcs"), (options.Computers!.GameRules, options.Computers.Armies[0].Name));
+        var game = (await l.Creator.ExpectAsync<GameInfoMessage>()).Game;
+        Assert.Equal((seat.Id, "hard"), (Computer(game)!.Id, Computer(game)!.Computer));
+        Assert.Null(ComputerSeats.Problem(game, options.Computers));
     }
 
     [Fact]

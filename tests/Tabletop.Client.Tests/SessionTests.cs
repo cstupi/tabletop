@@ -68,7 +68,11 @@ public class SessionTests : IDisposable
         var legs = new Tabletop.Geometry.ZoneLegs(2.0 / 3, 0.75);
         var words = new Dictionary<string, string> { ["see_in_and_out"] = "Dense" };
         var texts = new Dictionary<string, string> { ["cover"] = "+1 to Defense" };
-        sock.Deliver(new RulesOptionsMessage(next) { Zones = legs, TerrainWords = words, TerrainRules = texts, MarkerRange = 4, Coherency = new UnitCoherency(2, 4, 10) });
+        var offer = new ComputerOffer([ComputerSeats.Easy], "rules", "Rules", [new("Orcs", "Aggressive", 1000)]);
+        sock.Deliver(new RulesOptionsMessage(next) { Zones = legs, TerrainWords = words, TerrainRules = texts, MarkerRange = 4, Coherency = new UnitCoherency(2, 4, 10), Computers = offer });
+        Assert.Same(offer, _s.Computers);
+        sock.Deliver(new RulesOptionsMessage(next) { Zones = legs, TerrainWords = words, TerrainRules = texts, MarkerRange = 4, Coherency = new UnitCoherency(2, 4, 10) });   // an older server's names no computer: the offer stands
+        Assert.Same(offer, _s.Computers);
         Assert.Equal(4, _s.MarkerRange);
         Assert.Equal(new UnitCoherency(2, 4, 10), _s.Coherency);
         Assert.Same(next, _s.Options);

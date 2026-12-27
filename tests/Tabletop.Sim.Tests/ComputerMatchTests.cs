@@ -11,6 +11,8 @@ public class ComputerMatchTests
     [InlineData("medium", "easy", null)]
     [InlineData("medium", "medium", "mixed")]
     [InlineData("easy", "medium", "alien-hives")]
+    [InlineData("medium", "easy", "shadow-stalkers")]
+    [InlineData("easy", "easy", "every-fantasy-rule")]
     public async Task A_game_ends_with_nothing_refused(string a, string b, string? army)
     {
         var r = await ComputerMatch.PlayAsync(1, a, b, CancellationToken.None, army is null ? null : () => MatchArmies.Of(army));

@@ -48,7 +48,7 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
     public GameInfo? Game { get; private set; }
     /// <summary>The game ruleset's optional rules and presets, from Welcome; the lobby builds its controls from it.</summary>
     public RulesOptionCatalog Options { get; private set; } = RulesOptionCatalog.Empty;
-    /// <summary>The AI this server seats (Welcome.Computers); null when it has none.</summary>
+    /// <summary>The AI this server seats under the game's rule set (Welcome.Computers, RulesOptionsMessage.Computers); null when it has none.</summary>
     public ComputerOffer? Computers { get; private set; }
     /// <summary>Side Battle's legs under the game's rule set, from Welcome; every zone shape the client draws or measures resolves with them.</summary>
     public Tabletop.Geometry.ZoneLegs Zones { get; private set; } = Tabletop.Geometry.ZoneLegs.Default;
@@ -450,7 +450,7 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
                 if (_queued.Count > 0 && _socket is { } welcomed) _ = FlushQueued(welcomed);
                 break;
             case RulesOptionsMessage r:
-                Options = r.Options; Zones = r.Zones; TerrainWords = r.TerrainWords; TerrainRules = r.TerrainRules; MarkerRange = r.MarkerRange; Coherency = r.Coherency; ActivationMoveCondition = r.ActivationMoveCondition;   // sent before the GameInfo that follows, which raises the change
+                Options = r.Options; Zones = r.Zones; TerrainWords = r.TerrainWords; TerrainRules = r.TerrainRules; MarkerRange = r.MarkerRange; Coherency = r.Coherency; ActivationMoveCondition = r.ActivationMoveCondition; Computers = r.Computers ?? Computers;   // sent before the GameInfo that follows, which raises the change
                 break;
             case GameInfoMessage g:
                 Game = g.Game;

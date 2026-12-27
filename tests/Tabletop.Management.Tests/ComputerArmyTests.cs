@@ -23,10 +23,10 @@ public partial class ComputerArmyTests
     }
 
     /// <summary>The rule levels the database holds, read from the documents it is seeded from.</summary>
-    static Dictionary<string, PropertyLevel> Catalog()
+    static Dictionary<string, PropertyLevel> Catalog(string rules = RuleSets.Gf360Id)
     {
         var levels = new Dictionary<string, PropertyLevel>();
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(Root(), "server/rules/opr/Content/grimdark-future-3.6"), "*.json", SearchOption.AllDirectories))
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(Root(), $"server/rules/opr/Content/{rules}"), "*.json", SearchOption.AllDirectories))
         {
             using var doc = JsonDocument.Parse(File.ReadAllText(file));
             if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("entries", out var entries)) continue;
@@ -39,18 +39,20 @@ public partial class ComputerArmyTests
     [Theory]
     [InlineData("battle-brothers", "Battle Brothers"), InlineData("orc-marauders", "Orc Marauders"), InlineData("dark-elf-raiders", "Dark Elf Raiders")]
     [InlineData("alien-hives", "Alien Hives"), InlineData("robot-legions", "Robot Legions")]
-    public void A_shipped_army_is_the_import_of_its_list(string file, string name)
+    [InlineData("human-empire", "Human Empire", RuleSets.Aof36Id), InlineData("orcs", "Orcs", RuleSets.Aof36Id), InlineData("chivalrous-kingdoms", "Chivalrous Kingdoms", RuleSets.Aof36Id)]
+    [InlineData("shadow-stalkers", "Shadow Stalkers", RuleSets.Aof36Id), InlineData("dwarves", "Dwarves", RuleSets.Aof36Id)]
+    public void A_shipped_army_is_the_import_of_its_list(string file, string name, string rules = RuleSets.Gf360Id)
     {
-        var catalog = Catalog();
+        var catalog = Catalog(rules);
         Assert.Equal(PropertyLevel.Model, catalog["Tough"]);
         var list = ArmyForgeClient.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"ai-{file}.json")));
-        var imported = ArmyForgeImport.ToArmy(list, "ai", catalog, RuleSets.Gf360);
+        var imported = ArmyForgeImport.ToArmy(list, "ai", catalog, RuleSets.Of(rules));
         if (Environment.GetEnvironmentVariable("TABLETOP_WRITE_AI_ARMY") == "1")
         {
             File.WriteAllText(Path.Combine(Root(), $"ai/Armies/{file}.json"), JsonSerializer.Serialize(imported, new JsonSerializerOptions(ContentJson.Options) { WriteIndented = true }) + "\n");
             return;
         }
-        Assert.Equal(Shape(imported), Shape(ComputerArmies.For("grimdark-future-3.6", name)));
+        Assert.Equal(Shape(imported), Shape(ComputerArmies.For(rules, name)));
     }
 
     [Theory]
@@ -62,10 +64,12 @@ public partial class ComputerArmyTests
     [InlineData("lists/hdf-artillery-blob")]
     [InlineData("lists/ratmen-clans")]
     [InlineData("lists/war-disciples")]
-    public void The_simulators_armies_are_the_imports_of_its_lists(string name)
+    [InlineData("lists/vinci-wagons", RuleSets.Aof36Id)]
+    [InlineData("lists/wood-elf-host", RuleSets.Aof36Id)]
+    public void The_simulators_armies_are_the_imports_of_its_lists(string name, string rules = RuleSets.Gf360Id)
     {
-        var list = ArmyForgeClient.Parse(File.ReadAllText(Path.Combine(Root(), "sim/Lifecycle/Armies/3.6", $"{name}.json")));
-        var imported = Shape(ArmyForgeImport.ToArmy(list, "sim", Catalog(), RuleSets.Gf360));
+        var list = ArmyForgeClient.Parse(File.ReadAllText(Path.Combine(Root(), "sim/Lifecycle/Armies", rules == RuleSets.Aof36Id ? "aof-3.6" : "3.6", $"{name}.json")));
+        var imported = Shape(ArmyForgeImport.ToArmy(list, "sim", Catalog(rules), RuleSets.Of(rules)));
         var file = Path.Combine(Root(), "sim/Computer/Armies", $"{Path.GetFileName(name)}.json");
         if (Environment.GetEnvironmentVariable("TABLETOP_WRITE_AI_ARMY") == "1") File.WriteAllText(file, imported + "\n");
         else Assert.Equal(imported, File.ReadAllText(file).TrimEnd());

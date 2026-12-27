@@ -55,6 +55,7 @@ public static class LifecycleShapes
             [new(0, 1, List: "vinci-wagons"), new(1, 2, List: "wood-elf-host")], Rules: RuleSets.Aof36.Id),
         new("against-ai", "one account against the server's AI, set to each level in the lobby and played at the last", Enforcement.Strict,
             [new(0, 1)], Computer: true),
+        new("against-ai-aof", "the same on the Age of Fantasy 3.6 rule set", Enforcement.Strict, [new(0, 1)], Rules: RuleSets.Aof36.Id, Computer: true),
         new("leave-and-delete", "a lobby game: a player joins, takes a team and leaves; the creator deletes it", Enforcement.Strict, [new(0, 1), new(1, 2)], LobbyOnly: true),
     ];
 

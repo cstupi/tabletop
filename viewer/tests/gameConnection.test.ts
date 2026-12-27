@@ -64,6 +64,11 @@ describe('GameConnection', () => {
     const zones = { sideBattleLong: 2 / 3, sideBattleShort: 0.75 };
     s.deliver({ kind: 'rules_options', options: next, zones, terrainWords: { see_in_and_out: 'Dense' }, markerRange: 4, coherency: { chain: 2, elevated: 4, spread: 10 } });
     expect(h.conn.state).toMatchObject({ options: next, zones, terrainWords: { see_in_and_out: 'Dense' }, markerRange: 4, coherency: { chain: 2, elevated: 4, spread: 10 } });
+    const computers = { levels: ['easy'], gameRules: 'rules', ruleSet: 'Rules', armies: [{ name: 'Orcs', style: 'Aggressive', points: 1000 }] };
+    s.deliver({ kind: 'rules_options', options: next, computers });
+    expect(h.conn.state.computers).toEqual(computers);
+    s.deliver({ kind: 'rules_options', options: next });   // an older server's names none: the offer stands
+    expect(h.conn.state.computers).toEqual(computers);
   });
 
   it('a welcome publishes its zone legs', async () => {
