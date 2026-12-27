@@ -1,12 +1,16 @@
 namespace Tabletop.Protocol;
 
-/// <summary>The computer opponent a server seats: its levels, easiest first, the game rules it plays (and their name), and the army it brings.</summary>
-public sealed record ComputerOffer(IReadOnlyList<string> Levels, string GameRules, string RuleSet, string Army, int Points);
+/// <summary>The computer opponent a server seats: its levels, easiest first, the game rules it plays (and their name), and the armies it may
+/// bring, one drawn for each seat (ComputerSeats.ArmyOf).</summary>
+public sealed record ComputerOffer(IReadOnlyList<string> Levels, string GameRules, string RuleSet, IReadOnlyList<ComputerArmy> Armies);
+
+/// <summary>An army the computer brings, and how it plays it, in a word ("Aggressive").</summary>
+public sealed record ComputerArmy(string Name, string Style, int Points);
 
 /// <summary>Where a computer player may sit (AI opponent spec → In the lobby), read alike by the server and both clients.</summary>
 public static class ComputerSeats
 {
-    public const string Easy = "easy", Normal = "normal";
+    public const string Easy = "easy", Medium = "medium", Hard = "hard";
     /// <summary>The most characters an answer's reason keeps.</summary>
     public const int LongestReason = 160;
 
@@ -14,6 +18,10 @@ public static class ComputerSeats
     public static string Word(string level) => level.Length == 0 ? level : char.ToUpperInvariant(level[0]) + level[1..];
     /// <summary>The name of its seat wherever a player's name shows.</summary>
     public static string NameOf(string level) => $"AI · {Word(level)}";
+
+    /// <summary>The army a seat brings: its id's last eight digits, which are random, say which. Null when the offer names none.</summary>
+    public static ComputerArmy? ArmyOf(ComputerOffer offer, Guid seat) =>
+        offer.Armies.Count == 0 ? null : offer.Armies[(int)(Convert.ToUInt32(seat.ToString("N")[24..], 16) % (uint)offer.Armies.Count)];
 
     /// <summary>Why no computer may sit in this game as it is set up; null when one may. A game changed until this holds loses its computer.</summary>
     public static string? Problem(GameInfo game, ComputerOffer offer) =>

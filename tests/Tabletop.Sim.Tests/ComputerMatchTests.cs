@@ -7,9 +7,9 @@ namespace Tabletop.Sim.Tests;
 public class ComputerMatchTests
 {
     [Theory]
-    [InlineData("normal", "random", null)]
-    [InlineData("normal", "easy", null)]
-    [InlineData("normal", "normal", "mixed")]
+    [InlineData("medium", "random", null)]
+    [InlineData("medium", "easy", null)]
+    [InlineData("medium", "medium", "mixed")]
     public async Task A_game_ends_with_nothing_refused(string a, string b, string? army)
     {
         var r = await ComputerMatch.PlayAsync(1, a, b, CancellationToken.None, army is null ? null : () => MatchArmies.Of(army));
@@ -25,7 +25,7 @@ public class ComputerMatchTests
         var directory = Directory.CreateTempSubdirectory("computer-match").FullName;
         try
         {
-            await ComputerMatch.PlayAsync(2, "fallback", "random", CancellationToken.None, null, directory);
+            await ComputerMatch.PlayAsync(2, "fallback", "random", CancellationToken.None, recordings: directory);
             var recording = await RecordingJson.ReadAsync(Assert.Single(Directory.GetFiles(directory)), CancellationToken.None);
             Assert.Equal("ended", recording.Meta.Outcome);
             Assert.Equal(4, recording.Meta.Rounds);

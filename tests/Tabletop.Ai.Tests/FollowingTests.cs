@@ -8,7 +8,7 @@ public class FollowingTests
     [Fact]
     public void It_owes_nothing_before_the_game_starts()
     {
-        var player = new ComputerPlayer(ComputerLevel.Normal, 1);
+        var player = new ComputerPlayer(ComputerLevel.Medium, 1);
         Assert.False(player.Owes);
         Assert.Null(player.Fallback());
         Assert.Null(player.Decide(TimeSpan.FromSeconds(1), default));

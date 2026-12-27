@@ -14,10 +14,10 @@ public static class ComputerTiming
     public static async Task<int> RunAsync(TextWriter output, CancellationToken ct)
     {
         var times = new Dictionary<string, List<double>> { ["A"] = [], ["B"] = [] };
-        await ComputerMatch.PlayAsync(1, "normal", "normal", ct);      // so no time below holds the runtime's own compiling
+        await ComputerMatch.PlayAsync(1, "hard", "hard", ct);      // so no time below holds the runtime's own compiling
         foreach (var seed in Seeds)
         {
-            var game = await ComputerMatch.PlayAsync(seed, "normal", "normal", ct, () => MatchArmies.Of("horde"));
+            var game = await ComputerMatch.PlayAsync(seed, "hard", "hard", ct, () => MatchArmies.Of("horde"));
             if (game.Failure is { } failure) { output.WriteLine($"seed {seed}: {failure}"); return 1; }
             foreach (var (side, all) in game.Activations) times[side].AddRange(all.Select(x => x.TotalSeconds));
         }

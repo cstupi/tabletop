@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Tabletop.Ai.Armies;
 using Tabletop.Content;
 using Tabletop.Geometry;
 
@@ -9,13 +10,18 @@ namespace Tabletop.Sim.Computer;
 public static partial class MatchArmies
 {
     static readonly IReadOnlyDictionary<string, Func<Army>> Made = new Dictionary<string, Func<Army>> { ["horde"] = Horde, ["mixed"] = Mixed };
+    /// <summary>What a side brings that names none.</summary>
+    public const string Usual = "battle-brothers";
+    /// <summary>The AI's own, by name.</summary>
+    public static IReadOnlyDictionary<string, string> Shipped { get; } = ComputerArmies.All(RuleSets.Gf360Id).ToDictionary(a => a.Name.ToLowerInvariant().Replace(' ', '-'), a => a.Name);
     const string Resource = "computer-army-";
 
-    public static IReadOnlyList<string> Names { get; } = [.. typeof(MatchArmies).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(Resource)).Select(n => n[Resource.Length..^".json".Length]).Order(), .. Made.Keys];
+    public static IReadOnlyList<string> Names { get; } = [.. typeof(MatchArmies).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(Resource)).Select(n => n[Resource.Length..^".json".Length]).Order(), .. Made.Keys, .. Shipped.Keys];
 
     public static Army Of(string name)
     {
         if (Made.TryGetValue(name, out var made)) return made();
+        if (Shipped.TryGetValue(name, out var shipped)) return ComputerArmies.For(RuleSets.Gf360Id, shipped);
         using var reader = new StreamReader(typeof(MatchArmies).Assembly.GetManifestResourceStream($"{Resource}{name}.json") ?? throw new ArgumentException($"no army {name}; known: {string.Join(", ", Names)}"));
         var ids = new Dictionary<string, string>();
         return ContentJson.Deserialize<Army>(Id().Replace(reader.ReadToEnd(), m =>

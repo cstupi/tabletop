@@ -16,14 +16,14 @@ sealed class TestGame
     long _seq;
 
     public TestGame(bool person = true, IReadOnlyList<TerrainPlacement>? terrain = null, IReadOnlyList<Marker>? markers = null,
-        ComputerLevel level = ComputerLevel.Normal, bool deploy = false, Func<Army, Army>? theirs = null, Func<Army, Army>? mine = null)
+        ComputerLevel level = ComputerLevel.Medium, bool deploy = false, Func<Army, Army>? theirs = null, Func<Army, Army>? mine = null)
     {
         Game = new GameInfo(Guid.CreateVersion7(), "Test", GameStatus.Playing, Theirs, RuleSets.Gf360Id, "hash", SchedulerShape.AlternatingActivation, Enforcement.Strict,
             false, 0, [new Team(TheirTeam, 1), new Team(MyTeam, 2)],
-            [new Participant(Theirs, person ? Guid.CreateVersion7() : null, "Ann", TheirTeam, null), new Participant(Mine, null, "AI · Normal", MyTeam, null)]);
+            [new Participant(Theirs, person ? Guid.CreateVersion7() : null, "Ann", TheirTeam, null), new Participant(Mine, null, "AI · Medium", MyTeam, null)]);
         var zones = ZoneStyles.ShapesOf(ZoneStyles.Frontline).Select((s, i) => new DeploymentZone(Guid.CreateVersion7(), s, i + 1)).ToList();
-        var own = ComputerArmies.For(RuleSets.Gf360Id);
-        var enemy = ComputerArmies.For(RuleSets.Gf360Id);
+        var own = ComputerArmies.For(RuleSets.Gf360Id, "Battle Brothers");
+        var enemy = ComputerArmies.For(RuleSets.Gf360Id, "Battle Brothers");
         Board = new Board(new TableState(Guid.CreateVersion7(), "Table", new TableSize(72, 48), VisualRef.OfBuiltin("grass"), terrain ?? [], markers ?? [], zones),
         [
             new ArmyInPlay(Theirs, ArmySnapshot.Of(theirs?.Invoke(enemy) ?? enemy, Guid.CreateVersion7())),

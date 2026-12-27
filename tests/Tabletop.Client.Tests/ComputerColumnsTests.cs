@@ -9,12 +9,12 @@ public class ComputerColumnsTests
 {
     static readonly Guid T1 = Guid.CreateVersion7(), T2 = Guid.CreateVersion7();
     static readonly Guid AnnAcct = Guid.CreateVersion7(), BenAcct = Guid.CreateVersion7(), Ann = Guid.CreateVersion7(), Ben = Guid.CreateVersion7(), Ai = Guid.CreateVersion7();
-    static readonly ComputerOffer Offer = new([ComputerSeats.Easy, ComputerSeats.Normal], RuleSets.Gf360Id, "Grimdark Future 3.6", "Battle Brothers", 1000);
+    static readonly ComputerOffer Offer = new([ComputerSeats.Easy, ComputerSeats.Medium], RuleSets.Gf360Id, "Grimdark Future 3.6", [new("Battle Brothers", "Balanced", 1000)]);
 
     /// <summary>Ann, the creator, on Team 1 with an army; no one on Team 2; Ben watches.</summary>
     static GameInfo Game => new(Guid.CreateVersion7(), "g", GameStatus.Lobby, AnnAcct, RuleSets.Gf360Id, "h", SchedulerShape.AlternatingActivation, Enforcement.Warn, false, 0,
         [new Team(T1, 1), new Team(T2, 2)], [new Participant(Ann, AnnAcct, "Ann", T1, Guid.CreateVersion7(), "Orcs"), new Participant(Ben, BenAcct, "Ben", null, null)]);
-    static GameInfo Seated => Game with { Participants = [.. Game.Participants, new Participant(Ai, null, "AI · Normal", T2, null) { Computer = ComputerSeats.Normal }] };
+    static GameInfo Seated => Game with { Participants = [.. Game.Participants, new Participant(Ai, null, "AI · Medium", T2, null) { Computer = ComputerSeats.Medium }] };
 
     static TeamColumn Second(GameInfo game, bool creator = true, ComputerOffer? offer = null, Guid? me = null) => TeamColumns.Of(game, me ?? Ann, creator, computers: offer)[1];
 
@@ -24,7 +24,7 @@ public class ComputerColumnsTests
         var column = Second(Game, offer: Offer);
         Assert.NotNull(column.Join);
         Assert.Null(column.Computer!.Why);
-        Assert.Equal([new ComputerChoice("Easy", new AddComputer(T2, "easy")), new ComputerChoice("Normal", new AddComputer(T2, "normal"))], column.Computer.Levels);
+        Assert.Equal([new ComputerChoice("Easy", new AddComputer(T2, "easy")), new ComputerChoice("Medium", new AddComputer(T2, "medium"))], column.Computer.Levels);
     }
 
     [Fact]
@@ -54,10 +54,10 @@ public class ComputerColumnsTests
         Assert.Equal(ColumnState.Ready, column.State);
         Assert.Null(column.Join);                                                       // the AI holds the team
         var row = Assert.Single(column.Members);
-        Assert.Equal(("AI · Normal", "Battle Brothers · 1,000 pts", false), (row.Name, row.Army, row.You));
+        Assert.Equal(("AI · Medium", "Battle Brothers · Balanced · 1,000 pts", false), (row.Name, row.Army, row.You));
         Assert.Empty(row.Moves);
-        Assert.Equal("normal", row.Computer!.Level);
-        Assert.Equal([new ComputerChoice("Easy", new SetComputerLevel(Ai, "easy")), new ComputerChoice("Normal", new SetComputerLevel(Ai, "normal"))], row.Computer.Levels);
+        Assert.Equal("medium", row.Computer!.Level);
+        Assert.Equal([new ComputerChoice("Easy", new SetComputerLevel(Ai, "easy")), new ComputerChoice("Medium", new SetComputerLevel(Ai, "medium"))], row.Computer.Levels);
         Assert.Equal(new RemoveComputer(Ai), row.Computer.Remove);
         Assert.DoesNotContain(TeamColumns.StillToDo(Seated, true), l => l.Missing);
     }
@@ -67,7 +67,7 @@ public class ComputerColumnsTests
     {
         var row = Assert.Single(Second(Seated, creator: false, offer: Offer, me: Ben).Members);
         Assert.Null(row.Computer);
-        Assert.Equal("Battle Brothers · 1,000 pts", row.Army);
+        Assert.Equal("Battle Brothers · Balanced · 1,000 pts", row.Army);
     }
 
     [Fact]

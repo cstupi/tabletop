@@ -11,9 +11,13 @@ namespace Tabletop.Sim.Computer;
 /// <summary>A computer player connected to an in-process game as a client, and what it did there.</summary>
 sealed class ComputerSeat(string name, CompiledScenario game, int side, ulong seed, Weights? weights = null) : ISessionClient
 {
-    readonly ComputerPlayer _player = new(name == "easy" ? ComputerLevel.Easy : ComputerLevel.Normal, seed, weights);
+    readonly ComputerPlayer _player = new(Level(name), seed, weights ?? BaseOf(name));
     readonly RandomPlayer? _random = name == "random" ? new(game, game.TeamIds[side], seed) : null;
     Refused? _refused;
+
+    static ComputerLevel Level(string name) => name switch { "easy" => ComputerLevel.Easy, "hard" => ComputerLevel.Hard, _ => ComputerLevel.Medium };
+    /// <summary>The weights a player starts from: "first" is the AI as first released.</summary>
+    public static Weights BaseOf(string name) => name == "first" ? Weights.First : Weights.Of(Level(name));
 
     public string Name { get; } = name;
     public Guid ConnectionId { get; } = Guid.CreateVersion7();

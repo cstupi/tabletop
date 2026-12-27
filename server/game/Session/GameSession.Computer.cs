@@ -25,7 +25,7 @@ public sealed partial class GameSession : IComputerTable
             if (ComputerSeats.ProblemOn(Info, computers.Offer, add.TeamId) is { } problem) { await Refuse(RefusalReason.NotPermitted, problem); return; }
             var seat = new Participant(Guid.CreateVersion7(), null, ComputerSeats.NameOf(add.Level), add.TeamId, null) { Computer = add.Level };
             await rows.AddComputerSeatAsync(seat.Id, GameId, add.TeamId, add.Level, ct);
-            if (Play is null) await ReloadInfoAsync(); else await JoinArmyAsync(seat, null, computers.Army());
+            if (Play is null) await ReloadInfoAsync(); else await JoinArmyAsync(seat, null, ArmyOf(computers, seat.Id));
             return;
         }
 
@@ -35,6 +35,9 @@ public sealed partial class GameSession : IComputerTable
         await rows.RemoveSeatAsync(id, ct);
         if (Play is null) await ReloadInfoAsync(); else await ReopenAsync(Play.Board.Armies.Where(a => a.ParticipantId != id));
     }
+
+    /// <summary>The army drawn for a computer's seat: the one the lobby names on its row.</summary>
+    private static Content.Army ArmyOf(IComputerOpponents computers, Guid seat) => computers.Army(ComputerSeats.ArmyOf(computers.Offer, seat)!.Name);
 
     /// <summary>A configuration or a team just written that a computer cannot play under takes its seat away. Info is not read again here.</summary>
     private async Task DropMisplacedComputersAsync()

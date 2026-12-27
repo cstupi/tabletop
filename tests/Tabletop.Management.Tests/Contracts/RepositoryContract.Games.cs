@@ -152,12 +152,12 @@ public abstract partial class RepositoryContract
         var hash = await NewProperties();
         var (a, b) = (await NewAccount("A"), await NewAccount("B"));
         var game = (await Games.Create(a, GameRequest(hash)))!.Id;
-        await SeedComputer(game, 2, "normal");
+        await SeedComputer(game, 2, "medium");
         var seat = (await Games.Get(game))!.Participants.Single(p => p.Computer is not null);
-        Assert.Equal(("normal", "AI · Normal", null, true), (seat.Computer, seat.Name, seat.AccountId, seat.HasArmy));
+        Assert.Equal(("medium", "AI · Medium", null, true), (seat.Computer, seat.Name, seat.AccountId, seat.HasArmy));
         var row = (await Games.List(new Keyset(50, null), a)).Single(g => g.Id == game);
         Assert.Equal((1, 1, 1), (row.Participants, row.Teams, row.TeamsReady));
-        Assert.Equal(["A", "AI · Normal"], row.ParticipantNames);
+        Assert.Equal(["A", "AI · Medium"], row.ParticipantNames);
         Assert.True(await Games.Leave(game, a));
         Assert.Equal(GameStatus.Ended, (await Games.Get(game))!.Status);
 

@@ -174,7 +174,7 @@ public static partial class CallCases
         foreach (var c in SetupEdits_()) yield return c;
     }
 
-    static ComputerOffer Ai(GameInfo game) => new([ComputerSeats.Easy, ComputerSeats.Normal], game.GameRules, "these rules", "Battle Brothers", 1000);
+    static ComputerOffer Ai(GameInfo game) => new([ComputerSeats.Easy, ComputerSeats.Medium], game.GameRules, "these rules", [new("Battle Brothers", "Balanced", 1000)]);
     static GameInfo Computered(CallState s, bool seated)
     {
         var (game, _) = Waited(s, 2, 0);

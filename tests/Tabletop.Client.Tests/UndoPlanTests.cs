@@ -37,7 +37,7 @@ public class UndoPlanTests
     [Fact]
     public void An_AIs_actions_go_with_the_players_last_action_before_them()
     {
-        var game = Game with { Participants = [.. Game.Participants.Select(p => p.Id == P2 ? p with { AccountId = null, Computer = ComputerSeats.Normal } : p)] };
+        var game = Game with { Participants = [.. Game.Participants.Select(p => p.Id == P2 ? p with { AccountId = null, Computer = ComputerSeats.Medium } : p)] };
         Assert.Equal((1L, 2L), PlanIn(game, Engine(Round1), Me(Move), Them(Score), Them(Score)).Plan is { } plan ? (plan.ToSeq, plan.Action.Seq) : default);
         Assert.Null(PlanIn(game, Engine(Round1), Them(Score)).Plan);
     }

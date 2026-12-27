@@ -5,7 +5,7 @@ namespace Tabletop.Ai.Tests;
 
 public class ComputerArmiesTests
 {
-    static readonly Army Army = ComputerArmies.For("grimdark-future-3.6");
+    static readonly Army Army = ComputerArmies.For("grimdark-future-3.6", "Battle Brothers");
 
     [Fact]
     public void The_army_is_exactly_1000_points()
@@ -39,7 +39,7 @@ public class ComputerArmiesTests
     public void Each_call_gives_fresh_ids()
     {
         static IEnumerable<Guid> Ids(Army a) => a.Units.SelectMany(u => u.Models.SelectMany(m => m.Weapons.Select(w => w.Id).Append(m.Id)).Append(u.Id)).Append(a.Id);
-        var other = ComputerArmies.For("grimdark-future-3.6");
+        var other = ComputerArmies.For("grimdark-future-3.6", "Battle Brothers");
         Assert.Empty(Ids(Army).Intersect(Ids(other)));
         Assert.Equal(Ids(Army).Count(), Ids(Army).Distinct().Count());
     }

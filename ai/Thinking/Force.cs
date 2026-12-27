@@ -13,7 +13,7 @@ sealed record Fighter(ModelView Model, Point2 At, double Radius, IReadOnlyList<A
 /// <summary>A unit on the table with its numbers read once: how it hurts, how it is hurt, how far it goes and what it is worth.</summary>
 sealed class Force
 {
-    public const string ShakenCondition = "shaken", FatiguedCondition = "fatigued";
+    public const string ShakenCondition = "shaken", FatiguedCondition = "fatigued", SetAsideCondition = "set-aside";
 
     public Force(UnitView view, UnitThreat? threat)
     {
@@ -46,6 +46,10 @@ sealed class Force
         Regenerates = Has("Regeneration"); Stealthy = Has("Stealth"); Fearless = Has("Fearless");
         bool Has(string rule) => view.Definition.Properties.Any(p => p.Name == rule) || Bodies.Count(b => b.Model.Slot.Properties.Any(p => p.Name == rule)) * 2 > Bodies.Count;
     }
+
+    /// <summary>A unit held off the table as it will be once it is on it, its models in one place.</summary>
+    public static Force Waiting(UnitView view) => new(new UnitView(view.Id, view.Team, view.Definition,
+        [.. view.Models.Select(m => m with { Location = new OnTable(new Placement(new Point3(0, 0, 0), new Yaw(0))) })], view.Actions, view.Conditions), null);
 
     public UnitView View { get; }
     public Guid Id => View.Id;

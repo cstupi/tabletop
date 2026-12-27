@@ -14,8 +14,8 @@ public class ComputerLobbyTests
 {
     sealed class Opponents : IComputerOpponents
     {
-        public ComputerOffer Offer { get; } = new(["easy", "normal"], RuleSets.Gf360Id, "Grimdark Future 3.6", "Battle Brothers", 1000);
-        public Army Army() => ArmyTests.Sample() with { Id = Guid.CreateVersion7(), Name = "Battle Brothers", Edition = ArmyEditions.V36 };
+        public ComputerOffer Offer { get; } = new(["easy", "medium"], RuleSets.Gf360Id, "Grimdark Future 3.6", [new("Battle Brothers", "Balanced", 1000)]);
+        public Army Army(string name) => ArmyTests.Sample() with { Id = Guid.CreateVersion7(), Name = "Battle Brothers", Edition = ArmyEditions.V36 };
         public IComputerOpponent Seat(string level, ulong seed) => new Silent();
         sealed class Silent : IComputerOpponent
         {
@@ -63,8 +63,8 @@ public class ComputerLobbyTests
     public async Task The_creator_adds_changes_and_removes_it()
     {
         await using var l = await LobbyAsync();
-        var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "normal")))!;
-        Assert.Equal((l.Free, "AI · Normal", "normal", null, true, false), (seat.TeamId, seat.Name, seat.Computer, seat.AccountId, seat.HasArmy, seat.Left));
+        var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "medium")))!;
+        Assert.Equal((l.Free, "AI · Medium", "medium", null, true, false), (seat.TeamId, seat.Name, seat.Computer, seat.AccountId, seat.HasArmy, seat.Left));
         var easy = Computer(await l.InfoAsync(new SetComputerLevel(seat.Id, "easy")))!;
         Assert.Equal((seat.Id, "AI · Easy", "easy"), (easy.Id, easy.Name, easy.Computer));
         Assert.Null(Computer(await l.InfoAsync(new RemoveComputer(seat.Id))));
@@ -76,8 +76,9 @@ public class ComputerLobbyTests
         await using var l = await LobbyAsync();
         await using var second = await TestClient.OpenAsync(l.Factory);
         var offer = (await second.ConnectAsync(l.Game.CreatorAccountId, l.Game.GameId)).Computers!;
-        Assert.Equal((RuleSets.Gf360Id, "Battle Brothers", 1000), (offer.GameRules, offer.Army, offer.Points));
-        Assert.Equal(["easy", "normal"], offer.Levels);
+        Assert.Equal(RuleSets.Gf360Id, offer.GameRules);
+        Assert.Equal([new ComputerArmy("Battle Brothers", "Balanced", 1000)], offer.Armies);
+        Assert.Equal(["easy", "medium"], offer.Levels);
     }
 
     [Fact]
@@ -88,7 +89,7 @@ public class ComputerLobbyTests
         await db.SeedParticipantAsync(l.Game.GameId, other, null);
         await using var ann = await TestClient.OpenAsync(l.Factory);
         await ann.ConnectAsync(other, l.Game.GameId);
-        await ann.SendAsync(Edit(new AddComputer(l.Free, "normal")));
+        await ann.SendAsync(Edit(new AddComputer(l.Free, "medium")));
         Assert.Equal(RefusalReason.NotPermitted, (await ann.ExpectAsync<Refused>()).Reason);
     }
 
@@ -96,31 +97,31 @@ public class ComputerLobbyTests
     public async Task It_is_refused_where_it_cannot_play()
     {
         await using var l = await LobbyAsync();
-        Assert.Equal((RefusalReason.NotPermitted, "someone holds that team"), await l.RefusedAsync(new AddComputer(l.Mine, "normal")));
+        Assert.Equal((RefusalReason.NotPermitted, "someone holds that team"), await l.RefusedAsync(new AddComputer(l.Mine, "medium")));
         Assert.Equal((RefusalReason.Unknown, "no level brutal"), await l.RefusedAsync(new AddComputer(l.Free, "brutal")));
         var nowhere = Guid.CreateVersion7();
-        Assert.Equal((RefusalReason.Unknown, $"no team {nowhere}"), await l.RefusedAsync(new AddComputer(nowhere, "normal")));
+        Assert.Equal((RefusalReason.Unknown, $"no team {nowhere}"), await l.RefusedAsync(new AddComputer(nowhere, "medium")));
         await l.InfoAsync(Configure(l.V36, SchedulerShape.PlayerTurn));
-        Assert.Equal((RefusalReason.NotPermitted, "Needs alternating activation"), await l.RefusedAsync(new AddComputer(l.Free, "normal")));
+        Assert.Equal((RefusalReason.NotPermitted, "Needs alternating activation"), await l.RefusedAsync(new AddComputer(l.Free, "medium")));
         await l.InfoAsync(Configure(l.V36));
         var three = await l.InfoAsync(new CreateTeam());
-        Assert.Equal((RefusalReason.NotPermitted, "Needs two teams"), await l.RefusedAsync(new AddComputer(three.Teams[2].Id, "normal")));
+        Assert.Equal((RefusalReason.NotPermitted, "Needs two teams"), await l.RefusedAsync(new AddComputer(three.Teams[2].Id, "medium")));
     }
 
     [Fact]
     public async Task It_plays_no_other_rule_set_and_never_alone()
     {
         await using (var old = await LobbyAsync(v36: false))
-            Assert.Equal((RefusalReason.NotPermitted, "Needs Grimdark Future 3.6"), await old.RefusedAsync(new AddComputer(old.Free, "normal")));
+            Assert.Equal((RefusalReason.NotPermitted, "Needs Grimdark Future 3.6"), await old.RefusedAsync(new AddComputer(old.Free, "medium")));
         await using var alone = await LobbyAsync(seated: false);
-        Assert.Equal((RefusalReason.NotPermitted, "Take the other team first"), await alone.RefusedAsync(new AddComputer(alone.Free, "normal")));
+        Assert.Equal((RefusalReason.NotPermitted, "Take the other team first"), await alone.RefusedAsync(new AddComputer(alone.Free, "medium")));
     }
 
     [Fact]
     public async Task A_server_with_none_registered_seats_none()
     {
         await using var l = await LobbyAsync(opponents: false);
-        Assert.Equal((RefusalReason.Unknown, "this server has no computer opponent"), await l.RefusedAsync(new AddComputer(l.Free, "normal")));
+        Assert.Equal((RefusalReason.Unknown, "this server has no computer opponent"), await l.RefusedAsync(new AddComputer(l.Free, "medium")));
     }
 
     [Fact]
@@ -131,7 +132,7 @@ public class ComputerLobbyTests
         Edit[] changes = [Configure(l.V36, SchedulerShape.PlayerTurn), Configure(old), new CreateTeam()];
         foreach (var change in changes)
         {
-            Assert.NotNull(Computer(await l.InfoAsync(new AddComputer(l.Free, "normal"))));
+            Assert.NotNull(Computer(await l.InfoAsync(new AddComputer(l.Free, "medium"))));
             Assert.Null(Computer(await l.InfoAsync(change)));
             if (change is SetConfiguration) await l.InfoAsync(Configure(l.V36));
         }
@@ -141,7 +142,7 @@ public class ComputerLobbyTests
     public async Task No_person_is_put_on_its_team_and_it_is_moved_to_no_other()
     {
         await using var l = await LobbyAsync();
-        var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "normal")))!;
+        var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "medium")))!;
         Assert.Equal((RefusalReason.NotPermitted, "the AI holds that team"), await l.RefusedAsync(new PickTeam(l.Free)));
         Assert.Equal((RefusalReason.NotPermitted, "the AI keeps its team"), await l.RefusedAsync(new PickTeam(null, seat.Id)));
         var person = db.GameRows.ParticipantsOf(l.Game.GameId).Single(p => p.Computer is null).Id;
@@ -152,7 +153,7 @@ public class ComputerLobbyTests
     public async Task Ending_setup_brings_its_army_and_starts_the_roll_off()
     {
         await using var l = await LobbyAsync();
-        var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "normal")))!;
+        var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "medium")))!;
         await PlayAsync(l);
         var board = (await l.Creator.ExpectAsync<BoardMessage>()).Board;
         Assert.Equal("Battle Brothers", board.Armies.Single(a => a.ParticipantId == seat.Id).Snapshot.Name);
@@ -183,7 +184,7 @@ public class ComputerLobbyTests
         await l.Creator.ExpectAsync<BoardMessage>();
         var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "easy")))!;
         Assert.Contains((await l.Creator.ExpectAsync<BoardMessage>()).Board.Armies, a => a.ParticipantId == seat.Id);
-        Assert.Equal("normal", Computer(await l.InfoAsync(new SetComputerLevel(seat.Id, "normal")))!.Computer);
+        Assert.Equal("medium", Computer(await l.InfoAsync(new SetComputerLevel(seat.Id, "medium")))!.Computer);
         Assert.Null(Computer(await l.InfoAsync(new RemoveComputer(seat.Id))));
         Assert.Empty((await l.Creator.ExpectAsync<BoardMessage>()).Board.Armies);
         Assert.Equal(0, db.EventCount(l.Game.GameId));
@@ -193,7 +194,7 @@ public class ComputerLobbyTests
     public async Task A_persons_reason_is_dropped()
     {
         await using var l = await LobbyAsync();
-        await l.InfoAsync(new AddComputer(l.Free, "normal"));
+        await l.InfoAsync(new AddComputer(l.Free, "medium"));
         await PlayAsync(l);
         Ask? open = null;
         while (open is null) open = (await l.Creator.ExpectAsync<EventsMessage>()).Events.Select(e => e.Payload).OfType<AskOpened>().LastOrDefault()?.Ask;

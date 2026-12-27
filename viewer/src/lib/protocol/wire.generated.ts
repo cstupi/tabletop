@@ -179,12 +179,17 @@ export interface CommandMessage {
   readonly command: Command;
 }
 
+export interface ComputerArmy {
+  readonly name: string;
+  readonly style: string;
+  readonly points: number;
+}
+
 export interface ComputerOffer {
   readonly levels: readonly string[];
   readonly gameRules: string;
   readonly ruleSet: string;
-  readonly army: string;
-  readonly points: number;
+  readonly armies: readonly ComputerArmy[];
 }
 
 export interface ConditionSet {

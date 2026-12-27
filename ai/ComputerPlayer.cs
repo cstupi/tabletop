@@ -1,10 +1,11 @@
 using Tabletop.Ai.Answers;
+using Tabletop.Ai.Armies;
 using Tabletop.Ai.Thinking;
 using Tabletop.Protocol;
 
 namespace Tabletop.Ai;
 
-public enum ComputerLevel { Easy, Normal }
+public enum ComputerLevel { Easy, Medium, Hard }
 
 /// <summary>What the AI sends next. Reason is the line the logs show for an activation, null for any other answer; Activation says it opens one.</summary>
 public sealed record ComputerMove(Command Command, string? Reason, bool Activation);
@@ -22,7 +23,9 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
     /// <summary>The time any answer but an activation's gets.</summary>
     static readonly TimeSpan Short = TimeSpan.FromSeconds(0.4);
 
-    readonly Weights _weights = weights ?? Weights.Normal;
+    readonly Weights _own = weights ?? Weights.Of(level);
+    /// <summary>The level's, as the army it brought is played.</summary>
+    Weights? _styled;
     Plan? _plan;
     /// <summary>The position the plan was made in: an undo to it or before takes the activation, and its plan, away.</summary>
     long _planned;
@@ -50,16 +53,25 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
     public ComputerMove? Decide(TimeSpan limit, CancellationToken stop)
     {
         Situation s;
-        lock (_gate) { if (_following.Owed() is not { } owed) return null; s = _following.Position(owed); }
+        Weights weighed;
+        lock (_gate)
+        {
+            if (_following.Owed() is not { } owed) return null;
+            s = _following.Position(owed);
+            weighed = _styled ??= _own.For(ComputerArmies.StyleOf(_following.Army ?? ""));
+        }
         if (s.Owed is OwedAnswer { Ask: { Legal: Options { Choices: { Count: > 0 } choices } } activate } && activate.Question == AskQuestions.Activate)
         {
             var battle = new Battle(s);
-            var ranked = Planner.Rank(battle, _weights, choices, Deadline.In(limit, stop));
+            var deadline = Deadline.In(limit, stop);
+            var ranked = Planner.Rank(battle, weighed, choices, deadline, broad: Level == ComputerLevel.Hard);
             if (stop.IsCancellationRequested) return null;      // the position is gone: this plan must not steer the next one
             if (ranked.Count == 0) return Fallback();
+            if (Level == ComputerLevel.Hard) ranked = Foresight.Rank(battle, weighed, ranked, unchecked((int)seed ^ (int)s.Seq), deadline);
+            if (stop.IsCancellationRequested) return null;
             _steered = null;
             _planned = s.Seq;
-            _plan = Levels.Pick(ranked, Level, _weights, new Random(unchecked((int)(seed * 0x9E3779B97F4A7C15 >> 33) ^ (int)s.Seq)));
+            _plan = Levels.Pick(ranked, Level, weighed, new Random(unchecked((int)(seed * 0x9E3779B97F4A7C15 >> 33) ^ (int)s.Seq)));
             // Offered Activate alone, the unit has a choice to make first: its action is asked after it, and carries the reason.
             var acts = $"{_plan.Unit.Id:N}/{_plan.Action}";
             var offered = choices.Any(c => c.Id == acts);
@@ -67,7 +79,7 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
         }
         var plan = _plan;
         if (s.Owed is OwedAnswer { Ask: { Legal: MoveRegion } move } && (_steered ??= move.Id) != move.Id) plan = null;
-        return Answering.For(s, _weights, plan, Deadline.In(limit < Short ? limit : Short, stop)) is { } command ? new ComputerMove(command, null, false) : Fallback();
+        return Answering.For(s, weighed, plan, Deadline.In(limit < Short ? limit : Short, stop)) is { } command ? new ComputerMove(command, null, false) : Fallback();
     }
 
     /// <summary>A legal answer read off the shape of the question alone, for when thinking fails or runs out of time.</summary>

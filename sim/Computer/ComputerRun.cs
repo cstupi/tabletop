@@ -11,7 +11,7 @@ public static class ComputerRun
         await Parallel.ForEachAsync(seeds.Index(), new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2), CancellationToken = ct }, async (x, stop) =>
         {
             var r = results[x.Index] = await ComputerMatch.PlayAsync(x.Item, arguments.A, arguments.B, stop,
-                arguments.Army is { } army ? () => MatchArmies.Of(army) : null, arguments.Out, arguments.WeightsA);
+                arguments.Army is { } army ? () => MatchArmies.Of(army) : null, arguments.ArmyA is { } own ? () => MatchArmies.Of(own) : null, arguments.Out, arguments.WeightsA);
             lock (output)
             {
                 output.WriteLine($"{(r.Failure is null ? "ended" : "FAIL ")}  seed {r.Seed}  round {r.Rounds}  {r.Winner switch { "a" => $"A ({arguments.A})", "b" => $"B ({arguments.B})", _ => "draw" }}  "

@@ -78,10 +78,11 @@ public static class TeamColumns
     public static string CreatorName(GameInfo game) => game.Participants.FirstOrDefault(p => p.AccountId == game.CreatedBy)?.Name ?? "the creator";
 
     /// <summary>The army line: its name and the game's display name ("Iron Legion · Grimdark Future 3.6"; the server clears an army of another
-    /// system or edition), the name alone when the game's display name is unknown, null with no army. The AI's is the army the server says it brings and its points.</summary>
+    /// system or edition), the name alone when the game's display name is unknown, null with no army. The AI's is the army drawn for its seat, how it plays it and its points.</summary>
     public static string? ArmyText(GameInfo game, Participant p, ComputerOffer? computers = null)
     {
-        if (p.Computer is not null) return computers is null ? null : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{computers.Army} · {computers.Points:N0} pts");
+        if (p.Computer is not null) return computers is null || ComputerSeats.ArmyOf(computers, p.Id) is not { } army ? null
+            : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{army.Name} · {army.Style} · {army.Points:N0} pts");
         var name = p.ArmyName ?? (p.ArmyId is null ? null : "army");
         if (name is null) return null;
         return game.RuleSetFacts?.DisplayName is { } rules ? $"{name} · {rules}" : name;

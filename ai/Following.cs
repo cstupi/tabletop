@@ -36,6 +36,9 @@ sealed class Following
         }
     }
 
+    /// <summary>The name of the army it brought.</summary>
+    public string? Army => _board?.Armies.FirstOrDefault(a => a.ParticipantId == _welcome?.ParticipantId)?.Snapshot.Name;
+
     Participant? Me => _game?.Participants.FirstOrDefault(p => p.Id == _welcome?.ParticipantId);
 
     /// <summary>A person still holds a seat on some team: what ends a round or a game is theirs to say.</summary>

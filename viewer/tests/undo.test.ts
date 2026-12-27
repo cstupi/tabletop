@@ -206,8 +206,8 @@ describe('UndoPrediction', () => {
 
 describe("the AI's actions", () => {
   it('go with the player\'s last action before them', () => {
-    const { accountId: _, ...seat } = GameSample.participants.find((p) => p.id === P2) ?? { id: P2, name: 'AI · Normal', teamId: TEAM2 };
-    const game = { ...GameSample, participants: [...GameSample.participants.filter((p) => p.id !== P2), { ...seat, computer: 'normal' }] };
+    const { accountId: _, ...seat } = GameSample.participants.find((p) => p.id === P2) ?? { id: P2, name: 'AI · Medium', teamId: TEAM2 };
+    const game = { ...GameSample, participants: [...GameSample.participants.filter((p) => p.id !== P2), { ...seat, computer: 'medium' }] };
     const undo = planIn(game, engine(phase), me(mv), them(score), them(score)).plan;
     expect([undo?.toSeq, undo?.action.seq]).toEqual([1, 2]);
     expect(planIn(game, engine(phase), them(score)).plan).toBeNull();

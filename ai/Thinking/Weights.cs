@@ -1,9 +1,25 @@
+using Tabletop.Ai.Armies;
+
 namespace Tabletop.Ai.Thinking;
 
 /// <summary>What the AI cares about, as data: another level or play style is another set of these. Everything is in points, as units are priced.</summary>
 public sealed record Weights
 {
-    public static Weights Normal { get; } = new();
+    /// <summary>The AI as it was first released, which Easy still plays with and the simulator measures the others against.</summary>
+    public static Weights First { get; } = new();
+    public static Weights Medium { get; } = new();
+
+    public static Weights Of(ComputerLevel level) => level == ComputerLevel.Easy ? First : Medium;
+
+    /// <summary>These changed to a style's.</summary>
+    public Weights For(ComputerStyle style) => style switch
+    {
+        ComputerStyle.Aggressive => this with { Taken = Taken * 0.6, Next = Next * 1.5 },
+        ComputerStyle.Fast => this with { Taken = Taken * 1.2, Approach = Math.Min(0.9, Approach * 1.25), Crowded = Crowded * 0.7 },
+        ComputerStyle.Ambush => this with { HoldBack = 0.8 },
+        ComputerStyle.Slow => this with { Taken = Taken * 1.1, Together = 3 },
+        _ => this,
+    };
 
     /// <summary>A point of enemy removed, and a point of its own lost.</summary>
     public double Dealt { get; init; } = 1;
@@ -48,6 +64,14 @@ public sealed record Weights
     public double Help { get; init; } = 0.5;
     /// <summary>The points lost for ending in Difficult or Dangerous ground.</summary>
     public double BadGround { get; init; } = 8;
+    /// <summary>The most of the army held in Ambush, as a share of its points.</summary>
+    public double HoldBack { get; init; } = 0.5;
+    /// <summary>The points lost for each inch a unit ends farther than 6" from the nearest other of its side.</summary>
+    public double Together { get; init; } = 0;
+    /// <summary>How many plans Hard looks ahead from, and what a plan 200 points short of the best loses of its chance to win.</summary>
+    public int Foresees { get; init; } = 24;
+    public int Plays { get; init; } = 24;
+    public double Instinct { get; init; } = 0.15;
     /// <summary>Easy's share of activations picked among the next few plans, and how many those are.</summary>
     public double Slips { get; init; } = 0.5;
     public int SlipChoices { get; init; } = 6;

@@ -3,15 +3,15 @@ using Tabletop.Geometry;
 namespace Tabletop.Ai.Thinking;
 
 /// <summary>What a unit could do in its next activation from a spot, in points: its best charge or shooting, less the farther it still has to come.
-/// Nothing when no round is left to do it in.</summary>
-sealed class Prospects(Battle battle, Weights weights)
+/// Nothing when no round is left to do it in. now: it has yet to act this round.</summary>
+sealed class Prospects(Battle battle, Weights weights, bool now = false)
 {
     readonly Dictionary<(Guid, Guid), (double Melee, double Shooting)> _known = [];
 
     /// <summary>spared: how much of one enemy unit the plan removes first, as a share of it.</summary>
     public (double Worth, Force? Enemy) From(Force mine, IReadOnlyList<Point2> places, (Guid Unit, double Share)? spared = null)
     {
-        var left = Battle.Rounds - battle.Situation.Round - 1;
+        var left = Battle.Rounds - battle.Situation.Round - (now ? 0 : 1);
         var (best, whom) = (0.0, (Force?)null);
         if (left < 0) return (best, whom);
         foreach (var enemy in battle.Theirs)

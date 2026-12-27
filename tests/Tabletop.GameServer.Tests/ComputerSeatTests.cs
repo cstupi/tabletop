@@ -28,7 +28,7 @@ public class ComputerSeatTests
         public volatile bool Held;
         public int Seats, Decisions, Fallbacks;
         public ComputerOffer Offer => _shipped.Offer;
-        public Army Army() => _shipped.Army();
+        public Army Army(string name) => _shipped.Army(name);
         public IComputerOpponent Seat(string level, ulong seed) { Seats++; return new Player(this, _shipped.Seat(level, seed)); }
 
         sealed class Player(Watched w, IComputerOpponent inner) : IComputerOpponent
@@ -66,7 +66,7 @@ public class ComputerSeatTests
     /// <summary>A person at a socket. Hands is a player that is only ever asked for its fallback.</summary>
     sealed class Person(TestClient client, Guid account, Guid game) : IAsyncDisposable
     {
-        readonly ComputerPlayer _hands = new(ComputerLevel.Normal, 1);
+        readonly ComputerPlayer _hands = new(ComputerLevel.Medium, 1);
         public TestClient Client => client;
         Task<SocketMessage>? _reading;
         /// <summary>Where the log ended when I last played.</summary>
@@ -121,13 +121,13 @@ public class ComputerSeatTests
     }
 
     /// <summary>A 3.6 game with the AI on team 2 and the same army on the person's, setup ended, on a bare table.</summary>
-    async Task<(Person Person, SeededGame Game, Guid Ai)> StartAsync(GameServerFactory factory, string level = "normal")
+    async Task<(Person Person, SeededGame Game, Guid Ai)> StartAsync(GameServerFactory factory, string level = "medium")
     {
         db.Properties.Add(TestProperties.Core36);
         var hash = TestProperties.Core36.ContentHash;
         var seeded = await db.SeedGameAsync(GameStatus.Lobby, teams: 2, participantsPerTeam: 0);
         await db.SeedParticipantAsync(seeded.GameId, seeded.CreatorAccountId, seeded.TeamIds[0]);
-        var army = await db.SeedArmyAsync(seeded.CreatorAccountId, new ShippedComputers().Army());
+        var army = await db.SeedArmyAsync(seeded.CreatorAccountId, new ShippedComputers().Army("Battle Brothers"));
         var person = new Person(await TestClient.OpenAsync(factory), seeded.CreatorAccountId, seeded.GameId);
         await person.Client.SendAsync(new Connect(TestKeys.Mint(seeded.CreatorAccountId), seeded.GameId, ProtocolVersion.Current));
         await person.EditAsync(new SetConfiguration("Friday", hash, SchedulerShape.AlternatingActivation, Enforcement.Strict, false, new Dictionary<string, string>()));
