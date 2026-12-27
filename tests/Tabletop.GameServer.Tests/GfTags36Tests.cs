@@ -64,7 +64,7 @@ public class GfTags36Tests
         var e1 = Unit("E1", "4+", "4+", [], 1, []); var e2 = Unit("E2", "4+", "4+", [], 1, []);
         var sim = Sim36(State([t], [e1, e2], x1: -6, x2: 6), 4, 4, 4);
         sim.Start(GfNames.HoldSeq, new SequenceContext(t.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key(OneTag.Name, t.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key(OneTag.Name, t.Models[0].Id));
         var pick = Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal((1, 2), (pick.Min, pick.Max));
         sim.Answer(Samples.Team1, new SelectedPieces(new[] { e1.Id, e2.Id }.Take(picked).ToList()));
@@ -91,7 +91,7 @@ public class GfTags36Tests
             sim.Append([new ModelsMoved([new ModelRelocation(m, sim.Model(m).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))))])]);
         }
         sim.Start(GfNames.HoldSeq, new SequenceContext(a1.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key(Control.Name, a1.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key(Control.Name, a1.Models[0].Id));
         sim.Answer(Samples.Team1, new SelectedPieces([e.Id]));
         if (!stillOffered) sim.Answer(Samples.Team1, new Destinations([Shifted(sim, e.Models[0].Id, 2)]));
         var other = Props36.Entry(Control.Name)!;

@@ -65,12 +65,16 @@ public sealed class WithSequences(IGameRules inner, params Sequence[] extra) : I
     public IReadOnlyList<string> PhasesInTurn => inner.PhasesInTurn;
     public Tabletop.Engine.Scheduler.FirstTeamDecision FirstTeam(GameState state, int round, IReadOnlyList<Guid> teams) => inner.FirstTeam(state, round, teams);
     public Tabletop.Engine.Scheduler.TurnAsk? LegalTurn(GameState state, PropertySet properties, Guid teamId) => inner.LegalTurn(state, properties, teamId);
+    public bool HasLegalTurn(GameState state, PropertySet properties, Guid teamId) => inner.HasLegalTurn(state, properties, teamId);
     public Tabletop.Engine.Scheduler.Activation? ReadAnswer(GameState state, Guid teamId, AskAnswer answer) => inner.ReadAnswer(state, teamId, answer);
     public bool ActivationComplete(GameState state, Tabletop.Engine.Scheduler.Activation activation) => inner.ActivationComplete(state, activation);
     public bool ActivationWithdrawn(GameState state, Tabletop.Engine.Scheduler.Activation activation, long answeredAt) => inner.ActivationWithdrawn(state, activation, answeredAt);
     public Tabletop.Engine.Scheduler.HookResult RoundBoundaryStep(GameState state, PropertySet properties, int round, IReadOnlyList<Guid> order) => inner.RoundBoundaryStep(state, properties, round, order);
     public GameEndingBreach? JudgeAdvance(GameState state, PropertySet properties, IReadOnlyList<EventPayload> proposed) => inner.JudgeAdvance(state, properties, proposed);
     public IReadOnlyList<StateChange> OnRoundEnded(GameState state, PropertySet properties, int round) => inner.OnRoundEnded(state, properties, round);
+    public SequenceStart? BeforeRoundEnd(GameState state, PropertySet properties, int round) => inner.BeforeRoundEnd(state, properties, round);
+    public SequenceStart? Interruption(GameState state, PropertySet properties) => inner.Interruption(state, properties);
+    public bool IsInterruption(string sequence) => inner.IsInterruption(sequence);
     public int MaxWounds(GameState state, Guid modelId) => inner.MaxWounds(state, modelId);
     public bool HoldsOnceGrants(string sequence) => inner.HoldsOnceGrants(sequence);
     public IReadOnlyList<Guid> Shooters(GameState state, PropertySet properties, Guid unitId, Guid targetUnitId) => inner.Shooters(state, properties, unitId, targetUnitId);
@@ -81,6 +85,8 @@ public sealed class WithSequences(IGameRules inner, params Sequence[] extra) : I
     public IReadOnlyDictionary<Guid, SetAsideRule> SetAsideRules(GameState state, PropertySet properties) => inner.SetAsideRules(state, properties);
     public IReadOnlyDictionary<Guid, UnitThreat> Threats(GameState state, PropertySet properties) => inner.Threats(state, properties);
     public IReadOnlyList<Guid> InCover(GameState state) => inner.InCover(state);
+    public ScoreLine? Scores(GameState state) => inner.Scores(state);
+    public string? SetupProblem(GameInfo info, Tabletop.Content.TableState table) => inner.SetupProblem(info, table);
     public IReadOnlyList<ObjectiveStanding> ObjectiveStandings(GameState state, PropertySet properties) => inner.ObjectiveStandings(state, properties);
     public IReadOnlyDictionary<Guid, IReadOnlyList<string>> TerrainStanding(GameState state, PropertySet properties) => inner.TerrainStanding(state, properties);
     public AnswerBreachFound? AnswerBreach(GameState state, Ask ask, AskAnswer answer) => inner.AnswerBreach(state, ask, answer);

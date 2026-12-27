@@ -140,7 +140,7 @@ public partial class TerrainCard : VBoxContainer
     }
 
     /// <summary>
-    /// Setup (spec 2026-10-27-godot-setup-screen-design.md → Terrain card): facing (MenuModel.TurnInDraft, as the right-click menu and Q/E)
+    /// Setup (spec 2026-10-27-godot-setup-screen-design.md → Terrain card): facing (MenuModel.TurnInDraft, as Q/E)
     /// and scale; then Mesh (the source, swap, my asset, reset volumes) and Volumes, folded as the player left them.
     /// </summary>
     void RenderPieceEdits(TerrainCardContent c, TerrainPlacement t)

@@ -221,6 +221,19 @@ describe('CombatLog', () => {
     expect(filter(entries, 'all', isMine, null)).toBe(entries);
   });
 
+  it('a restored model and a healed wound read so not wounded', () => {
+    const second = { ...SlotSample, id: newId(), ordinal: 2 };
+    const board = boardOf([{ participantId: P1, units: [{ ...UnitSample, models: [SlotSample, second] }] }]);
+    const shelf = { kind: 'shelf' as const };
+    const { entries } = buildOn(board, GameSample, [Round1, move(deploy), started(Frame, 'hold', ctx(Unit, [], [], 'Hold')),
+      step(Frame, 'assign', [], [{ kind: 'wounds_set', modelId: Model, wounds: 3 }, { kind: 'models_moved', moves: [{ modelId: Model, from: deploy.to, to: shelf }] },
+        { kind: 'wounds_set', modelId: second.id, wounds: 3 }]),
+      step(Frame, 'activation-terrain', [], [{ kind: 'models_moved', moves: [{ modelId: Model, from: shelf, to: deploy.to }] },
+        { kind: 'wounds_set', modelId: Model, wounds: 0 }, { kind: 'wounds_set', modelId: second.id, wounds: 1 }]),
+      finished(Frame)]);
+    expect(blocks(entries)[0]!.chainParts.slice(-2)).toEqual(['Battle Brothers: 1 model restored', 'Battle Brothers: 2 wounds healed']);
+  });
+
   it('a model wounded then removed in one step reads removed not wounded', () => {
     const second = { ...SlotSample, id: newId(), ordinal: 2 };
     const board = boardOf([{ participantId: P1, units: [{ ...UnitSample, models: [SlotSample, second] }] }]);

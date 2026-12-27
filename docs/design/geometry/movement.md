@@ -108,7 +108,8 @@ model, round impassable volumes and, given `models`, round them and their units'
 `Movement.ContactInReach` passes the same to it and to each landing's `Check`, which then fits only round the models.
 
 Its `jump` (`JumpTerms`) is one jump at any point of the move (A jump in the move, below), read off the same `MoveReach` the drag uses, so a charge
-offered is one the drag, and `UnitFormation`, can finish.
+offered is one the drag, and `UnitFormation`, can finish. Given several targets, models of one unit, it says whether any is in reach: each is tried
+without the jump first, then one `MoveReach` answers for them all, since building it is nearly all the cost.
 
 `Check`'s and `Measured`'s `jump` (`MoveJump(From, To)`) is a jump already chosen: the server's side of the same move. The move is a walk to `From` and
 one on from `To`, both by the same one of the choices above, their lengths together within its limit. What the jump passes over is not judged; where it

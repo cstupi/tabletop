@@ -155,7 +155,7 @@ public static partial class SuiteCatalog
 
         /// <summary>
         /// Round one alone. War Disciples unit 1, one Tough(6) model with Bloodthirsty Fighter and a three-attack blade at (14, 13.5), charges Opponents
-        /// unit 1 (one Immobile Tough(12) model at (14, 11); 24" table); its team takes every extra_attacks offer. Its hits are fixed at 6, 6, 6 and the blocks
+        /// unit 1 (one Immobile Tough(12) model at (14, 11); 24" table). Its hits are fixed at 6, 6, 6 and the blocks
         /// at 1, 1, 5; the generated attacks' hits at 6, 6 and their blocks at 1, 1.
         /// </summary>
         static TestGame BloodthirstyG()
@@ -165,8 +165,7 @@ public static partial class SuiteCatalog
             var script = AnswerScript.Build()
                 .Match(AskQuestions.Activate, (ask, _) => AskPicks.Activate(ask, unit, "Charge") ?? AskPicks.Activate(ask, unit, "Hold") ?? AskPicks.Activate(ask, Enemy1, "Hold"))
                 .Match("charge_target", (ask, p) => AskPicks.Pieces(ask, p, Enemy1))
-                .Match("strike_back", (ask, _) => AskPicks.Option(ask, c => c.Id == "strike"))
-                .Match(GfExtraAttacks, (ask, _) => AskPicks.Yes(ask));
+                .Match("strike_back", (ask, _) => AskPicks.Option(ask, c => c.Id == "strike"));
             var scenario = new ScenarioBuilder(name, 1).Table(36, 24).RoundCap(1).Seeking(Closing).Scripted(script.Build())
                 .Army(BooksAof.WarDisciples.Army, 1, 1, modelRules: [R(1, "Bloodthirsty Fighter"), R(1, "Tough", 6)], armyBook: BooksAof.WarDisciples.Uid,
                     weapons: [Blade(3)], anchors: new Dictionary<int, Point2> { [1] = new(14, 13.5) })

@@ -1,0 +1,11 @@
+# The perf template cut at an open Advance (the game id is local; use your own).
+account perf-frames-b
+game 7e000000-0000-4000-8000-00000000a112
+window 1600x1000
+focus 27 11
+zoom 16
+wait 2
+shot move-open around "Reapers A" 800x500
+drag "Reapers A" 24.5 14
+wait 1
+shot move-held around "Reapers A" 800x500

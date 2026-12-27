@@ -684,7 +684,7 @@ through `Limits.Text` (≤ 64, no control or bidirectional formatting characters
 or missing `selectionId` and an empty list are refused. An account keeps at most 200 armies
 (`IArmyRepository.Count`).
 
-`PATCH /v1/armies/{id}` runs `ArmyLimits.Patch` first (`422`): name as above, slot bases 0.4–12" with a
+`PATCH /v1/armies/{id}` runs `ArmyLimits.Patch` first (`422`): the army's and each unit's name as above, slot bases 0.4–12" with a
 defined shape, heights 0.1–24", at most 100 unit and 500 slot patches. Every asset id it writes
 (`UnitPatch.AssetId`, `SlotPatch.AssetId`) must be an uploaded `miniature` of the caller's
 (`AssetReferences.Check`), else `422`; clearing names no asset.
@@ -830,11 +830,12 @@ army holds the hitbox, and deleting a mesh must not be blocked (the army → *As
 reference*).
 
 `PATCH /v1/armies/{id}` is **a patch, not a document**: `PatchArmyRequest(Name?, Units?, Slots?)`
-where `UnitPatch(UnitId, AssetId?)` sets the unit default across every slot and
+where `UnitPatch(UnitId, AssetId?, Name?)` sets the unit default across every slot, or renames the unit and
+its Reinforcement copy (a `Name` with no asset leaves the meshes), and
 `SlotPatch(SlotId, AssetId?, ClearAsset, Base?, Height?)` overrides one. That is the army spec's
 shape: the pack or the import supplies a default, and the user overrides per slot (management API
-→ *Deliberately not decided*, the `PATCH` item). There is no `Name?` on either
-patch. Names are the list's. Appearance and physical presence are the user's.
+→ *Deliberately not decided*, the `PATCH` item). There is no `Name?` on `SlotPatch`:
+slot names are the list's. Unit names, appearance and physical presence are the user's.
 
 A changed list means a re-import, with no reconciliation and no preserved bindings. The army spec
 accepts that cost. `list_entry` and `upgrades` therefore do not exist as columns.
@@ -1180,7 +1181,7 @@ writes `builtin/`.
 | Question the specs do not answer | What the plan does | What it costs if wrong |
 | --- | --- | --- |
 | Is a request with no version header accepted? | yes, the web app ships with the API and does not send one | a stale cached SPA would not be told to reload. The mechanism was built for the desktop client |
-| Does `PATCH /v1/armies/{id}` take a document or a patch? | a patch: `Name?`, `UnitPatch` (unit default), `SlotPatch` (per-slot asset, base, height) | a whole-document `PUT` would need the client to hold the full tree and would race with itself |
+| Does `PATCH /v1/armies/{id}` take a document or a patch? | a patch: `Name?`, `UnitPatch` (unit default, unit name), `SlotPatch` (per-slot asset, base, height) | a whole-document `PUT` would need the client to hold the full tree and would race with itself |
 | What are the error shapes? | RFC 7807 `application/problem+json` throughout. Another owner's row is `404` | nothing. The spec listed this under *Deliberately not decided* |
 | How are partial weapon counts dealt onto models? | an advancing cursor. `9x Rifle, 1x Flamer` puts the flamer last (the plan's ruling 4) | if the user must be asked, import cannot expand deterministically and the web app needs a weapon editor that is not designed |
 | Is the game browser newest-first? | **yes** (the plan's ruling 7) | `id < @after order by id desc`; `Page<T>.Next` still holds the last id, so the cursor mechanism is unchanged |

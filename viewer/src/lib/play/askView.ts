@@ -7,7 +7,7 @@ import { byId } from '../lobby/seats';
 import type { Ask, GameEvent, GameInfo, LegalSet, MoveRegion, TokenSpend } from '../protocol/wire.generated';
 import { Names } from './names';
 
-export type AskMode = 'choose' | 'pickPieces' | 'allocate' | 'assign' | 'move' | 'tokenSpend' | 'confirm';
+export type AskMode = 'choose' | 'pickPieces' | 'allocate' | 'assign' | 'move' | 'tokenSpend' | 'confirm' | 'placeMarker';
 
 export interface AskView {
   readonly ask: Ask; readonly mode: AskMode; readonly highlights: readonly string[];
@@ -23,6 +23,7 @@ export function modeOf(legal: LegalSet): AskMode {
     case 'move_region': return 'move';
     case 'token_spend': return 'tokenSpend';
     case 'confirmation': return 'confirm';
+    case 'marker_placement': return 'placeMarker';
     default: throw new RangeError(`Unknown legal set ${(legal as { kind: string }).kind}`);
   }
 }

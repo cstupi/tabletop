@@ -17,7 +17,7 @@ public partial class ArmyRuleHookTests
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1));
         var defender = Unit("D", "4+", "4+", [P("Hit & Run Fighter"), .. rule is null ? Array.Empty<Tabletop.Content.PropertyInstance>() : [P(rule)]], 1, [], Melee("Spear", 1));
         var sim = MeleeSim(charger, defender);
-        sim.Answer(Samples.Team2, new Chosen($"Hit & Run Fighter|{defender.Id:N}"));
+        sim.Use(Samples.Team2, $"Hit & Run Fighter|{defender.Id:N}");
         Assert.Equal(exempt ? null : GfDifficultCap, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team2).Legal).DifficultCap);
     }
 
@@ -33,7 +33,7 @@ public partial class ArmyRuleHookTests
         var charger = Unit("C", "4+", "4+", [], 1, [], Melee("Claws", 1));
         var defender = Unit("D", "4+", "4+", [P("Hit & Run Fighter"), .. rule is null ? Array.Empty<Tabletop.Content.PropertyInstance>() : [P(rule)]], 1, [], Melee("Spear", 1));
         var sim = MeleeSim(charger, defender, terrain: [wall]);
-        sim.Answer(Samples.Team2, new Chosen($"Hit & Run Fighter|{defender.Id:N}"));
+        sim.Use(Samples.Team2, $"Hit & Run Fighter|{defender.Id:N}");
         var listed = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team2).Legal).ImpassableVolumeIds;
         if (flies) Assert.Empty(listed); else Assert.Equal([wall.Volumes[0].Id], listed);
     }

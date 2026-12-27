@@ -49,12 +49,12 @@ public partial class DecisionBox : PanelContainer
     (Guid? Ask, Guid? Deploy) _picksFor;
     IReadOnlyList<(int Key, string Label, string OptionId)> _numbered = [];
     // The open Ask's handlers: set by its render, dropped by Unhook whenever the Ask ends by any route.
-    Action? _onEnter, _onStop; Func<bool>? _onCancel, _cancels; Action<string>? _onNumber; Action<Guid>? _onTarget; Action<Guid, bool>? _onModel; Action<Guid>? _onUnit; Action? _onDeselect;
+    Action? _onEnter, _onStop; Func<bool>? _onCancel, _cancels; Action<string>? _onNumber; Action<Guid>? _onTarget; Action<Guid>? _onModel; Action<Guid>? _onUnit; Action? _onDeselect;
     /// <summary>What glows on the table for the open Ask: model ids, unit ids, or both. A unit id lights every model of the unit.</summary>
     readonly HashSet<Guid> _glow = new();
     // Session and the input outlive the box: every subscription is a field and comes off in _ExitTree.
     Action<IReadOnlyList<GameEvent>>? _onEvents; Action<RenderCause>? _onFrame; Action<Refused>? _onRefused; Action<Guid>? _onPresence;
-    Action<Guid>? _onTargetClicked; Action<Guid, bool>? _onModelClicked; Action<IReadOnlyList<(Guid Id, Geometry.Point3 At)>>? _onDragged; Action<Guid>? _onUnitClicked; Action<IReadOnlyList<Guid>>? _onPickedUp; Action? _onSelection;
+    Action<Guid>? _onTargetClicked; Action<Guid>? _onModelClicked; Action<IReadOnlyList<(Guid Id, Geometry.Point3 At)>>? _onDragged; Action<Guid>? _onUnitClicked; Action<IReadOnlyList<Guid>>? _onPickedUp; Action? _onSelection;
 
     /// <summary>The card's ⌨: the screen opens the key overlay.</summary>
     public event Action? KeysRequested;
@@ -97,14 +97,15 @@ public partial class DecisionBox : PanelContainer
         {
             if (r.MessageId != _lastCommand) return;
             _flight.Refused(r.MessageId);
+            if (_placeSent is { } late && late.Command == r.MessageId && OffShelf(late.Unit)) { _sent.Refused(r.MessageId); return; }   // a teammate's Place came first: the unit stands, and the card has moved on
             _refusal = $"The server refused: {r.Detail}"; _refusalDetail = r.Detail; _refusalAsk = _renderedAsk;
             KeepRefused(r);                                              // a refused move or placement comes back where it was dropped, marked
             Reset(); _renderedAsk = null; Render();
         };
-        _onTargetClicked = id => _onTarget?.Invoke(id); _onModelClicked = (id, right) => _onModel?.Invoke(id, right); _onDragged = OnDragged;
-        _onUnitClicked = id => _onUnit?.Invoke(id); _onPickedUp = ShowRegions;
+        _onTargetClicked = id => _onTarget?.Invoke(id); _onModelClicked = id => _onModel?.Invoke(id); _onDragged = OnDragged;
+        _onUnitClicked = id => _onUnit?.Invoke(id); _onPickedUp = OnPickedUp;
         _onSelection = () => { if (_input.Selected is null) _onDeselect?.Invoke(); };
-        _onPresence = _ => { if (_deployUnit is not null && _deployMid is { } mid && PlacerOf(mid) != _deployPlacer) Render(); };   // presence comes 20 times a second: drawn only when the placer changes
+        _onPresence = _ => { if (_deployUnit is not null && _deployMid is { } mid) Follow(mid); };
         s.PresenceChanged += _onPresence; s.EventsApplied += _onEvents; s.Frame.Render += _onFrame; s.RefusedReceived += _onRefused;
         input.TargetClicked += _onTargetClicked; input.ModelClicked += _onModelClicked; input.ModelsDragged += _onDragged; input.UnitClicked += _onUnitClicked; input.PickedUp += _onPickedUp; input.SelectionChanged += _onSelection;
         BindActions();
@@ -244,19 +245,18 @@ public partial class DecisionBox : PanelContainer
             var mid = new[] { _s.MyTeamId }.Concat(_s.MyTeamIds.Select(t => (Guid?)t)).Select(t => DeployView.MidDeploy(p, _s.Log, t)).FirstOrDefault(m => m is not null);   // a pick by any team of mine is placed
             if (_renderedAsk is not null || mid?.UnitId != _deployUnit) { Reset(); _renderedAsk = null; ClearHead(); }
             _note.Text = "";
+            _view.SharedPick = mid?.ShelvedModelIds.ToHashSet() ?? [];
             _revealed = _reveals.Shown(card: mid is not null);                  // a sealed Ask's reveal stays up until my next card
             if (mid is null && _s.WaitingTeams is { Count: > 0 }) Quiet([]);   // the waiting columns hold the slot (WaitingPanel)
             else if (mid is null) Quiet(DecisionCard.Quiet(p, game, _s.MyTeamIds).Select(b => (b.Ordinal, b.Mine ? "Your move" : DecisionCard.WaitingFor(b.Team), b.Doing)).ToList());
             else
             {
                 Quiet([]);
-                var placer = PlacerOf(mid);
-                if (_deployUnit is not null && placer != _deployPlacer) { Reset(); ClearHead(); }   // a teammate took the placement, or let it go
-                if (_deployUnit is null) StartDeploy(mid, names, placer);
+                if (_deployUnit is null) StartDeploy(mid, names);
             }
             return;
         }
-        Quiet([]);
+        Quiet([]); _view.SharedPick = new HashSet<Guid>();
         _revealed = _reveals.Shown(card: true);                                 // a reveal is about the Ask that closed: never on this card
         var aside = SetAsideView.DrawnKey(_s.MaySetAside, _s.SetAsideRules);
         // The rule texts land after the first card of a game is drawn (Session.EnsureRuleTexts): that card is drawn again with them.
@@ -272,6 +272,9 @@ public partial class DecisionBox : PanelContainer
         _cardActions = CardActions.Of(mine.Ask, mine.Mode, p);
         Head(DecisionCard.Head(mine.Ask, p, names), MyOrdinal);
         Glow(mine.Highlights);
+        // What the rule whose use this is does (#151); a target pick writes its own (RenderPick).
+        if (mine.Mode != AskMode.PickPieces && mine.Ask.Rule is { } rule && _s.Rules.TextOf(rule) is { Length: > 0 } does)
+            Add(new Label { Text = does, ThemeTypeVariation = Variation.Dim, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = HudBits.WrapMin });
         switch (mine.Mode)
         {
             case AskMode.Choose when ExpandingChoice.Expands(mine.Ask, _s.Rules): RenderExpanding(mine, names); break;
@@ -282,12 +285,17 @@ public partial class DecisionBox : PanelContainer
                 _onEnter = () => Send(mine.Ask, new Confirmed());
                 Foot(Act(CardActions.Confirm, _onEnter));
                 break;
+            case AskMode.PlaceMarker: RenderPlaceMarker(mine.Ask, (MarkerPlacement)mine.Ask.Legal); break;
             default: RenderPicks(mine, p, names); break;                       // PickPieces, Assign, Allocate
         }
         if (mine.Ask.AllowPass) Foot(Act(CardActions.Pass, () => Send(mine.Ask, new Passed())));
         Rekey();
         AnsweredNote(mine.Ask);
     }
+
+    /// <summary>A dropped marker: a click inside the drawn area (RangeRingNode) places it there; one outside leaves the question open.</summary>
+    void RenderPlaceMarker(Ask ask, MarkerPlacement legal) =>
+        _input.PlacementPoint = at => { if (CarriedMarkers.Placed(legal, at) is { } placed) Send(ask, placed); };
 
     /// <summary>"Ann answered for your team", read from the log the projection shows: under an undo's prediction the log up to its target,
     /// not the answer it undoes; read again once the marker lands.</summary>
@@ -308,7 +316,7 @@ public partial class DecisionBox : PanelContainer
     /// Ask's options are one row of tiles. A click on the other team's piece exactly one choice names picks that choice (DecisionView.ClickAnswers);
     /// a click on a unit of mine only selects it. A piece several choices name (activate:
     /// one option per unit and action) is not a pick: the click selects its unit as any click does, and the card narrows to that unit's group,
-    /// renumbered from 1, until another unit is clicked, or Esc or Tab past the last unit clears the selection and widens it again.
+    /// renumbered from 1, until another unit is clicked, or Esc or Next unit past the last one clears the selection and widens it again.
     /// </summary>
     void RenderChoose(AskView mine, Projection p0, GameInfo game, Names names)
     {
@@ -473,13 +481,13 @@ public partial class DecisionBox : PanelContainer
     {
         _onTile = null; _onEnter = null; _onStop = null; _onCancel = null; _cancels = null; _onNumber = null; _onTarget = null; _onModel = null; _onUnit = null; _onDeselect = null; _glow.Clear();
         if (_lit is not null && IsInstanceValid(_view)) Light(null);                 // a button freed under the pointer never hears its exit
-        _proposed = null; _deployAt = null; _deployUnit = null; _deployPlacer = null; _turned.Clear(); _regate = null; _gate = new(true, null); _regions = null;
+        _proposed = null; _deployAt = null; _deployUnit = null; _turned.Clear(); _regate = null; _gate = new(true, null); _regions = null;
         if (_input is not null && IsInstanceValid(_input)) _input.Violations.Clear();   // a refused commit's marks come back with its ghosts (ApplyVerdict)
         if (_input is not null && IsInstanceValid(_input)) _input.PlacementPoint = null;   // a deploy's unused point pick would eat the next table click
         UnhookPicks();
         ShowPreviewRange(null);                                                     // the looked-over option's ring goes with its card
         if (_input is not null && IsInstanceValid(_input)) _input.DropProposed();   // before Proposing clears: a held ghost would otherwise drop as a hand move
-        if (_input is not null && IsInstanceValid(_input)) { _input.Proposing.Clear(); _input.Pinned.Clear(); _input.Allowance = null; _input.Proposed = null; _input.Region = null; _input.Reach = null; _input.Eligible = new HashSet<Guid>(); }
+        if (_input is not null && IsInstanceValid(_input)) { _input.Proposing.Clear(); _input.Following = false; _input.Pinned.Clear(); _input.Allowance = null; _input.Proposed = null; _input.Region = null; _input.Reach = null; _input.Eligible = new HashSet<Guid>(); }
         if (_region is not null && IsInstanceValid(_region)) _region.Hide();
         if (_view is not null && IsInstanceValid(_view)) { _view.ClearExitGhosts(); _view.Paths.Hide(); _view.Coherency.Hide(); _view.PreviewObjectives(null); _view.PreviewStanding(null); }
     }

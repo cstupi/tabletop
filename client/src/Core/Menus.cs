@@ -11,7 +11,7 @@ public sealed record MenuContext(GameInfo Game, Projection P, IReadOnlyList<Game
 /// <summary>Which play menu opens with which items (the browser's play/menus.ts). A watcher changes nothing: every menu is empty.</summary>
 public static class Menus
 {
-    /// <summary>A model: boarding, then Shift the unit's items, else the model's and the frame's; else the marker's; [] for a watcher.</summary>
+    /// <summary>The browser's right-click on a piece (this client's table has none: right-click is the camera's, issue #36). A model: boarding, then Shift the unit's items, else the model's and the frame's; else the marker's; [] for a watcher.</summary>
     public static IReadOnlyList<MenuItem> Piece(MenuContext ctx, Guid id, bool shift)
     {
         if (ctx.Watching) return [];

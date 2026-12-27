@@ -29,7 +29,7 @@ presigned upload sequence; the library, folder and army screens. Plus `scripts/w
 | Army Forge fetching and parsing | management, `ArmyForgeImport` | One parser, no CORS, format changes are a server deploy |
 | Triangle counting for the upload warning | management, `GlbHeader.CountTriangles` | A ranged read of the GLB's JSON chunk, server-side |
 | Support *removal* | nowhere, ever | Not reliably possible (mesh conversion spec) |
-| Renaming a unit or a model slot | nowhere | Names are the list's; `UnitPatch`/`SlotPatch` have no `Name?` |
+| Renaming a model slot | nowhere | Slot names are the list's; `SlotPatch` has no `Name?` |
 | A `Tabletop-Client-Version` header | client only | An SPA fetched on every load cannot be months behind |
 | Server-side rendering, `load` on a server, a Node runtime | — | `ssr = false`, `prerender = false`, `index.html` fallback |
 
@@ -839,14 +839,13 @@ import writes 1.5 × the larger dimension of that base.
 
 `armies/patches.ts` is one function per edit, each returning a whole `PatchArmyRequest`:
 `unitDefault`, `slotMesh` (null becomes `clearAsset: true`, since an omitted null cannot express
-"clear"), `slotBase`, `slotHeight`, `rename`; the picker's `scopePatch` does the same per scope. Every edit is one `PATCH` and the page re-renders
+"clear"), `slotBase`, `slotHeight`, `rename`, `renameUnit`; the picker's `scopePatch` does the same per scope. Every edit is one `PATCH` and the page re-renders
 from the returned `Army`. There is no local draft to lose and no reconciliation. The cost is one
 round trip per completed field and no offline editing.
 
-The editor does **not** edit stats, weapons, properties, unit names or slot names. The list
-determines composition and loadout; the user determines appearance and physical presence.
-`UnitPatch` and `SlotPatch` carry no `Name?` (management plan, web-app plan). It is a
-one-column change if it is ever wanted.
+The editor does **not** edit stats, weapons, properties or slot names. The list
+determines composition and loadout; the user determines unit names, appearance and physical presence.
+A unit is renamed in its heading as the army is (`UnitPatch.Name`), its Reinforcement copy with it.
 
 The mesh picker ranks meshes *made for this base* first among equal matches and offers a **Fits** filter
 (spec `2026-11-07-mesh-picker-design.md`). That is why the asset library records a
@@ -989,7 +988,7 @@ button, closed by a choice, Escape or a click elsewhere). Icons stay paths on th
 | A changed list means a re-import; bindings are lost | Armies are cheap to rebuild, not objects to maintain; reconciliation machinery for a rare event | Copy the army and apply the new list to the copy | the army → A changed list means a re-import |
 | Dedup is per user | Nobody shares storage, so cross-user reference counting never has to exist | Global blob dedup | asset library → Two records |
 | Deleting an asset is not blocked | The army holds the hitbox; the asset is only ever appearance | Referential integrity between army and asset | the army → Assets are a soft reference |
-| No unit or slot renaming | The list determines composition; the user determines appearance | `Name?` on `UnitPatch`/`SlotPatch` | management plan → Interfaces needed from other modules |
+| No slot renaming | The list determines composition; the user determines unit names and appearance | `Name?` on `SlotPatch` | management plan → Interfaces needed from other modules |
 
 ### Decided by the plan, where the specs were silent
 
@@ -1542,7 +1541,7 @@ Not questions the plan asks. Each stands in the built code.
   layout, Build order, Local development
 
 **Plans consumed for their seams only.** `2026-09-05-management-api/README.md` (the HTTP surface, DTO
-names, the CORS provision, no `Name?` on `UnitPatch`/`SlotPatch`),
+names, the CORS provision, no `Name?` on `SlotPatch`),
 `2026-09-05-contracts-and-local-dev.md` (`Tabletop.Content` and `Tabletop.Geometry` JSON shapes,
 the compose stack), `2026-09-05-geometry.md` (the table frame: Z up, yaw 0 faces +Y, an oval's
 `a` along the facing axis).

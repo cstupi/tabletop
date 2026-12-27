@@ -45,6 +45,7 @@
           </div>
         {/if}
         {#if panel.head?.prompt}<p class="prompt">{panel.head.prompt}</p>{/if}
+        {#if panel.head?.text}<p class="does">{panel.head.text}</p>{/if}
         {#if panel.note !== ''}<p class="note">{panel.note}</p>{/if}
         {#each body as control, i (i)}
           {#if control.kind === 'group'}
@@ -201,6 +202,7 @@
   .body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); }
   p { margin: 0; white-space: pre-line; }
   .prompt { color: var(--text); }
+  .does { color: var(--text-dim); }
   .note, .dim { color: var(--dim); }
   .warn { color: var(--warning); }
   .reason { font-size: .9rem; line-height: 1.3; }

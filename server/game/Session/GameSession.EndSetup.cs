@@ -18,6 +18,7 @@ public sealed partial class GameSession
         Info = await rows.ReadGameAsync(GameId, ct) ?? throw new GameNotFoundException(GameId);
 
         var snapshot = DraftEditor.DropOffSlab(Draft);
+        if (Rules.SetupProblem(Info, snapshot) is { } problem) { await RefuseEdit(from, editId, RefusalReason.Illegal, problem); return; }
         var armies = new Dictionary<Guid, ArmySnapshot?>();
         foreach (var p in Info.Participants)
         {

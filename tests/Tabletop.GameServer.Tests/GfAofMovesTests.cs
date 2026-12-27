@@ -146,7 +146,7 @@ public class GfAofMovesTests
         a = a with { Models = [a.Models[0], a.Models[1] with { Properties = [] }] };
         var sim = Aof(State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -12, x2: 12));
         Act(sim, a.Id, GfNames.HoldSeq, GfNames.Hold);
-        sim.Answer(Samples.Team1, new Chosen(Assert.Single(((Options)sim.AskFor(Samples.Team1).Legal).Choices, c => c.Label.StartsWith("Ethereal", StringComparison.Ordinal)).Id));
+        sim.Use(Samples.Team1, Assert.Single(sim.Offered(Samples.Team1), c => c.Id.StartsWith("Ethereal", StringComparison.Ordinal)).Id);
         var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal(6.0, region.Allowance);
         Assert.Equal([a.Models[0].Id], region.ModelIds);
@@ -186,7 +186,7 @@ public class GfAofMovesTests
         a = a with { Models = [a.Models[0], a.Models[1] with { Properties = [] }] };
         var sim = Aof(State([a], [Unit("E", "4+", "4+", [], 1, [])], x1: -12, x2: 12), 6);
         Act(sim, a.Id, GfNames.HoldSeq, GfNames.Hold);
-        sim.Answer(Samples.Team1, new Chosen(Assert.Single(((Options)sim.AskFor(Samples.Team1).Legal).Choices, c => c.Label.StartsWith("Bound", StringComparison.Ordinal)).Id));
+        sim.Use(Samples.Team1, Assert.Single(sim.Offered(Samples.Team1), c => c.Id.StartsWith("Bound", StringComparison.Ordinal)).Id);
         var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal([a.Models[0].Id], region.ModelIds);
         Assert.True(region.PassesModels);

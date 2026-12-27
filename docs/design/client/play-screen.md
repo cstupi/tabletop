@@ -56,7 +56,7 @@ colour whatever V says (threat range plan): `ThreatRings` over `Session.Threats`
 the unit's charge move round every model and a `Shoot` outline per distinct `ShootMove` + range round the models with that reach;
 the outlines and their fill shapes build on the thread pool (`RingBuilds`, keyed by unit and `RingStamp`: the unit's models' slots and placements and its threat), each kept until its stamp changes, and a layer draws once its build lands. `OrbitCamera` orbits a moving focus (`CameraFocus`): WASD and Q/E read held each frame, ignored while a text
 field has focus, Q/E the held unit's turn while one is in hand (the rows, or the unit as one body about its centre; with Shift each held model where it stands); pan speed scales with distance and the focus stays
-within the table plus 12"; Space, Tab and a roster click glide 0.3 s; an activation's own action frame (no frame open under it) glides to its actor and a `melee` frame to the charging and
+within the table plus 12"; Space, Next unit and a roster click glide 0.3 s; an activation's own action frame (no frame open under it) glides to its actor and a `melee` frame to the charging and
 charged units together, nested frames (attacks, strike back, morale) leaving it (`CameraFocus.FollowTarget`), unless the camera moved in the last 2 s, a unit is held, `ClientSettings.CameraFollow` is
 off or `Session.CatchingUp`.
 
@@ -297,9 +297,11 @@ undo stack UI and no redo. Undo is replay to a sequence number rather than inver
 
 The rules roll every die and apply every modifier; a roll entry offers no way to reroll, set a face or add a modifier.
 
-## The right-click menu
+## The menus
 
-The menu is where every property is editable. It has no admin mode and no confirmation dialog.
+Right-click on the table is the camera's alone (`OrbitCamera`): no piece, marker or terrain has a menu in the Godot client. The browser, whose
+board has no camera to turn, keeps its piece menu (`viewer/src/lib/play/menus.ts`), built from the same models (`Menus.Piece`). The team and roster
+menus have no admin mode and no confirmation dialog.
 `MenuModel` is Godot-free and returns `MenuItem(Label, MenuInput, Func<string?, Command?> Build)`
 lists. `PieceMenu` is the `PopupMenu` that shows them. It pops a one-field dialog for an `Integer`
 or `Text` item, a filtered list for a `Choice` item (`MenuItem.Choices`), borrows the next click for a `PieceId` or `TablePoint` item, and sends whatever
@@ -307,12 +309,11 @@ or `Text` item, a filtered list for a `Choice` item (`MenuItem.Choices`), borrow
 
 | Wiring | Items |
 | --- | --- |
-| right-click a model | `ForBoarding` while my move Ask moves it and offers containers (Board transport per `MoveContainment.Enterable`, answering the Ask), then `ForModel` + `ForFrame`: wounds, conditions, spell tokens, shelf, container, place here |
-| Shift-right-click a model | `ForUnit`: mark as having taken an action, clear the action record, conditions, Add a grant (a `Choice` of `Session.Grantable`: the game's set's grantable effects from `GET /v1/properties/{hash}/grants`, `GrantChoices`; one use, the unit as its own grantor) and Remove grant, wounds-this-activation |
-| right-click a marker | `ForMarker`: give an objective to a team or make it neutral; in play, Unlock or Lock an objective (local, `MarkerLocks`) |
+| browser: right-click a model | `ForBoarding` while my move Ask moves it and offers containers (Board transport per `MoveContainment.Enterable`, answering the Ask), then `ForModel` + `ForFrame`: wounds, conditions, spell tokens, shelf, container, place here |
+| browser: Shift-right-click a model | `ForUnit`: mark as having taken an action, clear the action record, conditions, Add a grant (a `Choice` of `Session.Grantable`: the game's set's grantable effects from `GET /v1/properties/{hash}/grants`, `GrantChoices`; one use, the unit as its own grantor) and Remove grant, wounds-this-activation |
+| browser: right-click a marker | `ForMarker`: give an objective to a team or make it neutral; in play, Unlock or Lock an objective (local, `MarkerLocks`) |
 | right-click a roster row of my team | `ForRosterUnit`: Set aside / Return to deployment (a shelved unit `ModelFacts.MaySetAside` names), Put in transport per Transport `ModelFacts.DeployInside` names, Take out of transport while that Transport is on the shelf (passengers spec) |
 | right-click a team name in the header | `ForTeam` + `OffTable`: score, set the active team, set the round, and one place-here item per shelf or container model of that team |
-| Alt-right-click the table | leave the game |
 
 Each item is one ordinary command, logged with the actor, through the same path automation uses.
 There is no dialog because the log is the accountability. An edit visible to every opponent and
@@ -321,7 +322,7 @@ enforcement setting, since they are the override path.
 
 `ForFrame`'s `MenuInput.TablePoint` item ("Place on the table, here" / "Take out of the container,
 here") is the manual containment path beside the Ask-driven one. A model off the table has no node
-to right-click, so `OffTable` offers the same item from its team's menu, through the shared
+to click, so `OffTable` offers the same item from its team's menu, through the shared
 `BackOnTable` builder and `Names.TeamOfModel`. That item is the only path when no Ask is
 open: a correction after a misclick, or a group playing under `warn`/`silent`. A unit deploys inside a Transport through
 the roster's Put in transport (passengers spec). `KnownActionNames` exists because the game's `Properties`' action

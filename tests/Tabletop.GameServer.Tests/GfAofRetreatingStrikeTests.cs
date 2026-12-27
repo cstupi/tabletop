@@ -70,11 +70,7 @@ public class GfAofRetreatingStrikeTests
         var defender = Unit("D", "4+", "4+", [], 1, [P("Tough", 12)]);
         var far = Unit("F", "4+", "4+", [], 1, []);                                                     // 12" along y from the defender: out of reach
         var sim = Aof(State([charger], [defender, far], x1: -3, x2: 0), 6, 6, 5, 1, 6, 4);
-        var asked = Fight(sim, charger, defender);
-        var ask = Assert.Single(asked);
-        Assert.False(ask.AllowPass);
-        Assert.Equal(Samples.Team1, Assert.Single(ask.Teams));
-        Assert.Equal([defender.Id], ((PieceSelection)ask.Legal).Eligible);
+        Assert.Empty(Fight(sim, charger, defender));                                                     // the one unit it can strike: nothing to pick
         var strike = Assert.Single(Strikes(sim));
         Assert.Equal((charger.Id, defender.Id, 6), (strike.Context.ActorUnitId, strike.Context.TargetUnitIds[0], GfRuleHits.Parse(strike.Context.Action)!.Value.N));
         var roll = Assert.Single(Rolls(sim));
@@ -84,16 +80,31 @@ public class GfAofRetreatingStrikeTests
     }
 
     [Fact]
+    public void With_two_enemy_units_within_3_its_team_picks_one()
+    {
+        var charger = Unit("C", "4+", "4+", [], 1, [P(GfNames.RetreatingStrike, 2), P("Tough", 3)]);
+        var defender = Unit("D", "4+", "4+", [], 1, [P("Tough", 12)]);
+        var second = Unit("S", "4+", "4+", [], 1, []);
+        var sim = Aof(State([charger], [defender, second], x1: -2, x2: 0), 1);
+        sim.Beside(defender.Id, second.Id);
+        var ask = Assert.Single(Fight(sim, charger, defender));
+        Assert.False(ask.AllowPass);
+        Assert.Equal(Samples.Team1, Assert.Single(ask.Teams));
+        Assert.Equal(2, ((PieceSelection)ask.Legal).Eligible.Count);
+        Assert.Single(Strikes(sim));
+    }
+
+    [Fact]
     public void It_acts_once_per_round()
     {
         var charger = Unit("C", "4+", "4+", [], 1, [P(GfNames.RetreatingStrike, 2), P("Tough", 12)]);
         var defender = Unit("D", "4+", "4+", [], 1, [P("Tough", 12)]);
         var sim = Aof(State([charger], [defender], x1: -3, x2: 0));
-        Assert.Single(Fight(sim, charger, defender));
-        Assert.Empty(Fight(sim, defender, charger));                                                       // charged this round: the second melee asks nothing
+        Fight(sim, charger, defender);
+        Fight(sim, defender, charger);                                                                     // charged this round: the second melee strikes nothing
         Assert.Single(Strikes(sim));
         sim.Append([new RoundStarted(2, [], [])]);
-        Assert.Single(Fight(sim, defender, charger));                                                      // the next round
+        Fight(sim, defender, charger);                                                                     // the next round
         Assert.Equal(2, Strikes(sim).Count);
     }
 
@@ -115,8 +126,7 @@ public class GfAofRetreatingStrikeTests
         var charger = Unit("C", "4+", "4+", [], 1, [P(GfNames.RetreatingStrike, 1), P("Tough", 12)]);
         var defender = Unit("D", "4+", "4+", [], 2, [P(GfNames.RetreatingStrike, 2), P("Tough", 12)]);
         var sim = Aof(State([charger], [defender], x1: -3, x2: 0));
-        var asked = Fight(sim, charger, defender);
-        Assert.Equal([Samples.Team1, Samples.Team2], asked.Select(a => a.Teams.Single()));
+        Fight(sim, charger, defender);
         Assert.Equal([(charger.Id, defender.Id, 1), (defender.Id, charger.Id, 4)],
             Strikes(sim).Select(s => (s.Context.ActorUnitId!.Value, s.Context.TargetUnitIds[0], GfRuleHits.Parse(s.Context.Action)!.Value.N)));
     }
@@ -129,7 +139,7 @@ public class GfAofRetreatingStrikeTests
         var defender = Unit("D", "4+", "4+", [], 1, [P(GfNames.RetreatingStrike, 2), P("Tough", 12)]);
         var sim = Aof(State([charger], [defender], x1: -3, x2: 0));
         sim.Append([new ConditionSet(new Subject(SubjectKind.Unit, defender.Id), GfNames.Shaken, true), new ConditionSet(new Subject(SubjectKind.Unit, defender.Id), GfNames.Fatigued, true)]);
-        Assert.Single(Fight(sim, charger, defender));
+        Fight(sim, charger, defender);
         Assert.Equal(defender.Id, Assert.Single(Strikes(sim)).Context.ActorUnitId);
     }
 

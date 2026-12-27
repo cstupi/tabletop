@@ -55,8 +55,8 @@ public class GfMoveOnceGrantTests
     /// <summary>Casts Shock Speed on the caster's own unit at the open window, then answers what the cast asks until the move asks again.</summary>
     static void CastShockSpeed(Sim sim, Unit caster)
     {
-        sim.Answer(Samples.Team1, new Chosen("cast"));
-        for (var i = 0; i < 12 && sim.AskForOrNull(Samples.Team1) is { Question: not "move" } ask; i++)
+        sim.Use(Samples.Team1, "cast");
+        for (var i = 0; i < 12 && sim.AskForOrNull(Samples.Team1) is { Question: not "move" } ask && !(i > 0 && ask.Question == "cast"); i++)
             sim.Answer(Samples.Team1, ask switch
             {
                 { Question: "cast", Legal: Options o } => new Chosen(o.Choices.First(c => c.Id.StartsWith($"{ShockSpeed}|")).Id),

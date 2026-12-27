@@ -68,6 +68,10 @@ public static class ZoneStyles
 
     public static bool Contains(string shapeId, TableSize table, Point2 p, ZoneLegs? legs = null) => Resolve(shapeId, table, legs).Any(z => z.Contains(p));
 
+    /// <summary>From a point to the zone's nearest edge in inches; 0 inside it.</summary>
+    public static double DistanceTo(string shapeId, TableSize table, Point2 p, ZoneLegs? legs = null) =>
+        Resolve(shapeId, table, legs).Min(z => new PolygonOutline(z.Vertices).DistanceTo(p));
+
     /// <summary>Rulebook p.6 "fully within": the whole base inside one of the zone's polygons.</summary>
     public static bool BaseFullyWithin(string shapeId, TableSize table, PlacedModel model, ZoneLegs? legs = null)
     {

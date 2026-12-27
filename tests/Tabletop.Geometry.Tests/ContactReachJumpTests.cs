@@ -82,6 +82,53 @@ public class ContactReachJumpTests
         Assert.True(onlyByJump >= 5, $"{onlyByJump} of {found} reached, of {tables} tables, only by a jump");
     }
 
+    /// <summary>Asked of a whole unit at once, the answer is that of its models asked one by one, each with a reach of its own built here.</summary>
+    [Fact]
+    public void Several_targets_are_in_reach_when_any_one_of_them_is()
+    {
+        Guid own = Guid.NewGuid(), foe = Guid.NewGuid(), third = Guid.NewGuid();
+        var random = new Random(156);
+        int tables = 0, found = 0, onlyByJump = 0, notTheFirst = 0;
+        for (var n = 0; n < 400; n++)
+        {
+            double In(double a, double b) => a + (b - a) * random.NextDouble();
+            var walls = Enumerable.Range(0, 2).Select(_ => Fx.Box(In(14, 22), In(18, 30), In(0.3, 2), In(6, 20), 0, 3, VolumeKind.Area, TerrainDeclarations.Impassable)).ToList();
+            var woods = Enumerable.Range(0, 2).Select(_ => Fx.Box(In(14, 22), In(18, 30), In(0.5, 4), In(8, 24), 0, 3, VolumeKind.Area, TerrainDeclarations.Difficult)).ToList();
+            WorldVolume[] all = [.. walls, .. woods];
+            var start = Fx.Model(12, 24);
+            double x = In(18, 27), y = In(18, 28);
+            var targets = Enumerable.Range(0, random.Next(2, 5)).Select(i => Fx.Model(x + In(-0.3, 0.3), y + 2 * i)).ToList();
+            // Another unit in the way, gone round as its perimeter; the targets as their bases.
+            PlacedModel[] others = [Fx.Model(In(15, 18), 22), Fx.Model(In(15, 18), 25)];
+            if (walls.Any(w => Distance.EdgeToEdge(start, w) <= 0 || targets.Any(t => Distance.EdgeToEdge(t, w) <= 0))) continue;
+            tables++;
+            PlacedModel[] models = [.. targets, .. others];
+            var units = new MoveUnits([.. targets.Select(_ => foe), .. others.Select(_ => third)], own, [foe]);
+            var jump = n % 3 == 0 ? new JumpTerms(6, Less: 6) : new JumpTerms(3);
+
+            bool Walks(PlacedModel t) => Movement.ContactInReach(start, t, 10, walls, Opr, all, 3, woods, 6, models: models, units: units);
+            bool Jumps(PlacedModel t)
+            {
+                var reach = MoveReach.Build(start, 10, walls, woods, 6, Opr, models, all, units: units, jump: jump);
+                return Movement.ContactPoints(start, t, UnitFormation.ContactGap, 16).Any(at => reach.Reaches(at));
+            }
+            var each = targets.Select(t => Walks(t) || Jumps(t)).ToList();
+
+            Assert.Equal(each, targets.Select(t => Movement.ContactInReach(start, t, 10, walls, Opr, all, 3, woods, 6, models: models, units: units, jump: jump)));
+            Assert.Equal(each.Contains(true), Movement.ContactInReach(start, targets, 10, walls, Opr, all, 3, woods, 6, null, models, units, jump));
+            Assert.Equal(targets.Any(Walks), Movement.ContactInReach(start, targets, 10, walls, Opr, all, 3, woods, 6, null, models, units, null));
+            if (!each.Contains(true)) continue;
+            found++;
+            if (!targets.Any(Walks)) { onlyByJump++; if (!each[0]) notTheFirst++; }
+        }
+        Assert.InRange(found, tables / 5, tables - tables / 5);
+        Assert.True(onlyByJump >= 20 && found - onlyByJump >= 5 && notTheFirst >= 5, $"{tables} tables, {found} reached, {onlyByJump} only by a jump, {notTheFirst} of those not at the first target");
+    }
+
+    [Fact]
+    public void No_target_is_in_reach_of_none() =>
+        Assert.False(Movement.ContactInReach(Fx.Model(12, 24), [], 12, [], Opr, [], 3, null, null, null, null, null, new JumpTerms(3)));
+
     /// <summary>Every take-off and landing on a 0.5" grid, each walk judged by Movement.Check.</summary>
     static bool Plain(PlacedModel start, PlacedModel target, double limit, double jump, List<WorldVolume> walls, List<WorldVolume> woods)
     {

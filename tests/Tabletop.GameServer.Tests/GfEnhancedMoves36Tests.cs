@@ -21,10 +21,11 @@ public class GfEnhancedMoves36Tests
 
     static readonly PropertySet Props = PropertiesJson.ToSet(TestProperties.CoreDocument36 with { Entries = [.. TestProperties.CoreDocument36.Entries, Enhanced] }, Guid.CreateVersion7);
 
-    static (Sim Sim, Unit Unit) Start(bool enhanced, params int[] dice)
+    static (Sim Sim, Unit Unit) Start(bool enhanced, params int[] dice) => Start(enhanced, [], dice);
+    static (Sim Sim, Unit Unit) Start(bool enhanced, PropertyInstance[] also, int[] dice)
     {
         var a = Unit("A", "4+", "4+", enhanced ? [P(Enhanced.Name)] : [], 3, []);
-        a = a with { Models = [a.Models[0] with { Properties = [P("Wolfborn")] }, a.Models[1] with { Properties = [P("Wolfborn")] }, a.Models[2]] };
+        a = a with { Models = [a.Models[0] with { Properties = [P("Wolfborn"), .. also] }, a.Models[1] with { Properties = [P("Wolfborn")] }, a.Models[2]] };
         var state = State([a], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20).Under(RuleSets.Gf360.Id);
         var sim = new Sim(state, GrimdarkFutureRules.V360, Props, new ScriptedDice(dice));
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
@@ -36,7 +37,7 @@ public class GfEnhancedMoves36Tests
     [InlineData(false, "Wolfborn: move up to D3\"")]
     public void The_offer_reads_the_parameter_in_its_label(bool enhanced, string label)
     {
-        var (sim, a) = Start(enhanced, 5, 3);
+        var (sim, a) = Start(enhanced, [P("Rapid Blink")], [5, 3]);                     // two offers: a list
         Assert.Equal(label, Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal).Choices.Single(c => c.Id == $"Wolfborn|{a.Id:N}").Label);
     }
 
@@ -46,7 +47,7 @@ public class GfEnhancedMoves36Tests
     public void The_reposition_rolls_one_die_more_per_parameter_and_moves_the_carriers(bool enhanced, int count, double allowance)
     {
         var (sim, a) = Start(enhanced, 5, 3);
-        sim.Answer(Samples.Team1, new Chosen($"Wolfborn|{a.Id:N}"));
+        sim.Use(Samples.Team1, $"Wolfborn|{a.Id:N}");
         var region = Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal(allowance, region.Allowance);
         Assert.Equal([a.Models[0].Id, a.Models[1].Id], region.ModelIds);

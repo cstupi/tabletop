@@ -150,8 +150,6 @@ public class ClausesActivateHeroToughTests
     {
         var u = Reanimators();
         var sim = Activate(u, [5, 4, 5], s => s.Append([new ModelsMoved([Shelve(s, u.Models[0].Id)]), new WoundsSet(u.Models[2].Id, 2)]));
-        Assert.Equal("Reanimation: restore 1 model and 1 wound?", sim.AskFor(Samples.Team1).Prompt);
-        sim.Answer(Samples.Team1, new Chosen("restore"));
         var roll = Reanimation(sim)!;
         Assert.Equal((3, 5), (roll.Dice.Count, roll.Threshold));                                                // RA2: one killed model + two wounds
         Assert.IsType<OnTable>(sim.Model(u.Models[0].Id).Location);                                            // RA3: the first 5 restores the model
@@ -168,19 +166,5 @@ public class ClausesActivateHeroToughTests
         var joined = u with { Models = [u.Models[0], u.Models[1], u.Models[2] with { Properties = [P("Hero"), P("Tough", 3)] }] };
         Assert.Null(Reanimation(Activate(joined, [5, 5], s => s.Append([new ModelsMoved([Shelve(s, joined.Models[0].Id)])]))));   // RA1
         Assert.Null(Reanimation(Activate(u, [5], _ => { })));                                                   // RA2: zero dice
-    }
-
-    [Fact]
-    public void Reanimation_asks_before_restoring()
-    {
-        var u = Reanimators();
-        var sim = Activate(u, [5], s => s.Append([new ModelsMoved([Shelve(s, u.Models[0].Id)])]));
-        Assert.IsType<OnShelf>(sim.Model(u.Models[0].Id).Location);                                             // RA4 "may": nothing yet
-        var ask = sim.AskFor(Samples.Team1);
-        Assert.Equal(GfReanimation.Question, ask.Question);
-        Assert.True(ask.AllowPass);
-        sim.Answer(Samples.Team1, new Passed());                                                                  // a pass is not restoring
-        Assert.IsType<OnShelf>(sim.Model(u.Models[0].Id).Location);
-        Assert.Null(sim.AskForOrNull(Samples.Team1));
     }
 }

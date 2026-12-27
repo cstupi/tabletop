@@ -31,7 +31,7 @@ public sealed class FrameProjector(CompiledScenario scenario)
             p.Models.Values.Select(ModelState).ToList(),
             p.Units.Values.Select(UnitState).ToList(),
             // Setup markers not moved in play, then the moved ones' projection entries.
-            p.Board.Table.Markers.Where(m => !p.Markers.ContainsKey(m.Id)).Concat(p.Markers.Values).Select(m => MarkerState(m, p.Control)).ToList(),
+            p.MarkersOnTable.Select(m => MarkerState(m, p.Control)).ToList(),
             p.OpenAsks.Values.Select(AskOf).ToList(),
             rolls,
             // Copied, not aliased: the applier keeps mutating these and every frame is kept for the run.
@@ -74,6 +74,7 @@ public sealed class FrameProjector(CompiledScenario scenario)
             Assignment a => ("assignment", a.Items.Select(OptionOf).ToList(), a.Targets, null),
             MoveRegion m => ("move_region", [], m.ModelIds, m.Allowance),
             TokenSpend t => ("token_spend", [], t.MaxByModel.Keys.ToList(), (double)t.MaxByModel.Values.Sum()),
+            MarkerPlacement m => ("marker_placement", [], [], m.Within),
             Confirmation => ("confirmation", [], [], null),
             _ => (ask.Legal.GetType().Name, [], [], null),
         };

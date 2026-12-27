@@ -23,6 +23,9 @@ describe('Hotkeys', () => {
     expect(intentOf('t', NO_MODIFIERS)).toEqual({ kind: 'toggleAllThreats' });
     expect(intentOf('Delete', NO_MODIFIERS)).toEqual({ kind: 'remove' });
     expect(intentOf('Backspace', NO_MODIFIERS)).toEqual({ kind: 'remove' });
+    expect(intentOf('Tab', NO_MODIFIERS)).toEqual({ kind: 'ping' });
+    expect(intentOf('p', NO_MODIFIERS)).toEqual({ kind: 'ping' });
+    expect(intentOf('Tab', { ...NO_MODIFIERS, shift: true })).toBeNull();
     expect(intentOf('z', NO_MODIFIERS)).toBeNull();
     expect(intentOf('/', NO_MODIFIERS)).toBeNull();
   });

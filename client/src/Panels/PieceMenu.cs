@@ -6,14 +6,12 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Client.Panels;
 
-/// <summary>The right-click menu: every property editable, each item one ordinary command (in setup, one setup edit). No admin mode, no confirmation dialog — the log is the accountability.</summary>
+/// <summary>The header's team menu and the roster's unit menu: each item one ordinary command. No admin mode, no confirmation dialog — the log is the accountability.</summary>
 public partial class PieceMenu : PopupMenu
 {
     readonly Session _s; readonly Action<string> _report; IReadOnlyList<MenuItem> _items = [];
     public event Action<Action<Guid>>? PickPieceRequested;    // the table resolves the next click to a piece id
     public event Action<Action<Point3>>? PickPointRequested;  // the table resolves the next click to a wire-frame point
-    /// <summary>Fired for every chosen item before its command is built; the owner handles the items that are not commands (Leave).</summary>
-    public event Action<MenuItem>? ItemChosen;
 
     public PieceMenu(Session s, Action<string> report) { _s = s; _report = report; IdPressed += OnPressed; }
 
@@ -33,7 +31,6 @@ public partial class PieceMenu : PopupMenu
     void OnPressed(long id)
     {
         var item = _items[(int)id];
-        ItemChosen?.Invoke(item);
         switch (item.Input)
         {
             case MenuInput.None: Send(item, null); break;

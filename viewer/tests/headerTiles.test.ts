@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { actionIcon, roundText, stepText, tileCount, tileDots, tiles, waitLineOf, type OutlineItem, type TeamTile } from '../src/lib/play/headerView';
+import { roundChange } from '../src/lib/play/logText';
 import { Names } from '../src/lib/play/names';
 import type { EventPayload } from '../src/lib/protocol/wire.generated';
 import { P1, TEAM1, TEAM2, askOf, at, boardOf, projectionOf, sample } from './play';
@@ -17,8 +18,20 @@ describe('HeaderView tiles (HeaderView.Tiles)', () => {
       [1, 'Team 1', 0, 1, 1, false, false], [2, 'Team 2', 3, 0, 0, true, true]]);
   });
 
+  it("the server's scores and word replace the projection's VP", () => {
+    const p = after({ kind: 'score_set', teamId: TEAM2, score: 3 });
+    const read = (scores?: Parameters<typeof tiles>[4]) => tiles(p, s.game, new Names(s.game, p), [], scores).map((x) => [x.score, x.word]);
+    expect(read()).toEqual([[0, 'VP'], [3, 'VP']]);
+    expect(read({ word: 'held', teams: { [TEAM1]: 2, [TEAM2]: 1 } })).toEqual([[2, 'held'], [1, 'held']]);
+  });
+
+  it("a round end's VP reads as a sentence", () => {
+    const p = after();
+    expect(roundChange({ kind: 'score_set', teamId: TEAM1, score: 10, gained: 6 }, new Names(s.game, p))).toBe('Team 1 scored 6 VP (10 in all)');
+  });
+
   it('past twelve units a tile draws its count', () => {
-    const t: TeamTile = { teamId: TEAM1, ordinal: 1, name: 'Team 1', score: 0, acted: 4, inPlay: 13, acting: false, mine: false };
+    const t: TeamTile = { teamId: TEAM1, ordinal: 1, name: 'Team 1', score: 0, word: 'VP', acted: 4, inPlay: 13, acting: false, mine: false };
     expect([tileDots(t), tileCount(t)]).toEqual([false, '4/13']);
   });
 

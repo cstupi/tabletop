@@ -84,7 +84,8 @@ public static class GfShooting
 
     /// <summary>
     /// p.8: "Each group may be fired at a different target, however you may fire only at up to two different targets". The Ask offers
-    /// each group only its own valid targets (TargetsByItem): a unit some model can see with a weapon of that group in range of it.
+    /// each group only its own valid targets (TargetsByItem): a unit some model can see with a weapon of that group in range of it. A pass is
+    /// not shooting.
     /// </summary>
     sealed class DeclareTargetsStep : IStep
     {
@@ -92,6 +93,10 @@ public static class GfShooting
         public StepOutcome Run(StepContext ctx)
         {
             var unit = ctx.Frame.Context.ActorUnitId!.Value;
+            var closed = ctx.History.LastClosed();
+            var aimed = closed is { Ask.Legal: Assignment asked, Single: Assigned named } ? named.Targets.Where(kv => asked.TargetsOf(kv.Key).Contains(kv.Value)).Select(kv => kv.Value).ToList() : [];
+            // Don't shoot: no weapon is aimed, so the unit did not shoot and nothing that starts or follows a shooting runs.
+            if (closed is not null && aimed.Count == 0) return new Finish([]);
             var all = GfShooting.Groups(ctx.State, ctx.Properties, unit, ctx.Frame.Id);
             // p.14 Limited: a weapon already fired this game is left out of the groups, which is the rule acting. Recorded on the run that completes.
             var offered = all.SelectMany(g => g.WeaponIds).ToHashSet();
@@ -99,15 +104,14 @@ public static class GfShooting
                     .Any(w => w.Stats.ContainsKey(GfNames.Range) && w.Properties.Any(p => p.Name == "Limited") && !offered.Contains(w.Id)))
                 ctx.Applied.Add("Limited");
             // "The closest valid target": the declared targets the Ask listed as closest are recorded on this frame (GfTargets).
-            if (ctx.History.LastClosed() is { } closed)
-                return new Complete([], closed is { Ask.Legal: Assignment { Closest: { } closest } offer, Single: Assigned answered }
-                    ? GfTargets.Keys(closest, answered.Targets.Where(kv => offer.TargetsOf(kv.Key).Contains(kv.Value)).Select(kv => kv.Value)) : null);
+            if (closed is not null) return new Complete([], closed.Ask.Legal is Assignment { Closest: { } closest } ? GfTargets.Keys(closest, aimed) : null);
             var groups = all.Select(g => (Group: g, Targets: ValidTargets(ctx, unit, g))).Where(x => x.Targets.Count > 0).ToList();
             if (groups.Count == 0) return new Finish([]);
             var targets = groups.SelectMany(x => x.Targets).Distinct().ToList();
             return new OpenAsks([ctx.Ask("declare_targets", "Declare weapon groups and up to two targets", ctx.ActorTeam!.Value,
                 new Assignment(groups.Select(x => new AskOption(x.Group.Name, x.Group.Name, x.Group.WeaponIds)).ToList(), targets, 2,
-                    groups.ToDictionary(x => x.Group.Name, x => x.Targets), GfTargets.Offered(ctx, unit, targets)))]);
+                    groups.ToDictionary(x => x.Group.Name, x => x.Targets), GfTargets.Offered(ctx, unit, targets)),
+                allowPass: !ctx.Projection.Units[unit].Conditions.Contains(GfNames.InstinctiveCondition))]);   // Instinctive: "it must immediately attack"
         }
     }
 

@@ -149,9 +149,7 @@ static partial class SpecialGames
         static Guid ModelOf(Projection p, string unit) => p.Models.Values.First(m => AskPicks.UnitNameOf(p, m.Id) == unit).Id;
         var script = Plays((ask, _) => AskPicks.Activate(ask, "Red unit 1", "Hold") ?? AskPicks.Activate(ask, "Red unit 2", "Hold") ?? AskPicks.Activate(ask, "Red unit 3", "Hold")
                 ?? AskPicks.Activate(ask, "Red unit 4", "Hold") ?? AskPicks.Activate(ask, "Blue unit 1", "Hold"),
-            ("react", (ask, p) => ask.Prompt != "Before attacking" ? null
-                : AskPicks.ShooterOf(ask, p) == "Red unit 1" && ask.Legal is Options o && o.Choices.Any(c => c.Id == "cast") ? new Chosen("cast") : new Passed()),
-            ("cast", (ask, p) => AskPicks.Spell(ask, p, spell, "Red unit 1")),
+            ("cast", (ask, p) => AskPicks.ShooterOf(ask, p) == "Red unit 1" ? AskPicks.Spell(ask, p, spell, "Red unit 1") : new Passed()),
             ("spell_targets", (ask, p) => AskPicks.Pieces(ask, p, "Red unit 1")),
             (AskQuestions.SpendTokens, (ask, p) => new TokensSpent(ask.Legal is TokenSpend t && t.MaxByModel.ContainsKey(ModelOf(p, "Red unit 2"))
                 ? new Dictionary<Guid, int> { [ModelOf(p, "Red unit 2")] = 1 } : new Dictionary<Guid, int>())),

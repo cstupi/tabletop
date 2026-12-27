@@ -18,7 +18,7 @@ public class GfPickActivesTests
     }
 
     static IReadOnlyList<string> Offered(Sim sim) =>
-        sim.AskForOrNull(Samples.Team1) is { Question: AskQuestions.React, Legal: Options o } ? o.Choices.Select(c => c.Id).ToList() : [];
+        [.. sim.Offered(Samples.Team1).Select(c => c.Id)];
 
     [Fact]
     public void Mend_picks_a_friendly_model_with_tough_within_3_and_removes_d3_wounds()
@@ -28,7 +28,7 @@ public class GfPickActivesTests
         var plain = Unit("C", "4+", "4+", [], 1, []);
         var sim = Holding(a, [Unit("E", "4+", "4+", [], 1, [])], [4, 4, 4, 4], friends: [plain]);
         sim.Append([new WoundsSet(a.Models[1].Id, 2)]);
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Mend", a.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key("Mend", a.Models[0].Id));
         var ask = sim.AskFor(Samples.Team1);
         Assert.Equal(new[] { a.Models[0].Id, a.Models[1].Id }.Order(), Assert.IsType<PieceSelection>(ask.Legal).Eligible.Order());   // models with Tough within 3"
         sim.Answer(Samples.Team1, new SelectedPieces([a.Models[1].Id]));
@@ -41,7 +41,7 @@ public class GfPickActivesTests
     {
         var a = Unit("A", "4+", "4+", [], 1, [P("Fatigue Debuff")]); var e = Unit("E", "4+", "4+", [], 1, []);
         var sim = Holding(a, [e], [1, 1, 1, 1]);
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Fatigue Debuff", a.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key("Fatigue Debuff", a.Models[0].Id));
         sim.Answer(Samples.Team1, new SelectedPieces([e.Id]));
         Assert.Contains(GfNames.Fatigued, sim.Unit(e.Id).Conditions);
         Assert.Equal(1, GfPick.Uses(sim.State, a.Id, GfPick.Key("Fatigue Debuff", a.Models[0].Id)));
@@ -54,7 +54,7 @@ public class GfPickActivesTests
         var e = Unit("E", "4+", "4+", [], 5, []);
         var sim = Holding(a, [e], [2, 1, 5, .. Enumerable.Repeat(6, 20)], apart: 10);
         var key = GfPick.Key("Storm of War", a.Models[0].Id);
-        sim.Answer(Samples.Team1, new Chosen(key));
+        sim.Use(Samples.Team1, key);
         var first = sim.AskFor(Samples.Team1);
         Assert.Equal(GfNames.RuleTarget, first.Question);
         Assert.Contains("1 of 2", first.Prompt);                                           // two dice of three scored 2+
@@ -74,7 +74,7 @@ public class GfPickActivesTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Storm of Change")]); var e = Unit("E", "4+", "4+", [], 1, []);
         var sim = Holding(a, [e], [1, 1, 1, 4, 4, 4], apart: 10);
         var key = GfPick.Key("Storm of Change", a.Models[0].Id);
-        sim.Answer(Samples.Team1, new Chosen(key));
+        sim.Use(Samples.Team1, key);
         Assert.NotEqual(GfNames.RuleTarget, sim.AskForOrNull(Samples.Team1)?.Question);
         Assert.Equal(1, GfPick.GameUses(sim.State, key));
     }
@@ -85,7 +85,7 @@ public class GfPickActivesTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Casting Debuff")]);
         var caster = Unit("C", "4+", "4+", [], 1, [P("Caster", 1)]); var plain = Unit("E", "4+", "4+", [], 1, []);
         var sim = Holding(a, [caster, plain], [4, 4]);
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Casting Debuff", a.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key("Casting Debuff", a.Models[0].Id));
         Assert.Equal([caster.Id], Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal).Eligible);
     }
 

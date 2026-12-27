@@ -322,6 +322,7 @@ public static class LiveProperties
         // Hits no weapon and no attack made: every attacker rule that acts on a hit acts on its weapons or its attacks ("its weapons get AP(+1)",
         // "hits from weapons", "hits from this model's weapons"), so none acts on these. What the rule dealing them adds is its own caller's.
         if (side == Side.Attacker && ix.UnarmedHits) return [];
+        EngineWork.Gathered();
         var party = ix.Of(side);
         var state = ix.State;
         var unit = state.Projection.Units[party.UnitId];

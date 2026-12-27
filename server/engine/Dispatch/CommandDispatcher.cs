@@ -49,6 +49,7 @@ public sealed class CommandDispatcher(IRulesEngine engine)
         if (MenuLimits.Breach(state, command, engine.Properties) is { } bound) return new Refused(RefusalReason.Unknown, bound);
         if (MenuTranslation.Translate(state, command, out var missing) is not { } payload)
             return new Refused(RefusalReason.Unknown, missing ?? "unknown command");
+        if (command is MoveModels late && HandMoves.AlreadyPlaced(state, late) is { } placed) return new Refused(RefusalReason.Illegal, placed);
         if (payload is RoundStarted r) payload = r with { Changes = engine.RoundStartChanges(state, r.Round) };
         var verdict = command is MoveModels move ? EnforcementPolicy.Decide(state.Info.Enforcement, HandMoves.Judge(state, move, actor)) : new Accept(null);
         switch (verdict)
