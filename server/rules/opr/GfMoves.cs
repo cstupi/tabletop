@@ -25,14 +25,14 @@ public static partial class GfMoves
     /// Owner ruling: "The unit would only move as fast as its slowest model to retain cohesion." The action's distance is the least over the unit's
     /// models in play of each model's own (StatReader.ActionDistance on a party of that one model: its own rules, the unit's own and granted rules, and
     /// every "This model and its unit" rule a model of the unit carries, a Fast Aura or a Musician). The slowest model's set is settled again through
-    /// `settle` (a step's ctx.Settle, which lists what acted), the others with no recorder. `interaction` builds the read for a party.
+    /// `settle` (a step's ctx.Settle, which lists what acted) when one is given, the others with no recorder. `interaction` builds the read for a party.
     /// </summary>
     public static double SlowestDistance(GameState state, Guid unit, string action, Func<Party, Interaction> interaction, Func<Interaction, LiveSet>? settle = null)
     {
         var models = Lookup.AliveModels(state, unit);
         var parties = models.Count == 0 ? [Party.Whole(state, unit)] : models.Select(m => Party.Of(state, unit, [m], [])).ToList();
-        var slowest = parties.MinBy(p => StatReader.ActionDistance(LiveProperties.Settle(interaction(p)), Side.Attacker, action))!;
-        return StatReader.ActionDistance((settle ?? (ix => LiveProperties.Settle(ix)))(interaction(slowest)), Side.Attacker, action);
+        double Own(Party p) => StatReader.ActionDistance(LiveProperties.Settle(interaction(p)), Side.Attacker, action);
+        return settle is null ? parties.Min(Own) : StatReader.ActionDistance(settle(interaction(parties.MinBy(Own)!)), Side.Attacker, action);
     }
 
     /// <summary>A rule restricting "models with this special rule" to some actions (Immobile, 3.5.1 Artillery, 3.6 Cumbersome) restricts the whole unit
@@ -235,7 +235,7 @@ public static partial class GfMoves
                 if (marks.Count > 0 || ctx.Rolls.Count > 0)
                     return new Complete(marks, new Dictionary<string, int> { ["activation_marked"] = 1, ["reanimation_restores"] = restores }, Repeat: true);
             }
-            // "For each 5+ you may restore one model/wound": asked once, then applied (GfReanimation.Offer).
+            // "For each 5+ you may restore one model/wound" (GfReanimation.Offer).
             if (ctx.Frame.Value("reanimation_restores") > 0 && ctx.Frame.Value("reanimation_asked") == 0 && ctx.Frame.Value("dangerous_dice") == 0
                 && GfReanimation.Offer(ctx, unit, ctx.Frame.Value("reanimation_restores")) is { } offered) return offered;
             var live = Lone(ctx, unit, ctx.Frame.Context.Action);
@@ -267,7 +267,7 @@ public static partial class GfMoves
     {
         public string Name => "casting-window";
         public StepOutcome Run(StepContext ctx) =>
-            Tabletop.Engine.Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) ?? new Complete([], GfCasting.MarkWindow(ctx), Repeat: ctx.History.Children.Count > 0);
+            Tabletop.Engine.Interpreter.Windows.Run(ctx, GfNames.BeforeAttacking) ?? new Complete([], GfCasting.MarkWindow(ctx), Repeat: Tabletop.Engine.Interpreter.Windows.Reopens(ctx));
     }
 
     /// <summary>
@@ -422,15 +422,15 @@ public static partial class GfMoves
             var unit = ctx.Frame.Context.ActorUnitId!.Value;
             if (ctx.Projection.Units[unit].Conditions.Contains(GfNames.Shaken)) return new Finish([new ConditionSet(new Subject(SubjectKind.Unit, unit), GfNames.Shaken, false)]);
             if (ctx.History.Children.Count > 0) return ctx.History.Children[^1].Finished || ctx.History.Children[^1].Abandoned ? new Complete([]) : new OpenAsks([]);
+            // `shoot_or_not`, which older logs asked here.
             if (ctx.History.LastClosed() is { } closed) return closed.Single is Chosen { OptionId: "shoot" } ? new Push(GfNames.Shooting, ctx.Frame.Context) : new Complete([]);
             // 3.6.0 p.14 Cumbersome: "can’t shoot when moving" — any model of this activation's move went some distance.
             if (ctx.Frame.Value("distance_used_tenths") > 0 && OprCore.Of(ctx.State).HasCumbersome && AnyModelHas(ctx.State, ctx.Properties, unit, GfNames.Cumbersome))
                 return new Complete([], new Dictionary<string, int> { ["cumbersome_no_shot"] = 1 });
             var canShoot = GfShooting.Groups(ctx.State, ctx.Properties, unit, null).Any(g => GfShooting.ValidTargets(ctx, unit, g).Count > 0);
             if (!canShoot) return new Complete([]);
-            // Instinctive: "it must immediately attack the closest valid target".
-            if (ctx.Projection.Units[unit].Conditions.Contains(GfNames.InstinctiveCondition)) return new Push(GfNames.Shooting, ctx.Frame.Context);
-            return new OpenAsks([ctx.Ask("shoot_or_not", "Shoot?", ctx.ActorTeam!.Value, new Options([new AskOption("shoot", "Shoot", [unit]), new AskOption("pass", "Don't shoot", [])]))]);
+            // Whether to shoot is the targets' question, which may be passed (GfShooting.DeclareTargetsStep).
+            return new Push(GfNames.Shooting, ctx.Frame.Context);
         }
     }
 
@@ -471,6 +471,6 @@ public static partial class GfMoves
         public string Name => name;
         /// <summary>A use taken here reopens the window with a fresh history, as the casting window does, so a unit holding several rules at the point is
         /// offered each; a rule's own usage_count keeps it from being offered again. An activation opened before its action ran the activation-start window then (GfActivate). A rule's optional roll at the point is asked first (GfHooks.OptionalRoll).</summary>
-        public StepOutcome Run(StepContext ctx) => point == GfNames.ActivationStart && GfActivate.Opened(ctx.Frame) ? new Complete([]) : GfHooks.OptionalRoll(ctx, point) ?? Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], null, Repeat: ctx.History.Children.Count > 0);
+        public StepOutcome Run(StepContext ctx) => point == GfNames.ActivationStart && GfActivate.Opened(ctx.Frame) ? new Complete([]) : GfHooks.OptionalRoll(ctx, point) ?? Tabletop.Engine.Interpreter.Windows.Run(ctx, point) ?? new Complete([], Tabletop.Engine.Interpreter.Windows.Skips(ctx, point), Repeat: Tabletop.Engine.Interpreter.Windows.Reopens(ctx));
     }
 }

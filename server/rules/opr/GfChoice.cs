@@ -74,7 +74,7 @@ public static class GfChoice
             {
                 var (entry, choices) = offers[answers.Count];
                 return new OpenAsks([ctx.Ask("choose_effect", $"{entry.Name}: pick one effect", team,
-                    new Options(choices.Select(o => new AskOption(o, o, [defender])).ToList()), allowPass: true)]);
+                    new Options(choices.Select(o => new AskOption(o, o, [defender])).ToList()), allowPass: true, rule: entry.Name)]);
             }
             var subject = new Subject(SubjectKind.Unit, defender);
             var held = ctx.Projection.Units[defender].Conditions;
@@ -202,7 +202,7 @@ public static class GfChoice
                 return new Complete(changes);
             }
             return new OpenAsks([ctx.Ask("choose_effect", $"{entry.Name}: pick one effect", ctx.ActorTeam!.Value,
-                new Options(choices.Select(c => new AskOption(c, c, [unit])).ToList()), allowPass: true)]);
+                new Options(choices.Select(c => new AskOption(c, c, [unit])).ToList()), allowPass: true, rule: entry.Name)]);
         }
     }
 }

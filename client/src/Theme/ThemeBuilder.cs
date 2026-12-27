@@ -87,6 +87,7 @@ public static class ThemeBuilder
         foreach (var (v, c) in new[] { (Variation.Dim, u.DimText), (Variation.Accent, u.Accent), (Variation.Success, u.Success), (Variation.Failure, u.Failure), (Variation.Warning, u.Warning) }) LabelVariant(t, v, c: C(c));
         LabelVariant(t, Variation.Display, u.Display); LabelVariant(t, Variation.Mono, UiThemes.Mono with { Size = UiThemes.Scaled(UiThemes.Mono.Size, u.TextSize) }, C(u.Text)); LabelVariant(t, Variation.Numerals, u.Numerals, C(u.Dice.Mark)); LabelVariant(t, Variation.Banner, u.Display with { Size = UiThemes.Scaled(48, u.TextSize) }, C(u.Accent));
         t.SetColor("font_outline_color", Variation.Banner, C(u.Background)); t.SetConstant("outline_size", Variation.Banner, 6);
+        LabelVariant(t, Variation.Headline, u.Display with { Size = UiThemes.Scaled(32, u.TextSize) }, C(u.Text));
         LabelVariant(t, Variation.BannerDetail, u.Display with { Size = UiThemes.Scaled(24, u.TextSize) }, C(u.Text));
         t.SetColor("font_outline_color", Variation.BannerDetail, C(u.Background)); t.SetConstant("outline_size", Variation.BannerDetail, 4);
         Vocabulary(t, u);

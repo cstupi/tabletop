@@ -130,6 +130,17 @@ public class LobbyEditionTests
         Assert.Equal(Json(GrimdarkFutureRules.V351.OptionCatalog), Json((await late.ConnectAsync(g.Participants[1].AccountId, g.GameId)).Options));
     }
 
+    [Fact]
+    public async Task A_scoring_the_new_edition_does_not_offer_goes_back_to_its_default()
+    {
+        var v360 = await db.SeedPropertiesAsync(RuleSets.Gf360.Id, "Grimdark Future v3.6.0");
+        var (f, g, creator, other) = await LobbyAsync();
+        await using var _ = creator; await using var __ = other; using var ___ = f;
+        await creator.SendAsync(Edit(Configure(v360, new Dictionary<string, string> { ["scoring"] = "domination", ["melee_separation"] = "off" })));
+        var game = (await creator.ExpectAsync<GameInfoMessage>()).Game;
+        Assert.Equal((RuleSets.Gf360.Id, "melee_separation"), (game.GameRules, Assert.Single(game.OptionalRules).Key));
+    }
+
     static Army Sample(string system, string edition) => Tabletop.Content.Tests.ArmyTests.Sample() with { GameSystem = system, Edition = edition };
 
     /// <summary>The lobby moved onto the rule set, the creator holding one Grimdark Future 3.6 and one Age of Fantasy 3.6 army.</summary>

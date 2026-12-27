@@ -34,9 +34,7 @@ public sealed class KeyBindings
         [Intent.Sight] = [B(HotKey.L)],
         [Intent.Measure] = [B(HotKey.M)],
         [Intent.MeasureHeld] = [B(HotKey.Ctrl, null, null)],
-        [Intent.Ping] = [B(HotKey.P)],
-        [Intent.NextUnit] = [B(HotKey.Tab, false)],
-        [Intent.PreviousUnit] = [B(HotKey.Tab, true)],
+        [Intent.Ping] = [B(HotKey.Tab), B(HotKey.P)],             // Next unit and Previous unit have no key of their own (#159)
         [Intent.FocusCamera] = [B(HotKey.Space)],
         [Intent.Undo] = [B(HotKey.Z, null, true)],
         [Intent.ToggleLog] = [B(HotKey.G)],

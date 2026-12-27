@@ -92,8 +92,9 @@ public class OutOfSetAnswerTests
     static (Sim Sim, Tabletop.Content.Unit Charger, Tabletop.Content.Unit Target) Charging(Enforcement enforcement = Enforcement.Warn)
     {
         var warriors = Unit("Warriors", "4+", "4+", [], 1, [], Melee("CCW", 1));
-        var dwarves = Unit("Dwarves", "4+", "4+", [], 2, [], Melee("Hammer", 1));
-        var sim = Sim.Gf(State([warriors], [dwarves], x1: -8, x2: 0, enforcement: enforcement), 1, 1, 1, 1, 1, 1, 1, 1);
+        var dwarves = Unit("Dwarves", "4+", "4+", [], 2, [], Melee("Hammer", 1)); var others = Unit("Others", "4+", "4+", [], 1, []);
+        var sim = Sim.Gf(State([warriors], [dwarves, others], x1: -8, x2: 0, enforcement: enforcement), 1, 1, 1, 1, 1, 1, 1, 1);
+        sim.Beside(dwarves.Id, others.Id);
         sim.Start(GfNames.ChargeSeq, new SequenceContext(warriors.Id, [], [], GfNames.Charge));
         return (sim, warriors, dwarves);
     }
@@ -187,8 +188,9 @@ public class OutOfSetAnswerTests
 
     static (Sim Sim, Tabletop.Content.Unit Wizard) Casting(params int[] dice)
     {
-        var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]); var grunts = Unit("Grunts", "4+", "5+", [], 3, []);
-        var sim = new Sim(State([wizard], [grunts], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(Fireball), new ScriptedDice(dice));
+        var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]); var grunts = Unit("Grunts", "4+", "5+", [], 3, []); var others = Unit("Others", "4+", "5+", [], 1, []);
+        var sim = new Sim(State([wizard], [grunts, others], x1: -4, x2: 4), new WithSequences(GrimdarkFutureRules.V351, WithSequences.Parent("test-parent", "w")), TestProperties.WithSpells(Fireball), new ScriptedDice(dice));
+        sim.Beside(grunts.Id, others.Id);
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.CastingSeq, new SequenceContext(wizard.Id, [], [], null));
         return (sim, wizard);
@@ -240,12 +242,12 @@ public class OutOfSetAnswerTests
     [Fact]
     public void A_reaction_that_is_not_an_option_is_a_pass()
     {
-        var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]); var grunts = Unit("Grunts", "4+", "5+", [], 3, []);
+        var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3), P("Defense Debuff")]); var grunts = Unit("Grunts", "4+", "5+", [], 3, []);
         var bolt = new EntryDocument("Bolt", CatalogKind.Spell, false, null, 1, "Test Book", "Target enemy unit within 12\" takes 1 hit.", new SpellTargeting(TargetSide.Enemy, TargetGrain.Unit, 1, 12), []);
-        var sim = new Sim(State([wizard], [grunts], x1: -4, x2: 4), GrimdarkFutureRules.V351, TestProperties.WithSpells(bolt), new ScriptedDice([5]));   // the window opens only with a spell to cast
+        var sim = new Sim(State([wizard], [grunts], x1: -4, x2: 4), GrimdarkFutureRules.V351, TestProperties.WithSpells(bolt), new ScriptedDice([5]));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(wizard.Id, [], [], GfNames.Hold));
-        Assert.IsType<Options>(sim.AskFor(Samples.Team1).Legal);
+        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);                   // a spell and a Debuff: a list
         sim.Answer(Samples.Team1, new Chosen("bogus"));
         Assert.DoesNotContain(sim.Emitted.OfType<SequenceStarted>(), s => s.Sequence == GfNames.CastingSeq);
         Assert.Empty(sim.State.Projection.Stack);

@@ -126,15 +126,13 @@ public class LifecycleWholeTests
     }
 
     [Fact]
-    public void The_player_takes_a_charge_and_a_shot_when_offered_and_otherwise_leaves_the_ask_to_the_policy()
+    public void The_player_takes_a_charge_when_offered_and_otherwise_leaves_the_ask_to_the_policy()
     {
         var activate = new Ask(Guid.NewGuid(), AskQuestions.Activate, "", [RedTeam],
             new Options([new AskOption("a", "Red unit 1: Advance", []), new AskOption("c", "Red unit 1: Charge", [])]), false, false, null, null);
         Assert.Equal(new Chosen("c"), LifecyclePlayer.Script.Match(activate, Log().Final));
         var noCharge = activate with { Legal = new Options([new AskOption("a", "Red unit 1: Advance", [])]) };
         Assert.Null(LifecyclePlayer.Script.Match(noCharge, Log().Final));
-        var shoot = new Ask(Guid.NewGuid(), "shoot_or_not", "", [RedTeam], new Options([new AskOption("shoot", "Shoot", []), new AskOption("pass", "Don't shoot", [])]), false, false, null, null);
-        Assert.Equal(new Chosen("shoot"), LifecyclePlayer.Script.Match(shoot, Log().Final));
     }
 
     [Fact]

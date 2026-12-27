@@ -4,7 +4,7 @@ import type { Overlay } from './interaction';
 import { GLOW, teamColour } from './palette';
 import { BOARD_DEFAULTS, type BoardColours, LABEL_SCALE, labelText, terrainStyle, withAlpha } from './style';
 import type { Glow } from '../play/decisionBox';
-import { type View, type Viewport, gridStep, toScreen } from './transform';
+import { type View, type Point, type Viewport, gridStep, toScreen } from './transform';
 
 const WARNING = '#ffc44e';
 const RIM = 'rgba(0, 0, 0, 0.45)';
@@ -233,6 +233,7 @@ function drawModel(ctx: Ctx, model: Scene['models'][number], scene: Scene, view:
   }
   const mark = o.marks?.get(model.id);
   if (mark !== undefined) haloText(ctx, mark, centre, '#ff6b5c', withAlpha(c.bg, 0.8), 'bold 14px system-ui, sans-serif');
+  if (model.carries === true) drawCarried(ctx, { x: centre.x + radius * 0.75, y: centre.y - radius * 0.75 }, Math.max(7, radius * 0.45));
   if (view.scale > 6) {
     const tags = o.showLabels
       ? [model.wounds > 0 ? `-${model.wounds}` : '', ...model.conditions.map((x) => x[0]!.toUpperCase())].filter(Boolean).join(' ')
@@ -240,6 +241,21 @@ function drawModel(ctx: Ctx, model: Scene['models'][number], scene: Scene, view:
     if (tags.length > 0) haloText(ctx, tags, { x: centre.x, y: centre.y - radius - 7 }, c.label, withAlpha(c.bg, 0.8), SMALL_FONT);
     if (model.z > 0.01) haloText(ctx, `${+model.z.toFixed(1)}"`, { x: centre.x, y: centre.y + radius + 7 }, c.label, withAlpha(c.bg, 0.8), SMALL_FONT);
   }
+}
+
+/** The badge of a unit that carries an objective marker: the objective icon's rings in dark ink on the neutral marker's gold (CarriedMarkers.Badge). */
+function drawCarried(ctx: Ctx, at: Point, radius: number): void {
+  circle(ctx, at, radius);
+  ctx.fillStyle = '#F2CC33';
+  ctx.fill();
+  ctx.strokeStyle = '#101418';
+  ctx.lineWidth = Math.max(1.25, radius * 0.14);
+  ctx.stroke();
+  circle(ctx, at, radius * 0.55);
+  ctx.stroke();
+  circle(ctx, at, radius * 0.18);
+  ctx.fillStyle = '#101418';
+  ctx.fill();
 }
 
 /** The activated band's width on screen: ACTIVATED_WIDTH inches, at least 2.5 px. */

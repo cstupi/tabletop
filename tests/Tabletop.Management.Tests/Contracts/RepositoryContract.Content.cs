@@ -119,6 +119,30 @@ public abstract partial class RepositoryContract
     }
 
     [Fact]
+    public async Task Army_patch_renames_a_unit_and_its_reinforcement_copy_and_keeps_their_meshes()
+    {
+        var owner = await NewAccount();
+        var small = SmallArmy();
+        var squad = small.Units[0];
+        Unit Copy(int ordinal, string name, string rule) => squad with { Id = Guid.CreateVersion7(), Ordinal = ordinal, Name = name, Reserve = new UnitReserve(rule, squad.Id),
+            Models = [new ModelSlot(Guid.CreateVersion7(), 0, name, new Dictionary<string, string>(), [], Base.Circle(1), 1.5, null, [], null)] };
+        var army = small with { Units = [.. small.Units, Copy(3, "Squad", "Reinforcement"), Copy(4, "Hatchling", "Spawn")] };
+        var foreign = SmallArmy("Foreign");
+        await Armies.Insert(owner, army);
+        await Armies.Insert(owner, foreign);
+        var mesh = Guid.CreateVersion7();
+        await Armies.Patch(owner, army.Id, new PatchArmyRequest(null, [new UnitPatch(squad.Id, mesh)], null));
+
+        var renamed = (await Armies.Patch(owner, army.Id, new PatchArmyRequest(null, [new UnitPatch(squad.Id, null, "Lt. Vance"), new UnitPatch(foreign.Units[0].Id, null, "Theirs")], null)))!;
+        Assert.Equal(["Lt. Vance", "Walker", "Swarm", "Lt. Vance", "Hatchling"], renamed.Units.Select(u => u.Name));
+        Assert.All(renamed.Units[0].Models, m => Assert.Equal(mesh, m.AssetId));                     // a name alone clears no mesh
+        Assert.Equal("Squad", (await Armies.Get(owner, foreign.Id))!.Units[0].Name);
+
+        var both = (await Armies.Patch(owner, army.Id, new PatchArmyRequest(null, [new UnitPatch(army.Units[1].Id, mesh, "Old Iron")], null)))!;
+        Assert.Equal(("Old Iron", (Guid?)mesh), (both.Units[1].Name, both.Units[1].Models[0].AssetId));
+    }
+
+    [Fact]
     public async Task Army_mesh_uses_count_the_owners_slots_per_unit_model_and_mesh_across_armies()
     {
         var owner = await NewAccount();

@@ -20,7 +20,7 @@ public static class UnitActionsView
 
     /// <summary>
     /// The bar for my open Ask, over its acting unit: for an activation (activate, act_or_end_phase) the selected unit, with its options (the activated unit where the Ask is asked inside its activation);
-    /// for any other Ask the unit of mine acting now (the action frame's), else the selected unit of mine the Ask names, with all the Ask's
+    /// for a move a rule makes, the unit it moves; for any other Ask the unit of mine acting now (the action frame's), else the selected unit of mine the Ask names, with all the Ask's
     /// options. Then the card's foot actions, numbered after the tiles. Null while watching or replaying, for another team's Ask, with no such
     /// unit or one with no model on the table. The keys are the box's numbering when given (numbered), else the box's own (an activation's
     /// narrowed to the unit's options).
@@ -45,7 +45,8 @@ public static class UnitActionsView
         else
         {
             bool Named(Guid u) => mine.Highlights.Any(id => id == u || p.Models.GetValueOrDefault(id)?.UnitId == u);
-            if (HeaderView.ActionFrame(p)?.Context.ActorUnitId is { } actor && Mine(actor)) unit = actor;
+            if (RuleMoves(ask, p) is { } moved) unit = moved;
+            else if (HeaderView.ActionFrame(p)?.Context.ActorUnitId is { } actor && Mine(actor)) unit = actor;
             else if (selected is { } s && Mine(s) && Named(s)) unit = s;
             else return null;
             shown = ask.Legal is Options o ? o.Choices : [];
@@ -53,10 +54,14 @@ public static class UnitActionsView
         }
         if (Anchor(p, unit) is not { } anchor) return null;
         var tiles = DecisionCard.Groups(ask, shown, numbered, p, game, new Names(game, p), NoWounds).SelectMany(g => g.Tiles).ToList();
-        var actions = CardActions.Numbered(CardActions.Of(ask, mine.Mode, p), numbered.Count).Where(a => a.Id is not (CardActions.Walk or CardActions.Jump)).ToList();
+        var actions = CardActions.Numbered(CardActions.Of(ask, mine.Mode, p), numbered.Count).Where(a => a.Id is not (CardActions.Walk or CardActions.Jump))
+            .Select(a => a.Id == CardActions.Commit && ask.Rule is not null ? a with { Icon = null } : a).ToList();          // the rule's name over the unit it moves
         var targets = ask.Legal is Assignment a ? TargetsOf(p, new TargetAssignment(a).Candidates) : [];
         return new UnitActions(ask.Id, unit, anchor, tiles, actions, targets);
     }
+
+    /// <summary>The unit a rule's move takes, which may be the other team's (Mind Control); null for any other Ask.</summary>
+    static Guid? RuleMoves(Ask ask, Projection p) => ask is { Rule: not null, Legal: MoveRegion { ModelIds: [var first, ..] } } ? p.Models.GetValueOrDefault(first)?.UnitId : null;
 
     /// <summary>The point above a unit's tallest model at its models' centroid; null with none on the table.</summary>
     public static Point3? Anchor(Projection p, Guid unit)

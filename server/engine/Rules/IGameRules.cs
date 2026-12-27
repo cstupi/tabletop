@@ -8,8 +8,9 @@ using Tabletop.Protocol;
 namespace Tabletop.Engine.Rules;
 
 public sealed record RollSpec(string Roll, RollConvention Convention, Func<LiveSet, Side, TargetRead?> Threshold);
-/// <summary>One team's offer at a window. Range, when set, is the option's reach from the model using it, which the react Ask's option carries (AskOption.Range).</summary>
-public sealed record Reaction(Guid TeamId, string OptionId, string Label, string Sequence, SequenceContext Context, TargetRange? Range = null);
+/// <summary>One team's offer at a window. Range, when set, is the option's reach from the model using it, which the react Ask's option carries (AskOption.Range).
+/// Direct: when it is its team's only offer the window opens it without asking first (Windows.Run); its own first question can be passed.</summary>
+public sealed record Reaction(Guid TeamId, string OptionId, string Label, string Sequence, SequenceContext Context, TargetRange? Range = null, bool Direct = false);
 public sealed record SequenceStart(string Sequence, SequenceContext Context);
 
 /// <summary>A breach found in the engine's own proposal (enforcement spec → Who raises a breach). Under strict it always ends the game, with these winners.</summary>
@@ -60,6 +61,8 @@ public interface IGameRules
     FirstTeamDecision FirstTeam(GameState state, int round, IReadOnlyList<Guid> teams);
     /// <summary>The team's turn Ask now, read from the phase in state.Projection.Scheduler.Phase; the action rows are properties.Actions; null when its legal set is empty.</summary>
     TurnAsk? LegalTurn(GameState state, PropertySet properties, Guid teamId);
+    /// <summary>Is there a LegalTurn at all? The rotation asks it of every team in turn, so a ruleset answers it without building the Ask where it can. Wrapping rulesets must forward it.</summary>
+    bool HasLegalTurn(GameState state, PropertySet properties, Guid teamId) => LegalTurn(state, properties, teamId) is not null;
     /// <summary>What a turn answer means; null when it names nothing (treated as a pass).</summary>
     Activation? ReadAnswer(GameState state, Guid teamId, AskAnswer answer);
     /// <summary>For an activation with no sequence: is its work done (deploy: every model placed).</summary>
@@ -76,6 +79,15 @@ public interface IGameRules
     GameEndingBreach? JudgeAdvance(GameState state, PropertySet properties, IReadOnlyList<EventPayload> proposed) => null;
     /// <summary>Changes written as one round_ended event when a player has ended <paramref name="round"/>, before the next round_started (OPR: objectives seized). Empty: no event.</summary>
     IReadOnlyList<StateChange> OnRoundEnded(GameState state, PropertySet properties, int round) => [];
+
+    /// <summary>A sequence to run when a player has ended <paramref name="round"/>, before OnRoundEnded (OPR: which unit carries a marker several seized). Read again
+    /// after each, until null. Wrapping rulesets must forward it.</summary>
+    SequenceStart? BeforeRoundEnd(GameState state, PropertySet properties, int round) => null;
+    /// <summary>A sequence the state owes before anything else happens, whatever is running (OPR: a Shaken carrier drops its marker). Read from the state between
+    /// steps while no Ask is open; its frame must settle what it is owed for. The frame below never sees it (FrameReader). Wrapping rulesets must forward it.</summary>
+    SequenceStart? Interruption(GameState state, PropertySet properties) => null;
+    /// <summary>Whether Interruption starts this sequence. Wrapping rulesets must forward it.</summary>
+    bool IsInterruption(string sequence) => false;
 
     /// <summary>A sequence under which a once grant a step reads is held rather than spent, to the step that closes it (OPR: the attack is "next time the
     /// effect would apply"; StepContext.Consume). None by default. Wrapping rulesets must forward it.</summary>
@@ -106,6 +118,12 @@ public interface IGameRules
     /// <summary>Per objective marker, what the round end would decide if the round ended now (objective standing spec), for the clients' rings,
     /// chips and hover. Empty by default. Wrapping rulesets must forward it.</summary>
     IReadOnlyList<ObjectiveStanding> ObjectiveStandings(GameState state, PropertySet properties) => [];
+    /// <summary>Each team's number under the game's scoring and the word for what it counts, for the clients' team tiles. Null: the rule set scores
+    /// nothing. Wrapping rulesets must forward it.</summary>
+    ScoreLine? Scores(GameState state) => null;
+    /// <summary>Why play cannot start on this table with these teams under the game's optional rules, in the players' words; null when it can.
+    /// Wrapping rulesets must forward it.</summary>
+    string? SetupProblem(GameInfo info, Tabletop.Content.TableState table) => null;
     /// <summary>Per unit with a living model on the table, the terrain effects that apply where it stands now, as declaration names in order (terrain
     /// standing spec), a unit with none left out, for the icons over a unit. Empty by default. Wrapping rulesets must forward it.</summary>
     IReadOnlyDictionary<Guid, IReadOnlyList<string>> TerrainStanding(GameState state, PropertySet properties) => new Dictionary<Guid, IReadOnlyList<string>>();

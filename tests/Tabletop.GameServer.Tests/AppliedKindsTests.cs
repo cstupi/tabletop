@@ -213,7 +213,7 @@ public class AppliedKindsTests
         var hop = Unit("A", "4+", "4+", [], 1, [P("Hop")]);
         var sim = new Sim(State([hop], [Unit("B", "4+", "4+", [], 1, [])], x1: -20, x2: 20), GrimdarkFutureRules.V351, Kinds, new ScriptedDice(4));
         sim.Start(GfNames.HoldSeq, new SequenceContext(hop.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen($"Hop|{hop.Id:N}"));
+        sim.Use(Samples.Team1, $"Hop|{hop.Id:N}");
         Shift(sim, hop.Models[0].Id, 2);
         Assert.Equal(["Hop"], Applied(sim, "reposition"));
 

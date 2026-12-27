@@ -56,6 +56,18 @@ public static class HandMoves
         return overlap is null ? null : new Breach(overlap.Rule, overlap.Detail, new StrictRefuses(RefusalReason.Illegal));
     }
 
+    /// <summary>
+    /// A placement that came too late, refused under every setting: a model the command takes off the shelf that is no longer on it. Two teammates
+    /// may each send Place for the same deployment pick; the second would otherwise move the unit the first placed. Null when none did.
+    /// </summary>
+    public static string? AlreadyPlaced(GameState state, MoveModels command)
+    {
+        var p = state.Projection;
+        return command.Moves.Where(m => m is { From: OnShelf, To: OnTable or Inside })
+            .Select(m => p.Models.GetValueOrDefault(m.ModelId)).FirstOrDefault(m => m is { Location: not OnShelf }) is { } placed
+            ? $"{p.Units[placed.UnitId].Definition.Name} is already placed" : null;
+    }
+
     /// <summary>The units the team picked in the deploy-family Ask the scheduler waits on; empty when any Ask has opened since, or none was answered.</summary>
     static HashSet<Guid> Placing(GameState state, Guid team)
     {

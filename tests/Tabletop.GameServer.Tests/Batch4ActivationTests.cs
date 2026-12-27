@@ -26,7 +26,7 @@ public class Batch4ActivationTests
     }
 
     static IReadOnlyList<AskOption> Offered(Sim sim) =>
-        sim.AskForOrNull(Samples.Team1) is { Question: AskQuestions.React, Legal: Options o } ? o.Choices : [];
+        sim.Offered(Samples.Team1);
 
     [Fact]
     public void Bounding_is_offered_as_the_unit_activates_and_places_within_d3_plus_1()
@@ -34,8 +34,7 @@ public class Batch4ActivationTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Bounding")]);
         var sim = Acting(a, [Unit("E", "4+", "4+", [], 1, [])]);
         var use = Assert.Single(Offered(sim));
-        Assert.Equal("Bounding: place within D3+1\"", use.Label);
-        sim.Answer(Samples.Team1, new Chosen(use.Id));
+        Assert.Equal("Bounding: rolled 4, place anywhere fully within 3\"", use.Label);
         Assert.Equal(3.0, Assert.IsType<MoveRegion>(sim.AskFor(Samples.Team1).Legal).Allowance);   // a 4 is D3 2, plus 1
     }
 
@@ -48,7 +47,7 @@ public class Batch4ActivationTests
         Assert.Contains(GfActivationEnd.Sequences(state, Core, act), s => s.Sequence == GfNames.ActivationEndSeq);
         var sim = new Sim(state, GrimdarkFutureRules.V351, Core, new ScriptedDice([2, 2]));
         sim.Start(GfNames.ActivationEndSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
-        Assert.Equal("Dash: place within D3+1\"", Assert.Single(Offered(sim)).Label);
+        Assert.Equal("Dash: rolled 2, place anywhere fully within 2\"", Assert.Single(Offered(sim)).Label);
         Assert.Empty(GfActivationEnd.Sequences(state, Core, new Activation(a.Id, GfNames.Delay, false, [])));
     }
 
@@ -59,8 +58,7 @@ public class Batch4ActivationTests
         var e = Unit("E", "4+", "4+", [], 1, []);
         var sim = Acting(a, [e]);
         var use = Assert.Single(Offered(sim));
-        Assert.Equal("Versatile Attack: pick an effect", use.Label);
-        sim.Answer(Samples.Team1, new Chosen(use.Id));
+        Assert.Equal("Versatile Attack: pick one effect", use.Label);
         var ask = sim.AskFor(Samples.Team1);
         Assert.Equal(new[] { "Versatile Attack: AP(+1)", "Versatile Attack: +1 to hit" }, ((Options)ask.Legal).Choices.Select(c => c.Id));
         sim.Answer(Samples.Team1, new Chosen("Versatile Attack: AP(+1)"));
@@ -209,7 +207,7 @@ public class Batch4ActivationTests
         var near = Unit("A2", "4+", "4+", [], 2, []);
         var carrier = near with { Models = [near.Models[0] with { Properties = [P("Re-Position Artillery")] }, near.Models[1] with { Properties = [P("Artillery")] }] };
         var sim2 = Acting(carrier, [Unit("E", "4+", "4+", [], 1, [])]);
-        sim2.Answer(Samples.Team1, new Chosen(Assert.Single(Offered(sim2)).Id));
+        sim2.Use(Samples.Team1, Assert.Single(Offered(sim2)).Id);
         sim2.Answer(Samples.Team1, new SelectedPieces([carrier.Models[1].Id]));
         var move = sim2.AskFor(Samples.Team1);
         Assert.Equal(9.0, Assert.IsType<MoveRegion>(move.Legal).Allowance);

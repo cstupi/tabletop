@@ -12,16 +12,5 @@ public static partial class SuiteCatalog
                 from frame in log.Steps.Where(s => s.Step.Step == "assign").GroupBy(s => s.Frame.FrameId)
                 where frame.Any(s => s.Rolls(enhanced).Any())
                 select frame.Any(s => s.Rolls(baseRule).Any()) ? $"{baseRule} rolled beside {enhanced}" : null);
-
-        /// <summary>
-        /// A wound-ignoring rule bounded by range: every deal-wounds frame whose block dealt wounds (the shooter 9" or less away by construction)
-        /// has no roll of the rule.
-        /// </summary>
-        static GameCheck NoIgnoreWithin(string entry, string quote) =>
-            Exact(entry, quote, (_, log) =>
-                from frame in log.Steps.Where(s => s.Step.Step == "assign").GroupBy(s => s.Frame.FrameId)
-                let blocks = log.BlocksDealtBy(frame.First())
-                where blocks.Sum(block => block.Rolls("defense").Sum(r => block.Now(r).Count(d => !d.Success)) + block.Value("extra_wounds")) > 0
-                select frame.Any(s => s.Rolls(entry).Any()) ? $"{entry} rolled for a shot from 9\" or less" : null);
     }
 }

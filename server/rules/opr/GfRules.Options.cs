@@ -6,7 +6,7 @@ namespace Tabletop.Rules.Opr;
 /// <summary>The optional-rules partial (optional-rules spec): the catalog the lobby shows and the check a set_configuration passes.</summary>
 public sealed partial class GrimdarkFutureRules
 {
-    public RulesOptionCatalog OptionCatalog => GfOptions.Catalog;
+    public RulesOptionCatalog OptionCatalog => GfOptions.CatalogOf(Core);
     /// <summary>Side Battle's legs: 3.5.1 p.22 54" and 30", 3.6.0 p.21 48" and 36" on 72×48.</summary>
     public Tabletop.Geometry.ZoneLegs Zones => Core.Zones;
 
@@ -24,6 +24,6 @@ public sealed partial class GrimdarkFutureRules
     public UnitCoherency? Coherency { get; } = new(GfNames.CoherencyChain, GfNames.CoherencyElevated, GfNames.CoherencySpread);
     /// <summary>GfNames.ActivatedAndMoved where OprCore.MarksActivationMoves (3.6: GF 3.6 and AoF 3.6), else none.</summary>
     public string? ActivationMoveCondition => Core.MarksActivationMoves ? GfNames.ActivatedAndMoved : null;
-    public IReadOnlyList<string> OptionProblems(IReadOnlyDictionary<string, string> optionalRules) => GfOptions.Problems(optionalRules);
+    public IReadOnlyList<string> OptionProblems(IReadOnlyDictionary<string, string> optionalRules) => GfOptions.Problems(optionalRules, OptionCatalog);
     public Tabletop.Engine.Interpreter.ISightPolicy SightPolicy(GameState state) => GfSight.For(state);
 }

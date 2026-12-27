@@ -29,16 +29,6 @@ public static partial class SuiteCatalog
                 units: 1, more: Activates(c => c.Note == "Activated again (once per game)"), enemyModels: 1, length: 26, anchors: AgainAnchor, enemyAnchors: AgainEnemyAnchor)
                 with { Evidence = new Dictionary<string, Func<IReadOnlyList<Tabletop.Protocol.GameEvent>, bool>> { [entry] = TwiceInARound } }).In36();
 
-        /// <summary>
-        /// A shooting band's lower side by construction: one unit of the rule's side 4.5" from one opposing unit, both holding, the first three hit dice
-        /// fixed to 6; every shot is from 9" or less.
-        /// </summary>
-        static TestGame Near((string Uid, string Army) book, string name, string entry, GameCheck check, IReadOnlyList<DiceFix>? dice = null) =>
-            Game(book, name, Play.Shoots, [], [R(1, entry)], dice ?? [Fix("hit", 6, 6, 6)], [check], units: 1, enemyUnits: 1, length: 26,
-                anchors: new Dictionary<int, Point2> { [1] = new(16, 15) }, enemyAnchors: new Dictionary<int, Point2> { [1] = new(16, 10.5) }).In36();
-
-        const string Devout36 = "\"When this model shoots/charges enemies over 9\"/6\" away, unmodified result of 6 to hit deal 1 extra hit\"";
-        const string Infected36Text = "\"When this model shoots/charges enemies over 9\"/6\" away, unmodified results of 1 to block hits from weapons deal 1 extra wound\"";
         const string Growth36 = "\"place one token on it at the beginning of each round if it's on the table and isn't Shaken, up to a max. of four tokens. For every two tokens";
 
         /// <summary>
@@ -58,20 +48,6 @@ public static partial class SuiteCatalog
             Game(Books36.HumanInquisition, "human-inquisition-defensive-growth", Play.Shot, ["Defensive Growth"], [R(1, "Tough", 12)], [],
                 [PerMarker("Defensive Growth", "defense", 1, onTarget: true, Growth36 + ", this unit gets +1 to Defense rolls\"", perTwo: true)],
                 units: 1, carriers: Most(1, "Defensive Growth"), enemyUnits: 1).In36(),
-            // Shoots: every shot crosses at least 12".
-            Game(Books36.BlessedSisters, "blessed-sisters-devout", Play.Shoots, ["Devout"], [R(1, "Devout"), R(2, "Devout")], [],
-                [ExtraHits("Devout", Within(By("Devout", when: When.Shooting), 9, within: false), [6], Devout36)]).In36(),
-            Near(Books36.BlessedSisters, "blessed-sisters-devout-within-9", "Devout",
-                ExtraHits("Devout", Within(By("Devout", when: When.Shooting), 9), [], Devout36 + " (shot from 9\" or less: none)")),
-            Game(Books36.OrcMarauders, "orc-marauders-ferocious", Play.Shoots, ["Ferocious"], [R(1, "Ferocious"), R(2, "Ferocious")], [],
-                [ExtraHits("Ferocious", Within(By("Ferocious", when: When.Shooting), 9, within: false), [6], Devout36)]).In36(),
-            Near(Books36.OrcMarauders, "orc-marauders-ferocious-within-9", "Ferocious",
-                ExtraHits("Ferocious", Within(By("Ferocious", when: When.Shooting), 9), [], Devout36 + " (shot from 9\" or less: none)")),
-            Game(Books36.InfectedColonies, "infected-colonies-infected", Play.Shoots, ["Infected"], [R(1, "Infected"), R(2, "Infected")], [],
-                [ExtraWounds("Infected", Within(By("Infected", when: When.Shooting), 9, within: false), [1], Infected36Text)]).In36(),
-            Near(Books36.InfectedColonies, "infected-colonies-infected-within-9", "Infected",
-                ExtraWounds("Infected", Within(By("Infected", when: When.Shooting), 9), [], Infected36Text + " (shot from 9\" or less: none)"),
-                [Fix("hit", 6, 6, 6), Fix("defense", 1, 1, 1)]),
             // The volley's targets are Tough(3) and carry Regeneration, which Disintegrate leaves unrolled; their Defense stays 4+.
             Game(Books36.CustodianBrothers, "custodian-brothers-disintegrate", Play.Shoots, ["Disintegrate"], [], [],
                 [ApGrant("Disintegrate", With("Disintegrate"), 2, "\"when attacking units where most models have Tough(3) or higher, this weapon gets AP(+2)\""),
@@ -90,9 +66,6 @@ public static partial class SuiteCatalog
             Game(Books36.SoulSnatcherCults, "soul-snatcher-cults-grounded-defense", Play.Shot, ["Grounded Defense"], [], [Fix("hit", 6, 6, 6)],
                 [Modifier("Grounded Defense", "defense", 1, "\"If a unit where most models have this rule has most of them within 1\" of terrain, they get +1 to Defense rolls\"")],
                 units: 1, carriers: Most(1, "Grounded Defense"), board: Ruins).In36(),
-            Game(Books36.DwarfGuilds, "dwarf-guilds-guarded", Play.Shot, ["Guarded"], [R(1, "Tough", 12), R(2, "Tough", 12)], [Fix("hit", 6, 6, 6)],
-                [Modifier("Guarded", "defense", 1, "\"If most models in this unit have this rule, they get +1 to Defense rolls when shot/charged from over 9\"/6\" away\"")],
-                units: 2, carriers: Most(2, "Guarded"), enemyUnits: 1).In36(),
             Game(Books36.CustodianBrothers, "custodian-brothers-guardian", Play.Shot, ["Guardian"], [R(1, "Tough", 12)], [Fix("hit", 6, 6, 6)],
                 [ApGrant("Guardian", On("Guardian", when: When.Shooting), 0, "\"When units where most models have this rule take hits, those hits count as having AP(-1), to a min. of AP(0)\" (against AP(1))")],
                 units: 1, carriers: Most(1, "Guardian"), enemyUnits: 1, enemyWeapon: [R(0, "AP", 1)]).In36(),

@@ -116,6 +116,26 @@ public class TurnCycleTests
     }
 
     [Fact]
+    public void A_marker_dropped_after_the_activation_does_not_stand_for_the_end_of_turn_hook()
+    {
+        var g = InRounds(out var team, out var units);
+        var enemy = TeamUnits.Of(g.State, g.Teams[1])[0];
+        var ask = Opened(Step(g, team, Cycle)); TestGames.Apply(g, new AskOpened(ask));
+        Answer(g, ask, team, new Chosen(ActivationOption.Id(units[0], "Hold")));
+        var start = Assert.IsType<CycleEmit>(Step(g, team, Cycle)).Events; TestGames.Apply(g, start.ToArray());
+        var frame = ((SequenceStarted)start[1]).FrameId;
+        var models = enemy.Definition.Models;
+        TestGames.Apply(g, new WoundsThisActivationSet(enemy.Id, 2),
+            new ModelsMoved([new ModelRelocation(models[0].Id, g.State.Projection.Models[models[0].Id].Location, new OnShelf()), new ModelRelocation(models[1].Id, g.State.Projection.Models[models[1].Id].Location, new OnShelf())]),
+            new SequenceFinished(frame));
+        var dropped = Guid.CreateVersion7();                                                              // the carrier's drop comes before the morale test
+        TestGames.Apply(g, new SequenceStarted(dropped, GfCarrying.DropSeq, new SequenceContext(enemy.Id, [], [], null)), new SequenceFinished(dropped));
+        var hook = Assert.IsType<CycleEmit>(Step(g, team, Cycle)).Events;
+        var morale = Assert.IsType<SequenceStarted>(Assert.Single(hook));
+        Assert.Equal((GfNames.MoraleTest, enemy.Id), (morale.Sequence, morale.Context.ActorUnitId));
+    }
+
+    [Fact]
     public void An_abandoned_activation_still_counts_and_ends_the_turn()
     {
         var g = InRounds(out var team, out var units);

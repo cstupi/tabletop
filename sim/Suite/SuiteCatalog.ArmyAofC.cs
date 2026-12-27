@@ -9,14 +9,15 @@ public static partial class SuiteCatalog
         /// <summary>The army:aof-3.6 games of batch C (army-books spec → C, Defense re-rolls on 4-6): Fragment, Obliterate, Reap.</summary>
         public static IReadOnlyList<TestGame> ArmyAofC =>
         [
-            RerollingAofC(BooksAof.Ogres, "ogres-fragment", "Fragment",
-                "\"When attacking units where most models have Defense 4+ to Defense 6+, the target must re-roll successful unmodified Defense results of 4-6.\"", shaken: false),
+            RerollingAofC(BooksAof.Ogres, "ogres-fragment", "Fragment", FragmentText, shaken: false),
             // Both targets are Tough(3): "units where most models have Tough(3) or higher".
-            RerollingAofC(BooksAof.ChivalrousKingdoms, "chivalrous-kingdoms-obliterate", "Obliterate",
-                "\"Ignores Regeneration, and when attacking units where most models have Tough(3) or higher, the target must re-roll successful unmodified Defense results of 4-6.\"", shaken: false),
-            RerollingAofC(BooksAof.DeepSeaElves, "deep-sea-elves-reap", "Reap",
-                "\"When attacking units that are Shaken or Fatigued, the target must re-roll successful unmodified Defense results of 4-6.\"", shaken: true),
+            RerollingAofC(BooksAof.ChivalrousKingdoms, "chivalrous-kingdoms-obliterate", "Obliterate", ObliterateText, shaken: false),
+            RerollingAofC(BooksAof.DeepSeaElves, "deep-sea-elves-reap", "Reap", ReapText, shaken: true),
         ];
+
+        const string FragmentText = "\"When attacking units where most models have Defense 4+ to Defense 6+, the target must re-roll successful unmodified Defense results of 4-6.\"";
+        const string ObliterateText = "\"Ignores Regeneration, and when attacking units where most models have Tough(3) or higher, the target must re-roll successful unmodified Defense results of 4-6.\"";
+        const string ReapText = "\"When attacking units that are Shaken or Fatigued, the target must re-roll successful unmodified Defense results of 4-6.\"";
 
         /// <summary>Attacks of each of the rule model's two guns, every hit die fixed to 6.</summary>
         const int HitsAofC = 50;
@@ -44,7 +45,7 @@ public static partial class SuiteCatalog
                 var armies = game.Scenario.Armies;
                 game = game with { Scenario = game.Scenario with { Armies = [armies[0], armies[1] with { Conditions = [(1, "shaken")] }] } };
             }
-            return game.InAof();
+            return Under(book, game);
         }
 
         /// <summary>The rule's 4-6: among its blocks a successful raw 4, 5 and 6 are each re-rolled, and a raw 4 that failed (under AP(1)) is not.</summary>

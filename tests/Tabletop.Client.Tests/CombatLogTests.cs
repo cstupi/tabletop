@@ -296,6 +296,23 @@ public class CombatLogTests
     }
 
     [Fact]
+    public void A_restored_model_and_a_healed_wound_read_so_not_wounded()
+    {
+        var unit = Samples.Army.Units[0];
+        var second = unit.Models[0] with { Id = Guid.CreateVersion7(), Ordinal = 2 };
+        var army = Samples.Board.Armies[0].Snapshot with { Units = [unit with { Models = [unit.Models[0], second] }] };
+        var board = Samples.Board with { Armies = [new ArmyInPlay(Samples.P1, army)] };
+        var (entries, _, _) = BuildOn(board, Round1, new ModelsMoved([Samples.Deploy]),
+            new SequenceStarted(Samples.Frame, "hold", new SequenceContext(Samples.Unit, [], [], "Hold")),
+            new StepCompleted(Samples.Frame, "assign", null, [], [new WoundsSet(Samples.Model, 3),
+                new ModelsMoved([new ModelRelocation(Samples.Model, Samples.Deploy.To, new OnShelf())]), new WoundsSet(second.Id, 3)]),
+            new StepCompleted(Samples.Frame, "activation-terrain", null, [], [
+                new ModelsMoved([new ModelRelocation(Samples.Model, new OnShelf(), Samples.Deploy.To)]), new WoundsSet(Samples.Model, 0), new WoundsSet(second.Id, 1)]),
+            new SequenceFinished(Samples.Frame));
+        Assert.EndsWith("Battle Brothers: 1 model restored → Battle Brothers: 2 wounds healed", entries.OfType<ActivationBlock>().Single().Chain);
+    }
+
+    [Fact]
     public void A_model_wounded_then_removed_in_one_step_reads_removed_not_wounded()
     {
         var unit = Samples.Army.Units[0];

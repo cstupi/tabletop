@@ -13,11 +13,11 @@ const region = (over: Partial<MoveRegion> = {}): MoveRegion => ({
 const ids = (a: readonly { id: string }[]) => a.map((x) => x.id);
 
 describe('cardActions', () => {
-  it('shooting holds fire, then clear, then pass', () => {
+  it('shooting holds fire, then clear, then Don\'t shoot', () => {
     const a = actionsOf(ask({ kind: 'assignment', items: [], targets: [], maxDistinctTargets: 1 } as LegalSet, 'declare_targets', true), 'assign', p);
     expect(ids(a)).toEqual(['fire', 'clear', 'pass']);
     expect(a.map((x) => x.primary)).toEqual([true, false, false]);
-    expect(a.map((x) => x.word)).toEqual(['Fire', 'Clear', 'Pass']);
+    expect(a.map((x) => x.word)).toEqual(['Fire', 'Clear', "Don't shoot"]);
   });
 
   it('a move commits, then stops here when stoppable', () => {

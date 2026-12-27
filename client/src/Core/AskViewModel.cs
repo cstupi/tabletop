@@ -2,7 +2,7 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Client.Core;
 
-public enum AskMode { Choose, PickPieces, Allocate, Assign, Move, TokenSpend, Confirm }
+public enum AskMode { Choose, PickPieces, Allocate, Assign, Move, TokenSpend, Confirm, PlaceMarker }
 
 /// <summary>What the decision box renders. Highlights are the pieces the legal set names.</summary>
 public sealed record AskView(Ask Ask, AskMode Mode, IReadOnlyList<Guid> Highlights, IReadOnlyList<string> AnsweredTeams);
@@ -13,6 +13,7 @@ public static class AskViewModel
     {
         Options => AskMode.Choose, PieceSelection => AskMode.PickPieces, Allocation => AskMode.Allocate,
         Assignment => AskMode.Assign, MoveRegion => AskMode.Move, TokenSpend => AskMode.TokenSpend, Confirmation => AskMode.Confirm,
+        MarkerPlacement => AskMode.PlaceMarker,
         _ => throw new ArgumentOutOfRangeException(nameof(legal)),
     };
 

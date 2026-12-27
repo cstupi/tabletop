@@ -20,6 +20,8 @@ export type ModelShape = {
   readonly activated: boolean;
   /** A ghost of the open Ask (a move's or a deploy's proposed placement): picked before an objective's chip drawn over it. */
   readonly ghost?: true;
+  /** Its unit, or one inside it, carries an objective marker: a gold objective badge stands on its base's upper right. */
+  readonly carries?: true;
   /** The model as a circle at its centre (radius: the base's longer side / 2), and its height above the table. */
   readonly circle: Shape; readonly z: number;
 };
