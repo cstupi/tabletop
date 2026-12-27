@@ -214,6 +214,7 @@ public partial class HeaderBar : PanelContainer
             var colour = turn.Ordinal > 0 ? Ui.Team(turn.Ordinal) : Ui.Text;
             Look.Icon(_turnIcon, turn.Mine ? "turn" : "wait", colour);
             Look.Text(_turnText, headline, Variation.Headline); Look.Tip(_turnText, headline); Look.Ink(_turnText, colour);
+            Look.FontSize(_turnText, HeadlineSize(headline));
             Line(turn.Text, "", null);
             _waitKids.End();
             return;
@@ -243,6 +244,20 @@ public partial class HeaderBar : PanelContainer
             Line(other.Text, "", null);
         }
         _waitKids.End();
+    }
+
+    /// <summary>The headline's size where the slot is too narrow for it (the compact frame): the largest its words fit, no smaller than a title; null, the theme's own.</summary>
+    int? HeadlineSize(string text)
+    {
+        if (_width <= 0) return null;
+        var room = _width - (GetThemeStylebox("panel")?.GetMinimumSize().X ?? 0) - _turnIcon.GetCombinedMinimumSize().X - Space.S;
+        int full = GetThemeFontSize("font_size", Variation.Headline), least = GetThemeFontSize("font_size", Variation.Display);
+        var font = GetThemeFont("font", Variation.Headline);
+        bool Fits(int size) => font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X <= room;
+        if (Fits(full)) return null;
+        var fit = full - 1;
+        while (fit > least && !Fits(fit)) fit--;
+        return fit;
     }
 
     /// <summary>A team tile's controls, made once and set by each render: its band down the left edge, the player icon on mine, the name, the
