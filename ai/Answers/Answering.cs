@@ -16,7 +16,7 @@ static class Answering
             MoveRegion m => Moves.For(ask, m, new Battle(s), weights, plan, deadline),
             Assignment a => Targets.Aim(a, new Battle(s), weights),
             Allocation a => Reactions.Casualties(a, s),
-            Options o => Reactions.Choice(o),
+            Options o => Reactions.Choice(ask, o),
             PieceSelection p => Deployment.Pick(ask, p, s) ?? (ask.Question.StartsWith("deploy") ? null : Targets.Pick(ask, p, new Battle(s), weights, plan)),
             _ => null,
         };

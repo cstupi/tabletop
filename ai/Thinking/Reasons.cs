@@ -16,13 +16,15 @@ static class Reasons
             Actions.Advance => "advance", Actions.Rush => "rush", Actions.Charge => "charge", Actions.Idle => "stay idle", _ => "hold",
         };
         var shoots = target is null ? "" : p.Action == Actions.Charge ? $" {target}" : $" and shoot {target}";
+        // The marker's reason stands with the marker, the target after it.
+        string At(string why) => target is null ? $"{marker}: {why}" : why.StartsWith("to ", StringComparison.Ordinal) ? $"{marker} {why}{shoots}" : $"{marker} ({why}){shoots}";
         var line = p.Aim switch
         {
             Aim.Rest => $"{name} {does}: they are Shaken",
             Aim.Take or Aim.Approach when p.Action is Actions.Rush => $"{name} rush {(p.Aim == Aim.Take ? "to" : "toward")} {marker}: {held}",
-            Aim.Take or Aim.Approach when p.Action is Actions.Advance => $"{name} advance {(p.Aim == Aim.Take ? "to" : "toward")} {marker}{shoots}: {held}",
-            Aim.Take when p.Action is not Actions.Charge => $"{name} hold at {marker}{shoots}: {held}",
-            Aim.Hold when p.Action is not Actions.Charge => $"{name} {(p.Moves ? does : "stay")} at {marker}{shoots}: to keep it",
+            Aim.Take or Aim.Approach when p.Action is Actions.Advance => $"{name} advance {(p.Aim == Aim.Take ? "to" : "toward")} {At(held)}",
+            Aim.Take when p.Action is not Actions.Charge => $"{name} hold at {At(held)}",
+            Aim.Hold when p.Action is not Actions.Charge => $"{name} {(p.Moves ? does : "stay")} at {At("to keep it")}",
             Aim.Help when p.For is { } other && target is not null => $"{name} {does}{shoots}: they block {Plain(other.View.Definition.Name)}",
             Aim.Help when p.For is { } other => $"{name} {does}: out of the way of {Plain(other.View.Definition.Name)}",
             Aim.Safe => $"{name} {does}: away from the enemy's reach",

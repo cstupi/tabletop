@@ -20,6 +20,7 @@ static class Reactions
         return new Allocated(FallbackAnswers.Lay(a, s, a.Targets.Select(t => s.Models[t]).OrderByDescending(m => m.Wounds).ThenBy(Worth).Select(m => m.Id)));
     }
 
-    /// <summary>Always strikes, and says yes to its own rules; null for any other choice.</summary>
-    public static AskAnswer? Choice(Options o) => o.Choices.FirstOrDefault(c => c.Id is "strike" or "yes") is { } yes ? new Chosen(yes.Id) : null;
+    /// <summary>Always strikes, says yes to its own rules and takes an effect it may pick; null for any other choice.</summary>
+    public static AskAnswer? Choice(Ask ask, Options o) =>
+        (o.Choices.FirstOrDefault(c => c.Id is "strike" or "yes") ?? (ask.Question == "choose_effect" ? o.Choices.FirstOrDefault() : null)) is { } takes ? new Chosen(takes.Id) : null;
 }

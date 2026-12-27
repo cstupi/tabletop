@@ -56,7 +56,7 @@ function add(into: LogParagraph[], entries: readonly LogEntry[], depth: number, 
     const e = entries[i]!;
     gap.on = !detailed && depth === 0 && i > 0 && entries[i - 1]!.type === 'block';
     if (e.type === 'block') {
-      para(e, [e], [detailed ? e.header : depth === 0 && attacks(e) ? row(e.summary ?? e.header, LEDGER_HEADS[0]!, LEDGER_HEADS[1]!, LEDGER_HEADS[2]!) : e.summary ?? e.header]);
+      para(e, [e], [detailed ? e.header : depth === 0 && attacks(e.entries) && !reasoned(e.entries) ? heads(e.summary ?? e.header) : e.summary ?? e.header]);
       add(into, e.entries, depth + 1, e.actor ?? actor, detailed);
     } else if (e.type === 'roll') {
       const group = run(entries, i); i += group.length - 1;
@@ -77,7 +77,7 @@ function add(into: LogParagraph[], entries: readonly LogEntry[], depth: number, 
     } else if (shared.has(e)) {
       const w = shared.get(e) ?? null;
       if (w !== null) para(e, w.lines, [w.text]);
-    } else para(e, [e], detailed && e.worked !== null ? e.worked : [e.text]);
+    } else para(e, [e], detailed && e.worked !== null ? e.worked : [!detailed && depth === 1 && i === 0 && reasoned(entries) && attacks(entries) ? heads(e.text) : e.text]);
   }
 }
 
@@ -93,9 +93,12 @@ const why = (action: string | null): string | null => (action === 'melee' ? 'los
 /** `{unit} · {Condition}`: a change line that sets a condition on a unit. */
 const CONDITION_LINE = /^([^·:]+) · ([A-Z][A-Za-z ]*)$/;
 
-/** The block, or a block in it, holds an attack: its summary header carries the column heads. */
-const attacks = (b: Extract<LogEntry, { type: 'block' }>): boolean =>
-  b.entries.some((e) => (e.type === 'roll' && e.inAttack !== null && (e.record.roll === 'hit' || e.record.roll === 'defense')) || (e.type === 'block' && attacks(e)));
+/** A block, or a block in it, holds an attack: its summary header carries the column heads, or the computer's reason under it. */
+const attacks = (entries: readonly LogEntry[]): boolean =>
+  entries.some((e) => (e.type === 'roll' && e.inAttack !== null && (e.record.roll === 'hit' || e.record.roll === 'defense')) || (e.type === 'block' && attacks(e.entries)));
+
+/** LogSheet.Reasoned: a block's entries open with a computer's reason for the activation. */
+const reasoned = (entries: readonly LogEntry[]): boolean => entries[0]?.type === 'line' && entries[0].event.payload.kind === 'ask_answered';
 
 const perWound = (r: RollEntry): boolean => RollWords.perWound(r.record.roll, r.sequence);
 const isDefense = (r: RollEntry): boolean => r.record.roll === 'defense';
@@ -142,6 +145,8 @@ const isAttack = (group: readonly RollEntry[]): boolean => group.some((x) => x.r
 export const LEDGER_HEADS: readonly string[] = ['Hits', 'Blocks', 'Wounds'];
 
 const row = (label: string, a: string | number | null, b: string | number | null, c: string | number | null): string => `${label}\t${a ?? ''}\t${b ?? ''}\t${c ?? ''}`;
+
+const heads = (label: string): string => row(label, LEDGER_HEADS[0]!, LEDGER_HEADS[1]!, LEDGER_HEADS[2]!);
 
 interface LedgerRow { key: string; names: string[]; hits: number; blocked: number | null; wounds: number | null }
 

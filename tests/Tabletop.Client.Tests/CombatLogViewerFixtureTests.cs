@@ -110,14 +110,17 @@ public class CombatLogViewerFixtureTests
         var (unit, seq) = (board.Armies[0].Snapshot.Units[0], recorded[^1].Seq);
         static Guid G(int n) => Guid.Parse($"01a1213a-eeee-7000-8000-{n:D12}");
         var team = welcome.Game.Teams[0].Id;
-        EventPayload[] Activation(int n, string action, string why) =>
+        var attack = new SequenceContext(unit.Id, [board.Armies[1].Snapshot.Units[0].Id], [], "Hold");
+        var block = new RollRecord(G(90), "defense", 4, [], [new(2, 2, false, null), new(5, 5, true, null)], null, new ThresholdBasis("Defense", 4, []), null);
+        EventPayload[] Activation(int n, string action, string why, params EventPayload[] inside) =>
         [
             new AskOpened(new Ask(G(n), "activate", "Activate a unit", [team], new Options([new AskOption($"{unit.Id:N}/{action}", action, [unit.Id])]), false, false, null, null)),
             new AskAnswered(G(n), team, new Chosen($"{unit.Id:N}/{action}"), false) { Reason = why },
             new AskClosed(G(n), [new TeamAnswer(team, new Chosen($"{unit.Id:N}/{action}"))]),
-            new SequenceStarted(G(n + 1), action.ToLowerInvariant(), new SequenceContext(unit.Id, [], [], action)), new SequenceFinished(G(n + 1)),
+            new SequenceStarted(G(n + 1), action.ToLowerInvariant(), new SequenceContext(unit.Id, [], [], action)), .. inside, new SequenceFinished(G(n + 1)),
         ];
-        EventPayload[] built = [.. Activation(1, "Rush", $"{unit.Name} rush to objective 2: nobody holds it"), new Undone(seq), .. Activation(3, "Hold", $"{unit.Name} hold: nothing better in reach")];
+        EventPayload[] built = [.. Activation(1, "Rush", $"{unit.Name} rush to objective 2: nobody holds it"), new Undone(seq), .. Activation(3, "Hold", $"{unit.Name} hold: nothing better in reach"),
+            .. Activation(5, "Hold", $"{unit.Name} hold and shoot: the best target in range", new SequenceStarted(G(20), "resolve-hits", attack), new StepCompleted(G(20), "roll-to-block", null, [block], []), new SequenceFinished(G(20)))];
         return CaseOf("reasons", welcome.Game, board, [.. recorded, .. built.Select(p => new GameEvent(++seq, null, p, null))]);
     }
 

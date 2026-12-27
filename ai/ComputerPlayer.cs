@@ -50,7 +50,10 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
             if (ranked.Count == 0) return Fallback();
             _steered = null;
             _plan = Levels.Pick(ranked, Level, _weights, new Random(unchecked((int)(seed * 0x9E3779B97F4A7C15 >> 33) ^ (int)s.Seq)));
-            return new ComputerMove(new AnswerAsk(activate.Id, new Chosen($"{_plan.Unit.Id:N}/{_plan.Action}"), s.Team), Reasons.Of(battle, _plan), true);
+            // Offered Activate alone, the unit has a choice to make first: its action is asked after it, and carries the reason.
+            var acts = $"{_plan.Unit.Id:N}/{_plan.Action}";
+            var offered = choices.Any(c => c.Id == acts);
+            return new ComputerMove(new AnswerAsk(activate.Id, new Chosen(offered ? acts : $"{_plan.Unit.Id:N}/{Actions.Activate}"), s.Team), offered ? Reasons.Of(battle, _plan) : null, true);
         }
         var plan = _plan;
         if (s.Owed is OwedAnswer { Ask: { Legal: MoveRegion } move } && (_steered ??= move.Id) != move.Id) plan = null;

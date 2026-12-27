@@ -23,6 +23,20 @@ public class ReasonTests
         Assert.Equal($"{g.MyUnits[1].Id:N}/Rush", Assert.IsType<Chosen>(Assert.IsType<AnswerAsk>(move.Command).Answer).OptionId);
     }
 
+    [Theory]
+    [InlineData("Advance", Aim.Take, "Battle Brothers advance to objective 1 (nobody holds it) and shoot {0}")]
+    [InlineData("Advance", Aim.Approach, "Battle Brothers advance toward objective 1 (nobody holds it) and shoot {0}")]
+    [InlineData("Hold", Aim.Hold, "Battle Brothers stay at objective 1 to keep it and shoot {0}")]
+    public void The_objectives_reason_stands_with_the_objective_not_the_target(string action, object aim, string expected)
+    {
+        var g = new TestGame(markers: [M]);
+        g.Stand(g.MyUnits[1], 34, 11); g.Stand(g.TheirUnits[1], 20, 22);
+        g.Facts();
+        var battle = g.Table(); var (u, target) = (battle.Force(g.MyUnits[1].Id), battle.Force(g.TheirUnits[1].Id));
+        var name = target.View.Definition.Name.Split(" (")[0];
+        Assert.Equal(string.Format(expected, name), Reasons.Of(battle, new Plan(u, action, u.Lead.At, u.Places, target, 0, (Aim)aim, M.Id, null)));
+    }
+
     [Fact]
     public void Every_reason_is_one_short_line_with_no_number_but_an_objectives()
     {

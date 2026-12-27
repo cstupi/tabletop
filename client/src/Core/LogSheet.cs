@@ -63,7 +63,7 @@ public static partial class LogSheet
             switch (entries[i])
             {
                 case ActivationBlock b:
-                    Para(b, [b], [detailed ? b.Header : depth == 0 && Attacks(b) ? Row(b.Summary ?? b.Header, LedgerHeads[0], LedgerHeads[1], LedgerHeads[2]) : b.Summary ?? b.Header]);
+                    Para(b, [b], [detailed ? b.Header : depth == 0 && Attacks(b.Entries) && !Reasoned(b.Entries) ? Heads(b.Summary ?? b.Header) : b.Summary ?? b.Header]);
                     Add(into, b.Entries, depth + 1, b.Actor ?? actor, detailed);
                     break;
                 case RollEntry r:
@@ -87,7 +87,7 @@ public static partial class LogSheet
                     if (with is not null) Para(l, with.Value.Lines, [with.Value.Text]);
                     break;
                 case LineEntry l:
-                    Para(l, [l], detailed && l.Worked is { } worked ? worked : [l.Text]);
+                    Para(l, [l], detailed && l.Worked is { } worked ? worked : [!detailed && depth == 1 && i == 0 && Reasoned(entries) && Attacks(entries) ? Heads(l.Text) : l.Text]);
                     break;
             }
         }
@@ -106,8 +106,13 @@ public static partial class LogSheet
     /// <summary>`{unit} · {Condition}`: a change line that sets a condition on a unit (CombatLog.OtherLines).</summary>
     [System.Text.RegularExpressions.GeneratedRegex(@"^([^·:]+) · ([A-Z][A-Za-z ]*)$")] private static partial System.Text.RegularExpressions.Regex ConditionLine();
 
-    /// <summary>The block, or a block in it, holds an attack: its summary header carries the column heads.</summary>
-    static bool Attacks(ActivationBlock b) => b.Entries.Any(e => e is RollEntry { InAttack: not null, Record.Roll: "hit" or "defense" } || e is ActivationBlock inner && Attacks(inner));
+    /// <summary>A block, or a block in it, holds an attack: its summary header carries the column heads, or the computer's reason under it.</summary>
+    static bool Attacks(IReadOnlyList<LogEntry> entries) => entries.Any(e => e is RollEntry { InAttack: not null, Record.Roll: "hit" or "defense" } || e is ActivationBlock inner && Attacks(inner.Entries));
+
+    /// <summary>A block's entries open with a computer's reason for the activation.</summary>
+    static bool Reasoned(IReadOnlyList<LogEntry> entries) => entries is [LineEntry { Event.Payload: Tabletop.Protocol.AskAnswered }, ..];
+
+    static string Heads(string label) => Row(label, LedgerHeads[0], LedgerHeads[1], LedgerHeads[2]);
 
     static bool PerWound(RollEntry r) => RollWords.PerWound(r.Record.Roll, r.Sequence);
     static bool Defense(RollEntry r) => r.Record.Roll == "defense";
@@ -148,7 +153,7 @@ public static partial class LogSheet
 
     static bool IsAttack(IReadOnlyList<RollEntry> group) => group.Any(x => x.Record.Roll is "hit" or "defense");
 
-    /// <summary>The ledger's column heads, each after a tab on the summary's header of an activation that holds an attack.</summary>
+    /// <summary>The ledger's column heads, each after a tab on the summary's header of an activation that holds an attack, or on the computer's reason under it.</summary>
     public static readonly IReadOnlyList<string> LedgerHeads = ["Hits", "Blocks", "Wounds"];
 
     static string Row(string label, object? a, object? b, object? c) => $"{label}\t{a}\t{b}\t{c}";
