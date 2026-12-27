@@ -39,7 +39,7 @@ static class Ambushing
     /// <summary>Where it does most: in reach of an enemy it hurts and of a marker, and out of the reach of what would hurt it.</summary>
     static IReadOnlyList<ModelRelocation> Moves(Battle battle, Weights weights, OwedPlacement owed)
     {
-        var unit = Force.Waiting(battle.Situation.Units[owed.Unit]);
+        var unit = Force.Waiting(battle.Situation.Units[owed.Unit], battle.Situation.Rules);
         var (danger, markers, next) = (new DangerMap(battle, weights), new Markers(battle, weights), new Prospects(battle, weights, now: true));
         double Worth(Point2 at)
         {

@@ -37,12 +37,13 @@ sealed class Situation
     public required IReadOnlyDictionary<Guid, UnitView> Units { get; init; }
     public required IReadOnlyDictionary<Guid, ModelView> Models { get; init; }
     public required ModelFacts? Facts { get; init; }
+    public required Rulebook Rules { get; init; }
     public required long Seq { get; init; }
     public required int Round { get; init; }
     public required double MarkerRange { get; init; }
     public required UnitCoherency Coherency { get; init; }
 
-    public static Situation Of(Owed owed, Projection p, GameInfo game, Welcome welcome, ModelFacts? facts, bool person)
+    public static Situation Of(Owed owed, Projection p, GameInfo game, Welcome welcome, ModelFacts? facts, Rulebook rules, bool person)
     {
         var teamOf = game.Participants.ToDictionary(x => x.Id, x => x.TeamId ?? Guid.Empty);
         var team = teamOf[welcome.ParticipantId];
@@ -52,7 +53,7 @@ sealed class Situation
             Owed = owed, Team = team, TeamOrdinal = game.Teams.First(t => t.Id == team).Ordinal, Person = person,
             Size = p.Board.Table.Size, Legs = welcome.Zones, Volumes = [.. p.Board.Table.Terrain.SelectMany(t => t.WorldVolumes())], Zones = p.Board.Table.Zones,
             Markers = [.. p.MarkersOnTable], Control = p.Control.ToDictionary(kv => kv.Key, kv => kv.Value),
-            MarkerNames = p.Board.Table.Markers.Select((m, i) => (m, i)).ToDictionary(x => x.m.Id, x => string.IsNullOrWhiteSpace(x.m.Label) ? $"objective {x.i + 1}" : x.m.Label.All(char.IsAsciiDigit) ? $"objective {x.m.Label}" : x.m.Label), Models = models, Facts = facts, Seq = p.LastSeq, Round = p.Scheduler.Round, MarkerRange = welcome.MarkerRange ?? 3, Coherency = welcome.Coherency ?? new UnitCoherency(1, 3, 9),
+            MarkerNames = p.Board.Table.Markers.Select((m, i) => (m, i)).ToDictionary(x => x.m.Id, x => string.IsNullOrWhiteSpace(x.m.Label) ? $"objective {x.i + 1}" : x.m.Label.All(char.IsAsciiDigit) ? $"objective {x.m.Label}" : x.m.Label), Models = models, Facts = facts, Rules = rules, Seq = p.LastSeq, Round = p.Scheduler.Round, MarkerRange = welcome.MarkerRange ?? 3, Coherency = welcome.Coherency ?? new UnitCoherency(1, 3, 9),
             Units = p.Units.Values.ToDictionary(u => u.Id, u => new UnitView(u.Id, teamOf.GetValueOrDefault(u.ParticipantId), u.Definition,
                 [.. u.Definition.Models.Select(m => models[m.Id])], u.Actions.ToHashSet(), u.Conditions.ToHashSet())),
         };

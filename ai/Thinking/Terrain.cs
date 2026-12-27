@@ -3,21 +3,21 @@ using Tabletop.Geometry;
 namespace Tabletop.Ai.Thinking;
 
 /// <summary>The table's ground read off once in one-inch squares, for estimates too many to measure: what blocks a way, what blocks sight, what covers and
-/// what slows.</summary>
+/// what slows. Read only in part once the deadline has passed.</summary>
 sealed class Terrain
 {
     [Flags] enum Square : byte { Open = 0, Wall = 1, Blind = 2, SeeIn = 4, Cover = 8, Slow = 16 }
     readonly Square[] _squares;
     readonly int _width, _length;
 
-    public Terrain(Battle battle)
+    public Terrain(Battle battle, Deadline deadline)
     {
         var s = battle.Situation;
         (_width, _length) = (Math.Max(1, (int)Math.Ceiling(s.Size.Width)), Math.Max(1, (int)Math.Ceiling(s.Size.Length)));
         _squares = new Square[_width * _length];
         if (s.Volumes.Count == 0) return;
         var kinds = s.Volumes.ToDictionary(v => v.Id, v => v.Volume.Declarations);
-        for (var y = 0; y < _length; y++)
+        for (var y = 0; y < _length && !deadline.Past; y++)
             for (var x = 0; x < _width; x++)
                 foreach (var id in Containment.VolumesContaining(Dot(x + 0.5, y + 0.5), s.Volumes))
                 {
@@ -60,7 +60,7 @@ sealed class Terrain
     }
 
     /// <summary>How far every square is from a point by a way round the walls, difficult ground counting double.</summary>
-    public Way To(Point2 goal)
+    public Way To(Point2 goal, Deadline deadline)
     {
         var far = new float[_squares.Length];
         Array.Fill(far, float.MaxValue);
@@ -70,6 +70,7 @@ sealed class Terrain
         queue.Enqueue(start, 0);
         while (queue.TryDequeue(out var at, out var come))
         {
+            if (deadline.Past) break;
             if (come > far[at]) continue;
             var (x, y) = (at % _width, at / _width);
             for (var dy = -1; dy <= 1; dy++)

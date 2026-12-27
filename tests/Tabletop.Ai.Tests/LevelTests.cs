@@ -1,3 +1,4 @@
+using Tabletop.Ai.Armies;
 using Tabletop.Ai.Thinking;
 using Tabletop.Protocol;
 
@@ -33,4 +34,23 @@ public class LevelTests
     }
 
     [Fact] public void Medium_takes_the_best() { var plans = Plans(); Assert.All(Enumerable.Range(0, 50), i => Assert.Same(plans[0], Levels.Pick(plans, ComputerLevel.Medium, Weights.Medium, new Random(i)))); }
+
+    [Fact]
+    public void Each_level_looks_farther_than_the_one_below()
+    {
+        Assert.Equal(0, Weights.Of(ComputerLevel.Easy).Plays);
+        Assert.InRange(Weights.Of(ComputerLevel.Medium).Plays, 1, Weights.Of(ComputerLevel.Hard).Plays - 1);
+        Assert.True(Weights.Of(ComputerLevel.Medium).Foresees < Weights.Of(ComputerLevel.Hard).Foresees);
+    }
+
+    [Fact]
+    public void A_style_shifts_what_a_level_cares_about()
+    {
+        var m = Weights.Medium;
+        Assert.Same(m, m.For(ComputerStyle.Balanced));
+        Assert.True(m.For(ComputerStyle.Aggressive).Taken < m.Taken);
+        Assert.True(m.For(ComputerStyle.Fast).Approach > m.Approach);
+        Assert.True(m.For(ComputerStyle.Ambush).HoldBack > m.HoldBack);
+        Assert.True(m.For(ComputerStyle.Slow).Together > 0);
+    }
 }

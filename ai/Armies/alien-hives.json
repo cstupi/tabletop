@@ -1,11 +1,11 @@
 {
-  "id": "01a2b8fb-11ab-7e24-b827-29530a57da7e",
+  "id": "01a2b967-a28d-72be-bbd1-10d523a81b50",
   "name": "Alien Hives",
   "gameSystem": "grimdark-future",
   "source": "ai",
   "units": [
     {
-      "id": "01a2b8fb-11a6-7a7a-b657-ec0043622005",
+      "id": "01a2b967-a289-7cd3-8178-d166c3649743",
       "ordinal": 1,
       "name": "Shooter Grunts (Ambush, Flying, Tough(3), Hero, Spike-Shooter)",
       "stats": {
@@ -19,7 +19,7 @@
       ],
       "models": [
         {
-          "id": "01a2b8fb-11a6-7472-b174-f4721da9b0dd",
+          "id": "01a2b967-a289-7252-8974-7c9a05eb6763",
           "ordinal": 1,
           "name": "Shooter Grunts 1",
           "stats": {},
@@ -42,7 +42,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11a4-7cf8-a4aa-5b4b7e6ac05b",
+              "id": "01a2b967-a288-749e-800b-f93e30ed98ea",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -51,7 +51,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11a4-7ca5-88e1-be7dc7f7306d",
+              "id": "01a2b967-a288-7f91-88cb-86ec67977fb7",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -62,7 +62,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11a6-71b5-a297-1942619561f2",
+          "id": "01a2b967-a289-7e93-ba2b-87751407ac52",
           "ordinal": 2,
           "name": "Shooter Grunts 2",
           "stats": {},
@@ -85,7 +85,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11a4-7c70-8bba-0751036d8e7d",
+              "id": "01a2b967-a288-794d-92a8-6b7a5f99be47",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -94,7 +94,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11a4-7be0-924a-fd375d1fd157",
+              "id": "01a2b967-a288-7cf3-abb8-e2b3308638f1",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -105,7 +105,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11a6-7464-8f2d-8d673c97f11f",
+          "id": "01a2b967-a289-7e30-8d1b-aaf5ee7a8ff4",
           "ordinal": 3,
           "name": "Shooter Grunts 3",
           "stats": {},
@@ -128,7 +128,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11a4-7b66-b489-bee9d8eecaed",
+              "id": "01a2b967-a288-770b-8cb9-8dcac1c6683d",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -137,7 +137,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11a4-707e-b8e5-da77aa6df7f5",
+              "id": "01a2b967-a288-70b1-8d49-3ed2f999def9",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -148,7 +148,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11a6-7b03-b6b8-1e9eb58a95b8",
+          "id": "01a2b967-a289-7ee2-b70e-d1a8cfdd2c2e",
           "ordinal": 4,
           "name": "Shooter Grunts 4",
           "stats": {},
@@ -171,7 +171,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11a4-7a74-a920-eb7b8924598e",
+              "id": "01a2b967-a288-740a-83b1-2d806a1bd524",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -180,7 +180,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11a4-7997-9b4f-c8135431f027",
+              "id": "01a2b967-a288-7fe2-a645-07d19e58f26d",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -191,7 +191,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11a6-7a54-91d2-3c621a4a8226",
+          "id": "01a2b967-a289-7141-ab70-4a689f59fbf2",
           "ordinal": 5,
           "name": "Shooter Grunts 5",
           "stats": {},
@@ -214,7 +214,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11a4-7994-b50c-fd1f62817f93",
+              "id": "01a2b967-a288-7026-bcdc-2f1185fc8aa4",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -223,7 +223,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11a4-78c1-91db-7c90e3b67894",
+              "id": "01a2b967-a288-7d61-aa87-ee9e068d9685",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -234,7 +234,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11a6-722e-9495-57147d117ba0",
+          "id": "01a2b967-a289-7842-a4ac-10f8907f55d2",
           "ordinal": 6,
           "name": "Grunt Veteran 1",
           "stats": {
@@ -270,7 +270,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11a6-7168-b4ae-613853051798",
+              "id": "01a2b967-a289-7b93-bea4-2c8d475cd555",
               "name": "Spike-Shooter",
               "stats": {
                 "Attacks": "1",
@@ -283,7 +283,7 @@
               ]
             },
             {
-              "id": "01a2b8fb-11a6-7e63-a395-61c6cbf56306",
+              "id": "01a2b967-a289-7f91-bf48-e99f4e5b30d9",
               "name": "Claws",
               "stats": {
                 "Attacks": "3"
@@ -297,7 +297,7 @@
       "points": 135
     },
     {
-      "id": "01a2b8fb-11a6-74eb-a98b-c4d09e7cb11a",
+      "id": "01a2b967-a289-739d-ade2-4f5dd42b64e5",
       "ordinal": 2,
       "name": "Hive Warriors #1",
       "stats": {
@@ -311,7 +311,7 @@
       ],
       "models": [
         {
-          "id": "01a2b8fb-11a6-7899-90fc-c2132644afb9",
+          "id": "01a2b967-a289-72f9-8403-743f5118f621",
           "ordinal": 1,
           "name": "Hive Warriors 1",
           "stats": {},
@@ -335,19 +335,15 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2b8fb-11a6-7e71-929e-c85cea9a9f8a",
-              "name": "Dual Smashing Clubs",
+              "id": "01a2b967-a289-7f45-9a79-e24aa989efd9",
+              "name": "Dual Serrated Blades",
               "stats": {
-                "Attacks": "1"
+                "Attacks": "3"
               },
               "properties": [
                 {
                   "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
+                  "parameter": 2
                 }
               ]
             }
@@ -355,7 +351,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11a6-7e0d-bf61-d0f1c5847dad",
+          "id": "01a2b967-a289-7f66-9e00-e93d0e997dec",
           "ordinal": 2,
           "name": "Hive Warriors 2",
           "stats": {},
@@ -379,19 +375,15 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2b8fb-11a6-76c0-9cae-a4da759c876b",
-              "name": "Dual Smashing Clubs",
+              "id": "01a2b967-a289-7f42-9bbe-6288be73b4de",
+              "name": "Dual Serrated Blades",
               "stats": {
-                "Attacks": "1"
+                "Attacks": "3"
               },
               "properties": [
                 {
                   "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
+                  "parameter": 2
                 }
               ]
             }
@@ -399,7 +391,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11a6-7c8c-8e7e-de25cddc2479",
+          "id": "01a2b967-a289-7743-844e-a216c07fdb3f",
           "ordinal": 3,
           "name": "Hive Warriors 3",
           "stats": {},
@@ -423,19 +415,15 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2b8fb-11a6-70eb-a145-7f5d06b5486d",
-              "name": "Dual Smashing Clubs",
+              "id": "01a2b967-a289-7d0b-89b1-627403804f76",
+              "name": "Dual Serrated Blades",
               "stats": {
-                "Attacks": "1"
+                "Attacks": "3"
               },
               "properties": [
                 {
                   "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
+                  "parameter": 2
                 }
               ]
             }
@@ -443,10 +431,10 @@
           "armyBook": "w7qor7b2kuifcyvk"
         }
       ],
-      "points": 155
+      "points": 185
     },
     {
-      "id": "01a2b8fb-11a6-7ecd-a513-3a6f728b97f5",
+      "id": "01a2b967-a289-7446-b551-97da3e2b372a",
       "ordinal": 3,
       "name": "Hive Warriors #2",
       "stats": {
@@ -460,7 +448,7 @@
       ],
       "models": [
         {
-          "id": "01a2b8fb-11a6-7d41-b2b8-dbee901b593e",
+          "id": "01a2b967-a289-7153-91f5-7a805c3d3ef6",
           "ordinal": 1,
           "name": "Hive Warriors 1",
           "stats": {},
@@ -484,19 +472,15 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2b8fb-11a6-73f3-b5b4-5f25adf2e1d5",
-              "name": "Dual Smashing Clubs",
+              "id": "01a2b967-a289-75dd-96ce-33106c6985bc",
+              "name": "Dual Serrated Blades",
               "stats": {
-                "Attacks": "1"
+                "Attacks": "3"
               },
               "properties": [
                 {
                   "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
+                  "parameter": 2
                 }
               ]
             }
@@ -504,7 +488,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11a6-7a98-87cb-652095ca7488",
+          "id": "01a2b967-a289-7ade-a3e6-2f56caffcc13",
           "ordinal": 2,
           "name": "Hive Warriors 2",
           "stats": {},
@@ -528,19 +512,15 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2b8fb-11a6-7e5b-a470-461cf5b61f23",
-              "name": "Dual Smashing Clubs",
+              "id": "01a2b967-a289-7354-9b76-7f4e42a2a14c",
+              "name": "Dual Serrated Blades",
               "stats": {
-                "Attacks": "1"
+                "Attacks": "3"
               },
               "properties": [
                 {
                   "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
+                  "parameter": 2
                 }
               ]
             }
@@ -548,7 +528,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11a6-7c5f-8c2d-595b4ac1ab19",
+          "id": "01a2b967-a289-7d77-a5dc-4d5294fd2d6a",
           "ordinal": 3,
           "name": "Hive Warriors 3",
           "stats": {},
@@ -572,19 +552,15 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2b8fb-11a6-75b0-8b09-438bcf0b004d",
-              "name": "Dual Smashing Clubs",
+              "id": "01a2b967-a289-78a1-8a16-77387ec2a1d4",
+              "name": "Dual Serrated Blades",
               "stats": {
-                "Attacks": "1"
+                "Attacks": "3"
               },
               "properties": [
                 {
                   "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
+                  "parameter": 2
                 }
               ]
             }
@@ -592,408 +568,11 @@
           "armyBook": "w7qor7b2kuifcyvk"
         }
       ],
-      "points": 155
+      "points": 185
     },
     {
-      "id": "01a2b8fb-11aa-73c5-880c-b9d09e19f798",
+      "id": "01a2b967-a289-75f2-bff0-2918ad5b90a0",
       "ordinal": 4,
-      "name": "Assault Grunts",
-      "stats": {
-        "Quality": "5\u002B",
-        "Defense": "5\u002B"
-      },
-      "properties": [
-        {
-          "name": "Ambush"
-        }
-      ],
-      "models": [
-        {
-          "id": "01a2b8fb-11aa-7413-9d28-0feafaae7e63",
-          "ordinal": 1,
-          "name": "Assault Grunts 1",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-773d-a4d9-2795d96ca37a",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-7e7d-93fb-cf3a481f18e1",
-          "ordinal": 2,
-          "name": "Assault Grunts 2",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-74e8-bafb-6bee5dc6d12a",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-7f9d-a3c3-2bbd90098362",
-          "ordinal": 3,
-          "name": "Assault Grunts 3",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-72d6-9226-b6b3b08b718b",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-74b2-be2a-9919907791f2",
-          "ordinal": 4,
-          "name": "Assault Grunts 4",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-7f45-b861-c922ab4ec1eb",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-7ea7-bd73-e1c04df0e89f",
-          "ordinal": 5,
-          "name": "Assault Grunts 5",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-7993-be27-3e0002ea801b",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-7df4-b86f-386668a8c226",
-          "ordinal": 6,
-          "name": "Assault Grunts 6",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-7300-9920-df83f3ceaa9c",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-78bc-9d7a-514ed8a67b30",
-          "ordinal": 7,
-          "name": "Assault Grunts 7",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-7511-9283-87a9743d4032",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-77ac-b43c-66de77dc9095",
-          "ordinal": 8,
-          "name": "Assault Grunts 8",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-7947-8942-c8c327203d46",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-710d-9114-75054997c4ea",
-          "ordinal": 9,
-          "name": "Assault Grunts 9",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-7849-8520-a5e133763524",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-7e42-8f9d-2cb62769f13a",
-          "ordinal": 10,
-          "name": "Assault Grunts 10",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            },
-            {
-              "name": "Flying"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-7142-827c-4329a281e5cf",
-              "name": "Toxin Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Bane"
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        }
-      ],
-      "points": 125
-    },
-    {
-      "id": "01a2b8fb-11aa-7a80-b003-dbe2e71aa076",
-      "ordinal": 5,
       "name": "Shadow Hunter",
       "stats": {
         "Quality": "3\u002B",
@@ -1002,7 +581,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2b8fb-11aa-744a-b553-e7e8d05179e8",
+          "id": "01a2b967-a289-7a10-8cf6-b5fe95dce774",
           "ordinal": 1,
           "name": "Shadow Hunter 1",
           "stats": {},
@@ -1036,36 +615,52 @@
           "height": 3,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-7737-8ee7-7d934708298a",
-              "name": "Dual Smashing Claws",
+              "id": "01a2b967-a289-7bcf-a0c4-da4cb533cabb",
+              "name": "Dual Serrated Blades",
               "stats": {
-                "Attacks": "1"
+                "Attacks": "3"
               },
               "properties": [
                 {
                   "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
+                  "parameter": 2
                 }
               ]
             },
             {
-              "id": "01a2b8fb-11aa-719c-b316-52eb34e7175c",
-              "name": "Dual Smashing Clubs",
+              "id": "01a2b967-a289-7c47-bd40-a0ef38034b5c",
+              "name": "Dual Serrated Claws",
               "stats": {
-                "Attacks": "1"
+                "Attacks": "3"
               },
               "properties": [
                 {
                   "name": "AP",
-                  "parameter": 1
+                  "parameter": 2
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a289-7c5d-b4b1-119f504b3d9f",
+              "name": "Tail Spike",
+              "stats": {
+                "Attacks": "1",
+                "Range": "6\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
                 },
                 {
-                  "name": "Blast",
+                  "name": "Deadly",
                   "parameter": 3
+                },
+                {
+                  "name": "Limited"
+                },
+                {
+                  "name": "Assault"
                 }
               ]
             }
@@ -1073,187 +668,68 @@
           "armyBook": "w7qor7b2kuifcyvk"
         }
       ],
-      "points": 170
+      "points": 210
     },
     {
-      "id": "01a2b8fb-11aa-77a0-b999-1347190636be",
-      "ordinal": 6,
-      "name": "Soul-Snatchers",
+      "id": "01a2b967-a289-7493-8a73-ec8500ec2840",
+      "ordinal": 5,
+      "name": "Swarm-Bringer Beast",
       "stats": {
-        "Quality": "3\u002B",
+        "Quality": "4\u002B",
         "Defense": "4\u002B"
       },
-      "properties": [],
+      "properties": [
+        {
+          "name": "Ambush"
+        }
+      ],
       "models": [
         {
-          "id": "01a2b8fb-11aa-7442-bab3-dcb67c2c48b0",
+          "id": "01a2b967-a289-72e3-bc96-4dcc78ed027f",
           "ordinal": 1,
-          "name": "Soul-Snatchers 1",
+          "name": "Swarm-Bringer Beast 1",
           "stats": {},
           "properties": [
             {
-              "name": "Strider"
+              "name": "Fear",
+              "parameter": 1
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
             },
             {
               "name": "Hive Bond"
+            },
+            {
+              "name": "Flying"
             }
           ],
           "base": {
             "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
           },
-          "height": 1.2499999999999998,
+          "height": 3,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-789f-9f50-bfccfa18654c",
-              "name": "Serrated Claws",
+              "id": "01a2b967-a289-7df7-a7da-e7b1dbb1091c",
+              "name": "Heavy Claws",
               "stats": {
-                "Attacks": "1"
+                "Attacks": "2"
               },
               "properties": [
                 {
                   "name": "AP",
-                  "parameter": 2
+                  "parameter": 1
                 }
               ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-7428-be61-7ea1abc76b82",
-          "ordinal": 2,
-          "name": "Soul-Snatchers 2",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
             },
             {
-              "name": "Hive Bond"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-7b4c-b22d-3256950887a1",
-              "name": "Serrated Claws",
+              "id": "01a2b967-a289-72e7-a865-e97e4a71c815",
+              "name": "Dual Serrated Claws",
               "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 2
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-7f91-b219-4fd09361722a",
-          "ordinal": 3,
-          "name": "Soul-Snatchers 3",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-78d5-aadf-1c4baa35426c",
-              "name": "Serrated Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 2
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-7445-9cd7-a41d8033e9a5",
-          "ordinal": 4,
-          "name": "Soul-Snatchers 4",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-7ecc-950b-0fa2ff63b4c0",
-              "name": "Serrated Claws",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 2
-                }
-              ]
-            }
-          ],
-          "armyBook": "w7qor7b2kuifcyvk"
-        },
-        {
-          "id": "01a2b8fb-11aa-796f-835a-c4d3a716e06e",
-          "ordinal": 5,
-          "name": "Soul-Snatchers 5",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Hive Bond"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b8fb-11aa-79d5-ad69-5264f7bb95ad",
-              "name": "Serrated Claws",
-              "stats": {
-                "Attacks": "1"
+                "Attacks": "6"
               },
               "properties": [
                 {
@@ -1266,11 +742,11 @@
           "armyBook": "w7qor7b2kuifcyvk"
         }
       ],
-      "points": 120
+      "points": 145
     },
     {
-      "id": "01a2b8fb-11aa-7745-90c7-bf8ec9b2f20d",
-      "ordinal": 7,
+      "id": "01a2b967-a289-7a77-a03e-5ed8dec2bf4a",
+      "ordinal": 6,
       "name": "Shooter Grunts #1",
       "stats": {
         "Quality": "5\u002B",
@@ -1279,7 +755,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2b8fb-11aa-7d6b-ab28-3440c153d217",
+          "id": "01a2b967-a289-7d84-a3f6-228d33f0cc89",
           "ordinal": 1,
           "name": "Shooter Grunts 1",
           "stats": {},
@@ -1299,7 +775,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-77c4-857d-6c9dfe7591e5",
+              "id": "01a2b967-a289-7133-8d6f-e35630d6628f",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1308,7 +784,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-7723-b9ed-58fe0b4cbeed",
+              "id": "01a2b967-a289-7e20-85e9-5635881a433a",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -1319,7 +795,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11aa-7e67-a6ee-222088ec3d06",
+          "id": "01a2b967-a289-7052-aa22-8ab539028ec3",
           "ordinal": 2,
           "name": "Shooter Grunts 2",
           "stats": {},
@@ -1339,7 +815,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-7952-a348-ccc51ea2b4b4",
+              "id": "01a2b967-a289-7ec0-b138-1b8882e64a3f",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1348,7 +824,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-7a83-a82a-5421b5e20fb2",
+              "id": "01a2b967-a289-7e7b-ab30-d7e61d9ffd23",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -1359,7 +835,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11aa-708c-b424-6253012de37a",
+          "id": "01a2b967-a289-7597-b3c6-27da6f9350bc",
           "ordinal": 3,
           "name": "Shooter Grunts 3",
           "stats": {},
@@ -1379,7 +855,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-7e5c-83d4-8245b3c9e33e",
+              "id": "01a2b967-a289-7208-a853-e4e0ed6dcb37",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1388,7 +864,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-7dea-b156-6934f39cb363",
+              "id": "01a2b967-a289-7759-be2d-d9fb9d021cf1",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -1399,7 +875,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11aa-7776-b55d-912ddf09e2e5",
+          "id": "01a2b967-a289-74ec-ae64-4911c2e4d18b",
           "ordinal": 4,
           "name": "Shooter Grunts 4",
           "stats": {},
@@ -1419,7 +895,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-75fe-bc52-43ec6875ad76",
+              "id": "01a2b967-a289-70f4-8265-4e94efdc956a",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1428,7 +904,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-718a-8dc0-ad59ddafb7c7",
+              "id": "01a2b967-a289-794f-8ebb-4178a92cf838",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -1439,7 +915,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11aa-72bd-815f-ab7542e4d11e",
+          "id": "01a2b967-a289-728f-ae2e-b5890fb6282a",
           "ordinal": 5,
           "name": "Shooter Grunts 5",
           "stats": {},
@@ -1459,7 +935,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-7247-a9bf-e6ddb5429d6a",
+              "id": "01a2b967-a289-797c-afd0-a848489e7627",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1468,7 +944,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-7601-9745-668e0f29d8c3",
+              "id": "01a2b967-a289-7a55-b94b-3a5b50b31caf",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -1482,8 +958,8 @@
       "points": 70
     },
     {
-      "id": "01a2b8fb-11aa-7e0c-9bd1-e6ad08337cc9",
-      "ordinal": 8,
+      "id": "01a2b967-a289-7976-b807-e2a2d44241f7",
+      "ordinal": 7,
       "name": "Shooter Grunts #2",
       "stats": {
         "Quality": "5\u002B",
@@ -1492,7 +968,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2b8fb-11aa-7b94-9eac-f70ffcb9792c",
+          "id": "01a2b967-a289-7041-9088-df4dd60ac12b",
           "ordinal": 1,
           "name": "Shooter Grunts 1",
           "stats": {},
@@ -1512,7 +988,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-702b-be7f-62e1ea96ea29",
+              "id": "01a2b967-a289-7fc6-8514-2303a04a6d12",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1521,7 +997,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-7114-8a7e-c104d6ba0cf8",
+              "id": "01a2b967-a289-7a75-a337-676d4b9e48ad",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -1532,7 +1008,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11aa-76a0-9754-ea218347f096",
+          "id": "01a2b967-a289-7917-a68d-ac1c6f3f39ad",
           "ordinal": 2,
           "name": "Shooter Grunts 2",
           "stats": {},
@@ -1552,7 +1028,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-7d02-8323-a4740989a3c9",
+              "id": "01a2b967-a289-7c11-89d1-deee3a0e3348",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1561,7 +1037,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-726b-992b-5cb7ff63107e",
+              "id": "01a2b967-a289-799c-b231-0cfb836615f5",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -1572,7 +1048,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11aa-7c75-83cd-40864c4dcf07",
+          "id": "01a2b967-a289-7717-ae19-dee1bef18a68",
           "ordinal": 3,
           "name": "Shooter Grunts 3",
           "stats": {},
@@ -1592,7 +1068,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-7083-b220-489e5ab5b7e5",
+              "id": "01a2b967-a289-79f0-a2b6-ca61f35d7180",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1601,7 +1077,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-7750-974c-10ba76d74966",
+              "id": "01a2b967-a289-7266-b478-d659e75b1d6f",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -1612,7 +1088,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11aa-7fef-8fec-72ea3c106c13",
+          "id": "01a2b967-a289-7759-b8be-5e9e71da6844",
           "ordinal": 4,
           "name": "Shooter Grunts 4",
           "stats": {},
@@ -1632,7 +1108,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-74ef-a9a4-d45347350a14",
+              "id": "01a2b967-a289-7ef9-9bd8-167be430245e",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1641,7 +1117,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-77c5-b222-e6ae5698bba5",
+              "id": "01a2b967-a289-70fc-9a79-10149a98eab2",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"
@@ -1652,7 +1128,7 @@
           "armyBook": "w7qor7b2kuifcyvk"
         },
         {
-          "id": "01a2b8fb-11aa-79b5-8a1d-4f7a6ded1fc7",
+          "id": "01a2b967-a289-7ad0-a21f-fb3674df05c1",
           "ordinal": 5,
           "name": "Shooter Grunts 5",
           "stats": {},
@@ -1672,7 +1148,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b8fb-11aa-7e2f-a7dd-7ab19ed02263",
+              "id": "01a2b967-a289-7c29-94e4-2dad06313f57",
               "name": "Bio-Ravager",
               "stats": {
                 "Attacks": "2",
@@ -1681,7 +1157,7 @@
               "properties": []
             },
             {
-              "id": "01a2b8fb-11aa-7776-8fa0-58565a407423",
+              "id": "01a2b967-a289-70e0-8dd2-04322ebb2c58",
               "name": "Claws",
               "stats": {
                 "Attacks": "1"

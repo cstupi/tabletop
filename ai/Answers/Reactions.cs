@@ -13,9 +13,8 @@ static class Reactions
         var anyone = new Target(4, Models: 5);
         double Worth(ModelView m)
         {
-            var unit = s.Units[m.Unit].Definition;
-            var rules = m.Slot.Properties.Concat(unit.Properties).ToList();
-            return m.Slot.Weapons.Sum(w => Wounds.Expect(Arm.Of(w, 4, rules), anyone) * (w.Stats.ContainsKey("Range") ? 1 : 0.5)) + (rules.Any(p => p.Name == "Hero") ? 100 : 0);
+            var unit = s.Units[m.Unit];
+            return s.Rules.Of(unit.Definition, [.. unit.Standing.Select(x => x.Slot)]).Arms(m.Slot.Id).Sum(a => Wounds.Expect(a, anyone) * (a.Range is null ? 0.5 : 1)) + (m.Slot.Properties.Any(p => p.Name == "Hero") ? 100 : 0);
         }
         return new Allocated(FallbackAnswers.Lay(a, s, a.Targets.Select(t => s.Models[t]).OrderByDescending(m => m.Wounds).ThenBy(Worth).Select(m => m.Id)));
     }

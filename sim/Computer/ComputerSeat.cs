@@ -23,6 +23,8 @@ sealed class ComputerSeat(string name, CompiledScenario game, int side, ulong se
     public Guid ConnectionId { get; } = Guid.CreateVersion7();
     public Guid ParticipantId { get; } = game.ParticipantIds[side];
     public bool Owes => _player.Owes;
+    /// <summary>The score as the server last told it.</summary>
+    public ScoreLine? Scores { get; private set; }
     public string? Closed { get; private set; }
     public List<TimeSpan> Activations { get; } = [];
     public TimeSpan LongestActivation => Activations.DefaultIfEmpty().Max();
@@ -33,6 +35,7 @@ sealed class ComputerSeat(string name, CompiledScenario game, int side, ulong se
 
     public ValueTask SendAsync(SocketMessage message)
     {
+        if (message is ModelFacts { Scores: { } scores }) Scores = scores;
         if (message is Refused refused) _refused = refused; else _player.Receive(message);
         return ValueTask.CompletedTask;
     }

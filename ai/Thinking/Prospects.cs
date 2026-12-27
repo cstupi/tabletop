@@ -25,7 +25,7 @@ sealed class Prospects(Battle battle, Weights weights, bool now = false)
                 return worth <= 0 || turns > left ? 0 : worth * Math.Pow(weights.Farther, turns);
             }
             var there = spared is { } s && s.Unit == enemy.Id ? 1 - s.Share : 1;
-            var worth = there * Math.Max(Worth(known.Melee, mine.Rush), Worth(known.Shooting, mine.Advance + mine.Longest));
+            var worth = there * Math.Max(Worth(known.Melee, mine.Charges(enemy)), Worth(known.Shooting, mine.Advance + mine.Longest));
             if (worth > best) (best, whom) = (worth, enemy);
         }
         return (best, whom);
@@ -38,8 +38,8 @@ sealed class Prospects(Battle battle, Weights weights, bool now = false)
         {
             var wounds = Wounds.Melee(mine, enemy, charging: true);
             var share = Wounds.Of(wounds, enemy.WoundsLeft).Share;
-            var back = enemy.Shaken ? 0 : Wounds.Melee(enemy, mine, charging: false, share: 1 - share);
-            melee = enemy.WorthOf(share * enemy.WoundsLeft, weights, melee: true) - weights.Taken * mine.WorthOf(back, weights, melee: back > wounds);
+            var back = enemy.Shaken ? 0 : Wounds.Melee(enemy, mine, charging: false, share: 1 - share) + share * enemy.WoundsLeft * Wounds.Spite(enemy, mine);
+            melee = enemy.WorthOf(share * enemy.WoundsLeft, weights, melee: true) - weights.Taken * mine.WorthOf(back, weights, melee: back + enemy.Rules.Dread > wounds + mine.Rules.Dread);
         }
         if (!mine.CanShoot) return (melee, 0);
         var target = enemy.AsTarget(battle.InCover.Contains(enemy.Id));

@@ -21,6 +21,8 @@ namespace Tabletop.Sim.Computer;
 public sealed record ComputerResult(ulong Seed, string? Winner, int Rounds, int Commands, TimeSpan LongestActivation, TimeSpan LongestAnswer,
     IReadOnlyList<string> Refusals, IReadOnlyList<string> Fallbacks, string? Failure)
 {
+    /// <summary>The final score, A's less B's.</summary>
+    public int Margin { get; init; }
     /// <summary>How long each activation took to decide, by player.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<TimeSpan>> Activations { get; init; } = new Dictionary<string, IReadOnlyList<TimeSpan>>();
 }
@@ -67,11 +69,13 @@ public static class ComputerMatch
         var winner = p.Ended is { Winners: [var won] } ? (won == game.TeamIds[0]) != swapped ? "a" : "b" : null;
         var result = new ComputerResult(seed, winner, p.Scheduler.Round, commands, seats.Max(s => s.LongestActivation), seats.Max(s => s.LongestAnswer),
             [.. seats.SelectMany(s => s.Refusals)], [.. seats.SelectMany(s => s.Fallbacks)], failure)
-            { Activations = seats.Select((s, i) => (Side: (i == 0) != swapped ? "A" : "B", s.Activations)).ToDictionary(x => x.Side, x => (IReadOnlyList<TimeSpan>)x.Activations) };
+            { Margin = Margin(seats[0].Scores, game.TeamIds[swapped ? 1 : 0]), Activations = seats.Select((s, i) => (Side: (i == 0) != swapped ? "A" : "B", s.Activations)).ToDictionary(x => x.Side, x => (IReadOnlyList<TimeSpan>)x.Activations) };
         if (recordings is not null) await RecordAsync(await log.ReadAsync(game.Info.Id, 0, ct), session.Play!.Projection, game, result, [seats[0].Name, seats[1].Name], recordings, ct);
         await session.DrainAsync("match finished");
         return result;
     }
+
+    static int Margin(ScoreLine? scores, Guid a) => scores?.Teams.Sum(t => t.Key == a ? t.Value : -t.Value) ?? 0;
 
     /// <summary>The game as the viewer opens it, from its log.</summary>
     static async Task RecordAsync(IReadOnlyList<GameEvent> log, Projection final, CompiledScenario game, ComputerResult result, string[] players, string directory, CancellationToken ct)

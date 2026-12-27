@@ -67,7 +67,7 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
             var ranked = Planner.Rank(battle, weighed, choices, deadline, broad: Level == ComputerLevel.Hard);
             if (stop.IsCancellationRequested) return null;      // the position is gone: this plan must not steer the next one
             if (ranked.Count == 0) return Fallback();
-            if (Level == ComputerLevel.Hard) ranked = Foresight.Rank(battle, weighed, ranked, unchecked((int)seed ^ (int)s.Seq), deadline);
+            if (weighed.Plays > 0) ranked = Foresight.Rank(battle, weighed, ranked, unchecked((int)seed ^ (int)s.Seq), deadline);
             if (stop.IsCancellationRequested) return null;
             _steered = null;
             _planned = s.Seq;

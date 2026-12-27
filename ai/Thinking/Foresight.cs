@@ -1,6 +1,6 @@
 namespace Tabletop.Ai.Thinking;
 
-/// <summary>What Hard does with the ranked plans: the best of them are each followed by the rest of the game in rough, many times over, and the one that comes
+/// <summary>What looking ahead does with the ranked plans: the best of them are each followed by the rest of the game in rough, many times over, and the one that comes
 /// out ahead most is taken. The plans that do worst drop out as it goes, so the time goes to telling the good ones apart.</summary>
 static class Foresight
 {
@@ -10,7 +10,8 @@ static class Foresight
         // The same move an inch to the side tells nothing new, but at another marker it does.
         var plans = ranked.GroupBy(p => (p.Unit.Id, p.Action, p.Target?.Id, p.Marker)).SelectMany(g => g.Take(2)).Take(weights.Foresees).ToList();
         if (plans.Count < 2 || deadline.Past) return ranked;
-        var skirmish = new Skirmish(battle, weights, new Terrain(battle));
+        var skirmish = new Skirmish(battle, weights, new Terrain(battle, deadline), deadline);
+        if (deadline.Past) return ranked;
         var best = ranked[0].Score;
         var tried = plans.Select(p => new Tried(p, weights.Instinct * Math.Max(-1, (p.Score - best) / 200))).ToList();
         var (left, plays) = (tried.ToList(), weights.Plays);
@@ -22,7 +23,7 @@ static class Foresight
                 foreach (var t in left)
                 {
                     if (deadline.Past) return Order(left.All(x => x.Plays >= weights.Plays) ? tried : [], ranked);
-                    t.Sum += skirmish.Play(t.Plan, new Random(HashCode.Combine(seed, from + i)));
+                    t.Sum += skirmish.Play(t.Plan, new Random(unchecked(seed * 397 + (from + i) * 7919)));
                     t.Plays++;
                 }
             if (left.Count <= 2) return Order(tried, ranked);

@@ -96,7 +96,7 @@ sealed class Planner
             foreach (var enemy in _battle.Theirs)
             {
                 var gap = u.Bodies.Min(b => enemy.EdgeFrom(b.At, b.Radius));
-                if (gap > u.Rush) continue;
+                if (gap > u.Charges(enemy)) continue;
                 var toward = enemy.Lead.At - u.Lead.At;
                 var at = u.Lead.At + toward * (gap / Math.Max(gap, toward.Length));
                 plans.Add(Weigh(u, Actions.Charge, at, u.Shifted(at), enemy));
@@ -106,7 +106,7 @@ sealed class Planner
 
     Plan? Exact(Plan p)
     {
-        var inches = p.Action == Actions.Advance ? p.Unit.Advance : p.Unit.Rush;
+        var inches = p.Action == Actions.Advance ? p.Unit.Advance : p is { Action: Actions.Charge, Target: { } at } ? p.Unit.Charges(at) : p.Unit.Rush;
         return Reach.Formed(_battle, p.Unit, inches, p.Lead, p.Action == Actions.Charge ? p.Target : null) is { } places ? Weigh(p.Unit, p.Action, p.Lead, places, p.Target, exact: true) : null;
     }
 
@@ -127,14 +127,14 @@ sealed class Planner
         if (target is not null)
         {
             var charge = action == Actions.Charge;
-            wounds = charge ? Wounds.Melee(u, target, charging: true) : Fire(u, places, target, exact);
+            wounds = charge ? Wounds.Melee(u, target, charging: true) : Fire(u, places, target, exact, held: action == Actions.Hold);
             (share, kills) = Wounds.Of(wounds, target.WoundsLeft);
             dealt = target.WorthOf(share * target.WoundsLeft, _weights, charge) * (target.Acted ? 1 : 1 + _weights.ActsFirst);
             if (charge)
             {
-                var back = target.Shaken ? 0 : Wounds.Melee(target, u, charging: false, share: 1 - share);
+                var back = target.Shaken ? 0 : Wounds.Melee(target, u, charging: false, share: 1 - share) + share * target.WoundsLeft * Wounds.Spite(target, u);
                 // The one that deals more in a melee tests nothing.
-                taken = u.WorthOf(back, _weights, melee: back > wounds);
+                taken = u.WorthOf(back, _weights, melee: back + target.Rules.Dread > wounds + u.Rules.Dread);
             }
         }
         var cover = _battle.Covered(u, places);
@@ -162,18 +162,18 @@ sealed class Planner
     }
 
     /// <summary>The wounds a unit's shooting deals from there, counting only what sees the target: its lead alone for a rough plan, each model for an exact one.</summary>
-    double Fire(Force u, IReadOnlyList<Point2> places, Force target, bool exact)
+    double Fire(Force u, IReadOnlyList<Point2> places, Force target, bool exact, bool held)
     {
         var cover = _battle.InCover.Contains(target.Id);
         if (!exact)
         {
             var lead = 0;
             for (var i = 0; i < u.Bodies.Count; i++) if (ReferenceEquals(u.Bodies[i], u.Lead)) lead = i;
-            return Sees(u, lead, places[lead], target) ? Wounds.Shooting(u, places, target, cover) : 0;
+            return Sees(u, lead, places[lead], target) ? Wounds.Shooting(u, places, target, cover, held: held) : 0;
         }
         var seen = new bool[places.Count];
         for (var i = 0; i < seen.Length; i++) seen[i] = u.Bodies[i].Longest > 0 && Sees(u, i, places[i], target);
-        return Wounds.Shooting(u, places, target, cover, seen);
+        return Wounds.Shooting(u, places, target, cover, seen, held);
     }
 
     /// <summary>One model sees the target: one of the two of its models that stand nearest.</summary>

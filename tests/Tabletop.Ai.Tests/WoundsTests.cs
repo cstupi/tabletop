@@ -32,6 +32,15 @@ public class WoundsTests
     }
     [Fact] public void Reliable_hits_on_2s() => Expect(6 * 5 / 6.0 * 3 / 6.0, Wounds.Expect(Weapon(6, ("Reliable", null)), new Target(4)));
     [Fact] public void Rending_raises_the_AP_of_its_sixes() => Expect((3 * 3 / 6.0) + (1 * 5 / 6.0), Wounds.Expect(Weapon(6, ("Rending", null)), new Target(4)));
+    [Theory]
+    [InlineData("Lacerate", 6 * 4 / 6.0 * 3 / 6.0 * 7 / 6.0)]
+    [InlineData("Bane", 6 * 4 / 6.0 * 3 / 6.0 * 7 / 6.0)]
+    [InlineData("Shred", 6 * 4 / 6.0 * 4 / 6.0)]
+    [InlineData("Bad Shot", 6 * 3 / 6.0 * 3 / 6.0)]
+    [InlineData("Ferocious", 6 * 5 / 6.0 * 3 / 6.0)]
+    public void The_rules_the_other_armies_carry(string rule, double wounds) => Expect(wounds, Wounds.Expect(Weapon(6, (rule, null)), new Target(4)));
+    [Fact] public void Bad_Shot_is_for_shooting() => Expect(6 * 4 / 6.0 * 3 / 6.0, Wounds.Expect(Ranged(6, null, ("Bad Shot", null)), new Target(4)));
+    [Fact] public void A_unit_that_shrugs_off_wounds_takes_fewer() => Expect(6 * 4 / 6.0 * 3 / 6.0 * 5 / 6.0, Wounds.Expect(Weapon(6), new Target(4, Guards: [.. RuleTable.GuardsOf(["Protected"])])));
     [Fact] public void A_rule_it_does_not_know_changes_nothing() =>
         Expect(Wounds.Expect(Weapon(3), new Target(4)), Wounds.Expect(Weapon(3, ("Wyrdstorm", 7)), new Target(4)));
     [Fact] public void A_weapon_without_a_range_is_for_melee()

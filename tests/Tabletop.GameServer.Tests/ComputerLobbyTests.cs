@@ -14,8 +14,8 @@ public class ComputerLobbyTests
 {
     sealed class Opponents : IComputerOpponents
     {
-        public ComputerOffer Offer { get; } = new(["easy", "medium"], RuleSets.Gf360Id, "Grimdark Future 3.6", [new("Battle Brothers", "Balanced", 1000)]);
-        public Army Army(string name) => ArmyTests.Sample() with { Id = Guid.CreateVersion7(), Name = "Battle Brothers", Edition = ArmyEditions.V36 };
+        public ComputerOffer Offer { get; } = new(["easy", "medium", "hard"], RuleSets.Gf360Id, "Grimdark Future 3.6", [new("Battle Brothers", "Balanced", 1000), new("Orc Marauders", "Aggressive", 1000)]);
+        public Army Army(string name) => ArmyTests.Sample() with { Id = Guid.CreateVersion7(), Name = name, Edition = ArmyEditions.V36 };
         public IComputerOpponent Seat(string level, ulong seed) => new Silent();
         sealed class Silent : IComputerOpponent
         {
@@ -57,6 +57,7 @@ public class ComputerLobbyTests
         return lobby;
     }
 
+    static string Drawn(Guid seat) => ComputerSeats.ArmyOf(new Opponents().Offer, seat)!.Name;
     static Participant? Computer(GameInfo game) => game.Participants.SingleOrDefault(p => p.Computer is not null);
 
     [Fact]
@@ -67,6 +68,8 @@ public class ComputerLobbyTests
         Assert.Equal((l.Free, "AI · Medium", "medium", null, true, false), (seat.TeamId, seat.Name, seat.Computer, seat.AccountId, seat.HasArmy, seat.Left));
         var easy = Computer(await l.InfoAsync(new SetComputerLevel(seat.Id, "easy")))!;
         Assert.Equal((seat.Id, "AI · Easy", "easy"), (easy.Id, easy.Name, easy.Computer));
+        var hard = Computer(await l.InfoAsync(new SetComputerLevel(seat.Id, "hard")))!;
+        Assert.Equal((seat.Id, "AI · Hard", "hard"), (hard.Id, hard.Name, hard.Computer));
         Assert.Null(Computer(await l.InfoAsync(new RemoveComputer(seat.Id))));
     }
 
@@ -77,8 +80,8 @@ public class ComputerLobbyTests
         await using var second = await TestClient.OpenAsync(l.Factory);
         var offer = (await second.ConnectAsync(l.Game.CreatorAccountId, l.Game.GameId)).Computers!;
         Assert.Equal(RuleSets.Gf360Id, offer.GameRules);
-        Assert.Equal([new ComputerArmy("Battle Brothers", "Balanced", 1000)], offer.Armies);
-        Assert.Equal(["easy", "medium"], offer.Levels);
+        Assert.Equal([new ComputerArmy("Battle Brothers", "Balanced", 1000), new ComputerArmy("Orc Marauders", "Aggressive", 1000)], offer.Armies);
+        Assert.Equal(["easy", "medium", "hard"], offer.Levels);
     }
 
     [Fact]
@@ -156,7 +159,7 @@ public class ComputerLobbyTests
         var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "medium")))!;
         await PlayAsync(l);
         var board = (await l.Creator.ExpectAsync<BoardMessage>()).Board;
-        Assert.Equal("Battle Brothers", board.Armies.Single(a => a.ParticipantId == seat.Id).Snapshot.Name);
+        Assert.Equal(Drawn(seat.Id), board.Armies.Single(a => a.ParticipantId == seat.Id).Snapshot.Name);
         Assert.Empty((await l.Creator.ExpectAsync<EventsMessage>()).Events);
         Assert.NotEmpty((await l.Creator.ExpectAsync<EventsMessage>()).Events);
         Assert.Equal((RefusalReason.WrongStatus, "the game is Playing"), await l.RefusedAsync(new RemoveComputer(seat.Id)));
@@ -183,8 +186,9 @@ public class ComputerLobbyTests
         await PlayAsync(l, army: false);
         await l.Creator.ExpectAsync<BoardMessage>();
         var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "easy")))!;
-        Assert.Contains((await l.Creator.ExpectAsync<BoardMessage>()).Board.Armies, a => a.ParticipantId == seat.Id);
-        Assert.Equal("medium", Computer(await l.InfoAsync(new SetComputerLevel(seat.Id, "medium")))!.Computer);
+        var brought = Assert.Single((await l.Creator.ExpectAsync<BoardMessage>()).Board.Armies, a => a.ParticipantId == seat.Id).Snapshot.Name;
+        var hard = Computer(await l.InfoAsync(new SetComputerLevel(seat.Id, "hard")))!;
+        Assert.Equal(("hard", brought), (hard.Computer, Drawn(hard.Id)));
         Assert.Null(Computer(await l.InfoAsync(new RemoveComputer(seat.Id))));
         Assert.Empty((await l.Creator.ExpectAsync<BoardMessage>()).Board.Armies);
         Assert.Equal(0, db.EventCount(l.Game.GameId));
