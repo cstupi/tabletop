@@ -216,7 +216,7 @@ public static partial class GfCasting
         {
             var (_, caster) = Picked(ctx.Frame);
             var caps = SpendCapacity(ctx.State, caster);   // after pick-spell's deduction: the caster's own cap is what the cost left it
-            if (Tabletop.Engine.Interpreter.Windows.SimultaneousSpend(ctx, GfNames.CastingSeq, caps, "Spend tokens for or against the casting roll") is { } open) return open;
+            if (Tabletop.Engine.Interpreter.Windows.SimultaneousSpend(ctx, GfNames.CastingSeq, caps, "Spend extra tokens for or against the casting roll") is { } open) return open;
             var own = ctx.ActorTeam; var net = 0; var changes = new List<StateChange>();
             foreach (var (team, counts) in Tabletop.Engine.Interpreter.Windows.Spends(ctx, GfNames.CastingSeq, caps))
             {
