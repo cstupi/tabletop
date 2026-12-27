@@ -37,6 +37,17 @@ sealed class Battle
     /// <summary>The game is over at this round's end: nothing threatens after it.</summary>
     public bool LastRound => Situation.Round >= Rounds;
     public const int Rounds = 4;
+    /// <summary>How far behind on the game's score the side is, 0 to 1: 1 is a marker's whole pay every round so far, for every marker.</summary>
+    public double Behind
+    {
+        get
+        {
+            if (Situation.Facts?.Scores is not { } line || Situation.Markers.Count == 0) return 0;
+            var gap = line.Teams.Where(t => t.Key != Situation.Team).Select(t => t.Value).DefaultIfEmpty(0).Max() - line.Teams.GetValueOrDefault(Situation.Team);
+            var most = Situation.Markers.Count * (line.Word == "VP" ? Situation.Round * (Situation.Round + 1) / 2.0 : 1);
+            return Math.Clamp(gap / most, 0, 1);
+        }
+    }
 
     public bool Sees(Force mine, PlacedModel from, Force theirs, PlacedModel to) => Sight.Check(from, to, id => id == mine.Id || id == theirs.Id).Clear;
 

@@ -14,13 +14,16 @@ sealed class Planner
     readonly DangerMap _danger;
     readonly Markers _markers;
     readonly Helping _helping;
-    readonly double _damage;
+    readonly Prospects _next;
+    readonly double _damage, _taken;
 
     Planner(Battle battle, Weights weights, IReadOnlySet<Guid> waiting, Deadline deadline)
     {
         (_battle, _weights) = (battle, weights);
         _danger = new DangerMap(battle, weights);
         _markers = new Markers(battle, weights);
+        _next = new Prospects(battle, weights);
+        _taken = weights.Taken * (1 - weights.Bold * battle.Behind * battle.Situation.Round / Battle.Rounds);
         _damage = battle.LastRound ? weights.LastRoundDamage : 1;
         _helping = new Helping(battle, _markers, waiting, deadline);
     }
@@ -133,15 +136,20 @@ sealed class Planner
         var (markers, aim, marker) = _markers.At(u, places, target is null ? null : (target.Id, kills));
         var stays = _markers.At(u, u.Places).Worth;
         var (help, helped) = _helping.By(u, places, target, kills);
-        var score = _damage * (_weights.Dealt * dealt - _weights.Taken * (taken + danger - before)) + markers - stays + _weights.Help * help
+        var (ahead, whom) = _next.From(u, places, target is null ? null : (target.Id, kills));
+        var closer = _weights.Next * (ahead - _next.From(u, u.Places).Worth);
+        // Being safer is no end of its own: it counts in full only beside an attack or a marker.
+        var safer = Math.Max(0, before - danger) * (target is null && markers <= stays ? _weights.Shelter : 1) - Math.Max(0, danger - before);
+        var score = _damage * (_weights.Dealt * dealt - _taken * (taken - safer) + closer) + markers - stays + _weights.Help * help
             + (u.Acted ? 0 : _weights.ActNow * before * _damage) - (_battle.OnBadGround(u, places) && action != Actions.Hold ? _weights.BadGround : 0);
         var why = help * _weights.Help > Math.Max(dealt, markers - stays) ? Aim.Help
             : action == Actions.Charge ? Aim.Charge
             : target is not null && dealt * _damage >= markers ? Aim.Kill
             : aim != Aim.Stay ? aim
             : target is not null ? Aim.Kill
+            : closer > 0 ? Aim.Close
             : danger < before * 0.7 ? Aim.Safe : Aim.Stay;
-        return new Plan(u, action, lead, places, target, score, why, marker, helped);
+        return new Plan(u, action, lead, places, target, score, why, marker, why == Aim.Close ? whom : helped);
     }
 
     /// <summary>The wounds a unit's shooting deals from there, counting only what sees the target: its lead alone for a rough plan, each model for an exact one.</summary>

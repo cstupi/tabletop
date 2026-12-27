@@ -129,4 +129,34 @@ public class SetTablesTests
         var plan = Best(g, 4, g.MyUnits[2]);
         Assert.True(ToMarker(plan, m) <= 3);
     }
+
+    static double Nearest(TestGame g, Plan plan) => g.TheirUnits.Where(u => g.Table().Find(u.Id) is not null).Min(u => Edge(g, plan, u));
+    static Unit Unarmed(Unit u) => Without(u, w => w.Stats.ContainsKey("Range"));
+
+    [Theory, InlineData(24), InlineData(28), InlineData(32)]
+    public void A_melee_unit_closes_in_on_shooters_it_cannot_charge_yet(double apart)
+    {
+        var g = new TestGame(mine: a => Only(a, 2, Unarmed));
+        g.Stand(g.MyUnits[2], 34, 6); g.Stand(g.TheirUnits[1], 34, 6 + apart); g.Stand(g.TheirUnits[3], 42, 6 + apart);
+        var plan = Best(g, 2, g.MyUnits[2]);
+        Assert.True(Nearest(g, plan) < apart - 4, $"{plan.Action}: {Nearest(g, plan):0.0} from {apart}");
+    }
+
+    [Fact]
+    public void A_unit_with_nothing_to_gain_does_not_leave_the_fight()
+    {
+        var g = new TestGame(mine: a => Only(a, 2, Unarmed));
+        g.Stand(g.MyUnits[2], 34, 20); g.Stand(g.TheirUnits[1], 34, 37); g.Stand(g.TheirUnits[3], 42, 37); g.Stand(g.TheirUnits[0], 24, 37);
+        var from = g.Table().Force(g.MyUnits[2].Id);
+        var plan = Best(g, 3, g.MyUnits[2]);
+        Assert.True(Nearest(g, plan) <= g.Table().Theirs.Min(e => from.Bodies.Min(b => e.EdgeFrom(b.At, b.Radius))) + 0.1);
+    }
+
+    [Fact]
+    public void It_does_not_run_for_safety_in_the_last_round()
+    {
+        var g = new TestGame(mine: a => Only(a, 2, Unarmed));
+        g.Stand(g.MyUnits[2], 34, 20); g.Stand(g.TheirUnits[1], 34, 37); g.Stand(g.TheirUnits[3], 42, 37); g.Stand(g.TheirUnits[0], 24, 37);
+        Assert.False(Best(g, 4, g.MyUnits[2]).Moves);
+    }
 }

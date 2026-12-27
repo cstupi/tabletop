@@ -19,6 +19,14 @@ public sealed record Weights
     public double Attention { get; init; } = 0.55;
     /// <summary>Wounds dealt to an enemy still to act this round are worth this share more.</summary>
     public double ActsFirst { get; init; } = 0.25;
+    /// <summary>How far units in one enemy's reach share its attack, which falls on one of them: 0 each fears it alone, 1 all of it is shared.</summary>
+    public double Shared { get; init; } = 1;
+    /// <summary>The share of what a unit could do next activation from where it ends that counts now.</summary>
+    public double Next { get; init; } = 0.4;
+    /// <summary>The share that being safer counts for when the move earns nothing else: none, since leaving the fight wins nothing.</summary>
+    public double Shelter { get; init; } = 0;
+    /// <summary>The share of its losses a side as far behind as can be stops minding, by the last round.</summary>
+    public double Bold { get; init; } = 0.6;
     /// <summary>In the last round a point removed or lost counts for this share: only the markers score.</summary>
     public double LastRoundDamage { get; init; } = 0.35;
     /// <summary>A Shaken unit's rest, as a share of its points.</summary>

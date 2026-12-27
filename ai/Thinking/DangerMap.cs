@@ -7,6 +7,7 @@ namespace Tabletop.Ai.Thinking;
 sealed class DangerMap(Battle battle, Weights weights)
 {
     readonly record struct Shot(Fighter From, double Range, double Wounds);
+    readonly Dictionary<Guid, IReadOnlyList<(Guid Unit, double Worth)>> _others = [];
     readonly Dictionary<(Guid, Guid, bool), (double Melee, IReadOnlyList<Shot> Shots)> _known = [];
 
     /// <summary>With the unit moved so that its lead stands at a point. spared: how much of one enemy unit the plan removes first, as a share of it.</summary>
@@ -22,9 +23,21 @@ sealed class DangerMap(Battle battle, Weights weights)
             var wounds = From(enemy, mine, places, cover);
             if (wounds <= 0) continue;
             var left = spared is { } s && s.Unit == enemy.Id ? 1 - s.Share : 1;
-            total += mine.WorthOf(wounds * left, weights) * acted;
+            var worth = mine.WorthOf(wounds, weights);
+            total += ((1 - weights.Shared) * mine.WorthOf(wounds * left, weights) + weights.Shared * left * Joining(enemy, mine.Id, worth)) * acted;
         }
+        // Below nothing: it draws an attack that would have cost another unit more.
         return Math.Min(total * weights.Attention, mine.Points * (1 + weights.Destroyed));
+    }
+
+    /// <summary>What the enemy's one attack costs more with this unit in its reach than without: it falls on one of the units there, the likelier the more it costs.</summary>
+    double Joining(Force enemy, Guid mine, double worth)
+    {
+        if (!_others.TryGetValue(enemy.Id, out var there))
+            _others[enemy.Id] = there = [.. battle.Mine.Select(f => (f.Id, f.WorthOf(From(enemy, f, f.Places, battle.InCover.Contains(f.Id)), weights))).Where(x => x.Item2 > 0)];
+        var (sum, squares) = (0.0, 0.0);
+        foreach (var (unit, w) in there) if (unit != mine) { sum += w; squares += w * w; }
+        return (squares + worth * worth) / (sum + worth) - (sum > 0 ? squares / sum : 0);
     }
 
     /// <summary>The wounds one enemy unit deals to the unit there in its next activation.</summary>

@@ -32,4 +32,15 @@ public class DangerMapTests
         g.Play(new ConditionSet(new Subject(SubjectKind.Unit, g.TheirUnits[1].Id), "shaken", true));
         Assert.Equal(0, At(g, 24));
     }
+
+    static double Joining(int? friend)
+    {
+        var g = new TestGame();
+        g.Stand(g.MyUnits[1], 36, 4); g.Stand(g.TheirUnits[1], 36, 44);
+        if (friend is { } f) g.Stand(g.MyUnits[f], 26, 24);
+        g.Facts();
+        return At(g, 24);
+    }
+
+    [Fact] public void Units_that_go_in_together_share_the_danger() => Assert.True(Joining(2) < Joining(null) * 0.7);
 }

@@ -1,3 +1,5 @@
+using Tabletop.Geometry;
+
 namespace Tabletop.Ai.Thinking;
 
 /// <summary>A plan in one line for the log: what the unit does and why, with no number but an objective's.</summary>
@@ -27,13 +29,17 @@ static class Reasons
             Aim.Hold when p.Action is not Actions.Charge => $"{name} {(p.Moves ? "move" : "stay")} at {At("to keep it")}",
             Aim.Help when p.For is { } other && target is not null => $"{name} {does}{shoots}: they block {Plain(other.View.Definition.Name)}",
             Aim.Help when p.For is { } other => $"{name} {does}: out of the way of {Plain(other.View.Definition.Name)}",
+            Aim.Close when p.For is { } enemy => $"{name} {does} toward {Plain(enemy.View.Definition.Name)}: to attack them next round",
             Aim.Safe => $"{name} {does}: away from the enemy's reach",
             _ when target is not null && p.Action == Actions.Charge => $"{name} charge {target}: the best fight in reach",
+            _ when p.Target is { } from && p.Action == Actions.Advance && Gap(p.Unit, p.Places, from) > Gap(p.Unit, p.Unit.Places, from) + 1 => $"{name} fall back{shoots}",
             _ when target is not null => $"{name} {does}{shoots}: the best target in range",
             _ => $"{name} {does}: nothing better in reach",
         };
         return line.Length <= Longest ? line : line[..Longest];
     }
+
+    static double Gap(Force u, IReadOnlyList<Point2> places, Force enemy) => places.Select((p, i) => enemy.EdgeFrom(p, u.Bodies[i].Radius)).Min();
 
     /// <summary>A unit's name on one line, without the upgrades in brackets.</summary>
     static string Plain(string name)

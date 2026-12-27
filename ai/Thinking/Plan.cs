@@ -3,7 +3,7 @@ using Tabletop.Geometry;
 namespace Tabletop.Ai.Thinking;
 
 /// <summary>What a plan is for, which the log's reason names.</summary>
-enum Aim { Stay, Take, Hold, Approach, Kill, Charge, Safe, Help, Rest }
+enum Aim { Stay, Take, Hold, Approach, Kill, Charge, Close, Safe, Help, Rest }
 
 /// <summary>One activation: a unit, its action, where each model ends (in the unit's order), what it attacks, and what that is worth in points
 /// beside doing nothing. Lead: where its lead model ends.</summary>

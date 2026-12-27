@@ -86,6 +86,13 @@ simplify"*; the simplifications are below.
    cover, out of sight, and in place to charge or seize next round. The unit is a rough footprint here. Only spots that suit its job are scored.
 5. **Score of a spot:** wounds dealt, less wounds taken, each worth the points they remove; plus markers held, contested or set up for the
    next round, worth more as the end nears and by what the game's scoring pays.
+   - **What it can do next.** A spot also counts for a share of the unit's best charge or shooting next round from there, less the farther it
+     still has to come, so a melee unit closes in on an enemy it cannot charge yet. Nothing in the last round.
+   - **Danger is shared.** An enemy's attack falls on one of the units in its reach, so units that go in together each fear it less, and a unit
+     that draws it from one worth more is credited.
+   - **Safety is no end of its own** *(owner: "just taking yourself off the board because it cant deal a wound is a losing strategy")*: less
+     danger counts only for a move that also attacks or gains a marker. Falling back while shooting is fine.
+   - **Behind on the score, losses weigh less**, the more so the later the round.
 6. **Exact check.** The best few get real model positions, line of sight and cover, in coherency, with as many weapons in range and
    models in cover as fit. The positions are checked against the move's own limits before they are sent.
 7. **Which unit goes.** Its best score plus what waiting would cost: a unit about to be shot or charged, or whose target is about to act, goes

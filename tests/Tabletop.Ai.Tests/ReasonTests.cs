@@ -56,4 +56,17 @@ public class ReasonTests
                     Assert.DoesNotMatch("[0-9]", line.Replace("objective 1", ""));
                 }
     }
+
+    [Fact]
+    public void Falling_back_and_closing_in_say_so()
+    {
+        var g = new TestGame();
+        g.Stand(g.MyUnits[1], 34, 20); g.Stand(g.TheirUnits[1], 34, 30);
+        g.Facts();
+        var battle = g.Table(); var (u, enemy) = (battle.Force(g.MyUnits[1].Id), battle.Force(g.TheirUnits[1].Id));
+        var back = u.Lead.At + new Point2(0, -5);
+        var name = enemy.View.Definition.Name.Split(" (")[0];
+        Assert.Equal($"Battle Brothers fall back and shoot {name}", Reasons.Of(battle, new Plan(u, "Advance", back, u.Shifted(back), enemy, 0, Aim.Kill)));
+        Assert.Equal($"Battle Brothers rush toward {name}: to attack them next round", Reasons.Of(battle, new Plan(u, "Rush", u.Lead.At, u.Places, null, 0, Aim.Close, For: enemy)));
+    }
 }
