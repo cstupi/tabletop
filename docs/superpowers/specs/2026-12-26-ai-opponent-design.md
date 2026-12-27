@@ -125,19 +125,20 @@ models. Weights are data, apart from the code, so that later levels and styles a
 
 ## Its army
 
-Battle Brothers, Grimdark Future 3.6, 1,000 points at most and at least 990:
+Battle Brothers, Grimdark Future 3.6.1, exactly 1,000 points *(owner: "It should be 1k not about 1k")*:
 
-| Unit | Points before upgrades |
-| --- | --- |
-| Master Brother (hero, joined to a Battle Brothers unit) | 80 |
-| Battle Brothers × 5 | 130 |
-| Battle Brothers × 5 | 130 |
-| Assault Brothers × 5 | 150 |
-| Support Brothers × 3 | 135 |
-| Brother Bikers × 3 (the tough unit) | 260 |
+| Unit | Upgrades | Points |
+| --- | --- | --- |
+| Master Brother (hero, joined to the first Battle Brothers) | Burst Heavy Rifle and Hand Weapon, 10 | 90 |
+| Battle Brothers × 5 | one Fusion Rifle (AP(4), Deadly(3)), 25 | 155 |
+| Battle Brothers × 5 | one Flamer (Blast(3)), 5 | 135 |
+| Assault Brothers × 5 | none | 150 |
+| Support Brothers × 3 | three Plasma Cannons (AP(2), Blast(3)), 75 | 210 |
+| Brother Bikers × 3 (the tough unit) | none | 260 |
+| **Total** | 115 | **1,000** |
 
-885 before upgrades. The rest goes on weapons, at least one with high AP, priced from the 3.6.1 army book. No spells, transports, Ambush, Scout,
-Aircraft or Artillery *(call: the faction and the units; the owner asked for infantry, one tough unit and a hero at 1,000 points)*.
+Prices are the 3.6.1 army book's. A test adds up the shipped list and fails unless it is 1,000. No spells, transports, Ambush, Scout, Aircraft or
+Artillery *(call: the faction, units and upgrades; the owner asked for infantry, one tough unit and a hero)*.
 
 It ships with the game server and is in no player's library. It has no miniatures of its own: it is drawn as any army whose models have none
 picked. The list and its level are kept so that further armies are added beside it.
@@ -198,5 +199,5 @@ fallback; a second refusal passes or picks the first listed option. The player s
 ## Left to the builder
 
 The interfaces between host and module, how the state is copied, the grid's step and the number of exact checks, the first weights and their
-tuning, how the AI seat is marked in the database and on the wire, the event or field carrying the reason, the wording of the reasons, the
-army's exact upgrades within the limits above, and how the work is split into pull requests.
+tuning, how the AI seat is marked in the database and on the wire, the event or field carrying the reason, the wording of the reasons,
+and how the work is split into pull requests.
