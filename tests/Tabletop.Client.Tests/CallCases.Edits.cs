@@ -130,6 +130,13 @@ public static partial class CallCases
                         s => TeamColumns.MoveTo(s.Game, s.ParticipantId, creator, target, column < 0 ? null : s.Game.Teams.OrderBy(x => x.Ordinal).ElementAt(column).Id),
                         $"{S(target)[^4..]} to {column}");
                 }
+            // The AI (AI opponent spec → In the lobby): Team 2 with no one on it, then with the AI's seat.
+            foreach (var level in Ai(game).Levels)
+            {
+                yield return E("addComputer", Obj(("level", level)), s => TeamColumns.Of(Computered(s, false), s.ParticipantId, creator, computers: Ai(s.Game))[1].Computer?.Levels.First(l => l.Text == ComputerSeats.Word(level)).Edit, level);
+                yield return E("computerLevel", Obj(("level", level)), s => AiRow(s, creator)?.Levels.First(l => l.Text == ComputerSeats.Word(level)).Edit, level);
+            }
+            yield return E("removeComputer", Obj(), s => AiRow(s, creator)?.Remove);
             yield return E("watch", Obj(), _ => LobbyEdits.Watch());
             yield return E("createTeam", Obj(), _ => LobbyEdits.CreateTeam());
             if (status == GameStatus.Lobby && creator)
@@ -166,6 +173,15 @@ public static partial class CallCases
 
         foreach (var c in SetupEdits_()) yield return c;
     }
+
+    static ComputerOffer Ai(GameInfo game) => new([ComputerSeats.Easy, ComputerSeats.Normal], game.GameRules, "these rules", "Battle Brothers", 1000);
+    static GameInfo Computered(CallState s, bool seated)
+    {
+        var (game, _) = Waited(s, 2, 0);
+        var seat = new Participant(Guid.Parse("019a0000-0000-7000-8000-0000000000c1"), null, "AI · Easy", game.Teams.First(t => t.Ordinal == 2).Id, null) { Computer = ComputerSeats.Easy };
+        return seated ? game with { Participants = [.. game.Participants, seat] } : game;
+    }
+    static ComputerRow? AiRow(CallState s, bool creator) => TeamColumns.Of(Computered(s, true), s.ParticipantId, creator, computers: Ai(s.Game))[1].Members.Single().Computer;
 
     static (string Text, TeamChoice? Join, ArmySeat? Army)[] WaitingLines(CallState s, int dropPlayers, int dropArmies)
     {

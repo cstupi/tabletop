@@ -4,10 +4,11 @@
 // Watch, or Leave a team while my account holds several (LeaveTeam).
 // Editing is Godot's alone: the browser keeps no presence.
 
-import type { GameInfo, LeaveTeam, Participant, PickTeam } from '../protocol/wire.generated';
+import type { ComputerOffer, GameInfo, LeaveTeam, Participant, PickTeam } from '../protocol/wire.generated';
 import { armySeats, type ArmySeat } from './lobbyView';
 import { mine, sameHolder } from './seats';
 import { watch } from './lobbyEdits';
+import { columnComputer, computerRow, hasComputer, type ColumnComputer, type ComputerRow } from './computers';
 
 export type ColumnState = 'ready' | 'needsPlayer' | 'needsArmy' | 'watching';
 
@@ -15,17 +16,21 @@ export interface ColumnMove { readonly teamId: string | null; readonly text: str
 export interface ColumnMember {
   readonly participantId: string; readonly name: string; readonly army: string | null; readonly noArmyWarns: boolean;
   readonly you: boolean; readonly myArmy: ArmySeat | null; readonly moves: readonly ColumnMove[];
+  readonly computer: ComputerRow | null;
 }
 export interface ColumnJoin { readonly text: string; readonly edit: PickTeam | null; readonly why: string | null }
 export interface TeamColumn {
   readonly teamId: string | null; readonly ordinal: number; readonly title: string; readonly state: ColumnState; readonly stateText: string;
   readonly members: readonly ColumnMember[]; readonly join: ColumnJoin | null;
+  /** Add AI, the creator's on a team no one holds (AI opponent spec → In the lobby). */
+  readonly computer: ColumnComputer | null;
 }
 export interface ToDoLine { readonly text: string; readonly missing: boolean }
 
 export const WATCHING = 'Watching', WATCHING_STATE = 'Watches once play starts', JOIN = 'Join', WATCH = 'Watch',
   JOIN_COMPACT = '+', NO_ARMY = 'no army yet', ADD_TEAM = '+ Add team', ADD_TEAM_COMPACT = '+ Team', YOU = '(you)',
-  MOVE_MENU = 'Move to…', LEAVE_TEAM = 'Leave team', LEAVE_COMPACT = 'Leave';
+  MOVE_MENU = 'Move to…', LEAVE_TEAM = 'Leave team', LEAVE_COMPACT = 'Leave',
+  ADD_COMPUTER = 'Add AI', ADD_COMPUTER_COMPACT = '+ AI', REMOVE_COMPUTER = 'Remove';
 
 /** My row's Leave team tooltip (TeamColumns.LeaveTip): the seat goes (Leave Team N, while I hold several), or my only seat watches. */
 export const leaveTip = (leave: ColumnMove, team: string): string =>
@@ -42,7 +47,7 @@ const pickTeam = (teamId: string | null, participantId?: string): PickTeam =>
 /** A team's state from the lobby rows: WaitingForPlayers' rule. */
 export function stateOf(game: GameInfo, teamId: string): ColumnState {
   const seats = game.participants.filter((p) => p.teamId === teamId);
-  return seats.length === 0 ? 'needsPlayer' : seats.some((p) => p.armyId !== undefined) ? 'ready' : 'needsArmy';
+  return seats.length === 0 ? 'needsPlayer' : seats.some((p) => p.armyId !== undefined || p.computer !== undefined) ? 'ready' : 'needsArmy';
 }
 
 /** The creator's name from the participant rows; "the creator" once they have left. */
@@ -51,8 +56,9 @@ export function creatorName(game: GameInfo): string {
 }
 
 /** The army line: its name and the game's display name ("Iron Legion · Grimdark Future 3.6"; the server clears an army of another system or
- *  edition), the name alone when the game's display name is unknown, null with no army. */
-export function armyText(game: GameInfo, p: Participant): string | null {
+ *  edition), the name alone when the game's display name is unknown, null with no army. The AI's is the army the server says it brings and its points. */
+export function armyText(game: GameInfo, p: Participant, computers: ComputerOffer | null = null): string | null {
+  if (p.computer !== undefined) return computers === null ? null : `${computers.army} · ${computers.points.toLocaleString('en-US')} pts`;
   const name = p.armyName ?? (p.armyId === undefined ? null : 'army');
   if (name === null) return null;
   const rules = game.ruleSetFacts?.displayName;
@@ -60,46 +66,48 @@ export function armyText(game: GameInfo, p: Participant): string | null {
 }
 
 /** The teams by ordinal, then Watching; `compact` (setup's sidebar) leaves Watching out while no one watches. */
-export function columnsOf(game: GameInfo, participantId: string | null, creator: boolean, compact = false): TeamColumn[] {
+export function columnsOf(game: GameInfo, participantId: string | null, creator: boolean, compact = false, computers: ComputerOffer | null = null): TeamColumn[] {
   const rows = mine(game, participantId);
   const account = rows[0]?.accountId;
   const held = rows.filter((p) => p.teamId !== undefined);
   const columns: TeamColumn[] = byOrdinal(game).map((t) => {
     const state = stateOf(game, t.id);
-    const members = game.participants.filter((p) => p.teamId === t.id).map((p) => member(game, p, participantId, creator, state === 'needsArmy'));
+    const members = game.participants.filter((p) => p.teamId === t.id).map((p) => member(game, p, participantId, creator, state === 'needsArmy', computers));
     let join: ColumnJoin | null = null;
     // takes my teamless row, or adds a seat; never moves one. A team other accounts hold is joined like an empty one.
-    if (account !== undefined && rows.every((p) => p.teamId !== t.id)) join = { text: JOIN, edit: pickTeam(t.id), why: null };
-    return { teamId: t.id, ordinal: t.ordinal, title: `Team ${t.ordinal}`, state, stateText: stateText(state), members, join };
+    if (account !== undefined && rows.every((p) => p.teamId !== t.id) && !hasComputer(game, t.id)) join = { text: JOIN, edit: pickTeam(t.id), why: null };
+    return { teamId: t.id, ordinal: t.ordinal, title: `Team ${t.ordinal}`, state, stateText: stateText(state), members, join,
+      computer: creator && computers !== null && members.length === 0 ? columnComputer(game, computers, t.id) : null };
   });
-  const watching = game.participants.filter((p) => p.teamId === undefined).map((p) => member(game, p, participantId, creator, false));
+  const watching = game.participants.filter((p) => p.teamId === undefined).map((p) => member(game, p, participantId, creator, false, computers));
   if (!compact || watching.length > 0) {
     columns.push({
       teamId: null, ordinal: 0, title: WATCHING, state: 'watching', stateText: WATCHING_STATE, members: watching,
-      join: held.length > 0 ? { text: WATCH, edit: watch(), why: null } : null,
+      join: held.length > 0 ? { text: WATCH, edit: watch(), why: null } : null, computer: null,
     });
   }
   return columns;
 }
 
-function member(game: GameInfo, p: Participant, participantId: string | null, creator: boolean, teamNeedsArmy: boolean): ColumnMember {
+function member(game: GameInfo, p: Participant, participantId: string | null, creator: boolean, teamNeedsArmy: boolean, computers: ComputerOffer | null): ColumnMember {
   const you = mine(game, participantId).some((s) => s.id === p.id);
   const myArmy = you ? armySeats(game, participantId).find((a) => a.teamId === (p.teamId ?? null)) ?? null : null;
   return {
-    participantId: p.id, name: p.name, army: armyText(game, p), noArmyWarns: teamNeedsArmy, you, myArmy, moves: moves(game, participantId, creator, p.id),
+    participantId: p.id, name: p.name, army: armyText(game, p, computers), noArmyWarns: teamNeedsArmy, you, myArmy, moves: moves(game, participantId, creator, p.id),
+    computer: creator && computers !== null ? computerRow(p, computers) : null,
   };
 }
 
 /** Where this viewer may send a row: the creator any row, anyone else their own; never a team the row's account already holds (a team
- *  other accounts hold is open to it). Last, for a row on a team: "Leave Team N" (LeaveTeam) on my row while my account holds several
+ *  other accounts hold is open to it), nor the AI's; the AI's own row goes nowhere. Last, for a row on a team: "Leave Team N" (LeaveTeam) on my row while my account holds several
  *  teams, else "Watch". */
 export function moves(game: GameInfo, participantId: string | null, creator: boolean, rowId: string): ColumnMove[] {
   const row = game.participants.find((p) => p.id === rowId);
   const rows = mine(game, participantId);
-  if (row === undefined || rows.length === 0 || (!creator && rows.every((s) => s.id !== rowId))) return [];
+  if (row === undefined || row.computer !== undefined || rows.length === 0 || (!creator && rows.every((s) => s.id !== rowId))) return [];
   const out: ColumnMove[] = [];
   for (const t of byOrdinal(game)) {
-    if (row.teamId === t.id || game.participants.some((p) => p.teamId === t.id && sameHolder(p, row))) continue;
+    if (row.teamId === t.id || hasComputer(game, t.id) || game.participants.some((p) => p.teamId === t.id && sameHolder(p, row))) continue;
     out.push({ teamId: t.id, text: `Move to Team ${t.ordinal}`, edit: pickTeam(t.id, rowId) });
   }
   if (row.teamId !== undefined) {

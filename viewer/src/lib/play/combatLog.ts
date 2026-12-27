@@ -2,7 +2,8 @@
 // client/src/Core/CombatLog.cs: the play log (combat-log spec → The log): an action header per action frame with its lines beneath it
 // (a cast inside it a nested block), one RollEntry per RollRecord with its rerolls and edits on its line, a change line per thing a
 // step did to the table, and the few lines outside actions (the round, deployment, objectives, menu edits, undos, the end).
-// Questions, answers, empty steps and frame bookkeeping are not drawn. Copies the log's words and names no rule.
+// Questions, answers, empty steps and frame bookkeeping are not drawn, but the reason a computer's choice of activation carries, the first
+// line under its header. Copies the log's words and names no rule.
 
 import { effectiveLog } from '../live/apply';
 import type { EventPayload, GameEvent, IgnoredEffect, SequenceContext, SequenceStarted, StepCompleted } from '../protocol/wire.generated';
@@ -82,6 +83,8 @@ export function build(log: readonly GameEvent[], n: Names): LogEntry[] {
   const undos: { seq: number; toSeq: number }[] = [];
   // The frames whose attack is already read, live and undone apart: roll-to-hit completes twice in a frame when extra attacks are taken on an Ask.
   const attacked = new Set<string>();
+  // A computer's reason for the activation it chose, until the action it opens.
+  let reason: LineEntry | null = null;
   const into = (): LogEntry[] => (drafts.length > 0 ? drafts[drafts.length - 1]!.entries : top);
   /** Every open block started at or after seq, innermost first. */
   const closeFrom = (seq: number): void => {
@@ -111,6 +114,8 @@ export function build(log: readonly GameEvent[], n: Names): LogEntry[] {
         const d = new Draft(e, p, isDead(e), n, round, action);
         drafts.push(d);
         started.push({ seq: e.seq, header: d.baseHeader });
+        if (reason !== null && reason.undone === dead) d.entries.push(reason);
+        reason = null;
       } else if (p.sequence === 'casting') drafts.push(new Draft(e, p, isDead(e), n, round, 'Cast', true));
     } else if (p.kind === 'sequence_finished' || p.kind === 'sequence_abandoned') {
       const start = open.get(p.frameId);
@@ -157,6 +162,7 @@ export function build(log: readonly GameEvent[], n: Names): LogEntry[] {
       undos.push({ seq: e.seq, toSeq: p.toSeq });
     } else if (p.kind === 'models_moved' && e.actor != null && open.size === 0 && p.moves.every((x) => x.from.kind === 'shelf' && x.to.kind === 'table'))
       here.push(...deployed(p, n).map((t) => line(t)));
+    else if (p.kind === 'ask_answered' && p.reason !== undefined && drafts.length === 0) reason = line(p.reason);
     else if (dropped(p)) { /* not drawn */ }
     else if (p.kind === 'action_recorded' && e.actor == null) { /* the engine's record as the action starts: the block's header says it */ }
     else if (STATE_CHANGES.has(p.kind) && e.actor != null) here.push(line(handEdit(e, n)));

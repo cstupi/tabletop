@@ -4,7 +4,7 @@
 // reauthenticates every minute and rebuilds from the server on every connect. It judges nothing: the server refuses.
 
 import type {
-  Board, Command, Connect, Edit, GameEvent, GameInfo, ObjectiveStanding, Refused, RulesOptionCatalog, ScoreLine, SetAsideRule, SightAnswer, SocketMessage, TableState, UnitCoherency, UnitThreat, ZoneLegs, Ping, Point3,
+  Board, Command, Connect, Edit, GameEvent, GameInfo, ObjectiveStanding, Refused, RulesOptionCatalog, ScoreLine, SetAsideRule, SightAnswer, SocketMessage, TableState, UnitCoherency, UnitThreat, ComputerOffer, ZoneLegs, Ping, Point3,
 } from '../protocol/wire.generated';
 import { PROTOCOL_VERSION } from '../protocol/wire.generated';
 import { Applier, ProjectionDesyncError, type Projection } from '../live/apply';
@@ -21,6 +21,8 @@ export interface ConnectionState {
   readonly options: RulesOptionCatalog;
   /** Welcome's Side Battle legs, which every zone shape resolves with; null before the welcome. */
   readonly zones: ZoneLegs | null;
+  /** The AI this server seats (Welcome.Computers); null when it has none. */
+  readonly computers: ComputerOffer | null;
   /** Welcome's terrain words by declaration name (IGameRules.TerrainWords); null before the welcome. */
   readonly terrainWords: { readonly [name: string]: string } | null;
   /** Welcome's terrain rules: one sentence per declaration of what it does to a unit (the terrain card's). */
@@ -131,7 +133,7 @@ type Send = {
 };
 
 const INITIAL: ConnectionState = {
-  phase: 'connecting', game: null, participantId: null, options: NO_OPTIONS, zones: null, terrainWords: null, terrainRules: null, markerRange: null, coherency: null, activationMoveCondition: null, draft: null, board: null, log: [], projection: null,
+  phase: 'connecting', game: null, participantId: null, options: NO_OPTIONS, zones: null, computers: null, terrainWords: null, terrainRules: null, markerRange: null, coherency: null, activationMoveCondition: null, draft: null, board: null, log: [], projection: null,
   maxWounds: new Map(), deployInside: new Map(), maySetAside: new Set(), setAsideRules: new Map(), threats: new Map(), inCover: new Set(), standing: new Map(), objectives: [], scores: null, catchingUp: true, closeReason: null,
 };
 
@@ -295,7 +297,7 @@ export function connectGame(options: ConnectionOptions): GameConnection {
         attempt = 0;
         serverFailures = 0;
         clearTimeout(welcomeTimer);
-        publish({ phase: 'connected', participantId: frame.participantId, game: frame.game, options: frame.options ?? NO_OPTIONS, zones: frame.zones ?? null, terrainWords: frame.terrainWords ?? null, terrainRules: frame.terrainRules ?? null, markerRange: frame.markerRange ?? null, coherency: frame.coherency ?? null, activationMoveCondition: frame.activationMoveCondition ?? null, closeReason: null });
+        publish({ phase: 'connected', participantId: frame.participantId, game: frame.game, options: frame.options ?? NO_OPTIONS, zones: frame.zones ?? null, computers: frame.computers ?? null, terrainWords: frame.terrainWords ?? null, terrainRules: frame.terrainRules ?? null, markerRange: frame.markerRange ?? null, coherency: frame.coherency ?? null, activationMoveCondition: frame.activationMoveCondition ?? null, closeReason: null });
         reauthTimer = setInterval(() => void reauth(), reauthEvery);
         flush();
         return;

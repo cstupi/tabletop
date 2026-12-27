@@ -48,6 +48,8 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
     public GameInfo? Game { get; private set; }
     /// <summary>The game ruleset's optional rules and presets, from Welcome; the lobby builds its controls from it.</summary>
     public RulesOptionCatalog Options { get; private set; } = RulesOptionCatalog.Empty;
+    /// <summary>The AI this server seats (Welcome.Computers); null when it has none.</summary>
+    public ComputerOffer? Computers { get; private set; }
     /// <summary>Side Battle's legs under the game's rule set, from Welcome; every zone shape the client draws or measures resolves with them.</summary>
     public Tabletop.Geometry.ZoneLegs Zones { get; private set; } = Tabletop.Geometry.ZoneLegs.Default;
     /// <summary>The Welcome's terrain words by declaration name (the game rule set's words); TerrainLabel and TerrainGroups keep their own for a name not listed.</summary>
@@ -441,7 +443,7 @@ public sealed partial class Session(ManagementClient management, IGameSocketFact
         {
             case Welcome w:
                 _welcomed = true; _attempt = 0; _serverFailures = 0;
-                ParticipantId = w.ParticipantId; Game = w.Game; Options = w.Options; Zones = w.Zones; TerrainWords = w.TerrainWords; TerrainRules = w.TerrainRules; MarkerRange = w.MarkerRange; Coherency = w.Coherency; ActivationMoveCondition = w.ActivationMoveCondition;
+                ParticipantId = w.ParticipantId; Game = w.Game; Options = w.Options; Zones = w.Zones; TerrainWords = w.TerrainWords; TerrainRules = w.TerrainRules; MarkerRange = w.MarkerRange; Coherency = w.Coherency; ActivationMoveCondition = w.ActivationMoveCondition; Computers = w.Computers;
                 SetPhase(SessionPhase.Connected);
                 RaiseGame();
                 EnsureRuleTexts();

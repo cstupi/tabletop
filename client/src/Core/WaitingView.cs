@@ -32,16 +32,17 @@ public static class WaitingView
     /// <summary>
     /// Spec 2026-11-07-ux-redesign-1-client-shell.md → Waiting for players: the compact team columns in the decision slot, a column per team by
     /// ordinal, its state from the wait (Ready, Needs a player, Needs an army), its members and armies as the lobby names them, and inside it the
-    /// same Join or army picker the lines carry.
+    /// same Join or army picker the lines carry, and for the creator the lobby's Add AI and the AI's row.
     /// </summary>
-    public static IReadOnlyList<WaitingColumn> Columns(GameInfo game, IReadOnlyList<TeamWaiting> waiting, Guid? participantId)
+    public static IReadOnlyList<WaitingColumn> Columns(GameInfo game, IReadOnlyList<TeamWaiting> waiting, Guid? participantId, bool isCreator = false,
+        ComputerOffer? computers = null)
     {
         var lines = Of(game, waiting, participantId);
         var byTeam = waiting.Select((w, i) => (w, Line: lines[i])).ToDictionary(x => x.w.TeamId);
-        return TeamColumns.Of(game, participantId, isCreator: false, compact: true).Where(c => c.TeamId is not null).Select(c =>
+        return TeamColumns.Of(game, participantId, isCreator, compact: true, computers).Where(c => c.TeamId is not null).Select(c =>
         {
             var state = byTeam.TryGetValue(c.TeamId!.Value, out var wait) ? (wait.w.HasPlayer ? ColumnState.NeedsArmy : ColumnState.NeedsPlayer) : ColumnState.Ready;
-            return new WaitingColumn(c.Ordinal, c.Title, state, TeamColumns.StateText(state), c.Members.Select(m => (m.Name, m.Army)).ToList(), wait.Line?.Join, wait.Line?.Army);
+            return new WaitingColumn(c.Ordinal, c.Title, state, TeamColumns.StateText(state), c.Members.Select(m => (m.Name, m.Army, m.Computer)).ToList(), wait.Line?.Join, wait.Line?.Army, c.Computer);
         }).ToList();
     }
 
@@ -51,5 +52,5 @@ public static class WaitingView
 }
 
 /// <summary>One waiting column: the team, its state, each member's name and army line, and what this client may do in it.</summary>
-public sealed record WaitingColumn(int Ordinal, string Title, ColumnState State, string StateText, IReadOnlyList<(string Name, string? Army)> Members,
-    TeamChoice? Join, ArmySeat? Army);
+public sealed record WaitingColumn(int Ordinal, string Title, ColumnState State, string StateText, IReadOnlyList<(string Name, string? Army, ComputerRow? Computer)> Members,
+    TeamChoice? Join, ArmySeat? Army, ColumnComputer? Computer = null);

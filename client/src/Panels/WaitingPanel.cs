@@ -28,7 +28,7 @@ public partial class WaitingPanel : PanelContainer
     {
         var s = Main.Instance.Session;
         if (s.Game is not { } game) return;
-        var columns = WaitingView.Columns(game, s.WaitingTeams, s.ParticipantId);
+        var columns = WaitingView.Columns(game, s.WaitingTeams, s.ParticipantId, s.IsCreator, s.Computers);
         if (!WaitingView.Changed(_shown, columns)) return;
         _shown = columns;
         foreach (var c in GetChildren()) { RemoveChild(c); c.QueueFree(); }
@@ -78,18 +78,30 @@ public partial class WaitingPanel : PanelContainer
         stack.AddChild(body);
         var rows = new VBoxContainer(); rows.AddThemeConstantOverride("separation", Space.XS); body.AddChild(rows);
         if (column.Members.Count == 0) rows.AddChild(new Label { Text = "No players yet", ThemeTypeVariation = Variation.Dim });
-        foreach (var (name, army) in column.Members)
+        foreach (var (name, army, computer) in column.Members)
         {
             var who = new HBoxContainer(); who.AddThemeConstantOverride("separation", Space.XS); rows.AddChild(who);
             who.AddChild(Icon("player", Ui.Team(column.Ordinal), 16));
             who.AddChild(new Label { Text = army is null ? name : $"{name} · {army}", ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 SizeFlagsHorizontal = SizeFlags.ExpandFill, TooltipText = army ?? name, MouseFilter = MouseFilterEnum.Pass });
+            if (computer is not null)
+            {
+                var controls = new HBoxContainer(); controls.AddThemeConstantOverride("separation", Space.XS); rows.AddChild(controls);
+                foreach (var c in TeamColumnsPanel.ComputerControls(s, computer)) controls.AddChild(c);
+            }
         }
         if (column.Join is { } join)
         {
             var b = new Button { Text = "Join", TooltipText = join.Why, SizeFlagsHorizontal = SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(120, 0) };
             b.Pressed += () => Guarded.Send(s, join.Edit);
             rows.AddChild(b);
+        }
+        if (column.Computer is { } ai)
+        {
+            var add = TeamColumnsPanel.AddComputer(s, ai, TeamColumns.AddComputer);
+            add.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; add.CustomMinimumSize = new Vector2(120, 0);
+            rows.AddChild(add);
+            if (ai.Why is { } why) rows.AddChild(new Label { Text = why, ThemeTypeVariation = Variation.Dim, AutowrapMode = TextServer.AutowrapMode.WordSmart });
         }
         if (column.Army is { } seat)
         {
