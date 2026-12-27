@@ -9,7 +9,7 @@ Spec `2026-12-27-ai-armies-and-levels-design.md`, module `ai/`.
 - Add AI draws one of five armies, each exactly 1,000 points of 3.6 with a style: Battle Brothers (Balanced), Orc Marauders (Aggressive), Dark Elf
   Raiders (Fast), Alien Hives (Ambush), Robot Legions (Slow). Its row shows army, style and points. A change of level keeps the army.
 - Levels are Easy, Medium and Hard. Easy plays as before; a game's Normal goes on as Medium. Medium and Hard play the rest of the game out in rough
-  before each activation. With equal armies @MF@ and @HM@.
+  before each activation. With equal armies Medium beats the old Normal 60% and Hard beats Medium 58%.
 - It weighs the rules of whatever army a player brings, read once as the game begins.
 - A unit split by casualties rejoins when either part can reach the other, equal halves included (owner ruling).
 - A Scout placed by an army with Re-Deployment stays where it was placed; it was taken straight back off the table.

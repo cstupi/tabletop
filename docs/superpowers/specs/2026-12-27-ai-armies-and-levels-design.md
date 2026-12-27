@@ -22,7 +22,7 @@ at random and it can be any playstyle like aggressive, fast, ambush, slower"*. G
 - The army is drawn at random when the AI is added, and stays when its level is changed. Its row shows army, style and points *(call)*.
 - **Easy** plays as strongly as before.
 - **Medium** (was Normal) is stronger than the Normal it replaces, and **Hard** stronger than Medium. Measured with Battle Brothers on both sides,
-  a draw as half: @MF@, @HM@, and Hard beats the old Normal 64%. The first aims, 65% and 75%, are not reached: between equal armies the dice
+  a draw as half: Medium beats the old Normal 60%, Hard beats Medium 58%, and Hard beats the old Normal 64%. The first aims, 65% and 75%, are not reached: between equal armies the dice
   settle most games, and more plays or longer ones no longer raised the score.
 - The AI weighs the rules of any army a player brings, and no unit of either side ends a move split in two.
 - 10 seconds an activation stays the limit, on every level.
@@ -58,7 +58,7 @@ Those of the first design. No level gets better dice, more points or anything a 
 ## How we know it works
 
 The scores above on seeds the weights were not chosen on; games with random book rules on every unit, and players' own armies; every army on every level ends its games with no refused answer and no fallback; no
-activation over 10 seconds; no style army loses to all the others; one whole game in Godot and one in the browser.
+activation over 10 seconds (the limit ends the look-ahead, and the best plan so far is played); no style army loses to all the others; one whole game in Godot and one in the browser.
 
 ## Left to the builder
 
