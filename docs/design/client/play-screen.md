@@ -74,8 +74,11 @@ its size rule (`HudSize` Fixed, AtLeast: the part's measured size never under n,
 (`On`: the stacking neighbour, whose room a Fill part splits evenly and a fixed part is carved from; `Beside`: stands beside that part and
 takes its anchor; `In`: placed inside another part; `HiddenWhile`; `Keeps`: the edge a part that measures short keeps). A Top part stands
 8 px (`HudFrame.M`) below every earlier non-overlay Top part spanning its columns, a Bottom part above every earlier Bottom part; a Centre
-part is centred on the window within the band earlier parts on its rows leave. No two parts overlap from 1280 x 720 up (the tests assert
-`HudRect.Overlaps`).
+part is centred on the window within the band earlier parts on its rows leave. No two parts overlap from 960 x 540 up (the tests assert
+`HudRect.Overlaps`). The size is the view's: the window's pixels divided by the UI scale.
+
+A view under 1280 wide (`HudFrame.CompactBelow`) takes `HudFrame.CompactPlay` in `Play`'s place (spec `2026-12-25-ui-scale-200-design.md`).
+`Play`'s rows:
 
 | Part | Row |
 | --- | --- |
@@ -91,13 +94,30 @@ part is centred on the window within the band earlier parts on its rows leave. N
 | `LogPanel` | right, from below the buttons and header down to the decision box or dice, 640 wide, up to 720 |
 | `Banner`, `EndMessage` | the upper third's band and the centre; overlays |
 
+`CompactPlay`'s rows that differ:
+
+| Part | Row |
+| --- | --- |
+| `Header` | between the corner and Undo (408 wide at 960), down to `HeaderFit.Least` |
+| `Toasts` | top right below the header |
+| `LogPanel` | the left column, 480 wide, up to 720 |
+| `Roster`, `UnitCard` | hidden while the log is open (`Covered`), the terrain card with them |
+| `Decision`, `Dice` | 456 wide; the decision box keeps the whole right column while the log is open |
+| `Loading` | the left column's foot, above the replay bar; overlay |
+
+Lobby and setup in such a view take `HudFrame.CompactSetup`: the toasts stand at the table's top right over the selected piece's card.
+
+The key overlay (`KeyOverlay`) stands outside the frame, centred: a column per group (`KeyOverlayView.Of`), or fewer with the shortest
+groups stacked (`KeyOverlayView.Pack`) in a window too narrow for them, scrolling where they are taller than the window.
+
 `GameScreen.Layout` builds one frame per pass with `HudFrame.Of(width, height, shown, fit)`: `fit` fits each measured part (the header's
 fit, the replay bar, the roster, the unit or terrain card, the decision box or waiting panel, the dice tray) to its slot and returns its
 size, so a part placed later stands against it as it is (the card under a collapsed roster, the dice and the open log above a short
 decision box, the log below a three-line header). The frame is published on `Session.Hud` (`HudChanged` when a pass changed it).
 `Obstacles` are the shown panels as they measure; every overlay over the table keeps off them and computes no panel rects of its own:
 ring labels (`RangeRingNode`, `RingLabels`), mark labels (`ViolationMarks`, `MarkLabels`), the bar over the unit (`UnitActionsNode`,
-`UnitActionsPlace`) and the hovered terrain's panel (`HoverLabels`, `CursorPanel`); the dice tray hides on `Covered(Dice)`.
+`UnitActionsPlace`) and the hovered terrain's panel (`HoverLabels`, `CursorPanel`); the dice tray, the roster and the cards hide on
+`Covered` of their part. The toasts and the loading strip draw over the panels.
 `QueueLayout` defers `Layout`, at most four passes a frame; a fifth waits for the next frame and logs a warning. Every scroll area
 reserves its vertical bar's width (`ScrollMode.Reserve`), so its content's width never depends on whether the bar shows.
 

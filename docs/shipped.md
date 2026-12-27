@@ -51,6 +51,15 @@ One Page Rules reworded 43 Grimdark Future 3.6 army rules and 21 Age of Fantasy 
 
 Issue #89. The army page renames a unit from its heading, as it renames the army. `UnitPatch` takes an optional `Name`; a name alone leaves the unit's meshes, and a Reinforcement copy is renamed with its original. A game keeps the names it was created with; a new game takes the new ones. Re-importing takes the list's names again.
 
+## 2026-12-25, UI scale up to 200%
+
+Issue #157; spec `2026-12-25-ui-scale-200-design.md`. The slider goes to 200%, and every page fits a 960x540 view, which is Full HD at 200%.
+
+- A window too small for that view draws at a smaller scale than the setting: 133% at most at 1280x720, less at a larger text size. The setting keeps its value, and the scale follows a resize. A window under 960x540 draws under 100%, where its buttons were off the screen before.
+- **Play.** A view under 1280 wide has its own row table, `HudFrame.CompactPlay` (ported to the viewer): the open log takes the left column in the roster's and the card's place, and the header gets the width up to Undo and two tighter fits. Deployment's large turn line shrinks to fit there. In every view the toasts and the loading strip draw over the panels.
+- **Pages.** Options puts the description under the rows; the key overlay stacks its groups and scrolls; the setup key hints drop from the end; the Terrain tool scrolls in a low window; the top bar with three or four teams drops the chips' titles, then cuts End setup; setup's toasts stand over the terrain card; the undo prompt cuts a long roll.
+- Left alone: the 3D table still draws at the view's resolution, so it is soft at 200%.
+
 ## 2026-12-24, offering a Charge costs less in a Teleport game
 
 Issue #156. In an all-Teleport game the slowest command took about 290 ms, most of it building jump reaches to decide whether to offer a Charge; it now takes about 120 ms, and the mean command 14 ms, from 27. No rule changes.

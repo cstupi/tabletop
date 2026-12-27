@@ -19,7 +19,7 @@ const obj = (m: ReadonlyMap<HudPart, Rect>): Record<string, R> => Object.fromEnt
 
 describe('hudFrame agreement', () => {
   it('has the spec\'s sizes and states', () => {
-    expect(new Set(fixture.cases.map((c) => `${c.w}x${c.h}`))).toEqual(new Set(['1280x720', '1366x768', '1920x1080', '2560x1440']));
+    expect(new Set(fixture.cases.map((c) => `${c.w}x${c.h}`))).toEqual(new Set(['960x540', '1280x720', '1366x768', '1920x1080', '2560x1440']));
     expect(fixture.cases.some((c) => c.shown.includes('logPanel'))).toBe(true);
     expect(fixture.cases.some((c) => c.shown.includes('replay'))).toBe(true);
     expect(fixture.cases.some((c) => c.rows === 'setup')).toBe(true);
@@ -28,7 +28,7 @@ describe('hudFrame agreement', () => {
   for (const c of fixture.cases)
     it(`${c.name} at ${c.w}x${c.h}`, () => {
       const f = hudFrameOf(c.w, c.h, new Set(c.shown), (part) => { const m = c.measured[part]; return m === undefined ? null : { w: m[0], h: m[1] }; },
-        c.rows === 'play' ? PLAY : SETUP);
+        c.rows === 'play' ? undefined : SETUP);   // play's table by the width, as the page takes it
       expect(obj(f.slots)).toEqual(c.slots);
       expect(obj(f.rects)).toEqual(c.rects);
       expect(f.order).toEqual(c.order);

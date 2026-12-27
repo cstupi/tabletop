@@ -18,6 +18,7 @@ public partial class KeyOverlay : PanelContainer
 
     Session _s = null!;
     readonly HBoxContainer _columns = new();
+    readonly ScrollContainer _scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
     /// <summary>The decision card's actions with their keys (DecisionBox.Actions), listed first under the open Ask.</summary>
     public Func<IReadOnlyList<CardAction>>? Actions;
     Action? _onRequest, _onTheme;
@@ -33,23 +34,49 @@ public partial class KeyOverlay : PanelContainer
         var title = new HBoxContainer(); title.AddThemeConstantOverride("separation", Space.S); box.AddChild(title);
         title.AddChild(HudBits.Icon("key", Ui.Accent, 28));
         title.AddChild(new Label { Text = "KEYS", ThemeTypeVariation = Variation.Display, VerticalAlignment = VerticalAlignment.Center });
-        _columns.AddThemeConstantOverride("separation", Space.XL); box.AddChild(_columns);
+        _columns.AddThemeConstantOverride("separation", Space.XL); _scroll.AddChild(_columns); box.AddChild(_scroll);
         _onRequest = () => { if (IsInsideTree()) Open(); }; Requested += _onRequest;
-        _onTheme = () => { AddThemeStyleboxOverride("panel", Ui.FloatingPanel()); if (Visible) Build(); }; Ui.Changed += _onTheme;
+        _onTheme = () => { AddThemeStyleboxOverride("panel", Ui.FloatingPanel()); if (Visible) Open(); }; Ui.Changed += _onTheme;
     }
 
     public override void _ExitTree() { Requested -= _onRequest; Ui.Changed -= _onTheme; }
 
     void Open() { Build(); Visible = true; ResetSize(); SetAnchorsAndOffsetsPreset(LayoutPreset.Center, LayoutPresetMode.Minsize); }
 
-    /// <summary>The groups for the Ask open now, one column each, side by side.</summary>
+    /// <summary>The groups for the Ask open now, a column each side by side, or in as many as the window is wide enough for
+    /// (KeyOverlayView.Pack); a list taller than the window scrolls.</summary>
     void Build()
     {
-        foreach (var c in _columns.GetChildren()) { _columns.RemoveChild(c); c.QueueFree(); }
         AskMode? mode = null; string? title = null;
         if (_s.Projection is { } p && _s.Game is { } game && !_s.IsWatching && AskViewModel.Mine(p, game, _s.MyTeamId) is { } mine) { mode = mine.Mode; title = mine.Ask.Prompt; }
         var groups = KeyOverlayView.Of(mode, title, mode is null ? [] : Actions?.Invoke() ?? []);
-        for (var i = 0; i < groups.Count; i++) _columns.AddChild(Group(groups[i], now: i == 0 && mode is not null));
+        var room = GetParentAreaSize() - new Vector2(2 * HudFrame.M, 2 * HudFrame.M);
+        for (var n = groups.Count; n > 0; n--)
+        {
+            Fill(KeyOverlayView.Pack(groups, n), mode is null ? null : groups[0]);
+            FitHeight(room.Y);
+            if (GetCombinedMinimumSize().X <= room.X) break;
+        }
+    }
+
+    void Fill(IReadOnlyList<IReadOnlyList<KeyGroup>> columns, KeyGroup? now)
+    {
+        foreach (var c in _columns.GetChildren()) { _columns.RemoveChild(c); c.QueueFree(); }
+        foreach (var groups in columns)
+        {
+            var column = new VBoxContainer(); column.AddThemeConstantOverride("separation", Space.L); _columns.AddChild(column);
+            foreach (var g in groups) column.AddChild(Group(g, now: g == now));
+        }
+    }
+
+    /// <summary>The list as tall as its columns, or as the window leaves, and then with a scroll bar.</summary>
+    void FitHeight(float room)
+    {
+        var height = _columns.GetCombinedMinimumSize().Y;
+        _scroll.CustomMinimumSize = new Vector2(0, height);
+        var over = GetCombinedMinimumSize().Y - room;
+        _scroll.VerticalScrollMode = over > 0 ? ScrollContainer.ScrollMode.Reserve : ScrollContainer.ScrollMode.Disabled;
+        if (over > 0) _scroll.CustomMinimumSize = new Vector2(0, height - over);
     }
 
     static Control Group(KeyGroup g, bool now)

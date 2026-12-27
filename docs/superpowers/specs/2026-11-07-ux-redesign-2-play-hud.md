@@ -50,6 +50,8 @@ Size: M (`HeaderView` gains the tiles' data; `HeaderBar` redrawn).
 - Every line is one line. Each of the first two draws the fullest `HeaderFit` its slot holds: Compact drops the step strip's words but
   the current step's (each step's word its tooltip), the `Team 2 activating:` lead (the ▶ tile says whose), `VP` and the objectives'
   chip frames; Tight also reads the round as its number (`⟳ 3`), and moves the objectives to line 2 only when line 1 still overflows.
+  In a view under 1280 wide, Bare then drops the activation dots, and Least the strip's last word, with tiles of `T3` and the score alone
+  (spec `2026-12-25-ui-scale-200-design.md` → Header).
   Line 3 is cut with an ellipsis, the whole line its tooltip. `HudLayout`'s header slot takes the lines' actual height.
 
 ## Roster

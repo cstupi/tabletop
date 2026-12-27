@@ -21,7 +21,7 @@ public partial class TerrainCard : VBoxContainer
     readonly ScrollContainer _card = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Reserve, SizeFlagsVertical = SizeFlags.ShrinkEnd };
     readonly VBoxContainer _body = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
     HudRect? _slot; bool _fitQueued; object? _content;
-    Action<RenderCause>? _onFrame; Action? _onChanged, _onTheme;
+    Action<RenderCause>? _onFrame; Action? _onChanged, _onTheme, _onHud; bool _covered;
 
     public void Bind(Session session, TableInput input, Action<string> toast, SetupFolds folds)
     {
@@ -29,6 +29,9 @@ public partial class TerrainCard : VBoxContainer
         var panel = new PanelContainer { SizeFlagsVertical = SizeFlags.ShrinkEnd }; AddChild(panel); panel.AddChild(_card); _card.AddChild(_body);
         _body.MinimumSizeChanged += QueueFit;
         _onFrame = _ => Render(); _onChanged = Render;
+        // In the compact frame the open log takes this column (HudFrame.Covered), and the card hides.
+        _onHud = () => { if (_covered == _s.Hud.Covered(HudPart.UnitCard)) return; _covered = !_covered; Render(); };
+        session.HudChanged += _onHud; _covered = session.Hud.Covered(HudPart.UnitCard);
         session.Frame.Render += _onFrame; input.SelectionChanged += _onChanged;
         _onTheme = () => { _content = null; Render(); }; Ui.Changed += _onTheme;
         Render();
@@ -37,7 +40,7 @@ public partial class TerrainCard : VBoxContainer
     public override void _ExitTree()
     {
         Ui.Changed -= _onTheme;
-        if (_s is not null) _s.Frame.Render -= _onFrame;
+        if (_s is not null) { _s.Frame.Render -= _onFrame; _s.HudChanged -= _onHud; }
         if (_input is not null && IsInstanceValid(_input)) _input.SelectionChanged -= _onChanged;
     }
 
@@ -68,7 +71,7 @@ public partial class TerrainCard : VBoxContainer
         var status = _s.Game?.Status; var selected = _input.Selected?.PieceId;
         var table = TerrainCardContent.TableOf(status, _s.Draft, _s.Projection);
         object? content = (object?)TerrainCardContent.Of(table, status, selected, _s.TerrainWords, _s.TerrainRules) ?? MarkerCardContent.Of(table, status, selected);
-        Visible = content is not null;
+        Visible = content is not null && !_covered;
         if (Equals(content, _content)) return;
         var scroll = content is TerrainCardContent t && _content is TerrainCardContent was && was.PieceId == t.PieceId ? _card.ScrollVertical : 0;
         _content = content;

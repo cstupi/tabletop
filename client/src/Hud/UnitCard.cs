@@ -20,7 +20,7 @@ public partial class UnitCard : VBoxContainer
     public UnitCard() => _stripKids = new(_stripBody);
     Guid? _unit, _hovered; HudRect? _slot; bool _fitQueued;
     UnitSheetModel? _sheet; Names? _names; UnitCardContent? _content;
-    Action<RenderCause>? _onFrame; Action? _onChanged, _onTheme; Action<Guid?>? _onHover;
+    Action<RenderCause>? _onFrame; Action? _onChanged, _onTheme, _onHud; bool _covered; Action<Guid?>? _onHover;
     public Guid? UnitId => _unit;
     public event Action<Guid>? ModelPicked;
     public event Action<Guid?>? FocusChanged;
@@ -36,6 +36,9 @@ public partial class UnitCard : VBoxContainer
         // A ScrollContainer reports no content height: the card takes the body's, capped by the slot, whenever the body's changes.
         _body.MinimumSizeChanged += QueueFit;
         _onFrame = _ => Render(); _onChanged = Render; _onHover = id => { _hovered = id; OnHover(); };   // the frame: every cause
+        // In the compact frame the open log takes this column (HudFrame.Covered), and the card hides.
+        _onHud = () => { if (_covered == _s.Hud.Covered(HudPart.UnitCard)) return; _covered = !_covered; Render(); };
+        session.HudChanged += _onHud; _covered = session.Hud.Covered(HudPart.UnitCard);
         session.Frame.Render += _onFrame;
         input.SelectionChanged += _onChanged; input.HoveredUnitChanged += _onHover;
         _onTheme = Rethemed; Ui.Changed += _onTheme;
@@ -53,7 +56,7 @@ public partial class UnitCard : VBoxContainer
     public override void _ExitTree()
     {
         Ui.Changed -= _onTheme;
-        if (_s is not null) _s.Frame.Render -= _onFrame;
+        if (_s is not null) { _s.Frame.Render -= _onFrame; _s.HudChanged -= _onHud; }
         if (_input is not null && IsInstanceValid(_input)) { _input.SelectionChanged -= _onChanged; _input.HoveredUnitChanged -= _onHover; }
     }
 
@@ -98,7 +101,7 @@ public partial class UnitCard : VBoxContainer
         var unit = p is not null && game is not null && game.Status is GameStatus.Playing or GameStatus.Ended
             ? SheetFocus.Of(p, game, _s.MyTeamId, _input.Selected?.PieceId, _previewed, _placing.Placing(Placing(p) ?? SheetFocus.Actor(p, game, _s.MyTeamId), _input.Selected?.PieceId)) : null;
         if (unit != _unit) { _unit = unit; FocusChanged?.Invoke(unit); }
-        Visible = unit is not null;
+        Visible = unit is not null && !_covered;
         if (unit is not { } u) { _sheet = null; _names = null; _content = null; _pending.Clear(); return; }
         var names = new Names(game!, p!);
         var sheet = UnitSheet.Of(p!, names, u, _s.Rules, _s.MaxWounds, _s.ActivationMoveCondition);

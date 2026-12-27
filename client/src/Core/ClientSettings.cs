@@ -59,7 +59,13 @@ public sealed record ClientSettings(bool Animate, bool RememberMe, string Manage
     public bool MuteInBackground { get; init; }
     /// <summary>The window's content scale in percent, <see cref="MinUiScale"/> to <see cref="MaxUiScale"/>.</summary>
     public int UiScale { get; init; } = 100;
-    public const int MinUiScale = 75, MaxUiScale = 150;
+    public const int MinUiScale = 75, MaxUiScale = 200;
+    /// <summary>The least view, the window's pixels over the scale, every page fits at text size 100 % (spec 2026-12-25-ui-scale-200-design.md).</summary>
+    public const int LeastViewWidth = 960, LeastViewHeight = 540;
+    /// <summary>The scale to draw at in a window of this size: <see cref="UiScale"/>, or the largest that leaves the least view, which grows with
+    /// the text size; rounded down, so the view is never a pixel short. A minimised window (no size) keeps the setting.</summary>
+    public int UiScaleIn(int width, int height) => width <= 0 || height <= 0 ? UiScale
+        : Math.Min(UiScale, Math.Min(width * 10000 / (LeastViewWidth * TextSize), height * 10000 / (LeastViewHeight * TextSize)));
     /// <summary>The tooltip delay in milliseconds, 0 to 1000.</summary>
     public int TooltipMs { get; init; } = 150;
     /// <summary>How long a toast stays, in seconds, 2 to 10.</summary>
