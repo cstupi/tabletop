@@ -4,9 +4,11 @@
 // no army picks it. A watcher (admin) is told and offered nothing.
 
 import type { ConnectionState } from '../connection/gameConnection';
-import { mine as seatsOf, teamsOf } from '../lobby/seats';
+import { isCreator, mine as seatsOf, teamsOf } from '../lobby/seats';
+import { columnComputer, computerRow, type ColumnComputer, type ComputerRow } from '../lobby/computers';
+import { armyText } from '../lobby/teamColumns';
 import type { ArmySeat, TeamChoice } from '../lobby/lobbyView';
-import type { Board, GameInfo } from '../protocol/wire.generated';
+import type { Board, ComputerOffer, GameInfo } from '../protocol/wire.generated';
 
 /** A team deployment waits on: hasPlayer false, no participant holds it; true, no seat on it has an army with a unit. */
 export interface TeamWaiting { readonly teamId: string; readonly ordinal: number; readonly hasPlayer: boolean; readonly text: string }
@@ -34,9 +36,9 @@ export function waitHolds(game: GameInfo, board: Board | null, lastSeq: number):
 export const WAITING_TITLE = 'Deployment starts once every team has a player and an army.';
 
 /** One team deployment waits on: what everyone reads, and what this client may do about it. */
-export interface WaitingLine { readonly text: string; readonly join: TeamChoice | null; readonly army: ArmySeat | null }
+export interface WaitingLine { readonly text: string; readonly join: TeamChoice | null; readonly army: ArmySeat | null; readonly computer: ColumnComputer | null }
 
-export function waitingLines(game: GameInfo, waiting: readonly TeamWaiting[], participantId: string | null): WaitingLine[] {
+export function waitingLines(game: GameInfo, waiting: readonly TeamWaiting[], participantId: string | null, computers: ComputerOffer | null = null): WaitingLine[] {
   const seats = seatsOf(game, participantId);
   return waiting.map((w): WaitingLine => ({
     text: w.text,
@@ -44,7 +46,15 @@ export function waitingLines(game: GameInfo, waiting: readonly TeamWaiting[], pa
       ? { teamId: w.teamId, text: `Join Team ${w.ordinal}`, enabled: true, why: 'Take this team and bring an army to it.', edit: { kind: 'pick_team', teamId: w.teamId } }
       : null,
     army: w.hasPlayer && seats.some((s) => s.teamId === w.teamId) ? { teamId: w.teamId, label: `Army for Team ${w.ordinal}`, armyId: null } : null,
+    computer: !w.hasPlayer && computers !== null && isCreator(game, participantId) ? columnComputer(game, computers, w.teamId) : null,
   }));
+}
+
+/** The AI's row while deployment waits for another team, the creator's to change or remove. */
+export function waitingComputer(game: GameInfo, participantId: string | null, computers: ComputerOffer | null): { text: string; row: ComputerRow } | null {
+  const p = game.participants.find((x) => x.computer !== undefined);
+  if (p === undefined || computers === null || !isCreator(game, participantId)) return null;
+  return { text: `${p.name} · ${armyText(game, p, computers)}`, row: computerRow(p, computers)! };
 }
 
 /**
@@ -55,7 +65,8 @@ export function linesChanged(shown: readonly WaitingLine[] | null, now: readonly
   if (shown === null || shown.length !== now.length) return true;
   return shown.some((a, i) => {
     const b = now[i]!;
-    return a.text !== b.text || (a.join?.teamId ?? null) !== (b.join?.teamId ?? null) || (a.army?.teamId ?? null) !== (b.army?.teamId ?? null);
+    return a.text !== b.text || (a.join?.teamId ?? null) !== (b.join?.teamId ?? null) || (a.army?.teamId ?? null) !== (b.army?.teamId ?? null)
+      || (a.computer === null) !== (b.computer === null) || a.computer?.why !== b.computer?.why;
   });
 }
 

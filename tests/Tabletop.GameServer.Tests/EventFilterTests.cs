@@ -57,6 +57,14 @@ public class EventFilterTests
     }
 
     [Fact]
+    public void A_sealed_answers_reason_is_withheld_with_it()
+    {
+        var batch = new[] { Ev(7, new AskAnswered(Sealed, Samples.Team1, SpentByTeam1, false) { Reason = "Two tokens" }) };
+        Assert.Null(((AskAnswered)EventFilter.ForViewer(batch, Samples.Team2, new HashSet<Guid> { Sealed })[0].Payload).Reason);
+        Assert.Equal("Two tokens", ((AskAnswered)EventFilter.ForViewer(batch, Samples.Team1, new HashSet<Guid> { Sealed })[0].Payload).Reason);
+    }
+
+    [Fact]
     public void SealedOpenAsks_extracts_sealed_ask_ids_from_projection()
     {
         var sealedAskId = Guid.CreateVersion7();

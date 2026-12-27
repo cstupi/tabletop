@@ -73,7 +73,7 @@
                   {#if control.pips !== null}<span class="pips">{control.pips}</span>{/if}
                 </div>
               {:else}
-              <button type="button" class="tile row" tabindex="-1" disabled={control.disabled} onmousedown={noFocus} style:--team={colour(control.ordinal)}
+              <button type="button" class="tile row" tabindex="-1" aria-pressed={control.picked} disabled={control.disabled} onmousedown={noFocus} style:--team={colour(control.ordinal)}
                 onclick={() => box.press(control.id)} onpointerenter={() => box.hover(control.id)} onpointerleave={() => box.hover(null)}>
                 <span class="team-icon"><DecisionIcon name="army" size={20} /></span>
                 <span class="word">{control.label}
@@ -81,6 +81,7 @@
                 </span>
                 {#if control.pips !== null}<span class="pips">{control.pips}</span>{/if}
                 {#if control.key !== ''}<kbd>{control.key}</kbd>{/if}
+                {#if control.picked !== undefined}<span class="tick" class:off={!control.picked}><DecisionIcon name="ready" size={20} /></span>{/if}
               </button>
               {/if}
               {#if control.aside}
@@ -157,7 +158,7 @@
           {:else if control.kind === 'spin'}
             <label class="spin">
               <span>{control.label}</span>
-              {#if control.pips}<span class="pips">{control.pips}</span>{/if}
+              <span class="left">{control.left}</span>
               <input type="number" min="0" max={control.max} step="1" value={control.value}
                 oninput={(e) => box.spin(control.id, e.currentTarget.valueAsNumber)} />
             </label>
@@ -227,7 +228,9 @@
   .tile.row kbd { position: static; }
   .team-icon { color: var(--team); display: inline-flex; }
   .tile.chip { flex-direction: row; display: inline-flex; width: auto; align-self: flex-start; padding: var(--space-2) var(--space-2); }
-  .tile.chip[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+  .tick { display: inline-flex; flex: none; color: var(--accent); }
+  .tick.off { visibility: hidden; }   /* its space stays, so a pick never shifts the row's words */
+  .tile.chip[aria-pressed='true'], .tile.row[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
   .target { color: var(--team); border-left: 5px solid var(--team); padding-left: var(--space-1); }
   /* An expanding card (expandingChoice): the list's rows, then the open option beside the others. */
   .expand-list { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -273,6 +276,7 @@
   .line { color: var(--text); white-space: pre-line; }   /* plain lines, one a row: the objective standing's forecast */
   .spin { display: flex; gap: var(--space-2); align-items: center; justify-content: space-between; }
   .spin > span:first-child { flex: 1; }
+  .spin .left { font-family: var(--font-num); white-space: nowrap; }
   .spin input { width: 5.5rem; }
   [role='alert'] { margin: 0; }
   .quiet-bands { display: flex; flex-direction: column; gap: var(--space-2); flex: none; }

@@ -19,7 +19,7 @@ public sealed record ActivationBlock(long Seq, GameEvent Event, bool Undone, str
 /// The play log (combat-log spec → The log): an action header per action frame with its lines beneath it (a cast inside it a nested
 /// block), one RollEntry per RollRecord with its rerolls and edits on its line, a change line per thing a step did to the table, and
 /// the few lines outside actions (the round, deployment, objectives, menu edits, undos, the end). Questions, answers, empty steps and
-/// frame bookkeeping are not drawn. Copies the log's words and names no rule.
+/// frame bookkeeping are not drawn, but the reason a computer's choice of activation carries, the first line under its header. Copies the log's words and names no rule.
 /// </summary>
 public static partial class CombatLog
 {
@@ -48,6 +48,8 @@ public static partial class CombatLog
         var started = new List<(long Seq, string Header)>(); var undos = new List<(long Seq, long ToSeq)>();
         // The frames whose attack is already read, live and undone apart: roll-to-hit completes twice in a frame when extra attacks are taken on an Ask.
         var attacked = new HashSet<(Guid Frame, bool Dead)>();
+        // A computer's reason for the activation it chose, until the action it opens.
+        LineEntry? reason = null;
         List<LogEntry> Into() => drafts.Count > 0 ? drafts[^1].Entries : top;
         void CloseFrom(long seq)   // every open block started at or after seq, innermost first
         {
@@ -75,6 +77,8 @@ public static partial class CombatLog
                     {
                         drafts.Add(new Draft(e, s, Dead(e), n, round, action));
                         started.Add((e.Seq, drafts[^1].BaseHeader));
+                        if (reason is not null && reason.Undone == dead) drafts[^1].Entries.Add(reason);
+                        reason = null;
                     }
                     else if (s.Sequence == "casting") drafts.Add(new Draft(e, s, Dead(e), n, round, "Cast", nested: true));
                     break;
@@ -124,6 +128,7 @@ public static partial class CombatLog
                     break;
                 case ModelsMoved m when e.Actor is not null && open.Count == 0 && m.Moves.All(x => x is { From: OnShelf, To: OnTable }):
                     into.AddRange(Deployed(m, n).Select(Line)); break;
+                case AskAnswered { Reason: { } why } when drafts.Count == 0: reason = Line(why); break;
                 case var p when Dropped(p): break;
                 case ActionRecorded when e.Actor is null: break;   // the engine's record as the action starts: the block's header says it
 

@@ -130,6 +130,18 @@ public class LogSheetTests
         Assert.DoesNotContain(lines, l => l.Contains("(Unpredictable Fighter)", StringComparison.Ordinal));
     }
 
+    /// <summary>AI opponent spec: a reason stands between the header and the ledger, so the column heads move onto its line, next to their numbers.</summary>
+    [Fact]
+    public void A_computers_reason_carries_the_column_heads_to_the_ledger_under_it()
+    {
+        var entries = Build(Shooting(Hit, Block)); var block = entries.OfType<ActivationBlock>().Single();
+        var why = new LineEntry(1, new GameEvent(1, null, new AskAnswered(F(9), Samples.Team1, new Chosen("x"), false) { Reason = "Looters hold" }, null), false, "Looters hold");
+        var sheet = LogSheet.Of([entries[0], block with { Entries = [why, .. block.Entries] }], false);
+        Assert.Equal(["Round 1", $"{Unit} · Hold → {EnemyName}", "  Looters hold\tHits\tBlocks\tWounds", "  Heavy Rifle · AP(1) · cover\t7\t3\t4"], LogSheet.Text(sheet).Split('\n'));
+        Assert.Equal(["Muted:\tHits\tBlocks\tWounds"], LogInk.Of(sheet[2], "  Looters hold\tHits\tBlocks\tWounds", new Dictionary<string, int>()).Select(r => $"{r.Ink}:{"  Looters hold\tHits\tBlocks\tWounds".Substring(r.Start, r.Length)}"));
+        Assert.Equal(["Round 1", block.Summary!, "  Looters hold"], LogSheet.Text(LogSheet.Of([entries[0], block with { Entries = [why] }], false)).Split('\n'));
+    }
+
     [Fact]
     public void An_attack_is_a_ledger_row_of_its_weapon_and_profile_under_the_column_heads()
     {

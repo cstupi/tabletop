@@ -86,12 +86,16 @@ public sealed partial class GameSession
             case CreateTeam:
                 var before = Info.Teams.Count;
                 await rows.CreateTeamAsync(GameId, ct);
+                await DropMisplacedComputersAsync();
                 await ReloadInfoAsync();
                 await FollowTeamCountAsync(before);
                 return;
+            case AddComputer or SetComputerLevel or RemoveComputer: await HandleComputerEditAsync(from, editId, edit); return;
             case PickTeam t when t.TeamId is { } id && Info.Teams.All(x => x.Id != id): await RefuseEdit(from, editId, RefusalReason.Unknown, $"no team {id}"); return;
             case PickTeam { ParticipantId: { } whom } when seats.All(s => s.Id != whom) && !creator: await RefuseEdit(from, editId, RefusalReason.NotPermitted, "only the creator places another participant"); return;
             case PickTeam { ParticipantId: { } whom } when Info.Participants.All(p => p.Id != whom): await RefuseEdit(from, editId, RefusalReason.Unknown, $"no participant {whom}"); return;
+            case PickTeam { ParticipantId: { } whom } when Info.Participants.First(p => p.Id == whom).Computer is not null: await RefuseEdit(from, editId, RefusalReason.NotPermitted, "the AI keeps its team"); return;
+            case PickTeam { TeamId: { } id } when Info.Participants.Any(p => p.TeamId == id && p.Computer is not null): await RefuseEdit(from, editId, RefusalReason.NotPermitted, "the AI holds that team"); return;
             case PickTeam t:
             {
                 var placed = t.ParticipantId is { } whom ? Info.Participants.First(p => p.Id == whom) : me;
@@ -141,6 +145,7 @@ public sealed partial class GameSession
         if (newRules != Rules) c = c with { OptionalRules = c.OptionalRules.Where(kv => !(Offers(Rules, kv) && !Offers(newRules, kv))).ToDictionary(kv => kv.Key, kv => kv.Value) };
         if (newRules.OptionProblems(c.OptionalRules) is { Count: > 0 } problems) { await RefuseEdit(from, editId, RefusalReason.Unknown, string.Join("; ", problems)); return; }
         await rows.SetConfigurationAsync(GameId, c, ct);
+        await DropMisplacedComputersAsync();
         if (newRules != Rules)
         {
             Rules = newRules;   // the row is on the new set: the session follows it before anything else can fail
@@ -215,7 +220,7 @@ public sealed partial class GameSession
 
     /// <summary>
     /// Deployment waits for players (game-flow spec → Waiting for players): setup has ended, the log is empty, and some team has no participant or no army.
-    /// Two edits stay open. PickTeam onto a team no one holds: any participant takes it for itself (a new row when it already plays a team), or the
+    /// The edits of a computer's seat stay open (HandleComputerEditAsync), and two more. PickTeam onto a team no one holds: any participant takes it for itself (a new row when it already plays a team), or the
     /// creator places a teamless participant on it. PickArmy for a seat whose team has no army: the army is snapshotted and joins the board the log
     /// opens on, and deployment begins once no team waits. Everything else is frozen.
     /// </summary>
@@ -228,6 +233,7 @@ public sealed partial class GameSession
         const string Frozen = "the game is playing: only an empty team and its army may be taken while deployment waits for players";
         switch (edit)
         {
+            case AddComputer or SetComputerLevel or RemoveComputer: await HandleComputerEditAsync(from, editId, edit); return;
             case PickTeam { TeamId: { } id } t when waiting.FirstOrDefault(w => w.TeamId == id) is { HasPlayer: false }:
                 if (t.ParticipantId is null) { await TakeTeamAsync(me, id); break; }
                 if (seats.All(s => s.Id != t.ParticipantId) && !IsCreator(from)) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "only the creator places another participant"); return; }
@@ -247,12 +253,18 @@ public sealed partial class GameSession
 
     /// <summary>The army joins the board the empty log opens on, as EndSetup would have snapshotted it; then the engine runs, which starts the
     /// roll-off once no team waits. The armies keep participant-id order, as hydration reads them, so a rehydrated board is the same board.</summary>
-    private async Task JoinArmyAsync(Participant seat, Guid armyId, Army army)
+    private async Task JoinArmyAsync(Participant seat, Guid? armyId, Army army)
     {
         var snapshot = ArmySnapshot.Of(army, Guid.CreateVersion7());
         await _services.Rows.JoinArmyAsync(GameId, seat.Id, armyId, snapshot, CancellationToken.None);
+        await ReopenAsync(Play!.Board.Armies.Append(new ArmyInPlay(seat.Id, snapshot)));
+    }
+
+    /// <summary>The empty log opens on these armies instead.</summary>
+    private async Task ReopenAsync(IEnumerable<ArmyInPlay> armies)
+    {
         Info = await _services.Rows.ReadGameAsync(GameId, CancellationToken.None) ?? throw new GameNotFoundException(GameId);
-        var board = Play!.Board with { Armies = Play.Board.Armies.Append(new ArmyInPlay(seat.Id, snapshot)).OrderBy(a => a.ParticipantId).ToList() };
+        var board = Play!.Board with { Armies = armies.OrderBy(a => a.ParticipantId).ToList() };
         Play = new GameState(Info, board, new EventApplier(board, Info), Rules);
         await BroadcastAsync(new GameInfoMessage(Info));
         await BroadcastAsync(new BoardMessage(board));
@@ -260,5 +272,6 @@ public sealed partial class GameSession
         await RunToRestAsync([], null, null);
         await BroadcastFactsIfChangedAsync();
         await BroadcastAsync(Rest());
+        await SeatComputersAsync();
     }
 }

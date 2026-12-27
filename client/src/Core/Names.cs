@@ -8,6 +8,8 @@ namespace Tabletop.Client.Core;
 public sealed class Names(GameInfo game, Projection? projection, Guid? me = null)
 {
     public string Participant(Guid? id) => id is null ? "the game" : game.Participants.FirstOrDefault(p => p.Id == id)?.Name ?? Short(id.Value);
+    /// <summary>The participant is the AI's seat.</summary>
+    public bool IsComputer(Guid? id) => id is not null && game.Participants.Any(p => p.Id == id && p.Computer is not null);
     /// <summary>The participant's name when it is another player than the reader (another account), else null.</summary>
     public string? Other(Guid? id)
     {

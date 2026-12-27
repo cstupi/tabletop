@@ -10,7 +10,8 @@ public class UndoPlanTests
     static readonly GameInfo Game = Samples.Game with { Participants = [.. Samples.Game.Participants, new Participant(P2, Guid.CreateVersion7(), "Dana", Samples.Team2, null)] };
 
     /// <summary>Each entry: who acted (null for the engine) and what.</summary>
-    static (UndoPlan? Plan, IReadOnlyList<GameEvent> Log, Names Names) Plan(params (Guid? Actor, EventPayload Payload)[] history)
+    static (UndoPlan? Plan, IReadOnlyList<GameEvent> Log, Names Names) Plan(params (Guid? Actor, EventPayload Payload)[] history) => PlanIn(Game, history);
+    static (UndoPlan? Plan, IReadOnlyList<GameEvent> Log, Names Names) PlanIn(GameInfo Game, params (Guid? Actor, EventPayload Payload)[] history)
     {
         var a = new EventApplier(Samples.Board, Game);
         a.ApplyAll(history.Select((h, i) => new GameEvent(i + 1, h.Actor, h.Payload, null)));
@@ -30,6 +31,15 @@ public class UndoPlanTests
     {
         Assert.Null(Plan().Plan);
         Assert.Null(Plan(Engine(Round1), Engine(new PhaseStarted("deployment"))).Plan);
+    }
+
+    /// <summary>The AI takes an undone action again at once, so undoing its action alone would never reach the player's own (AI opponent spec).</summary>
+    [Fact]
+    public void An_AIs_actions_go_with_the_players_last_action_before_them()
+    {
+        var game = Game with { Participants = [.. Game.Participants.Select(p => p.Id == P2 ? p with { AccountId = null, Computer = ComputerSeats.Normal } : p)] };
+        Assert.Equal((1L, 2L), PlanIn(game, Engine(Round1), Me(Move), Them(Score), Them(Score)).Plan is { } plan ? (plan.ToSeq, plan.Action.Seq) : default);
+        Assert.Null(PlanIn(game, Engine(Round1), Them(Score)).Plan);
     }
 
     [Fact]

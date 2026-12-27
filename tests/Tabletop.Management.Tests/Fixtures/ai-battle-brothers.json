@@ -1,0 +1,376 @@
+{
+ "id": "ai-battle-brothers",
+ "name": "Battle Brothers",
+ "gameSystem": "gf",
+ "units": [
+  {
+   "selectionId": "ai1",
+   "name": "Battle Brothers",
+   "size": 5,
+   "cost": 155,
+   "quality": 3,
+   "defense": 3,
+   "bases": {
+    "round": "32",
+    "square": "25"
+   },
+   "rules": [
+    {
+     "name": "Battleborn",
+     "label": "Battleborn"
+    },
+    {
+     "name": "Fearless",
+     "label": "Fearless"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Heavy Rifle",
+     "type": "ArmyBookWeapon",
+     "count": 4,
+     "range": 18,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "rating": 1,
+       "label": "AP(1)"
+      }
+     ]
+    },
+    {
+     "name": "Fusion Rifle",
+     "type": "ArmyBookWeapon",
+     "count": 1,
+     "range": 12,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "rating": 4
+      },
+      {
+       "name": "Deadly",
+       "rating": 3
+      }
+     ]
+    },
+    {
+     "name": "Strike",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "78qp9l5alslt6yj8"
+  },
+  {
+   "selectionId": "ai0",
+   "name": "Master Brother",
+   "size": 1,
+   "cost": 90,
+   "quality": 3,
+   "defense": 3,
+   "bases": {
+    "round": "32",
+    "square": "30"
+   },
+   "rules": [
+    {
+     "name": "Hero",
+     "label": "Hero"
+    },
+    {
+     "name": "Tough",
+     "rating": 3,
+     "label": "Tough(3)"
+    },
+    {
+     "name": "Battleborn",
+     "label": "Battleborn"
+    },
+    {
+     "name": "Fearless",
+     "label": "Fearless"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Burst Heavy Rifle",
+     "type": "ArmyBookWeapon",
+     "count": 1,
+     "range": 18,
+     "attacks": 3,
+     "specialRules": [
+      {
+       "name": "AP",
+       "rating": 1
+      }
+     ]
+    },
+    {
+     "name": "Hand Weapon",
+     "type": "ArmyBookWeapon",
+     "count": 1,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": "ai1",
+   "armyId": "78qp9l5alslt6yj8"
+  },
+  {
+   "selectionId": "ai2",
+   "name": "Battle Brothers",
+   "size": 5,
+   "cost": 135,
+   "quality": 3,
+   "defense": 3,
+   "bases": {
+    "round": "32",
+    "square": "25"
+   },
+   "rules": [
+    {
+     "name": "Battleborn",
+     "label": "Battleborn"
+    },
+    {
+     "name": "Fearless",
+     "label": "Fearless"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Heavy Rifle",
+     "type": "ArmyBookWeapon",
+     "count": 4,
+     "range": 18,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "rating": 1,
+       "label": "AP(1)"
+      }
+     ]
+    },
+    {
+     "name": "Flamer",
+     "type": "ArmyBookWeapon",
+     "count": 1,
+     "range": 12,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "Blast",
+       "rating": 3
+      },
+      {
+       "name": "Reliable"
+      }
+     ]
+    },
+    {
+     "name": "Strike",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "78qp9l5alslt6yj8"
+  },
+  {
+   "selectionId": "ai3",
+   "name": "Assault Brothers",
+   "size": 5,
+   "cost": 150,
+   "quality": 3,
+   "defense": 3,
+   "bases": {
+    "round": "32",
+    "square": "25"
+   },
+   "rules": [
+    {
+     "name": "Battleborn",
+     "label": "Battleborn"
+    },
+    {
+     "name": "Fearless",
+     "label": "Fearless"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Heavy Pistol",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 9,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "rating": 1,
+       "label": "AP(1)"
+      },
+      {
+       "name": "Assault",
+       "label": "Assault"
+      }
+     ]
+    },
+    {
+     "name": "Hand Weapon",
+     "type": "ArmyBookWeapon",
+     "count": 5,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "78qp9l5alslt6yj8"
+  },
+  {
+   "selectionId": "ai4",
+   "name": "Support Brothers",
+   "size": 3,
+   "cost": 210,
+   "quality": 3,
+   "defense": 3,
+   "bases": {
+    "round": "32",
+    "square": "25"
+   },
+   "rules": [
+    {
+     "name": "Relentless",
+     "label": "Relentless"
+    },
+    {
+     "name": "Battleborn",
+     "label": "Battleborn"
+    },
+    {
+     "name": "Fearless",
+     "label": "Fearless"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Plasma Cannon",
+     "type": "ArmyBookWeapon",
+     "count": 3,
+     "range": 30,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "rating": 2
+      },
+      {
+       "name": "Blast",
+       "rating": 3
+      }
+     ]
+    },
+    {
+     "name": "Strike",
+     "type": "ArmyBookWeapon",
+     "count": 3,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "78qp9l5alslt6yj8"
+  },
+  {
+   "selectionId": "ai5",
+   "name": "Brother Bikers",
+   "size": 3,
+   "cost": 260,
+   "quality": 3,
+   "defense": 3,
+   "bases": {
+    "round": "60x35",
+    "square": "50x25"
+   },
+   "rules": [
+    {
+     "name": "Fast",
+     "label": "Fast"
+    },
+    {
+     "name": "Tough",
+     "rating": 3,
+     "label": "Tough(3)"
+    },
+    {
+     "name": "Battleborn",
+     "label": "Battleborn"
+    },
+    {
+     "name": "Fearless",
+     "label": "Fearless"
+    }
+   ],
+   "loadout": [
+    {
+     "name": "Heavy Bike-Rifle",
+     "type": "ArmyBookWeapon",
+     "count": 3,
+     "range": 18,
+     "attacks": 2,
+     "specialRules": [
+      {
+       "name": "AP",
+       "rating": 1,
+       "label": "AP(1)"
+      }
+     ]
+    },
+    {
+     "name": "Heavy Rifle",
+     "type": "ArmyBookWeapon",
+     "count": 3,
+     "range": 18,
+     "attacks": 1,
+     "specialRules": [
+      {
+       "name": "AP",
+       "rating": 1,
+       "label": "AP(1)"
+      }
+     ]
+    },
+    {
+     "name": "Strike",
+     "type": "ArmyBookWeapon",
+     "count": 3,
+     "range": 0,
+     "attacks": 1,
+     "specialRules": []
+    }
+   ],
+   "combined": false,
+   "joinToUnit": null,
+   "armyId": "78qp9l5alslt6yj8"
+  }
+ ]
+}

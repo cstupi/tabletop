@@ -25,6 +25,7 @@ public static partial class LogInk
         {
             case ActivationBlock: Paint(0, line.Length, Ink.Muted); break;
             case LineEntry { Event.Payload: RoundStarted }: Paint(0, line.Length, Ink.Accent); break;
+            case LineEntry when tab >= 0: Paint(tab, line.Length, Ink.Muted); break;
             case RollEntry when tab >= 0:
                 var text = line[..label];
                 if (text.Trim() == "Total" || text.Contains(": rolled ", StringComparison.Ordinal)) Paint(0, label, Ink.Muted);

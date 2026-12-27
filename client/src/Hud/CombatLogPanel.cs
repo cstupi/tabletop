@@ -26,7 +26,7 @@ public partial class CombatLogPanel : VBoxContainer
     };
     IReadOnlyList<LogParagraph> _paragraphs = [];
     string _drawn = "", _picked = "";   // the bbcode on screen; the picked entry's key
-    Guid? _reveal, _focus; bool _shown, _stale, _follow = true, _setting;
+    Guid? _reveal, _focus; bool _shown, _stale, _follow = true; double _place;
     Action<RenderCause>? _onFrame; Action? _onTheme;
     readonly HashSet<Guid> _lit = [];   // the pieces the picked entry lights, an overlay over the Ask's glow and the selection
 
@@ -61,10 +61,11 @@ public partial class CombatLogPanel : VBoxContainer
         _text.MetaHoverEnded += _ => _text.TooltipText = "";
         // A left click that selected nothing gives the focus back, so the table's keys work again; a selection keeps it until Ctrl+C.
         _text.GuiInput += ev => { if (ev is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } && _text.GetSelectedText().Length == 0) _text.ReleaseFocus(); };
-        // The newest entry stays in view: scrolling away from the end lets go; scrolling back to it follows again.
+        // The newest entry stays in view until the reader scrolls away from the end, and again once they scroll back to it. Only their own
+        // input moves the place: laying the text out again (a new text, a resized panel) runs the bar through other values.
         var bar = _text.GetVScrollBar();
-        bar.Changed += () => { if (_follow) bar.Value = bar.MaxValue; };
-        bar.ValueChanged += v => { if (!_setting) _follow = v >= bar.MaxValue - bar.Page - 1; };   // not the reset a new text makes
+        bar.Changed += () => { Keep(); CallDeferred(nameof(Keep)); };   // again once the layout is done: it moves the bar after its last change
+        _text.GuiInput += Scrolled; bar.GuiInput += Scrolled;
         _onFrame = c => { if ((c & (RenderCause.Events | RenderCause.Board)) != 0) Render(); };
         s.Frame.Render += _onFrame;
         _onTheme = () => { _drawn = ""; Render(); }; Ui.Changed += _onTheme;   // the colours are the theme's
@@ -137,13 +138,11 @@ public partial class CombatLogPanel : VBoxContainer
         _text.TabStops = detailed ? [] : LedgerStops();
         var bbcode = Bbcode(state, out var lineOf);
         if (bbcode == _drawn && revealAt is null) return;
-        var bar = _text.GetVScrollBar(); var was = bar.Value;
-        _setting = true;
+        var bar = _text.GetVScrollBar();
         _drawn = bbcode; _text.Text = bbcode;
         _text.GetContentHeight();   // lays the text out now, so the bar's range is the new text's
-        if (revealAt is { } at) { _follow = false; _text.ScrollToParagraph(lineOf[at]); }
-        else bar.Value = _follow ? bar.MaxValue : was;
-        _setting = false;
+        if (revealAt is { } at) { _follow = false; _text.ScrollToParagraph(lineOf[at]); _place = bar.Value; }
+        else Keep();
     }
 
     /// <summary>LogBbcode over the paragraphs: an undone one struck and faded, one past a pending undo faded, a block's header in its team's colour, the picked one tinted.</summary>
@@ -182,6 +181,20 @@ public partial class CombatLogPanel : VBoxContainer
         var column = LogSheet.LedgerHeads.Max(h => font.GetStringSize(h, fontSize: size).X) + Space.M;
         var width = _text.Size.X - _text.GetVScrollBar().Size.X - Space.S;
         return [Mathf.Max(column, width - 3 * column), column, column];
+    }
+
+    void Keep() { if (!IsInstanceValid(_text)) return; var bar = _text.GetVScrollBar(); bar.Value = _follow ? bar.MaxValue : _place; }
+
+    void Scrolled(InputEvent ev)
+    {
+        if (ev is InputEventMouseButton or InputEventPanGesture or InputEventKey or InputEventMouseMotion { ButtonMask: not 0 }) CallDeferred(nameof(ReadPlace));
+    }
+
+    void ReadPlace()
+    {
+        if (!IsInstanceValid(_text)) return;
+        var bar = _text.GetVScrollBar();
+        _place = bar.Value; _follow = _place >= bar.MaxValue - bar.Page - 1;
     }
 
     void ToEnd() { if (IsInstanceValid(_text)) _text.GetVScrollBar().Value = _text.GetVScrollBar().MaxValue; }

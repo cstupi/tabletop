@@ -15,7 +15,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
     {
         if (!rows.Games.TryGetValue(id, out var g)) return null;
         return new GameInfo(id, g.Name, g.Status, g.CreatedBy, g.GameRules, g.PropertiesHash, g.SchedulerShape, g.Enforcement, g.WaitsBetweenSteps, g.RngSeed, [],
-            Seated(id).Select(p => new Participant(p.Id, p.AccountId, rows.NameOf(p), null, p.ArmyId)).ToList())
+            Seated(id).Select(p => new Participant(p.Id, p.AccountId, rows.NameOf(p), null, p.ArmyId) { Computer = p.Computer }).ToList())
         { RuleSet = RuleSetName(g.PropertiesHash) };
     }
 
@@ -79,10 +79,11 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
                 .Select(g =>
                 {
                     var seated = Seated(g.Key);
-                    var accounts = Present(g.Key).Select(p => p.AccountId!.Value).Distinct().ToList();   // a row with no account is always left   // an account holding several teams is one participant to the browser
+                    var accounts = Present(g.Key).Where(p => p.AccountId is not null).Select(p => p.AccountId!.Value).Distinct().ToList();   // an account holding several teams is one participant to the browser
                     var teams = rows.Teams.Where(t => t.GameId == g.Key).ToList();
-                    var ready = teams.Count(t => seated.Any(p => p.TeamId == t.Id && p.ArmyId is not null));
-                    return new GameSummary(g.Key, g.Value.Name, g.Value.Status, g.Value.CreatedBy, g.Value.CreatedAt, accounts.Count, accounts.Select(a => rows.Accounts[a].Name).ToList(), accounts.Contains(viewer),
+                    var ready = teams.Count(t => seated.Any(p => p.TeamId == t.Id && (p.ArmyId is not null || p.Computer is not null)));
+                    return new GameSummary(g.Key, g.Value.Name, g.Value.Status, g.Value.CreatedBy, g.Value.CreatedAt, accounts.Count,
+                        Present(g.Key).Where(p => p.AccountId is not null || p.Computer is not null).DistinctBy(p => p.AccountId ?? p.Id).Select(p => rows.NameOf(p)!).ToList(), accounts.Contains(viewer),
                         g.Value.GameRules, RuleSetName(g.Value.PropertiesHash), teams.Count, ready, g.Value.Progress, g.Value.EndedAt);
                 }).ToList());
     }
@@ -124,7 +125,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
             var mine = rows.Participants.Where(p => p.GameId == id && p.AccountId == accountId && !p.Left).ToList();
             if (mine.Count == 0) return Task.FromResult(false);
             foreach (var p in mine) if (p.Snapshot is not null) p.Left = true; else rows.Participants.Remove(p);
-            if (!rows.Participants.Any(p => p.GameId == id && !p.Left)) { g.Status = GameStatus.Ended; g.EndedAt ??= DateTimeOffset.UtcNow; }
+            if (!rows.Participants.Any(p => p.GameId == id && !p.Left && p.Computer is null)) { g.Status = GameStatus.Ended; g.EndedAt ??= DateTimeOffset.UtcNow; }
             return Task.FromResult(true);
         }
     }

@@ -7,8 +7,9 @@
   import type { ArmySummary } from '../api/types';
   import type { ConnectionState, GameConnection } from '../connection/gameConnection';
   import { sendEdit } from '../game/send';
+  import ComputerControls from '../lobby/ComputerControls.svelte';
   import { armyOptions, pickArmy } from '../lobby/lobbyView';
-  import { WAITING_TITLE, linesChanged, waitHolds, waitingLines, waitingTeams, type WaitingLine } from './waiting';
+  import { WAITING_TITLE, linesChanged, waitHolds, waitingComputer, waitingLines, waitingTeams, type WaitingLine } from './waiting';
 
   let { connection, api, snap }: { connection: GameConnection; api: Api; snap: ConnectionState } = $props();
 
@@ -19,8 +20,9 @@
   const now = $derived.by((): WaitingLine[] | null => {
     const game = snap.game, p = snap.projection;
     if (game === null || p === null || game.status !== 'playing' || !waitHolds(game, p.board, p.lastSeq)) return null;
-    return waitingLines(game, waitingTeams(game, p.board), snap.participantId);
+    return waitingLines(game, waitingTeams(game, p.board), snap.participantId, snap.computers);
   });
+  const ai = $derived(snap.game === null ? null : waitingComputer(snap.game, snap.participantId, snap.computers));
   // The rows change only when the lines do; an equal frame keeps the old lines (and the open list).
   $effect(() => {
     const next = now;
@@ -48,6 +50,10 @@
         {@const join = line.join}
         <button type="button" class="primary small" title={join.why} onclick={() => send(join.edit)}>{join.text}</button>
       {/if}
+      {#if line.computer !== null}
+        <ComputerControls add={line.computer} {send} />
+        {#if line.computer.why !== null}<p class="dim">{line.computer.why}</p>{/if}
+      {/if}
       {#if line.army !== null}
         {@const seat = line.army}
         <label>{seat.label}
@@ -58,6 +64,7 @@
         </label>
       {/if}
     {/each}
+    {#if ai !== null}<div class="ai"><span>{ai.text}</span><ComputerControls row={ai.row} {send} /></div>{/if}
     {#if problem !== null}<p role="alert">{problem}</p>{/if}
   </section>
 {/if}
@@ -66,6 +73,7 @@
   .waiting { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: 0; padding: var(--space-3); flex: none; }
   h2 { margin: 0; font-size: .95rem; }
   p { margin: 0; }
+  .ai { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .warn { color: var(--warning); }
   label { display: grid; gap: var(--space-1); width: 100%; }
   select { width: 100%; }

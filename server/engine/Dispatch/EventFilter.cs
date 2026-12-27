@@ -32,7 +32,7 @@ public static class EventFilter
                     foreach (var id in closedAt.Where(x => x.Value > u.ToSeq).Select(x => x.Key).ToList()) closedAt.Remove(id);
                     break;
                 case AskAnswered a when !viewerTeams.Contains(a.TeamId) && openedAt.ContainsKey(a.AskId) && !closedAt.ContainsKey(a.AskId):
-                    result.Add(e with { Payload = a with { Answer = null } });
+                    result.Add(e with { Payload = a with { Answer = null, Reason = null } });
                     continue;
             }
             result.Add(e);

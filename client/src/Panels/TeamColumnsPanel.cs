@@ -1,3 +1,4 @@
+using Tabletop.Client.Hud;
 using Godot;
 using Tabletop.Client.Core;
 using Tabletop.Client.Theming;
@@ -60,7 +61,7 @@ public partial class TeamColumnsPanel : MarginContainer
         foreach (var c in _flow.GetChildren()) { _flow.RemoveChild(c); c.QueueFree(); }
         _editing.Clear(); _pickers.Clear();
         if (_s.Game is not { } game) return;
-        foreach (var column in TeamColumns.Of(game, _s.ParticipantId, _s.IsCreator, _compact)) _flow.AddChild(Column(column));
+        foreach (var column in TeamColumns.Of(game, _s.ParticipantId, _s.IsCreator, _compact, _s.Computers)) _flow.AddChild(Column(column));
         if (_s.IsCreator)
         {
             var add = new Button { Text = _compact ? TeamColumns.AddTeamCompact : TeamColumns.AddTeam,
@@ -90,11 +91,14 @@ public partial class TeamColumnsPanel : MarginContainer
         if (column.Join is { } join && !_compact)
         {
             var b = new Button { Text = join.Text, Disabled = !join.Enabled, TooltipText = join.Why ?? "", SizeFlagsHorizontal = SizeFlags.ShrinkCenter,
-                CustomMinimumSize = new Vector2(140, 0) };
+                CustomMinimumSize = new Vector2(column.Computer is null ? 140 : 100, 0) };
             if (join.Edit is { } edit) b.Pressed += () => Guarded.Send(_s, edit);
             rows.AddChild(new Control { CustomMinimumSize = new Vector2(0, Space.XS) });
-            rows.AddChild(b);
-            if (join.Why is { } why) rows.AddChild(Wrapping(why, Variation.Dim));
+            var line = new HFlowContainer { Alignment = FlowContainer.AlignmentMode.Center };
+            line.AddThemeConstantOverride("h_separation", Space.S); line.AddThemeConstantOverride("v_separation", Space.S); rows.AddChild(line);
+            line.AddChild(b);
+            if (column.Computer is { } ai) line.AddChild(AddComputer(_s, ai, TeamColumns.AddComputer));
+            if ((join.Why ?? column.Computer?.Why) is { } why) rows.AddChild(Wrapping(why, Variation.Dim));
         }
         return box;
     }
@@ -121,6 +125,13 @@ public partial class TeamColumnsPanel : MarginContainer
                 foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" }) plus.AddThemeColorOverride(c, ink);
                 if (join.Edit is { } edit) plus.Pressed += () => Guarded.Send(_s, edit);
                 line.AddChild(plus);
+            }
+            if (column.Computer is { } ai)
+            {
+                var add = AddComputer(_s, ai, TeamColumns.AddComputerCompact);
+                add.Flat = true; add.ThemeTypeVariation = Variation.FlatButton; add.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                foreach (var c in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_focus_color" }) add.AddThemeColorOverride(c, ink);
+                line.AddChild(add);
             }
         }
         else
@@ -166,6 +177,7 @@ public partial class TeamColumnsPanel : MarginContainer
             b.Pressed += () => Guarded.Send(_s, leave.Edit);
             top.AddChild(b);
         }
+        if (m.Computer is { } computer) foreach (var c in ComputerControls(_s, computer, _compact)) top.AddChild(c);
         // Watching rows name an army only when they have one, or on my row with its picker.
         if (column.TeamId is null && m.Army is null && m.MyArmy is null) return row;
         var army = new HBoxContainer(); army.AddThemeConstantOverride("separation", Space.S); lines.AddChild(army);
@@ -185,6 +197,31 @@ public partial class TeamColumnsPanel : MarginContainer
                 SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(NameMinWidth, 0), TooltipText = m.Army ?? "",
                 MouseFilter = MouseFilterEnum.Pass });
         return row;
+    }
+
+    /// <summary>Add AI: a menu of its levels, disabled with the reason as its tooltip where it may not sit down.</summary>
+    internal static MenuButton AddComputer(Session s, ColumnComputer ai, string text)
+    {
+        var menu = new MenuButton { Text = text, Flat = false, Disabled = ai.Why is not null, TooltipText = ai.Why ?? "", FocusMode = FocusModeEnum.None };
+        var levels = ai.Levels;
+        for (var i = 0; i < levels.Count; i++) menu.GetPopup().AddItem(levels[i].Text, i);
+        menu.GetPopup().IdPressed += id => Guarded.Send(s, levels[(int)id].Edit);
+        return menu;
+    }
+
+    /// <summary>The AI's row, for the creator: its level, and Remove.</summary>
+    internal static IEnumerable<Control> ComputerControls(Session s, ComputerRow ai, bool compact)
+    {
+        var levels = ai.Levels;
+        var level = new OptionButton { TooltipText = "Level", FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        foreach (var l in levels) level.AddItem(l.Text);
+        level.Select(ai.Offer.Levels.ToList().IndexOf(ai.Level));
+        level.ItemSelected += i => Guarded.Send(s, levels[(int)i].Edit);
+        yield return level;
+        var remove = compact ? HudBits.IconButton("remove", TeamColumns.RemoveComputer) : new Button { Text = TeamColumns.RemoveComputer, FocusMode = FocusModeEnum.None };
+        remove.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        remove.Pressed += () => Guarded.Send(s, ai.Remove);
+        yield return remove;
     }
 
     /// <summary>The army list, once it arrives, into every picker on my rows, the picked one selected.</summary>

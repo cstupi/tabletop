@@ -1,6 +1,7 @@
 // viewer/src/lib/play/undo.ts
 // client/src/Core/UndoPlan.cs and Session.UndoToAsync's prediction.
-// The Undo button and Ctrl+Z (client UX spec → Undo): undo the last action in the game, whoever took it. An action is a live event with
+// The Undo button and Ctrl+Z (client UX spec → Undo): undo the last action in the game, whoever of the players took it (an AI's
+// goes with the player's action before it: undone alone, the AI would take it again at once). An action is a live event with
 // an actor (an engine event has none) that is neither an undone marker nor an ask_closed: the close carries the actor of the answer that
 // caused it, and is part of that answer. The engine events after it go with it. The target is the live seq immediately before the
 // action, 0 when none: the server accepts only a live seq. lostRolls: each live roll, as the combat log's line, once, when it or a live
@@ -31,7 +32,7 @@ export function undoPlanOf(log: readonly GameEvent[], n: Names, entries?: readon
   };
   for (let i = live.length - 1; i >= 0 && at < 0; i--) {
     const e = live[i]!;
-    if (e.actor != null && e.payload.kind !== 'undone' && e.payload.kind !== 'ask_closed' && !windowPass(e)) at = i;
+    if (e.actor != null && e.payload.kind !== 'undone' && e.payload.kind !== 'ask_closed' && !n.isComputer(e.actor) && !windowPass(e)) at = i;
   }
   if (at < 0) return null;
   const to = at === 0 ? 0 : live[at - 1]!.seq;

@@ -66,6 +66,10 @@ public static class GameMenuView
         s.MenuOpen ? EscPress.Close
         : s.TextFocus || s.Overlay || s.AskCancel || s.Selection || s.Holding || s.Picks || s.Measuring || s.Arming ? EscPress.Pass
         : EscPress.Open;
+
+    /// <summary>The open menu takes every key press, so none acts on the game behind it. A release passes: the ruler's Ctrl and sight's L, held
+    /// as the menu opened, still let go.</summary>
+    public static bool TakesKey(bool menuOpen, bool pressed) => menuOpen && pressed;
 }
 
 /// <summary>Everything on Home that may use an Esc before the exit prompt: the prompt itself, a text field with the key, an open dialog or

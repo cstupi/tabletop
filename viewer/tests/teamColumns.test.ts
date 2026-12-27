@@ -106,3 +106,45 @@ describe('the team columns', () => {
     expect(creatorName(game(base.filter((p) => p.id !== 'ann')))).toBe('the creator');
   });
 });
+
+// ComputerColumnsTests.cs: Ann, the creator, on Team 1; no one on Team 2; Ben watches.
+describe("the AI's seat", () => {
+  const offer = { levels: ['easy', 'normal'], gameRules: 'grimdark-future-3.6', ruleSet: 'Grimdark Future 3.6', army: 'Battle Brothers', points: 1000 };
+  const two = [{ id: T1, ordinal: 1 }, { id: T2, ordinal: 2 }];
+  const ann = row('ann', 'a-ann', 'Ann', { teamId: T1, armyId: 'x', armyName: 'Orcs' }), ben = row('ben', 'a-ben', 'Ben');
+  const ai: Participant = { id: 'ai', name: 'AI · Normal', teamId: T2, computer: 'normal' };
+  const open = () => game([ann, ben], 'lobby', two), seated = () => game([ann, ben, ai], 'lobby', two);
+  const second = (g: GameInfo, creator = true, me = 'ann', o: typeof offer | null = offer) => columnsOf(g, me, creator, false, o)[1]!;
+
+  it('is offered beside Join, to the creator alone, on a team no one holds, where the server has one', () => {
+    expect(second(open()).join).not.toBeNull();
+    expect(second(open()).computer).toEqual({ teamId: T2, why: null, levels: [
+      { text: 'Easy', edit: { kind: 'add_computer', teamId: T2, level: 'easy' } }, { text: 'Normal', edit: { kind: 'add_computer', teamId: T2, level: 'normal' } }] });
+    expect(second(open(), false, 'ben').computer).toBeNull();
+    expect(second(open(), true, 'ann', null).computer).toBeNull();
+    expect(columnsOf(open(), 'ann', true, false, offer)[0]!.computer).toBeNull();
+    expect(second(seated()).computer).toBeNull();
+  });
+
+  it('says why it may not sit down', () => {
+    const why = (g: GameInfo) => second(g).computer!.why;
+    expect(why({ ...open(), gameRules: 'grimdark-future' })).toBe('Needs Grimdark Future 3.6');
+    expect(why({ ...open(), schedulerShape: 'player-turn' })).toBe('Needs alternating activation');
+    expect(why({ ...open(), teams: [...two, { id: T3, ordinal: 3 }] })).toBe('Needs two teams');
+    expect(why(game([row('ann', 'a-ann', 'Ann'), ben], 'lobby', two))).toBe('Take the other team first');
+  });
+
+  it("its row has its army, its level and Remove, and its team is ready", () => {
+    const column = second(seated());
+    expect([column.state, column.join]).toEqual(['ready', null]);
+    expect(column.members[0]).toMatchObject({ name: 'AI · Normal', army: 'Battle Brothers · 1,000 pts', you: false, moves: [],
+      computer: { level: 'normal', remove: { kind: 'remove_computer', participantId: 'ai' } } });
+    expect(column.members[0]!.computer!.levels[0]).toEqual({ text: 'Easy', edit: { kind: 'set_computer_level', participantId: 'ai', level: 'easy' } });
+    expect(second(seated(), false, 'ben').members[0]!.computer).toBeNull();
+    expect(stillToDo(seated(), true).some((l) => l.missing)).toBe(false);
+  });
+
+  it('no one is moved onto its team', () => {
+    expect([...moves(seated(), 'ann', true, 'ben'), ...moves(seated(), 'ann', true, 'ann')].some((m) => m.teamId === T2)).toBe(false);
+  });
+});

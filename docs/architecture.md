@@ -164,8 +164,8 @@ Grimdark Future's core mission is scored by the engine: objectives are seized at
 
 The legality API is **enumeration, not validation** — `EnumerateLegalCommands()` rather than
 only `IsLegal(command)`. Validation falls out of enumeration but not the reverse, and
-enumeration is what the client needs anyway to render affordances. An AI opponent later gets
-its action space for free.
+enumeration is what the client needs anyway to render affordances. The AI opponent
+(`ai/`) reads its action space from the same questions as a player's client.
 
 A modified client submitting illegal commands gets exactly what an honest one gets: refused
 under `strict`, accepted and flagged otherwise. What authority protects is state coherence

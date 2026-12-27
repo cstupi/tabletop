@@ -56,6 +56,7 @@ public sealed class SessionRegistry(SessionServices services)
             await existing.DrainAsync("faulted");   // its clients are already closed; this only stops its mailbox loop
         }
         var session = await Hydrator.HydrateAsync(gameId, services, ct);
+        session.ComputerRested = () => Task.Run(() => ReleaseIfEmptyAsync(session));   // off the seat's own loop, which the release closes
         await session.StartAsync();
         lock (_live)
         {

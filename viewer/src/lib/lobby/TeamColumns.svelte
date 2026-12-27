@@ -12,6 +12,7 @@
   import { armyOptions, pickArmy } from './lobbyView';
   import { ADD_TEAM, ADD_TEAM_COMPACT, JOIN, JOIN_COMPACT, LEAVE_COMPACT, LEAVE_TEAM, MOVE_MENU, NO_ARMY, YOU, columnsOf, leaveTip, moveTo, type ColumnMember, type ColumnMove, type TeamColumn } from './teamColumns';
   import { isCreator } from './seats';
+  import ComputerControls from './ComputerControls.svelte';
   import TeamIcon from './TeamIcon.svelte';
 
   let { snap, armies, send, compact = false }: {
@@ -20,7 +21,7 @@
 
   const game = $derived(snap.game!);
   const creator = $derived(isCreator(game, snap.participantId));
-  const columns = $derived(columnsOf(game, snap.participantId, creator, compact));
+  const columns = $derived(columnsOf(game, snap.participantId, creator, compact, snap.computers));
   const options = $derived(armyOptions(armies));
 
   let dragging: string | null = $state(null);
@@ -63,6 +64,7 @@
           <button class="plus" disabled={join.edit === null} title={join.why ?? `${JOIN} ${c.title}`} aria-label={`${JOIN} ${c.title}`}
             onclick={() => join.edit && send(join.edit)}>{JOIN_COMPACT}</button>
         {/if}
+        {#if compact && c.computer !== null}<ComputerControls add={c.computer} compact {send} />{/if}
       </header>
       <ul class="members">
         {#each c.members as m (m.participantId)}
@@ -86,6 +88,7 @@
               {#if leave}
                 <button class="leave" title={leaveTip(leave, c.title)} onclick={() => send(leave.edit)}>{compact ? LEAVE_COMPACT : LEAVE_TEAM}</button>
               {/if}
+              {#if m.computer !== null}<ComputerControls row={m.computer} {send} />{/if}
             </div>
             {#if c.teamId !== null || m.army !== null || m.myArmy !== null}
             <div class="army" class:warn={m.army === null && m.noArmyWarns} class:none={m.army === null && !m.noArmyWarns}>
@@ -109,8 +112,11 @@
       <!-- Compact (setup): Join is the band's +. -->
       {#if c.join !== null && !compact}
         <footer>
-          <button class="join" disabled={c.join.edit === null} title={c.join.why ?? undefined} onclick={() => c.join?.edit && send(c.join.edit)}>{c.join.text}</button>
-          {#if c.join.why !== null}<p class="why">{c.join.why}</p>{/if}
+          <div class="actions">
+            <button class="join" disabled={c.join.edit === null} title={c.join.why ?? undefined} onclick={() => c.join?.edit && send(c.join.edit)}>{c.join.text}</button>
+            {#if c.computer !== null}<ComputerControls add={c.computer} {send} />{/if}
+          </div>
+          {#if (c.join.why ?? c.computer?.why ?? null) !== null}<p class="why">{c.join.why ?? c.computer?.why}</p>{/if}
         </footer>
       {/if}
     </section>
@@ -140,6 +146,8 @@
   .member[draggable='true'] { cursor: grab; }
   .member.you { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .name, .army { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+  .name { flex-wrap: wrap; }
+  .name .text { flex: 1 1 6rem; }   /* a narrow column drops the controls below the name */
   .player { color: var(--team); display: inline-flex; }
   .text { overflow-wrap: anywhere; min-width: 0; flex: 1 1 auto; }
   .army { padding-left: var(--space-3); font-size: .95rem; }
@@ -152,6 +160,7 @@
   .leave { flex: none; min-height: 1.8rem; padding: 0 var(--space-2); font-size: .9rem; }
   .empty { color: var(--dim); }
   footer { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) var(--space-3); }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
   .join { min-width: 8rem; }
   .plus { flex: none; margin-left: auto; min-height: 0; padding: 0 var(--space-2); line-height: 1.4; }
   .why { margin: 0; color: var(--dim); font-size: .85rem; text-align: center; }

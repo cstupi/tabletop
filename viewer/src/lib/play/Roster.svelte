@@ -6,7 +6,7 @@
   import type { ConnectionState } from '../connection/gameConnection';
   import { teamColour } from '../board/palette';
   import type { Projection } from '../live/apply';
-  import { intentOf, textFocused } from './keys';
+  import { intentOf, keyTaken, overlayOpen } from './keys';
   import { Names } from './names';
   import { markOf, rosterOf, woundsText, words } from './rosterView';
   import Icon from '../../../../web/src/lib/components/Icon.svelte';
@@ -27,7 +27,7 @@
   const teams = $derived(snap.game === null ? [] : rosterOf(shown, snap.game, new Names(snap.game, shown), myTeam, snap.maxWounds, myTeams, snap.setAsideRules));
 
   function onKeydown(e: KeyboardEvent): void {
-    if (e.defaultPrevented || textFocused(e.target)) return;
+    if (e.defaultPrevented || keyTaken(e.key, e.target, overlayOpen())) return;
     if (intentOf(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey })?.kind === 'toggleRoster') { collapsed = !collapsed; e.preventDefault(); }
   }
 </script>
