@@ -36,8 +36,8 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
 
     internal Situation Position(Owed owed) { lock (_gate) return _following.Position(owed); }
 
-    /// <summary>What to send now; null when it owes nothing, or has no legal way to pay it. It answers within the limit, and stops early, with the best
-    /// it has, once told to.</summary>
+    /// <summary>What to send now; null when it owes nothing, or has no legal way to pay it. It answers within the limit, and returns null soon after it
+    /// is told to stop.</summary>
     public ComputerMove? Decide(TimeSpan limit, CancellationToken stop)
     {
         Situation s;
@@ -46,6 +46,7 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
         {
             var battle = new Battle(s);
             var ranked = Planner.Rank(battle, _weights, choices, Deadline.In(limit, stop));
+            if (stop.IsCancellationRequested) return null;      // the position is gone: this plan must not steer the next one
             if (ranked.Count == 0) return Fallback();
             _steered = null;
             _plan = Levels.Pick(ranked, Level, _weights, new Random(unchecked((int)(seed * 0x9E3779B97F4A7C15 >> 33) ^ (int)s.Seq)));

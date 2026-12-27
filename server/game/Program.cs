@@ -6,6 +6,7 @@ using Tabletop.Engine.Properties;
 using Tabletop.Engine.Rules;
 using Tabletop.Engine.Scheduler;
 using Tabletop.GameServer.Auth;
+using Tabletop.GameServer.Computer;
 using Tabletop.GameServer.Configuration;
 using Tabletop.GameServer.Log;
 using Tabletop.GameServer.Modules;
@@ -37,6 +38,8 @@ builder.Services.AddSingleton<CurrentProperties>();
 builder.Services.AddSingleton(GameModules.Shipped);
 builder.Services.AddSingleton(sp => new PropertiesSeeder(sp.GetRequiredService<IPropertiesStore>(), sp.GetRequiredService<ILogger<PropertiesSeeder>>(),
     sp.GetRequiredService<GameModules>().Documents, sp.GetRequiredService<CurrentProperties>()));
+builder.Services.AddSingleton<IComputerOpponents, ShippedComputers>();
+builder.Services.AddSingleton(ThinkingSlots.ForThisMachine());
 builder.Services.AddSingleton<SessionServices>();
 builder.Services.AddSingleton<SessionRegistry>();
 builder.Services.AddSingleton<ConnectionHandshake>();

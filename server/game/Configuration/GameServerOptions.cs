@@ -44,6 +44,8 @@ public sealed class GameServerOptions
     public Tabletop.Engine.Setup.ArmyLimits Army { get; init; } = Tabletop.Engine.Setup.ArmyLimits.Default;
     /// <summary>A game whose log reaches this many events refuses further commands.</summary>
     public long MaxEventsPerGame { get; init; } = 200_000;
+    /// <summary>A computer player's time from a question to its answer, and between two of its steps.</summary>
+    public Tabletop.GameServer.Computer.ComputerPace Computer { get; init; } = new(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(1));
 
 
     /// <summary>TABLETOP_STYTCH_JWKS_URL, else derived from TABLETOP_STYTCH_BASE_URL (default Stytch's test environment) and the project id.</summary>

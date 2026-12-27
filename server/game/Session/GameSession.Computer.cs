@@ -1,10 +1,12 @@
+using System.Net.WebSockets;
 using Tabletop.Engine.Rules;
+using Tabletop.GameServer.Computer;
 using Tabletop.Protocol;
 
 namespace Tabletop.GameServer.Session;
 
-/// <summary>A computer player's seat (AI opponent spec → In the lobby).</summary>
-public sealed partial class GameSession
+/// <summary>A computer player's seat (AI opponent spec): the lobby's edits of it, and from playing on the client that plays it.</summary>
+public sealed partial class GameSession : IComputerTable
 {
     /// <summary>The creator's edits of a computer's seat, in the lobby, during setup and while deployment waits for players.</summary>
     private async Task HandleComputerEditAsync(ISessionClient from, Guid editId, LobbyEdit edit)
@@ -29,7 +31,7 @@ public sealed partial class GameSession
 
         var id = edit switch { SetComputerLevel s => s.ParticipantId, RemoveComputer r => r.ParticipantId, _ => Guid.Empty };
         if (Info.Participants.All(p => p.Id != id || p.Computer is null)) { await Refuse(RefusalReason.Unknown, $"no computer seat {id}"); return; }
-        if (edit is SetComputerLevel set) { await rows.SetComputerLevelAsync(id, set.Level, ct); await ReloadInfoAsync(); return; }
+        if (edit is SetComputerLevel set) { await rows.SetComputerLevelAsync(id, set.Level, ct); await ReloadInfoAsync(); await SeatComputersAsync(); return; }
         await rows.RemoveSeatAsync(id, ct);
         if (Play is null) await ReloadInfoAsync(); else await ReopenAsync(Play.Board.Armies.Where(a => a.ParticipantId != id));
     }
@@ -42,6 +44,61 @@ public sealed partial class GameSession
         if (_services.Computers is { } computers && ComputerSeats.Problem(game, computers.Offer) is null) return;
         foreach (var seat in game.Participants.Where(p => p.Computer is not null)) await _services.Rows.RemoveSeatAsync(seat.Id, CancellationToken.None);
     }
+
+    /// <summary>The computers playing here, by seat, with the level each plays at. Each is one of _clients too.</summary>
+    private readonly Dictionary<Guid, (ComputerClient Client, string Level)> _computers = new();
+    private ThinkingSlots? _thinking;
+
+    /// <summary>Raised when a computer's seat has nothing left to do: the registry then releases the game if no person is connected.</summary>
+    internal Action? ComputerRested { get; set; }
+
+    /// <summary>A computer still answers a question or places a unit. A game marked ended waits for none: its people have gone.</summary>
+    private bool ComputersBusy => Info.Status == GameStatus.Playing && _computers.Values.Any(c => c.Client.Busy);
+
+    /// <summary>From playing on, a client for each computer's seat: made when a person connects, when setup ends and when a seat is added while
+    /// deployment waits, replaced when its level changes, and closed when its seat goes. It is sent what a person connecting is sent.</summary>
+    private async Task SeatComputersAsync()
+    {
+        if (Play is null || Faulted || _services.Computers is not { } computers) return;
+        foreach (var (id, seated) in _computers.Where(c => Info.Participants.All(p => p.Id != c.Key || p.Computer != c.Value.Level)).ToList())
+        {
+            _computers.Remove(id); _clients.Remove(seated.Client);
+            await seated.Client.CloseAsync(WebSocketCloseStatus.NormalClosure, "the seat changed");
+        }
+        foreach (var seat in Info.Participants.Where(p => p.Computer is not null && !_computers.ContainsKey(p.Id)).ToList())
+        {
+            var opponent = computers.Seat(seat.Computer!, BitConverter.ToUInt64(seat.Id.ToByteArray(), 8));
+            var client = new ComputerClient(seat.Id, opponent, this, _services.Thinking ?? (_thinking ??= ThinkingSlots.ForThisMachine()), _services.Options.Computer, _log);
+            _computers[seat.Id] = (client, seat.Computer!);
+            await SendStateAsync(client, seat.Id, TeamsOf(client));
+            _clients.Add(client);
+        }
+    }
+
+    Task<ComputerPlay> IComputerTable.PlayAsync(ComputerClient from, ComputerAction action, long seq) => PlayComputerAsync(from, seq,
+        () => action.Command is AnswerAsk answer ? answer with { Reason = action.Reason } : action.Command);
+
+    Task<ComputerPlay> IComputerTable.PlayLeastAsync(ComputerClient from, long seq) => PlayComputerAsync(from, seq, () =>
+    {
+        if (TeamOf(from.ParticipantId) is not { } team) return null;
+        return Play!.Projection.OpenAsks.Values.Where(a => a.Ask.Teams.Contains(team) && !a.Answers.ContainsKey(team)).MinBy(a => a.Ask.Id)?.Ask switch
+        {
+            { AllowPass: true } ask => new AnswerAsk(ask.Id, new Passed(), team),
+            { Legal: Options { Choices: [var first, ..] } } ask => new AnswerAsk(ask.Id, new Chosen(first.Id), team),
+            _ => null,
+        };
+    });
+
+    /// <summary>A computer's command, in the mailbox like any other, unless the log has moved on from the position it was chosen in.</summary>
+    private Task<ComputerPlay> PlayComputerAsync(ComputerClient from, long seq, Func<Command?> command) => RunAsync(async () =>
+    {
+        if (Play is null || Play.Projection.LastSeq != seq || !_clients.Contains(from)) return ComputerPlay.Stale;
+        if (command() is not { } chosen) return ComputerPlay.Refused;
+        await HandleCommandAsync(from, new CommandMessage(Guid.CreateVersion7(), chosen));
+        return Play.Projection.LastSeq > seq ? ComputerPlay.Taken : ComputerPlay.Refused;
+    });
+
+    void IComputerTable.Rested(ComputerClient from) => ComputerRested?.Invoke();
 
     /// <summary>An answer's reason is a computer seat's alone, and one short line.</summary>
     private Command ReasonAllowed(Command command, Actor actor)

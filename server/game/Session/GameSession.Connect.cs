@@ -22,6 +22,7 @@ public sealed partial class GameSession
         await SendStateAsync(client, client.ParticipantId, TeamsOf(client));
         await AttachCoreAsync(client);
         await client.SendAsync(Rest());
+        await SeatComputersAsync();
     });
 
     /// <summary>An admin watcher (admin watch spec): the frames a participant with no team gets, with no participant id, then held

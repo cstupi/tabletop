@@ -46,5 +46,6 @@ public sealed partial class GameSession
         await BroadcastAsync(new EventsMessage([]));
         await RunToRestAsync([], null, null);
         await BroadcastAsync(Rest());   // the log has opened and the scheduler's first events are out: the transition ends at rest
+        await SeatComputersAsync();
     }
 }

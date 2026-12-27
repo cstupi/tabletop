@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Tabletop.Content;
 using Tabletop.Content.Tests;
 using Tabletop.Engine.Dice;
@@ -15,6 +16,14 @@ public class ComputerLobbyTests
     {
         public ComputerOffer Offer { get; } = new(["easy", "normal"], RuleSets.Gf360Id, "Grimdark Future 3.6", "Battle Brothers", 1000);
         public Army Army() => ArmyTests.Sample() with { Id = Guid.CreateVersion7(), Name = "Battle Brothers", Edition = ArmyEditions.V36 };
+        public IComputerOpponent Seat(string level, ulong seed) => new Silent();
+        sealed class Silent : IComputerOpponent
+        {
+            public void Receive(SocketMessage message) { }
+            public bool Owes => false;
+            public ComputerAction? Decide(TimeSpan limit, CancellationToken stop) => null;
+            public ComputerAction? Fallback() => null;
+        }
     }
 
     readonly InMemorySeeder db = new();
@@ -37,7 +46,7 @@ public class ComputerLobbyTests
         var hash = await db.SeedPropertiesAsync(RuleSets.Gf360Id, "Grimdark Future v3.6.1");
         var factory = new GameServerFactory(db)
         {
-            ConfigureTestServices = s => { s.AddSingleton<IDiceSource>(new ScriptedDice(6, 1)); if (opponents) s.AddSingleton<IComputerOpponents>(new Opponents()); },
+            ConfigureTestServices = s => { s.AddSingleton<IDiceSource>(new ScriptedDice(6, 1)); s.RemoveAll<IComputerOpponents>(); if (opponents) s.AddSingleton<IComputerOpponents>(new Opponents()); },
         };
         var seeded = await db.SeedGameAsync(GameStatus.Lobby, teams: 2, participantsPerTeam: 0);
         await db.SeedParticipantAsync(seeded.GameId, seeded.CreatorAccountId, seated ? seeded.TeamIds[0] : null);

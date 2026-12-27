@@ -272,5 +272,6 @@ public sealed partial class GameSession
         await RunToRestAsync([], null, null);
         await BroadcastFactsIfChangedAsync();
         await BroadcastAsync(Rest());
+        await SeatComputersAsync();
     }
 }

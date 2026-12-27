@@ -59,7 +59,7 @@ public interface IComputerOpponent { void Receive(SocketMessage m); bool Owes { 
 Participant.Computer : string?          // "easy" | "normal"; null on a person's seat; omitted from the wire when null
 Participant.HasArmy  : bool             // ArmyId or Computer
 AddComputer(Guid TeamId, string Level) : LobbyEdit;  SetComputerLevel(Guid ParticipantId, string Level) : LobbyEdit;  RemoveComputer(Guid ParticipantId) : LobbyEdit
-Welcome.ComputerLevels : IReadOnlyList<string>?      // null or empty: Add AI is not offered
+Welcome.Computers : ComputerOffer?      // levels, game rules, army name and points; null: Add AI is not offered
 AnswerAsk.Reason : string?  → AskAnswered.Reason : string?   // the host keeps it from a computer seat only
 ```
 
@@ -124,7 +124,7 @@ AnswerAsk.Reason : string?  → AskAnswered.Reason : string?   // the host keeps
 
 **Files:** `client/src/Core/{TeamColumns,LobbyEdits,WaitingView,LogText,CombatLog*}.cs`, `client/src/Panels/{TeamColumnsPanel,WaitingPanel}.cs`; `viewer/src/lib/lobby/{teamColumns.ts,lobbyEdits.ts,TeamColumns.svelte}`, the viewer's log and `apply.ts`; regenerated `wire.generated.ts`.
 
-- [ ] Tests in both: **Add AI** beside Join on an empty team, the creator's only, a menu of Easy and Normal; disabled with its reason (`Needs Grimdark Future 3.6`, `Needs alternating activation`, `Needs two teams`, `Take the other team first`); absent without `ComputerLevels`; the AI's row with level menu, Remove and `Battle Brothers · 1,000 pts`; ready without an `ArmyId`; the reason is one line under the activation's header in both logs, and in a replay.
+- [ ] Tests in both: **Add AI** beside Join on an empty team, the creator's only, a menu of Easy and Normal; disabled with its reason (`Needs Grimdark Future 3.6`, `Needs alternating activation`, `Needs two teams`, `Take the other team first`); absent without `Computers`; the AI's row with level menu, Remove and `Battle Brothers · 1,000 pts`; ready without an `ArmyId`; the reason is one line under the activation's header in both logs, and in a replay.
 - [ ] Implement; screenshots under Xvfb; commit.
 
 ### Task 9: play it, document it, ship it
