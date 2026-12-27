@@ -26,10 +26,14 @@ static class Moving
             : UnitFormation.InContact(movers, Held(m, s), targets, TermsOf(m, s)) is { } formed ? To(m, s, formed) : null;
     }
 
+    /// <summary>The room it leaves round other units where the question asks for none: a move before the action that ends closer has to be walked out of.</summary>
+    const double Room = 1;
+
     /// <summary>The unit with one model at a point and the rest formed up on it; null when the move does not reach it so.</summary>
     public static Destinations? Towards(MoveRegion m, Situation s, Guid lead, Point2 at)
     {
         var (movers, terms) = (Movers(m, s), TermsOf(m, s));
+        terms = terms with { Separation = Math.Max(terms.Separation, Room) };
         return Lands(movers.First(x => x.Id == lead).Start, at, terms) && UnitFormation.Follow(movers, Held(m, s), lead, at, terms) is { } formed ? To(m, s, formed) : null;
     }
 

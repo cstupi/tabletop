@@ -1,6 +1,6 @@
 namespace Tabletop.Ai.Thinking;
 
-/// <summary>What a level does with the ranked plans: Normal takes the best; Easy often one of the next few, never one worse than the unit holding still.</summary>
+/// <summary>What a level does with the ranked plans: Medium and Hard take the best; Easy often one of the next few, never one worse than the unit holding still.</summary>
 static class Levels
 {
     public static Plan Pick(IReadOnlyList<Plan> ranked, ComputerLevel level, Weights weights, Random random)

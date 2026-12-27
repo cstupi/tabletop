@@ -11,32 +11,45 @@ project file and `sim/` name it.
 - `Following.cs`: the game from the messages (`EventApplier`), and what is owed: `OwedAnswer` (an open question to its team) or
   `OwedPlacement` (a unit it picked at a deploy question, until its models are placed). A round's end is left to a person while one plays.
 - `Thinking/`: `Situation` (one position copied out, so events that arrive while it thinks change nothing under it), `Battle` (each side's units as
-  `Force`s, sight, ground), `Wounds` and `DangerMap` (average wounds dealt, and what the enemy could do at a spot), `Markers` (what standing at or
+  `Force`s, sight, ground), `RuleTable` (what each army-book rule does to an attack, a defence, morale and movement, by name), `Rulebook` (a unit's
+  rules read once a game into a `Profile`), `Wounds` and `DangerMap` (average wounds dealt, and what the enemy could do at a spot), `Markers` (what standing at or
   going for each objective is worth), `Helping` (units in each other's way), `Spots` and `Reach` (places worth weighing, and which a move gets to),
-  `Planner` (`Rank`: every option scored roughly, the best formed up exactly), `Levels` (what Easy does with the ranking), `Reasons` (the log line),
+  `Planner` (`Rank`: every option scored roughly, the best formed up exactly), `Foresight` (tells the best plans
+  apart by playing on from each), `Skirmish` (the rest of the game in rough, under a millisecond a play) over `Terrain` (the ground in one-inch squares),
+  `Levels` (what Easy does with the ranking), `Reasons` (the log line),
   `Weights` (every preference, as data; points are the unit), `Deadline`.
 - `Answers/`: `Answering` (every question but the activation, over `Moves`, `Targets`, `Reactions`, `Deployment`), `FallbackAnswers` (a legal answer
   from the shape of the legal set), `Moving` (move questions through `UnitFormation`), `Deploying` (a picked unit's block on the table).
-- `Armies/`: `ComputerArmies.For(gameRules)`, `battle-brothers.json`.
+- `Armies/`: `ComputerArmies` (`All`, `For`, `StyleOf`) and one file for each of the five armies.
 
 ## How it plays
 
 - An activation: `Planner.Rank` weighs every unit offered at every action, spot and target. A score is points of enemy removed, less points it stands to
   lose there beside where it stands now, plus what it changes at the markers, plus a share of what it opens for a unit it was blocking. The pick is kept
   until the next activation: the move, the charge target and the shots that follow are answered in its light.
-- `Wounds` reads the names of common weapon and unit rules to estimate with. It judges nothing: a rule it does not name is ignored and the server plays it.
+- Levels are `Weights`: `First` (Easy, which also slips), `Medium` (a short look ahead: 12 plans, 6 plays each to begin with), `Hard` (60 and 40). A play has both sides
+  act by `Habits`, the same for both. Half the plans drop out at each step and the rest are played twice as often. Every plan meets the same dice.
+- A style (`ComputerStyle`) comes with the army and shifts `Weights.For`, on every level.
+- Rules: `RuleTable` holds every rule of the books that changes an estimate. `Following` makes one `Rulebook` as the board arrives and every unit of both
+  armies is read into it there; after that a unit is read again only for a new set of models left. Nothing looks a rule up while weighing. It judges
+  nothing: the server plays every rule, named or not.
+- A rule new to the books: a row in `RuleTable`, or a line in `RuleTableTests.LeftOutByName` with what kind it is;
+  `Every_rule_in_the_books_is_weighed_or_left_out_on_purpose` fails until one is there. Left out: spells, marks and buffs laid on other units, once-a-game
+  feats, moves after fighting, second activations.
+- Another army: an Army Forge list as a fixture, a row in `ComputerArmies.Files`, then the command below; compare it with the others by `--army-a` and `--army`.
 - To make it care about something else, change `Weights`; to weigh something new, add a term in `Planner.Weigh` and a table in `SetTablesTests`.
-- Time (`timing computer`, one core, against ten units of ten on the wasteland table): median 0.06 s, worst 0.23 s an activation, on a limit of 10 s.
+- Time (`timing computer`, one core, against ten units of ten on the wasteland table): median 0.8 s, worst 6.8 s an activation on Hard, on a limit of 10 s.
 
 ## Commands
 
 ```bash
 dotnet test tests/Tabletop.Ai.Tests
-dotnet run --project sim -c Release -- computer --seeds 1..10 --a normal --b easy   # games between computer players
+dotnet run --project sim -c Release -- computer --seeds 1..10 --a hard --b medium   # games between computer players
+dotnet run --project sim -c Release -- computer --seeds 1..300 --a easy --b easy --army-a every-rule --army every-rule   # random book rules on every unit
 dotnet run --project sim -c Release -- timing computer                              # how long an activation takes at worst
-TABLETOP_WRITE_AI_ARMY=1 dotnet test tests/Tabletop.Management.Tests --filter ComputerArmyTests   # the shipped army from its Army Forge list
+TABLETOP_WRITE_AI_ARMY=1 dotnet test tests/Tabletop.Management.Tests --filter ComputerArmyTests   # the shipped armies from their Army Forge lists
 ```
 
 ## Docs
 
-- `docs/superpowers/specs/2026-12-26-ai-opponent-design.md`
+- `docs/superpowers/specs/2026-12-26-ai-opponent-design.md`, `docs/superpowers/specs/2026-12-27-ai-armies-and-levels-design.md`

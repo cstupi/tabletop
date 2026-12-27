@@ -5,7 +5,7 @@ namespace Tabletop.Ai.Tests;
 
 public class ComputerArmiesTests
 {
-    static readonly Army Army = ComputerArmies.For("grimdark-future-3.6");
+    static readonly Army Army = ComputerArmies.For("grimdark-future-3.6", "Battle Brothers");
 
     [Fact]
     public void The_army_is_exactly_1000_points()
@@ -39,10 +39,35 @@ public class ComputerArmiesTests
     public void Each_call_gives_fresh_ids()
     {
         static IEnumerable<Guid> Ids(Army a) => a.Units.SelectMany(u => u.Models.SelectMany(m => m.Weapons.Select(w => w.Id).Append(m.Id)).Append(u.Id)).Append(a.Id);
-        var other = ComputerArmies.For("grimdark-future-3.6");
+        var other = ComputerArmies.For("grimdark-future-3.6", "Battle Brothers");
         Assert.Empty(Ids(Army).Intersect(Ids(other)));
         Assert.Equal(Ids(Army).Count(), Ids(Army).Distinct().Count());
     }
+
+    public static TheoryData<string> Names => new(ComputerArmies.All("grimdark-future-3.6").Select(a => a.Name));
+
+    [Fact]
+    public void There_is_an_army_of_each_style() => Assert.Equal(
+        [("Battle Brothers", ComputerStyle.Balanced), ("Orc Marauders", ComputerStyle.Aggressive), ("Dark Elf Raiders", ComputerStyle.Fast), ("Alien Hives", ComputerStyle.Ambush), ("Robot Legions", ComputerStyle.Slow)],
+        ComputerArmies.All("grimdark-future-3.6").Select(a => (a.Name, a.Style)));
+
+    [Theory, MemberData(nameof(Names))]
+    public void Every_army_is_1000_points_on_true_bases_with_ids_of_its_own(string name)
+    {
+        var (army, other) = (ComputerArmies.For("grimdark-future-3.6", name), ComputerArmies.For("grimdark-future-3.6", name));
+        Assert.Equal(1000, ComputerArmies.Points(army));
+        Assert.All(army.Units.SelectMany(u => u.Models), m => Assert.True(Math.Max(m.Base.A, m.Base.B) >= 32 / 25.4 - 1e-9));
+        Assert.Empty(army.Units.Select(u => u.Id).Intersect(other.Units.Select(u => u.Id)));
+    }
+
+    [Theory, MemberData(nameof(Names))]
+    public void No_army_needs_what_the_AI_does_not_do(string name)
+    {
+        var rules = ComputerArmies.For("grimdark-future-3.6", name).Units.SelectMany(u => u.Properties.Concat(u.Models.SelectMany(m => m.Properties))).Select(p => p.Name).ToHashSet();
+        Assert.Empty(rules.Intersect(["Caster", "Transport", "Aircraft"]));
+    }
+
+    [Fact] public void An_army_it_does_not_bring_is_played_balanced() => Assert.Equal(ComputerStyle.Balanced, ComputerArmies.StyleOf("Somebody's Own"));
 
     [Theory]
     [InlineData("grimdark-future-3.6", true), InlineData("grimdark-future", false), InlineData("age-of-fantasy-3.6", false)]

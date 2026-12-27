@@ -43,10 +43,57 @@ public static class Coherency
     /// <summary>The pair distances and chain distances, the largest chain (the earliest of equal ones) and the flagged models.</summary>
     static (double[,] D, double[,] Chain, List<int> Body, List<int> OutOf) Judge(IReadOnlyList<PlacedModel> models, double chainDistance, double elevatedChainDistance, double maxSpread)
     {
+        var (d, chain, chains) = Chains(models, chainDistance, elevatedChainDistance);
+        return (d, chain, chains[0], OutOf(d, chains[0], maxSpread));
+    }
+
+    /// <summary>How far the unit is from coherency, in inches: for each model outside the largest chain its distance to the nearest model of it,
+    /// and for each model of the chain beyond maxSpread of another, the excess. Of several largest chains, the one it is nearest by, whatever order the models come in. Zero when coherent; a move
+    /// towards coherency lowers it.</summary>
+    public static double Shortfall(IReadOnlyList<PlacedModel> models, double chainDistance, double elevatedChainDistance, double maxSpread)
+    {
+        var (d, _, chains) = Chains(models, chainDistance, elevatedChainDistance);
+        return chains.TakeWhile(c => c.Count == chains[0].Count).Min(From);
+
+        double From(List<int> chain)
+        {
+            var outOf = OutOf(d, chain, maxSpread);
+            if (outOf.Count == 0) return 0;
+            var body = Enumerable.Range(0, models.Count).Except(outOf).ToList();
+            if (body.Count == 0) body = [0];
+            double total = 0;
+            foreach (var i in outOf)
+            {
+                var others = body.Where(j => j != i).ToList();
+                if (others.Count == 0) continue;
+                var nearest = others.Min(j => d[i, j]);
+                total += nearest > chainDistance ? nearest : Math.Max(0, others.Max(j => d[i, j]) - maxSpread);
+            }
+            return total;
+        }
+    }
+
+    /// <summary>Check's flagged models as each chain of the unit in turn would have them, the largest chain's first.</summary>
+    internal static IEnumerable<IReadOnlyList<int>> OutOfEach(IReadOnlyList<PlacedModel> models, double chainDistance, double elevatedChainDistance, double maxSpread)
+    {
+        var (d, _, chains) = Chains(models, chainDistance, elevatedChainDistance);
+        return chains.Select(c => OutOf(d, c, maxSpread));
+    }
+
+    /// <summary>The models outside the chain, and those of it beyond maxSpread of another.</summary>
+    static List<int> OutOf(double[,] d, List<int> chain, double maxSpread)
+    {
+        var body = chain.ToHashSet();
+        return [.. Enumerable.Range(0, d.GetLength(0)).Where(i => !body.Contains(i) || chain.Any(j => j != i && d[i, j] > maxSpread + Tolerance.Distance))];
+    }
+
+    /// <summary>The pair distances, the distance each pair chains at, and every chain, the largest first and the earliest of equal ones; one empty chain for no models.</summary>
+    static (double[,] D, double[,] Chain, List<List<int>> Each) Chains(IReadOnlyList<PlacedModel> models, double chainDistance, double elevatedChainDistance)
+    {
         var n = models.Count;
         var d = new double[n, n];
         var chain = new double[n, n];
-        if (n <= 1) return (d, chain, Enumerable.Range(0, n).ToList(), []);
+        if (n <= 1) return (d, chain, [[.. Enumerable.Range(0, n)]]);
         for (var i = 0; i < n; i++)
             for (var j = i + 1; j < n; j++)
             {
@@ -79,38 +126,6 @@ public static class Coherency
             count++;
         }
 
-        var sizes = new int[count];
-        foreach (var c in component) sizes[c]++;
-        var main = Array.IndexOf(sizes, sizes.Max());
-        var body = Enumerable.Range(0, n).Where(i => component[i] == main).ToList();
-
-        var outOf = new List<int>();
-        for (var i = 0; i < n; i++)
-        {
-            if (component[i] != main) outOf.Add(i);
-            else if (body.Any(j => j != i && d[i, j] > maxSpread + Tolerance.Distance)) outOf.Add(i);
-        }
-        return (d, chain, body, outOf);
-    }
-
-    /// <summary>How far the unit is from coherency, in inches: for each model outside the largest chain its distance to the nearest model of it,
-    /// and for each model of the chain beyond maxSpread of another, the excess. Zero when coherent; a move towards coherency lowers it.</summary>
-    public static double Shortfall(IReadOnlyList<PlacedModel> models, double chainDistance, double elevatedChainDistance, double maxSpread)
-    {
-        var check = Check(models, chainDistance, elevatedChainDistance, maxSpread);
-        if (check.Coherent) return 0;
-        var outOf = check.OutOfCoherency.ToHashSet();
-        var body = Enumerable.Range(0, models.Count).Where(i => !outOf.Contains(i)).ToList();
-        if (body.Count == 0) body = [Enumerable.Range(0, models.Count).First(i => !outOf.Contains(i) || i == 0)];
-        double total = 0;
-        foreach (var i in outOf)
-        {
-            var others = body.Where(j => j != i).ToList();
-            if (others.Count == 0) continue;
-            var nearest = others.Min(j => Distance.EdgeToEdge(models[i], models[j]));
-            var farthest = others.Max(j => Distance.EdgeToEdge(models[i], models[j]));
-            total += nearest > chainDistance ? nearest : Math.Max(0, farthest - maxSpread);
-        }
-        return total;
+        return (d, chain, [.. Enumerable.Range(0, count).Select(c => Enumerable.Range(0, n).Where(i => component[i] == c).ToList()).OrderByDescending(c => c.Count)]);
     }
 }

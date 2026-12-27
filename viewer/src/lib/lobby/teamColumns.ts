@@ -8,7 +8,7 @@ import type { ComputerOffer, GameInfo, LeaveTeam, Participant, PickTeam } from '
 import { armySeats, type ArmySeat } from './lobbyView';
 import { mine, sameHolder } from './seats';
 import { watch } from './lobbyEdits';
-import { columnComputer, computerRow, hasComputer, type ColumnComputer, type ComputerRow } from './computers';
+import { armyOf, columnComputer, computerRow, hasComputer, type ColumnComputer, type ComputerRow } from './computers';
 
 export type ColumnState = 'ready' | 'needsPlayer' | 'needsArmy' | 'watching';
 
@@ -56,9 +56,12 @@ export function creatorName(game: GameInfo): string {
 }
 
 /** The army line: its name and the game's display name ("Iron Legion · Grimdark Future 3.6"; the server clears an army of another system or
- *  edition), the name alone when the game's display name is unknown, null with no army. The AI's is the army the server says it brings and its points. */
+ *  edition), the name alone when the game's display name is unknown, null with no army. The AI's is the army drawn for its seat, how it plays it and its points. */
 export function armyText(game: GameInfo, p: Participant, computers: ComputerOffer | null = null): string | null {
-  if (p.computer !== undefined) return computers === null ? null : `${computers.army} · ${computers.points.toLocaleString('en-US')} pts`;
+  if (p.computer !== undefined) {
+    const army = computers === null ? null : armyOf(computers, p.id);
+    return army === null ? null : `${army.name} · ${army.style} · ${army.points.toLocaleString('en-US')} pts`;
+  }
   const name = p.armyName ?? (p.armyId === undefined ? null : 'army');
   if (name === null) return null;
   const rules = game.ruleSetFacts?.displayName;

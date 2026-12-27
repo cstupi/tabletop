@@ -29,7 +29,7 @@ public static class GfReserves
 {
     public const string Spawn = "Spawn", Split = "Split", Reinforcement = "Reinforcement";
     public const string PlaceReserveSeq = "place-reserve";
-    public const double Within = 6, EdgeReach = 12;
+    public const double Within = 6;
     public const string EdgeRule = "reinforcement_edge", DistanceRule = "reinforcement_distance";
     public const string RemoveQuestion = "reinforcement_remove", RemoveStep = "reinforcement";
 
@@ -164,15 +164,6 @@ public static class GfReserves
             ? [new ModelsMoved(left.Select(m => new ModelRelocation(m, state.Projection.Models[m].Location, new OnShelf())).ToList())]
             : [];
 
-    /// <summary>"Fully within 12" of any table edge" (3.6: 9"): the whole base inside a strip of that depth along one edge.</summary>
-    public static bool NearEdge(TableSize size, PlacedModel placed, double reach = EdgeReach)
-    {
-        PlacedModel Shift(double dx, double dy) => placed with { Placement = placed.Placement with { Position = placed.Placement.Position with { X = placed.Placement.Position.X - dx, Y = placed.Placement.Position.Y - dy } } };
-        var (w, l) = (size.Width, size.Length);
-        return Table.ContainsBase(new TableSize(reach, l), placed) || Table.ContainsBase(new TableSize(reach, l), Shift(w - reach, 0))
-            || Table.ContainsBase(new TableSize(w, reach), placed) || Table.ContainsBase(new TableSize(w, reach), Shift(0, l - reach));
-    }
-
     /// <summary>A Reinforcement copy's model placed from the shelf must stand fully within 12" of a table edge (3.6: 9"), and under 3.6 over 9" from every
     /// enemy model on the table, base to base (p.5).</summary>
     public static AnswerBreachFound? EdgeBreach(GameState state, IReadOnlyList<ModelRelocation> moves)
@@ -186,7 +177,7 @@ public static class GfReserves
             if (move.To is not OnTable { Placement: var at } || !p.Models.TryGetValue(move.ModelId, out var model) || model.Location is not OnShelf) continue;
             if (p.Units[model.UnitId].Definition.Reserve is not { Property: Reinforcement }) continue;
             var placed = Battlefield.At(state, model.Id, at);
-            if (!NearEdge(state.Board.Table.Size, placed, reach))
+            if (!Table.EdgeHoldsBase(state.Board.Table.Size, placed, reach))
                 return new(EdgeRule, $"{model.Slot.Name} would be placed beyond {reach:0.#}\" of every table edge: Reinforcement places the new copy fully within {reach:0.#}\" of any table edge");
             if (GfKeepAway.Reinforcement(state, model.UnitId) is { } keep && GfKeepAway.Broken(state, keep, placed, moving) is not null)
             {

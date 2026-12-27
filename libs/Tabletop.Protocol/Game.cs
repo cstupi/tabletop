@@ -24,7 +24,7 @@ public sealed record Participant(Guid Id, Guid? AccountId, string Name, Guid? Te
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Left { get; init; }
 
-    /// <summary>The level of the computer that plays this seat ("easy", "normal"; ComputerSeats); null on a person's seat. Such a seat has no account
+    /// <summary>The level of the computer that plays this seat ("easy", "medium", "hard"; ComputerSeats); null on a person's seat. Such a seat has no account
     /// and has not left.</summary>
     public string? Computer { get; init; }
 

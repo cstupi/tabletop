@@ -17,7 +17,7 @@ public class SetTablesTests
     {
         g.Facts();
         g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
-        return Planner.Rank(g.Table(), Weights.Normal, TestGame.Offers(offered), Deadline.In(TimeSpan.FromSeconds(10)))[0];
+        return Planner.Rank(g.Table(), Weights.Medium, TestGame.Offers(offered), Deadline.In(TimeSpan.FromSeconds(10)))[0];
     }
 
     static double Edge(TestGame g, Plan plan, Unit enemy)
@@ -97,7 +97,7 @@ public class SetTablesTests
         g.Facts();
         var t = g.Table();
         var arms = new[] { t.Force(mine.Id).Bodies[0].Arms[0] with { Ap = ap } };
-        var best = t.Theirs.MaxBy(e => e.WorthOf(arms.Sum(a => Wounds.Expect(a, e.AsTarget(false))), Weights.Normal))!;
+        var best = t.Theirs.MaxBy(e => e.WorthOf(arms.Sum(a => Wounds.Expect(a, e.AsTarget(false))), Weights.Medium))!;
         Assert.Equal(defense, best.View.Definition.Stats["Defense"]);
     }
 
@@ -116,7 +116,7 @@ public class SetTablesTests
         g.Stand(g.MyUnits[3], 35, 5); g.Stand(g.TheirUnits[0], 25, 33); g.Stand(g.TheirUnits[1], 42, 33);
         g.Facts();
         g.Play(new RoundStarted(1, [g.MyTeam, g.TheirTeam], []), new ActionRecorded(g.TheirUnits[acted].Id, "Hold"));
-        var plan = Planner.Rank(g.Table(), Weights.Normal, TestGame.Offers([g.MyUnits[3]]), Deadline.In(TimeSpan.FromSeconds(10)))[0];
+        var plan = Planner.Rank(g.Table(), Weights.Medium, TestGame.Offers([g.MyUnits[3]]), Deadline.In(TimeSpan.FromSeconds(10)))[0];
         Assert.Equal(g.TheirUnits[1 - acted].Id, plan.Target!.Id);
     }
 

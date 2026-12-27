@@ -54,7 +54,7 @@ public sealed partial class LifecycleGame(LifecycleShape shape, string name, Lif
                 await LobbyAsync(ct);
                 await SetupAsync(ct);
                 if (shape.Late is { } late) await LateJoinAsync(late, ct);
-                var final = await PlayGameAsync(ct);
+                var final = shape.Computer ? await PlayComputerAsync(ct) : await PlayGameAsync(ct);
                 await EndAsync(ct);
                 await ReplayAsync(final, ct);
                 await DeleteAsync(ct);
@@ -114,10 +114,10 @@ public sealed partial class LifecycleGame(LifecycleShape shape, string name, Lif
         shape.Seats.Select(s => _players[s.Account]).Prepend(Creator).Append(_spectator)
             .Concat(late && shape.Late is { } l ? [_players[l.Account]] : []).Distinct();
 
-    async Task<ClientSocket> ConnectAsync(int account, CancellationToken ct)
+    async Task<ClientSocket> ConnectAsync(int account, CancellationToken ct, Action<SocketMessage>? seen = null)
     {
         var api = _players[account];
-        var socket = await ClientSocket.OpenAsync(new ClientWebSocketConnector(endpoints.GameServer), api.Name, api.Session.Jwt, GameId!.Value, ct);
+        var socket = await ClientSocket.OpenAsync(new ClientWebSocketConnector(endpoints.GameServer), api.Name, api.Session.Jwt, GameId!.Value, ct, seen);
         _sockets[account] = socket;
         var welcome = socket.Welcome;
         var row = welcome.Game.Participants.Where(p => p.AccountId == api.AccountId).MinBy(p => p.Id);

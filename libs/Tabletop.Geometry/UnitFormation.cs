@@ -131,17 +131,21 @@ public static class UnitFormation
 
     /// <summary>
     /// The unit back in coherency by this move (p.7: a model out of coherency "must use an action so that the model gets back into coherency"):
-    /// the models of its largest chain where they stand, and each model outside it at the first landing its own move reaches beside a model
+    /// the models of one of its chains where they stand (the largest that does), and each model outside it at the first landing its own move reaches beside a model
     /// already in the chain (nearest first, at each of Gaps on 16 bearings). `unit` are the models that may move, `members` the unit's models
-    /// that do not. Null when a model outside the chain does not move or has no such landing: this search finds none, which is not proof that
+    /// that do not. Null when for every chain a model outside it does not move or has no such landing: this search finds none, which is not proof that
     /// none exists. A unit already in coherency is returned as it stands.
     /// </summary>
     public static IReadOnlyDictionary<Guid, Point2>? Regroup(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members, FormationTerms t)
     {
         var paths = new Paths(t, unit);
         IReadOnlyList<PlacedModel> all = [.. unit.Select(u => u.Start), .. members];
-        var check = Coherency.Check(all, t.Chain, t.Elevated, t.Spread);
-        var outOf = check.OutOfCoherency.ToHashSet();
+        return Coherency.OutOfEach(all, t.Chain, t.Elevated, t.Spread).Select(o => RegroupedOn(unit, members, o.ToHashSet(), t, paths)).FirstOrDefault(r => r is not null);
+    }
+
+    /// <summary>Regroup with the models not listed (by index, the moving ones first) where they stand.</summary>
+    static Dictionary<Guid, Point2>? RegroupedOn(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members, HashSet<int> outOf, FormationTerms t, Paths paths)
+    {
         if (outOf.Any(i => i >= unit.Count)) return null;
         var result = new Dictionary<Guid, Point2>();
         var chain = new List<PlacedModel>(members);

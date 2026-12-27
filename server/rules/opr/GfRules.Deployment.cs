@@ -30,13 +30,13 @@ public sealed partial class GrimdarkFutureRules
     }
 
     /// <summary>A one-unit deploy pick carrying each eligible unit's distance from enemy units (PieceSelection.KeepAway), where it has one, its reach
-    /// from the team's deployment zone (PieceSelection.ZoneReach), as ZoneBreach judges it, when `reach` is given, and its terrain standing test for the
+    /// from the team's deployment zone (PieceSelection.ZoneReach), as ZoneBreach judges it, when `reach` is given, how far from a table edge (PieceSelection.EdgeReach) when `edge` is, and its terrain standing test for the
     /// placement's preview (PieceSelection.Standing, GfStanding).</summary>
-    static PieceSelection Selection(GameState state, PropertySet props, IReadOnlyList<Guid> eligible, Func<Guid, KeepAway?> keep, Func<Guid, double>? reach = null)
+    static PieceSelection Selection(GameState state, PropertySet props, IReadOnlyList<Guid> eligible, Func<Guid, KeepAway?> keep, Func<Guid, double>? reach = null, double? edge = null)
     {
         var kept = eligible.Select(u => (u, k: keep(u))).Where(x => x.k is not null).ToDictionary(x => x.u, x => x.k!);
         return new PieceSelection(eligible, 1, 1, kept.Count == 0 ? null : kept, reach is null || eligible.Count == 0 ? null : eligible.ToDictionary(u => u, reach),
-            Standing: GfStanding.ForDeploy(state, props, eligible));
+            Standing: GfStanding.ForDeploy(state, props, eligible), EdgeReach: edge is { } e && eligible.Count > 0 ? eligible.ToDictionary(u => u, _ => e) : null);
     }
 
     /// <summary>The table has a deployment zone for the team (ZoneBreach judges a placement only then).</summary>

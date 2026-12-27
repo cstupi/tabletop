@@ -273,7 +273,7 @@ function editOf(c: CallCase, st: ConnectionState, g: Geometry, log: CallLogFiles
     case 'endSetup': return endSetup();
     case 'armySeat': { const seats = armySeats(game, pid); return x.seat < seats.length ? pickArmy(seats[x.seat]!, x.armyId) : null; }
     case 'addComputer': case 'computerLevel': case 'removeComputer': {
-      const offer = { levels: ['easy', 'normal'], gameRules: game.gameRules, ruleSet: 'these rules', army: 'Battle Brothers', points: 1000 };
+      const offer = { levels: ['easy', 'medium'], gameRules: game.gameRules, ruleSet: 'these rules', armies: [{ name: 'Battle Brothers', style: 'Balanced', points: 1000 }] };
       const open = waited(st, 2, 0, parsed(log).board).game;
       const seat = { id: '019a0000-0000-7000-8000-0000000000c1', name: 'AI · Easy', teamId: game.teams.find((t) => t.ordinal === 2)!.id, computer: 'easy' };
       const column = (g: GameInfo) => columnsOf(g, pid, c.creator === true, false, offer)[1]!;

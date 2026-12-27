@@ -179,12 +179,17 @@ export interface CommandMessage {
   readonly command: Command;
 }
 
+export interface ComputerArmy {
+  readonly name: string;
+  readonly style: string;
+  readonly points: number;
+}
+
 export interface ComputerOffer {
   readonly levels: readonly string[];
   readonly gameRules: string;
   readonly ruleSet: string;
-  readonly army: string;
-  readonly points: number;
+  readonly armies: readonly ComputerArmy[];
 }
 
 export interface ConditionSet {
@@ -642,6 +647,7 @@ export interface PieceSelection {
   readonly closest?: readonly string[];
   readonly range?: TargetRange;
   readonly standing?: { readonly [key: string]: StandingTerms };
+  readonly edgeReach?: { readonly [key: string]: number };
 }
 
 export interface Ping {

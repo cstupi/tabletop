@@ -97,12 +97,12 @@ public class GameTests
     [Fact]
     public void A_computers_seat_round_trips_and_brings_an_army()
     {
-        var seat = new Participant(Guid.CreateVersion7(), null, "AI · Normal", Samples.Team2, null) { Computer = "normal" };
+        var seat = new Participant(Guid.CreateVersion7(), null, "AI · Medium", Samples.Team2, null) { Computer = "medium" };
         var json = ContentJson.Serialize(seat);
-        Assert.Contains("\"computer\":\"normal\"", json);
+        Assert.Contains("\"computer\":\"medium\"", json);
         Assert.DoesNotContain("hasArmy", json);
         var back = ContentJson.Deserialize<Participant>(json);
-        Assert.Equal(("normal", true, false), (back.Computer, back.HasArmy, back.Left));
+        Assert.Equal(("medium", true, false), (back.Computer, back.HasArmy, back.Left));
     }
 
     [Theory]
@@ -114,9 +114,20 @@ public class GameTests
     [InlineData("grimdark-future-3.6", SchedulerShape.AlternatingActivation, 1, "Needs two teams")]
     public void A_computer_sits_where_its_offer_plays(string rules, SchedulerShape shape, int teams, string? problem)
     {
-        var offer = new ComputerOffer(["easy", "normal"], "grimdark-future-3.6", "Grimdark Future 3.6", "Battle Brothers", 1000);
+        var offer = new ComputerOffer(["easy", "medium"], "grimdark-future-3.6", "Grimdark Future 3.6", [new("Battle Brothers", "Balanced", 1000)]);
         var game = Samples.Game with { GameRules = rules, SchedulerShape = shape, Teams = Enumerable.Range(1, teams).Select(n => new Team(n == 1 ? Samples.Team1 : Guid.CreateVersion7(), n)).ToList() };
         Assert.Equal(problem, ComputerSeats.Problem(game, offer));
+    }
+
+    /// <summary>The same cases stand in viewer/tests/teamColumns.test.ts: both clients name the army the server seats.</summary>
+    [Theory]
+    [InlineData("019a0000-0000-7000-8000-000000000000", "A"), InlineData("019a0000-0000-7000-8000-000000000005", "C")]
+    [InlineData("019a0000-0000-7000-8000-0123ffffffff", "A"), InlineData("019a0000-0000-7000-8000-ffff80000000", "C")]
+    public void A_seats_army_is_drawn_by_its_id(string seat, string army)
+    {
+        ComputerOffer Of(params string[] names) => new(["easy"], "rules", "Rules", [.. names.Select(n => new ComputerArmy(n, "Balanced", 1000))]);
+        Assert.Equal(army, ComputerSeats.ArmyOf(Of("A", "B", "C"), Guid.Parse(seat))!.Name);
+        Assert.Null(ComputerSeats.ArmyOf(Of(), Guid.Parse(seat)));
     }
 
     [Fact]

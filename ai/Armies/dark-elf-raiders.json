@@ -1,0 +1,1170 @@
+{
+  "id": "01a2b967-a25a-7268-ae74-361718f1f064",
+  "name": "Dark Elf Raiders",
+  "gameSystem": "grimdark-future",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2b967-a24e-7405-bdfd-f9579226921a",
+      "ordinal": 1,
+      "name": "True Warriors",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b967-a24b-71d5-8820-f38e659f7d5d",
+          "ordinal": 1,
+          "name": "True Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a248-740f-8656-acf33b9d73c1",
+              "name": "Torrent Gun",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a248-717e-8519-40f639928f30",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a24d-7f61-b3f3-91ba7fadf0c6",
+          "ordinal": 2,
+          "name": "True Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a248-7d12-815b-107453f570b7",
+              "name": "Torrent Gun",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a248-7d83-92c9-602b5aac6124",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a24d-7203-9f85-2a29d8a2f805",
+          "ordinal": 3,
+          "name": "True Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a248-7fe6-8650-e27589852c76",
+              "name": "Torrent Gun",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a248-7c2c-881e-d66a42304437",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a24e-796c-8444-134919708240",
+          "ordinal": 4,
+          "name": "Elite Raider 1",
+          "stats": {
+            "Quality": "4\u002B",
+            "Defense": "5\u002B"
+          },
+          "properties": [
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Hero"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a24e-7d5c-917b-cb2f13c5ac43",
+              "name": "Barb Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a24e-7809-ae68-f4709c4e8f53",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        }
+      ],
+      "points": 135
+    },
+    {
+      "id": "01a2b967-a250-7cef-8905-db161296b301",
+      "ordinal": 2,
+      "name": "Jetbike Riders",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b967-a250-72b7-abae-8e7bfa60ced2",
+          "ordinal": 1,
+          "name": "Jetbike Riders 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-74fe-8831-c8b24d558cec",
+              "name": "Barb Bike-Rifle",
+              "stats": {
+                "Attacks": "2",
+                "Range": "24\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-7b42-b978-efc6f4f683c6",
+              "name": "Barb Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "24\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-7774-bdd4-9529c3f4a26d",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-7942-9ad2-a26ff849b662",
+          "ordinal": 2,
+          "name": "Jetbike Riders 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-7133-9190-1407af15193a",
+              "name": "Barb Bike-Rifle",
+              "stats": {
+                "Attacks": "2",
+                "Range": "24\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-76b6-b21e-c802d447e4a0",
+              "name": "Barb Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "24\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-73d2-ad63-68182d513fe7",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-7abf-8b72-56c699c9ef5c",
+          "ordinal": 3,
+          "name": "Jetbike Riders 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-7b62-b2e8-54aebb832b97",
+              "name": "Barb Bike-Rifle",
+              "stats": {
+                "Attacks": "2",
+                "Range": "24\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-72dc-bd3b-4dc2d5883351",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2b967-a250-7f49-a015-70f43c8e6ddd",
+              "name": "Heavy Fusion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        }
+      ],
+      "points": 225
+    },
+    {
+      "id": "01a2b967-a250-7c4d-abc8-68ce548a0ca0",
+      "ordinal": 3,
+      "name": "Gene-Brutes",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b967-a250-736a-91f3-845766e33b6a",
+          "ordinal": 1,
+          "name": "Gene-Brutes 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Regeneration"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-7bdc-913b-3d5b7593654f",
+              "name": "Dual Heavy Arm-Spikes",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-7fee-a623-151c5aa25077",
+          "ordinal": 2,
+          "name": "Gene-Brutes 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Regeneration"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-7303-8682-5820c46b8a0f",
+              "name": "Dual Heavy Arm-Spikes",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-7c71-b6d1-7f1bb28ab92c",
+          "ordinal": 3,
+          "name": "Gene-Brutes 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Regeneration"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-7727-ab5f-1732c7ad5a34",
+              "name": "Dual Heavy Arm-Spikes",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        }
+      ],
+      "points": 200
+    },
+    {
+      "id": "01a2b967-a250-7221-9a8a-fbffbd921acb",
+      "ordinal": 4,
+      "name": "Winged Warriors",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b967-a250-7138-b6c8-b379b845793a",
+          "ordinal": 1,
+          "name": "Winged Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Harassing"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-7f0d-b1de-4a1ada747d52",
+              "name": "Barb Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-7911-b67c-8a275a33aaa1",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-79d6-9cf6-3c23c0fd4204",
+          "ordinal": 2,
+          "name": "Winged Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Harassing"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-750d-b961-36445b35fe85",
+              "name": "Barb Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-768e-9b66-6d3f7a61e8d8",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-72aa-a5d2-9acefc1ca841",
+          "ordinal": 3,
+          "name": "Winged Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Harassing"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-78a4-bcc2-c75932487418",
+              "name": "Barb Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-7ae7-bcd5-2ed333d35791",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-710b-91c1-b91adfa92b40",
+          "ordinal": 4,
+          "name": "Winged Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Harassing"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-79cc-be0b-b30c639d168a",
+              "name": "Barb Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-738c-a2f5-488ed5653a6c",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-7d8a-a3ae-dcebe2dd3d4f",
+          "ordinal": 5,
+          "name": "Winged Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Harassing"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-71fa-89a2-6bb38c3d75d1",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2b967-a250-71f1-9316-3d79bedf5707",
+              "name": "Plas-Burster Rifle",
+              "stats": {
+                "Attacks": "2",
+                "Range": "24\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        }
+      ],
+      "points": 130
+    },
+    {
+      "id": "01a2b967-a250-78ba-9213-28b7279f77fd",
+      "ordinal": 5,
+      "name": "Hoverboard Riders",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [
+        {
+          "name": "Scout"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2b967-a250-7d86-a7c9-967afc94a4c2",
+          "ordinal": 1,
+          "name": "Hoverboard Riders 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Agile"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-73cd-b7b9-bd44d2dbab52",
+              "name": "Barb-Pods",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-7177-b549-c050d0fd7381",
+              "name": "Dark Trident",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-7af0-8c41-a95a6dde7b4c",
+          "ordinal": 2,
+          "name": "Hoverboard Riders 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Agile"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-7881-832f-d0ca4749baea",
+              "name": "Barb-Pods",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-75e1-8031-65a3a461b381",
+              "name": "Dark Trident",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-7d7b-9dd6-b4d15135916f",
+          "ordinal": 3,
+          "name": "Hoverboard Riders 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Agile"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-75ae-b8bf-17de9a509446",
+              "name": "Barb-Pods",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-704f-a9c6-3171374a6788",
+              "name": "Dark Trident",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-7fa4-8a3f-94c98029f474",
+          "ordinal": 4,
+          "name": "Hoverboard Riders 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Agile"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-7913-b089-0fdc2afce3cd",
+              "name": "Barb-Pods",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-7c48-81a1-cbd415e633aa",
+              "name": "Dark Trident",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        },
+        {
+          "id": "01a2b967-a250-781b-902b-36ffddde4fcd",
+          "ordinal": 5,
+          "name": "Hoverboard Riders 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Agile"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-7bed-ad6f-0f29488cbbf2",
+              "name": "Barb-Pods",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-750f-935f-f1e2f7753121",
+              "name": "Dark Trident",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        }
+      ],
+      "points": 135
+    },
+    {
+      "id": "01a2b967-a250-7eef-a9d4-e5737d5ad93d",
+      "ordinal": 6,
+      "name": "Heavy Jetbike",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b967-a250-7de7-b06a-7fba5d9dacba",
+          "ordinal": 1,
+          "name": "Heavy Jetbike 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Harassing"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2b967-a250-74e6-b523-020313ec4fdf",
+              "name": "Barb Cannon",
+              "stats": {
+                "Attacks": "3",
+                "Range": "36\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Lacerate"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-7f41-8826-64d74d89655f",
+              "name": "Overrun",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            },
+            {
+              "id": "01a2b967-a250-784e-bbd3-3bb94007eee5",
+              "name": "Hook-Missile Launcher",
+              "stats": {
+                "Attacks": "1",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                },
+                {
+                  "name": "Unstoppable"
+                }
+              ]
+            }
+          ],
+          "armyBook": "q11la9v8h1heu9ja"
+        }
+      ],
+      "points": 175
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Grimdark Future 3.6"
+}

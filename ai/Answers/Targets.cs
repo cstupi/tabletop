@@ -14,7 +14,8 @@ static class Targets
         var targets = a.Targets.Select(battle.Find).OfType<Force>().ToList();
         if (targets.Count == 0 || groups.All(g => g.Arms.Count == 0)) return null;
         double Wounds((string Id, List<(Force Force, Fighter Body, Arm Arm)> Arms) g, Force t) => !a.TargetsOf(g.Id).Contains(t.Id) ? 0 : g.Arms.Sum(x =>
-            t.EdgeFrom(x.Body.At, x.Body.Radius) is var d && d <= x.Arm.Range ? Thinking.Wounds.Expect(x.Arm, t.AsTarget(battle.InCover.Contains(t.Id)), distance: d, tired: x.Force.Shaken) : 0);
+            x.Arm.Range is { } range && t.AsTarget(battle.InCover.Contains(t.Id)) is var target && t.EdgeFrom(x.Body.At, x.Body.Radius) is var d && d <= target.Reach(range)
+                ? Thinking.Wounds.Expect(x.Arm, target, distance: d, tired: x.Force.Shaken, held: x.Force.View.Actions.Contains(Actions.Hold)) : 0);
         var markers = new Markers(battle, weights);
         double Worth(Force t, double wounds) => Dealt(battle, weights, markers, groups.SelectMany(g => g.Arms).Select(x => x.Force).First(), t, wounds, melee: false);
         var (best, answer) = (-1.0, (Dictionary<string, Guid>?)null);

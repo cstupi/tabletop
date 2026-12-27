@@ -46,6 +46,9 @@ public class LifecycleRunnerTests
         var team = LifecycleShapes.Select(["team-game"])[0];
         Assert.Equal(2, team.Teams);
         Assert.Equal([0, 1, 2, 3], team.Accounts);
+        var ai = LifecycleShapes.Select(["against-ai"])[0];
+        Assert.Equal((2, 2), (ai.Teams, ai.Armies));
+        Assert.Equal([0], ai.Accounts);
     }
 
     [Fact]

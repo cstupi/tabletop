@@ -11,7 +11,7 @@ sealed class Battle
     {
         Situation = s;
         foreach (var u in s.Units.Values)
-            if (u.Standing.Count > 0) _forces[u.Id] = new Force(u, s.Facts?.Threats?.GetValueOrDefault(u.Id));
+            if (u.Standing.Count > 0) _forces[u.Id] = new Force(u, s.Facts?.Threats?.GetValueOrDefault(u.Id), s.Rules);
         Mine = [.. _forces.Values.Where(f => f.Team == s.Team)];
         Theirs = [.. _forces.Values.Where(f => f.Team != s.Team)];
         // Other units block sight as the ground their models hold (the game's own default); a line's two units are left out of it.

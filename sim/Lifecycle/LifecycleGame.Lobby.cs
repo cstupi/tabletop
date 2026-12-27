@@ -75,6 +75,7 @@ public sealed partial class LifecycleGame
 
         _step = "armies";
         foreach (var seat in shape.Seats) await BringArmyAsync(seat, _sockets[seat.Account], ct);
+        if (shape.Computer) await AddComputerAsync(ct);
         await StatusAsync(GameStatus.Lobby, Participants(), ct);
     }
 
@@ -139,7 +140,7 @@ public sealed partial class LifecycleGame
         await CreatorSocket.EditAsync(new EndSetup(), g => g.Status == GameStatus.Playing, ct);
         await CreatorSocket.UntilAsync(() => CreatorSocket.Rest >= 0, "the rest after EndSetup", ct);
         var board = CreatorSocket.Board!;
-        Check(board.Armies.Count == shape.Seats.Count, $"the board holds {board.Armies.Count} armies, not {shape.Seats.Count}");
+        Check(board.Armies.Count == shape.Armies, $"the board holds {board.Armies.Count} armies, not {shape.Armies}");
         Check(board.Table.Terrain.SingleOrDefault(t => t.Id == forest.Id)?.Position == moved, "the board's forest is not where it was moved");
         Check(markers.All(m => board.Table.Markers.Any(x => x.Id == m.Id)), "the board lacks a marker setup placed");
         if (shape.Late is null) Check(CreatorSocket.Rest > 0, "the log did not open at EndSetup");

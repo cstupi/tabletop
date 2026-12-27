@@ -1,0 +1,1529 @@
+{
+  "id": "01a2b8fb-11ca-74eb-8ee1-f5437d611fce",
+  "name": "Robot Legions",
+  "gameSystem": "grimdark-future",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2b8fb-11ca-7727-80fa-471b2663acf7",
+      "ordinal": 1,
+      "name": "Warriors (Hero, Tough(3), Wrist-Spark, Hand Weapon)",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b8fb-11c9-7edd-b8f5-8729095502e0",
+          "ordinal": 1,
+          "name": "Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11c9-7da3-9488-713149a8cc8e",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11c9-7eed-9c7f-a6fa8acaeb33",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11c9-7a9e-ba1b-1743e048e94d",
+          "ordinal": 2,
+          "name": "Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11c9-7c83-86a3-a8823a891e5d",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11c9-781d-89cd-083429066d38",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11c9-7c17-b7be-038bbb62c8f2",
+          "ordinal": 3,
+          "name": "Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11c9-795d-99fb-59f9c8818abf",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11c9-7442-a8b9-7f29ce120174",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11c9-7498-9476-378b94daf0ec",
+          "ordinal": 4,
+          "name": "Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11c9-70f2-8199-8577bc5fa076",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11c9-7cce-9f04-25c0c00387be",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11c9-74d1-b2a8-624fd9c6b24a",
+          "ordinal": 5,
+          "name": "Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11c9-76d8-96e8-e1af3ad3a261",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11c9-7b93-a407-4a8659b4578d",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7c96-9fcb-f70d4d1effcb",
+          "ordinal": 6,
+          "name": "Robot Lord 1",
+          "stats": {
+            "Quality": "3\u002B",
+            "Defense": "3\u002B"
+          },
+          "properties": [
+            {
+              "name": "Hero"
+            },
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-716b-940c-2d29eb98b226",
+              "name": "Wrist-Spark",
+              "stats": {
+                "Attacks": "1",
+                "Range": "6\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Reliable"
+                },
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-773d-a680-d875a57a02fb",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 150
+    },
+    {
+      "id": "01a2b8fb-11ca-7b5d-9cd1-20ead23b4cf2",
+      "ordinal": 2,
+      "name": "Warriors",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b8fb-11ca-7bce-8408-21fad0993982",
+          "ordinal": 1,
+          "name": "Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-70d2-81bf-d40ddfdcaa3c",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7941-8f33-c177a8e5fa37",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7177-829a-5fc40824d43d",
+          "ordinal": 2,
+          "name": "Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-758d-8c5a-df9b5b313d89",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-711f-ac16-5f2e06c6a772",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7f83-8a18-4e4f0cc367cd",
+          "ordinal": 3,
+          "name": "Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7f8e-8f56-13358388889d",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-73c9-a5fe-3222af9e0fe4",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-743f-a8cf-217905668fd7",
+          "ordinal": 4,
+          "name": "Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7db7-a684-89463bcd86e6",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-71d9-9fc7-5ca76d10472d",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7666-a566-8f83bc5439d0",
+          "ordinal": 5,
+          "name": "Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-76f8-ac70-1aa538d69506",
+              "name": "Ion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-77dd-92f1-183d4697871f",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 80
+    },
+    {
+      "id": "01a2b8fb-11ca-72d6-9d95-233f4db49104",
+      "ordinal": 3,
+      "name": "Guardians",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b8fb-11ca-7976-b382-9cb8037b5932",
+          "ordinal": 1,
+          "name": "Guardians 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7a18-a553-3348311ff0d8",
+              "name": "Doom Scythe",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                },
+                {
+                  "name": "Imprecise"
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-784e-944e-1636e52cc1db",
+          "ordinal": 2,
+          "name": "Guardians 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-72d8-bfdf-6fd2bb860f09",
+              "name": "Doom Scythe",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                },
+                {
+                  "name": "Imprecise"
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-79bf-ada6-a170566be22a",
+          "ordinal": 3,
+          "name": "Guardians 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7888-ba1b-647b22293d9e",
+              "name": "Doom Scythe",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                },
+                {
+                  "name": "Imprecise"
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7724-b030-15e84ed29bb3",
+          "ordinal": 4,
+          "name": "Guardians 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7441-95a0-4b1448f61d2e",
+              "name": "Doom Scythe",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                },
+                {
+                  "name": "Imprecise"
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7f47-9129-677d20c85c2d",
+          "ordinal": 5,
+          "name": "Guardians 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7ecf-98eb-c7378e3cc5e2",
+              "name": "Doom Scythe",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                },
+                {
+                  "name": "Imprecise"
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 95
+    },
+    {
+      "id": "01a2b8fb-11ca-7c1c-b40a-ac2b68444563",
+      "ordinal": 4,
+      "name": "Eternals #1",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "2\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b8fb-11ca-717f-85fc-31da9e5ef30d",
+          "ordinal": 1,
+          "name": "Eternals 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7dcc-92d4-2b0d4035c833",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-70c9-90c2-30b27222a40f",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-709b-a68a-bfbe0945b642",
+          "ordinal": 2,
+          "name": "Eternals 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-70e4-94d2-0e720c7f2932",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-78d0-b46a-58b317bd84e0",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7217-96cb-410be1233eaf",
+          "ordinal": 3,
+          "name": "Eternals 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-70be-9923-4db77e6b2eeb",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-79f6-9e9a-8dae0f816f23",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7731-bac7-4988adf88972",
+          "ordinal": 4,
+          "name": "Eternals 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7330-92e6-6f82a412c300",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-73a1-a557-8e6c3beeaa5d",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7334-8a70-8ff4de523ddc",
+          "ordinal": 5,
+          "name": "Eternals 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7d3a-90ab-fd8c8432b994",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7079-9311-a3a3c46a0fb3",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 135
+    },
+    {
+      "id": "01a2b8fb-11ca-7f27-b4aa-742a7cb8ec94",
+      "ordinal": 5,
+      "name": "Eternals #2",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "2\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b8fb-11ca-7b81-b8c3-c2ce4b0d97dd",
+          "ordinal": 1,
+          "name": "Eternals 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7af0-9a81-04b441cab866",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7a28-a6db-64843007d5ce",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7d7b-abe0-e31f1c9e039a",
+          "ordinal": 2,
+          "name": "Eternals 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7884-82ee-05d7a8cbc70b",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7c91-b399-4ac65f02221f",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-79c1-ae13-789a95810bf5",
+          "ordinal": 3,
+          "name": "Eternals 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-72a1-8da1-b7cad815fe5f",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7add-a7f9-310174e48456",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-78c0-9d36-3f7a794659af",
+          "ordinal": 4,
+          "name": "Eternals 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-75db-96a4-aab344c07e67",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7073-89bb-5ee18ca7c24f",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-762c-b16f-a585d7dfd07c",
+          "ordinal": 5,
+          "name": "Eternals 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7ab2-95c1-f615692fadfd",
+              "name": "Transonic Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Ignores Cover"
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7e32-b64c-3663e15505fc",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 135
+    },
+    {
+      "id": "01a2b8fb-11ca-72a7-a284-05fa18d0b401",
+      "ordinal": 6,
+      "name": "Snipers",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b8fb-11ca-730a-92e5-df6fca7cf04f",
+          "ordinal": 1,
+          "name": "Snipers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7067-89ff-6f5a0f81c947",
+              "name": "Spark-Sniper Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7581-9673-dc9ee65af91e",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7655-928c-43812d95d177",
+          "ordinal": 2,
+          "name": "Snipers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7511-8d62-308c1533defd",
+              "name": "Spark-Sniper Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7b2b-ac5f-b022fc0b2679",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2b8fb-11ca-7aef-bf12-7231166b74a2",
+          "ordinal": 3,
+          "name": "Snipers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-75dc-8d5a-eed2b8f020fe",
+              "name": "Spark-Sniper Carbine",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7e02-b324-9ffd40e20724",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 90
+    },
+    {
+      "id": "01a2b8fb-11ca-77ee-95b0-6743da5b30eb",
+      "ordinal": 7,
+      "name": "Heavy Annihilator",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b8fb-11ca-7e6a-b5be-c26e5558deed",
+          "ordinal": 1,
+          "name": "Heavy Annihilator 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-7842-aa2c-0cd1b4058d48",
+              "name": "Plasma Ray Cannon",
+              "stats": {
+                "Attacks": "2",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-79e6-96fc-cca14db556e2",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 190
+    },
+    {
+      "id": "01a2b8fb-11ca-7248-a4ac-28a048f356ea",
+      "ordinal": 8,
+      "name": "Forge Spider",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2b8fb-11ca-77ac-ad5d-0f3e64add8b9",
+          "ordinal": 1,
+          "name": "Forge Spider 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 4.724409448818898,
+            "b": 3.6220472440944884
+          },
+          "height": 4,
+          "weapons": [
+            {
+              "id": "01a2b8fb-11ca-74f6-8ec6-26222a92a9b5",
+              "name": "Radium Cannon",
+              "stats": {
+                "Attacks": "2",
+                "Range": "24\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            },
+            {
+              "id": "01a2b8fb-11ca-7d7e-8dec-f99417861e47",
+              "name": "Spider Fangs",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 125
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Grimdark Future 3.6"
+}

@@ -36,19 +36,21 @@ public partial class ComputerArmyTests
         return levels;
     }
 
-    [Fact]
-    public void The_shipped_army_is_the_import_of_its_list()
+    [Theory]
+    [InlineData("battle-brothers", "Battle Brothers"), InlineData("orc-marauders", "Orc Marauders"), InlineData("dark-elf-raiders", "Dark Elf Raiders")]
+    [InlineData("alien-hives", "Alien Hives"), InlineData("robot-legions", "Robot Legions")]
+    public void A_shipped_army_is_the_import_of_its_list(string file, string name)
     {
         var catalog = Catalog();
         Assert.Equal(PropertyLevel.Model, catalog["Tough"]);
-        var list = ArmyForgeClient.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "ai-battle-brothers.json")));
+        var list = ArmyForgeClient.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"ai-{file}.json")));
         var imported = ArmyForgeImport.ToArmy(list, "ai", catalog, RuleSets.Gf360);
         if (Environment.GetEnvironmentVariable("TABLETOP_WRITE_AI_ARMY") == "1")
         {
-            File.WriteAllText(Path.Combine(Root(), "ai/Armies/battle-brothers.json"), JsonSerializer.Serialize(imported, new JsonSerializerOptions(ContentJson.Options) { WriteIndented = true }) + "\n");
+            File.WriteAllText(Path.Combine(Root(), $"ai/Armies/{file}.json"), JsonSerializer.Serialize(imported, new JsonSerializerOptions(ContentJson.Options) { WriteIndented = true }) + "\n");
             return;
         }
-        Assert.Equal(Shape(imported), Shape(ComputerArmies.For("grimdark-future-3.6")));
+        Assert.Equal(Shape(imported), Shape(ComputerArmies.For("grimdark-future-3.6", name)));
     }
 
     [Theory]

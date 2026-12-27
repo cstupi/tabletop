@@ -1,21 +1,32 @@
 using System.Text.RegularExpressions;
+using Tabletop.Ai.Armies;
 using Tabletop.Content;
+using Tabletop.Engine.Properties;
 using Tabletop.Geometry;
+using Tabletop.Sim.Scenarios;
 
 namespace Tabletop.Sim.Computer;
 
 /// <summary>What the AI is matched against besides its own army: the imports of the lifecycle's Grimdark Future 3.6 lists (Computer/Armies/, written by
-/// ComputerArmyTests), and two made here. Another is one more file.</summary>
+/// ComputerArmyTests), and three made here. Another is one more file.</summary>
 public static partial class MatchArmies
 {
     static readonly IReadOnlyDictionary<string, Func<Army>> Made = new Dictionary<string, Func<Army>> { ["horde"] = Horde, ["mixed"] = Mixed };
+    /// <summary>The army that differs with the seed.</summary>
+    const string EveryRule = "every-rule";
+    /// <summary>What a side brings that names none.</summary>
+    public const string Usual = "battle-brothers";
+    /// <summary>The AI's own, by name.</summary>
+    public static IReadOnlyDictionary<string, string> Shipped { get; } = ComputerArmies.All(RuleSets.Gf360Id).ToDictionary(a => a.Name.ToLowerInvariant().Replace(' ', '-'), a => a.Name);
     const string Resource = "computer-army-";
 
-    public static IReadOnlyList<string> Names { get; } = [.. typeof(MatchArmies).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(Resource)).Select(n => n[Resource.Length..^".json".Length]).Order(), .. Made.Keys];
+    public static IReadOnlyList<string> Names { get; } = [.. typeof(MatchArmies).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(Resource)).Select(n => n[Resource.Length..^".json".Length]).Order(), .. Made.Keys, EveryRule, .. Shipped.Keys];
 
-    public static Army Of(string name)
+    public static Army Of(string name, ulong seed = 0)
     {
+        if (name == EveryRule) return Drawn(seed);
         if (Made.TryGetValue(name, out var made)) return made();
+        if (Shipped.TryGetValue(name, out var shipped)) return ComputerArmies.For(RuleSets.Gf360Id, shipped);
         using var reader = new StreamReader(typeof(MatchArmies).Assembly.GetManifestResourceStream($"{Resource}{name}.json") ?? throw new ArgumentException($"no army {name}; known: {string.Join(", ", Names)}"));
         var ids = new Dictionary<string, string>();
         return ContentJson.Deserialize<Army>(Id().Replace(reader.ReadToEnd(), m =>
@@ -40,6 +51,26 @@ public static partial class MatchArmies
         Unit(5, "Stalkers", 4, 4, 5, 150, 32, [new("Ambush", null), new("Stealth", null)], [Gun("Carbine", 18, 2), Blade(2)]),
     ]);
 
+    /// <summary>Eight units, each with two of the army books' rules drawn by the seed and one on its weapons: over some seeds, every rule a player may bring.</summary>
+    static Army Drawn(ulong seed)
+    {
+        var random = new Random(unchecked((int)seed));
+        var entries = ScenarioCompiler.CorePropertiesOf(RuleSets.Gf360Id).Entries.Where(e => e.Played && !NeedsAnImport.Contains(e.Name)).OrderBy(e => e.Name, StringComparer.Ordinal).ToList();
+        PropertyInstance[] Draw(CatalogKind[] kinds, int count) =>
+            [.. random.GetItems(entries.Where(e => kinds.Contains(e.Kind)).ToArray(), count).DistinctBy(e => e.Name).Select(e => new PropertyInstance(e.Name, e.TakesParameter ? random.Next(1, 4) : null))];
+        return Army($"Every rule {seed}", [.. Enumerable.Range(0, 8).Select(u =>
+        {
+            var (own, gun, blade) = (Draw([CatalogKind.Model, CatalogKind.Unit], 2), Draw([CatalogKind.Weapon], 1), Draw([CatalogKind.Weapon], 1));
+            // No book has an Aircraft of more than one model.
+            var models = own.Any(r => r.Name == "Aircraft") ? 1 : random.GetItems([1, 3, 5, 10], 1)[0];
+            PropertyInstance[] rules = models == 1 && own.All(r => r.Name != "Tough") ? [.. own, new("Tough", 6)] : own;
+            return Unit(u, $"{string.Join(", ", own.Select(r => r.Name))} {u + 1}", 4, 4, models, 125, models == 1 ? 60 : 32, rules, [Gun("Rifle", 24, models == 1 ? 4 : 1, gun), Blade(models == 1 ? 4 : 1, blade)]);
+        })]);
+    }
+
+    /// <summary>Rules that act through what an import adds to the list: the copies of a unit.</summary>
+    static readonly HashSet<string> NeedsAnImport = ["Reinforcement", "Split"];
+
     static Army Army(string name, IReadOnlyList<Unit> units) => new(Guid.CreateVersion7(), name, RuleSets.Gf360.GameSystem, "", units) { Edition = ArmyEditions.V36 };
 
     static Unit Unit(int ordinal, string name, int quality, int defense, int models, int points, double mm, PropertyInstance[] rules, Func<Weapon>[] weapons, string? book = null) =>
@@ -50,5 +81,5 @@ public static partial class MatchArmies
     static Func<Weapon> Gun(string name, int range, int attacks, params PropertyInstance[] rules) =>
         () => new(Guid.CreateVersion7(), name, new Dictionary<string, string> { ["Attacks"] = $"{attacks}", ["Range"] = $"{range}\"" }, rules);
 
-    static Func<Weapon> Blade(int attacks) => () => new(Guid.CreateVersion7(), "Hand Weapon", new Dictionary<string, string> { ["Attacks"] = $"{attacks}" }, []);
+    static Func<Weapon> Blade(int attacks, params PropertyInstance[] rules) => () => new(Guid.CreateVersion7(), "Hand Weapon", new Dictionary<string, string> { ["Attacks"] = $"{attacks}" }, rules);
 }

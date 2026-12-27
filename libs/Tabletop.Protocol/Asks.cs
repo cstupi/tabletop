@@ -69,6 +69,8 @@ public sealed record Options(IReadOnlyList<AskOption> Choices) : LegalSet;
 /// ZoneReach, at a deploy question, is how far from the placing team's deployment zone each eligible unit is placed, keyed by the unit: every
 /// base fully within that many inches of the zone (OPR p.14 Scout 12", 3.6.0 p.15 9"; 0 is fully within the zone). A unit it does not name, or
 /// null, is held to no reach the Ask states.
+/// EdgeReach, at a deploy question, is how far from a table edge each eligible unit is placed, keyed by the unit: every base fully within that many
+/// inches of one edge (OPR Reinforcement 12", 3.6 9"). A unit it does not name, or null, is held to no edge.
 /// Closest, at a charge target question, is the eligible units that are the acting unit's closest valid target, sent when one of its rules reads
 /// "the closest valid target"; null otherwise.
 /// Range, at a spell's or a pick rule's target question (a Buff, Mark or Debuff), is the spell or rule, its range and the model it is measured
@@ -78,7 +80,7 @@ public sealed record Options(IReadOnlyList<AskOption> Choices) : LegalSet;
 /// </summary>
 public sealed record PieceSelection(IReadOnlyList<Guid> Eligible, int Min, int Max, IReadOnlyDictionary<Guid, KeepAway>? KeepAway = null,
     IReadOnlyDictionary<Guid, double>? ZoneReach = null, IReadOnlyList<Guid>? Closest = null, TargetRange? Range = null,
-    IReadOnlyDictionary<Guid, StandingTerms>? Standing = null) : LegalSet;
+    IReadOnlyDictionary<Guid, StandingTerms>? Standing = null, IReadOnlyDictionary<Guid, double>? EdgeReach = null) : LegalSet;
 /// <summary>A target pick's reach: Name, the spell or rule picking (its rule text names what it does); Inches, its printed range; From, the model the
 /// range is measured from, base edge to base edge (the caster, a Spell Conduit it casts through, the model carrying the rule). A unit reached past
 /// it by another rule (Extended Buff Range) is still eligible.</summary>

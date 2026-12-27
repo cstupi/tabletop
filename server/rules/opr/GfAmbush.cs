@@ -94,4 +94,15 @@ public static class GfAmbush
         if (units.Count(u => u.Conditions.Contains(ReDeployed)) >= 2) return [];
         return units.Where(u => !u.Conditions.Contains(ReDeployed) && Tabletop.Engine.Scheduler.TeamUnits.ModelsOf(state, u).Any(m => m.Location is OnTable)).Select(u => u.Id).ToList();
     }
+
+    /// <summary>The unit was still off the table at the team's latest answer and has been set down since: a Scout's placement, which the same answer, read
+    /// again from the log, must not take for a unit picked up from the table.</summary>
+    public static bool PlacedSincePicked(GameState state, UnitInPlay unit)
+    {
+        var log = EventApplier.EffectiveLog(state.Applier.Log).ToList();
+        var models = unit.Definition.Models.Select(m => m.Id).ToHashSet();
+        var first = log.Skip(log.FindLastIndex(e => e.Payload is AskClosed) + 1).Select(e => e.Payload).OfType<ModelsMoved>()
+            .SelectMany(m => m.Moves).FirstOrDefault(m => models.Contains(m.ModelId));
+        return first is { From: OnShelf };
+    }
 }

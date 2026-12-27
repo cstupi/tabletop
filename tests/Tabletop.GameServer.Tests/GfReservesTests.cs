@@ -100,10 +100,10 @@ public class GfReservesTests
     {
         var size = new TableSize(72, 48);
         PlacedModel At(double x, double y) => new(new ModelBody(Base.Circle(1.26), 1.5), new Placement(new Point3(x, y, 0), new Yaw(0)));
-        Assert.True(GfReserves.NearEdge(size, At(11, 30)));
-        Assert.True(GfReserves.NearEdge(size, At(61, 30)));
-        Assert.True(GfReserves.NearEdge(size, At(36, 47)));
-        Assert.False(GfReserves.NearEdge(size, At(11.9, 30)));                                                      // the base reaches past 12"
-        Assert.False(GfReserves.NearEdge(size, At(36, 24)));
+        Assert.True(Table.EdgeHoldsBase(size, At(11, 30), 12));
+        Assert.True(Table.EdgeHoldsBase(size, At(61, 30), 12));
+        Assert.True(Table.EdgeHoldsBase(size, At(36, 47), 12));
+        Assert.False(Table.EdgeHoldsBase(size, At(11.9, 30), 12));                                                      // the base reaches past 12"
+        Assert.False(Table.EdgeHoldsBase(size, At(36, 24), 12));
     }
 }

@@ -116,7 +116,7 @@ public static partial class SuiteCatalog
                     foreach (var (model, at, _, _) in mine)
                     {
                         var self = Body(model, new Placement(new Point3(at.X, at.Y, 0), new Yaw(0)));
-                        verdicts.Add(!GfReserves.NearEdge(run.Game.Scenario.Table, self, 9) ? "placed beyond 9\" of every edge"
+                        verdicts.Add(!Table.EdgeHoldsBase(run.Game.Scenario.Table, self, 9) ? "placed beyond 9\" of every edge"
                             : enemies.Any(e => Distance.EdgeToEdge(self, e) <= 9 + 0.01) ? "placed within 9\" of an enemy model" : null);
                     }
                 }

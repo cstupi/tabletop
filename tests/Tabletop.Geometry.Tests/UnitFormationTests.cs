@@ -55,6 +55,29 @@ public class UnitFormationTests
         Assert.Equal(0, Coherency.Shortfall([unit[0].Start, unit[1].Start], 1, 3, 9));
     }
 
+    /// <summary>A casualty from the middle leaves two pairs, one with a model that may not move: the pair that may joins it.</summary>
+    [Fact]
+    public void Regroup_brings_the_half_that_can_move_to_the_half_that_cannot()
+    {
+        (Guid Id, PlacedModel Start)[] movers = [(Guid.NewGuid(), Fx.Model(26.92, 30.67)), (Guid.NewGuid(), Fx.Model(25.41, 30.67)), (Guid.NewGuid(), Fx.Model(31.45, 32.18))];
+        var held = Fx.Model(29.94, 30.67);
+        var back = UnitFormation.Regroup(movers, [held], Terms(3));
+        Assert.NotNull(back);
+        Assert.True(Coherency.Check([held, .. movers.Select(m => Fx.Model(back[m.Id].X, back[m.Id].Y))], 1, 3, 9).Coherent);
+        Assert.Null(UnitFormation.Regroup(movers, [held], Terms(0.5)));
+    }
+
+    /// <summary>Two halves of one size: which counts as the chain hangs on the order the models are listed in, how far the unit is from coherency
+    /// does not, so the server and a player who list them differently agree on whether a move closes it up.</summary>
+    [Fact]
+    public void Shortfall_of_two_equal_halves_is_the_same_in_any_order()
+    {
+        PlacedModel[] left = [Fx.Model(26.92, 30.67), Fx.Model(25.41, 30.67)], right = [Fx.Model(31.45, 32.18), Fx.Model(29.94, 30.67)];
+        PlacedModel[] nearer = [Fx.Model(30.74, 31.94), Fx.Model(29.94, 30.67)];
+        Assert.Equal(Coherency.Shortfall([.. left, .. right], 1, 3, 9), Coherency.Shortfall([.. right, .. left], 1, 3, 9), 9);
+        Assert.Equal(Coherency.Shortfall([.. left, .. nearer], 1, 3, 9), Coherency.Shortfall([.. nearer, .. left], 1, 3, 9), 9);
+    }
+
     /// <summary>
     /// A move to rest with a 1" allowance, nine 25 mm models as a whole-list lifecycle game left Glade Guardians: the largest chain is three
     /// models, and the nearest-first landing for the first straggler joins it to a straggler beside it, making a second chain of three that

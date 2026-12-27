@@ -2,7 +2,7 @@
 // ComputerSeats (libs/Tabletop.Protocol/Computers.cs), and TeamColumns.cs's ColumnComputer and ComputerRow: where the AI may sit down, and what
 // the creator may do about it (AI opponent spec → In the lobby).
 
-import type { AddComputer, ComputerOffer, GameInfo, Participant, RemoveComputer, SetComputerLevel } from '../protocol/wire.generated';
+import type { AddComputer, ComputerArmy, ComputerOffer, GameInfo, Participant, RemoveComputer, SetComputerLevel } from '../protocol/wire.generated';
 
 export interface ComputerChoice { readonly text: string; readonly edit: AddComputer | SetComputerLevel }
 /** A column's Add AI: a menu of levels, or the line that says why not. */
@@ -11,6 +11,10 @@ export interface ColumnComputer { readonly teamId: string; readonly levels: read
 export interface ComputerRow { readonly level: string; readonly levels: readonly ComputerChoice[]; readonly remove: RemoveComputer }
 
 const word = (level: string): string => level.slice(0, 1).toUpperCase() + level.slice(1);
+
+/** ComputerSeats.ArmyOf: the army a seat brings, said by its id's last eight digits; null when the offer names none. */
+export const armyOf = (offer: ComputerOffer, seat: string): ComputerArmy | null =>
+  offer.armies.length === 0 ? null : offer.armies[parseInt(seat.replaceAll('-', '').slice(24), 16) % offer.armies.length]!;
 
 /** ComputerSeats.ProblemOn: why none may sit down on this team now; null when one may. */
 export function problemOn(game: GameInfo, offer: ComputerOffer, teamId: string): string | null {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { armyOf } from '../src/lib/lobby/computers';
 import { columnsOf, creatorName, moveTo, moves, stillToDo } from '../src/lib/lobby/teamColumns';
 import type { GameInfo, Participant } from '../src/lib/protocol/wire.generated';
 
@@ -109,17 +110,18 @@ describe('the team columns', () => {
 
 // ComputerColumnsTests.cs: Ann, the creator, on Team 1; no one on Team 2; Ben watches.
 describe("the AI's seat", () => {
-  const offer = { levels: ['easy', 'normal'], gameRules: 'grimdark-future-3.6', ruleSet: 'Grimdark Future 3.6', army: 'Battle Brothers', points: 1000 };
+  const offer = { levels: ['easy', 'medium'], gameRules: 'grimdark-future-3.6', ruleSet: 'Grimdark Future 3.6', armies: [{ name: 'Battle Brothers', style: 'Balanced', points: 1000 }] };
   const two = [{ id: T1, ordinal: 1 }, { id: T2, ordinal: 2 }];
   const ann = row('ann', 'a-ann', 'Ann', { teamId: T1, armyId: 'x', armyName: 'Orcs' }), ben = row('ben', 'a-ben', 'Ben');
-  const ai: Participant = { id: 'ai', name: 'AI · Normal', teamId: T2, computer: 'normal' };
+  const AI = '019a0000-0000-7000-8000-000000000000';
+  const ai: Participant = { id: AI, name: 'AI · Medium', teamId: T2, computer: 'medium' };
   const open = () => game([ann, ben], 'lobby', two), seated = () => game([ann, ben, ai], 'lobby', two);
   const second = (g: GameInfo, creator = true, me = 'ann', o: typeof offer | null = offer) => columnsOf(g, me, creator, false, o)[1]!;
 
   it('is offered beside Join, to the creator alone, on a team no one holds, where the server has one', () => {
     expect(second(open()).join).not.toBeNull();
     expect(second(open()).computer).toEqual({ teamId: T2, why: null, levels: [
-      { text: 'Easy', edit: { kind: 'add_computer', teamId: T2, level: 'easy' } }, { text: 'Normal', edit: { kind: 'add_computer', teamId: T2, level: 'normal' } }] });
+      { text: 'Easy', edit: { kind: 'add_computer', teamId: T2, level: 'easy' } }, { text: 'Medium', edit: { kind: 'add_computer', teamId: T2, level: 'medium' } }] });
     expect(second(open(), false, 'ben').computer).toBeNull();
     expect(second(open(), true, 'ann', null).computer).toBeNull();
     expect(columnsOf(open(), 'ann', true, false, offer)[0]!.computer).toBeNull();
@@ -137,11 +139,20 @@ describe("the AI's seat", () => {
   it("its row has its army, its level and Remove, and its team is ready", () => {
     const column = second(seated());
     expect([column.state, column.join]).toEqual(['ready', null]);
-    expect(column.members[0]).toMatchObject({ name: 'AI · Normal', army: 'Battle Brothers · 1,000 pts', you: false, moves: [],
-      computer: { level: 'normal', remove: { kind: 'remove_computer', participantId: 'ai' } } });
-    expect(column.members[0]!.computer!.levels[0]).toEqual({ text: 'Easy', edit: { kind: 'set_computer_level', participantId: 'ai', level: 'easy' } });
+    expect(column.members[0]).toMatchObject({ name: 'AI · Medium', army: 'Battle Brothers · Balanced · 1,000 pts', you: false, moves: [],
+      computer: { level: 'medium', remove: { kind: 'remove_computer', participantId: AI } } });
+    expect(column.members[0]!.computer!.levels[0]).toEqual({ text: 'Easy', edit: { kind: 'set_computer_level', participantId: AI, level: 'easy' } });
     expect(second(seated(), false, 'ben').members[0]!.computer).toBeNull();
     expect(stillToDo(seated(), true).some((l) => l.missing)).toBe(false);
+  });
+
+  // GameTests.cs, A_seats_army_is_drawn_by_its_id: the same cases.
+  it("its army is drawn by its seat's id", () => {
+    const of = (...names: string[]) => ({ ...offer, armies: names.map((name) => ({ name, style: 'Balanced', points: 1000 })) });
+    const drawn = (seat: string) => armyOf(of('A', 'B', 'C'), seat)?.name;
+    expect(['019a0000-0000-7000-8000-000000000000', '019a0000-0000-7000-8000-000000000005', '019a0000-0000-7000-8000-0123ffffffff', '019a0000-0000-7000-8000-ffff80000000'].map(drawn))
+      .toEqual(['A', 'C', 'A', 'C']);
+    expect(armyOf(of(), AI)).toBeNull();
   });
 
   it('no one is moved onto its team', () => {

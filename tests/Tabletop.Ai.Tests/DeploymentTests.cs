@@ -59,4 +59,18 @@ public class DeploymentTests
         var t = Deployed([Objective(36, 24)], [wood]).Table();
         Assert.All(t.Mine, u => Assert.False(t.OnBadGround(u, u.Places)));
     }
+
+    [Fact]
+    public void A_unit_held_to_a_table_edge_comes_in_beside_one()
+    {
+        var g = new TestGame(markers: [Objective(36, 24)]);
+        g.Play(new RoundStarted(2, [g.MyTeam], []));
+        var unit = g.MyUnits[1];
+        var ask = g.Open(AskQuestions.DeployReinforcement, new PieceSelection([unit.Id], 1, 1, EdgeReach: new Dictionary<Guid, double> { [unit.Id] = 9 }), pass: true);
+        g.Close(ask, new SelectedPieces([unit.Id]));
+        var moves = Assert.IsType<MoveModels>(g.Player.Decide(TimeSpan.FromSeconds(5), default)!.Command).Moves;
+        Assert.Equal(unit.Models.Count, moves.Count);
+        Assert.All(moves, m => Assert.True(Table.EdgeHoldsBase(new TableSize(72, 48),
+            new PlacedModel(new ModelBody(unit.Models[0].Base, unit.Models[0].Height), ((OnTable)m.To).Placement), 9)));
+    }
 }

@@ -57,7 +57,7 @@ public static partial class SuiteCatalog
                     {
                         var self = Body(model, new Placement(new Point3(at.X, at.Y, 0), new Yaw(0)));
                         verdicts.Add(entry == GfReserves.Reinforcement
-                            ? anchors.Count > 0 ? "placed while its original stood" : GfReserves.NearEdge(run.Game.Scenario.Table, self) ? null : "placed beyond 12\" of every edge"
+                            ? anchors.Count > 0 ? "placed while its original stood" : Table.EdgeHoldsBase(run.Game.Scenario.Table, self, 12) ? null : "placed beyond 12\" of every edge"
                             : anchors.Any(a => before[a] is OnTable t && Containment.BaseFullyWithin(self, Body(a, t.Placement), GfReserves.Within + 0.01)) ? null : "placed beyond 6\" of its anchor");
                     }
                 }

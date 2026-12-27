@@ -9,7 +9,7 @@ public class DangerMapTests
     static double At(TestGame g, double y, bool cover = false)
     {
         var t = g.Table();
-        return new DangerMap(t, Weights.Normal).At(t.Force(g.MyUnits[1].Id), new Point2(36, y), cover);
+        return new DangerMap(t, Weights.Medium).At(t.Force(g.MyUnits[1].Id), new Point2(36, y), cover);
     }
 
     static TestGame Facing(bool acted = false)

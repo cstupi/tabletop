@@ -45,7 +45,7 @@ sealed class DangerMap(Battle battle, Weights weights)
     {
         if (enemy.Shaken) return 0;
         // Nothing of theirs comes near: told without measuring each pair of models.
-        if (places[0].DistanceTo(enemy.Lead.At) - 2 * mine.Radius - enemy.Radius > Math.Max(enemy.Rush, enemy.Advance + enemy.Longest)) return 0;
+        if (places[0].DistanceTo(enemy.Lead.At) - 2 * mine.Radius - enemy.Radius > Math.Max(enemy.Rush, enemy.Advance + enemy.Longest) + enemy.Rules.Pace.Free) return 0;
         if (!_known.TryGetValue((enemy.Id, mine.Id, cover), out var known)) _known[(enemy.Id, mine.Id, cover)] = known = Read(enemy, mine, cover);
         var (shooting, nearest) = (0.0, double.MaxValue);
         var edges = new Dictionary<Guid, double>(enemy.Bodies.Count);
@@ -57,14 +57,14 @@ sealed class DangerMap(Battle battle, Weights weights)
             nearest = Math.Min(nearest, least);
         }
         if (enemy.CanShoot)
-            foreach (var shot in known.Shots) if (edges[shot.From.Model.Id] <= enemy.Advance + shot.Range) shooting += shot.Wounds;
-        return Wounds.Of(Math.Max(shooting, enemy.CanCharge && nearest <= enemy.Rush ? known.Melee : 0), mine.WoundsLeft).Share * mine.WoundsLeft;
+            foreach (var shot in known.Shots) if (edges[shot.From.Model.Id] <= enemy.Advance + enemy.Rules.Pace.Free + shot.Range) shooting += shot.Wounds;
+        return Wounds.Of(Math.Max(shooting, enemy.CanCharge && nearest <= enemy.Charges(mine) + enemy.Rules.Pace.Free ? known.Melee : 0), mine.WoundsLeft).Share * mine.WoundsLeft;
     }
 
     static (double, IReadOnlyList<Shot>) Read(Force enemy, Force mine, bool cover)
     {
         var target = mine.AsTarget(cover);
         return (Wounds.Melee(enemy, mine, charging: true),
-            [.. enemy.Bodies.SelectMany(b => b.Arms.Where(a => a.Range is not null).Select(a => new Shot(b, a.Range!.Value, Wounds.Expect(a, target, distance: a.Range!.Value))))]);
+            [.. enemy.Bodies.SelectMany(b => b.Arms.Where(a => a.Range is not null).Select(a => new Shot(b, target.Reach(a.Range!.Value), Wounds.Expect(a, target, distance: a.Range!.Value))))]);
     }
 }

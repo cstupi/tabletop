@@ -10,17 +10,15 @@ public sealed class ShippedComputers : IComputerOpponents
 {
     static readonly RuleSet Plays = RuleSets.Gf360;
 
-    public ComputerOffer Offer { get; } = Offered();
+    public ComputerOffer Offer { get; } = new([ComputerSeats.Easy, ComputerSeats.Medium, ComputerSeats.Hard], Plays.Id, RuleSets.DisplayName(Plays),
+        [.. ComputerArmies.All(Plays.Id).Select(a => new ComputerArmy(a.Name, $"{a.Style}", a.Points))]);
 
-    static ComputerOffer Offered()
+    public Army Army(string name) => ComputerArmies.For(Plays.Id, name);
+
+    public IComputerOpponent Seat(string level, ulong seed) => new Seated(new ComputerPlayer(level switch
     {
-        var army = ComputerArmies.For(Plays.Id);
-        return new([ComputerSeats.Easy, ComputerSeats.Normal], Plays.Id, RuleSets.DisplayName(Plays), army.Name, ComputerArmies.Points(army));
-    }
-
-    public Army Army() => ComputerArmies.For(Plays.Id);
-
-    public IComputerOpponent Seat(string level, ulong seed) => new Seated(new ComputerPlayer(level == ComputerSeats.Easy ? ComputerLevel.Easy : ComputerLevel.Normal, seed));
+        ComputerSeats.Easy => ComputerLevel.Easy, ComputerSeats.Hard => ComputerLevel.Hard, _ => ComputerLevel.Medium,
+    }, seed));
 
     sealed class Seated(ComputerPlayer player) : IComputerOpponent
     {

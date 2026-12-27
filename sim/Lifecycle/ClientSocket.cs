@@ -27,9 +27,12 @@ public sealed class ClientSocket : IAsyncDisposable
     readonly Task _reader;
     Exception? _fault;
     readonly List<GameEvent> _events = [];
+    /// <summary>Told every message as it is read, the Welcome first.</summary>
+    readonly Action<SocketMessage>? _seen;
 
-    ClientSocket(WebSocket socket, string name)
+    ClientSocket(WebSocket socket, string name, Action<SocketMessage>? seen)
     {
+        _seen = seen;
         _socket = socket;
         Name = name;
         _reader = Task.Run(() => SocketFrames.PumpAsync(_socket, _inbox.Writer, ex => _fault ??= ex, _stopping.Token), CancellationToken.None);
@@ -52,11 +55,12 @@ public sealed class ClientSocket : IAsyncDisposable
     public void ExpectRest() => Rest = -1;
 
     /// <summary>Connects and reads to the connect's own AtRest (Welcome, the board from setup on, the log once playing). A Rejected throws.</summary>
-    public static async Task<ClientSocket> OpenAsync(IWebSocketConnector connector, string name, string jwt, Guid gameId, CancellationToken ct)
+    public static async Task<ClientSocket> OpenAsync(IWebSocketConnector connector, string name, string jwt, Guid gameId, CancellationToken ct,
+        Action<SocketMessage>? seen = null)
     {
         // The frame is built before the socket opens: the server's handshake timeout runs from the open.
         var connect = Encoding.UTF8.GetBytes(WireJson.Serialize(new Connect(jwt, gameId, ProtocolVersion.Current)));
-        var client = new ClientSocket(await connector.ConnectAsync(ct), name);
+        var client = new ClientSocket(await connector.ConnectAsync(ct), name, seen);
         try
         {
             await client._socket.SendAsync(connect, WebSocketMessageType.Text, SocketCompression.Uncompressed, ct);
@@ -106,6 +110,14 @@ public sealed class ClientSocket : IAsyncDisposable
         throw new InvalidOperationException("unreachable");
     }
 
+    /// <summary>A command, waited on until an event of its own lands. A refusal throws RefusedException.</summary>
+    public async Task CommandAsync(Command command, CancellationToken ct)
+    {
+        var (id, before) = (Guid.CreateVersion7(), _events.Count);
+        await SendAsync(new CommandMessage(id, command));
+        await UntilAsync(() => _events.Count > before, $"{Name}'s {command.GetType().Name} to land", ct, id);
+    }
+
     /// <summary>Reads frames, keeping state, until the condition holds; a Refused naming `refusedId` throws RefusedException.</summary>
     public async Task UntilAsync(Func<bool> condition, string what, CancellationToken ct, Guid? refusedId = null)
     {
@@ -142,7 +154,12 @@ public sealed class ClientSocket : IAsyncDisposable
     {
         using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
         window.CancelAfter(Timeout);
-        try { return await _inbox.Reader.ReadAsync(window.Token); }
+        try
+        {
+            var message = await _inbox.Reader.ReadAsync(window.Token);
+            _seen?.Invoke(message);
+            return message;
+        }
         catch (Exception ex) when (ex is ChannelClosedException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
         {
             throw new TimeoutException($"{Name} waited {Timeout.TotalSeconds:0}s for {what}"

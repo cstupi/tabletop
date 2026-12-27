@@ -18,6 +18,7 @@ sealed class Following
     Board? _board;
     EventApplier? _applier;
     ModelFacts? _facts;
+    Rulebook _rules = new();
     long _seen;
     (long Seq, OwedPlacement? Placement) _placement = (-1, null);
 
@@ -28,13 +29,19 @@ sealed class Following
             case Welcome w: _welcome = w; _game = w.Game; _applier = null; _board = null; _facts = null; break;
             case RulesOptionsMessage r when _welcome is { } w: _welcome = w with { Zones = r.Zones, MarkerRange = r.MarkerRange, Coherency = r.Coherency }; break;
             case GameInfoMessage g: _game = g.Game; break;
-            case BoardMessage b when _game is { } game: (_board, _applier, _seen, _placement) = (b.Board, new EventApplier(b.Board, game), 0, (-1, null)); break;
+            case BoardMessage b when _game is { } game:
+                (_board, _applier, _seen, _placement) = (b.Board, new EventApplier(b.Board, game), 0, (-1, null));
+                _rules = new Rulebook(b.Board.Armies.SelectMany(a => a.Snapshot.Units));
+                break;
             case EventsMessage e when _applier is { } applier:
                 foreach (var x in e.Events) if (x.Seq > _seen) { _seen = x.Seq; applier.Apply(x); }
                 break;
             case ModelFacts f: _facts = f; break;
         }
     }
+
+    /// <summary>The name of the army it brought.</summary>
+    public string? Army => _board?.Armies.FirstOrDefault(a => a.ParticipantId == _welcome?.ParticipantId)?.Snapshot.Name;
 
     Participant? Me => _game?.Participants.FirstOrDefault(p => p.Id == _welcome?.ParticipantId);
 
@@ -74,5 +81,5 @@ sealed class Following
         }
     }
 
-    public Situation Position(Owed owed) => Situation.Of(owed, _applier!.Projection, _game!, _welcome!, _facts, Person);
+    public Situation Position(Owed owed) => Situation.Of(owed, _applier!.Projection, _game!, _welcome!, _facts, _rules, Person);
 }

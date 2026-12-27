@@ -9,6 +9,8 @@ enum Aim { Stay, Take, Hold, Approach, Kill, Charge, Close, Safe, Help, Rest }
 /// beside doing nothing. Lead: where its lead model ends.</summary>
 sealed record Plan(Force Unit, string Action, Point2 Lead, IReadOnlyList<Point2> Places, Force? Target, double Score, Aim Aim = Aim.Stay, Guid? Marker = null, Force? For = null)
 {
+    /// <summary>The wounds its attack deals on average.</summary>
+    public double Wounds { get; init; }
     public bool Moves => Action is not (Actions.Hold or Actions.Idle);
 }
 

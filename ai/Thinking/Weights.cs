@@ -1,9 +1,26 @@
+using Tabletop.Ai.Armies;
+
 namespace Tabletop.Ai.Thinking;
 
 /// <summary>What the AI cares about, as data: another level or play style is another set of these. Everything is in points, as units are priced.</summary>
 public sealed record Weights
 {
-    public static Weights Normal { get; } = new();
+    /// <summary>The AI as it was first released, which Easy still plays with and the simulator measures the others against.</summary>
+    public static Weights First { get; } = new();
+    public static Weights Medium { get; } = new() { Foresees = 12, Plays = 6 };
+    public static Weights Hard { get; } = new() { Foresees = 60, Plays = 40 };
+
+    public static Weights Of(ComputerLevel level) => level switch { ComputerLevel.Easy => First, ComputerLevel.Medium => Medium, _ => Hard };
+
+    /// <summary>These changed to a style's.</summary>
+    public Weights For(ComputerStyle style) => style switch
+    {
+        ComputerStyle.Aggressive => this with { Taken = Taken * 0.6, Next = Next * 1.5 },
+        ComputerStyle.Fast => this with { Taken = Taken * 1.2, Approach = Math.Min(0.9, Approach * 1.25), Crowded = Crowded * 0.7 },
+        ComputerStyle.Ambush => this with { HoldBack = 0.8 },
+        ComputerStyle.Slow => this with { Taken = Taken * 1.1, Together = 3 },
+        _ => this,
+    };
 
     /// <summary>A point of enemy removed, and a point of its own lost.</summary>
     public double Dealt { get; init; } = 1;
@@ -48,7 +65,43 @@ public sealed record Weights
     public double Help { get; init; } = 0.5;
     /// <summary>The points lost for ending in Difficult or Dangerous ground.</summary>
     public double BadGround { get; init; } = 8;
+    /// <summary>The most of the army held in Ambush, as a share of its points.</summary>
+    public double HoldBack { get; init; } = 0.5;
+    /// <summary>The points lost for each inch a unit ends farther than 6" from the nearest other of its side.</summary>
+    public double Together { get; init; } = 0;
+    /// <summary>How many plans it looks ahead from, how often it first plays out each (none: it takes the best as weighed), and what a plan 200 points short
+    /// of the best loses of its chance to win.</summary>
+    public int Foresees { get; init; } = 24;
+    public int Plays { get; init; } = 0;
+    public double Instinct { get; init; } = 0.4;
+    /// <summary>How both sides play in what it looks ahead to.</summary>
+    public Habits Habits { get; init; } = new();
     /// <summary>Easy's share of activations picked among the next few plans, and how many those are.</summary>
     public double Slips { get; init; } = 0.5;
     public int SlipChoices { get; init; } = 6;
+}
+
+/// <summary>How a side picks its activations in the rough play of <see cref="Skirmish"/>, found by playing sets of these against each other there.</summary>
+public sealed record Habits
+{
+    /// <summary>A marker by round, as in <see cref="Weights.Marker"/>; the last is what one pays that scores every round.</summary>
+    public IReadOnlyList<double> Marker { get; init; } = [45, 45, 140, 1500];
+    /// <summary>What a point of enemy shot counts for, and one struck down in a charge; and one lost to the blows back.</summary>
+    public double Shot { get; init; } = 2.7;
+    public double Fight { get; init; } = 2.6;
+    public double Back { get; init; } = 0.86;
+    /// <summary>The share of the danger where a unit goes that it minds.</summary>
+    public double Wary { get; init; } = 0.8;
+    /// <summary>The share left of a marker a move away, and of that again for each move more.</summary>
+    public double Near { get; init; } = 0.95;
+    public double Farther { get; init; } = 0.95;
+    /// <summary>What an enemy still to act this round is worth more to shoot, as a share.</summary>
+    public double Fresh { get; init; } = 0.57;
+    /// <summary>The share of a marker that charging the enemy off it is worth, and that a second unit of its own there is.</summary>
+    public double Deny { get; init; } = 1.6;
+    public double Second { get; init; } = 0.07;
+    /// <summary>The share that shooting counts for when the move is for nothing else.</summary>
+    public double Up { get; init; } = 0.25;
+    /// <summary>How far each choice is off by chance: neither side sees everything.</summary>
+    public double Noise { get; init; } = 0.15;
 }
