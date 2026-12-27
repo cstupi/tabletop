@@ -2,6 +2,63 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-26, teammates place a unit together
+
+Issue #128. While a team's unit is being deployed, every player of the team sees one set of models and may drag, place or cancel them; before, the first to click kept the others out until they placed it, cancelled or disconnected.
+
+Rulings:
+- Any teammate may move the models at any time. Whoever moved them last is in control, and the models stay where they were left.
+- A click on the empty table does nothing while the models are down.
+
+- **Wire.** `Presence.Take`, the order in which teammates took the layout. A client that sends none counts as 0, so an older one cannot take the models back.
+- **Server.** A Place of a unit that is already placed is refused under every enforcement setting (`HandMoves.AlreadyPlaced`); Silent and Warn let a late one move it.
+- **Godot client.** `DeployView.Holder` and `DecisionBox.Follow`. The browser client still shows the unit only once it is placed.
+
+## 2026-12-25, fewer clicks, second pass
+
+Issue #152. Questions with one sensible answer are no longer asked. Unfinished games play on under this; a question already open or answered in one still reads.
+
+- **Shooting.** The target card opens at once, with a Don't shoot button; the Shoot or Don't shoot question before it is gone.
+- **Extra attacks.** Predator, Primal, Bloodborn, Clan Warrior, Royal Warrior and the like roll at once. A Hazardous weapon's are still asked for.
+- **Reanimation.** Always restores, models before wounds. It asks which model returns only when more could return than the roll restores and they differ in weapons, rules or wounds. The log reads `1 model restored` or `2 wounds healed`, where it said `wounded`.
+- **One target.** A Charge, a spell and Retreating Strike with one legal target take it.
+- **Engine.** `Complete.Answer`: a step that took its one target logs it as `StepCompleted.Answer`, where the clients, the log and the simulator read a picked one.
+
+## 2026-12-25, the 3.6 army rules play as the books print them now
+
+One Page Rules reworded 43 Grimdark Future 3.6 army rules and 21 Age of Fantasy ones after they were first entered. The texts are the books' again, and 27 Grimdark Future rules play differently; Age of Fantasy already played this way. Every unfinished 3.6 game moves to them. 3.5.1 is unchanged.
+
+- **"Over 9"/6" away" is gone.** Rules that help an attacker (Devout, Ferocious, Havocbound, Infected, Targeting Visor, Versatile Warrior, Warbound, Watchborn) work against the closest valid target. Rules that help a defender (Changebound, Darkborn, Hive Bond, Hold the Line, Knightborn, Machine-Fog, Melee Shrouding, Ranged Shrouding, Screened, Shadowborn, Versatile Defense) work until the unit has activated and moved that round; Darkborn, Shadowborn and the two Shroudings worked always before.
+- **Changed numbers.** Fragment, Obliterate and Reap re-roll successful Defense results of 4-6 (was 5-6), and Fragment works on Defense 4+ to 6+. Targeting Visor deals an extra hit on a 6 to hit (was +1 to hit). Enhanced Darkborn and Enhanced Shadowborn always take 4"/2" off the attacker's range (was 8"/4").
+- **Simulator.** `SuiteCatalog.Army36R.cs` plays them through the Age of Fantasy games' builders.
+
+## 2026-12-25, renaming a unit
+
+Issue #89. The army page renames a unit from its heading, as it renames the army. `UnitPatch` takes an optional `Name`; a name alone leaves the unit's meshes, and a Reinforcement copy is renamed with its original. A game keeps the names it was created with; a new game takes the new ones. Re-importing takes the list's names again.
+
+## 2026-12-24, offering a Charge costs less in a Teleport game
+
+Issue #156. In an all-Teleport game the slowest command took about 290 ms, most of it building jump reaches to decide whether to offer a Charge; it now takes about 120 ms, and the mean command 14 ms, from 27. No rule changes.
+
+- **Rules.** `ActivationChoices` and Instinctive ask `GfMelee.HasChargeTarget`, which stops at the first enemy unit in reach, the nearest tried first. `ChargeTargets` still lists them all, in the same order.
+- **Geometry.** `Movement.ContactInReach` takes several targets, models of one unit, and builds one `MoveReach` for them, where each pair of models had its own.
+- **Tests.** Over random tables, the several-target answer equals a reach built for each target; `HasChargeTarget` equals a non-empty `ChargeTargets`. `EngineWork` counts contact searches, one a model and enemy unit, and `CommandCostTests` limits them over `reference-teleport`.
+
+## 2026-12-24, anyone can time the server
+
+Issue #156. `dotnet run --project sim -c Release -- timing <scenario> [--seed N]` replaces the scratch program the issue's figures came from.
+
+- **Simulator.** `timing` plays a game twice: the first counts `EngineWork`, the second is timed. It prints the times by command kind, the slowest three, the counts and a hash of the events, which shows whether two builds played the same game. `reference` and `reference-teleport` are the issue's two games.
+- **Tests.** `CommandCostTests` plays the catalog's `reference` with the same counter; its limits are unchanged.
+
+## 2026-12-23, a command costs the server less
+
+Issue #156. A command had gone from about 4 ms to 33 ms since October, most of it collecting rules for charge distances. No rule changes.
+
+- **Engine.** `Lookup.WeaponProperties` returns at once when no weapon is asked about. `IGameRules.HasLegalTurn` answers "has this team a turn?" at the first option. `EngineWork` counts rule gathers and weapon searches.
+- **Rules.** `ActivationChoices`' second charge search reuses the first's distances; `SlowestDistance` settles its slowest model again only for a recorder.
+- **Tests.** `CommandCostTests` limits both counts per command over the reference game.
+
 ## 2026-12-23, Teleport and Ethereal in one drag
 
 Issue #153; spec `2026-12-22-teleport-in-one-drag-design.md`. A move that may have a Teleport or Ethereal placement in it is one drag and one Commit; the

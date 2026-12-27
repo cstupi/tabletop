@@ -293,6 +293,23 @@ public class HandMovesTests
         Assert.NotNull(HandMoves.Judge(h.State, again, TeamOf(h, 0)));
     }
 
+    /// <summary>Two teammates each pressed Place: the second does not move the unit the first placed, under any setting (issue #128).</summary>
+    [Theory]
+    [InlineData(Enforcement.Silent)] [InlineData(Enforcement.Warn)] [InlineData(Enforcement.Strict)]
+    public void A_second_Place_of_the_same_unit_is_refused(Enforcement enforcement)
+    {
+        var h = AtDeployment(enforcement);
+        var unit = h.Units(0)[0];
+        h.Answer(0, new SelectedPieces([unit]));
+        var place = new MoveModels(TestGames.Relocations(h.State, unit));
+        h.Dispatch(place, team: 0);
+        var (seq, stands) = (h.P.LastSeq, h.P.Models[place.Moves[0].ModelId].Location);
+        var late = new MoveModels([.. place.Moves.Select(m => m with { To = new OnTable(new Placement(new Point3(20, 6, 0), new Yaw(0))) })]);
+        var refused = Assert.Throws<InvalidOperationException>(() => h.Dispatch(late, team: 0));
+        Assert.Equal($"{RefusalReason.Illegal}: {h.P.Units[unit].Definition.Name} is already placed", refused.Message);
+        Assert.Equal((seq, stands), (h.P.LastSeq, h.P.Models[place.Moves[0].ModelId].Location));
+    }
+
     [Fact]
     public void A_later_Ask_ends_the_pick()
     {

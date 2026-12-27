@@ -66,7 +66,7 @@ public class ArmyRuleAuditHoldersTests
     // ---- 2. "When this unit is activated, pick one effect: … all models with this rule in this unit …" -----------------------------------
 
     static IReadOnlyList<AskOption> Offered(Sim sim) =>
-        sim.AskForOrNull(Samples.Team1) is { Question: AskQuestions.React, Legal: Options o } ? o.Choices : [];
+        sim.Offered(Samples.Team1);
 
     static Sim Activating(string rules, Unit actor)
     {

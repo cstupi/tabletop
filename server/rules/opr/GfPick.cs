@@ -30,9 +30,10 @@ public static class GfPick
 
     static bool IsPick(CatalogEntry e) => e is { Kind: CatalogKind.Model, Targeting: not null, Played: true };
 
-    /// <summary>"Once per game" on a pick entry: a usage_count row scoped to the game.</summary>
-    static bool OncePerGame(CatalogEntry e) =>
-        e.Effects.Any(f => f.Conditions.Any(c => c is { Kind: ConditionKind.UsageCount, Values: ["game", ..] }));
+    static bool OncePerGame(CatalogEntry e) => GfHooks.OncePerGame(e);
+
+    /// <summary>Its first question is the target, which a pass declines with nothing spent: no dice are rolled before it and it is no once-per-game use.</summary>
+    internal static bool OpensDirectly(CatalogEntry e) => DiceRow(e) is null && !OncePerGame(e);
 
     /// <summary>The entry's dice row: "roll one die", "roll 3 dice"; its add_hit children are what each success deals.</summary>
     static Effect? DiceRow(CatalogEntry e) => e.Effects.FirstOrDefault(f => f.Kind == EffectKind.Roll);
@@ -175,7 +176,7 @@ public static class GfPick
             // countFromParameter: 1 to X units, `count` when the carrier has no X.
             var most = entry.Targeting!.CountFromParameter ? Math.Clamp(x ?? entry.Targeting.Count, 1, eligible.Count) : 1;
             var prompt = most > 1 ? $"{entry.Name}: pick up to {most} targets" : dice is null ? $"{entry.Name}: pick a target" : $"{entry.Name}: pick a target ({index + 1} of {count})";
-            return new OpenAsks([ctx.Ask(GfNames.RuleTarget, prompt, ctx.ActorTeam!.Value, new PieceSelection(eligible, 1, most, Range: new TargetRange(entry.Name, entry.Targeting.Range, model)), allowPass: true)]);
+            return new OpenAsks([ctx.Ask(GfNames.RuleTarget, prompt, ctx.ActorTeam!.Value, new PieceSelection(eligible, 1, most, Range: new TargetRange(entry.Name, entry.Targeting.Range, model)), allowPass: true, rule: entry.Name)]);
         }
     }
 
@@ -207,7 +208,7 @@ public static class GfPick
             {
                 var inches = move.EffectiveAmount(null);
                 if (ctx.History.LastClosed("move") is not { } moved)
-                    return new OpenAsks([ctx.Ask("move", $"{entry.Name}: move up to {inches}\"", ctx.ActorTeam!.Value, GfMoves.ForcedMoveRegion(ctx, targetUnit, inches), allowPass: true)]);
+                    return new OpenAsks([ctx.Ask("move", $"{entry.Name}: move up to {inches}\"", ctx.ActorTeam!.Value, GfMoves.ForcedMoveRegion(ctx, targetUnit, inches), allowPass: true, rule: entry.Name)]);
                 changes.AddRange(GfMoves.ApplyForcedMove(ctx, targetUnit, inches, GfAnswers.Moves(ctx.State, moved)).Changes);
                 ctx.Applied.Add(entry.Name);
             }

@@ -19,14 +19,16 @@ public static partial class SuiteCatalog
         static IReadOnlyList<ScenarioModel> BladesP(string entry) =>
             [.. Enumerable.Range(1, 2).SelectMany(u => Enumerable.Range(1, 3).Select(m => new ScenarioModel(u, m, u == 1 && m == 1 ? [R(1, entry)] : [], Weapons: [Blade(6)])))];
 
-        /// <summary>Three models of twelve-shot rifles, all with Predator: each shooting rolls 36 dice, so two 6s come up in the first.</summary>
-        static IReadOnlyList<ScenarioModel> PredatorsP => [.. Enumerable.Range(1, 3).Select(m => new ScenarioModel(1, m, [R(1, "Predator")], Weapons: [Gun(12, [])]))];
+        /// <summary>One Tough(12) model with Predator and a 36-shot Hazardous rifle, whose extra attacks are asked for: Hazardous rolls a pool a model, so
+        /// one model is one roll, and two 6s come up in the first.</summary>
+        static IReadOnlyList<ScenarioModel> PredatorsP =>
+            [new ScenarioModel(1, 1, [R(1, "Predator"), R(1, "Tough", 12)], Weapons: [Gun(36, [new ScenarioRule(0, "Hazardous")])])];
 
         /// <summary>Predator's Ask scripted Yes or No. Declined, Predator records itself as acting nowhere, so that game covers nothing (its checks name Predator).</summary>
         static TestGame PredatorAsksP(string name, bool yes) =>
             Game(Books36.AlienHives, name, Play.Shoots, yes ? ["Predator"] : [], [], [],
                 [ExtraAttacks("Predator", By("Predator", when: When.Shooting), [6], PredatorText + " (shooting)"), PredatorAsked(PredatorText, yes)],
-                carriers: PredatorsP, units: 1, enemyUnits: 1, enemy: [R(1, "Tough", 12)],
+                carriers: PredatorsP, models: 1, units: 1, enemyUnits: 1, enemy: [R(1, "Tough", 12)],
                 more: s => s.Match("extra_attacks", (ask, _) => AskPicks.Labeled(ask, yes ? "Yes" : "No"))).In36();
 
         const string PredatorText = "\"For each unmodified roll of 6 to hit when attacking, this model may roll +1 attack with that weapon. This rule doesn’t apply to newly generated attacks.\"";

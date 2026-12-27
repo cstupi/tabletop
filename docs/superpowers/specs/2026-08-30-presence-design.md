@@ -51,7 +51,11 @@ Presence   participant     id
            placements      [piece id, position, yaw, kind]     kind = held | proposed
                            a piece id is any placeable: model, terrain placement, marker (09-04)
            measurement     point, point         or none
+           take            number               or none: whose layout of the team's deployment pick stands
 ```
+
+**A team lays its deployment pick out once** (owner ruling, 2026-12-26, issue #128): any player of the team may move the models at any
+time, and whoever moved them last holds the layout. `take` is that order, the highest standing.
 
 **There is no spectator, so there is no second identity.** Games are public and anyone
 logged in may join. ~~Someone who wants to watch joins a third team and does not act~~ —

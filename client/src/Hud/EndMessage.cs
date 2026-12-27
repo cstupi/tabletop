@@ -95,7 +95,7 @@ public partial class EndMessage : Control
         }
         // The header's tiles, larger: band, name, score.
         HudBits.Clear(_scores);
-        foreach (var tile in HeaderView.Tiles(p, game, names, _s.MyTeamIds)) _scores.AddChild(ScoreTile(tile));
+        foreach (var tile in HeaderView.Tiles(p, game, names, _s.MyTeamIds, _s.Scores)) _scores.AddChild(ScoreTile(tile));
         HudBits.Clear(_buttons);
         if (ended)
         {
@@ -115,7 +115,7 @@ public partial class EndMessage : Control
         b.Pressed += pressed; _buttons.AddChild(b);
     }
 
-    /// <summary>A team's score as the header draws it, larger: the band down its left edge, the name in its colour, the numeral and VP.</summary>
+    /// <summary>A team's score as the header draws it, larger: the band down its left edge, the name in its colour, the numeral and what it counts.</summary>
     static Control ScoreTile(TeamTile t)
     {
         var tile = new PanelContainer();
@@ -128,7 +128,7 @@ public partial class EndMessage : Control
         var name = new Label { Text = t.Name.ToUpperInvariant(), VerticalAlignment = VerticalAlignment.Center }; name.AddThemeColorOverride("font_color", Ui.Team(t.Ordinal)); row.AddChild(name);
         var score = new Label { Text = t.Score.ToString(), VerticalAlignment = VerticalAlignment.Center };
         score.AddThemeFontSizeOverride("font_size", Ui.Current.Body.Size * 2); row.AddChild(score);
-        row.AddChild(new Label { Text = "VP", ThemeTypeVariation = Variation.Dim, VerticalAlignment = VerticalAlignment.Center });
+        row.AddChild(new Label { Text = t.Word, ThemeTypeVariation = Variation.Dim, VerticalAlignment = VerticalAlignment.Center });
         return tile;
     }
 

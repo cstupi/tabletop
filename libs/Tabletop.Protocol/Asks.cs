@@ -8,10 +8,12 @@ namespace Tabletop.Protocol;
 /// Any seat of an addressed team may answer it, for any unit of the team (rulebook p.50 Team Games: "the turn order is on a team basis and not
 /// on a player basis"; owner ruling: "Either player from the team can take the activation across any unit in their team."); the log records
 /// who. FrameId is null for the scheduler's Asks. WindowKind names the window (before-attacking, casting); null when the Ask is not a window.
+/// Rule names the rule or spell whose use the Ask is, which the clients title it by, show the text of and name its buttons for (a move Hit & Run or
+/// Mind Control makes, Versatile Attack's effects, a Buff's target); null for the game's own questions.
 /// </summary>
 public sealed record Ask(
     Guid Id, string Question, string Prompt, IReadOnlyList<Guid> Teams, LegalSet Legal,
-    bool AllowPass, bool Sealed, string? WindowKind, Guid? FrameId);
+    bool AllowPass, bool Sealed, string? WindowKind, Guid? FrameId, string? Rule = null);
 
 /// <summary>
 /// A discrete choice. Pieces are the ids to highlight (for activate: the unit). Note, when set, is the ruleset's reason this
@@ -55,6 +57,7 @@ public static class GameOverChoices
 [JsonDerivedType(typeof(Assignment), "assignment")]
 [JsonDerivedType(typeof(MoveRegion), "move_region")]
 [JsonDerivedType(typeof(TokenSpend), "token_spend")]
+[JsonDerivedType(typeof(MarkerPlacement), "marker_placement")]
 [JsonDerivedType(typeof(Confirmation), "confirmation")]
 public abstract record LegalSet;
 public sealed record Options(IReadOnlyList<AskOption> Choices) : LegalSet;
@@ -189,6 +192,14 @@ public sealed record AwayFrom(Guid UnitId, double Over);
 /// serves every addressed team, and it discloses nothing: token counts are in every client's projection.
 /// </summary>
 public sealed record TokenSpend(IReadOnlyDictionary<Guid, int> MaxByModel) : LegalSet;
+/// <summary>
+/// Put an objective marker on the table with its centre within Within inches of the base edge of any of Near (OPR Relic Hunt, Capture &amp; Hold: "dropped within
+/// 1”"). Near is the models where they stand or, for a destroyed unit, last stood, with their bodies, since those are no longer on the table.
+/// </summary>
+public sealed record MarkerPlacement(Guid MarkerId, IReadOnlyList<PlacedModel> Near, double Within) : LegalSet
+{
+    public bool Allows(Point2 centre) => Near.Any(m => Distance.EdgeToEdge(m, centre) <= Within + 1e-6);
+}
 public sealed record Confirmation : LegalSet;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
@@ -198,6 +209,7 @@ public sealed record Confirmation : LegalSet;
 [JsonDerivedType(typeof(Assigned), "assigned")]
 [JsonDerivedType(typeof(Destinations), "destinations")]
 [JsonDerivedType(typeof(TokensSpent), "tokens_spent")]
+[JsonDerivedType(typeof(MarkerPlaced), "marker_placed")]
 [JsonDerivedType(typeof(Confirmed), "confirmed")]
 [JsonDerivedType(typeof(Passed), "passed")]
 public abstract record AskAnswer;
@@ -211,6 +223,7 @@ public sealed record Destinations(IReadOnlyList<ModelRelocation> Moves, bool Con
 public sealed record ModelJump(Guid ModelId, string Rule, Placement From, Placement To);
 /// <summary>Tokens paid per model. A model absent from Counts paid nothing; an empty map says what Passed says.</summary>
 public sealed record TokensSpent(IReadOnlyDictionary<Guid, int> Counts) : AskAnswer;
+public sealed record MarkerPlaced(Point3 Position) : AskAnswer;
 public sealed record Confirmed : AskAnswer;
 /// <summary>A real answer, logged; only legal when the Ask allows it.</summary>
 public sealed record Passed : AskAnswer;

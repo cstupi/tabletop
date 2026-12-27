@@ -32,9 +32,10 @@ public class GfPredator36Tests
     static Sim Game(string rules, GameState state, params int[] dice) =>
         new(state.Under(rules), rules == RuleSets.Gf360.Id ? GrimdarkFutureRules.V360 : GrimdarkFutureRules.V351, Props(rules), new ScriptedDice(dice));
 
+    /// <summary>The optional rule rides a Hazardous weapon, whose extra attacks are asked for (GfFewerClicksTests holds the others').</summary>
     static (Sim Sim, Tabletop.Content.Unit Shooter) Shoot(string rules, string rule, params int[] dice)
     {
-        var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 2, P(rule))); var target = Unit("T", "4+", "6+", [], 1, [P(GfNames.Tough, 20)]);
+        var shooter = Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 2, rule == Predator ? [P(rule), P(GfNames.Hazardous)] : [P(rule)])); var target = Unit("T", "4+", "6+", [], 1, [P(GfNames.Tough, 20)]);
         var sim = Game(rules, State([shooter], [target], x1: -4, x2: 4), dice);
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [target.Id], shooter.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold));
         return (sim, shooter);
@@ -97,7 +98,7 @@ public class GfPredator36Tests
     /// </summary>
     static Sim ShootPrimal(params int[] dice)
     {
-        var shooter = Unit("Shooter", "4+", "4+", [], 1, [P("Primal"), P("Enhanced Primal")], Gun("Rifle", "24\"", 2));
+        var shooter = Unit("Shooter", "4+", "4+", [], 1, [P("Primal"), P("Enhanced Primal")], Gun("Rifle", "24\"", 2, P(GfNames.Hazardous)));
         var target = Unit("T", "4+", "6+", [], 1, [P(GfNames.Tough, 20)]);
         var sim = new Sim(State([shooter], [target], x1: -4, x2: 4).Under(RuleSets.Gf360.Id), GrimdarkFutureRules.V360, TestProperties.Core36, new ScriptedDice(dice));
         sim.Start(GfNames.AttackSequence, new SequenceContext(shooter.Id, [target.Id], shooter.Models.SelectMany(m => m.Weapons.Select(w => w.Id)).ToList(), GfNames.Hold));

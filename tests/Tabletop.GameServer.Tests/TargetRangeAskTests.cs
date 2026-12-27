@@ -23,12 +23,14 @@ public class TargetRangeAskTests
     public void A_spells_target_question_names_the_spell_its_range_and_the_caster(string rules)
     {
         var wizard = Unit("Wizard", "4+", "4+", [], 1, [P("Caster", 3)]);
-        var state = State([wizard], [Unit("B", "4+", "4+", [], 1, [])], x1: -4, x2: 4);
+        var (b, c) = (Unit("B", "4+", "4+", [], 1, []), Unit("C", "4+", "4+", [], 1, []));
+        var state = State([wizard], [b, c], x1: -4, x2: 4);
         var (s, inner) = rules == RuleSets.Gf360Id ? (state.Under(RuleSets.Gf360Id), GrimdarkFutureRules.V360) : (state, GrimdarkFutureRules.V351);
         var sim = new Sim(s, inner, TestProperties.WithSpells(Fireball), new ScriptedDice(Enumerable.Repeat(5, 20).ToArray()));
+        sim.Beside(b.Id, c.Id);
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(wizard.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen(GfCasting.CastOption));
+        sim.Use(Samples.Team1, GfCasting.CastOption);
         for (var i = 0; i < 6 && sim.AskFor(Samples.Team1).Question != "spell_targets"; i++)
         {
             var ask = sim.AskFor(Samples.Team1);
@@ -54,7 +56,7 @@ public class TargetRangeAskTests
         var sim = new Sim(s, inner, TestProperties.WithSpells(Fireball), new ScriptedDice(Enumerable.Repeat(5, 20).ToArray()));
         sim.Append([new SpellTokensSet(wizard.Models[0].Id, 3)]);
         sim.Start(GfNames.HoldSeq, new SequenceContext(wizard.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen(GfCasting.CastOption));
+        sim.Use(Samples.Team1, GfCasting.CastOption);
         var cast = sim.AskFor(Samples.Team1);
         Assert.Equal("cast", cast.Question);
         var fireball = Assert.Single(((Options)cast.Legal).Choices, c => c.Id.StartsWith("Fireball|", StringComparison.Ordinal));
@@ -64,7 +66,7 @@ public class TargetRangeAskTests
     [Fact]
     public void A_pick_rules_before_attacking_option_carries_its_range_from_the_carrying_model()
     {
-        var a = Unit("A", "4+", "4+", [], 1, [P("Defense Debuff")], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, []);
+        var a = Unit("A", "4+", "4+", [], 2, [P("Defense Debuff")], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, []);   // two carriers: a list
         var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(Enumerable.Repeat(5, 20).ToArray()));
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
         var react = sim.AskFor(Samples.Team1);
@@ -79,7 +81,7 @@ public class TargetRangeAskTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Defense Debuff")], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, []);
         var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, TestProperties.Core, new ScriptedDice(Enumerable.Repeat(5, 20).ToArray()));
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Defense Debuff", a.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key("Defense Debuff", a.Models[0].Id));
         var pick = Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal);
         Assert.Equal(new TargetRange("Defense Debuff", 18, a.Models[0].Id), pick.Range);
     }

@@ -72,12 +72,11 @@ public class ArmyRulesContentTests
         var a = Unit("A", "4+", "4+", [], 1, [P("Defense Debuff")], Gun("Rifle", "24\"", 1)); var b = Unit("B", "4+", "4+", [], 1, [P("Tough", 6)]);
         var sim = new Sim(State([a], [b], x1: -6, x2: 6), GrimdarkFutureRules.V351, Core, new ScriptedDice(Enumerable.Repeat(5, 20).ToArray()));
         sim.Start(GfNames.HoldSeq, new SequenceContext(a.Id, [], [], GfNames.Hold));
-        sim.Answer(Samples.Team1, new Chosen(GfPick.Key("Defense Debuff", a.Models[0].Id)));
+        sim.Use(Samples.Team1, GfPick.Key("Defense Debuff", a.Models[0].Id));
         Assert.Equal([b.Id], Assert.IsType<PieceSelection>(sim.AskFor(Samples.Team1).Legal).Eligible);
         sim.Answer(Samples.Team1, new SelectedPieces([b.Id]));
         Assert.Equal("Defense Debuff", Assert.Single(sim.Unit(b.Id).Grants).EntryName);
         static bool Debuffed(StepCompleted s) => s.Rolls.SelectMany(r => r.Modifiers).Any(m => m.Source == "Defense Debuff" && m.Amount == -1);
-        sim.Answer(Samples.Team1, new Chosen("shoot"));
         sim.Answer(Samples.Team1, new Assigned(new Dictionary<string, Guid> { ["Rifle"] = b.Id }));
         Assert.True(Debuffed(sim.Steps("roll-to-block").Single()));
         Assert.Empty(sim.Unit(b.Id).Grants);

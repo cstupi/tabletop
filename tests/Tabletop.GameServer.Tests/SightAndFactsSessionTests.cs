@@ -228,6 +228,24 @@ public class SightAndFactsSessionTests
     }
 
     [Fact]
+    public async Task Facts_carry_the_scores_and_are_broadcast_when_they_change()
+    {
+        var rules = FakeRules.Gf();
+        rules.ScoresHook = GfScoring.Line;
+        var (session, _, _, _, _) = await PlayingAsync(rules: rules);
+        var clay = new RecordingClient(Samples.P1);
+        await session.ConnectAsync(clay);
+        Assert.Equal("held", clay.Received.OfType<ModelFacts>().Single().Scores!.Word);
+        clay.Received.Clear();
+        await session.ReceiveAsync(clay, new CommandMessage(Guid.CreateVersion7(), new SetScore(Samples.Team1, 2)));
+        var scores = clay.Received.OfType<ModelFacts>().Single().Scores!;
+        Assert.Equal(("VP", 2), (scores.Word, scores.Teams[Samples.Team1]));
+        clay.Received.Clear();
+        await session.ReceiveAsync(clay, new CommandMessage(Guid.CreateVersion7(), new SetScore(Samples.Team1, 2)));
+        Assert.DoesNotContain(clay.Received, m => m is ModelFacts);
+    }
+
+    [Fact]
     public async Task Facts_carry_the_objective_standings_and_are_broadcast_when_they_change()
     {
         var marker = Guid.CreateVersion7();

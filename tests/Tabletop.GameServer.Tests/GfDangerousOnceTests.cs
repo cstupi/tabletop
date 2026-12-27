@@ -73,7 +73,7 @@ public class GfDangerousOnceTests
         sim.Start(GfNames.RushSeq, new SequenceContext(unit.Id, [], [], GfNames.Rush));
         sim.Answer(Samples.Team1, new Destinations([Shifted(sim, m, 5)], Continues: true));    // through the first piece
         Assert.Equal(1, Tests(sim));
-        Assert.Equal(AskQuestions.React, sim.AskFor(Samples.Team1).Question);
+        Assert.Equal("cast", sim.AskFor(Samples.Team1).Question);
         sim.Answer(Samples.Team1, new Passed());
         Assert.Equal("move", sim.AskFor(Samples.Team1).Question);
         sim.Answer(Samples.Team1, new Destinations([Shifted(sim, m, 6)]));                     // through the second

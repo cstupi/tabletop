@@ -35,12 +35,14 @@
   import PieceMenu from './PieceMenu.svelte';
   import WaitingPanel from './WaitingPanel.svelte';
   import { intentOf, textFocused } from './keys';
+  import { layered, PingArrows } from './pings';
   import { isWatching } from './waiting';
   import { RangeRingCache, ringsOverlay, type RingLayer } from './rangeRings';
   import { actorOf, sheetFocusOf, teamOf } from './sheetFocus';
   import { midDeploy } from './deployView';
   import { PlacingFocus } from './setAsideView';
   import { KeepAwayCache, keepAwayFor, SHADE, SHADE_WORDS } from './keepAwayArea';
+  import { dropArea } from './carriedMarkers';
   import { TargetRangeCache, targetRangeFor } from './targetRangeArea';
   import { ZoneReachCache, zoneReachOrdinal } from './zoneReachArea';
   import { AllThreatCache, ThreatRingCache, pinnedThreat, shownThreats, threatsWanted } from './threatRings';
@@ -168,6 +170,20 @@
     return () => { stop(); woundFloats.clear(); };
   });
 
+  // Every ping, mine too, in its sender's team colour; none over a replay.
+  const pingArrows = new PingArrows();
+  const floating = layered(woundFloats, pingArrows);
+  let pointed: { x: number; y: number } | null = null;                    // the pointer's place on the table; null off the board
+  $effect(() => {
+    const conn = connection;
+    const stop = conn.onPing((ping) => {
+      const game = conn.state.game, team = game?.participants.find((x) => x.id === ping.sender)?.teamId;
+      const ordinal = game?.teams.find((t) => t.id === team)?.ordinal;
+      pingArrows.add(ping.point, ordinal === undefined ? '#d3d3d3' : teamColour(ordinal), performance.now());
+    });
+    return () => { stop(); pingArrows.clear(); };
+  });
+
   $effect(() => {
     const conn = connection;
     const b = new DecisionBox({
@@ -178,6 +194,7 @@
       send: (command) => conn.sendCommand(command),
       onRefused: (listener) => conn.onRefused((refused) => listener(refused)),
       selected: () => selection?.pieceId ?? null,
+      geometry: () => geometry,
     }, moves);
     const stops = [
       b.subscribe((p) => { panel = p; }),
@@ -398,9 +415,10 @@
   const targetLayer = $derived.by((): RingLayer | null => {
     const p = shown, s = snap;
     if (geometry === null || p === null || s === null || s.game === null || isWatching(s) || actingTeam === null) return null;
+    const ask = askMine(p, s.game, actingTeam)?.ask;
     // An expanding card's looked-over option (DecisionPanel.preview) while no target is being picked.
-    const range = targetRangeFor(askMine(p, s.game, actingTeam)?.ask) ?? panel.preview ?? null;
-    const ring = range === null ? null : targetRangeCache.of(geometry, p, range);
+    const range = targetRangeFor(ask) ?? panel.preview ?? null;
+    const ring = ask?.legal.kind === 'marker_placement' ? dropArea(geometry, ask.legal) : range === null ? null : targetRangeCache.of(geometry, p, range);
     const ordinal = s.game.teams.find((t) => t.id === actingTeam)?.ordinal ?? 1;
     return ring === null ? null : { rings: [ring], colour: teamColour(ordinal) };
   });
@@ -498,7 +516,10 @@
       if (hit?.kind === 'model') clickModel(hit.id, mods);
       else { selected = new Set(); selection = hit === null ? null : { pieceId: hit.id, modelIds: [] }; }   // D3: a marker or terrain piece is selectable too
     },
-    onHover(hit: BoardHit | null) {                           // D3: the hovered unit, for the enemy strip and the hover label
+    onLeave() { pointed = null; },
+    onHover(hit: BoardHit | null, at: { x: number; y: number }) {
+      pointed = at;
+      // D3: the hovered unit, for the enemy strip and the hover label
       const unit = hit?.kind === 'model' ? snap?.projection?.models.get(hit.id)?.unitId ?? null : null;
       if (unit !== pointedUnit) pointedUnit = unit;
       const terrain = hit?.kind === 'terrain' ? hit.id : null;
@@ -507,7 +528,7 @@
       if (marker !== hoveredMarker) hoveredMarker = marker;
     },
     onDragStart: (hit, at, mods) => drags.onDragStart(hit, at, mods),    // D2: a model, or a marker, in hand; anything else pans
-    onDragMove: (at, mods) => drags.onDragMove(at, mods),
+    onDragMove: (at, mods) => { pointed = at; drags.onDragMove(at, mods); },
     onDragEnd: (at, mods) => drags.onDragEnd(at, mods),
     onDragCancel: () => drags.onDragCancel(),
     onBoxStart: (at) => drags.onBoxStart(at),                            // Shift+drag anywhere: a box that picks my team's models
@@ -596,6 +617,8 @@
     const intent = intentOf(e.key, mods);
     if (intent === null) return;
     if (drags.onKey(intent, e.shiftKey)) { e.preventDefault(); return; }   // D2: Q/E, 1–5 and Enter while a drag is in hand
+    // Tab with the pointer off the board, or in a form control, is the browser's: the next control.
+    if (intent.kind === 'ping') { if (pointed !== null && snap !== null && !isWatching(snap)) { connection.ping({ x: pointed.x, y: pointed.y, z: 0 }); e.preventDefault(); } return; }
     if (intent.kind === 'sight') { sightHeld = true; e.preventDefault(); return; }
     if (intent.kind === 'toggleRangeRings') { changeSettings((x) => ({ ...x, rangeRings: !x.rangeRings })); e.preventDefault(); return; }
     if (intent.kind === 'toggleAllThreats') { allThreatsOn = !allThreatsOn; e.preventDefault(); return; }
@@ -615,7 +638,7 @@
     {#if scene === null || snap === null}
       <Loading text={waitText(snap)} />
     {:else}
-      <Board {scene} bind:view {extent} {interaction} selected={drawnSelection} overlays={[...(keptDrawn === null ? [] : [keptDrawn]), ...overlays, ...(ringsDrawn === null ? [] : [ringsDrawn]), ...(sightDrawn === null ? [] : [sightDrawn]), ...(infoOverlay === null ? [] : [infoOverlay]), ...standingDrawn]} {warned} dimmed={sightView?.dimmed} models="bases" {glow} {marks} floating={woundFloats} {resetAt}>
+      <Board {scene} bind:view {extent} {interaction} selected={drawnSelection} overlays={[...(keptDrawn === null ? [] : [keptDrawn]), ...overlays, ...(ringsDrawn === null ? [] : [ringsDrawn]), ...(sightDrawn === null ? [] : [sightDrawn]), ...(infoOverlay === null ? [] : [infoOverlay]), ...standingDrawn]} {warned} dimmed={sightView?.dimmed} models="bases" {glow} {marks} {floating} {resetAt}>
         {#snippet above(project, scale, size)}
           {#if unitActions !== null && box !== null}<UnitActions actions={unitActions} targets={unitTargets} {box} {panel} {scene} woundLine={actionWoundLine} {project} {scale} {size}
             names={unitName} onHoverUnit={(u) => { pointedUnit = u; }} obstacles={frame.obstacles} onPlaced={(r) => { unitBar = r; }} />{/if}

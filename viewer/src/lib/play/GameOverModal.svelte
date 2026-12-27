@@ -26,7 +26,7 @@
 
   const model = $derived(snap.projection !== null && snap.game !== null ? gameOverOf(snap.projection, snap.game, actingTeam) : null);
   const names = $derived(snap.projection !== null && snap.game !== null ? new Names(snap.game, snap.projection) : null);
-  const teamTiles = $derived(snap.projection !== null && snap.game !== null && names !== null ? tiles(snap.projection, snap.game, names, myTeams) : []);
+  const teamTiles = $derived(snap.projection !== null && snap.game !== null && names !== null ? tiles(snap.projection, snap.game, names, myTeams, snap.scores) : []);
   const note = $derived(model === null ? null
     : model.stage === 'choose' ? (snap.game === null ? null : playingAs(snap.game, myTeams, actingTeam)) : model.stage === 'waiting' ? null : model.note);
   const ordinalOf = (team: string): number => snap.game?.teams.find((t) => t.id === team)?.ordinal ?? 0;
@@ -86,7 +86,7 @@
     <div class="tiles">
       {#each teamTiles as t (t.teamId)}
         <span class="tile" style:--team={teamColour(t.ordinal)}>
-          {#if t.mine}<HudIcon name="player" size={18} />{/if}<span class="name">{t.name}</span><span class="num points">{t.score}</span><span class="vp">VP</span>
+          {#if t.mine}<HudIcon name="player" size={18} />{/if}<span class="name">{t.name}</span><span class="num points">{t.score}</span><span class="vp">{t.word}</span>
         </span>
       {/each}
     </div>

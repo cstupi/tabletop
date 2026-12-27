@@ -56,6 +56,8 @@ public sealed class RulesEngine(IGameRules rules, PropertySet properties, IDiceS
         if (state.Projection.Ended is not null) return Emit.None;
         if (state.Projection.OpenAsks.Values.Any(a => a.Ask.FrameId is not null)) return Interpreter.StaleGates(state) is { Count: > 0 } stale ? new Emit(stale) : Emit.None;
         if (GameOverAsk.Settle(state) is { Count: > 0 } settled) return new Emit(settled);
+        if (state.Projection.OpenAsks.Count == 0 && !state.Projection.Stack.Any(f => rules.IsInterruption(f.Sequence)) && rules.Interruption(state, properties) is { } owed)
+            return new Emit(Interpreter.Start(state, owed.Sequence, owed.Context));
         var proposed = state.Projection.Stack.Count > 0 ? Interpreter.Advance(state) : scheduler.Advance(state, Interpreter);
         if (proposed.Count == 0) return Emit.None;
         var found = rules.JudgeAdvance(state, properties, proposed);

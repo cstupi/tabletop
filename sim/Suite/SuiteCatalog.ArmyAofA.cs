@@ -89,7 +89,6 @@ public static partial class SuiteCatalog
             var script = AnswerScript.Build()
                 .Match(AskQuestions.Activate, (ask, p) => AskPicks.Activate(ask, unit, p.Scheduler.Round <= 2 ? "Hold" : "Charge")
                     ?? AskPicks.Activate(ask, NearUnit, "Hold") ?? AskPicks.Activate(ask, FarUnit, "Hold"))
-                .Match("shoot_or_not", (ask, _) => AskPicks.Option(ask, c => c.Id == "shoot"))
                 .Match("declare_targets", (ask, p) => AskPicks.ShooterOf(ask, p) == unit ? AskPicks.AllAt(ask, p, p.Scheduler.Round == 1 ? FarUnit : NearUnit) : null)
                 .Match("charge_target", (ask, p) => AskPicks.Pieces(ask, p, p.Scheduler.Round == 3 ? NearUnit : FarUnit))
                 .Match("strike_back", (ask, _) => AskPicks.Option(ask, c => c.Id == "pass"));
@@ -111,7 +110,7 @@ public static partial class SuiteCatalog
                     ? new[] { new DiceFix("hit", 0, [6], new RollKey(unit, target, Action: action)) }
                     : [new DiceFix("hit", 0, [6], new RollKey(unit, target, Action: action)), new DiceFix("defense", 0, [1], new RollKey(unit, target, Action: action))])),
             ];
-            var game = new TestGame(name, ArmyGroup(RuleSets.Gf351.Id, book.Uid), scenario, [rules[^1]], dice, [check]).InAof();
+            var game = Under(book, new TestGame(name, ArmyGroup(RuleSets.Gf351.Id, book.Uid), scenario, [rules[^1]], dice, [check]));
             // roll-to-block lists a wound rule in Applied off the faces as rolled, before the fix sets its 1: the rule acts through the face map
             // deal-wounds reads (extra_wounds_<roll>_1), which stands in for Fired.In.
             return fix == ClosestFix.HitsAndBlocks

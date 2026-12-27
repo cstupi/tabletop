@@ -12,7 +12,7 @@ public sealed record FloatingResult(Guid UnitId, string Text, Point3? At);
 /// in focus (selected or hovered; ModelFacts.Standing, terrain standing spec: cover, difficult, dangerous, each its TerrainEffects icon and colour), and
 /// each condition the roster shows (not Bookkeeping's). A unit in focus shows every such condition; any other only those the theme has an icon for, and
 /// no terrain, so the table stays quiet. A condition with a ConditionBadges colour (fatigued) is a badge as the terrain's are, over every unit it is on.
-/// Per-model marks are ModelMarks.</summary>
+/// A unit carrying an objective marker, or a transport with one aboard, has its badge (CarriedMarkers). Per-model marks are ModelMarks.</summary>
 public static class UnitMarkers
 {
     public const string Cover = "cover";
@@ -75,6 +75,7 @@ public static class UnitMarkers
             if (focused && standing?.GetValueOrDefault(u.Id) is { } effects) icons.AddRange(effects.Select(n => Terrain(n, words)).OfType<MarkerIcon>());
             icons.AddRange(u.Conditions.Concat(on.SelectMany(m => m.Conditions)).Where(Bookkeeping.Shown).Where(c => focused || hasIcon(c)).Distinct()
                 .Order(StringComparer.Ordinal).Select(Condition));
+            icons.AddRange(CarriedMarkers.Over(p, u));
             if (on.Count == 0 || icons.Count == 0) continue;
             var at = on.Select(m => ((OnTable)m.Location).Placement.Position).ToList();
             list.Add(new(u.Id, new Point3(at.Average(q => q.X), at.Average(q => q.Y), on.Max(m => ((OnTable)m.Location).Placement.Position.Z + m.Slot.Height)), icons, focused));

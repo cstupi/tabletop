@@ -66,6 +66,67 @@ public class GfTeleportChargeTests
         Assert.Empty(GfMelee.ChargeTargets(s, TestProperties.Core36, a.Id));
     }
 
+    static TerrainPlacement Piece(double x, double y, double width, double length, TerrainDeclarations d) => new(Guid.CreateVersion7(), VisualRef.OfBuiltin("piece"), new Point3(x, y, 0), new Yaw(0), 1,
+        [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Area, Footprint.Rect(width, length), new Point2(0, 0), new Yaw(0), 0, 3, d, null))]);
+
+    /// <summary>Offering a Charge asks only whether there is a target (HasChargeTarget): the same answer as the whole list, over random layouts of
+    /// three enemy units, walls and woods.</summary>
+    [Theory]
+    [InlineData(RuleSets.Gf360Id, "Teleport")]
+    [InlineData(RuleSets.Aof36Id, "Ethereal")]
+    [InlineData(RuleSets.Gf360Id, "Fearless")]
+    public void Whether_there_is_a_charge_target_is_whether_the_list_has_one(string rules, string rule)
+    {
+        var props = rules == RuleSets.Aof36Id ? TestProperties.CoreAof : TestProperties.Core36;
+        var random = new Random(156);
+        int asked = 0, some = 0, several = 0, onlyTheCap = 0;
+        for (var layout = 0; layout < 60; layout++)
+        {
+            double In(double a, double b) => a + (b - a) * random.NextDouble();
+            var a = Unit("A", "4+", "4+", [], 3, [P(rule)], Melee("Fist", 1));
+            var foes = Enumerable.Range(0, 3).Select(i => Unit($"T{i}", "4+", "4+", [], random.Next(1, 4), [], Melee("Fist", 1))).ToList();
+            var terrain = Enumerable.Range(0, 5).Select(i => i < 2 ? Piece(In(18, 32), In(14, 34), In(0.5, 3), In(6, 20), TerrainDeclarations.Impassable)
+                : Piece(In(18, 32), In(14, 34), In(0.5, 9), In(6, 20), TerrainDeclarations.Difficult)).ToList();
+            var sim = Sim.Gf36(State([a], foes, terrain: terrain).Under(rules));
+            ModelRelocation Put(Guid m, double x, double y) => new(m, sim.Model(m).Location, new OnTable(new Placement(new Point3(x, y, 0), new Yaw(0))));
+            sim.Append([new ModelsMoved([.. a.Models.Select((m, i) => Put(m.Id, 16, 22 + 1.5 * i)),
+                .. foes.SelectMany(f => { double x = In(22, 38), y = In(12, 34); return f.Models.Select((m, i) => Put(m.Id, x, y + 1.5 * i)).ToList(); })])]);
+            var state = sim.State.Under(rules);
+            var distances = new Dictionary<Guid, double>();
+            foreach (var difficult in new[] { true, false })
+            {
+                var targets = GfMelee.ChargeTargets(state, props, a.Id, difficult);
+                Assert.Equal(targets.Count > 0, GfMelee.HasChargeTarget(state, props, a.Id, difficult));
+                Assert.Equal(targets.Count > 0, GfMelee.HasChargeTarget(state, props, a.Id, difficult, distances));     // as ActivationChoices asks twice
+                asked++;
+                if (targets.Count > 0) some++;
+                if (targets.Count > 1) several++;
+                if (!difficult && targets.Count > 0 && GfMelee.ChargeTargets(state, props, a.Id).Count == 0) onlyTheCap++;
+            }
+        }
+        Assert.InRange(some, asked / 10, asked - asked / 10);
+        // An Ethereal charge walks 6" at most beside its jump, so the 6" cap keeps none out.
+        Assert.True(several >= 5 && (rule == "Ethereal" || onlyTheCap >= 5), $"{asked} asked, {some} with a target, {several} with several, {onlyTheCap} kept out by the cap alone");
+    }
+
+    /// <summary>p.15: a unit inside a Transport has no position; its reach is 6" from the Transport, with Teleport or without.</summary>
+    [Theory]
+    [InlineData("Teleport", 6.5, true)]
+    [InlineData("Teleport", 9, false)]
+    [InlineData("Fearless", 6.5, true)]
+    public void A_unit_inside_a_transport_has_a_charge_target_within_six_inches_of_it(string rule, double x2, bool reached)
+    {
+        var a = Charger(rule); var bus = Unit("Bus", "4+", "4+", [], 1, [P("Transport", 6), P("Tough", 6)]);
+        Unit near = Target(), far = Target();
+        var sim = Sim.Gf36(State([bus, a], [near, far], x1: 0, x2: x2));                         // `far` is 12" along y
+        sim.Append([new ModelsMoved([new ModelRelocation(a.Models[0].Id, sim.Model(a.Models[0].Id).Location, new Inside(bus.Models[0].Id))])]);
+        foreach (var difficult in new[] { true, false })
+        {
+            Assert.Equal(reached ? [near.Id] : [], GfMelee.ChargeTargets(sim.State, TestProperties.Core36, a.Id, difficult));
+            Assert.Equal(reached, GfMelee.HasChargeTarget(sim.State, TestProperties.Core36, a.Id, difficult));
+        }
+    }
+
     [Fact]
     public void Charge_is_offered_on_the_activate_ask_when_only_teleport_reaches()
     {

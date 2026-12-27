@@ -28,6 +28,12 @@ public partial class TableView : Node3D
     public IReadOnlyList<WorldVolume> Volumes { get; private set; } = [];
     /// <summary>Ids whose nodes Redraw leaves where they are: a drop the server has not answered, a drag in hand.</summary>
     public Func<Guid, bool> IsHeld { get; set; } = _ => false;
+    /// <summary>The models of my team's deployment pick, whose one layout this client draws itself: PresenceOverlay draws no teammate's copy of them.</summary>
+    public IReadOnlySet<Guid> SharedPick { get => _sharedPick; set { if (_sharedPick.SetEquals(value)) return; _sharedPick = value; if (value.Count > 0) SharedPickChanged?.Invoke(); } }
+    IReadOnlySet<Guid> _sharedPick = new HashSet<Guid>();
+    public event Action? SharedPickChanged;
+    /// <summary>The models the Animator is gliding now.</summary>
+    public HashSet<Guid> Gliding { get; } = new();
     /// <summary>A model's node a batch of events takes off the table: true when the callee took it out of the model layer (a removed model
     /// falls, BattleFx); false drops it at once. Not asked on a new board.</summary>
     public Func<PieceNode, bool>? Removing { get; set; }
@@ -99,6 +105,7 @@ public partial class TableView : Node3D
     public override void _Process(double delta)
     {
         if (_session is null || Table is not { } table) return;
+        foreach (var n in _pieces.GetChildren().OfType<PieceNode>()) n.SetMoving(IsHeld(n.ModelId) || Gliding.Contains(n.ModelId));
         var stamp = new HashCode(); stamp.Add(table.Terrain.Count); foreach (var t in table.Terrain) stamp.Add(t);
         var bodies = _pieces.GetChildren().OfType<PieceNode>().Concat(_ghosts.GetChildren().OfType<PieceNode>()).ToList();
         foreach (var n in bodies) { stamp.Add(n.GlobalPosition); stamp.Add(n.Body); }
@@ -145,9 +152,8 @@ public partial class TableView : Node3D
     /// it touches no other layer, so a dragged ghost stays where it is.</summary>
     void SyncMarkers(TableState table)
     {
-        // A play marker wins over a setup marker of the same id: one disc per id.
-        var played = _session.Projection?.Markers.Values.ToList() ?? [];
-        var markers = table.Markers.Where(m => played.All(q => q.Id != m.Id)).Concat(played);
+        // One disc per id: a play marker wins over a setup marker of the same id, and a destroyed one is gone.
+        var markers = _session.Projection?.MarkersOnTable ?? table.Markers;
         Color? ControlColour(Marker m) => _session.Projection?.Control.TryGetValue(m.Id, out var holder) == true
             && _session.Game?.Teams.FirstOrDefault(t => t.Id == holder) is { } team ? Palette.Team(team.Ordinal) : null;
         var range = _session.MarkerRange;
