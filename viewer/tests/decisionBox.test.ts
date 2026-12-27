@@ -1,7 +1,9 @@
+import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { SendError, type ConnectionState, type SendOutcome } from '../src/lib/connection/gameConnection';
 import { Applier } from '../src/lib/live/apply';
 import { acting, teamsOf } from '../src/lib/lobby/seats';
+import DecisionBoxCard from '../src/lib/play/DecisionBox.svelte';
 import { DecisionBox, type Control, type DecisionPanel } from '../src/lib/play/decisionBox';
 import { RuleTexts } from '../src/lib/play/ruleTexts';
 import type { Board, Command, EventPayload, GameInfo, LegalSet, Refused, SetAsideRule } from '../src/lib/protocol/wire.generated';
@@ -423,6 +425,55 @@ describe('the decision box controller', () => {
     expect(rows(none).map((c) => c.kind === 'row' && c.label)).toEqual(['Rivals']);
   });
 
+  // Issue #162: "Picking several units on a card doesn't show which ones are selected".
+  const pickOf = (max: number) => {
+    const r = rig();
+    onTable(r);
+    r.apply(open(askOf({ kind: 'pieces', eligible: [r.s.squad.id, r.s.rivals.id], min: 1, max }, { question: max > 1 ? 'spell_targets' : 'charge_target', allowPass: false })));
+    r.box.render();
+    return r;
+  };
+
+  it('a pick of several marks each picked row, picked on the card or on the table', () => {
+    const r = pickOf(2);
+    const picked = () => rows(r).map((c) => c.kind === 'row' && c.picked);
+    expect(picked()).toEqual([false, false]);
+    r.box.press(`pick:${r.s.squad.id}`);
+    expect(picked()).toEqual([true, false]);
+    r.box.target(r.s.rival.id);
+    expect(picked()).toEqual([true, true]);
+    expect(r.labels()[0]).toBe('2 of 1–2');
+    r.box.press(`pick:${r.s.squad.id}`);
+    expect(picked()).toEqual([false, true]);
+  });
+
+  it('a pick of several marks shelved rows too', () => {
+    const r = rig();
+    r.apply(open(askOf({ kind: 'pieces', eligible: [r.s.squad.id, r.s.rivals.id], min: 1, max: 2 }, { question: 'deploy', allowPass: false })));
+    r.box.render();
+    r.box.press(`pick:${r.s.squad.id}`);
+    expect(rows(r).map((c) => c.kind === 'row' && c.picked)).toEqual([true, false]);
+  });
+
+  it('a pick of one carries no picked mark: it answers on the click', () => {
+    for (const c of rows(pickOf(1))) expect(c).not.toHaveProperty('picked');
+  });
+
+  it('the card draws a picked row pressed with a tick, and a pick of one with neither', () => {
+    const drawn = (r: ReturnType<typeof rig>) => render(DecisionBoxCard, { props: { box: r.box, panel: r.panel } }).body.match(/<button[^>]*class="tile row[^]*?<\/button>/g)!;
+    const r = pickOf(2);
+    r.box.press(`pick:${r.s.rivals.id}`);
+    const [squad, rivals] = drawn(r);
+    expect(squad).toContain('aria-pressed="false"');
+    expect(squad).toMatch(/class="tick[^"]* off/);
+    expect(rivals).toContain('aria-pressed="true"');
+    expect(rivals).toMatch(/class="tick/);
+    expect(rivals).not.toMatch(/class="tick[^"]* off/);
+    const one = drawn(pickOf(1));
+    expect(one).toHaveLength(2);
+    for (const row of one) { expect(row).not.toContain('aria-pressed'); expect(row).not.toContain('class="tick'); }
+  });
+
   it('declare_targets lists the closest units before any aim, and the aimed chip carries the tag', () => {
     const r = rig();
     onTable(r);
@@ -430,6 +481,7 @@ describe('the decision box controller', () => {
       { question: 'declare_targets', allowPass: false })));
     r.box.render();
     expect(rows(r).map((c) => c.kind === 'row' && [c.label, c.key, c.ordinal, c.plain])).toEqual([['Rivals · closest', '', 2, true]]);
+    expect(rows(r)[0]).not.toHaveProperty('picked');
     r.box.target(r.s.rival.id);
     expect(r.panel.controls.filter((c) => c.kind === 'chip').map((c) => c.kind === 'chip' && c.target)).toEqual([{ name: 'Rivals · closest', ordinal: 2 }]);
     const none = rig();

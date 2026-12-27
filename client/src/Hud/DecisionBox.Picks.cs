@@ -44,14 +44,20 @@ public partial class DecisionBox
         var count = new Label { ThemeTypeVariation = Variation.Numerals, Visible = sel.Max > 1 }; Add(count);
         Button? done = null;
         void Done() { if (pick.Answer() is { } answer) Send(ask, answer); }
-        void Refresh() { count.Text = pick.Count(names); if (done is not null) { done.Disabled = !pick.Ready; done.TooltipText = done.Disabled ? count.Text : ""; } }
+        var rows = new Dictionary<Guid, Button>();
+        void Refresh()
+        {
+            count.Text = pick.Count(names);
+            if (done is not null) { done.Disabled = !pick.Ready; done.TooltipText = done.Disabled ? count.Text : ""; }
+            foreach (var (id, row) in rows) row.SetPressedNoSignal(pick.Picked.Contains(id));
+        }
         void Toggle(Guid id)
         {
             switch (pick.Toggle(id))
             {
                 case PickChange.Added: _view.PieceAt(id)?.SetHighlight(Palette.Ghost); break;
                 case PickChange.Removed: _view.PieceAt(id)?.SetHighlight(Palette.Selected); break;
-                default: return;
+                default: Refresh(); return;                                          // a click past Max: the row flipped its own face, so set it back
             }
             if (pick.AnswersAtOnce) { Done(); return; }
             Refresh();
@@ -61,7 +67,7 @@ public partial class DecisionBox
         foreach (var shelved in PanelPicks(p, ask) ? [] : offTable)
         {
             var key = _numbered.FirstOrDefault(n => n.OptionId == shelved.ToString()).Key;
-            var tile = Row(shelved, key, names, () => Toggle(shelved));
+            var tile = rows[shelved] = Row(shelved, key, names, () => Toggle(shelved), several: sel.Max > 1);
             // The roster menu's Set aside beside a unit the server names (SetAsideView), so the unit is held from here too.
             if (_s.IsWatching || SetAsideView.SetAside(p, shelved, _s.MaySetAside) is not { } aside) { Add(tile); continue; }
             var line = new HBoxContainer(); line.AddThemeConstantOverride("separation", Space.S);
@@ -74,7 +80,8 @@ public partial class DecisionBox
         // A unit on the table (a charge's target, a spell's): a tile with its name and team band beside the glowing unit, so the card is
         // never an empty box (UX redesign part 2 → Pick a unit).
         if (offTable.Count == 0)
-            foreach (var unit in eligible.Where(p.Units.ContainsKey)) Add(Row(unit, 0, names, () => Toggle(unit), DecisionCard.TargetText(ask, unit, names.Piece(unit))));
+            foreach (var unit in eligible.Where(p.Units.ContainsKey))
+                Add(rows[unit] = Row(unit, 0, names, () => Toggle(unit), DecisionCard.TargetText(ask, unit, names.Piece(unit)), several: sel.Max > 1));
         _onNumber = option => { if (Guid.TryParse(option, out var id) && eligible.Contains(id)) Toggle(id); };
         _input.Eligible = eligible.ToHashSet();
         _onTarget = clicked => { if (AskAnswers.Resolve(p, clicked, eligible) is { } id) { _input.CancelDrag(); Toggle(id); } };
@@ -100,8 +107,8 @@ public partial class DecisionBox
     public event Action<Guid?>? PickHovered;
 
     /// <summary>A shelved unit as a wide tile: the army icon, its name (or <paramref name="text"/>: a target's name and tag), its set-aside chip during
-    /// deployment, its pips in its team's colour, its key cap.</summary>
-    Button Row(Guid unit, int key, Names names, Action pressed, string? text = null)
+    /// deployment, its pips in its team's colour, its key cap, and a tick while picked where <paramref name="several"/> may be.</summary>
+    Button Row(Guid unit, int key, Names names, Action pressed, string? text = null, bool several = false)
     {
         var b = new Button { FocusMode = FocusModeEnum.None, ThemeTypeVariation = Variation.Tile, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore }; row.AddThemeConstantOverride("separation", Space.S);
@@ -115,6 +122,7 @@ public partial class DecisionBox
         row.AddChild(words);
         if (_s.Projection is { } p && p.Units.ContainsKey(unit)) { var pips = DecisionTiles.Pips(DecisionCard.UnitPips(p, unit, _s.MaxWounds), ordinal); pips.MouseFilter = MouseFilterEnum.Ignore; row.AddChild(pips); }
         row.AddChild(DecisionTiles.Cap(DecisionCard.KeyCap(key)));
+        if (several) DecisionTiles.Ticked(b, row);
         b.Pressed += pressed;
         b.MouseEntered += () => { Light([unit]); PickHovered?.Invoke(unit); }; b.MouseExited += () => { Light(null); PickHovered?.Invoke(null); };
         return DecisionTiles.Holding(b, row, Space.S, Space.S);
