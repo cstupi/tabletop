@@ -167,7 +167,11 @@ public sealed partial class MoveReach
         public MovePath Route(Point2 to, bool capped)
         {
             if (capped)
-                return Walked(0, _reach._capLimit, to) ?? Jumped(_roundDanger, _cap, to) ?? Jumped(_any, _cap, to) ?? _reach.Shortest(to);
+            {
+                // Not _cap: that is the whole Limit for a model with no difficult ground in its own reach.
+                var (walk, jump) = (_reach._held, Math.Min(Limit, _reach._held));
+                return Walked(0, walk, to) ?? Jumped(_roundDanger, jump, to) ?? Jumped(_any, jump, to) ?? _reach.Shortest(to);
+            }
             var difficult = _reach._avoiding is null ? 0 : MoveSpace.Difficult;
             return Clean(difficult, _reach.Allowance, to) ?? Jumped(_clean, Limit, to)
                 ?? Walked(difficult, _reach.Allowance, to) ?? Jumped(_roundDifficult, Limit, to)

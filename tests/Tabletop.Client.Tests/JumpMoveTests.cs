@@ -100,6 +100,21 @@ public class JumpMoveTests
         Assert.Equal(6, regions.Allowance(new Dictionary<Guid, Point2> { [A] = new(20, 24) }));
     }
 
+    /// <summary>Issue #167: A lands in the wood, so B, which has no wood in its reach, is held to 6" too and must answer with its jump.</summary>
+    [Theory]
+    [InlineData(Teleport, 0)]
+    [InlineData(Ethereal, 6)]
+    public void A_model_with_no_wood_in_reach_jumps_once_another_is_in_one(string rule, double less)
+    {
+        var wood = Piece(26, 24, 4, 4, TerrainDeclarations.Difficult);
+        var regions = Regions(Legal(12, rule, 6, less, ids: [A, B], volumes: wood), [wood], At(15, 24), At(1, 24));
+        var to = new Dictionary<Guid, Point2> { [A] = new(25, 24), [B] = new(11, 24) };
+        Assert.Equal(6, regions.Allowance(to));
+        Assert.True(regions.Reaches(B, to[B], 6));                 // the drag lets it down there
+        var route = regions.Route(B, to[B], capped: true)!;
+        Assert.True(route.Jump is not null && route.Distance <= 6 + 1e-6, $"jump {route.Jump}, walks {route.Distance}");
+    }
+
     // --- The area ---------------------------------------------------------------------------------------------------
 
     static bool Holds(IReadOnlyList<Point2>? triangles, Point2 p)
