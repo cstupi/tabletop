@@ -20,7 +20,7 @@ project file and `sim/` name it.
   `Weights` (every preference, as data; points are the unit), `Deadline`.
 - `Answers/`: `Answering` (every question but the activation, over `Moves`, `Targets`, `Reactions`, `Deployment`), `FallbackAnswers` (a legal answer
   from the shape of the legal set), `Moving` (move questions through `UnitFormation`), `Deploying` (a picked unit's block on the table).
-- `Armies/`: `ComputerArmies` (`All`, `For`, `StyleOf`) and one file for each army: five for Grimdark Future 3.6 and five for Age of Fantasy 3.6, one of each style.
+- `Armies/`: `ComputerArmies` (`All`, `For`, `StyleOf`) and one file for each army: five for Grimdark Future 3.6 (1,000 points) and five for Age of Fantasy 3.6 (750), one of each style.
 
 ## How it plays
 

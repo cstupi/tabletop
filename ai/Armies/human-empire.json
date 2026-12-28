@@ -1,11 +1,11 @@
 {
-  "id": "01a2b9d0-a2cb-77f8-96a9-913a615a20a3",
+  "id": "01a2ba1b-7834-78fa-bdd8-b835f11bad96",
   "name": "Human Empire",
   "gameSystem": "age-of-fantasy",
   "source": "ai",
   "units": [
     {
-      "id": "01a2b9d0-a2ca-7a6b-9b12-d4b425afcbdb",
+      "id": "01a2ba1b-7833-7240-9230-6c80c45358b8",
       "ordinal": 1,
       "name": "Infantrymen",
       "stats": {
@@ -15,7 +15,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2b9d0-a2ca-7497-9f80-6b911b3728c5",
+          "id": "01a2ba1b-7833-7bfb-b165-f28359c3f8b6",
           "ordinal": 1,
           "name": "Infantrymen 1",
           "stats": {},
@@ -32,7 +32,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7185-b7e4-979f5791889e",
+              "id": "01a2ba1b-7833-7477-896f-883359b0ef3c",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -48,7 +48,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7d46-acfa-1e0f2b23e941",
+          "id": "01a2ba1b-7833-7217-8c70-f56f6c5a36dc",
           "ordinal": 2,
           "name": "Infantrymen 2",
           "stats": {},
@@ -65,7 +65,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7e40-b19c-e925786c8c3e",
+              "id": "01a2ba1b-7833-730f-ab85-8f80a0810122",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -81,7 +81,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7909-a004-20c0fb8d13a9",
+          "id": "01a2ba1b-7833-797c-a08a-66248fa3baa5",
           "ordinal": 3,
           "name": "Infantrymen 3",
           "stats": {},
@@ -98,7 +98,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7b91-8add-d0f8cfba671d",
+              "id": "01a2ba1b-7833-7681-938e-489264289fd1",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -114,7 +114,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7366-8744-0e95776d1dd1",
+          "id": "01a2ba1b-7833-7307-9684-918d09b88952",
           "ordinal": 4,
           "name": "Infantrymen 4",
           "stats": {},
@@ -131,7 +131,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-773d-b42e-ed04692a2f73",
+              "id": "01a2ba1b-7833-7452-a1ef-6a88284e384f",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -147,7 +147,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7a70-b3ad-3f1a9a54a46a",
+          "id": "01a2ba1b-7833-7e7e-bc25-bbe919210105",
           "ordinal": 5,
           "name": "Infantrymen 5",
           "stats": {},
@@ -164,7 +164,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-75b6-87a7-a9648d584167",
+              "id": "01a2ba1b-7833-7e41-8b2a-06045b901a82",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -180,7 +180,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-79f2-97e2-dd6769ae8686",
+          "id": "01a2ba1b-7833-7c3a-878a-0a28bddbb07b",
           "ordinal": 6,
           "name": "Infantrymen 6",
           "stats": {},
@@ -197,7 +197,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7b5a-940b-7e93bc183105",
+              "id": "01a2ba1b-7833-7afa-9461-82c242e26e87",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -213,7 +213,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7467-a4c0-699ade50c866",
+          "id": "01a2ba1b-7833-7f3e-997f-0116a4e4858e",
           "ordinal": 7,
           "name": "Infantrymen 7",
           "stats": {},
@@ -230,7 +230,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7bb0-9902-830e52ed73ec",
+              "id": "01a2ba1b-7833-7d62-8529-b86dcf040361",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -246,7 +246,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-762d-b9c7-a2226056fe83",
+          "id": "01a2ba1b-7833-7af7-99c9-8de74d14e826",
           "ordinal": 8,
           "name": "Infantrymen 8",
           "stats": {},
@@ -266,7 +266,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7c40-885c-96827331224b",
+              "id": "01a2ba1b-7833-79ad-a999-ab6aad8840eb",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -282,7 +282,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7b9d-ba81-14851a3383a9",
+          "id": "01a2ba1b-7833-7824-9401-75f3e0929817",
           "ordinal": 9,
           "name": "Infantrymen 9",
           "stats": {},
@@ -302,7 +302,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7916-a27e-8b3c438dee3f",
+              "id": "01a2ba1b-7833-760e-88d4-0b251290fe0b",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -318,7 +318,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7dc4-a758-a4cf229d0e92",
+          "id": "01a2ba1b-7833-742d-ae6b-05d14abce5e3",
           "ordinal": 10,
           "name": "Infantrymen 10",
           "stats": {},
@@ -338,7 +338,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-728e-83cc-2a0109ed2e4c",
+              "id": "01a2ba1b-7833-7fa5-8056-4d74eb321b00",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -354,338 +354,8 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7e7a-9bff-19770cb073e3",
+          "id": "01a2ba1b-7833-7eab-8b8c-3795fd209a3a",
           "ordinal": 11,
-          "name": "Infantrymen 11",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-781f-9f5c-893ad28a6cdd",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-726c-90fa-17ee6ec0288a",
-          "ordinal": 12,
-          "name": "Infantrymen 12",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-72a5-99e7-7a76ebf2b6ee",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-7c60-89db-4d2f50fbb76a",
-          "ordinal": 13,
-          "name": "Infantrymen 13",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7bd9-9ecd-1668511015da",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-75d7-a11b-2b65fd9ce3bf",
-          "ordinal": 14,
-          "name": "Infantrymen 14",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7184-adcc-7688fd403442",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-7d48-b710-872e565a6648",
-          "ordinal": 15,
-          "name": "Infantrymen 15",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7778-a75c-aa2eb2d77f24",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-74d1-9b68-d6ed07beed68",
-          "ordinal": 16,
-          "name": "Infantrymen 16",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7037-98bd-9c20a79edfbc",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-7fb8-9216-807c82a1004d",
-          "ordinal": 17,
-          "name": "Infantrymen 17",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7df1-9115-44b84a1a0d78",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-7897-856c-137012954939",
-          "ordinal": 18,
-          "name": "Infantrymen 18",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7e20-9629-9959a6084490",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-7db8-a3c1-396e6681cdda",
-          "ordinal": 19,
-          "name": "Infantrymen 19",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7a41-902b-2f95f4abc7a0",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-794a-aca3-ef17c7aeca68",
-          "ordinal": 20,
-          "name": "Infantrymen 20",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7130-a13d-5dd60aba88be",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Parry",
-                  "parameter": 1
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-749d-b866-72d5aa1a7938",
-          "ordinal": 21,
           "name": "Battle Master 1",
           "stats": {
             "Quality": "4\u002B",
@@ -711,7 +381,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7d61-8053-8c46f08b5224",
+              "id": "01a2ba1b-7833-7aca-baf0-8c434fe8a730",
               "name": "Master Great Weapon",
               "stats": {
                 "Attacks": "3"
@@ -727,10 +397,10 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         }
       ],
-      "points": 260
+      "points": 170
     },
     {
-      "id": "01a2b9d0-a2ca-75c9-81bb-d9c131f92588",
+      "id": "01a2ba1b-7833-71e7-bd41-e53bea4329e5",
       "ordinal": 2,
       "name": "Marksmen",
       "stats": {
@@ -740,7 +410,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2b9d0-a2ca-7df2-8a7a-09ea94f30ab5",
+          "id": "01a2ba1b-7833-701e-9891-2966decca44e",
           "ordinal": 1,
           "name": "Marksmen 1",
           "stats": {},
@@ -757,7 +427,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7d64-b58e-650465409d85",
+              "id": "01a2ba1b-7833-7af6-932a-9e463eac885f",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -771,7 +441,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-75f8-bd92-fb29b710483a",
+              "id": "01a2ba1b-7833-73dc-bab5-eb8f0ba79c0e",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -782,7 +452,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-77a7-aee4-77d08b5d4da1",
+          "id": "01a2ba1b-7833-7504-96a9-f03097fd912f",
           "ordinal": 2,
           "name": "Marksmen 2",
           "stats": {},
@@ -799,7 +469,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7387-ad6f-d436ad68b737",
+              "id": "01a2ba1b-7833-746f-922a-c682ab2c3fe6",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -813,7 +483,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-7293-8016-4ecc9ede8377",
+              "id": "01a2ba1b-7833-70c6-9a8c-f126f2ea59c9",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -824,7 +494,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7ef7-a499-459bd6355eb6",
+          "id": "01a2ba1b-7833-7e60-94be-128a9fcd4a82",
           "ordinal": 3,
           "name": "Marksmen 3",
           "stats": {},
@@ -844,7 +514,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-768c-9a4d-35ec7454c439",
+              "id": "01a2ba1b-7833-7bbb-8af2-07c5253dbd74",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -858,7 +528,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-7241-86d4-59f2cf26db14",
+              "id": "01a2ba1b-7833-7bc5-a8be-9c42bf0dbe86",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -869,7 +539,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7fbd-873c-31e12eac07b5",
+          "id": "01a2ba1b-7833-742f-81f4-4680d70479d3",
           "ordinal": 4,
           "name": "Marksmen 4",
           "stats": {},
@@ -889,7 +559,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7181-bb01-742f590a4f65",
+              "id": "01a2ba1b-7833-7f3f-9ccd-329e5040ba30",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -903,7 +573,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-7b41-bf49-db9f6453eee5",
+              "id": "01a2ba1b-7833-7772-b2cd-e6aca882f49d",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -914,7 +584,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7db1-aedd-afe282d553f8",
+          "id": "01a2ba1b-7833-72a8-802f-9e785dfee1cc",
           "ordinal": 5,
           "name": "Marksmen 5",
           "stats": {},
@@ -934,7 +604,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7385-a9a8-7ddafadf4ac3",
+              "id": "01a2ba1b-7833-7f56-94f0-f4ed791caf1c",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -948,7 +618,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-7cc0-8100-bc698c8effbb",
+              "id": "01a2ba1b-7833-717e-af04-e2f9d052f4c1",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -959,7 +629,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7ad1-97b0-8b263c776241",
+          "id": "01a2ba1b-7833-72ad-b76d-3aea3fc17b5a",
           "ordinal": 6,
           "name": "Marksmen 6",
           "stats": {},
@@ -976,7 +646,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7f27-82ea-256cfa7b383d",
+              "id": "01a2ba1b-7833-7dd4-9e93-1724b6c2b682",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -990,7 +660,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-7904-bb8b-4e3f0a54d898",
+              "id": "01a2ba1b-7833-707a-a0bc-aae50a61bf8e",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1001,7 +671,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7b43-ba20-a5252266cc73",
+          "id": "01a2ba1b-7833-706b-a7b4-aaa362253811",
           "ordinal": 7,
           "name": "Marksmen 7",
           "stats": {},
@@ -1018,7 +688,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7c43-9158-ca710c662371",
+              "id": "01a2ba1b-7833-7d27-9131-e776d6b8d616",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -1032,7 +702,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-7dc2-aa43-f0fb87e308c5",
+              "id": "01a2ba1b-7833-7115-afc3-1999b9b61bb8",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1043,7 +713,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-78d6-819d-016b41ab1ed7",
+          "id": "01a2ba1b-7833-7d3f-9d93-99dd38e1cec7",
           "ordinal": 8,
           "name": "Marksmen 8",
           "stats": {},
@@ -1060,7 +730,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-764c-8e66-9624f0db6fbb",
+              "id": "01a2ba1b-7833-7d43-9789-fb44b72c3d8a",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -1074,7 +744,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-793f-aa16-d7d7e1b54897",
+              "id": "01a2ba1b-7833-7089-9810-881efb4f4166",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1085,7 +755,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-79f8-816c-ff4589fbcea3",
+          "id": "01a2ba1b-7833-78a9-8934-7e2a4f8f7ef2",
           "ordinal": 9,
           "name": "Marksmen 9",
           "stats": {},
@@ -1102,7 +772,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7d7e-a7a3-e899da5c04b0",
+              "id": "01a2ba1b-7833-7a1e-af91-9c2ed5b024a5",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -1116,7 +786,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-7d15-9895-5e9588e2eaf9",
+              "id": "01a2ba1b-7833-7b0b-ab09-c81d816a2330",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1127,7 +797,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7811-8aeb-c7ae5da40b9e",
+          "id": "01a2ba1b-7833-7ecd-9a1b-4e89faee09e8",
           "ordinal": 10,
           "name": "Marksmen 10",
           "stats": {},
@@ -1144,7 +814,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7f74-9645-ecdc9b712a41",
+              "id": "01a2ba1b-7833-7a8e-b34a-5d7613b02878",
               "name": "Matchlock Rifle",
               "stats": {
                 "Attacks": "1",
@@ -1158,7 +828,7 @@
               ]
             },
             {
-              "id": "01a2b9d0-a2ca-75d0-9cc8-29012e0734bc",
+              "id": "01a2ba1b-7833-791e-8546-f0fc053eebcf",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1172,225 +842,8 @@
       "points": 135
     },
     {
-      "id": "01a2b9d0-a2ca-777b-8c17-734dc7e49cbc",
+      "id": "01a2ba1b-7834-7652-8ad7-0a25ef0c8c07",
       "ordinal": 3,
-      "name": "Guard Knights",
-      "stats": {
-        "Quality": "4\u002B",
-        "Defense": "3\u002B"
-      },
-      "properties": [],
-      "models": [
-        {
-          "id": "01a2b9d0-a2ca-7947-9dc4-27a546f6eec9",
-          "ordinal": 1,
-          "name": "Guard Knights 1",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Fast"
-            },
-            {
-              "name": "Impact",
-              "parameter": 1
-            },
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "oval",
-            "a": 2.362204724409449,
-            "b": 1.3779527559055118
-          },
-          "height": 3,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7a15-9e48-0ee95866fe82",
-              "name": "Lance",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Thrust"
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-7090-b8cc-f1dfb85dc800",
-          "ordinal": 2,
-          "name": "Guard Knights 2",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Fast"
-            },
-            {
-              "name": "Impact",
-              "parameter": 1
-            },
-            {
-              "name": "Hold the Line"
-            }
-          ],
-          "base": {
-            "shape": "oval",
-            "a": 2.362204724409449,
-            "b": 1.3779527559055118
-          },
-          "height": 3,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7abe-96cf-0c76242dca8b",
-              "name": "Lance",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Thrust"
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-7a37-a8a3-04f0d73d4d73",
-          "ordinal": 3,
-          "name": "Guard Knights 3",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Fast"
-            },
-            {
-              "name": "Impact",
-              "parameter": 1
-            },
-            {
-              "name": "Hold the Line"
-            },
-            {
-              "name": "Banner"
-            }
-          ],
-          "base": {
-            "shape": "oval",
-            "a": 2.362204724409449,
-            "b": 1.3779527559055118
-          },
-          "height": 3,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-741d-bd10-e36b5376bbee",
-              "name": "Lance",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Thrust"
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-7b25-b689-01f20fa67d41",
-          "ordinal": 4,
-          "name": "Guard Knights 4",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Fast"
-            },
-            {
-              "name": "Impact",
-              "parameter": 1
-            },
-            {
-              "name": "Hold the Line"
-            },
-            {
-              "name": "Musician"
-            }
-          ],
-          "base": {
-            "shape": "oval",
-            "a": 2.362204724409449,
-            "b": 1.3779527559055118
-          },
-          "height": 3,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-762b-babf-accde319c939",
-              "name": "Lance",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Thrust"
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        },
-        {
-          "id": "01a2b9d0-a2ca-70a2-bcaf-ebdccc8b9ead",
-          "ordinal": 5,
-          "name": "Guard Knights 5",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Fast"
-            },
-            {
-              "name": "Impact",
-              "parameter": 1
-            },
-            {
-              "name": "Hold the Line"
-            },
-            {
-              "name": "Sergeant"
-            }
-          ],
-          "base": {
-            "shape": "oval",
-            "a": 2.362204724409449,
-            "b": 1.3779527559055118
-          },
-          "height": 3,
-          "weapons": [
-            {
-              "id": "01a2b9d0-a2ca-7d1f-84aa-0cd86e5b9dea",
-              "name": "Lance",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "Thrust"
-                }
-              ]
-            }
-          ],
-          "armyBook": "jZ02AVPLx_S48Mnb"
-        }
-      ],
-      "points": 125
-    },
-    {
-      "id": "01a2b9d0-a2ca-7b71-89c3-a20d705bf202",
-      "ordinal": 4,
       "name": "Gryph Riders",
       "stats": {
         "Quality": "4\u002B",
@@ -1399,7 +852,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2b9d0-a2ca-7232-9a87-c52dd8165963",
+          "id": "01a2ba1b-7833-7d71-a6b1-ef0fa841d0b6",
           "ordinal": 1,
           "name": "Gryph Riders 1",
           "stats": {},
@@ -1427,7 +880,7 @@
           "height": 3.375,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-74f0-8382-31c171203283",
+              "id": "01a2ba1b-7833-7b61-99f9-780b29ed95f2",
               "name": "Lance",
               "stats": {
                 "Attacks": "1"
@@ -1442,7 +895,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-7277-976e-e7b49ec55ce1",
+          "id": "01a2ba1b-7833-7511-921b-b34ba9a41153",
           "ordinal": 2,
           "name": "Gryph Riders 2",
           "stats": {},
@@ -1460,6 +913,9 @@
             {
               "name": "Tough",
               "parameter": 3
+            },
+            {
+              "name": "Banner"
             }
           ],
           "base": {
@@ -1470,7 +926,7 @@
           "height": 3.375,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-7b87-b952-971cfb4bc061",
+              "id": "01a2ba1b-7833-76b9-8eb4-661ff879318a",
               "name": "Lance",
               "stats": {
                 "Attacks": "1"
@@ -1485,7 +941,7 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         },
         {
-          "id": "01a2b9d0-a2ca-755e-b388-f744245cb067",
+          "id": "01a2ba1b-7834-7e21-a216-0802cac71a50",
           "ordinal": 3,
           "name": "Gryph Riders 3",
           "stats": {},
@@ -1505,7 +961,7 @@
               "parameter": 3
             },
             {
-              "name": "Sergeant"
+              "name": "Musician"
             }
           ],
           "base": {
@@ -1516,7 +972,7 @@
           "height": 3.375,
           "weapons": [
             {
-              "id": "01a2b9d0-a2ca-713c-8671-a2a3ca724fd5",
+              "id": "01a2ba1b-7833-7bba-9d71-997d2c762bdf",
               "name": "Lance",
               "stats": {
                 "Attacks": "1"
@@ -1531,11 +987,11 @@
           "armyBook": "jZ02AVPLx_S48Mnb"
         }
       ],
-      "points": 175
+      "points": 205
     },
     {
-      "id": "01a2b9d0-a2cb-79a7-a00a-5d22963f4b8d",
-      "ordinal": 5,
+      "id": "01a2ba1b-7834-7ea8-bf05-cfe024c6db40",
+      "ordinal": 4,
       "name": "Steam Tank of Water",
       "stats": {
         "Quality": "4\u002B",
@@ -1544,7 +1000,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2b9d0-a2cb-7a98-8ad5-d24b64f14399",
+          "id": "01a2ba1b-7834-7e14-8d64-d2dc05388351",
           "ordinal": 1,
           "name": "Steam Tank of Water 1",
           "stats": {},
@@ -1569,7 +1025,25 @@
           "height": 4,
           "weapons": [
             {
-              "id": "01a2b9d0-a2cb-7bf0-b7dc-b46f180dafb9",
+              "id": "01a2ba1b-7834-7ef5-acac-356e03d2e53f",
+              "name": "Tank Cannon",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            },
+            {
+              "id": "01a2ba1b-7834-7fc3-a146-e6baa15d9458",
               "name": "Overrun",
               "stats": {
                 "Attacks": "3"
@@ -1579,47 +1053,12 @@
                   "name": "Thrust"
                 }
               ]
-            },
-            {
-              "id": "01a2b9d0-a2cb-7b09-af9f-1c2eb8ad292b",
-              "name": "Heavy Tank Cannon",
-              "stats": {
-                "Attacks": "3",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 3
-                },
-                {
-                  "name": "Deadly",
-                  "parameter": 3
-                }
-              ]
-            },
-            {
-              "id": "01a2b9d0-a2cb-73ae-b419-d4b9ba6e2fbd",
-              "name": "Turret Gunner",
-              "stats": {
-                "Attacks": "3",
-                "Range": "15\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Assault"
-                }
-              ]
             }
           ],
           "armyBook": "jZ02AVPLx_S48Mnb"
         }
       ],
-      "points": 305
+      "points": 240
     }
   ],
   "edition": "3.6",

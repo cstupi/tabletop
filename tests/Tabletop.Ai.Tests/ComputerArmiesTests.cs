@@ -68,11 +68,23 @@ public class ComputerArmiesTests
     [Fact]
     public void No_two_armies_share_a_name() => Assert.Equal(10, ComputerArmies.RuleSetsPlayed.SelectMany(r => ComputerArmies.All(r.Id)).Select(a => a.Name).Distinct().Count());
 
+    /// <summary>Age of Fantasy runs on three quarters of Grimdark Future's points: its 750 is the other's 1,000.</summary>
+    static int Size(string rules) => rules == "age-of-fantasy-3.6" ? 750 : 1000;
+
+    /// <summary>Force Organisation in Age of Fantasy: one unit for every 150 points, none worth over 35% of the army.</summary>
+    [Fact]
+    public void An_Age_of_Fantasy_army_is_within_Force_Organisation() => Assert.All(ComputerArmies.All("age-of-fantasy-3.6"), a =>
+    {
+        var units = ComputerArmies.For("age-of-fantasy-3.6", a.Name).Units;
+        Assert.InRange(units.Count, 1, 5);
+        Assert.All(units, u => Assert.InRange(u.Points ?? 0, 1, 262));
+    });
+
     [Theory, MemberData(nameof(Names))]
-    public void Every_army_is_1000_points_on_true_bases_with_ids_of_its_own(string rules, string name)
+    public void Every_army_is_its_games_size_on_true_bases_with_ids_of_its_own(string rules, string name)
     {
         var (army, other) = (ComputerArmies.For(rules, name), ComputerArmies.For(rules, name));
-        Assert.Equal(1000, ComputerArmies.Points(army));
+        Assert.Equal(Size(rules), ComputerArmies.Points(army));
         Assert.Null(RuleSets.Breach(army.GameSystem, army.Edition, RuleSets.Of(rules)));
         Assert.All(army.Units.SelectMany(u => u.Models), m => Assert.True(Math.Max(m.Base.A, m.Base.B) >= 32 / 25.4 - 1e-9));
         Assert.Empty(army.Units.Select(u => u.Id).Intersect(other.Units.Select(u => u.Id)));

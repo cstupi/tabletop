@@ -6,7 +6,7 @@ What each batch built, with the owner's rulings made along the way. `docs/handof
 
 Spec `2026-12-27-ai-armies-and-levels-design.md`.
 
-- Add AI works in an Age of Fantasy 3.6 game, on every level, with one of five armies of exactly 1,000 points: Human Empire (Balanced), Orcs
+- Add AI works in an Age of Fantasy 3.6 game, on every level, with one of five armies of exactly 750 points: Human Empire (Balanced), Orcs
   (Aggressive), Chivalrous Kingdoms (Fast), Shadow Stalkers (Ambush), Dwarves (Slow).
 - A lobby moved between Grimdark Future 3.6 and Age of Fantasy 3.6 keeps its AI, which brings an army of the new game. Moved to 3.5.1, the AI leaves.
 - With equal armies Medium beats the first AI 62% (60 games) and Hard scores 54% against Medium (108 games over the five armies), too close to call.
