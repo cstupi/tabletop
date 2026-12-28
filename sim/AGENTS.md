@@ -129,6 +129,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `every-fantasy-rule` is `every-rule` over the Age of Fantasy books. A side that names no army brings the balanced one of the other's game.
 - `--weights` tries A with some of `Weights` changed (`Taken=0.5,Marker=60/90/140/320`). Forty games are within 8% of the truth two times in
   three, a hundred within 5%: compare on the same seeds, and check a winner on seeds it was not chosen on.
+- `./scripts/ai-lab` plays these as an experiment: paired cells on the same seeds, stamped with the commit they were played on, read with an
+  interval, and written into the log of what has been tried (`scripts/AiLab/AGENTS.md`).
 - `--out` writes a recording per game; each activation's answer line ends with the AI's reason.
 - `timing computer` prints the AI's thinking per activation against a hundred-model horde.
 

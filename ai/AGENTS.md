@@ -52,9 +52,12 @@ dotnet test tests/Tabletop.Ai.Tests
 dotnet run --project sim -c Release -- computer --seeds 1..10 --a hard --b medium   # games between computer players
 dotnet run --project sim -c Release -- computer --seeds 1..300 --a easy --b easy --army-a every-rule --army every-rule   # random book rules on every unit
 dotnet run --project sim -c Release -- timing computer                              # how long an activation takes at worst
+./scripts/ai-lab run try/approach --weights Approach=0.9 --seeds 3001..3120         # an experiment's games, in Docker (scripts/AiLab/AGENTS.md)
 TABLETOP_WRITE_AI_ARMY=1 dotnet test tests/Tabletop.Management.Tests --filter ComputerArmyTests   # the shipped armies from their Army Forge lists
 ```
 
 ## Docs
 
 - `docs/superpowers/specs/2026-12-26-ai-opponent-design.md`, `docs/superpowers/specs/2026-12-27-ai-armies-and-levels-design.md`
+- `scripts/AiLab/experiments.md`: what has been tried on the AI, on which code, and what it scored. Read *Where things stand* before
+  tuning, and add an entry after.
