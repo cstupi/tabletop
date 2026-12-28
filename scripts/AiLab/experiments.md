@@ -1,10 +1,10 @@
 # AI experiments
 
 What has been tried on the computer opponent (`ai/`), on which code, and what it scored. The method and the commands are in `AGENTS.md`
-beside this file. The games themselves are on the machine that played them.
+beside this file. The games are in `games/`, and the code of each build is on main or in `code/`.
 
 - An entry is one experiment, and it stays whether or not it found anything. Entries are added at the end and never rewritten: when a
-  later result changes an earlier one, the later entry says so. Only *Where things stand* is kept current.
+  later result changes an earlier one, the later entry says so. Only *The code* and *Where things stand* are kept current.
 - Every row of a table is what `./scripts/ai-lab row` printed, and its last column makes it again:
   `./scripts/ai-lab row "Hard" retune2/hard.clear`. `./scripts/ai-lab verify` checks every row against the games. A figure in the text
   is a row's, or comes from the `ai-lab same` or `ai-lab report` command given with it.
@@ -33,34 +33,39 @@ Medium and Hard with them in code.
 
 ## The code
 
-| Code | What it is | On GitHub |
-| --- | --- | --- |
-| `bd4bf0f5` | main before #193 | main |
-| `fa9b3d61` | `bd4bf0f5` and the weight `Relief` (E02) | no |
-| `d65bf68a` | `fa9b3d61` and `LooksFrom`, `LooksUntil`, a trace of each decision (E05) | no |
-| `fca61734` | `fa9b3d61` and `Horizon`, `Settled`, `Clearly`, `Standing` (E06) | no |
-| `ff6706c1` | `fa9b3d61` and `Maims` (E07) | no |
-| `3bc15147` | main after #193, which let the AI play Age of Fantasy and brought `LooksFrom` 2 | main |
-| `3149f7d4` | `3bc15147` and `Relief`, `Maims` (E10) | no |
-| `b23f972b` | `3bc15147` and `Relief`, `Horizon`, `Settled`, `Clearly`, `Standing` (E11) | no |
-| `ef85e0aa` | `3bc15147` and `Relief`, `LooksUntil`, the trace (E12) | no |
-| `a2a3991f` | `3bc15147` and `Shuffles`, `KeepsUnit`, `SeatsAll`, `StrikesWhole` (E18, E19) | no |
-| `6a1c81e0` | `a2a3991f` and `Patience` (E21) | no |
-| `9a9de32e` | `3bc15147` retuned (E17) | as `2b458d2b` of #195, the same game code |
-| `770e5c94` | `6a1c81e0` retuned (E22) | no |
+Sources is the fingerprint of what a build of the code reads, as `ai-lab build` prints it: builds with the same one play the same
+games. A patch is in `code/`, and `ai-lab code CODE DIR` puts the code in a worktree.
+
+| Code | What it is | Sources | Where |
+| --- | --- | --- | --- |
+| `bd4bf0f5` | main before #193 | `051acf63d759` | main |
+| `fa9b3d61` | `bd4bf0f5` and the weight `Relief` (E02) | `55ad49948723` | a patch on `bd4bf0f5` |
+| `d65bf68a` | `fa9b3d61` and `LooksFrom`, `LooksUntil`, a trace of each decision (E05) | `ff2b86e3b34e` | a patch on `bd4bf0f5` |
+| `fca61734` | `fa9b3d61` and `Horizon`, `Settled`, `Clearly`, `Standing` (E06) | `6d59a2490bba` | a patch on `bd4bf0f5` |
+| `ff6706c1` | `fa9b3d61` and `Maims` (E07) | `23eaa31cb685` | a patch on `bd4bf0f5` |
+| `3bc15147` | main after #193, which let the AI play Age of Fantasy and brought `LooksFrom` 2 | `663e01cfbe2a` | main |
+| `3149f7d4` | `3bc15147` and `Relief`, `Maims` (E10) | `959466a8b533` | a patch on `3bc15147` |
+| `b23f972b` | `3bc15147` and `Relief`, `Horizon`, `Settled`, `Clearly`, `Standing` (E11) | `851b448e712e` | a patch on `3bc15147` |
+| `ef85e0aa` | `3bc15147` and `Relief`, `LooksUntil`, the trace (E12) | `929fce85146d` | a patch on `3bc15147` |
+| `a2a3991f` | `3bc15147` and `Shuffles`, `KeepsUnit`, `SeatsAll`, `StrikesWhole` (E18, E19) | `f213bd7fe360` | a patch on `3bc15147` |
+| `6a1c81e0` | `a2a3991f` and `Patience` (E21) | `a260a4acfffb` | a patch on `3bc15147` |
+| `9a9de32e` | `3bc15147` retuned (E17) | `a1ccc769a4f7` | a patch on `3bc15147`; main from `b83dc7ee` on has the same sources |
+| `770e5c94` | `6a1c81e0` retuned (E22) | `d1f887e84a1f` | a patch on `3bc15147` |
+| `b83dc7ee` | main after #195, which retuned Medium and Hard | `a1ccc769a4f7` | main |
 
 Every weight and switch an experiment added is off at its default, and each build was checked to play main's games with them off
 (the *Checks* of its entry).
 
 ## Where things stand
 
-As of E23, 2026-12-28, on main `3bc15147`.
+As of E24, 2026-12-28. Main has the three weights since #195: it plays what the entries call *retuned*, and *as shipped* in them
+is main before that, `3bc15147`.
 
-- **The three weights gain in Grimdark Future.** Medium with them scores +4.8 ±1.6 against Medium as shipped over 3,200 games on three
-  ranges of seeds (E15), +5.8 ±3.4 between unlike armies, and Hard +8.0 ±3.5 (E16). Against level first and against each other the
-  retuned levels move up by 4 to 5.5 points (E17). In Age of Fantasy Medium gains +1.6 ±1.7 and Hard -0.9 ±2.2: nothing that clears
-  the bar, and no loss (E16, E17). Proposed as #195.
-- **As shipped, Hard does not beat Medium in Grimdark Future:** +0.1 ±3.8 over 600 games. Retuned it does, +5.6 ±3.7 (E17).
+- **The three weights gain in Grimdark Future, and are on main.** Medium with them scores +4.8 ±1.6 against Medium as shipped over
+  3,200 games on three ranges of seeds (E15), +5.8 ±3.4 between unlike armies, and Hard +8.0 ±3.5 (E16). Against level first and
+  against each other the retuned levels move up by 4 to 5.5 points (E17). In Age of Fantasy Medium gains +1.6 ±1.7 and Hard
+  -0.9 ±2.2: nothing that clears the bar, and no loss (E16, E17). Merged as #195.
+- **As shipped, Hard did not beat Medium in Grimdark Future:** +0.1 ±3.8 over 600 games. Retuned it does, +5.6 ±3.7 (E17).
 - **Open: `Patience`,** activating first the unit that loses most by waiting. It beats its twin in Grimdark Future (+3.4 ±1.5 at Medium
   over 4,000 games) and not in Age of Fantasy (-1.7 ±2.0), and against other opponents no gain is shown (E22). Not proposed.
 - **Open: `Marker` lower again,** at 40/58/85/142: +1.5 ±1.6 over 2,000 games (E15).
@@ -621,3 +626,49 @@ The lab was made again for this log: it stamps its builds, counts intervals by s
 10 at Medium, played with it on main, are E09's games: `ai-lab same labcheck/first base2/first`, 40 games in both and 0 differ;
 `ai-lab same labcheck/medium base2/medium`, 10 and 0. The first 30 ran in an x64 image that the arm64 machine emulated and the rest on
 arm64 itself, so a game does not hang on the processor either.
+
+## E24 · 2026-12-28 · The log's games and code in the repository, and its cells played again
+
+**Asks.** Can this log be checked and played again from a clone alone? Do its rows come out the same from the games as packed, and
+is the code packed for each build the code its cells were played on?
+
+**Change.** None to the AI. The lab packs a cell's games and set-up into `games/` and a build's code into `code/`, stamps a build
+with a fingerprint of its sources, and plays a cell again: `ai-lab pack`, `code` and `again` (`AGENTS.md`).
+
+**Packed.** The 161 cells this log names, 123,570 games, and as patches the eleven builds main has not got. With no other games on
+the machine, `ai-lab verify` says:
+
+```text
+162 rows agree with the games, 0 differ, 0 have no games on this machine
+161 packed cells are whole, 0 are not
+12 builds' code is what their cells were played on, 0 are not, 0 start from a commit this clone has not got
+```
+
+- The Code of E01 to E22 was in that session's notes. It is now in each cell's line of `games/cells.tsv`, where `code_from` says
+  `notes` for those 159 cells and `stamp` for the two of E23.
+- Three cells were logged with their last two chunks never played, 920 games of the 1,000 asked: `xray/until3`, `horizon/clear.15`
+  and `spared/medium.M1R1`. They are packed as they are, and their rows said so already (912, 919 and 919 games).
+- `spared2-oldbuild-invalid/neutral.first`, the run of E08 on a stale build, is packed with code `unknown`.
+- Not packed: twelve cells that no entry names (284 games: probes, pilots and runs that were stopped), the decision traces of E05 and
+  E12, and full recordings, which were never kept.
+
+**Played again.** One cell of every build, on that build's code as the repository holds it: `ai-lab code CODE DIR`,
+`ai-lab build --worktree DIR`, then `ai-lab again CELL --seeds SEEDS --worktree DIR`. Each is 8 seeds, 40 games.
+
+| Cell | Seeds | Code | The code is from | `ai-lab again` says |
+| --- | --- | --- | --- | --- |
+| `confirm/clear` | 5001..5008 | `3bc15147` | main's commit | 40 games in both; 0 differ |
+| `relief/first.R1` | 101..108 | `fa9b3d61` | its patch on `bd4bf0f5` | 40 games in both; 0 differ |
+| `xray/from3` | 1001..1008 | `d65bf68a` | its patch on `bd4bf0f5` | 40 games in both; 0 differ |
+| `horizon/h2` | 1001..1008 | `fca61734` | its patch on `bd4bf0f5` | 40 games in both; 0 differ |
+| `spared/medium.M1` | 1001..1008 | `ff6706c1` | its patch on `bd4bf0f5` | 40 games in both; 0 differ |
+| `spared2/medium.M1R3` | 3001..3008 | `3149f7d4` | its patch on `3bc15147` | 40 games in both; 0 differ |
+| `horizon2/h2` | 3001..3008 | `b23f972b` | its patch on `3bc15147` | 40 games in both; 0 differ |
+| `looks2/instinct2` | 4001..4008 | `ef85e0aa` | its patch on `3bc15147` | 40 games in both; 0 differ |
+| `order2/medium.keeps` | 4001..4008 | `a2a3991f` | its patch on `3bc15147` | 40 games in both; 0 differ |
+| `order3/medium.patience100` | 4001..4008 | `6a1c81e0` | its patch on `3bc15147` | 40 games in both; 0 differ |
+| `order4/medium.retuned.patience` | 6001..6008 | `770e5c94` | its patch on `3bc15147` | 40 games in both; 0 differ |
+| `retunecode/medium.v.first` | 3001..3008 | `9a9de32e` | main as it is, `d9e27f50`, of the same sources | 40 games in both; 0 differ |
+
+On the build of `6a1c81e0`, `ai-lab again confirm/clear --seeds 5001..5008` is refused: that cell was played on `3bc15147`, of other
+sources.
