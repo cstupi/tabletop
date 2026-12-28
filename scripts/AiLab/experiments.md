@@ -9,7 +9,8 @@ beside this file. The games are in `games/`, and the code of each build is on ma
   `./scripts/ai-lab row "Hard" retune2/hard.clear`. `./scripts/ai-lab verify` checks every row against the games. A figure in the text
   is a row's, or comes from the `ai-lab same` or `ai-lab report` command given with it.
 - E01 to E22 were written on 2026-12-28 from the games of that day and the day before. An earlier lab played them, which did not stamp
-  its builds: their Code column is from that session's notes, not from the tool.
+  its builds: their Code column is from that session's notes, not from the tool. E24 played four seeds of each of their cells again
+  on the code named, bar the one of E08 whose code nobody knows, and every game came out the same.
 
 ## Reading a row
 
@@ -78,6 +79,9 @@ is main before that, `3bc15147`.
   `Approach` above 0.9 and `BadGround` below 4 (E14).
 - **Luck.** 600 games tell a score to about ±3.7 points, 1,000 to ±2.9 and 2,000 to ±2.1 (E01, E09). Like players have scored 46.4% over
   200 seeds (E09): compare on the same seeds.
+- **No control on main as it is.** Like players have not been played on main's code since #195: an experiment there plays its own.
+- **The log is checked from a clone.** Its games and each build's code are in the repository. `ai-lab verify` makes every row again,
+  and the code named for each cell plays that cell's games: none of 3,365 played again differed (E24).
 
 ## E01 · 2026-12-27 · Controls on the old main
 
@@ -673,3 +677,36 @@ the machine, `ai-lab verify` says:
 
 On the build of `6a1c81e0`, `ai-lab again confirm/clear --seeds 5001..5008` is refused: that cell was played on `3bc15147`, of other
 sources.
+
+**Every cell.** The same three commands for the first four seeds of each of the 160 cells whose code is known, on the code
+`games/cells.tsv` names for it. Two games are the same when the sim says the same of both, how long the answers took aside.
+
+| Code | Cells | Games in both | Differ |
+| --- | ---: | ---: | ---: |
+| `fa9b3d61` | 38 | 760 | 0 |
+| `d65bf68a` | 10 | 200 | 0 |
+| `fca61734` | 9 | 180 | 0 |
+| `ff6706c1` | 10 | 260 | 0 |
+| `3bc15147` | 41 | 867 | 0 |
+| `3149f7d4` | 7 | 140 | 0 |
+| `b23f972b` | 3 | 60 | 0 |
+| `ef85e0aa` | 8 | 160 | 0 |
+| `a2a3991f` | 9 | 180 | 0 |
+| `6a1c81e0` | 7 | 140 | 0 |
+| `9a9de32e` | 7 | 140 | 0 |
+| `770e5c94` | 11 | 278 | 0 |
+| All twelve | 160 | 3,365 | 0 |
+
+Five more games on those seeds ran into a time limit when they were first played, and count nowhere. For 159 of the cells this was
+played with `again` as it was before it told of a game lost the second time, so each line's count was set against the cell's own
+games: none fell short. The last, `retunecode/medium.v.first`, is in the table above.
+
+**Verdict.** Yes. The rows come out the same from the packed games, each build's code gives the fingerprint its cells were played on,
+and that code plays the cells' games: 3,365 games on the first four seeds of every cell, and eight seeds of one cell of each build,
+none different. So the Code column of E01 to E22, which came from notes, names code that plays those games.
+`spared2-oldbuild-invalid/neutral.first` is the one cell nobody can play again.
+
+**Checks.** Each packed cell holds the games of the folder it was packed from, 161 of 161, and the 162 rows come out the same from
+those folders with nothing packed. Each patch is, byte for byte, `git diff` of its commit on the commit of main it grew from. On
+Linux (Ubuntu 24.04, Python 3.12, git 2.43) the lab's tests pass, `ai-lab verify` says the same and `ai-lab code` gives the same
+fingerprints. Games were built and played on macOS only.
