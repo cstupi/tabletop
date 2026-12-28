@@ -7,8 +7,8 @@ public sealed record Weights
 {
     /// <summary>The AI as it was first released, which Easy still plays with and the simulator measures the others against.</summary>
     public static Weights First { get; } = new();
-    public static Weights Medium { get; } = new() { Foresees = 12, Plays = 6 };
-    public static Weights Hard { get; } = new() { Foresees = 60, Plays = 40 };
+    public static Weights Medium { get; } = new() { Foresees = 12, Plays = 6, Crowds = true };
+    public static Weights Hard { get; } = new() { Foresees = 60, Plays = 40, Crowds = true };
 
     public static Weights Of(ComputerLevel level) => level switch { ComputerLevel.Easy => First, ComputerLevel.Medium => Medium, _ => Hard };
 
@@ -74,6 +74,10 @@ public sealed record Weights
     public int Foresees { get; init; } = 24;
     public int Plays { get; init; } = 0;
     public double Instinct { get; init; } = 0.4;
+    /// <summary>The first round it looks ahead in: before that too much is still to come for the rough play to tell.</summary>
+    public int LooksFrom { get; init; } = 2;
+    /// <summary>A charge brings every model it can into the fight; else one model in contact and the rest behind it as they stood.</summary>
+    public bool Crowds { get; init; }
     /// <summary>How both sides play in what it looks ahead to.</summary>
     public Habits Habits { get; init; } = new();
     /// <summary>Easy's share of activations picked among the next few plans, and how many those are.</summary>
@@ -103,5 +107,5 @@ public sealed record Habits
     /// <summary>The share that shooting counts for when the move is for nothing else.</summary>
     public double Up { get; init; } = 0.25;
     /// <summary>How far each choice is off by chance: neither side sees everything.</summary>
-    public double Noise { get; init; } = 0.15;
+    public double Noise { get; init; } = 0.5;
 }

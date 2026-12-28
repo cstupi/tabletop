@@ -12,9 +12,14 @@ sealed class Skirmish
     /// <summary>The longest gap an attack is read for, in inches.</summary>
     const int Far = 48;
     const double LeastWorth = 1e-6;
+    /// <summary>How far dice stray: the variance of the wounds an attack deals, as a multiple of their average. Weapons that deal several wounds a hit make it more than one.</summary>
+    const double Swing = 4;
 
     /// <summary>What never changes about a unit while the rest is played.</summary>
-    sealed record Piece(Guid Id, bool Mine, double Points, double Starting, int Tough, double Morale, double Advance, double Rush, double Shy, int Dread, double Radius, double Longest, bool Flying, bool Single, bool Arrives);
+    sealed record Piece(Guid Id, bool Mine, double Points, double Starting, int Tough, double Morale, double Advance, double Rush, double Shy, int Dread, double Radius, double Longest, bool Flying, int Models, bool Arrives)
+    {
+        public bool Single => Models == 1;
+    }
 
     struct Now
     {
@@ -49,7 +54,7 @@ sealed class Skirmish
         _round = Math.Max(1, s.Round);
         _index = forces.Select((f, i) => (f.Id, i)).ToDictionary(x => x.Id, x => x.i);
         _pieces = [.. forces.Select((f, i) => new Piece(f.Id, f.Team == s.Team, f.PointsPerWound, f.StartingWounds, Math.Max(1, f.Tough), f.Falters,
-            (f.CanShoot ? f.Advance : 6) + f.Rules.Pace.Free, f.Rush + f.Rules.Pace.Free, f.Shy, f.Rules.Dread, Disc(f), f.CanShoot ? f.Longest : 0, f.Flying, f.Bodies.Count == 1, i >= battle.All.Count))];
+            (f.CanShoot ? f.Advance : 6) + f.Rules.Pace.Free, f.Rush + f.Rules.Pace.Free, f.Shy, f.Rules.Dread, Disc(f), f.CanShoot ? f.Longest : 0, f.Flying, f.Bodies.Count, i >= battle.All.Count))];
         _start = [.. forces.Select((f, i) => new Now { At = f.Centre, Left = f.WoundsLeft, Acted = f.Acted, Shaken = f.Shaken, Tired = f.Tired, Off = _pieces[i].Arrives })];
         _shots = new double[_n * _n][];
         _charge = new double[_n * _n];
@@ -208,13 +213,13 @@ sealed class Skirmish
                     var gap = Gap(i, u.At, j);
                     if (gap < nearest) (nearest, whom) = (gap, j);
                     if (gap > piece.Rush - _s._pieces[j].Shy || !piece.Flying && !_s._ground.Clear(u.At, _now[j].At)) continue;
-                    var (gives, takes) = (_s._charge[i * _s._n + j] * Strength(i), _s._strike[j * _s._n + i] * Strength(j) * (_now[j].Tired || _now[j].Shaken ? 0.35 : 1));
+                    var (gives, takes) = (_s._charge[i * _s._n + j] * Blows(i), _s._strike[j * _s._n + i] * Blows(j) * (_now[j].Tired || _now[j].Shaken ? 0.35 : 1));
                     var share = Math.Min(1, gives / _now[j].Left);
                     Offer(h.Fight * Worth(j, gives, melee: true) - h.Back * Worth(i, takes * (1 - share) + Math.Min(gives, _now[j].Left) * _s._spite[j * _s._n + i], melee: takes + _s._pieces[j].Dread > gives + piece.Dread) + h.Deny * Denying(j, share, pays) - Leaving(i, pays), i, 4, j);
                 }
                 if (whom >= 0 && piece.Longest > 0 && Up(i, whom) is { } up && Best(i, up, 0) is { To: >= 0 } then)
                     Offer(then.Worth * h.Shot * h.Up + (wary > 0 ? wary * (here - Danger(i, up, round)) : 0) - Leaving(i, pays), i, 6, whom);
-                if (whom >= 0 && shot <= 0) Offer(Worth(whom, Math.Max(_s._charge[i * _s._n + whom], 0) * Strength(i), melee: true) * 0.4 * Math.Pow(0.55, Math.Max(0, nearest - piece.Rush) / piece.Rush) - Leaving(i, pays), i, 5, whom);
+                if (whom >= 0 && shot <= 0) Offer(Worth(whom, Math.Max(_s._charge[i * _s._n + whom], 0) * Blows(i), melee: true) * 0.4 * Math.Pow(0.55, Math.Max(0, nearest - piece.Rush) / piece.Rush) - Leaving(i, pays), i, 5, whom);
             }
             if (who < 0) return false;
             Do(who, action, to);
@@ -282,6 +287,14 @@ sealed class Skirmish
             return piece.Single ? 1 : Math.Ceiling(_now[i].Left / piece.Tough) * piece.Tough / _s._start[i].Left;
         }
 
+        /// <summary>The share of its first blows in a melee it still strikes: the fewer models are left, the more of them reach.</summary>
+        double Blows(int i)
+        {
+            var left = Strength(i);
+            var models = _s._pieces[i].Models;
+            return left * Wounds.Reaching(models * left) / Wounds.Reaching(models);
+        }
+
         double Shots(int i, Point2 at, int j)
         {
             if (_s._pieces[i].Longest <= 0) return 0;
@@ -300,12 +313,12 @@ sealed class Skirmish
                 if (_now[j].Acted && round >= Battle.Rounds) continue;
                 var piece = _s._pieces[j];
                 var gap = Gap(i, at, j);
-                var wounds = gap <= piece.Rush - _s._pieces[i].Shy ? _s._charge[j * _s._n + i] : 0;
+                var wounds = gap <= piece.Rush - _s._pieces[i].Shy ? _s._charge[j * _s._n + i] * Blows(j) : 0;
                 if (piece.Longest > 0 && Math.Max(0, gap - piece.Advance) is var far && far <= piece.Longest && far <= Far)
-                    wounds = Math.Max(wounds, _s._shots[j * _s._n + i][(_s._ground.Covers(at) ? Far + 1 : 0) + (int)Math.Ceiling(far)]);
+                    wounds = Math.Max(wounds, _s._shots[j * _s._n + i][(_s._ground.Covers(at) ? Far + 1 : 0) + (int)Math.Ceiling(far)] * Strength(j));
                 if (wounds <= 0) continue;
                 if (gap > piece.Rush && !_s._ground.Sees(_now[j].At, at)) continue;
-                var worth = Worth(i, wounds * Strength(j), melee: false) * (_now[j].Acted ? 0.5 : 1);
+                var worth = Worth(i, wounds, melee: false) * (_now[j].Acted ? 0.5 : 1);
                 sum += worth;
                 worst = Math.Max(worst, worth);
             }
@@ -376,7 +389,7 @@ sealed class Skirmish
         {
             if (average <= 0) return 0;
             var swing = Math.Sqrt(-2 * Math.Log(1 - _random.NextDouble())) * Math.Cos(2 * Math.PI * _random.NextDouble());
-            return Math.Max(0, Math.Round(average + swing * Math.Sqrt(average * 1.2)));
+            return Math.Max(0, Math.Round(average + swing * Math.Sqrt(average * Swing)));
         }
 
         void Hurt(int i, int j, double average, bool melee)
@@ -390,8 +403,8 @@ sealed class Skirmish
         void Fight(int i, int j)
         {
             var (mine, theirs) = (_now[i].Left, _now[j].Left);
-            Hurt(i, j, _s._charge[i * _s._n + j] * Strength(i), melee: true);
-            if (_now[j].Left > 0) Hurt(j, i, _s._strike[j * _s._n + i] * Strength(j) * (_now[j].Tired || _now[j].Shaken ? 0.35 : 1), melee: true);
+            Hurt(i, j, _s._charge[i * _s._n + j] * Blows(i), melee: true);
+            if (_now[j].Left > 0) Hurt(j, i, _s._strike[j * _s._n + i] * Blows(j) * (_now[j].Tired || _now[j].Shaken ? 0.35 : 1), melee: true);
             if (_s._spite[j * _s._n + i] is > 0 and var spite) Hurt(j, i, (theirs - Math.Max(0, _now[j].Left)) * spite, melee: true);
             if (_now[i].Left > 0 && _s._spite[i * _s._n + j] is > 0 and var ours) Hurt(i, j, (mine - _now[i].Left) * ours, melee: true);
             _now[i].Tired = _now[j].Tired = true;

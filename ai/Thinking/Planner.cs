@@ -107,7 +107,7 @@ sealed class Planner
     Plan? Exact(Plan p)
     {
         var inches = p.Action == Actions.Advance ? p.Unit.Advance : p is { Action: Actions.Charge, Target: { } at } ? p.Unit.Charges(at) : p.Unit.Rush;
-        return Reach.Formed(_battle, p.Unit, inches, p.Lead, p.Action == Actions.Charge ? p.Target : null) is { } places ? Weigh(p.Unit, p.Action, p.Lead, places, p.Target, exact: true) : null;
+        return Reach.Formed(_battle, p.Unit, inches, p.Lead, p.Action == Actions.Charge ? p.Target : null, _weights.Crowds) is { } places ? Weigh(p.Unit, p.Action, p.Lead, places, p.Target, exact: true) : null;
     }
 
     /// <summary>The enemy units this one could hurt from these places.</summary>

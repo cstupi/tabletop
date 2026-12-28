@@ -8,13 +8,13 @@ namespace Tabletop.Ai.Tests;
 /// <summary>Looking ahead: an order of the plans it is given, the same each time, and none but theirs.</summary>
 public class ForesightTests
 {
-    static (Battle Battle, IReadOnlyList<Plan> Plans) Position(bool enemy = true, int units = 3)
+    static (Battle Battle, IReadOnlyList<Plan> Plans) Position(bool enemy = true, int units = 3, int round = 2)
     {
         var g = new TestGame(markers: [new Marker(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(36, 24, 0), new Yaw(0), 1.5, "1", VisualRef.OfBuiltin("marker"))]);
         for (var i = 1; i <= units; i++) g.Stand(g.MyUnits[i], 10 + 12 * i, 12);
         if (enemy) { g.Stand(g.TheirUnits[1], 30, 34); g.Stand(g.TheirUnits[4], 44, 34); }
         g.Facts();
-        g.Play(new RoundStarted(2, [g.MyTeam, g.TheirTeam], []));
+        g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
         var battle = g.Table();
         return (battle, Planner.Rank(battle, Weights.Medium, TestGame.Offers([.. g.MyUnits.Skip(1).Take(units)]), Deadline.In(TimeSpan.FromSeconds(10))));
     }
@@ -33,6 +33,9 @@ public class ForesightTests
     [Fact] public void One_seed_gives_one_order() { var p = Position(); Assert.Equal(Ahead(p, 7), Ahead(p, 7)); }
 
     [Fact] public void With_no_time_left_the_order_stands() { var p = Position(); Assert.Same(p.Plans, Ahead(p, seconds: 0)); }
+
+    /// <summary>In the first round what it foresees tells next to nothing of who wins: the plans stand as weighed.</summary>
+    [Fact] public void In_the_first_round_the_order_stands() { var p = Position(round: 1); Assert.Same(p.Plans, Ahead(p)); }
 
     [Fact] public void One_unit_and_no_enemy_is_no_trouble() { var p = Position(enemy: false, units: 1); Assert.Equal(p.Plans.Count, Ahead(p).Count); }
 

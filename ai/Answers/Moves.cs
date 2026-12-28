@@ -13,7 +13,7 @@ static class Moves
     {
         var s = battle.Situation;
         if (m.ModelIds.Count == 0 || battle.Find(s.Models[m.ModelIds[0]].Unit) is not { } unit || m.Containment?.ExitingId is not null) return null;
-        if (Moving.Contact(m, s) is { } contact) return contact;
+        if (Moving.Contact(m, s, weights.Crowds) is { } contact) return contact;
         if (m.ContactWith is { Count: > 0 } || unit.Team != s.Team || m.Allowance <= 0) return null;
         var movers = m.ModelIds.ToHashSet();
         var lead = movers.Contains(unit.Lead.Model.Id) ? unit.Lead : unit.Bodies.First(b => movers.Contains(b.Model.Id));

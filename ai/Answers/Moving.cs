@@ -16,14 +16,14 @@ static class Moving
     public static Destinations Still(MoveRegion m, Situation s) =>
         new([.. m.ModelIds.Where(id => s.Models[id].At is not null).Select(id => new ModelRelocation(id, s.Models[id].Location, s.Models[id].Location))]);
 
-    /// <summary>The charge formed up on its target; null for any other move, and when no formation reaches.</summary>
-    public static Destinations? Contact(MoveRegion m, Situation s)
+    /// <summary>The charge formed up on its target, with as many models at it as get there when it crowds; null for any other move, and when no formation reaches.</summary>
+    public static Destinations? Contact(MoveRegion m, Situation s, bool crowds = false)
     {
         if (m.ContactWith is not { Count: > 0 } with) return null;
         var movers = Movers(m, s);
         var targets = with.Select(id => s.Models[id].At).OfType<PlacedModel>().ToList();
         return movers.Count == 0 || targets.Count == 0 ? null
-            : UnitFormation.InContact(movers, Held(m, s), targets, TermsOf(m, s)) is { } formed ? To(m, s, formed) : null;
+            : (crowds ? UnitFormation.Engaged(movers, Held(m, s), targets, TermsOf(m, s)) : UnitFormation.InContact(movers, Held(m, s), targets, TermsOf(m, s))) is { } formed ? To(m, s, formed) : null;
     }
 
     /// <summary>The room it leaves round other units where the question asks for none: a move before the action that ends closer has to be walked out of.</summary>

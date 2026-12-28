@@ -130,14 +130,18 @@ static class Wounds
         return total;
     }
 
-    /// <summary>A unit's blows on another in a melee, every model striking; share is how much of it is left to strike.</summary>
+    /// <summary>The share of so many models that come near enough to strike in a melee: all of one, fewer of a crowd, as games between AIs measured.</summary>
+    public static double Reaching(double models) => models <= 1 ? 1 : Math.Pow(models, -0.12);
+
+    /// <summary>A unit's blows on another in a melee from the models that reach it; share is how much of it is left to strike.</summary>
     public static double Melee(Force from, Force to, bool charging, double share = 1)
     {
+        var (all, left) = (Reaching(from.Bodies.Count), share * Reaching(from.Bodies.Count * share));
         var total = 0.0;
         var target = to.AsTarget(false);
         foreach (var body in from.Bodies)
             foreach (var arm in body.Arms)
-                if (arm.Melee && (charging || !arm.OnCharge)) total += Expect(arm, target, charging, tired: !charging && from.Tired, melee: true) * (arm.First && !charging && !from.Tired ? 1 : share);
+                if (arm.Melee && (charging || !arm.OnCharge)) total += Expect(arm, target, charging, tired: !charging && from.Tired, melee: true) * (arm.First && !charging && !from.Tired ? all : left);
         return total;
     }
 

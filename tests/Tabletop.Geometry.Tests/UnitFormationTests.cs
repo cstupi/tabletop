@@ -19,6 +19,22 @@ public class UnitFormationTests
         Assert.All(Pair, p => Assert.True(p.Start.Placement.Position.Horizontal.DistanceTo(formed[p.Id].Horizontal) <= 12 + 1e-6));
     }
 
+    /// <summary>InContact brings one model to the enemy and moves the rest as it moved; Engaged brings each to the enemy that has room there.</summary>
+    [Fact]
+    public void An_engaged_unit_brings_all_it_can_into_the_fight()
+    {
+        (Guid Id, PlacedModel Start)[] unit = [.. Enumerable.Range(0, 10).Select(i => (Guid.NewGuid(), Fx.Model(10 - i / 2 * 1.4, 10 + i % 2 * 1.4)))];     // a column, two wide
+        PlacedModel[] targets = [Fx.Model(19, 9), Fx.Model(19, 10.4), Fx.Model(19, 11.8)];
+        int Near(IReadOnlyDictionary<Guid, Point3> formed, double inches) => unit.Count(u => targets.Any(t => Distance.EdgeToEdge(Fx.Model(formed[u.Id].X, formed[u.Id].Y), t) <= inches));
+        var (one, all) = (UnitFormation.InContact(unit, [], targets, Terms(14, standing: targets))!, UnitFormation.Engaged(unit, [], targets, Terms(14, standing: targets))!);
+        Assert.True(Near(all, 2 * UnitFormation.ContactGap) >= 5, $"{Near(all, 0.1)} touch, {Near(one, 0.1)} without");
+        Assert.True(Near(all, 3) >= 9 && Near(all, 3) > Near(one, 3), $"{Near(all, 3)} strike, {Near(one, 3)} without");
+        var landed = unit.Select(u => Fx.Model(all[u.Id].X, all[u.Id].Y)).ToList();
+        Assert.True(Coherency.Check(landed, 1, 3, 9).Coherent);
+        Assert.All(landed, (a, i) => Assert.DoesNotContain(landed.Skip(i + 1).Concat(targets), b => Overlap.Bases(a, b)));
+        Assert.All(unit, u => Assert.True(u.Start.Placement.Position.Horizontal.DistanceTo(all[u.Id].Horizontal) <= 14 + 1e-6));
+    }
+
     [Fact]
     public void Contact_out_of_reach_or_behind_a_wall_with_no_way_round_gives_nothing()
     {
