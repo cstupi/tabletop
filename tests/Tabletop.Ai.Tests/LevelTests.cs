@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Tabletop.Ai.Armies;
 using Tabletop.Ai.Thinking;
 using Tabletop.Protocol;
@@ -49,8 +50,24 @@ public class LevelTests
         var m = Weights.Medium;
         Assert.Same(m, m.For(ComputerStyle.Balanced));
         Assert.True(m.For(ComputerStyle.Aggressive).Taken < m.Taken);
-        Assert.True(m.For(ComputerStyle.Fast).Approach > m.Approach);
+        Assert.True(m.For(ComputerStyle.Fast).Crowded < m.Crowded);
         Assert.True(m.For(ComputerStyle.Ambush).HoldBack > m.HoldBack);
         Assert.True(m.For(ComputerStyle.Slow).Together > 0);
+    }
+
+    [Fact]
+    public void A_Fast_army_heads_for_markers_more_only_where_its_level_leaves_room()
+    {
+        Assert.True(Weights.First.For(ComputerStyle.Fast).Approach > Weights.First.Approach);
+        Assert.Equal(Weights.Medium.Approach, Weights.Medium.For(ComputerStyle.Fast).Approach);
+    }
+
+    [Fact]
+    public void Medium_and_Hard_care_about_the_same_and_differ_in_how_far_they_look()
+    {
+        static string Written(Weights w) => JsonSerializer.Serialize(w);
+        Assert.Equal(Written(Weights.Hard), Written(Weights.Medium with { Foresees = Weights.Hard.Foresees, Plays = Weights.Hard.Plays }));
+        Assert.True(Weights.Medium.Marker.Zip(Weights.First.Marker).All(m => m.First < m.Second));
+        Assert.True(Weights.Medium.Approach > Weights.First.Approach && Weights.Medium.BadGround < Weights.First.BadGround);
     }
 }

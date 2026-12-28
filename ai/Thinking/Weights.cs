@@ -7,8 +7,10 @@ public sealed record Weights
 {
     /// <summary>The AI as it was first released, which Easy still plays with and the simulator measures the others against.</summary>
     public static Weights First { get; } = new();
-    public static Weights Medium { get; } = new() { Foresees = 12, Plays = 6, Crowds = true };
-    public static Weights Hard { get; } = new() { Foresees = 60, Plays = 40, Crowds = true };
+    /// <summary>What Medium and Hard share: a marker counts for two thirds of the first's, the way to one for more, and bad ground for half.</summary>
+    static readonly Weights Tuned = new() { Crowds = true, Marker = [60, 87, 127, 213], Approach = 0.9, BadGround = 4 };
+    public static Weights Medium { get; } = Tuned with { Foresees = 12, Plays = 6 };
+    public static Weights Hard { get; } = Tuned with { Foresees = 60, Plays = 40 };
 
     public static Weights Of(ComputerLevel level) => level switch { ComputerLevel.Easy => First, ComputerLevel.Medium => Medium, _ => Hard };
 
