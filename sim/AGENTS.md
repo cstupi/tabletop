@@ -116,7 +116,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 ## Computer matches
 
 - `dotnet run --project sim -c Release -- computer [--seeds A..B] [--a PLAYER] [--b PLAYER] [--army-a ARMY] [--army ARMY] [--weights W=N,W=N] [--out DIR]` plays
-  a Grimdark Future 3.6 game per seed in process: a seed gives the table (one of the predefined four), three to five markers and the dice, and A and
+  a game per seed in process, Grimdark Future 3.6 or, when an army named is an Age of Fantasy one, that: a seed gives the table (one of the predefined four), three to five markers and the dice, and A and
   B swap sides every seed. Players: `hard`, `medium`, `easy`, `first` (the AI as first
   released, without slips), `random`, `fallback` (the least legal answer to everything). It prints a line per game and A's
   score, a draw a half, with the average margin in points of the game's score ("by", and how far off it may be), and exits 0 only when every game ended with none of the AI's answers refused and none replaced by the fallback.
@@ -126,6 +126,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `--army every-rule` (and `--army-a`) is a different army for each seed: eight units, each with two of the 3.6 books' rules drawn at random and one on each weapon, but for
   Reinforcement and Split, whose copies an import makes. Some hundreds of games, a second or two each, are the check that the AI and the server get through whatever a
   player brings: `computer --seeds 1..300 --a easy --b easy --army-a every-rule --army every-rule`. `ComputerMatchTests` plays a few.
+- `every-fantasy-rule` is `every-rule` over the Age of Fantasy books. A side that names no army brings the balanced one of the other's game.
 - `--weights` tries A with some of `Weights` changed (`Taken=0.5,Marker=60/90/140/320`). Forty games are within 8% of the truth two times in
   three, a hundred within 5%: compare on the same seeds, and check a winner on seeds it was not chosen on.
 - `--out` writes a recording per game; each activation's answer line ends with the AI's reason.
@@ -273,7 +274,7 @@ The compose `game` service runs `main`; a worktree's server change is looked at 
 - Spec `docs/superpowers/specs/2026-10-20-lifecycle-suite-design.md`. Every step goes through management's `/v1` (`ManagementApi`) or
   the game socket (`ClientSocket` outside play, `SocketDriver` in it); nothing is written to Postgres, so it needs no database connection.
 - Shapes (`LifecycleShapes.All`): `two-players`, `two-players-3.5`, `two-players-aof`, `self-play`, `team-game`, `late-joiner`, `ambusher`, `four-teams`,
-  `goblins-vs-disciples`, `hdf-vs-ratmen`, `self-play-ratmen-hdf`, `whole-lists-aof`, `against-ai`, `leave-and-delete`.
+  `goblins-vs-disciples`, `hdf-vs-ratmen`, `self-play-ratmen-hdf`, `whole-lists-aof`, `against-ai`, `against-ai-aof`, `leave-and-delete`.
 - `against-ai` (`LifecycleShape.Computer`, `LifecycleGame.Computer.cs`): the creator adds the server's AI, sets it to every level the Welcome offers and
   plays it at the last, answered by a `ComputerPlayer` of the sim over the creator's socket: any refusal of its answers fails the shape. It is the AI through
   management, the game server and Postgres with no client; the strength and the rules are `computer`'s to check.

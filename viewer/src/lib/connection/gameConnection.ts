@@ -302,7 +302,7 @@ export function connectGame(options: ConnectionOptions): GameConnection {
         flush();
         return;
       case 'rules_options':
-        publish({ options: frame.options, zones: frame.zones ?? null, terrainWords: frame.terrainWords ?? null, terrainRules: frame.terrainRules ?? null, markerRange: frame.markerRange ?? null, coherency: frame.coherency ?? null, activationMoveCondition: frame.activationMoveCondition ?? null });   // before the 'game' that follows
+        publish({ options: frame.options, zones: frame.zones ?? null, terrainWords: frame.terrainWords ?? null, terrainRules: frame.terrainRules ?? null, markerRange: frame.markerRange ?? null, coherency: frame.coherency ?? null, activationMoveCondition: frame.activationMoveCondition ?? null, computers: frame.computers ?? state.computers });   // before the 'game' that follows
         return;
       case 'game':
         publish({ game: frame.game });

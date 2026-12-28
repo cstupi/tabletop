@@ -8,12 +8,13 @@ namespace Tabletop.GameServer.Computer;
 /// <summary>Tabletop.Ai seated here. This file, its registration and the project reference are all the host has of it.</summary>
 public sealed class ShippedComputers : IComputerOpponents
 {
-    static readonly RuleSet Plays = RuleSets.Gf360;
+    static readonly string Played = string.Join(" or ", ComputerArmies.RuleSetsPlayed.Select(RuleSets.DisplayName));
+    static readonly IReadOnlyDictionary<string, ComputerOffer> Offers = ComputerArmies.RuleSetsPlayed.ToDictionary(r => r.Id, r => new ComputerOffer(
+        [ComputerSeats.Easy, ComputerSeats.Medium, ComputerSeats.Hard], r.Id, Played, [.. ComputerArmies.All(r.Id).Select(a => new ComputerArmy(a.Name, $"{a.Style}", a.Points))]));
 
-    public ComputerOffer Offer { get; } = new([ComputerSeats.Easy, ComputerSeats.Medium, ComputerSeats.Hard], Plays.Id, RuleSets.DisplayName(Plays),
-        [.. ComputerArmies.All(Plays.Id).Select(a => new ComputerArmy(a.Name, $"{a.Style}", a.Points))]);
+    public ComputerOffer Offer(string gameRules) => Offers.GetValueOrDefault(gameRules) ?? Offers[RuleSets.DefaultId];
 
-    public Army Army(string name) => ComputerArmies.For(Plays.Id, name);
+    public Army Army(string gameRules, string name) => ComputerArmies.For(gameRules, name);
 
     public IComputerOpponent Seat(string level, ulong seed) => new Seated(new ComputerPlayer(level switch
     {

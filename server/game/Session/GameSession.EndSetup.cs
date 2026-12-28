@@ -22,7 +22,7 @@ public sealed partial class GameSession
         var armies = new Dictionary<Guid, ArmySnapshot?>();
         foreach (var p in Info.Participants)
         {
-            if (p.Computer is not null) { armies[p.Id] = _services.Computers is { } computers ? ArmySnapshot.Of(ArmyOf(computers, p.Id), Guid.CreateVersion7()) : null; continue; }
+            if (p.Computer is not null) { armies[p.Id] = _services.Computers is { } computers ? ArmySnapshot.Of(ArmyOf(computers, Info.GameRules, p.Id), Guid.CreateVersion7()) : null; continue; }
             if (p.ArmyId is not { } armyId) { armies[p.Id] = null; continue; }
             var owned = await rows.ReadArmyAsync(armyId, ct);
             if (owned is not null) owned = owned with { Army = owned.Army.WithCopiesBodied() };   // a copy stands on its original's miniatures

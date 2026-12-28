@@ -1,0 +1,917 @@
+{
+  "id": "01a2ba1b-7817-7006-b07f-3675ab11d9a6",
+  "name": "Chivalrous Kingdoms",
+  "gameSystem": "age-of-fantasy",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2ba1b-7817-76f2-b8a5-0ada843a5466",
+      "ordinal": 1,
+      "name": "Grail Knights",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2ba1b-7816-7279-982d-a42dacec38fd",
+          "ordinal": 1,
+          "name": "Grail Knights 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Versatile Warrior"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7816-74a0-aa63-38dcdc85d1c3",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7816-7d36-a29e-c8654d71757b",
+          "ordinal": 2,
+          "name": "Grail Knights 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Versatile Warrior"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7816-72a0-aff2-e089bfb6b92d",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7816-7824-82ad-096eaf946e96",
+          "ordinal": 3,
+          "name": "Grail Knights 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Versatile Warrior"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7816-7c84-ad1e-f89dba0dc92c",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7816-7500-9bbd-d65bf4fd3e94",
+          "ordinal": 4,
+          "name": "Grail Knights 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Versatile Warrior"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7816-7632-b86f-cdaea056e9ae",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7816-7369-a821-bea7a5010f2d",
+          "ordinal": 5,
+          "name": "Grail Knights 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Versatile Warrior"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7816-705a-82cc-aa465ed3afe6",
+              "name": "Monster Hunting Mace",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 3
+                },
+                {
+                  "name": "Obliterate"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-7065-ba4d-c4e9abf122e5",
+          "ordinal": 6,
+          "name": "High Champion 1",
+          "stats": {
+            "Quality": "4\u002B",
+            "Defense": "4\u002B"
+          },
+          "properties": [
+            {
+              "name": "Hero"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Defense",
+              "parameter": 3
+            },
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Versatile Warrior"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7816-709b-8746-1dfdf8cbb6d8",
+              "name": "Master Lance",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        }
+      ],
+      "points": 245
+    },
+    {
+      "id": "01a2ba1b-7817-70d5-a25c-31711a3c47ca",
+      "ordinal": 2,
+      "name": "Quest Knights",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2ba1b-7817-7c8a-b050-330991b3e8f9",
+          "ordinal": 1,
+          "name": "Quest Knights 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Melee Slayer"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-77f6-a2e3-d2627b9bdce0",
+              "name": "Holy Sword",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-771e-83da-354489b766e9",
+          "ordinal": 2,
+          "name": "Quest Knights 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-71ca-b045-a99d2bde5466",
+              "name": "Holy Sword",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-7c8e-a85e-ce157f88f857",
+          "ordinal": 3,
+          "name": "Quest Knights 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-7c94-bd38-0112aa7ee732",
+              "name": "Holy Sword",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-7eac-bec6-ad9e084cd8c5",
+          "ordinal": 4,
+          "name": "Quest Knights 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-7268-babc-ac27d55caf43",
+              "name": "Holy Sword",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-72d6-a5db-727d350fbdcc",
+          "ordinal": 5,
+          "name": "Quest Knights 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Melee Slayer"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-7f71-94da-cf9a16a8d26d",
+              "name": "Monster Hunting Mace",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 3
+                },
+                {
+                  "name": "Obliterate"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        }
+      ],
+      "points": 150
+    },
+    {
+      "id": "01a2ba1b-7817-76f2-9d4f-8129cc1fdd54",
+      "ordinal": 3,
+      "name": "Vale Knights",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2ba1b-7817-7730-bd18-e25b0e5c9e9b",
+          "ordinal": 1,
+          "name": "Vale Knights 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-7541-b5f3-5286ed19afc7",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-75ba-b644-2b5833ea509a",
+          "ordinal": 2,
+          "name": "Vale Knights 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-7dbe-9a31-2743adf2f13e",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-7fdf-9b72-3db37b2b8e40",
+          "ordinal": 3,
+          "name": "Vale Knights 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-78b3-95e5-4e0ea15c2c61",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-7350-983f-03fe15c6959f",
+          "ordinal": 4,
+          "name": "Vale Knights 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-7c3d-8512-9cf5608e5d59",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-710b-868f-8724c8f48202",
+          "ordinal": 5,
+          "name": "Vale Knights 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-7da7-82ef-b4a8e20f3767",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        }
+      ],
+      "points": 120
+    },
+    {
+      "id": "01a2ba1b-7817-7c5b-bed4-00d7d865b18e",
+      "ordinal": 4,
+      "name": "Pegasus Knights",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2ba1b-7817-7133-b5d3-f8124a98788f",
+          "ordinal": 1,
+          "name": "Pegasus Knights 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Vale Oath"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-72af-b138-b51720185e9b",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-7918-b97e-e39620a20568",
+          "ordinal": 2,
+          "name": "Pegasus Knights 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Vale Oath"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-73ff-8134-2e616aaf1550",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        },
+        {
+          "id": "01a2ba1b-7817-7086-9d84-f7ab6efce38d",
+          "ordinal": 3,
+          "name": "Pegasus Knights 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Vale Oath"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2ba1b-7817-7cb3-902c-01fb2350c2e6",
+              "name": "Monster Hunting Mace",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 3
+                },
+                {
+                  "name": "Obliterate"
+                }
+              ]
+            }
+          ],
+          "armyBook": "FF4UemWHh60T1VRq"
+        }
+      ],
+      "points": 235
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Age of Fantasy 3.6"
+}

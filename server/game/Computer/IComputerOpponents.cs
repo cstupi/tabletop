@@ -6,11 +6,12 @@ namespace Tabletop.GameServer.Computer;
 /// <summary>The computer opponents this server seats. The host knows no other thing about them; with none registered it offers none.</summary>
 public interface IComputerOpponents
 {
-    /// <summary>The levels, the game rules played and the armies brought, as the lobby shows them.</summary>
-    ComputerOffer Offer { get; }
+    /// <summary>The levels and the armies brought to a game on these rules, as the lobby shows them. For rules it does not play, an offer of
+    /// others, whose RuleSet names every one it does.</summary>
+    ComputerOffer Offer(string gameRules);
 
-    /// <summary>The army the offer names so, with ids of its own.</summary>
-    Army Army(string name);
+    /// <summary>The army the offer for these rules names so, with ids of its own.</summary>
+    Army Army(string gameRules, string name);
 
     /// <summary>A player for one seat. The seed settles its random choices.</summary>
     IComputerOpponent Seat(string level, ulong seed);

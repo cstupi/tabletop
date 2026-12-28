@@ -44,10 +44,10 @@ sealed class Reach
     }
 
     /// <summary>Where each model ends when the unit goes there, by the rules its move is judged by; null when it cannot.</summary>
-    public static IReadOnlyList<Point2>? Formed(Battle battle, Force unit, double inches, Point2 lead, Force? charged = null)
+    public static IReadOnlyList<Point2>? Formed(Battle battle, Force unit, double inches, Point2 lead, Force? charged = null, bool crowds = false)
     {
         var region = Region(battle, unit, inches, charged);
-        var to = charged is null ? Moving.Towards(region, battle.Situation, unit.Lead.Model.Id, lead) : Moving.Contact(region, battle.Situation);
+        var to = charged is null ? Moving.Towards(region, battle.Situation, unit.Lead.Model.Id, lead) : Moving.Contact(region, battle.Situation, crowds);
         return to is null ? null : [.. to.Moves.Select(m => m.To is OnTable t ? t.Placement.Position.Horizontal : default)];
     }
 }

@@ -62,4 +62,19 @@ public class WoundsTests
         t = g.Table();
         Expect(0, Wounds.Shooting(t.Force(mine.Id), t.Force(mine.Id).Places, t.Force(theirs.Id), cover: false));
     }
+
+    /// <summary>One model always gets its blows in; in a crowd some stand too far back, and as it shrinks more of what is left does.</summary>
+    [Fact]
+    public void Not_all_of_a_crowd_strikes()
+    {
+        Expect(1, Wounds.Reaching(1));
+        Assert.InRange(Wounds.Reaching(10), 0.6, 0.9);
+        Assert.True(Wounds.Reaching(5) > Wounds.Reaching(10));
+        var g = new TestGame();
+        g.Stand(g.MyUnits[1], 10, 10); g.Stand(g.TheirUnits[1], 10, 12);
+        var t = g.Table();
+        var (mine, theirs) = (t.Force(g.MyUnits[1].Id), t.Force(g.TheirUnits[1].Id));
+        var half = Wounds.Melee(mine, theirs, charging: false, share: 0.5) / Wounds.Melee(mine, theirs, charging: false);
+        Assert.InRange(half, 0.501, 0.7);
+    }
 }

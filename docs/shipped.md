@@ -2,6 +2,19 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-27, the AI plays Age of Fantasy
+
+Spec `2026-12-27-ai-armies-and-levels-design.md`.
+
+- Add AI works in an Age of Fantasy 3.6 game, on every level, with one of five armies of exactly 750 points: Human Empire (Balanced), Orcs
+  (Aggressive), Chivalrous Kingdoms (Fast), Shadow Stalkers (Ambush), Dwarves (Slow).
+- A lobby moved between Grimdark Future 3.6 and Age of Fantasy 3.6 keeps its AI, which brings an army of the new game. Moved to 3.5.1, the AI leaves.
+- On Medium and Hard a charge brings every model it can into the fight, in both games, and the look-ahead starts in round 2.
+- With equal armies, 300 games over the five armies: Medium beats the first AI 56%, Hard beats it 62%, and Hard scores 54% against Medium. In
+  Grimdark Future, over its five: Medium 59% (300 games) and Hard 63% (200) against the first AI.
+- On Medium against the other four, 240 games each: Dwarves 56%, Orcs 56%, Human Empire 50%, Chivalrous Kingdoms 46%, Shadow Stalkers 42%.
+- **Wire.** `RulesOptionsMessage.Computers`, the offer under the new rule set. An older client keeps the offer it connected with.
+
 ## 2026-12-27, AI armies, play styles and Hard
 
 Spec `2026-12-27-ai-armies-and-levels-design.md`, module `ai/`.

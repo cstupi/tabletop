@@ -41,9 +41,46 @@ public static class UnitFormation
     /// contact. Each landing is given with the height it rests at.
     /// </summary>
     public static IReadOnlyDictionary<Guid, Point3>? InContact(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members,
+        IReadOnlyList<PlacedModel> targets, FormationTerms t) => InContact(unit, members, targets, t, new Paths(t, unit));
+
+    /// <summary>
+    /// InContact with as many models at the targets as this search brings there: the lead InContact finds, then each other model, nearest a target first, at the
+    /// nearest free landing in base contact with a target that keeps it in the chain, else beside a model already placed as near a target as it gets. InContact's own
+    /// formation when the crowd breaks a term, null when that is.
+    /// </summary>
+    public static IReadOnlyDictionary<Guid, Point3>? Engaged(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members,
         IReadOnlyList<PlacedModel> targets, FormationTerms t)
     {
         var paths = new Paths(t, unit);
+        var formed = InContact(unit, members, targets, t, paths);
+        if (formed is null || unit.Count == 1) return formed;
+        double Off(Point2 at) => targets.Min(x => x.Placement.Position.Horizontal.DistanceTo(at) - x.Body.Reach());
+        var touching = unit.Where(u => targets.Any(x => Distance.EdgeToEdge(At(u.Start, formed[u.Id]), x) <= 2 * ContactGap)).ToList();
+        if (touching.Count == 0) return formed;
+        var lead = touching[0];
+        var result = new Dictionary<Guid, Point3> { [lead.Id] = formed[lead.Id] };
+        var placed = new List<PlacedModel> { At(lead.Start, formed[lead.Id]) };
+        foreach (var (id, from) in unit.Where(u => u.Id != lead.Id).OrderBy(u => Off(u.Start.Placement.Position.Horizontal)))
+        {
+            var here = from.Placement.Position.Horizontal;
+            var far = paths.Farthest(from) + Tolerance.Distance;
+            bool Joins(Point2 p) => At(from, new Point3(p.X, p.Y, 0)) is var there && placed.Concat(members).Any(o => Distance.EdgeToEdge(there, o) <= t.Chain - Tolerance.Distance);
+            var at = targets.SelectMany(x => Movement.Contacts(from, x, ContactGap, 16)).Where(p => here.DistanceTo(p) <= far && Joins(p)).OrderBy(here.DistanceTo)
+                .Concat(placed.SelectMany(o => Movement.Contacts(from, o, ContactGap, 16)).Append(here).Where(p => here.DistanceTo(p) <= far).OrderBy(Off))
+                .Select(p => (Point2?)p).FirstOrDefault(p => Fits(from, p!.Value, t, placed, paths));
+            if (at is not { } to) return formed;
+            var rest = Rest(from, to, t, paths);
+            placed.Add(rest);
+            result[id] = new Point3(to.X, to.Y, rest.Bottom());
+        }
+        return Coherency.Check([.. placed, .. members], t.Chain, t.Elevated, t.Spread).Coherent && WithinCap(unit, id => result[id].Horizontal, t, paths) ? result : formed;
+    }
+
+    static PlacedModel At(PlacedModel start, Point3 to) => start with { Placement = start.Placement with { Position = to } };
+
+    static IReadOnlyDictionary<Guid, Point3>? InContact(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members,
+        IReadOnlyList<PlacedModel> targets, FormationTerms t, Paths paths)
+    {
         var tries = 0;
         foreach (var lead in unit.OrderBy(u => targets.Min(x => Distance.EdgeToEdge(u.Start, x))))
             foreach (var target in targets.OrderBy(x => Distance.EdgeToEdge(lead.Start, x)))
@@ -91,14 +128,21 @@ public static class UnitFormation
             placed.Add(Rest(from, there, t, paths));
         }
         if (!Coherency.Check([.. placed, .. members], t.Chain, t.Elevated, t.Spread).Coherent) return null;
-        if (t.DifficultCap is { } cap && cap < t.Allowance)
-        {
-            var enters = unit.Select(u => paths.Of(u.Start).Jumping(result[u.Id], cap)?.Enters ?? Path(u.Start, result[u.Id], t, paths.Allowance(u.Start), t.Difficult, cap, t.Steep).EntersDifficult).ToList();
-            if (enters.Any(e => e) && unit.Any(u => !(paths.Of(u.Start).Jumping(result[u.Id], cap)?.Within
-                    ?? Path(u.Start, result[u.Id], t, cap, [], null, null).Distance <= cap + Tolerance.Distance))) return null;
-        }
+        if (!WithinCap(unit, id => result[id], t, paths)) return null;
         var rests = placed.Zip(unit.Where(u => u.Id != lead).Select(u => u.Id).Prepend(lead)).ToDictionary(x => x.Second, x => x.First.Bottom());
         return result.ToDictionary(kv => kv.Key, kv => new Point3(kv.Value.X, kv.Value.Y, rests[kv.Key]));
+    }
+
+    /// <summary>The difficult cap holds over the whole unit once one model's way enters difficult ground.</summary>
+    static bool WithinCap(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, Func<Guid, Point2> to, FormationTerms t, Paths paths)
+    {
+        if (t.DifficultCap is { } cap && cap < t.Allowance)
+        {
+            var enters = unit.Select(u => paths.Of(u.Start).Jumping(to(u.Id), cap)?.Enters ?? Path(u.Start, to(u.Id), t, paths.Allowance(u.Start), t.Difficult, cap, t.Steep).EntersDifficult).ToList();
+            if (enters.Any(e => e) && unit.Any(u => !(paths.Of(u.Start).Jumping(to(u.Id), cap)?.Within
+                    ?? Path(u.Start, to(u.Id), t, cap, [], null, null).Distance <= cap + Tolerance.Distance))) return false;
+        }
+        return true;
     }
 
     /// <summary>The body at a point, rested on its highest surface there, or with a `level` on its open surface nearest it (Collision.RestNear),

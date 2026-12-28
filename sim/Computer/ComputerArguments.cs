@@ -17,7 +17,7 @@ public sealed record ComputerArguments(ulong FromSeed, ulong ToSeed, string A, s
           --seed N         one game
           --a PLAYER       {string.Join(", ", Players)} (default medium)
           --b PLAYER       the other side (default medium)
-          --army ARMY      what B brings: {string.Join(", ", MatchArmies.Names)}; {MatchArmies.Usual} without it
+          --army ARMY      what B brings: {string.Join(", ", MatchArmies.Names)}; without it the balanced army of the game A plays, battle-brothers when neither is named
           --army-a ARMY    what A brings, from the same
           --weights W=N   A's weights where they differ from the shipped ones, e.g. Taken=0.5,Help=0.3
           --out DIR        write each game's recording there, for the viewer

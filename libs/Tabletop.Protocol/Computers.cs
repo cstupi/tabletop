@@ -1,7 +1,7 @@
 namespace Tabletop.Protocol;
 
-/// <summary>The computer opponent a server seats: its levels, easiest first, the game rules it plays (and their name), and the armies it may
-/// bring, one drawn for each seat (ComputerSeats.ArmyOf).</summary>
+/// <summary>The computer opponent a server seats: its levels, easiest first, the game rules this offer is for, the names of
+/// every rule set it plays, and the armies it may bring, one drawn for each seat (ComputerSeats.ArmyOf).</summary>
 public sealed record ComputerOffer(IReadOnlyList<string> Levels, string GameRules, string RuleSet, IReadOnlyList<ComputerArmy> Armies);
 
 /// <summary>An army the computer brings, and how it plays it, in a word ("Aggressive").</summary>

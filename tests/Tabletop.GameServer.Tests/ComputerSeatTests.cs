@@ -27,8 +27,8 @@ public class ComputerSeatTests
         public TaskCompletionSource Placing { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public volatile bool Held;
         public int Seats, Decisions, Fallbacks;
-        public ComputerOffer Offer => _shipped.Offer;
-        public Army Army(string name) => _shipped.Army(name);
+        public ComputerOffer Offer(string gameRules) => _shipped.Offer(gameRules);
+        public Army Army(string gameRules, string name) => _shipped.Army(gameRules, name);
         public IComputerOpponent Seat(string level, ulong seed) { Seats++; return new Player(this, _shipped.Seat(level, seed)); }
 
         sealed class Player(Watched w, IComputerOpponent inner) : IComputerOpponent
@@ -127,7 +127,7 @@ public class ComputerSeatTests
         var hash = TestProperties.Core36.ContentHash;
         var seeded = await db.SeedGameAsync(GameStatus.Lobby, teams: 2, participantsPerTeam: 0);
         await db.SeedParticipantAsync(seeded.GameId, seeded.CreatorAccountId, seeded.TeamIds[0]);
-        var army = await db.SeedArmyAsync(seeded.CreatorAccountId, new ShippedComputers().Army("Battle Brothers"));
+        var army = await db.SeedArmyAsync(seeded.CreatorAccountId, new ShippedComputers().Army(RuleSets.Gf360Id, "Battle Brothers"));
         var person = new Person(await TestClient.OpenAsync(factory), seeded.CreatorAccountId, seeded.GameId);
         await person.Client.SendAsync(new Connect(TestKeys.Mint(seeded.CreatorAccountId), seeded.GameId, ProtocolVersion.Current));
         await person.EditAsync(new SetConfiguration("Friday", hash, SchedulerShape.AlternatingActivation, Enforcement.Strict, false, new Dictionary<string, string>()));

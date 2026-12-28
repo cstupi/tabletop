@@ -175,7 +175,7 @@ picked. The list and its level are kept so that further armies are added beside 
 
 - **Add AI** is the creator's, on a team no one holds, in the lobby and in setup, and while deployment waits for a player. It asks
   Easy or Normal, since play may start the moment the AI sits down. Its row changes the level or removes it until play starts.
-- Offered only in a Grimdark Future 3.6 game with alternating activation *(call)* and exactly two teams, a human on the other. Otherwise the button is disabled and says why.
+- Offered only in a Grimdark Future 3.6 or Age of Fantasy 3.6 game with alternating activation *(call)* and exactly two teams, a human on the other. Otherwise the button is disabled and says why.
   A change that breaks this (another rule set, Player turn, a third team) removes the AI.
 - Its row is named `AI · Easy` or `AI · Normal` everywhere a player's name shows.
 - No points check against the player's list. The AI's row shows its points.

@@ -810,6 +810,7 @@ export interface RulesOptionsMessage {
   readonly markerRange?: number;
   readonly coherency?: UnitCoherency;
   readonly activationMoveCondition?: string;
+  readonly computers?: ComputerOffer;
 }
 
 export interface RulesPreset {

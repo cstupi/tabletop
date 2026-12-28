@@ -98,13 +98,17 @@ public static class ComputerMatch
     {
         var table = Table(Tables[seed % (ulong)Tables.Length]);
         var random = new Random(unchecked((int)seed));
-        var compiled = ScenarioCompiler.Compile(new ScenarioBuilder("computer", seed).Rules(RuleSets.Gf360Id).Army("A", 1, 1).Army("B", 1, 1).Build());
+        // The game plays what the army named plays; the other side then brings that rule set's usual one.
+        var (ownA, ownB) = (armyA?.Invoke(), armyB?.Invoke());
+        var rules = (ownB ?? ownA) is { } named ? MatchArmies.RulesOf(named) : RuleSets.DefaultId;
+        if (ownA is not null && MatchArmies.RulesOf(ownA) != rules) throw new ArgumentException($"{ownA.Name} and {ownB!.Name} play different games");
+        var compiled = ScenarioCompiler.Compile(new ScenarioBuilder("computer", seed).Rules(rules).Army("A", 1, 1).Army("B", 1, 1).Build());
         var snapshot = table with
         {
             Markers = Markers(random, table.Size),
             Zones = [.. ZoneStyles.ShapesOf(ZoneStyles.Frontline).Select((s, i) => new DeploymentZone(Guid.CreateVersion7(), s, i + 1))],
         };
-        var armies = compiled.ParticipantIds.Select((p, i) => new ArmyInPlay(p, ArmySnapshot.Of(((i == 1) != swapped ? armyB : armyA)?.Invoke() ?? MatchArmies.Of(MatchArmies.Usual), Guid.CreateVersion7()))).ToList();
+        var armies = compiled.ParticipantIds.Select((p, i) => new ArmyInPlay(p, ArmySnapshot.Of(((i == 1) != swapped ? ownB : ownA) ?? MatchArmies.Usual(rules), Guid.CreateVersion7()))).ToList();
         // A computer's seat has no account, which is how each knows there is no person to leave a round's end to, and its reasons are kept.
         var info = compiled.Info with { Participants = [.. compiled.Info.Participants.Select(p => p.TeamId is null ? p : p with { AccountId = null, Computer = ComputerSeats.Medium })] };
         return compiled with { Info = info, Board = new Board(snapshot, armies), Snapshot = snapshot };

@@ -20,7 +20,7 @@ project file and `sim/` name it.
   `Weights` (every preference, as data; points are the unit), `Deadline`.
 - `Answers/`: `Answering` (every question but the activation, over `Moves`, `Targets`, `Reactions`, `Deployment`), `FallbackAnswers` (a legal answer
   from the shape of the legal set), `Moving` (move questions through `UnitFormation`), `Deploying` (a picked unit's block on the table).
-- `Armies/`: `ComputerArmies` (`All`, `For`, `StyleOf`) and one file for each of the five armies.
+- `Armies/`: `ComputerArmies` (`All`, `For`, `StyleOf`) and one file for each army: five for Grimdark Future 3.6 (1,000 points) and five for Age of Fantasy 3.6 (750), one of each style.
 
 ## How it plays
 
@@ -29,6 +29,9 @@ project file and `sim/` name it.
   until the next activation: the move, the charge target and the shots that follow are answered in its light.
 - Levels are `Weights`: `First` (Easy, which also slips), `Medium` (a short look ahead: 12 plans, 6 plays each to begin with), `Hard` (60 and 40). A play has both sides
   act by `Habits`, the same for both. Half the plans drop out at each step and the rest are played twice as often. Every plan meets the same dice.
+  It looks ahead from round 2 (`Weights.LooksFrom`); in round 1 the ranking stands, which scored better in both games.
+- A charge on Medium and Hard brings every model it can into the fight (`Weights.Crowds`, `UnitFormation.Engaged`). Easy brings the first model to the enemy and the rest behind it.
+- Tune over all ten armies, on seeds the weights were not chosen on: one army's score over 60 games is out by 12 points either way, five armies over 300 by about 5.
 - A style (`ComputerStyle`) comes with the army and shifts `Weights.For`, on every level.
 - Rules: `RuleTable` holds every rule of the books that changes an estimate. `Following` makes one `Rulebook` as the board arrives and every unit of both
   armies is read into it there; after that a unit is read again only for a new set of models left. Nothing looks a rule up while weighing. It judges
@@ -36,6 +39,8 @@ project file and `sim/` name it.
 - A rule new to the books: a row in `RuleTable`, or a line in `RuleTableTests.LeftOutByName` with what kind it is;
   `Every_rule_in_the_books_is_weighed_or_left_out_on_purpose` fails until one is there. Left out: spells, marks and buffs laid on other units, once-a-game
   feats, moves after fighting, second activations.
+- Nothing under `Thinking/` or `Answers/` names a game: another rule set is its armies in `ComputerArmies.Files` and its books' rules in `RuleTable`. The host then offers them in
+  that rule set's games (`IComputerOpponents.Offer`).
 - Another army: an Army Forge list as a fixture, a row in `ComputerArmies.Files`, then the command below; compare it with the others by `--army-a` and `--army`.
 - To make it care about something else, change `Weights`; to weigh something new, add a term in `Planner.Weigh` and a table in `SetTablesTests`.
 - Time (`timing computer`, one core, against ten units of ten on the wasteland table): median 0.8 s, worst 6.8 s an activation on Hard, on a limit of 10 s.

@@ -9,7 +9,7 @@ static class Foresight
     {
         // The same move an inch to the side tells nothing new, but at another marker it does.
         var plans = ranked.GroupBy(p => (p.Unit.Id, p.Action, p.Target?.Id, p.Marker)).SelectMany(g => g.Take(2)).Take(weights.Foresees).ToList();
-        if (plans.Count < 2 || deadline.Past) return ranked;
+        if (plans.Count < 2 || battle.Situation.Round < weights.LooksFrom || deadline.Past) return ranked;
         var skirmish = new Skirmish(battle, weights, new Terrain(battle, deadline), deadline);
         if (deadline.Past) return ranked;
         var best = ranked[0].Score;

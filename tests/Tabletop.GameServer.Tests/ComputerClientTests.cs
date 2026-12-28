@@ -103,7 +103,14 @@ public class ComputerClientTests
     public async Task A_new_event_stops_its_thinking_and_it_thinks_again()
     {
         var thinking = new SemaphoreSlim(0);
-        var opponent = new Opponent { Thinks = (_, stop) => { thinking.Release(); return stop.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(300)) ? First : Second; } };
+        var thoughts = 0;
+        var opponent = new Opponent { Thinks = (_, stop) =>
+        {
+            if (Interlocked.Increment(ref thoughts) > 1) return Second;
+            thinking.Release();
+            stop.WaitHandle.WaitOne(Soon);
+            return First;
+        } };
         var table = new Table(opponent);
         await using var client = Client(opponent, table);
         await AskedAsync(client, 1);

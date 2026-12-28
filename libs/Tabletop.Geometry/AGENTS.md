@@ -42,7 +42,8 @@ Geometry values and computations: distance, line of sight, cover, collision (res
   model on a `Movement.ContactPoints` landing in base contact and the rest beside it (`Follow`), every move judged by `FormationTerms`; with
   `ContactVertical` the lead rests on its open surface nearest the target's level and is contact only within that height of the target's base, and
   each landing comes back with its rest height; `FormationTerms.Units` (the standing models' `MoveUnits`) holds its paths and contact paths round the
-  other units. The game server's `charge_contact` asks whether a charge could have reached contact, and the
+  other units. `UnitFormation.Engaged` starts from that lead and brings each other model to a free contact spot too, or as near a target as it gets
+  in coherency (the AI's charges). The game server's `charge_contact` asks whether a charge could have reached contact, and the
   simulator's policy charges that way. The search answers what the plain computations answer, only sooner: one `Movement.Fitting` per model (a `MoveSpace` built once, its `Fits` the
   verdict `Check` would give: within the allowance, clear of walls and models, on the table), `Movement.Contacts` (ContactPoints found one at a
   time, each bisection step a `ContactProbe.Under`: circles about each polygon settle far and deep placements, then only vertices and edges near

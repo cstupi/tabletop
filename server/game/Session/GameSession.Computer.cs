@@ -15,17 +15,18 @@ public sealed partial class GameSession : IComputerTable
         Task Refuse(RefusalReason reason, string detail) => RefuseEdit(from, editId, reason, detail);
         if (!IsCreator(from)) { await Refuse(RefusalReason.NotPermitted, "only the creator seats the AI"); return; }
         if (_services.Computers is not { } computers) { await Refuse(RefusalReason.Unknown, "this server has no computer opponent"); return; }
-        if (edit is AddComputer { Level: var added } && !computers.Offer.Levels.Contains(added)) { await Refuse(RefusalReason.Unknown, $"no level {added}"); return; }
-        if (edit is SetComputerLevel { Level: var next } && !computers.Offer.Levels.Contains(next)) { await Refuse(RefusalReason.Unknown, $"no level {next}"); return; }
+        var offer = computers.Offer(Info.GameRules);
+        if (edit is AddComputer { Level: var added } && !offer.Levels.Contains(added)) { await Refuse(RefusalReason.Unknown, $"no level {added}"); return; }
+        if (edit is SetComputerLevel { Level: var next } && !offer.Levels.Contains(next)) { await Refuse(RefusalReason.Unknown, $"no level {next}"); return; }
 
         if (edit is AddComputer add)
         {
             if (Info.Teams.All(t => t.Id != add.TeamId)) { await Refuse(RefusalReason.Unknown, $"no team {add.TeamId}"); return; }
             if (Info.Participants.Any(p => p.TeamId == add.TeamId)) { await Refuse(RefusalReason.NotPermitted, "someone holds that team"); return; }
-            if (ComputerSeats.ProblemOn(Info, computers.Offer, add.TeamId) is { } problem) { await Refuse(RefusalReason.NotPermitted, problem); return; }
+            if (ComputerSeats.ProblemOn(Info, offer, add.TeamId) is { } problem) { await Refuse(RefusalReason.NotPermitted, problem); return; }
             var seat = new Participant(Guid.CreateVersion7(), null, ComputerSeats.NameOf(add.Level), add.TeamId, null) { Computer = add.Level };
             await rows.AddComputerSeatAsync(seat.Id, GameId, add.TeamId, add.Level, ct);
-            if (Play is null) await ReloadInfoAsync(); else await JoinArmyAsync(seat, null, ArmyOf(computers, seat.Id));
+            if (Play is null) await ReloadInfoAsync(); else await JoinArmyAsync(seat, null, ArmyOf(computers, Info.GameRules, seat.Id));
             return;
         }
 
@@ -37,14 +38,15 @@ public sealed partial class GameSession : IComputerTable
     }
 
     /// <summary>The army drawn for a computer's seat: the one the lobby names on its row.</summary>
-    private static Content.Army ArmyOf(IComputerOpponents computers, Guid seat) => computers.Army(ComputerSeats.ArmyOf(computers.Offer, seat)!.Name);
+    private static Content.Army ArmyOf(IComputerOpponents computers, string gameRules, Guid seat) =>
+        computers.Army(gameRules, ComputerSeats.ArmyOf(computers.Offer(gameRules), seat)!.Name);
 
     /// <summary>A configuration or a team just written that a computer cannot play under takes its seat away. Info is not read again here.</summary>
     private async Task DropMisplacedComputersAsync()
     {
         if (Info.Participants.All(p => p.Computer is null)) return;
         var game = await _services.Rows.ReadGameAsync(GameId, CancellationToken.None) ?? throw new GameNotFoundException(GameId);
-        if (_services.Computers is { } computers && ComputerSeats.Problem(game, computers.Offer) is null) return;
+        if (_services.Computers is { } computers && ComputerSeats.Problem(game, computers.Offer(game.GameRules)) is null) return;
         foreach (var seat in game.Participants.Where(p => p.Computer is not null)) await _services.Rows.RemoveSeatAsync(seat.Id, CancellationToken.None);
     }
 
