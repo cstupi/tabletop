@@ -31,8 +31,11 @@ project file and `sim/` name it.
   act by `Habits`, the same for both. Half the plans drop out at each step and the rest are played twice as often. Every plan meets the same dice.
   It looks ahead from round 2 (`Weights.LooksFrom`); in round 1 the ranking stands, which scored better in both games.
 - A charge on Medium and Hard brings every model it can into the fight (`Weights.Crowds`, `UnitFormation.Engaged`). Easy brings the first model to the enemy and the rest behind it.
+- Medium and Hard weigh a marker at two thirds of the first's, the way to one at 0.9 and bad ground at 4 (`Weights.Tuned`). Against the same level
+  without them that scores 55% on Medium and 58% on Hard in Grimdark Future, 52% and 49% in Age of Fantasy.
 - Tune over all ten armies, on seeds the weights were not chosen on: one army's score over 60 games is out by 12 points either way, five armies over 300 by about 5.
-- A style (`ComputerStyle`) comes with the army and shifts `Weights.For`, on every level.
+- A style (`ComputerStyle`) comes with the army and shifts `Weights.For`, on every level. A Fast army's way to a marker stops at 0.9, where Medium and Hard
+  already stand.
 - Rules: `RuleTable` holds every rule of the books that changes an estimate. `Following` makes one `Rulebook` as the board arrives and every unit of both
   armies is read into it there; after that a unit is read again only for a new set of models left. Nothing looks a rule up while weighing. It judges
   nothing: the server plays every rule, named or not.
