@@ -33,29 +33,36 @@ No Docker, nothing to build.
   `grep '^order4/' scripts/AiLab/games/cells.tsv` gives an experiment's cells with players, weights, armies, code and seeds.
 - `./scripts/ai-lab report CELL [OTHER]`: the score, its interval, the score by army and the games left out. With a second cell, the
   one less the other, game by game on the seeds both played.
-- `./scripts/ai-lab row "LABEL" CELL`: one row as the log has them. `CELL:CONTROL` takes the seeds' luck off with a control,
-  `CELLS --minus CELLS` is a difference, `CELL/B` reads B's side, `CELL@ARMY` one army's games.
+- `./scripts/ai-lab row "LABEL" CELL`: one row as the log has them. `CELL:CONTROL` takes the seeds' luck off with a control
+  (on some hundreds of games: on fewer the figure is noise), `CELLS --minus CELLS` is a difference, `CELL/B` reads B's side,
+  `CELL@ARMY` one army's games.
 - Anything else, in Python: `lab.games(CELL)` and `lab.summary`, as `scripts/AiLab/AGENTS.md` → The games and code in the repository
-  shows.
+  shows, with how two parts of a cell are compared.
 - A split found by looking through the games was chosen on those seeds. It is a lead. It becomes a result when it holds on seeds
   nobody looked at.
 
 ## 3. A new experiment
 
-1. **Write the question and the bar before a game is played.** The log's bar: 2 points or more with z of 2 or more, on seeds the
-   change was not chosen on, in both games (Grimdark Future and Age of Fantasy), and against another opponent than its own twin.
+1. **Write the question and the bar before a game is played,** as the *Asks* of a new entry at the end of `experiments.md`. The
+   log is no part of what a build reads, so writing in it changes no stamp. The log's bar: 2 points or more with z of 2 or more, on
+   seeds the change was not chosen on, in both games (Grimdark Future and Age of Fantasy), and against another opponent than its
+   own twin.
 2. **Make the change a setting.** A weight that exists is tried with `--weights` and no code: `Marker=40/58/85/142` (a value for each
    round), `Taken=0.5`; `ai/Thinking/Weights.cs` has them. A new idea goes into `ai/` as a weight or switch that plays exactly as
    before at its default, with unit tests. Put it on a branch of its own, in a worktree of its own, apart from the branch that will
    take the log's entry: `--worktree DIR` builds and plays it from here. Commit it before building: a cell is stamped with its commit,
    and uncommitted work is not packed. The commit need not be pushed.
-3. **Build and check.** `./scripts/ai-lab build`, then `./scripts/ai-lab test`. A build with a new switch must still play main's games
-   with it off: play 8 seeds without it, and `./scripts/ai-lab same` against a cell of the same set-up on main's code must say
-   `0 differ`. `build` prints the fingerprint of the sources it built (`sources`), and the cells in `games/cells.tsv` with the same
-   one were played on the same game code.
-4. **Choose the seeds and the size.** Seeds no cell of this idea has been played on, an even count
-   (`cut -f10 scripts/AiLab/games/cells.tsv | sort -u` lists what is taken). 600 games tell a score to about ±3.7 points, 1,000 to
-   ±2.9, 2,000 to ±2.1 and 4,000 to ±1.5. Decide the size first: stopping when the figure looks good finds gains that are not there.
+3. **Build and check.** `./scripts/ai-lab build`, then `./scripts/ai-lab test`. `build` prints the code it built and the
+   fingerprint of its sources (`sources`): the cells in `games/cells.tsv` with the same one were played on the same game code. An
+   experiment of settings alone builds main's code and goes by main's commit, and that is its check. A build with a new switch
+   must still play main's games with it off: play 8 seeds without it, and `./scripts/ai-lab same` against a cell of the same
+   set-up on main's code must say `0 differ`. Play that cell from a checkout of main when no packed cell has main's `sources`.
+4. **Choose the name, the seeds and the size.** A name for the experiment that `games/cells.tsv` has not got
+   (`sed 1d scripts/AiLab/games/cells.tsv | cut -d/ -f1 | sort -u` lists those taken). Seeds no cell of this idea has been played
+   on, an even count: `sed 1d scripts/AiLab/games/cells.tsv | cut -f10 | sort -u` lists the packed cells', and this machine's other
+   cells are under `.lab/results/`. 600 games tell a score to about ±3.7 points, 1,000 to ±2.9, 2,000 to ±2.1 and 4,000 to ±1.5.
+   Decide the size first: stopping when the figure looks good finds gains that are not there. A trial of a few seeds, to see that
+   the set-up plays, goes under a name of its own, and is neither logged nor packed.
 5. **Play a control and the cells on the same seeds.** A control is like players: the same level and army on both sides, nothing
    changed.
 
@@ -87,11 +94,12 @@ No Docker, nothing to build.
 
    **Verdict.** What the rows say against the bar, in a sentence or two, and what stays open.
 
-   **Checks.** The `ai-lab same` lines that show the build plays main's games with the change off.
+   **Checks.** The `ai-lab same` lines that show the build plays main's games with the change off. None for settings alone.
    ```
 
-   Then bring *Where things stand* up to date, and add a build that is new to *The code*. Earlier entries are never rewritten: a
-   later result is a new entry that names them.
+   Then bring *Where things stand* up to date: what a reader should now believe or try next, a clause in *Closed, nothing found*
+   when that is the verdict. A build that is new gets a row in *The code*, with the code and sources `build` printed. Earlier
+   entries are never rewritten: a later result is a new entry that names them.
 8. **Pack, verify, commit.** `./scripts/ai-lab pack marker` writes the cells' games into `scripts/AiLab/games/`, and the build's code
    into `scripts/AiLab/code/` as a patch when main has not got it. `./scripts/ai-lab verify` must pass. Commit the entry, `games/`
    and `code/` together. That commit changes nothing in the game: the experiment's code is in it as a patch only.
@@ -107,6 +115,9 @@ The same code, set-up and seed give the same game, so any logged cell can be che
 ./scripts/ai-lab build --worktree ../patience
 ./scripts/ai-lab again order3/medium.patience100 --seeds 4001..4008 --worktree ../patience   # 40 games in both; 0 differ
 ```
+
+`again` plays the seeds afresh each time, and passes only when every game of the cell that counts came out the same.
+`git worktree remove --force ../patience` takes the worktree away again.
 
 To go on from a logged experiment, `run` new cells with the same `--worktree`: they carry the build's name and pack with no new
 patch. A packed cell is never played over, so more seeds of its set-up go into a new cell, and a row pools the two.
@@ -125,5 +136,5 @@ patch. A packed cell is never played over, so more seeds of its set-up go into a
 ## What it costs
 
 A game takes one processor: about 2.5 s at level first, 3.5 s at Medium, and 8 to 15 s with Hard in it. Eight play at once by
-default, so 600 games at Medium are about 4 minutes, 2,000 about 15, and 600 at Hard about 20. The first build on a machine fetches
-the packages and takes a few minutes.
+default, so 600 games at Medium are about 4 minutes, 2,000 about 15, and 600 at Hard about 20. A build takes about 20 s once the
+machine has the image.

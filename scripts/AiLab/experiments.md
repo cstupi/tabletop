@@ -68,7 +68,8 @@ is main before that, `3bc15147`.
 - **As shipped, Hard did not beat Medium in Grimdark Future:** +0.1 ±3.8 over 600 games. Retuned it does, +5.6 ±3.7 (E17).
 - **Open: `Patience`,** activating first the unit that loses most by waiting. It beats its twin in Grimdark Future (+3.4 ±1.5 at Medium
   over 4,000 games) and not in Age of Fantasy (-1.7 ±2.0), and against other opponents no gain is shown (E22). Not proposed.
-- **Open: `Marker` lower again,** at 40/58/85/142: +1.5 ±1.6 over 2,000 games (E15).
+- **Open: `Marker` lower again,** at 40/58/85/142: +1.5 ±1.6 more than the three weights, both against Medium as shipped on the same
+  2,000 games (E15). Main has the three weights now, so `--weights Marker=40/58/85/142` against Medium on main measures it directly.
 - **The look-ahead's first round.** On the shipped weights, looking ahead from round 1 gains +2.8 ±1.9 (E12). With the three weights in,
   it gains +0.0 ±1.9 (E15). `LooksFrom` stays 2.
 - **Which unit activates matters:** a random one costs about 6 points (E19).

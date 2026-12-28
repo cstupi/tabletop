@@ -44,7 +44,8 @@ python3 scripts/AiLab/test_lab.py                                               
 - A cell that holds another set-up refuses the run. A finished chunk is skipped: run a cell that stopped again, and widen `--seeds` in
   steps of the chunk for more games. `run` leaves with a failure when a chunk was not played to its end.
 - A cell in `games/` is read from there, on any machine, and is not played over: more seeds of its set-up go into a new cell, and a row
-  pools the two (`ai-lab row LABEL CELL OTHER`).
+  pools the two (`ai-lab row LABEL CELL OTHER`). A new experiment takes a name `games/cells.tsv` has not got: `marker` above is free
+  only until somebody packs it.
 - `--armies`: `mirror` (the default; each of the five Grimdark Future armies against itself), `cross` (each against the other four), `aof`
   and `aof-cross` (the same for Age of Fantasy), or pairs as in `orcs:dwarves,dwarves:orcs`.
 - The same build, players, weights, armies and seed give the same game, whatever else the machine is doing; 30 games played on arm64 and
@@ -60,7 +61,10 @@ python3 scripts/AiLab/test_lab.py                                               
 - A score is wins plus half the draws. A row reads its cells one of three ways:
   - `CELL`: A's score less 50. Right when B is the unchanged player of the same level, or to say how strong one level is against another.
   - `CELL:CONTROL`: the same, less the share of the seeds' luck that a control shows. A control is like players (the same level and army on
-    both sides, no weights changed) on the same seeds, so its true score is 50 and what it scored above or below is luck.
+    both sides, no weights changed) on the same seeds, so its true score is 50 and what it scored above or below is luck. The share is
+    fitted from the games: how far the cell's scores follow the control's, game for game. Over the log's cells of 570 games and more it
+    runs from 0.15, where the change alters most games, to above 0.9, where it alters few, and the interval narrows with it. On a few
+    dozen games the fit is noise and can fall below zero, which moves the figure away from 50: read a trial's plain score.
   - `CELLS --minus CELLS`: the first cells' score less the others', game by game on the games both played.
   `CELL/B` reads a cell from B's side; `CELL@ARMY` only the games where the side read brings that army.
 - The interval is 95%, counted by seed: the games of one seed share a table, sides and dice, so they are not five separate tries. z is the
@@ -79,8 +83,11 @@ python3 scripts/AiLab/test_lab.py                                               
   code in the row. So a run cannot be of other code than it says, which is how 200 games of the first night were lost (the log's E08).
 - The code is the commit, with `+` and six characters after it when the folder differs from the commit: uncommitted work, which `pack`
   refuses. Commit an experiment's code before its cells are played. It need not be pushed or merged: `pack` keeps it as a patch.
+- A folder with the sources of the commit of main it grew from goes by that commit, whatever else its branch holds: an experiment
+  that changes a setting, the log or the lab plays main's code, and `pack` writes no patch for it.
 - A folder that holds one of `code/`'s patches on the commit the patch grew from goes by that build's name, so more cells of it can
   be played and packed.
+- `build`, `run` and `again` take the top folder of a checkout, where the fingerprint can be taken.
 - The build goes to its own output folders (`bin/-lab/`, `obj/Unix-lab/`), beside the stack's and the host's.
 
 ## The games and code in the repository
@@ -88,28 +95,37 @@ python3 scripts/AiLab/test_lab.py                                               
 - `ai-lab pack EXP` (or cells by name) writes the cells' games and set-ups into `games/`, and the code that played them into `code/`
   when main has not got its commit. Pack an experiment when its entry goes into the log, and commit the entry, `games/` and `code/`
   together.
-- A cell is packed whole: every chunk played to its end, on committed code, and on the sources its commit has. `--partial` packs a
-  cell whose last chunks were never played, as three cells of the first experiments were logged. `--code` names the code of a cell
-  that does not say it, which only the cells of the lab before stamps need (`code_from` is `notes` for those, `stamp` for the rest).
+- A cell is packed whole: every army pair of its set-up on the same seeds, every chunk played to its end, on committed code, and on
+  the sources its commit has. `--partial` packs a cell whose last chunks were never played, as three cells of the first experiments
+  were logged. `--code` names the code of a cell that does not say it, which only the cells of the lab before stamps need
+  (`code_from` is `notes` for those, `stamp` for the rest).
 - Packed games are never rewritten: `pack` passes over a cell that is packed as it is, and refuses one whose games or set-up differ.
-  `verify` checks each packed cell against the count, seeds and hash that `cells.tsv` has for it, so a change to a table shows in a
-  file a review can read.
+  The hash in `cells.tsv` is of the cell's set-up and of its games, and `verify` makes it again with the count and the seeds, so a
+  change to a table or to a set-up shows in a file a review can read.
+- What is not packed stays out of the log: a trial of a few seeds, a cell that was stopped, and the games of `again`, which are played
+  anew each time.
 - A game's line in `EXP.tsv.gz`: `cell` (its name in the experiment), `army_a`, `army_b`, `seed`, `status` (`ended`, or `FAIL` when the
   sim could not finish it), `rounds`, `winner` (`A`, `B` or `draw`), `margin` (points of the game's score the winner led by), `commands`,
   `refused` and `fallbacks` (answers of the AI the server refused, or that fell back to the least legal one), `longest` and `other`
   (the longest the AI took over an activation and over any other answer, in seconds).
 - For a question the three readings do not cover, read the games in Python. `lab.games(CELL)` gives every game of a cell by
   (A's army, B's army, seed), with `score` (A's: 1, a half or 0), `margin`, `commands` and `clean` (it counts: it ended, inside the
-  time limits). `lab.summary` takes (seed, score less a half) for each game and gives the gain in points, half its interval and z:
+  time limits). `lab.summary` takes (seed, score less a half) for each game and gives a dict: `games`, `seeds`, `gain` (points of
+  score), `half` (half the 95% interval) and `z`:
 
   ```bash
   python3 - <<'EOF'
   import sys; sys.path.insert(0, "scripts/AiLab"); import lab
   games = lab.games("order4/medium.retuned.patience")
   odd = [(k[2], g["score"] - 0.5) for k, g in games.items() if g["clean"] and k[2] % 2]     # the odd seeds, where A has the first seat
-  print(lab.summary(odd))
+  print(lab.summary(odd))     # {'games': 2000, 'seeds': 400, 'gain': 2.85, 'half': 2.11, 'z': 2.64}, rounded
   EOF
   ```
+
+  Two parts of a cell on different seeds are separate tries: their difference has the root of the two halves' squares for its half
+  (the odd seeds' 2.11 and the even seeds' 2.05 give 2.94). Parts that share seeds, as two armies' games do, are not: pair them by
+  seed and give `lab.summary` each seed's difference. A split by seat also holds what the seat itself is worth, which a control
+  split the same way shows.
 - A patch in `code/` is what its build adds to the commit of main it grew from, in what a build of sim reads and in the tests. Its
   head says that commit (`base`) and the fingerprint the patch gives on it (`sources`), which is the one its cells were played on.
 - Cells that no entry names, the decision traces of E05 and E12 (176 MB) and full recordings are not packed. Any game's recording is
@@ -119,9 +135,11 @@ python3 scripts/AiLab/test_lab.py                                               
 
 - `ai-lab code CODE DIR` puts a packed build's code in a worktree: its commit when main has it, else its patch on the commit it grew
   from, checked against the fingerprint. A `DIR` that is not there yet is made (`git worktree add`); one that is must be at that commit.
-- `ai-lab build --worktree DIR`, then `ai-lab again CELL --seeds F..T --worktree DIR`: the seeds are played into `again/EXP.NAME` with
-  the cell's set-up and compared game for game with the cell's. `again` refuses a build of other sources than the cell's, and host
-  switches other than the cell's.
+  `git worktree remove --force DIR` takes it away again: a patch is uncommitted work there, hence `--force`.
+- `ai-lab build --worktree DIR`, then `ai-lab again CELL --seeds F..T --worktree DIR`: the seeds are played afresh into
+  `again/EXP.NAME` with the cell's set-up, and each of the cell's games on them is set against the new one. It passes when every
+  game of the cell that counts came out the same, and says how many did not, or failed or ran into a time limit this time.
+- `again` refuses seeds the cell has no games on, a build of other sources than the cell's, and host switches other than the cell's.
 - The sources count, not the commit. Main since #195 has the sources of the retuned build `9a9de32e`, so that build's cells play again
   on main as it is, with no `--worktree`.
 - `spared2-oldbuild-invalid/neutral.first` (E08) was played on a build nobody can name. It is packed as the evidence of that entry,
@@ -134,7 +152,8 @@ python3 scripts/AiLab/test_lab.py                                               
 - `LAB_SLOTS`: games at once across the machine, 8 by default and never more than Docker has processors: a game takes one, about 3 s
   at Medium and up to 15 s at Hard, and a game slowed by its neighbours runs into the time limits.
 - `LAB_IMAGE`: the image, `mcr.microsoft.com/dotnet/sdk:10.0` by default. The lab refuses one of another processor's kind than the
-  machine's, which Docker would emulate: several times slower, and into the time limits.
+  machine's, which Docker would emulate: several times slower, and into the time limits. Where the machine holds that tag for
+  another kind, as an arm64 Mac that pulled the x64 image does, name the tag of its own: `mcr.microsoft.com/dotnet/sdk:10.0-noble-arm64v8`.
 - `--worktree DIR` builds and plays another checkout's code with this one's lab.
 - A host variable named `TABLETOP_AI_*` is passed to the games, for a switch an experiment reads from the environment, and is written
   into the cell's set-up.
@@ -144,7 +163,9 @@ python3 scripts/AiLab/test_lab.py                                               
 - One entry for each experiment, the ones that found nothing too, added at the end and never rewritten: a later result is a new entry that
   names the old one. Only `The code` and `Where things stand` at the top are kept current.
 - Every figure in it is a row from `ai-lab row`, or a line of `ai-lab report`, `ai-lab same` or `ai-lab again` with its command.
-  `ai-lab verify` makes every row again from the games, packed or on the machine, and checks the packed games and each build's code;
-  it fails on a difference. A row whose games are neither packed nor on the machine is counted and passed over.
+  `ai-lab verify` makes every row again from the games, packed or on the machine, and checks the packed games and each build's code.
+  It fails on a difference, and on a row whose games are neither packed nor on the machine: an entry goes in with its games.
+- A clone with its history cut short (`git clone --depth`) may not have the commit a patch goes on. `verify` counts such builds and
+  passes; `git fetch --unshallow` brings the commits.
 - Before trying something on the AI, read `Where things stand` and search the entries for it. After, add the entry, with the verdict in a
   sentence, and pack its cells.
