@@ -29,6 +29,9 @@ project file and `sim/` name it.
   until the next activation: the move, the charge target and the shots that follow are answered in its light.
 - Levels are `Weights`: `First` (Easy, which also slips), `Medium` (a short look ahead: 12 plans, 6 plays each to begin with), `Hard` (60 and 40). A play has both sides
   act by `Habits`, the same for both. Half the plans drop out at each step and the rest are played twice as often. Every plan meets the same dice.
+  It looks ahead from round 2 (`Weights.LooksFrom`); in round 1 the ranking stands, which scored better in both games.
+- A charge on Medium and Hard brings every model it can into the fight (`Weights.Crowds`, `UnitFormation.Engaged`). Easy brings the first model to the enemy and the rest behind it.
+- Tune over all ten armies, on seeds the weights were not chosen on: one army's score over 60 games is out by 12 points either way, five armies over 300 by about 5.
 - A style (`ComputerStyle`) comes with the army and shifts `Weights.For`, on every level.
 - Rules: `RuleTable` holds every rule of the books that changes an estimate. `Following` makes one `Rulebook` as the board arrives and every unit of both
   armies is read into it there; after that a unit is read again only for a new set of models left. Nothing looks a rule up while weighing. It judges

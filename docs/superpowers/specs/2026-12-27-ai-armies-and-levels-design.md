@@ -21,9 +21,9 @@ at random and it can be any playstyle like aggressive, fast, ambush, slower"*. G
 
 - The army is drawn at random when the AI is added, and stays when its level is changed. Its row shows army, style and points *(call)*.
 - **Easy** plays as strongly as before.
-- **Medium** (was Normal) is stronger than the Normal it replaces, and **Hard** stronger than Medium. Measured with Battle Brothers on both sides,
-  a draw as half: Medium beats the old Normal 60%, Hard beats Medium 58%, and Hard beats the old Normal 64%. The first aims, 65% and 75%, are not reached: between equal armies the dice
-  settle most games, and more plays or longer ones no longer raised the score.
+- **Medium** (was Normal) is stronger than the Normal it replaces, and **Hard** stronger than Medium. Measured with the same army on both sides, over
+  all five of a game, a draw as half: in Grimdark Future Medium beats the old Normal 59% and Hard beats it 63%; in Age of Fantasy 56% and 62%, and Hard
+  scores 54% against Medium. The first aims, 65% and 75%, are not reached: between equal armies the dice settle most games.
 - The AI weighs the rules of any army a player brings, and no unit of either side ends a move split in two.
 - 10 seconds an activation stays the limit, on every level.
 
@@ -51,7 +51,8 @@ Those of the first design. No level gets better dice, more points or anything a 
 ## Design
 
 - The look-ahead plays the rest of the game in rough, many times for each of the best plans, with dice of its own that every plan meets alike. Medium
-  begins with 12 plans and 6 plays each, Hard with 60 and 40.
+  begins with 12 plans and 6 plays each, Hard with 60 and 40. It starts in round 2: in round 1 the rough game told too little, and the plain ranking scored better.
+- A charge on Medium and Hard brings every model it can into the fight, not only the first.
 - Every rule of the books that changes an attack, a defence, morale or movement is in the estimate. Each unit's rules are read once, as the game
   begins. Spells, marks and buffs laid on other units, once-a-game feats, moves after fighting and second activations are played by the server and
   not foreseen by the AI.
