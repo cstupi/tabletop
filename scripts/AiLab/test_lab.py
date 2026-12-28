@@ -84,6 +84,11 @@ class Reading(LabTest):
         with self.assertRaises(SystemExit): lab.row("dwarves", [f"{c}@dwarves"])                                  # no games
         with self.assertRaises(SystemExit): lab.row("one seed", [self.cell("t/one", [game(1, "A")])])              # no interval
 
+    def test_a_seed_in_two_chunks_is_read_from_the_same_one_everywhere(self):
+        c = self.cell("t/a", [game(1, "A"), game(2, "A")])
+        self.cell("t/a", [game(1, "B"), game(2, "B"), game(3, "B"), game(4, "B")])                # the cell run again with another --chunk
+        self.assertEqual([lab.games(c)[ARMY, ARMY, s]["score"] for s in (1, 2, 3, 4)], [0, 0, 0, 0])    # the chunk later by name, in whatever order the folder lists them
+
     def test_a_cell_is_an_experiment_and_a_name(self):
         self.assertEqual(lab.cell_dir("exp/name/B"), os.path.join(lab.RESULTS, "exp", "name"))
         self.assertEqual(lab.cell_dir("exp/name/B@orcs"), os.path.join(lab.RESULTS, "exp", "name"))
@@ -201,7 +206,9 @@ class Rows(LabTest):
         lab.write(log, "# Log\n\n| What | Code | Seeds | Games | Gain | z | Cells |\n| --- | --- | --- | --- | --- | --- | --- |\n" + "\n".join(rows) + "\n")
         out = io.StringIO()
         with contextlib.redirect_stdout(out): status = lab.verify(log)
-        self.assertEqual((status, out.getvalue().strip()), (0, "2 rows agree with the games, 0 differ, 1 have no games on this machine"))
+        self.assertEqual((status, out.getvalue().strip()), (1, "2 rows agree with the games, 0 differ, 1 have no games on this machine"))    # an entry goes in with its games
+        lab.write(log, "\n".join(rows[:2]) + "\n")
+        with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(lab.verify(log), 0)
         lab.write(log, rows[0].replace("+25.0", "+26.0") + "\n")
         with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(lab.verify(log), 1)
         lab.write(log, rows[0].replace("+1.53", "about 1.5") + "\n")                # a row that is no longer one is not passed over
@@ -339,11 +346,43 @@ class Stamps(TreeTest):
         self.assertIsNone(lab.fingerprint(self.tree, base="0" * 40))               # nor a commit it has
 
     def test_taking_a_fingerprint_leaves_the_repository_as_it_was(self):
+        self.write("ai/Other.cs", "o\n")
+        self.commit("another file")
         self.write("ai/Weights.cs", "b\n")
         self.write("sim/New.cs", "a\n")
-        before = self.git("status", "--porcelain"), self.git("count-objects", "-v")
+        os.utime(os.path.join(self.tree, "ai", "Other.cs"), (1, 1))                # a file's time changed: git would write its index afresh to say so
+        index = os.path.join(self.tree, ".git", "index")
+        before = raw(index), self.git("count-objects", "-v")
         lab.fingerprint(self.tree)
-        self.assertEqual((self.git("status", "--porcelain"), self.git("count-objects", "-v")), before)
+        lab.code_of(self.tree)
+        self.assertEqual((raw(index), self.git("count-objects", "-v")), before)
+        self.assertEqual(self.git("status", "--porcelain"), "M ai/Weights.cs\n?? sim/")
+
+    def test_a_branch_that_changes_nothing_a_build_reads_is_mains_code(self):
+        self.git("checkout", "-q", "-b", "notes")
+        self.write("README.md", "b\n")
+        self.write("scripts/lab.py", "mine\n")
+        notes = self.commit("notes and a script")
+        sources = lab.fingerprint(self.tree)
+        self.assertEqual((lab.code_of(self.tree), lab.name_of(self.tree, sources)), (notes, self.first))
+        self.write(lab.STAMP, f"{self.first} {sources}\n")
+        self.assertEqual(lab.built(self.tree), (self.first, sources))
+        self.write("ai/Weights.cs", "b\n")                                         # with a change to the game it is code of its own
+        self.assertRegex(lab.name_of(self.tree, lab.fingerprint(self.tree)), rf"^{notes}\+[0-9a-f]{{6}}$")
+        tried = self.commit("a weight")
+        self.assertEqual(lab.name_of(self.tree, lab.fingerprint(self.tree)), tried)
+
+    def test_a_fingerprint_is_only_of_the_top_of_a_checkout(self):
+        self.write("nest/ai/Weights.cs", "n\n")
+        self.commit("a folder that looks like one")
+        self.assertIsNone(lab.fingerprint(os.path.join(self.tree, "ai")))          # inside one, the paths would name nothing,
+        self.assertIsNone(lab.fingerprint(os.path.join(self.tree, "nest")))        # or other files than the game's
+        self.git("rm", "-q", "-r", "ai")
+        self.commit("no game")
+        self.assertIsNone(lab.fingerprint(self.tree))                              # nor of a checkout with nothing a build reads
+        for no in (os.path.join(self.tree, "ai"), self.tree, self.home):            # and the lab neither builds nor plays what it cannot name
+            with self.assertRaises(SystemExit): lab.sources_in(no)
+            with self.assertRaises(SystemExit): lab.build(no)
 
     def test_a_run_is_refused_unless_the_build_is_of_the_code_that_is_there(self):
         with self.assertRaises(SystemExit) as none: lab.built(self.tree)
@@ -367,9 +406,9 @@ def raw(path):
 
 class Packing(TreeTest):
     def stamped(self, name, games, weights="-", code=None, **more):
-        """A cell as the lab leaves one: its set-up names the commit and the sources that played it."""
-        code = code or self.first
-        return self.cell(name, games, meta=f"a=medium b=medium weights={weights} armies=mirror env=- code={code} sources={lab.fingerprint(self.tree, base=code)}", **more)
+        """A cell as the lab leaves one: its set-up names the armies played, and the commit and the sources that played it."""
+        code, mine = code or self.first, more.get("army", ARMY)
+        return self.cell(name, games, meta=f"a=medium b=medium weights={weights} armies={mine}:{more.get('other') or mine} env=- code={code} sources={lab.fingerprint(self.tree, base=code)}", **more)
 
     def forget(self, *experiments):
         """The cells' folders gone, as on another clone."""
@@ -379,33 +418,39 @@ class Packing(TreeTest):
     def test_a_packed_cell_reads_as_its_folder_did(self):
         v = self.stamped("t/v", [game(s, "A" if s % 4 else "B", longest=round(0.3 + s / 10, 1)) for s in range(1, 9)], weights="Approach=0.9")
         c = self.stamped("t/c", [game(s, "A" if s % 2 else "B") for s in range(1, 9)])
-        self.stamped("t/c", [game(s, "B" if s % 3 else "A", 2) for s in range(1, 9)], army="orcs", other="dwarves")       # a second chunk, of other armies
+        x = self.stamped("t/x", [game(s, "B" if s % 3 else "A", 2) for s in range(1, 9)], army="orcs", other="dwarves")       # unlike armies
         for name, (marker, approach) in {"p1": ("60/87", "0.9"), "p2": ("60/87", "0.4"), "p3": ("135/195", "0.9"), "p4": ("135/195", "0.4")}.items():
             self.stamped(f"s/{name}", [game(n + 1, w) for n, w in enumerate("AAAB" if name < "p3" else "ABBB")], weights=f"Marker={marker},Approach={approach}")
-        rows = lambda: [lab.row("Approach 0.9", [f"{v}:{c}"]), lab.row("less", [v], [c + "@" + ARMY]), lab.row("from B", [c + "/B@dwarves"]), lab.row(None, (), screen=("s/p", "Marker"))]
-        folder, games = rows(), {k: dict(g) for k, g in lab.games(c).items()}
-        self.assertEqual(self.said(lab.pack, ["t", "s/p1", "s/p2", "s/p3", "s/p4"]), ("packed 6 cells, 40 games; 0 were packed already", 0))
+        rows = lambda: [lab.row("Approach 0.9", [f"{v}:{c}"]), lab.row("less", [v], [c + "@" + ARMY]), lab.row("from B", [x + "/B@dwarves"]), lab.row(None, (), screen=("s/p", "Marker"))]
+        folder, games = rows(), {k: dict(g) for k, g in lab.games(x).items()}
+        self.assertEqual(self.said(lab.pack, ["t", "s/p1", "s/p2", "s/p3", "s/p4"]), ("packed 7 cells, 40 games; 0 were packed already", 0))
         self.forget("t", "s")
-        self.assertEqual((lab.games(c), rows()), (games, folder))
-        self.assertEqual([lab.meta_of(c + "/B")[k] for k in ("code", "weights", "seeds", "games", "code_from")], [self.first, "-", "1..8", "16", "stamp"])
+        self.assertEqual((lab.games(x), rows()), (games, folder))
+        self.assertEqual([lab.meta_of(c + "/B")[k] for k in ("code", "weights", "armies", "seeds", "games", "code_from")], [self.first, "-", f"{ARMY}:{ARMY}", "1..8", "8", "stamp"])
         self.assertEqual(lab.meta_of(v)["weights"], "Approach=0.9")
         self.assertEqual(lab.screened("s/p", "Marker")[0], ["s/p3", "s/p4"])
         log = os.path.join(self.home, "log.md")
-        lab.write(log, "\n".join(folder) + "\n| Played elsewhere | 1234abcd | 1..8 | 8 | +1.0 ±1.0 | +1.96 | `gone/cell` |\n")
+        lab.write(log, "\n".join(folder) + "\n")
         out, status = self.said(lab.verify, log)
-        self.assertEqual((status, out.splitlines()), (0, ["4 rows agree with the games, 0 differ, 1 have no games on this machine", "6 packed cells are whole, 0 are not",
+        self.assertEqual((status, out.splitlines()), (0, ["4 rows agree with the games, 0 differ, 0 have no games on this machine", "7 packed cells are whole, 0 are not",
                                                       "1 builds' code is what their cells were played on, 0 are not, 0 start from a commit this clone has not got"]))
         self.assertEqual(raw(os.path.join(lab.GAMES, "t.tsv.gz"))[4:8], b"\0\0\0\0")                 # the table does not carry the hour it was written
+        os.remove(os.path.join(lab.GAMES, "s.tsv.gz"))                                               # a table that is gone is told, and so are the rows that read it
+        lab.packs.clear()
+        lab.cache.clear()
+        out, status = self.said(lab.verify, log)
+        self.assertEqual((status, out.splitlines()[-2]), (1, "3 packed cells are whole, 4 are not"))
 
     def test_only_a_whole_cell_of_a_known_commit_is_packed(self):
-        c = self.cell("t/c", [game(1, "A"), game(2, "B")])                                           # as the lab before stamps left one
+        one = f"a=medium b=medium weights=- armies={ARMY}:{ARMY}"
+        c = self.cell("t/c", [game(1, "A"), game(2, "B")], meta=one)                                 # as the lab before stamps left one
         with self.assertRaises(SystemExit) as e: lab.pack([c])
         self.assertIn("--code", str(e.exception))
         with self.assertRaises(SystemExit): lab.pack([c], "0123abcd")                                  # no commit of this repository
-        dirty = self.cell("t/d", [game(1, "A")], meta=f"a=medium b=medium weights=- armies=mirror code={self.first}+12ab34")
+        dirty = self.cell("t/d", [game(1, "A")], meta=f"{one} code={self.first}+12ab34")
         with self.assertRaises(SystemExit) as e: lab.pack([dirty])
         self.assertIn("uncommitted", str(e.exception))
-        other = self.cell("t/o", [game(1, "A")], meta=f"a=medium b=medium weights=- armies=mirror code={self.first} sources=000000000000")
+        other = self.cell("t/o", [game(1, "A")], meta=f"{one} code={self.first} sources=000000000000")
         with self.assertRaises(SystemExit) as e: lab.pack([other])                                    # its stamp is of other sources than the commit it names
         self.assertIn("sources", str(e.exception))
         chunk = os.path.join(lab.cell_dir(c), f"{ARMY}__{ARMY}__1-2.txt")
@@ -419,17 +464,26 @@ class Packing(TreeTest):
         self.assertIn("--partial", str(e.exception))
         for none in ("none/such", "nothing"):
             with self.assertRaises(SystemExit): lab.pack([none], self.first)
+        two = self.stamped("t/two", [game(1, "A"), game(2, "B")])                                    # one army pair on fewer seeds than another: the run that
+        self.cell("t/two", [game(1, "A")], meta=None, army="orcs")                                   # would say so may have been written over since
+        lab.write(os.path.join(lab.cell_dir(two), "cell.txt"), lab.text(os.path.join(lab.cell_dir(two), "cell.txt")).replace(f"armies={ARMY}:{ARMY}", f"armies={ARMY}:{ARMY},orcs:orcs"))
+        with self.assertRaises(SystemExit) as e: lab.pack([two])
+        self.assertIn("not all on the same seeds", str(e.exception))
+        lone = self.cell("t/lone", [game(1, "A"), game(2, "B")], meta=f"a=medium b=medium weights=- armies=mirror code={self.first}")    # and a pair of its set-up with no games at all
+        with self.assertRaises(SystemExit) as e: lab.pack([lone])
+        self.assertIn("--partial", str(e.exception))
         self.assertFalse(os.path.exists(lab.GAMES))
         self.assertEqual(self.said(lab.pack, [c], self.first, True), ("packed 1 cells, 2 games; 0 were packed already", 0))     # packed as it is, when told to
+        self.assertEqual(self.said(lab.pack, [two, lone], None, True)[1], 0)
         lab.write(chunk, game(1, "A"))
         with self.assertRaises(SystemExit) as e: lab.pack([c], self.first, True)                      # a chunk that stopped is packed under no flag
         self.assertIn("not played to its end", str(e.exception))
         lab.write(chunk, closed)
         self.assertEqual([lab.meta_of(c)[k] for k in ("code", "code_from", "sources", "env")], [self.first, "notes", lab.fingerprint(self.tree, base=self.first), "-"])
-        stale = self.cell("t/stale", [game(1, "A"), game(2, "B")])                                   # games of code nobody can name are kept as they are
+        stale = self.cell("t/stale", [game(1, "A"), game(2, "B")], meta=one)                         # games of code nobody can name are kept as they are
         self.assertEqual(self.said(lab.pack, [stale], "unknown")[1], 0)
         self.assertEqual([lab.meta_of(stale)[k] for k in ("code", "sources")], ["unknown", "?"])
-        self.assertEqual(self.said(lab.verify_packed), ("2 packed cells are whole, 0 are not\n1 builds' code is what their cells were played on, 0 are not, 0 start from a commit this clone has not got", False))
+        self.assertEqual(self.said(lab.verify_packed), ("4 packed cells are whole, 0 are not\n1 builds' code is what their cells were played on, 0 are not, 0 start from a commit this clone has not got", False))
         was, lab.built, lab.run = (lab.built, lab.run), (lambda worktree: ("abcd1234", "?")), (lambda cell: self.fail("it was played"))
         try:
             with self.assertRaises(SystemExit) as e: lab.again(argparse.Namespace(cell=stale, seeds="1..2", chunk=40, worktree=self.tree))     # and never played again
@@ -447,7 +501,8 @@ class Packing(TreeTest):
         self.assertEqual(self.said(lab.pack, ["t"])[0], "packed 1 cells, 4 games; 1 were packed already")
         self.assertEqual(sorted(lab.packed()), ["t/c", "t/d"])
         chunk = os.path.join(lab.cell_dir(c), f"{ARMY}__{ARMY}__1-2.txt")
-        lab.write(chunk, lab.text(chunk).replace("A (medium) by 1", "B (medium) by 1", 1))           # other games under a packed name
+        played = lab.text(chunk)
+        lab.write(chunk, played.replace("A (medium) by 1", "B (medium) by 1", 1))                    # other games under a packed name
         with self.assertRaises(SystemExit) as e: lab.pack([c])
         self.assertIn("not rewritten", str(e.exception))
         lab.cache.clear()
@@ -457,29 +512,38 @@ class Packing(TreeTest):
         self.assertRegex(lab.meta_of(c)["hash"], r"^[0-9a-f]{12}$")
         self.assertNotEqual(lab.meta_of(c)["hash"], lab.meta_of("t/d")["hash"])
         setups = lab.text(cells)
-        lab.write(cells, setups.replace("\t1..2\t2\t", "\t1..3\t3\t", 1))                         # a set-up that says more than its table holds
-        lab.packs.clear()
-        out, status = self.said(lab.verify_packed)
-        self.assertEqual((status, out.splitlines()[-2]), (True, "1 packed cells are whole, 1 are not"))
+
+        def told(what, lines=1):
+            """How many packed cells `verify` finds whole, and whether it failed."""
+            lab.packs.clear()
+            lab.cache.clear()
+            out, status = self.said(lab.verify_packed)
+            return status, out.splitlines()[-2]
+        lab.write(cells, setups.replace("\t1..2\t2\t", "\t1..3\t3\t", 1))                            # a set-up that says more than its table holds
+        self.assertEqual(told("more"), (True, "1 packed cells are whole, 1 are not"))
+        for column, other in (("\tmedium\tmedium\t", "\tmedium\thard\t"), ("\t-\t" + ARMY, "\tApproach=9\t" + ARMY), (f"\t{ARMY}:{ARMY}\t", "\tmirror\t"), ("\tstamp\t", "\tnotes\t")):
+            self.assertIn(column, setups)
+            lab.write(cells, setups.replace(column, other, 1))                                       # a set-up that changed: the opponent, a weight, the armies, where the code is from
+            self.assertEqual(told(column), (True, "1 packed cells are whole, 1 are not"))
         lab.write(cells, setups)
         with gzip.open(table, "rt", encoding="utf-8") as f: games = f.read()
         with gzip.open(table, "wt", encoding="utf-8") as f: f.write(games.replace("\tA\t1\t", "\tB\t1\t", 1))    # a game that changed: as many games, on the same seeds
-        lab.packs.clear()
-        out, status = self.said(lab.verify_packed)
-        self.assertEqual((status, out.splitlines()[-2]), (True, "1 packed cells are whole, 1 are not"))
-        self.assertIn("hash", out.splitlines()[0])
+        self.assertEqual(told("a game"), (True, "1 packed cells are whole, 1 are not"))
         with gzip.open(table, "wt", encoding="utf-8") as f: f.write(games)
-        lab.packs.clear()
-        self.assertEqual(self.said(lab.verify_packed)[1], False)
+        self.assertEqual(told("as it was"), (False, "2 packed cells are whole, 0 are not"))
         replay = self.stamped("again/t.c", [game(1, "A"), game(2, "B")])                             # a cell played again is not packed: it could not be played again after
         for cells_named in ([replay], ["again"]):
             with self.assertRaises(SystemExit) as e: lab.pack(cells_named)
             self.assertIn("not packed", str(e.exception))
         self.assertNotIn("again/t.c", lab.packed())
-        lab.write(cells, "\n".join(l for l in lab.text(cells).splitlines() if not l.startswith("t/c\t")) + "\n")   # and games with no set-up
+        lab.write(cells, "\n".join(l for l in setups.splitlines() if not l.startswith("t/c\t")) + "\n")   # games with no set-up, as a merge may leave them
         lab.packs.clear()
         out, status = self.said(lab.verify_packed)
         self.assertEqual((status, out.splitlines()[0]), (True, "t/c: games in a table, and no set-up in cells.tsv"))
+        lab.packs.clear()
+        with self.assertRaises(SystemExit) as e: lab.pack([c])                                       # are not replaced either, by the other games in the folder
+        self.assertIn("not rewritten", str(e.exception))
+        with gzip.open(table, "rt", encoding="utf-8") as f: self.assertEqual(f.read(), games)
 
     def test_a_build_main_has_not_got_is_kept_as_a_patch_that_gives_its_code_back(self):
         self.git("checkout", "-q", "-b", "try")
@@ -504,7 +568,7 @@ class Packing(TreeTest):
         lab.write(os.path.join(there, lab.STAMP), f"built {sources}\n")
         self.assertRegex(lab.code_of(there), rf"^{self.first}\+[0-9a-f]{{6}}$")                      # to git it is the first commit with changes
         self.assertEqual(lab.built(there), (tried, sources))                                         # the lab calls its build by the code's name
-        more = self.cell("t/more", [game(3, "A"), game(4, "B")], meta=f"a=medium b=medium weights=Patience=1 armies=mirror env=- code={tried} sources={sources}")
+        more = self.cell("t/more", [game(3, "A"), game(4, "B")], meta=f"a=medium b=medium weights=Patience=1 armies={ARMY}:{ARMY} env=- code={tried} sources={sources}")
         self.assertEqual(self.said(lab.pack, [more])[0], "packed 1 cells, 2 games; 0 were packed already")   # so more cells of it are packed, with no patch written
         self.assertEqual(os.listdir(lab.CODE), [tried + ".patch"])
         lab.write(os.path.join(there, "ai", "Weights.cs"), "a\nPatience = 3\n")                      # changed again, it is no code the lab knows
@@ -514,40 +578,98 @@ class Packing(TreeTest):
         on = os.path.join(self.home, "on")                                                           # a code main has is its commit
         self.assertEqual((self.said(lab.put, self.first, on)[1], lab.fingerprint(on)), (0, lab.fingerprint(self.tree, base=self.first)))
         with self.assertRaises(SystemExit): lab.put("0123abcd", os.path.join(self.home, "no"))       # a code nobody has
+        with self.assertRaises(SystemExit): lab.put(self.first, os.path.join(self.tree, "ai"))       # a folder inside a checkout is no worktree
         self.write("ai/Weights.cs", "z\n")
         self.commit("main moves on")
         with self.assertRaises(SystemExit) as e: lab.put(tried, self.tree)                           # a worktree elsewhere than where the code grew from
         self.assertIn("is not at", str(e.exception))
+        told = lambda: (lambda out, status: (status, out.splitlines()[-1]))(*self.said(lab.verify_packed))
+        wrong = last.replace("1 builds", "0 builds").replace("0 are not", "1 are not")
         lab.write(path, patch.replace("+Patience = 1", "+Patience = 2"))                             # a patch that was changed is told
-        out, status = self.said(lab.verify_packed)
-        self.assertEqual((status, out.splitlines()[-1]), (True, last.replace("1 builds", "0 builds").replace("0 are not", "1 are not")))
-        lab.write(path, patch.replace("base " + base, "base " + "0" * 40))                           # one that starts where this clone has not been is passed over
-        out, status = self.said(lab.verify_packed)
-        self.assertEqual((status, out.splitlines()[-1]), (False, last.replace("1 builds", "0 builds").replace("0 start", "1 start")))
+        self.assertEqual(told(), (True, wrong))
+        lab.write(path, patch.replace("sources " + sources, "sources " + "0" * 12))                  # and one that says other sources than its cells
+        self.assertEqual(told(), (True, wrong))
+        lab.write(path, patch.replace("base " + base, "base " + "0" * 40))                           # and one on a commit that is nowhere
+        self.assertEqual(told(), (True, wrong))
+        lab.write(path, patch)
+        self.assertEqual(told(), (False, last))
+        cut = os.path.join(self.home, "cut")                                                         # where history was cut short, the commit it grew from may be missing:
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "file://" + self.tree, cut], check=True, capture_output=True)
+        lab.REPO = cut                                                                               # there the patch cannot be tried, and that is no failure
+        self.assertEqual(told(), (False, last.replace("1 builds", "0 builds").replace("0 start", "1 start")))
+        lab.write(path, patch.replace("sources " + sources, "sources " + "0" * 12))                  # but one that disagrees with its cells is told there too
+        self.assertEqual(told()[0], True)
+        lab.REPO = self.tree
         os.remove(path)                                                                              # and a build with neither a patch nor a place on main is told
         self.assertEqual(self.said(lab.verify_packed)[1], True)
 
-    def test_a_cell_is_played_again_only_on_its_own_code_and_switches(self):
-        c = self.stamped("t/c", [game(1, "A"), game(2, "B")], weights="Approach=0.9")
+    def test_a_commit_that_adds_nothing_a_build_reads_is_no_code_of_its_own(self):
+        self.git("checkout", "-q", "-b", "notes")
+        self.write("README.md", "b\n")
+        notes = self.commit("notes")
+        c = self.cell("t/c", [game(1, "A"), game(2, "B")], meta=f"a=medium b=medium weights=- armies={ARMY}:{ARMY}")
+        with self.assertRaises(SystemExit) as e: lab.pack([c], notes)                                 # named by hand: a build there goes by main's commit
+        self.assertIn(f"its cells are of {self.first}", str(e.exception))
+        self.assertFalse(os.path.exists(lab.CODE) and os.listdir(lab.CODE))
+        self.assertEqual(self.said(lab.pack, [c], self.first), ("packed 1 cells, 2 games; 0 were packed already", 0))
+
+    def test_a_cell_is_played_again_on_its_own_code_and_every_game_is_set_against_the_new_one(self):
+        c = self.stamped("t/c", [game(1, "A"), game(2, "B"), game(3, "A", longest=10.0), game(4, "A")], weights="Approach=0.9")    # the third ran into a time limit: it does not count
         self.said(lab.pack, [c])
-        sources, played, was = lab.fingerprint(self.tree), [], (lab.built, lab.run, lab.compare)
-        a = argparse.Namespace(cell=c, seeds="1..2", chunk=40, worktree=self.tree)
+        self.forget("t")
+        sources, played, was = lab.fingerprint(self.tree), [], (lab.built, lab.run)
+        asked = lambda seeds: argparse.Namespace(cell=c, seeds=seeds, chunk=40, worktree=self.tree)
+
+        def plays(lines, status=0):
+            """The container, which leaves these games in the cell it is given."""
+            def run(cell):
+                played.append(vars(cell))
+                if lines: self.cell(cell.cell, lines, meta="played again")
+                return status
+            return run
         try:
-            lab.run = lambda cell: played.append(vars(cell)) or 0
-            lab.compare = lambda cell, other: played.append((cell, other)) or 0
+            lab.run = plays([game(1, "A"), game(2, "B"), game(3, "B"), game(4, "A")])
             lab.built = lambda worktree: ("abcd1234", "0" * 12)
-            with self.assertRaises(SystemExit) as e: lab.again(a)                                    # another build than the cell's
+            with self.assertRaises(SystemExit) as e: lab.again(asked("1..4"))                        # another build than the cell's
             self.assertIn(f"`ai-lab code {self.first} DIR`", str(e.exception))
             lab.built = lambda worktree: ("ffff0000", sources)                                       # the same sources under another commit will do
             os.environ["TABLETOP_AI_TRACE"] = "1"
             try:
-                with self.assertRaises(SystemExit) as e: lab.again(a)                                # a switch the cell was not played with
+                with self.assertRaises(SystemExit) as e: lab.again(asked("1..4"))                    # a switch the cell was not played with
                 self.assertIn("TABLETOP_AI_TRACE=1", str(e.exception))
             finally: del os.environ["TABLETOP_AI_TRACE"]
-            self.assertEqual(lab.again(a), 0)
-            self.assertEqual(played, [dict(cell="again/t.c", a="medium", b="medium", weights="Approach=0.9", armies="mirror", seeds="1..2", chunk=40, worktree=self.tree), ("again/t.c", "t/c")])
+            with self.assertRaises(SystemExit) as e: lab.again(asked("3..6"))                        # seeds the cell was not played on
+            self.assertIn("no games on seeds 5..6", str(e.exception))
+            for bad in ("4", "1..x"):
+                with self.assertRaises(SystemExit): lab.again(asked(bad))
+            self.assertEqual(played, [])
+            self.assertEqual(self.said(lab.again, asked("1..4")), ("3 games in both; 0 differ", 0))
+            self.assertEqual(played, [dict(cell="again/t.c", a="medium", b="medium", weights="Approach=0.9", armies=f"{ARMY}:{ARMY}", seeds="1..4", chunk=40, worktree=self.tree)])
+            lab.built = lambda worktree: ("eeee1111", sources)                                       # another commit of the same sources, another time: nothing of the
+            lab.run = plays([game(1, "A"), game(2, "B")])                                            # first time is in the way, or is counted
+            self.assertEqual(self.said(lab.again, asked("1..2")), ("2 games in both; 0 differ", 0))
+            self.assertEqual(sorted(os.listdir(lab.cell_dir("again/t.c"))), [f"{ARMY}__{ARMY}__1-2.txt", "cell.txt"])
+            lab.run = plays([game(1, "A"), game(2, "A"), game(4, "A")])                              # a game that came out otherwise
+            self.assertEqual(self.said(lab.again, asked("1..4")), (f"3 games in both; 1 differ: {ARMY} v {ARMY} seed 2", 1))
+            lab.run = plays([game(1, "A"), game(2, "B", refused=1), game(4, "A")])                   # otherwise in an answer the server refused, and no more
+            self.assertEqual(self.said(lab.again, asked("1..4"))[1], 1)
+            lab.run = plays([game(1, "A"), game(2, "A", kind="FAIL "), game(4, "A", other=0.4)])     # games that failed, or ran into a time limit, this time
+            self.assertEqual(self.said(lab.again, asked("1..4")), ("1 games in both; 0 differ; 2 more of the cell's games failed or ran into a time limit this time", 1))
+            lab.run = plays([game(1, "A")])                                                          # games that were not played
+            self.assertEqual(self.said(lab.again, asked("1..2"))[1], 1)
+            lab.run = plays([])
+            self.assertEqual(self.said(lab.again, asked("1..2")), ("0 games in both; 0 differ; 2 more of the cell's games failed or ran into a time limit this time", 1))
+            lab.run = plays([game(1, "A"), game(2, "B")], status=1)                                  # and a container that left with a failure
+            self.assertEqual(self.said(lab.again, asked("1..2")), ("2 games in both; 0 differ", 1))
             with self.assertRaises(SystemExit): lab.again(argparse.Namespace(cell="none/such", seeds="1..2", chunk=40, worktree=self.tree))
-        finally: lab.built, lab.run, lab.compare = was
+        finally: lab.built, lab.run = was
+
+    def test_two_games_are_the_same_when_all_but_their_time_is(self):
+        a = lab.game_of("ended", "4", "A", "1", "120", "0", "0", "0.3", "0.02")
+        self.assertTrue(lab.same(a, lab.game_of("ended", "4", "A", "1", "120", "0", "0", "2.5", "0.11")))
+        for other in (("FAIL", "4", "A", "1", "120", "0", "0"), ("ended", "3", "A", "1", "120", "0", "0"), ("ended", "4", "B", "1", "120", "0", "0"), ("ended", "4", "A", "2", "120", "0", "0"),
+                      ("ended", "4", "A", "1", "121", "0", "0"), ("ended", "4", "A", "1", "120", "1", "0"), ("ended", "4", "A", "1", "120", "0", "1")):
+            self.assertFalse(lab.same(a, lab.game_of(*other, "0.3", "0.02")), other)
 
     def test_a_cell_says_the_switches_and_the_sources_it_was_played_with(self):
         was, env = (lab.built, lab.docker), {k: os.environ.pop(k) for k in list(os.environ) if k.startswith("TABLETOP_AI_")}
@@ -566,7 +688,6 @@ class Packing(TreeTest):
             lab.built, lab.docker = was
             for k in [k for k in os.environ if k.startswith("TABLETOP_AI_")]: del os.environ[k]
             os.environ.update(env)
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -22,7 +22,7 @@ A cell is EXP/NAME: one set-up (players, A's weights, armies, the build's code) 
 Where a row names cells, CELL is read as A's score less a half, CELL:CONTROL adjusts it by a control cell of like players on the
 same seeds, CELL/B reads a cell from B's side, and CELL@ARMY only the games where the side read brings that army.
 """
-import argparse, collections, glob, gzip, hashlib, math, os, re, shlex, subprocess, sys, tempfile
+import argparse, collections, glob, gzip, hashlib, math, os, re, shlex, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -113,13 +113,19 @@ def git(worktree, *args, env=None, input=None, raw=False):
     except (OSError, subprocess.CalledProcessError, UnicodeDecodeError): return None
 
 
+def looking():
+    """An environment in which `git status` only reads: it would otherwise write the checkout's index afresh, as `git diff` would without
+    the setting code_of gives it."""
+    return dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+
+
 def code_of(worktree):
     """The commit a worktree's game code is at, and a hash of what differs from it when something does."""
     head = git(worktree, "rev-parse", "--short=8", "HEAD")
     if head is None: return "unknown"
-    changed = git(worktree, "status", "--porcelain", "--untracked-files=all", "--", *SOURCES) or ""
+    changed = git(worktree, "status", "--porcelain", "--untracked-files=all", "--", *SOURCES, env=looking()) or ""
     if not changed.strip(): return head.strip()
-    h = hashlib.sha1((git(worktree, "diff", "HEAD", "--binary", "--", *SOURCES) or "").encode())
+    h = hashlib.sha1((git(worktree, "-c", "diff.autoRefreshIndex=false", "diff", "HEAD", "--binary", "--", *SOURCES) or "").encode())
     for line in changed.splitlines():
         if not line.startswith("??"): continue
         h.update(line.encode())
@@ -130,44 +136,51 @@ def code_of(worktree):
 
 
 def name_of(worktree, sources):
-    """What a worktree's code goes by: its commit, or, when it holds a patch of code/ on the commit that patch grew from, the build the
-    patch is of. So more cells of a build that main has not got can be played and packed from any clone."""
-    code = code_of(worktree)
-    if "+" in code:
-        for path in sorted(glob.glob(os.path.join(CODE, "*.patch"))):
-            name = os.path.basename(path)[:-6]
-            if patch_of(name)["sources"] == sources: return name
-    return code
+    """What a worktree's code goes by. The commit of main it grew from, when it has that commit's sources: a branch that changes nothing
+    a build reads plays main's code. Else the build of code/ whose patch gives these sources, so more cells of a build that main has
+    not got can be played and packed from any clone. Else its own commit, with `+` when the folder differs from it."""
+    ref = main_of()
+    base = (git(worktree, "merge-base", "HEAD", ref) or "").strip() if ref else ""
+    if base and fingerprint(worktree, base=base) == sources: return (git(worktree, "rev-parse", "--short=8", base) or base[:8]).strip()
+    for path in sorted(glob.glob(os.path.join(CODE, "*.patch"))):
+        name = os.path.basename(path)[:-6]
+        if patch_of(name)["sources"] == sources: return name
+    return code_of(worktree)
 
 
 def fingerprint(worktree, base=None, patch=None):
     """A hash of what a build of sim reads: the worktree's files as they are, or those of commit `base`, with `patch` put on them when one is
     given. Two builds with one fingerprint are of the same game code, whatever commit it sits in. None when git cannot tell."""
-    objects = git(worktree, "rev-parse", "--path-format=absolute", "--git-path", "objects")
-    if objects is None: return None
+    objects, top = git(worktree, "rev-parse", "--path-format=absolute", "--git-path", "objects"), git(worktree, "rev-parse", "--show-toplevel")
+    # Only the top of a checkout: in a folder inside one, the paths below would name nothing.
+    if objects is None or top is None or os.path.realpath(top.strip()) != os.path.realpath(worktree): return None
     with tempfile.TemporaryDirectory() as tmp:
         # An index and an object store of its own, over the repository's: nothing is left in either.
         os.mkdir(os.path.join(tmp, "objects"))
         env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "index"), GIT_OBJECT_DIRECTORY=os.path.join(tmp, "objects"), GIT_ALTERNATE_OBJECT_DIRECTORIES=objects.strip())
         if git(worktree, "read-tree", (base or "HEAD") + "^{commit}", env=env) is None: return None
         if base is None:
-            changed = git(worktree, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", *SOURCES)
+            changed = git(worktree, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all", "--", *SOURCES, env=looking())
             if changed is None: return None
             paths = [entry[3:] for entry in changed.split("\0") if entry]
             if paths and git(worktree, "update-index", "--add", "--remove", "-z", "--stdin", env=env, input="\0".join(paths) + "\0") is None: return None
         if patch is not None and has_diff(patch) and git(worktree, "apply", "--cached", "--whitespace=nowarn", os.path.abspath(patch), env=env) is None: return None
         listed = git(worktree, "ls-files", "-s", "-z", "--", *SOURCES, env=env)
-    if listed is None: return None
-    files = sorted(f"{entry.split()[1]} {entry.split(chr(9), 1)[1]}" for entry in listed.split("\0") if entry)
-    return hashlib.sha256("\n".join(files).encode()).hexdigest()[:12]
+    files = sorted(f"{entry.split()[1]} {entry.split(chr(9), 1)[1]}" for entry in (listed or "").split("\0") if entry)
+    return hashlib.sha256("\n".join(files).encode()).hexdigest()[:12] if files else None
 
 
 def has_diff(patch):
     with open(patch, "rb") as f: return b"\ndiff --git " in f.read()
 
 
+def sources_in(worktree):
+    """The fingerprint of the code in a worktree, which the lab must be able to take before it builds or plays it."""
+    return fingerprint(worktree) or sys.exit(f"{worktree} is not the top of a git checkout with the game's code in it, so the lab cannot say what code it is")
+
+
 def build(worktree):
-    sources = fingerprint(worktree) or "unknown"
+    sources = sources_in(worktree)
     code, stamp = name_of(worktree, sources), os.path.join(worktree, STAMP)
     if os.path.exists(stamp): os.remove(stamp)
     # The stamp goes on only when this build succeeded: after one that failed, the files of the build before are still there.
@@ -182,7 +195,7 @@ def built(worktree):
     """The commit and the fingerprint of the code the worktree's build is of; a run is refused when that is not the code there now."""
     stamp = os.path.join(worktree, STAMP)
     if not os.path.exists(stamp): sys.exit(f"no stamped build in {worktree}: run `ai-lab build` there first")
-    was, now = text(stamp).split(), fingerprint(worktree) or "unknown"
+    was, now = text(stamp).split(), sources_in(worktree)
     code = name_of(worktree, now)
     if len(was) != 2 or was[1] != now:
         sys.exit(f"the build in {worktree} is of {' sources '.join(was) or 'nothing'} and the code is now {code} sources {now}: run `ai-lab build` there again")
@@ -319,7 +332,7 @@ def game_of(status, rounds, winner, margin, commands, refused, fallbacks, longes
 def read(directory):
     """(A's army, B's army, seed) -> game, from a cell's folder, without the warm-up game that job.sh plays before each chunk."""
     games = {}
-    for f in glob.glob(os.path.join(directory, "*__*__*.txt")):
+    for f in sorted(glob.glob(os.path.join(directory, "*__*__*.txt"))):
         mine, theirs, span = os.path.basename(f)[:-4].split("__")
         first = int(span.split("-")[0])
         for l in text(f).splitlines():
@@ -494,6 +507,7 @@ def keep(code):
     body = git(repo, "diff", "--no-color", "--no-ext-diff", "--binary", "--full-index", "--src-prefix=a/", "--dst-prefix=b/", base, code, "--", *paths, raw=True)
     said, sources = git(repo, "log", "--reverse", "--format=%s", f"{base}..{code}", "--", *paths), fingerprint(repo, base=code)
     if body is None or said is None or sources is None: sys.exit(f"git gave no patch of {code} on {base[:8]}")
+    if b"diff --git " not in body: sys.exit(f"{code} adds nothing that a build reads to main at {base[:8]}: its cells are of {base[:8]}")
     head = (f"The AI lab's code {code}: what it adds to main at {base[:8]}, in what a build of sim reads and in the tests.\n"
             + "".join(f"  {l}\n" for l in said.splitlines()) + f"base {base}\nsources {sources}\n\n")
     os.makedirs(CODE, exist_ok=True)
@@ -508,9 +522,11 @@ def lines(games):
     return sorted((k, g["words"]) for k, g in games.items())
 
 
-def digest(games):
-    """A hash of a cell's games as its table has them: cells.tsv keeps it, so games that changed show there and to `verify`."""
-    return hashlib.sha256("".join("\t".join([k[0], k[1], str(k[2]), *words]) + "\n" for k, words in lines(games)).encode("utf-8")).hexdigest()[:12]
+def digest(setup, games):
+    """A hash of a cell's set-up and of its games as its table has them. cells.tsv keeps it, so a change to either shows there, in a file a
+    review can read, and to `verify`."""
+    said = "\t".join(setup.get(k, "") for k in SETUP[:9]) + "\n" + "".join("\t".join([k[0], k[1], str(k[2]), *words]) + "\n" for k, words in lines(games))
+    return hashlib.sha256(said.encode("utf-8")).hexdigest()[:12]
 
 
 def write_table(exp, cells):
@@ -542,7 +558,12 @@ def pack(cells, code=None, partial=False):
         chunks = set(glob.glob(os.path.join(d, "*__*__*.txt"))) | {os.path.join(d, os.path.basename(j.split()[0])) for j in (text(jobs).splitlines() if os.path.exists(jobs) else []) if j.strip()}
         games, unplayed = read(d), [c for c in chunks if not os.path.exists(c)]
         if not games or not all(finished(c) for c in chunks if os.path.exists(c)): sys.exit(f"{name} has a chunk that was not played to its end: run it again first")
-        if unplayed and not partial: sys.exit(f"{name} has {len(unplayed)} chunks that were never played: run it again, or pack it as it is with --partial")
+        on = collections.defaultdict(set)
+        for mine, theirs, seed in games: on[mine, theirs].add(seed)
+        uneven = len({frozenset(v) for v in on.values()}) > 1 or ("armies" in meta and set(on) != set(pairs_of(meta["armies"])))
+        if (unplayed or uneven) and not partial:
+            why = ([f"{len(unplayed)} chunks were never played"] if unplayed else []) + (["its army pairs are not all on the same seeds"] if uneven else [])
+            sys.exit(f"{name} was not played whole ({', and '.join(why)}): run it again, or pack it as it is with --partial")
         built_on = meta.get("code") or code
         if not built_on: sys.exit(f"{name} does not say which code played it: give it with --code")
         if "+" in built_on or built_on == "?": sys.exit(f"{name} was played on uncommitted work ({built_on}): commit it, build, and play the cell on that build")
@@ -553,10 +574,11 @@ def pack(cells, code=None, partial=False):
             if sources is None: sys.exit(f"{built_on}, the code of {name}, is not in this repository")
             if meta.get("sources", sources) != sources: sys.exit(f"{name} was played on sources {meta['sources']}, and {built_on} is sources {sources}")
         setup = dict(cell=name, a=meta.get("a", "?"), b=meta.get("b", "?"), weights=meta.get("weights", "-"), armies=meta.get("armies", "?"), env=meta.get("env", "-"),
-                     code=built_on, sources=sources, code_from="stamp" if meta.get("code") else "notes", seeds=spans(k[2] for k in games), games=str(len(games)), hash=digest(games))
+                     code=built_on, sources=sources, code_from="stamp" if meta.get("code") else "notes", seeds=spans(k[2] for k in games), games=str(len(games)))
+        setup["hash"] = digest(setup, games)
         if exp not in tables: tables[exp] = dict(table(exp))
-        if name in setups:
-            if setups[name] != setup or lines(tables[exp].get(short, {})) != lines(games):
+        if name in setups or short in tables[exp]:
+            if setups.get(name) != setup or lines(tables[exp].get(short, {})) != lines(games):
                 sys.exit(f"{name} is packed with another set-up or other games, and packed games are not rewritten: play new seeds into a new cell")
             continue
         setups[name], tables[exp][short] = setup, games
@@ -589,10 +611,16 @@ def put(code, directory):
 
 
 def again(a):
-    """Some seeds of a cell played once more on the worktree's build: the same code, set-up and seed give the same game."""
+    """Some seeds of a cell played once more on the worktree's build, and each of the cell's games on them set against the new one: the
+    same code, set-up and seed give the same game. It passes only when every game of the cell that counts came out the same."""
     name, meta = plain(a.cell), meta_of(a.cell)
     if not meta: sys.exit(f"{a.cell}: no such cell on this machine or in games/")
     if meta.get("sources", "?") == "?": sys.exit(f"{name} does not say what code played it, so nothing can play it again")
+    if not re.fullmatch(r"\d+\.\.\d+", a.seeds): sys.exit(f"{a.seeds}: seeds are FROM..TO")
+    lo, hi = (int(x) for x in a.seeds.split(".."))
+    was = {k: g for k, g in games(name).items() if lo <= k[2] <= hi}
+    none = set(range(lo, hi + 1)) - {k[2] for k in was}
+    if none: sys.exit(f"{name} has no games on seeds {spans(none)}: it was played on {spans(k[2] for k in games(name))}")
     code, sources = built(a.worktree)
     if meta.get("sources") != sources:
         sys.exit(f"{name} was played on {meta.get('code', 'code it does not name')}, sources {meta.get('sources', 'unknown')}, and the build in {a.worktree} is of {code}, "
@@ -600,18 +628,30 @@ def again(a):
     if meta.get("env", "-") != switches(): sys.exit(f"{name} was played with the switches {meta.get('env', '-')}, and the host has {switches()}")
     other = argparse.Namespace(cell="again/" + name.replace("/", "."), a=meta["a"], b=meta["b"], weights=None if meta["weights"] == "-" else meta["weights"],
                                armies=meta["armies"], seeds=a.seeds, chunk=a.chunk, worktree=a.worktree)
-    return run(other) or compare(other.cell, name)
+    shutil.rmtree(cell_dir(other.cell), ignore_errors=True)       # played anew each time, so nothing of an earlier time is compared
+    cache.pop(other.cell, None)
+    status = run(other)
+    cache.pop(other.cell, None)
+    now = games(other.cell)
+    count = sorted(k for k in was if was[k]["clean"])
+    both = [k for k in count if k in now and now[k]["clean"]]
+    differ = [k for k in both if not same(was[k], now[k])]
+    print(f"{len(both)} games in both; {len(differ)} differ" + (": " + ", ".join(f"{k[0]} v {k[1]} seed {k[2]}" for k in differ[:8]) if differ else "")
+          + (f"; {len(count) - len(both)} more of the cell's games failed or ran into a time limit this time" if len(both) < len(count) else ""))
+    return 0 if status == 0 and both and not differ and len(both) == len(count) else 1
 
 
 def verify_packed():
     """The packed games against their set-ups, and each build's code against the commit or the patch that holds it. True when one differs."""
     cells, whole, broken, named, repo = packed(), 0, 0, collections.defaultdict(set), REPO
+    # A clone whose history was cut short cannot have every commit, nor say what is on main: there those two checks are passed over.
+    shallow, main = (git(repo, "rev-parse", "--is-shallow-repository") or "").strip() == "true", main_of()
     for name, m in cells.items():
         exp, short = name.split("/")
         g = table(exp).get(short, {})
         named[m["code"]].add(m["sources"])
-        if (str(len(g)), spans(k[2] for k in g), digest(g)) == (m["games"], m["seeds"], m.get("hash")): whole += 1
-        else: broken += 1; print(f"{name}: cells.tsv says {m['games']} games on seeds {m['seeds']}, hash {m.get('hash')}, and its table holds {len(g)}, hash {digest(g)}")
+        if (str(len(g)), spans(k[2] for k in g), digest(m, g)) == (m.get("games"), m.get("seeds"), m.get("hash")): whole += 1
+        else: broken += 1; print(f"{name}: cells.tsv says {m.get('games')} games on seeds {m.get('seeds')}, hash {m.get('hash')}, and its set-up and table give {len(g)}, hash {digest(m, g)}")
     for f in sorted(glob.glob(os.path.join(GAMES, "*.tsv.gz"))):
         exp = os.path.basename(f)[:-7]
         for short in table(exp):
@@ -621,8 +661,12 @@ def verify_packed():
     for code in sorted((set(named) | {os.path.basename(f)[:-6] for f in glob.glob(os.path.join(CODE, "*.patch"))}) - {"unknown"}):
         p = patch_of(code)
         base, said = p["base"] if p else code, named.get(code, set()) | ({p["sources"]} if p else set())
-        if git(repo, "cat-file", "-e", base + "^{commit}") is None: absent += 1; continue
-        if not p and not on_main(code): off += 1; print(f"{code}: main has not got it, and code/ has no patch of it"); continue
+        if len(said) > 1: off += 1; print(f"{code}: its cells and its patch do not say the same sources: {', '.join(sorted(said))}"); continue
+        if git(repo, "cat-file", "-e", base + "^{commit}") is None:
+            if shallow: absent += 1
+            else: off += 1; print(f"{code}: {base[:8]}, the commit {'its patch goes on' if p else 'its cells name'}, is not in this repository")
+            continue
+        if not p and main and not shallow and not on_main(code): off += 1; print(f"{code}: main has not got it, and code/ has no patch of it"); continue
         got = fingerprint(repo, base, p["path"] if p else None)
         if said == {got}: agree += 1
         else: off += 1; print(f"{code}: its cells and its patch say sources {', '.join(sorted(said))}, and {'the patch on ' + base[:8] if p else 'the commit'} gives {got}")
@@ -631,8 +675,8 @@ def verify_packed():
 
 
 def verify(path):
-    """Every row of the log made again from the games here, and the packed games and code checked. A row whose games are neither packed nor
-    on this machine is passed over."""
+    """Every row of the log made again from the games here, and the packed games and code checked. It fails on a row that comes out
+    otherwise, and on one whose games are neither packed nor on this machine: an entry goes into the log with its games."""
     same = differ = absent = 0
     for line in text(path).splitlines():
         m = ROW.match(line)
@@ -650,7 +694,7 @@ def verify(path):
         if again == line: same += 1
         else: differ += 1; print(f"the log has    {line}\nthe games give {again}")
     print(f"{same} rows agree with the games, {differ} differ, {absent} have no games on this machine")
-    return 1 if verify_packed() or differ else 0
+    return 1 if verify_packed() or differ or absent else 0
 
 
 def report_one(cell):
@@ -685,7 +729,8 @@ def report(cell, control):
 
 
 def same(p, q):
-    return (p["score"], p["margin"], p["rounds"], p["commands"]) == (q["score"], q["margin"], q["rounds"], q["commands"])
+    """Whether two games are one: everything the sim says of them but how long the answers took."""
+    return all(p[k] == q[k] for k in ("ok", "score", "margin", "rounds", "commands", "refused", "fallbacks"))
 
 
 def compare(cell, other):
@@ -699,22 +744,31 @@ def compare(cell, other):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="ai-lab", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="verb", required=True)
+    there = "the checkout whose code is built and played, this one by default"
     for verb in ("build", "test"):
-        s = sub.add_parser(verb); s.add_argument("--worktree", default=REPO)
-        if verb == "test": s.add_argument("filter", nargs="?")
-    s = sub.add_parser("run"); s.add_argument("cell"); s.add_argument("--a", default="medium"); s.add_argument("--b", default="medium")
-    s.add_argument("--weights"); s.add_argument("--armies", default="mirror"); s.add_argument("--seeds", required=True); s.add_argument("--chunk", type=int, default=40)
-    s.add_argument("--worktree", default=REPO)
-    s = sub.add_parser("report"); s.add_argument("cell"); s.add_argument("control", nargs="?")
-    s = sub.add_parser("row"); s.add_argument("label"); s.add_argument("cells", nargs="*"); s.add_argument("--minus", nargs="+", default=[])
-    s.add_argument("--screen", nargs=2, metavar=("PREFIX", "WEIGHT")); s.add_argument("--code")
+        s = sub.add_parser(verb); s.add_argument("--worktree", default=REPO, help=there)
+        if verb == "test": s.add_argument("filter", nargs="?", help="a `dotnet test --filter`")
+    s = sub.add_parser("run"); s.add_argument("cell", help="EXP/NAME, where the games go")
+    s.add_argument("--a", default="medium", help="the side under test, as `sim computer` names players: hard, medium, easy, first. Medium by default")
+    s.add_argument("--b", default="medium", help="its opponent, likewise")
+    s.add_argument("--weights", help="A's changed weights, as in Marker=40/58/85/142,Taken=0.5")
+    s.add_argument("--armies", default="mirror", help="mirror (the default), cross, aof, aof-cross, or pairs as in orcs:dwarves,dwarves:orcs")
+    s.add_argument("--seeds", required=True, help="FROM..TO, with as many even seeds as odd")
+    s.add_argument("--chunk", type=int, default=40, help="seeds of one army pair to a process, 40 by default")
+    s.add_argument("--worktree", default=REPO, help=there)
+    s = sub.add_parser("report"); s.add_argument("cell"); s.add_argument("control", nargs="?", help="a cell on the same seeds to set it against")
+    s = sub.add_parser("row"); s.add_argument("label"); s.add_argument("cells", nargs="*", help="CELL, CELL:CONTROL, CELL/B, CELL@ARMY")
+    s.add_argument("--minus", nargs="+", default=[], help="cells whose score is taken off, game by game")
+    s.add_argument("--screen", nargs=2, metavar=("PREFIX", "WEIGHT")); s.add_argument("--code", help="the code to show for cells that do not say theirs")
     s = sub.add_parser("screen"); s.add_argument("prefix")
     s = sub.add_parser("verify"); s.add_argument("log", nargs="?", default=os.path.join(HERE, "experiments.md"))
     s = sub.add_parser("same"); s.add_argument("cell"); s.add_argument("other")
-    s = sub.add_parser("pack"); s.add_argument("cells", nargs="+"); s.add_argument("--code"); s.add_argument("--partial", action="store_true")
-    s = sub.add_parser("code"); s.add_argument("code"); s.add_argument("directory")
-    s = sub.add_parser("again"); s.add_argument("cell"); s.add_argument("--seeds", required=True); s.add_argument("--chunk", type=int, default=40)
-    s.add_argument("--worktree", default=REPO)
+    s = sub.add_parser("pack"); s.add_argument("cells", nargs="+", help="EXP/NAME, or EXP for every cell of that experiment on this machine")
+    s.add_argument("--code", help="the commit that played cells which do not say theirs")
+    s.add_argument("--partial", action="store_true", help="pack a cell that was not played whole, as it is")
+    s = sub.add_parser("code"); s.add_argument("code", help="a build as games/cells.tsv names it"); s.add_argument("directory", help="a worktree at the commit the code grew from, or a folder to make one in")
+    s = sub.add_parser("again"); s.add_argument("cell"); s.add_argument("--seeds", required=True, help="FROM..TO, among the cell's own")
+    s.add_argument("--chunk", type=int, default=40, help="seeds of one army pair to a process, 40 by default"); s.add_argument("--worktree", default=REPO, help=there)
     a = p.parse_args(argv)
     if a.verb == "build": return build(os.path.abspath(a.worktree))
     if a.verb == "test":
