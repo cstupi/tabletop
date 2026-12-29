@@ -138,7 +138,9 @@ Two details inside pass one:
 - **Duplicates collapse unless the entry takes a parameter** (p.13: instances of the same rule
   do not stack unless it has (X)). The grouping key is `(entry name, model id when aggregation is
   none, weapon *name* when it is a weapon rule, grant id)`. It keys on weapon name rather than
-  weapon id, so three Lances in a group contribute one `AP(1)` rather than three.
+  weapon id, so three Lances in a group contribute one `AP(1)` rather than three. A grant row adds its rule after that, so pass one ends by collapsing those copies of a
+  rule without (X) with the unit's own, and an `X Aura` that repeats X's rows with X. The instance that stays
+  spends the grants of the ones collapsed into it.
 
 `EffectDuration` is spell effects → Duration. `interaction` covers every core rule. `once`
 means applying the effect writes a grant onto its target instead. A grant is
