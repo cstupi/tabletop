@@ -48,4 +48,33 @@ public class GfAofChargeGrantTests
         Move(sim, a.Models[0].Id, gap);
         Assert.Empty(sim.Unit(b.Id).Grants);
     }
+
+    /// <summary>Only the one-time grant goes. A Rapid Charge the charger has for itself, by its own rule or an Aura, is still there for the next charge.</summary>
+    [Theory]
+    [InlineData(null, 12.0)]
+    [InlineData("Rapid Charge", 16.0)]
+    [InlineData("Rapid Charge Aura", 16.0)]
+    public void The_charger_keeps_its_own_Rapid_Charge_after_the_grant_is_spent(string? rule, double after)
+    {
+        var (sim, a, b) = Charging(10, rule is null ? [] : [P(rule)]);
+        Move(sim, a.Models[0].Id, 10);
+        Assert.Empty(sim.Unit(b.Id).Grants);
+        Assert.Equal(after, GfMelee.ChargeDistance(sim.State, sim.Engine.Properties, a.Id, b.Id));
+    }
+
+    /// <summary>A defensive one-time buff on the unit being charged (Enhanced Shadowborn and the like take from the charge's distance) goes with that charge too.</summary>
+    [Fact]
+    public void A_charge_spends_a_one_time_buff_of_its_target_that_shortens_it()
+    {
+        var a = Unit("A", "4+", "4+", [], 1, [P("Tough", 9)], Melee("Blade", 1));
+        var b = Unit("B", "4+", "4+", [], 1, [P("Tough", 9), P("Shadowborn")], Melee("Fist", 1));
+        var sim = Sim.Aof(State([a], [b], x1: -12, x2: -12 + 8 + 1.26), Enumerable.Repeat(1, 40).ToArray());
+        const string Buff = "Labyrinthian Sparkle";
+        foreach (var row in TestProperties.CoreAof.Entry(Buff)!.Effects.Where(e => e.Duration == EffectDuration.Once))
+            sim.Append([new GrantAdded(b.Id, new Grant(Guid.CreateVersion7(), row.Id, Buff, b.Id, 1))]);
+        sim.Append([new ActionRecorded(a.Id, GfNames.Charge)]);
+        sim.Start(GfNames.ChargeSeq, new SequenceContext(a.Id, [], [], GfNames.Charge));
+        Move(sim, a.Models[0].Id, 8);
+        Assert.Empty(sim.Unit(b.Id).Grants);
+    }
 }
