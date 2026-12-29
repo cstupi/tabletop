@@ -134,8 +134,8 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `--out` writes a recording per game; each activation's answer line ends with the AI's reason.
 - `TABLETOP_AI_TRACE=<path prefix>` writes down how each activation was decided (`ComputerTrace`, from the `Decided` that `ComputerPlayer.Watch` of `ai/` is told):
   one file for the run, `<prefix><A's army>__<B's army>__<first seed>-<last seed>.jsonl` (an army the run did not name is `usual`), with a JSON line for each
-  activation a level of the AI decided (`random` and `fallback` decide none) and one for each game's end. Nothing is written without the variable, and play is
-  the same with it and without (`ComputerMatchTests`).
+  activation a level of the AI decided (`random` and `fallback` decide none) and one for each game's end. The prefix's folder must be there. Nothing is written
+  without the variable, and play is the same with it and without (`ComputerMatchTests`).
   - A decision: `seed`, `armyA`, `armyB`, `seat` (the player, A or B), `team` (0 or 1), `level` (the player's name), `round`, `seq`; `ranked` (the plans the weighing
     ordered) and `tried` (those of them it looked ahead at; 0 where it did not: a level that never does, a round before its first, one plan only, or no time left);
     `place` (the taken plan's place in the ranking, 0 its first); `score` and `action` of the plan taken beside `bestScore` and `bestAction` of the ranking's first,
