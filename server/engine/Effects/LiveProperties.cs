@@ -49,6 +49,7 @@ public sealed class LiveSet(Interaction interaction, IReadOnlyList<LiveProperty>
                 if (unit is { } u && Interaction.State.Projection.Units[u].Grants.FirstOrDefault(x => x.Id == g) is { } held
                     && Interaction.Properties.EffectById(held.EffectId)?.Duration != EffectDuration.Marker) _read.Add((u, g));
         if (_acts.Modified.TryGetValue(PassOneActs.Key(source), out var by)) foreach (var m in by) Spend(m);
+        if (_acts.Copies.TryGetValue(source, out var copies)) foreach (var c in copies) Spend(c);
     }
 
     /// <summary>The source's entry acted in this step (StepContext.Applied), and with it the pass-one sources behind it: the one that granted it and those that changed its parameter.
@@ -61,6 +62,7 @@ public sealed class LiveSet(Interaction interaction, IReadOnlyList<LiveProperty>
         recorder.Add(source.Entry.Name);
         if (_acts.GrantedBy.TryGetValue(source, out var grantor)) Record(grantor, seen);
         if (_acts.Modified.TryGetValue(PassOneActs.Key(source), out var by)) foreach (var m in by) Record(m, seen);
+        if (_acts.Copies.TryGetValue(source, out var copies)) foreach (var c in copies) Record(c, seen);
     }
 
     /// <summary>A modifier class a pass-one effect suppressed has just been left out of a plan or a range: the granted sources that suppressed it were used.</summary>
@@ -186,6 +188,8 @@ public sealed class PassOneActs
     public Dictionary<LiveProperty, LiveProperty> Raw { get; } = new(ReferenceEqualityComparer.Instance);
     public List<(LiveProperty Source, LiveProperty Removed)> Removed { get; } = [];
     public Dictionary<(Side, string, Guid?, Guid?, Guid?), List<LiveProperty>> Modified { get; } = [];
+    /// <summary>The instance that stays for a rule without (X), to its other copies (LiveProperties.Unstack): using it uses them.</summary>
+    public Dictionary<LiveProperty, List<LiveProperty>> Copies { get; } = new(ReferenceEqualityComparer.Instance);
     public List<(LiveProperty Source, TargetModifier Modifier)> SuppressedModifiers { get; } = [];
 }
 
@@ -262,8 +266,38 @@ public static class LiveProperties
                 applied.Add((source, effect));
             }
         }
+        Unstack(ix.Properties, live, acts);
         return new LiveSet(ix, Totals(live, totals, acts), suppressed, applied, null, acts, recorder, totals);
     }
+
+    /// <summary>
+    /// p.13: "Effects from multiple instances of the same special rule or spell don't stack, unless it is a rule with (X) in its name". Gather
+    /// collapses the copies it finds; a grant row adds its rule after that, so the unit's own and each granted copy are collapsed here, per holder,
+    /// model and weapon. An "X Aura" that repeats X's rows instead of granting X is a copy of X too. The instance named X stays, the unit's own
+    /// before a granted one. A direct grant (GrantRow) exposes one row of its entry and is no copy of another.
+    /// </summary>
+    static void Unstack(PropertySet props, List<LiveProperty> live, PassOneActs acts)
+    {
+        foreach (var copies in live.Where(p => p.GrantRow is null && !p.Entry.TakesParameter)
+                     .GroupBy(p => (p.Holder, Rule(props, p.Entry), p.ModelId, p.WeaponId)).Where(g => g.Count() > 1)
+                     .Select(g => g.OrderBy(p => p.Entry.Name != g.Key.Item2).ThenBy(p => p.GrantId is not null).ToList()).ToList())
+        {
+            acts.Copies[copies[0]] = copies[1..];
+            live.RemoveAll(p => copies.Skip(1).Any(c => ReferenceEquals(c, p)));
+        }
+    }
+
+    const string AuraSuffix = " Aura";
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CatalogEntry, string> RuleNames = new();
+
+    /// <summary>The rule an entry is a copy of: X for an "X Aura" whose rows are X's own, else the entry itself.</summary>
+    static string Rule(PropertySet props, CatalogEntry entry) => RuleNames.GetValue(entry, e =>
+        e.Name.EndsWith(AuraSuffix, StringComparison.Ordinal) && props.Entry(e.Name[..^AuraSuffix.Length]) is { TakesParameter: false, Effects.Count: > 0 } rule
+        && Rows(rule.Effects) == Rows(e.Effects) ? rule.Name : e.Name);
+
+    /// <summary>What rows do, their ids and order aside.</summary>
+    static string Rows(IReadOnlyList<Effect> rows) => System.Text.Json.JsonSerializer.Serialize(rows.Select(Plain));
+    static Effect Plain(Effect e) => e with { Id = Guid.Empty, Ordinal = 0, Children = [.. e.Children.Select(Plain)] };
 
     /// <summary>
     /// The instances with each weapon rule's total changed (TotalChange): per side and rule, the instances' parameters summed, each change added in
