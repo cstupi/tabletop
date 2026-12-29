@@ -80,7 +80,7 @@ No Docker, nothing to build.
 7. **Write the entry** at the end of `experiments.md`, with the next number, also when nothing was found:
 
    ```markdown
-   ## E25 · 2027-01-05 · `Marker` lower again
+   ## E26 · 2027-01-05 · `Marker` lower again
 
    **Asks.** The question, as it was written before the games.
 
@@ -118,6 +118,11 @@ The same code, set-up and seed give the same game, so any logged cell can be che
 
 `again` plays the seeds afresh each time, and passes only when every game of the cell that counts came out the same.
 `git worktree remove --force ../patience` takes the worktree away again.
+
+A score says that a change won. To look for why, add `--trace`: the games played again also write down how each activation was
+decided, a JSON line each, into the `trace.*.jsonl` files `again` names (`sim/AGENTS.md` → Computer matches has the fields). It
+needs a build that writes a trace: main from #200 on, or the builds `d65bf68a` and `ef85e0aa`. Traces are not packed or kept: the
+same command gives the same lines.
 
 To go on from a logged experiment, `run` new cells with the same `--worktree`: they carry the build's name and pack with no new
 patch. A packed cell is never played over, so more seeds of its set-up go into a new cell, and a row pools the two.

@@ -34,6 +34,9 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
 
     public ComputerLevel Level { get; } = level;
 
+    /// <summary>Told how each activation was decided, when anyone asks: it decides the same watched and unwatched.</summary>
+    public Action<Decided>? Watch { get; init; }
+
     public void Receive(SocketMessage message)
     {
         lock (_gate)
@@ -67,11 +70,14 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
             var ranked = Planner.Rank(battle, weighed, choices, deadline, broad: Level == ComputerLevel.Hard);
             if (stop.IsCancellationRequested) return null;      // the position is gone: this plan must not steer the next one
             if (ranked.Count == 0) return Fallback();
-            if (weighed.Plays > 0) ranked = Foresight.Rank(battle, weighed, ranked, unchecked((int)seed ^ (int)s.Seq), deadline);
+            var asWeighed = ranked;
+            List<(Plan Plan, Glance Glance)>? seen = Watch is null ? null : [];
+            if (weighed.Plays > 0) ranked = Foresight.Rank(battle, weighed, ranked, unchecked((int)seed ^ (int)s.Seq), deadline, seen);
             if (stop.IsCancellationRequested) return null;
             _steered = null;
             _planned = s.Seq;
             _plan = Levels.Pick(ranked, Level, weighed, new Random(unchecked((int)(seed * 0x9E3779B97F4A7C15 >> 33) ^ (int)s.Seq)));
+            Watch?.Invoke(Decided.By(battle, asWeighed, _plan, seen!));
             // Offered Activate alone, the unit has a choice to make first: its action is asked after it, and carries the reason.
             var acts = $"{_plan.Unit.Id:N}/{_plan.Action}";
             var offered = choices.Any(c => c.Id == acts);

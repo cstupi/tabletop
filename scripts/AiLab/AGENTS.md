@@ -129,7 +129,8 @@ python3 scripts/AiLab/test_lab.py                                               
 - A patch in `code/` is what its build adds to the commit of main it grew from, in what a build of sim reads and in the tests. Its
   head says that commit (`base`) and the fingerprint the patch gives on it (`sources`), which is the one its cells were played on.
 - Cells that no entry names, the decision traces of E05 and E12 (176 MB) and full recordings are not packed. Any game's recording is
-  `sim computer --out` on the cell's build, with its players, armies, weights and seed.
+  `sim computer --out` on the cell's build, with its players, armies, weights and seed. Any game's trace is `ai-lab again --trace`
+  (below) on a build that writes one: main from #200 on, and the builds `d65bf68a` and `ef85e0aa`.
 
 ## Playing a cell again
 
@@ -140,8 +141,13 @@ python3 scripts/AiLab/test_lab.py                                               
   `again/EXP.NAME` with the cell's set-up, and each of the cell's games on them is set against the new one. It passes when every
   game of the cell that counts came out the same, and says how many did not, or failed or ran into a time limit this time.
 - `again` refuses seeds the cell has no games on, a build of other sources than the cell's, and host switches other than the cell's.
-- The sources count, not the commit. Main since #195 has the sources of the retuned build `9a9de32e`, so that build's cells play again
-  on main as it is, with no `--worktree`.
+- `--trace` on `again` also has the games write down how each activation was decided, into `again/EXP.NAME/trace.*.jsonl`: a file for
+  each chunk, its warm-up game included, with a JSON line for each decision and one for each game's end (`sim/AGENTS.md` → Computer
+  matches has the fields). The games are set against the cell's as ever, so each use shows again that the trace changed none. It
+  fails on a build whose code writes no trace. A score says that a change won; the trace is where to look for why.
+- The sources count, not the commit. A checkout whose sources are a cell's plays it again as it is, with no `--worktree`:
+  `ai-lab build` prints the checkout's, `games/cells.tsv` has each cell's, and *The code* in the log says which builds main shares
+  its sources with.
 - `spared2-oldbuild-invalid/neutral.first` (E08) was played on a build nobody can name. It is packed as the evidence of that entry,
   with code `unknown`, and cannot be played again.
 
@@ -156,7 +162,8 @@ python3 scripts/AiLab/test_lab.py                                               
   another kind, as an arm64 Mac that pulled the x64 image does, name the tag of its own: `mcr.microsoft.com/dotnet/sdk:10.0-noble-arm64v8`.
 - `--worktree DIR` builds and plays another checkout's code with this one's lab.
 - A host variable named `TABLETOP_AI_*` is passed to the games, for a switch an experiment reads from the environment, and is written
-  into the cell's set-up.
+  into the cell's set-up. `TABLETOP_AI_TRACE` is not one of them: it changes no game, so it is no part of a set-up, `again --trace`
+  sets it, and the lab refuses to play with the host's own.
 
 ## The log
 

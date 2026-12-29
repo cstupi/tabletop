@@ -8,10 +8,11 @@ public static class ComputerRun
     {
         var seeds = Enumerable.Range(0, checked((int)(arguments.ToSeed - arguments.FromSeed + 1))).Select(i => arguments.FromSeed + (ulong)i).ToList();
         var results = new ComputerResult[seeds.Count];
+        using var trace = ComputerTrace.FromEnvironment(arguments);
         await Parallel.ForEachAsync(seeds.Index(), new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2), CancellationToken = ct }, async (x, stop) =>
         {
             var r = results[x.Index] = await ComputerMatch.PlayAsync(x.Item, arguments.A, arguments.B, stop,
-                arguments.Army is { } army ? () => MatchArmies.Of(army, x.Item) : null, arguments.ArmyA is { } own ? () => MatchArmies.Of(own, x.Item + 500_000) : null, arguments.Out, arguments.WeightsA);
+                arguments.Army is { } army ? () => MatchArmies.Of(army, x.Item) : null, arguments.ArmyA is { } own ? () => MatchArmies.Of(own, x.Item + 500_000) : null, arguments.Out, arguments.WeightsA, trace);
             lock (output)
             {
                 output.WriteLine($"{(r.Failure is null ? "ended" : "FAIL ")}  seed {r.Seed}  round {r.Rounds}  {r.Winner switch { "a" => $"A ({arguments.A})", "b" => $"B ({arguments.B})", _ => "draw" }} by {Math.Abs(r.Margin)}  "

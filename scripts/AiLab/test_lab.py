@@ -498,7 +498,7 @@ class Packing(TreeTest):
         self.assertEqual(self.said(lab.verify_packed), ("4 packed cells are whole, 0 are not\n1 builds' code is what their cells were played on, 0 are not, 0 start from a commit this clone has not got", False))
         was, lab.built, lab.run = (lab.built, lab.run), (lambda worktree: ("abcd1234", "?")), (lambda cell: self.fail("it was played"))
         try:
-            with self.assertRaises(SystemExit) as e: lab.again(argparse.Namespace(cell=stale, seeds="1..2", chunk=40, worktree=self.tree))     # and never played again
+            with self.assertRaises(SystemExit) as e: lab.again(argparse.Namespace(cell=stale, seeds="1..2", chunk=40, worktree=self.tree, trace=False))     # and never played again
             self.assertIn("does not say what code", str(e.exception))
         finally: lab.built, lab.run = was
 
@@ -660,13 +660,16 @@ class Packing(TreeTest):
         self.said(lab.pack, [c])
         self.forget("t")
         sources, played, was = lab.fingerprint(self.tree), [], (lab.built, lab.run)
-        asked = lambda seeds: argparse.Namespace(cell=c, seeds=seeds, chunk=40, worktree=self.tree)
+        asked = lambda seeds, trace=False: argparse.Namespace(cell=c, seeds=seeds, chunk=40, worktree=self.tree, trace=trace)
 
-        def plays(lines, status=0):
-            """The container, which leaves these games in the cell it is given."""
+        def plays(lines, status=0, traces=0):
+            """The container, which leaves these games in the cell it is given, and the traces of so many when its build writes them."""
             def run(cell):
                 played.append(vars(cell))
                 if lines: self.cell(cell.cell, lines, meta="played again")
+                if traces and cell.trace:
+                    lab.write(os.path.join(lab.cell_dir(cell.cell), f"trace.{ARMY}__{ARMY}__0-{traces - 1}.jsonl"),
+                              "".join(f'{{"seed":{s},"round":1,"place":0}}\n{{"seed":{s},"winner":"a","margin":1,"failed":false}}\n' for s in range(traces)))
                 return status
             return run
         try:
@@ -675,18 +678,18 @@ class Packing(TreeTest):
             with self.assertRaises(SystemExit) as e: lab.again(asked("1..4"))                        # another build than the cell's
             self.assertIn(f"`ai-lab code {self.first} DIR`", str(e.exception))
             lab.built = lambda worktree: ("ffff0000", sources)                                       # the same sources under another commit will do
-            os.environ["TABLETOP_AI_TRACE"] = "1"
+            os.environ["TABLETOP_AI_LOOKS"] = "1"
             try:
                 with self.assertRaises(SystemExit) as e: lab.again(asked("1..4"))                    # a switch the cell was not played with
-                self.assertIn("TABLETOP_AI_TRACE=1", str(e.exception))
-            finally: del os.environ["TABLETOP_AI_TRACE"]
+                self.assertIn("TABLETOP_AI_LOOKS=1", str(e.exception))
+            finally: del os.environ["TABLETOP_AI_LOOKS"]
             with self.assertRaises(SystemExit) as e: lab.again(asked("3..6"))                        # seeds the cell was not played on
             self.assertIn("no games on seeds 5..6", str(e.exception))
             for bad in ("4", "1..x"):
                 with self.assertRaises(SystemExit): lab.again(asked(bad))
             self.assertEqual(played, [])
             self.assertEqual(self.said(lab.again, asked("1..4")), ("3 games in both; 0 differ", 0))
-            self.assertEqual(played, [dict(cell="again/t.c", a="medium", b="medium", weights="Approach=0.9", armies=f"{ARMY}:{ARMY}", seeds="1..4", chunk=40, worktree=self.tree)])
+            self.assertEqual(played, [dict(cell="again/t.c", a="medium", b="medium", weights="Approach=0.9", armies=f"{ARMY}:{ARMY}", seeds="1..4", chunk=40, worktree=self.tree, trace=False)])
             lab.built = lambda worktree: ("eeee1111", sources)                                       # another commit of the same sources, another time: nothing of the
             lab.run = plays([game(1, "A"), game(2, "B")])                                            # first time is in the way, or is counted
             self.assertEqual(self.said(lab.again, asked("1..2")), ("2 games in both; 0 differ", 0))
@@ -705,7 +708,19 @@ class Packing(TreeTest):
             self.assertEqual(self.said(lab.again, asked("1..2")), ("2 games in both; 0 differ", 1))
             lab.run = plays([game(3, "A")])                                                          # nor do seeds pass on which no game of the cell counts
             self.assertEqual(self.said(lab.again, asked("3..3")), ("0 games in both; 0 differ", 1))
-            with self.assertRaises(SystemExit): lab.again(argparse.Namespace(cell="none/such", seeds="1..2", chunk=40, worktree=self.tree))
+            with self.assertRaises(SystemExit): lab.again(argparse.Namespace(cell="none/such", seeds="1..2", chunk=40, worktree=self.tree, trace=False))
+            # Asked for a trace, the games write down how each activation was decided: the cell's set-up is the same, and so are its games.
+            there = lab.cell_dir("again/t.c")
+            lab.run = plays([game(1, "A"), game(2, "B")], traces=3)                                  # the two games, and the warm-up game before them
+            self.assertEqual(self.said(lab.again, asked("1..2", trace=True)),
+                             (f"2 games in both; 0 differ\nthe traces of 3 games, each chunk's warm-up game among them, are in {there}: trace.*.jsonl", 0))
+            self.assertEqual((played[-1]["trace"], lab.traces_in(there)), (True, 3))
+            lab.run = plays([game(1, "A"), game(2, "A")], traces=3)                                  # a trace does not make up for a game that differs
+            self.assertEqual(self.said(lab.again, asked("1..2", trace=True))[1], 1)
+            lab.run = plays([game(1, "A"), game(2, "B")])                                            # a build with no trace in its code leaves none
+            self.assertEqual(self.said(lab.again, asked("1..2", trace=True)), ("2 games in both; 0 differ\nno trace was written: the code of eeee1111 has none", 1))
+            lab.run = plays([game(1, "A"), game(2, "B")], traces=3)                                  # and none is looked for when none was asked for
+            self.assertEqual(self.said(lab.again, asked("1..2")), ("2 games in both; 0 differ", 0))
         finally: lab.built, lab.run = was
 
     def test_two_games_are_the_same_when_all_but_their_time_is(self):
@@ -721,19 +736,45 @@ class Packing(TreeTest):
         try:
             lab.built, lab.docker = (lambda worktree: ("abcd1234", "0123456789ab")), (lambda *args, **more: 0)
             self.assertEqual(lab.switches(), "-")
-            os.environ["TABLETOP_AI_TRACE"], os.environ["TABLETOP_AI_DEPTH"] = "/out/trace", "2"
+            os.environ["TABLETOP_AI_LOOKS"], os.environ["TABLETOP_AI_DEPTH"] = "from/2", "2"
             self.assertEqual(self.said(lab.run, a)[1], 1)                                             # nothing was played: the container is not there
             self.assertEqual(lab.text(os.path.join(lab.cell_dir("t/new"), "cell.txt")),
-                             "a=medium b=first weights=Approach=0.9 armies=mirror env=TABLETOP_AI_DEPTH=2,TABLETOP_AI_TRACE=/out/trace code=abcd1234 sources=0123456789ab\n")
-            self.assertEqual(lab.meta_of("t/new")["env"], "TABLETOP_AI_DEPTH=2,TABLETOP_AI_TRACE=/out/trace")
+                             "a=medium b=first weights=Approach=0.9 armies=mirror env=TABLETOP_AI_DEPTH=2,TABLETOP_AI_LOOKS=from/2 code=abcd1234 sources=0123456789ab\n")
+            self.assertEqual(lab.meta_of("t/new")["env"], "TABLETOP_AI_DEPTH=2,TABLETOP_AI_LOOKS=from/2")
             a.weights = "Approach=0.4"
             with self.assertRaises(SystemExit) as e: lab.run(a)                                       # the cell holds that set-up now, and takes no games of another
             self.assertIn("holds another set-up", str(e.exception))
             a.weights = "Approach=0.9"
-            os.environ["TABLETOP_AI_TRACE"] = "two words"
+            os.environ["TABLETOP_AI_LOOKS"] = "two words"
             with self.assertRaises(SystemExit): lab.run(a)                                            # a switch that would not stay one word
         finally:
             lab.built, lab.docker = was
+            for k in [k for k in os.environ if k.startswith("TABLETOP_AI_")]: del os.environ[k]
+            os.environ.update(env)
+
+    def test_the_trace_is_the_labs_to_set_and_no_part_of_a_set_up(self):
+        was, env = (lab.built, lab.docker, lab.emulated, lab.LAB, subprocess.call), {k: os.environ.pop(k) for k in list(os.environ) if k.startswith("TABLETOP_AI_")}
+        a = lambda cell, **more: argparse.Namespace(cell=cell, a="medium", b="medium", weights=None, armies="mirror", seeds="1..2", chunk=40, worktree=self.tree, **more)
+        given, started = [], []
+        try:
+            lab.built, lab.docker = (lambda worktree: ("abcd1234", "0123456789ab")), (lambda worktree, command, cpus, readonly=False, extra=(): given.append(list(extra)) or 0)
+            os.environ["TABLETOP_AI_TRACE"] = "/out/mine."
+            self.assertEqual(lab.switches(), "-")                                                    # it changes no game, so it is no switch of a set-up
+            with self.assertRaises(SystemExit) as e: lab.run(a("t/new"))                             # and a run is not traced by the host's own variable
+            self.assertIn("`ai-lab again CELL --seeds F..T --trace`", str(e.exception))
+            self.assertEqual((given, os.path.exists(lab.cell_dir("t/new"))), ([], False))
+            del os.environ["TABLETOP_AI_TRACE"]
+            self.said(lab.run, a("t/new"))
+            self.said(lab.run, a("t/traced", trace=True))                                           # as `again --trace` asks
+            self.assertEqual([[x for x in extra if "TRACE" in x] for extra in given], [[], ["TABLETOP_AI_TRACE=/out/trace."]])
+            self.assertEqual(lab.meta_of("t/traced"), lab.meta_of("t/new"))                         # the same set-up, traced or not
+            # The container is given the switches of the host, and never the host's own trace variable.
+            lab.docker, lab.emulated, lab.LAB, subprocess.call = was[1], (lambda: None), self.home, (lambda args: started.append(args) or 0)
+            os.environ["TABLETOP_AI_TRACE"], os.environ["TABLETOP_AI_DEPTH"] = "/out/mine.", "2"
+            lab.docker(self.tree, "true", 1, extra=["-e", "TABLETOP_AI_TRACE=/out/trace."])
+            self.assertEqual([x for x in started[0] if x.startswith("TABLETOP_AI_")], ["TABLETOP_AI_TRACE=/out/trace.", "TABLETOP_AI_DEPTH=2"])
+        finally:
+            lab.built, lab.docker, lab.emulated, lab.LAB, subprocess.call = was
             for k in [k for k in os.environ if k.startswith("TABLETOP_AI_")]: del os.environ[k]
             os.environ.update(env)
 
