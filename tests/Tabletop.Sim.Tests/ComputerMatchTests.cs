@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Tabletop.Sim.Computer;
 using Tabletop.Sim.Recording;
 
@@ -35,6 +36,48 @@ public class ComputerMatchTests
         }
         finally { Directory.Delete(directory, recursive: true); }
     }
+
+    static readonly string[] Decided = ["seed", "armyA", "armyB", "seat", "team", "level", "round", "seq", "ranked", "tried", "place", "score", "bestScore", "action", "bestAction",
+        "sameUnit", "sameMove", "taken", "best", "mine", "theirs", "eachRound"];
+    static readonly string[] Side = ["markers", "points", "waiting", "units", "toAct", "score"];
+
+    /// <summary>A is Medium, which looks ahead from round 2, and B the level first, which never does.</summary>
+    [Fact]
+    public async Task A_trace_tells_how_each_activation_was_decided_and_changes_no_game()
+    {
+        var plain = await ComputerMatch.PlayAsync(3, "medium", "first", CancellationToken.None);
+        var written = new StringWriter();
+        ComputerResult traced;
+        using (var trace = new ComputerTrace(written, "usual", "usual")) traced = await ComputerMatch.PlayAsync(3, "medium", "first", CancellationToken.None, trace: trace);
+        Assert.Null(traced.Failure);
+        Assert.Equal((plain.Winner, plain.Margin, plain.Rounds, plain.Commands), (traced.Winner, traced.Margin, traced.Rounds, traced.Commands));
+
+        var lines = written.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(l => JsonNode.Parse(l)!.AsObject()).ToList();
+        Assert.Equal(["seed", "armyA", "armyB", "winner", "margin", "failed"], lines[^1].Select(p => p.Key));
+        Assert.Equal((3, traced.Winner ?? "draw", traced.Margin, false), ((int)lines[^1]["seed"]!, (string)lines[^1]["winner"]!, (int)lines[^1]["margin"]!, (bool)lines[^1]["failed"]!));
+
+        var decided = lines[..^1];
+        Assert.All(decided, d => Assert.Equal(Decided, d.Select(p => p.Key)));
+        Assert.All(decided, d => Assert.Equal(Side, d["mine"]!.AsObject().Select(p => p.Key)));
+        Assert.All(decided, d => Assert.Equal(Side, d["theirs"]!.AsObject().Select(p => p.Key)));
+        Assert.All(decided, d => Assert.Equal((3, "usual", "usual"), ((int)d["seed"]!, (string)d["armyA"]!, (string)d["armyB"]!)));
+        // A line for each activation a seat decided, under its player's side.
+        Assert.Equal(traced.Activations.ToDictionary(x => x.Key, x => x.Value.Count), decided.GroupBy(d => (string)d["seat"]!).ToDictionary(g => g.Key, g => g.Count()));
+        Assert.Equal([("A", "medium"), ("B", "first")], decided.Select(d => ((string)d["seat"]!, (string)d["level"]!)).Distinct().Order());
+        Assert.Equal([0, 1], decided.Select(d => (int)d["team"]!).Distinct().Order());
+        Assert.Equal([1, 2, 3, 4], decided.Select(d => (int)d["round"]!).Distinct().Order());
+
+        var looked = decided.Where(d => (int)d["tried"]! > 0).ToList();
+        Assert.NotEmpty(looked);
+        Assert.All(looked, d => Assert.True((string)d["level"]! == "medium" && (int)d["round"]! >= 2));
+        Assert.All(looked, d => Assert.Equal(["plays", "mean", "won"], d["taken"]!.AsObject().Select(p => p.Key)));
+        Assert.All(decided.Where(d => (int)d["tried"]! == 0), d => Assert.True(d["taken"] is null && d["best"] is null && (int)d["place"]! == 0));
+    }
+
+    [Fact]
+    public void A_trace_is_named_for_its_armies_and_seeds() =>
+        Assert.Equal(("out/trace.orcs__usual__5-8.jsonl", "t.usual__mixed__1-10.jsonl"),
+            (ComputerTrace.PathOf("out/trace.", ComputerArguments.Parse(["--seeds", "5..8", "--army-a", "orcs"])), ComputerTrace.PathOf("t.", ComputerArguments.Parse(["--army", "mixed"]))));
 
     [Fact]
     public void Every_army_reads_and_two_of_one_share_no_id()

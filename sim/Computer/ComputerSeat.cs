@@ -9,9 +9,9 @@ using Tabletop.Sim.Scenarios;
 namespace Tabletop.Sim.Computer;
 
 /// <summary>A computer player connected to an in-process game as a client, and what it did there.</summary>
-sealed class ComputerSeat(string name, CompiledScenario game, int side, ulong seed, Weights? weights = null) : ISessionClient
+sealed class ComputerSeat(string name, CompiledScenario game, int side, ulong seed, Weights? weights = null, Action<Decided>? watch = null) : ISessionClient
 {
-    readonly ComputerPlayer _player = new(Level(name), seed, weights ?? BaseOf(name));
+    readonly ComputerPlayer _player = new(Level(name), seed, weights ?? BaseOf(name)) { Watch = watch };
     readonly RandomPlayer? _random = name == "random" ? new(game, game.TeamIds[side], seed) : null;
     Refused? _refused;
 

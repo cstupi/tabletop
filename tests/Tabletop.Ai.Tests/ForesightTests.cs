@@ -46,4 +46,54 @@ public class ForesightTests
         var skirmish = new Skirmish(p.Battle, Weights.Medium, new Terrain(p.Battle, Deadline.In(TimeSpan.FromSeconds(10))), Deadline.In(TimeSpan.FromSeconds(10)));
         Assert.All(p.Plans, plan => Assert.InRange(skirmish.Play(plan, new Random(1)), 1.0, 1.3));      // no one is there to stop it
     }
+
+    /// <summary>The activation of Position, decided by the player itself: the option it answers with, and what it tells whoever watches.</summary>
+    static (string Answer, Decided? Told) Decide(int round, bool watched = true)
+    {
+        Decided? told = null;
+        var g = new TestGame(markers: [new Marker(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(36, 24, 0), new Yaw(0), 1.5, "1", VisualRef.OfBuiltin("marker"))],
+            watch: watched ? d => told = d : null);
+        for (var i = 1; i <= 3; i++) g.Stand(g.MyUnits[i], 10 + 12 * i, 12);
+        g.Stand(g.TheirUnits[1], 30, 34); g.Stand(g.TheirUnits[4], 44, 34);
+        g.Facts();
+        g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
+        g.Open(AskQuestions.Activate, new Options(TestGame.Offers([.. g.MyUnits.Skip(1).Take(3)])));
+        var id = ((Chosen)((AnswerAsk)g.Player.Decide(TimeSpan.FromSeconds(10), default)!.Command).Answer).OptionId;
+        return ($"{g.MyUnits.ToList().FindIndex(u => id.StartsWith($"{u.Id:N}"))}{id[32..]}", told);
+    }
+
+    [Fact]
+    public void Who_watches_is_told_how_it_was_decided()
+    {
+        var told = Decide(2).Told!;
+        Assert.Equal(2, told.Round);
+        Assert.True(told.Ranked >= told.Tried);
+        Assert.InRange(told.Tried, 2, Weights.Medium.Foresees);
+        Assert.InRange(told.Place, 0, told.Ranked - 1);
+        Assert.InRange(told.Taken!.Won, 0, 1);
+        Assert.True(told.Taken.Plays >= Weights.Medium.Plays && told.Taken.Plays >= told.Best!.Plays);      // the plan taken went as far as any
+        Assert.True(told.BestScore >= told.Score);
+        Assert.True(told.Place != 0 || (told.Taken == told.Best && told.SameMove && told.SameUnit && told.Score == told.BestScore && told.Action == told.BestAction));
+        Assert.Equal((3, 3, 2, 2), (told.Mine.Units, told.Mine.ToAct, told.Theirs.Units, told.Theirs.ToAct));
+        Assert.True(told.Mine.Points > 0 && told.Theirs.Points > 0);
+        Assert.False(told.EachRound);
+    }
+
+    [Fact]
+    public void Where_it_does_not_look_ahead_it_is_told_the_ranking_stood()
+    {
+        var told = Decide(1).Told!;
+        Assert.Equal((1, 0, 0), (told.Round, told.Place, told.Tried));
+        Assert.Null(told.Taken);
+        Assert.Null(told.Best);
+        Assert.True(told.SameMove && told.SameUnit);
+        Assert.Equal((told.BestScore, told.BestAction), (told.Score, told.Action));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Watching_changes_nothing(int round) => Assert.Equal(Decide(round, watched: false).Answer, Decide(round).Answer);
+
+    [Fact] public void Nobody_is_told_unless_they_watch() => Assert.Null(Decide(2, watched: false).Told);
 }

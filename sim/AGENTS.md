@@ -13,7 +13,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `Answers/`: `IAnswerSource`, `AnswerPolicy` (the default, with the `MoveGoal` delegate), `ObjectiveGoal`, `ClosingGoal`, `AnswerScript` (named answers by question and ordinal, plus `ScriptMatch` picks), `AskPicks`, `PolicyView`. `Chooser.cs` is the seeded random stream.
 - `Suite/`: the rules suite. `TestGame`, `DiceFix`, `GameCheck`, `KnownDefect` (`TestGame.cs`); `Checks`, `Fired`, `Coverage`, `LogQueries`; `SuiteRunner`, `SuiteReport`, `SuiteReportFiles`, `DiceFixingDriver`, `SuiteSocket`, `SuiteRows`; the games in `SuiteCatalog.Core*.cs`, `SuiteCatalog.Special*.cs`, `SuiteCatalog.Army*.cs`, `SuiteCatalog.Spells.cs` and `SpellGames.cs`.
 - `Timing/`: the timing verb. `TimingRun` (`TimeStats`, the output), `TimedGame` (one game and its log hash), `TimedDriver`, `WorkCounter`.
-- `Computer/`: matches between two of the AI's seats (Computer matches, below). `ComputerMatch` (one game and its `ComputerResult`), `ComputerSeat` (a `ComputerPlayer` of `ai/` connected as a client), `RandomPlayer` (`AnswerPolicy` as a seat), `MatchArmies` with `Armies/*.json`, `ComputerRun`, `ComputerArguments`.
+- `Computer/`: matches between two of the AI's seats (Computer matches, below). `ComputerMatch` (one game and its `ComputerResult`), `ComputerSeat` (a `ComputerPlayer` of `ai/` connected as a client), `RandomPlayer` (`AnswerPolicy` as a seat), `MatchArmies` with `Armies/*.json`, `ComputerRun`, `ComputerArguments`, `ComputerTrace` (how each activation was decided, a JSON line each).
 - `Serve/`: `ServeApp` (the runner's minimal API), `ServeArguments`, `SuiteRun`.
 - `Drivers/`: `IGameDriver`, `InProcessDriver`, `SocketDriver` with `ISocketRows` (`SocketRowSeeder`, its Postgres implementation), `ScenarioRows`, `RecorderClient`, `IWebSocketConnector` (`ClientWebSocketConnector` offers permessage-deflate as the Godot client does, `Connect` and `Reauth` uncompressed), `SocketFrames` (the client socket's read loop).
 - `Lifecycle/`: the lifecycle suite. `LifecycleShape` (`LifecycleShapes`), `LifecycleRunner` (`LifecycleEndpoints`, `LifecycleResult`), `LifecycleGame` (partials `.Lobby`, `.Play`, `.Leave`, `.Whole` with `WholeGame` and `WholeGameRecord`), `LifecycleScenario`, `ClientSocket`, `ManagementApi`, `LifecycleArmy`, `LifecyclePlayer`.
@@ -132,6 +132,18 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
 - `./scripts/ai-lab` plays these as an experiment: paired cells on the same seeds, stamped with the commit they were played on, read with an
   interval, and written into the log of what has been tried (`scripts/AiLab/AGENTS.md`).
 - `--out` writes a recording per game; each activation's answer line ends with the AI's reason.
+- `TABLETOP_AI_TRACE=<path prefix>` writes down how each activation was decided (`ComputerTrace`, from the `Decided` that `ComputerPlayer.Watch` of `ai/` is told):
+  one file for the run, `<prefix><A's army>__<B's army>__<first seed>-<last seed>.jsonl` (an army the run did not name is `usual`), with a JSON line for each
+  activation and one for each game's end. Nothing is written without the variable, and play is the same with it and without (`ComputerMatchTests`).
+  - A decision: `seed`, `armyA`, `armyB`, `seat` (the player, A or B), `team` (0 or 1), `level` (the player's name), `round`, `seq`; `ranked` (the plans the weighing
+    ordered) and `tried` (those of them it looked ahead at, 0 where it did not look); `place` (the taken plan's place in the ranking, 0 its first); `score` and `action`
+    of the plan taken beside `bestScore` and `bestAction` of the ranking's first, with `sameUnit` and `sameMove` (the two are one move, or the same thing done an
+    inch to the side); `taken` and `best` (what looking ahead made of the two: `plays`, `mean`, and `won`, the share of plays won with a draw a half; null for a
+    plan it did not play out); `mine` and `theirs` (each side's `markers` held, `points` on the table and `waiting` off it, `units`, `toAct`, `score`); `eachRound`
+    (the game scores its markers each round).
+  - A game's end: `seed`, `armyA`, `armyB`, `winner` (`a`, `b` or `draw`), `margin`, `failed`.
+  - The same code, players, armies and seed give the same lines. Games played side by side write theirs as they come, so group a file's lines by `seed`.
+  - Through the lab it is `./scripts/ai-lab again CELL --seeds F..T --trace`, which also sets each game against the one the cell holds.
 - `timing computer` prints the AI's thinking per activation against a hundred-model horde.
 
 ## The rules suite

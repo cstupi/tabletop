@@ -7,7 +7,10 @@ project file and `sim/` name it.
 
 ## Layout
 
-- `ComputerPlayer.cs`: the whole public surface beside `Armies/`: `Receive(message)`, `Owes`, `Decide(limit, stop)`, `Fallback()`.
+- `ComputerPlayer.cs`: the whole public surface beside `Armies/`: `Receive(message)`, `Owes`, `Decide(limit, stop)`, `Fallback()`, and `Watch`, which is told how
+  each activation was decided (`Thinking/Decided.cs`: `Decided`, with a `Glance` for what looking ahead made of a plan and a `Standing` for each side). It is for
+  whoever measures the AI: the game server sets none, play never reads it, and the AI decides the same watched and unwatched. The simulator writes it down
+  (`sim/AGENTS.md` → Computer matches, `TABLETOP_AI_TRACE`).
 - `Following.cs`: the game from the messages (`EventApplier`), and what is owed: `OwedAnswer` (an open question to its team) or
   `OwedPlacement` (a unit it picked at a deploy question, until its models are placed). A round's end is left to a person while one plays.
 - `Thinking/`: `Situation` (one position copied out, so events that arrive while it thinks change nothing under it), `Battle` (each side's units as

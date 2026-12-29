@@ -33,7 +33,7 @@ public static class ComputerMatch
     static readonly string[] Tables = ["death", "hospitable", "ruins", "wasteland"];
     const int MostCommands = 5000;
 
-    public static async Task<ComputerResult> PlayAsync(ulong seed, string a, string b, CancellationToken ct, Func<Army>? armyB = null, Func<Army>? armyA = null, string? recordings = null, Weights? weightsA = null)
+    public static async Task<ComputerResult> PlayAsync(ulong seed, string a, string b, CancellationToken ct, Func<Army>? armyB = null, Func<Army>? armyA = null, string? recordings = null, Weights? weightsA = null, ComputerTrace? trace = null)
     {
         var swapped = seed % 2 == 0;
         var game = Compile(seed, armyA, armyB, swapped);
@@ -42,7 +42,11 @@ public static class ComputerMatch
             new RulesEngineFactory(new InMemoryPropertiesStore().Add(game.Properties), new DiceSource(), new SchedulerFactory(), acceptsSetDice: true),
             new GameServerOptions { DbConnection = "", StytchProjectId = "sim", StytchJwksUrl = "unused" }, NullLoggerFactory.Instance, GameModules.Shipped);
         var session = await Hydrator.HydrateAsync(game.Info.Id, services, ct);
-        var seats = new[] { new ComputerSeat(swapped ? b : a, game, 0, seed, swapped ? null : weightsA), new ComputerSeat(swapped ? a : b, game, 1, seed + 1_000_003, swapped ? weightsA : null) };
+        var seats = new[]
+        {
+            new ComputerSeat(swapped ? b : a, game, 0, seed, swapped ? null : weightsA, trace?.Of(seed, swapped ? "B" : "A", 0, swapped ? b : a)),
+            new ComputerSeat(swapped ? a : b, game, 1, seed + 1_000_003, swapped ? weightsA : null, trace?.Of(seed, swapped ? "A" : "B", 1, swapped ? a : b)),
+        };
         var commands = 0;
         string? failure = null;
         try
@@ -70,6 +74,7 @@ public static class ComputerMatch
         var result = new ComputerResult(seed, winner, p.Scheduler.Round, commands, seats.Max(s => s.LongestActivation), seats.Max(s => s.LongestAnswer),
             [.. seats.SelectMany(s => s.Refusals)], [.. seats.SelectMany(s => s.Fallbacks)], failure)
             { Margin = Margin(seats[0].Scores, game.TeamIds[swapped ? 1 : 0]), Activations = seats.Select((s, i) => (Side: (i == 0) != swapped ? "A" : "B", s.Activations)).ToDictionary(x => x.Side, x => (IReadOnlyList<TimeSpan>)x.Activations) };
+        trace?.Ended(result);
         if (recordings is not null) await RecordAsync(await log.ReadAsync(game.Info.Id, 0, ct), session.Play!.Projection, game, result, [seats[0].Name, seats[1].Name], recordings, ct);
         await session.DrainAsync("match finished");
         return result;
