@@ -54,8 +54,10 @@
   });
   let downMods: Modifiers = { shift: false, ctrl: false, alt: false };
 
-  // A new table is a different table: the old pan and zoom mean nothing on it.
-  $effect(() => { void scene.table.width; void scene.table.length; view = null; });
+  // A new table size is a different table: the old pan and zoom mean nothing on it. The size is derived to a string, so a scene rebuilt
+  // on the same table (every event and drag) keeps the camera.
+  const tableSize = $derived(`${scene.table.width}x${scene.table.length}`);
+  $effect(() => { void tableSize; view = null; });
 
   const current = $derived(view ?? (extent === undefined ? fit(scene.table, box) : fitBox(extent, scene.table, box)));
 
