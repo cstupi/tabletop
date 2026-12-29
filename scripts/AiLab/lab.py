@@ -15,8 +15,9 @@ AGENTS.md beside this file has the method; experiments.md is the log.
   ai-lab pack CELL|EXP.. [--code CODE] [--partial]
                                             the cells' games and set-ups into games/, and their code into code/ when main has not got it
   ai-lab code CODE DIR                      a packed build's code in a worktree: at its commit, or its patch on the commit it grew from
-  ai-lab again CELL --seeds F..T [--worktree DIR]
-                                            play some of a cell's seeds once more, and say whether the games are the same
+  ai-lab again CELL --seeds F..T [--trace] [--worktree DIR]
+                                            play some of a cell's seeds once more, and say whether the games are the same;
+                                            --trace also writes down how each activation was decided
 
 A cell is EXP/NAME: one set-up (players, A's weights, armies, the build's code) over a seed range. A is the side under test.
 Where a row names cells, CELL is read as A's score less a half, CELL:CONTROL adjusts it by a control cell of like players on the
@@ -36,6 +37,9 @@ COLUMNS = ["cell", "army_a", "army_b", "seed", "status", "rounds", "winner", "ma
 SETUP = ["cell", "a", "b", "weights", "armies", "env", "code", "sources", "code_from", "seeds", "games", "hash"]
 IMAGE = os.environ.get("LAB_IMAGE", "mcr.microsoft.com/dotnet/sdk:10.0")
 SLOT = "-lab"
+# `sim computer` writes how each activation was decided to the files this variable names. It changes no game, so it is no part of a cell's
+# set-up: `again --trace` sets it, to files beside the games it plays again.
+TRACE, TRACES = "TABLETOP_AI_TRACE", "trace."
 DLL = f"/src/sim/bin/{SLOT}/Release/net10.0/Tabletop.Sim.dll"
 STAMP = os.path.join("sim", "bin", SLOT, "lab-code.txt")
 # What a build of sim is made of (test_lab.py checks it against the project files): a change under these since the commit is part
@@ -95,8 +99,8 @@ def docker(worktree, command, cpus, readonly=False, extra=()):
     args = ["docker", "run", "--rm", "--cpus", str(min(cpus, processors() or cpus)), "-v", f"{worktree}:/src" + (":ro" if readonly else ""),
             "-v", f"{LAB}/nuget:/root/.nuget/packages", "-v", f"{HERE}:/lab:ro", "-v", "tabletop-ai-lab-locks:/locks",
             "-w", "/src", "-e", f"TabletopBuildSlot={SLOT}", "-e", "DOTNET_NOLOGO=1", "-e", "DOTNET_CLI_TELEMETRY_OPTOUT=1", *extra,
-            # A host variable named TABLETOP_AI_* reaches the games, for a switch an experiment adds.
-            *[x for k, v in os.environ.items() if k.startswith("TABLETOP_AI_") for x in ("-e", f"{k}={v}")], IMAGE, "sh", "-c", command]
+            # A host variable named TABLETOP_AI_* reaches the games, for a switch an experiment adds. The trace is the lab's own to set.
+            *[x for k, v in os.environ.items() if k.startswith("TABLETOP_AI_") and k != TRACE for x in ("-e", f"{k}={v}")], IMAGE, "sh", "-c", command]
     return subprocess.call(args)
 
 
@@ -276,12 +280,13 @@ def cells_under(prefix):
 
 
 def switches():
-    """The host's TABLETOP_AI_* variables, which reach the games: part of a cell's set-up."""
-    return ",".join(f"{k}={v}" for k, v in sorted(os.environ.items()) if k.startswith("TABLETOP_AI_")) or "-"
+    """The host's TABLETOP_AI_* variables, which reach the games: part of a cell's set-up. The trace is not one of them."""
+    return ",".join(f"{k}={v}" for k, v in sorted(os.environ.items()) if k.startswith("TABLETOP_AI_") and k != TRACE) or "-"
 
 
 def run(a):
     out = cell_dir(a.cell)
+    if os.environ.get(TRACE): sys.exit(f"{TRACE} is the lab's to set: `ai-lab again CELL --seeds F..T --trace` writes the traces of a cell's games beside those it plays again")
     if parts(a.cell)[1:] != (False, None): sys.exit(f"{a.cell}: a cell to play is EXP/NAME alone")
     if plain(a.cell) in packed(): sys.exit(f"{a.cell} is among the log's games (games/), which are not played over: play new seeds into a new cell and pool the two in a row")
     if not re.fullmatch(r"\d+\.\.\d+", a.seeds): sys.exit(f"{a.seeds}: seeds are FROM..TO")
@@ -305,7 +310,8 @@ def run(a):
     # One game a process at a time; the slots in job.sh hold every run on the machine to one budget.
     n = slots()
     status = docker(a.worktree, f"xargs -P {n} -L 1 sh /lab/job.sh < /out/jobs", n, readonly=True,
-                    extra=["-v", f"{out}:/out", "-e", "DOTNET_PROCESSOR_COUNT=2", "-e", f"LAB_SLOTS={n}", "-e", f"LAB_CELL={os.path.relpath(out, RESULTS)}"])
+                    extra=["-v", f"{out}:/out", "-e", "DOTNET_PROCESSOR_COUNT=2", "-e", f"LAB_SLOTS={n}", "-e", f"LAB_CELL={os.path.relpath(out, RESULTS)}",
+                           *(["-e", f"{TRACE}=/out/{TRACES}"] if getattr(a, "trace", False) else [])])
     done = sum(finished(os.path.join(out, os.path.basename(j.split()[0]))) for j in jobs)
     print(f"{a.cell}: {done} of {len(jobs)} chunks played" + (f"; the container left with {status}" if status else ""))
     report_one(a.cell)
@@ -612,7 +618,8 @@ def put(code, directory):
 
 def again(a):
     """Some seeds of a cell played once more on the worktree's build, and each of the cell's games on them set against the new one: the
-    same code, set-up and seed give the same game. It passes only when every game of the cell that counts came out the same."""
+    same code, set-up and seed give the same game. It passes only when every game of the cell that counts came out the same. With a
+    trace, the games also write down how each activation was decided, and it passes only when they did."""
     name, meta = plain(a.cell), meta_of(a.cell)
     if not meta: sys.exit(f"{a.cell}: no such cell on this machine or in games/")
     if meta.get("sources", "?") == "?": sys.exit(f"{name} does not say what code played it, so nothing can play it again")
@@ -627,7 +634,7 @@ def again(a):
                  f"sources {sources}: `ai-lab code {meta.get('code', 'CODE')} DIR` puts that code in a worktree")
     if meta.get("env", "-") != switches(): sys.exit(f"{name} was played with the switches {meta.get('env', '-')}, and the host has {switches()}")
     other = argparse.Namespace(cell="again/" + name.replace("/", "."), a=meta["a"], b=meta["b"], weights=None if meta["weights"] == "-" else meta["weights"],
-                               armies=meta["armies"], seeds=a.seeds, chunk=a.chunk, worktree=a.worktree)
+                               armies=meta["armies"], seeds=a.seeds, chunk=a.chunk, worktree=a.worktree, trace=a.trace)
     shutil.rmtree(cell_dir(other.cell), ignore_errors=True)       # played anew each time, so nothing of an earlier time is compared
     cache.pop(other.cell, None)
     status = run(other)
@@ -638,7 +645,15 @@ def again(a):
     differ = [k for k in both if not same(was[k], now[k])]
     print(f"{len(both)} games in both; {len(differ)} differ" + (": " + ", ".join(f"{k[0]} v {k[1]} seed {k[2]}" for k in differ[:8]) if differ else "")
           + (f"; {len(count) - len(both)} more of the cell's games failed or ran into a time limit this time" if len(both) < len(count) else ""))
-    return 0 if status == 0 and both and not differ and len(both) == len(count) else 1
+    traced = traces_in(cell_dir(other.cell)) if a.trace else None
+    if traced == 0: print(f"no trace was written: the code of {code} has none")
+    elif traced: print(f"the traces of {traced} games, each chunk's warm-up game among them, are in {cell_dir(other.cell)}: {TRACES}*.jsonl")
+    return 0 if status == 0 and both and not differ and len(both) == len(count) and traced != 0 else 1
+
+
+def traces_in(directory):
+    """The games whose traces a folder holds: each trace ends a game with a line that names its winner."""
+    return sum('"winner":' in l for f in glob.glob(os.path.join(directory, TRACES + "*.jsonl")) for l in text(f).splitlines())
 
 
 def verify_packed():
@@ -769,6 +784,7 @@ def main(argv=None):
     s = sub.add_parser("code"); s.add_argument("code", help="a build as games/cells.tsv names it"); s.add_argument("directory", help="a worktree at the commit the code grew from, or a folder to make one in")
     s = sub.add_parser("again"); s.add_argument("cell"); s.add_argument("--seeds", required=True, help="FROM..TO, among the cell's own")
     s.add_argument("--chunk", type=int, default=40, help="seeds of one army pair to a process, 40 by default"); s.add_argument("--worktree", default=REPO, help=there)
+    s.add_argument("--trace", action="store_true", help="write down how each activation was decided, beside the games played again")
     a = p.parse_args(argv)
     if a.verb == "build": return build(os.path.abspath(a.worktree))
     if a.verb == "test":
