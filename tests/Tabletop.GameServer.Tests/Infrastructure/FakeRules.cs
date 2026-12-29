@@ -58,6 +58,7 @@ public sealed class FakeRules : IGameRules, IOprRules
     public TurnAsk? LegalTurn(GameState state, PropertySet properties, Guid teamId) => LegalTurnHook is { } h ? h(state, properties, teamId) : Inner.LegalTurn(state, properties, teamId);
     public Activation? ReadAnswer(GameState state, Guid teamId, AskAnswer answer) => Inner.ReadAnswer(state, teamId, answer);
     public bool ActivationComplete(GameState state, Activation activation) => Inner.ActivationComplete(state, activation);
+    public StateChange? DeploymentSideChange(GameState state) => Inner.DeploymentSideChange(state);
     public bool ActivationWithdrawn(GameState state, Activation activation, long answeredAt) => Inner.ActivationWithdrawn(state, activation, answeredAt);
     public HookResult RoundBoundaryStep(GameState state, PropertySet properties, int round, IReadOnlyList<Guid> order) => RoundBoundaryHook?.Invoke(state, properties, round, order) ?? new HookDone();
     public IReadOnlyList<Guid>? OrderReactions(GameState state, Guid? actorTeamId, IReadOnlyList<Guid> reactingTeams) => OrderReactionsHook?.Invoke(state, actorTeamId, reactingTeams);

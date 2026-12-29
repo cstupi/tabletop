@@ -71,6 +71,9 @@ public interface IGameRules
     /// <paramref name="answeredAt"/> took the unit out of the phase (OPR: set aside, or returned to deployment, before any model left the shelf)?
     /// The scheduler then asks the turn again. Wrapping rulesets must forward it.</summary>
     bool ActivationWithdrawn(GameState state, Activation activation, long answeredAt) => false;
+    /// <summary>Before round one: the change that gives the teams the sides their placements chose (OPR p.6, ZonesSwapped), or null. Read each
+    /// Advance. Wrapping rulesets must forward it.</summary>
+    StateChange? DeploymentSideChange(GameState state) => null;
     /// <summary>The interactive round-boundary step, called each Advance after round_started until HookDone (OPR: Ambushers).</summary>
     HookResult RoundBoundaryStep(GameState state, PropertySet properties, int round, IReadOnlyList<Guid> order);
 

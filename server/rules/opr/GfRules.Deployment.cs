@@ -1,3 +1,4 @@
+using Tabletop.Content;
 using Tabletop.Engine.Effects;
 using Tabletop.Engine.Interpreter;
 using Tabletop.Engine.Properties;
@@ -23,7 +24,7 @@ public sealed partial class GrimdarkFutureRules
         var again = phase == Scouts ? GfAmbush.ReDeployable(state, teamId) : [];
         if (ids.Count == 0 && again.Count == 0) return null;
         return phase == Deployment
-            ? new TurnAsk(AskQuestions.Deploy, "Deploy one unit", Selection(state, props, ids, _ => null), AllowPass: false)
+            ? new TurnAsk(AskQuestions.Deploy, ChoosesSide(state, teamId) ? "Deploy one unit in either deployment zone" : "Deploy one unit", Selection(state, props, ids, _ => null), AllowPass: false)
             : new TurnAsk(AskQuestions.DeployScouts, again.Count == 0 ? "Deploy a Scout" : ids.Count == 0 ? "Re-deploy a unit or pass" : "Deploy a Scout or re-deploy a unit",
                 Selection(state, props, [.. ids, .. again], u => ids.Contains(u) ? GfKeepAway.Scout(state, u) : null,
                     HasZone(state, teamId) ? u => ids.Contains(u) ? OprCore.Of(state).ScoutReach : 0 : null), AllowPass: ids.Count == 0);
@@ -41,7 +42,30 @@ public sealed partial class GrimdarkFutureRules
 
     /// <summary>The table has a deployment zone for the team (ZoneBreach judges a placement only then).</summary>
     static bool HasZone(GameState state, Guid teamId) =>
-        state.Info.Teams.FirstOrDefault(t => t.Id == teamId)?.Ordinal is { } ordinal && state.Board.Table.Zones.Any(z => z.TeamOrdinal == ordinal);
+        state.Info.Teams.FirstOrDefault(t => t.Id == teamId)?.Ordinal is { } ordinal && state.Projection.Board.Table.Zones.Any(z => z.TeamOrdinal == ordinal);
+
+    /// <summary>p.6: "The winning player first chooses one long table edge to deploy on and then places one unit". They choose by placing:
+    /// the roll-off winner, while no model is on the table, of a table with two zones.</summary>
+    static bool ChoosesSide(GameState state, Guid teamId) =>
+        state.Projection.Scheduler is { Round: 0, Phase: Deployment, Order: [var winner, ..] } && winner == teamId
+        && state.Projection.Board.Table.Zones.Count == 2 && state.Projection.Models.Values.All(m => m.Location is not OnTable);
+
+    static bool FullyWithin(GameState state, DeploymentZone zone, ModelInPlay model, Placement at) =>
+        ZoneStyles.BaseFullyWithin(zone.Shape, state.Projection.Board.Table.Size, new PlacedModel(new ModelBody(model.Slot.Base, model.Slot.Height), at), OprCore.Of(state).Zones);
+
+    /// <summary>The swap, once every model on the table is the roll-off winner's and stands in the other team's zone. After it they stand in their
+    /// own, so it is returned once.</summary>
+    public StateChange? DeploymentSideChange(GameState state)
+    {
+        var p = state.Projection;
+        var zones = p.Board.Table.Zones;
+        if (p.Scheduler is not { Round: 0, Phase: Deployment, Order: [var winner, ..] } || zones.Count != 2) return null;
+        if (state.Info.Teams.FirstOrDefault(t => t.Id == winner)?.Ordinal is not { } ordinal) return null;
+        if (zones.FirstOrDefault(z => z.TeamOrdinal != ordinal) is not { } other || zones.All(z => z.TeamOrdinal != ordinal)) return null;
+        var down = p.Models.Values.Where(m => m.Location is OnTable).ToList();
+        return down.Count > 0 && down.All(m => Teams.Of(state, m.UnitId) == winner && FullyWithin(state, other, m, ((OnTable)m.Location).Placement))
+            ? new ZonesSwapped(ordinal, other.TeamOrdinal) : null;
+    }
 
     /// <summary>
     /// A hand placement from the shelf onto the table in the phases before round one, judged against the placing team's deployment zone when the
@@ -53,7 +77,7 @@ public sealed partial class GrimdarkFutureRules
     {
         var p = state.Projection;
         if (p.Scheduler.Round != 0 || p.Scheduler.Phase is not (Deployment or Scouts)) return null;
-        var table = state.Board.Table;
+        var table = p.Board.Table;
         if (table.Zones.Count == 0) return null;
         var edition = OprCore.Of(state);
         var legs = edition.Zones;
@@ -62,6 +86,10 @@ public sealed partial class GrimdarkFutureRules
             if (move.To is not OnTable { Placement: var at } || !p.Models.TryGetValue(move.ModelId, out var model) || model.Location is not OnShelf) continue;
             var ordinal = Teams.Of(state, model.UnitId) is { } team ? state.Info.Teams.FirstOrDefault(t => t.Id == team)?.Ordinal : null;
             if (table.Zones.FirstOrDefault(z => z.TeamOrdinal == ordinal) is not { } zone) continue;
+            // The winner's first placement may take the other side (p.6): every model of it, or it is judged against their own.
+            if (Teams.Of(state, model.UnitId) is { } chooser && ChoosesSide(state, chooser)
+                && table.Zones.First(z => z.TeamOrdinal != ordinal) is var other
+                && moves.All(m => m.To is OnTable t && p.Models.TryGetValue(m.ModelId, out var x) && FullyWithin(state, other, x, t.Placement))) continue;
             var placed = new PlacedModel(new ModelBody(model.Slot.Base, model.Slot.Height), at);
             // Re-Deployment's units "deploy them again": within the zone, in the Scouts phase as before it.
             var again = p.Units[model.UnitId].Conditions.Contains(GfAmbush.ReDeployed);

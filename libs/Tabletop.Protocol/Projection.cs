@@ -17,7 +17,8 @@ public sealed class Projection
 
     private Projection(Board board) { Board = board; }
 
-    public Board Board { get; }
+    /// <summary>The board as it now stands: the setup's, but for zones that changed hands (zones_swapped).</summary>
+    public Board Board { get; internal set; }
     public IReadOnlyDictionary<Guid, UnitInPlay> Units => UnitsMut;
     public IReadOnlyDictionary<Guid, ModelInPlay> Models => ModelsMut;
     public IReadOnlyDictionary<Guid, Marker> Markers => MarkersMut;

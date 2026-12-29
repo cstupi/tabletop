@@ -46,7 +46,8 @@ export class ProjectionDesyncError extends Error {
 }
 
 export type Projection = {
-  readonly board: Board;
+  /** The setup's board, but for zones that changed hands (zones_swapped). */
+  board: Board;
   readonly units: Map<string, UnitInPlay>;
   readonly models: Map<string, ModelInPlay>;
   readonly markers: Map<string, Marker>;
@@ -180,6 +181,14 @@ export function applyChange(p: Projection, change: StateChange): void {
       p.carriedMarkers.delete(change.markerId);
       return;
     }
+    case 'zones_swapped': {
+      const zones = p.board.table.zones;
+      const shapeOf = (ordinal: number): string => zones.find((z) => z.teamOrdinal === ordinal)!.shape;
+      const [a, b] = [shapeOf(change.teamOrdinalA), shapeOf(change.teamOrdinalB)];
+      p.board = { ...p.board, table: { ...p.board.table, zones: zones.map((z) => z.teamOrdinal === change.teamOrdinalA ? { ...z, shape: b }
+        : z.teamOrdinal === change.teamOrdinalB ? { ...z, shape: a } : z) } };
+      return;
+    }
     default: {
       // A kind added to the generated union fails `npm run check` here.
       const unreachable: never = change;
@@ -193,7 +202,7 @@ const STATE_CHANGE_KINDS: Record<StateChange['kind'], true> = {
   models_moved: true, wounds_set: true, condition_set: true, action_recorded: true, action_record_cleared: true,
   grant_added: true, grant_removed: true, spell_tokens_set: true, wounds_this_activation_set: true,
   score_set: true, marker_moved: true, objective_control_set: true, objective_destroyed: true,
-  objective_carried: true, objective_dropped: true,
+  objective_carried: true, objective_dropped: true, zones_swapped: true,
 };
 const isStateChange = (payload: { kind: string }): payload is StateChange =>
   Object.hasOwn(STATE_CHANGE_KINDS, payload.kind);

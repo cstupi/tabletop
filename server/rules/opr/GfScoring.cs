@@ -74,7 +74,7 @@ public static class GfScoring
 
     /// <summary>Each marker's owner under a scoring whose markers belong to a team, else empty. From the setup rows, so a marker moved by hand keeps its owner.</summary>
     public static IReadOnlyDictionary<Guid, Guid> Owners(GameState state) =>
-        Owned(GfOptions.Of(state).Scoring) ? Owners(state.Info, state.Board.Table, OprCore.Of(state).Zones) : new Dictionary<Guid, Guid>();
+        Owned(GfOptions.Of(state).Scoring) ? Owners(state.Info, state.Projection.Board.Table, OprCore.Of(state).Zones) : new Dictionary<Guid, Guid>();
 
     /// <summary>A marker belongs to the team whose deployment zone is nearest its centre; one as near to two zones to nobody.</summary>
     static Dictionary<Guid, Guid> Owners(GameInfo info, TableState table, ZoneLegs legs)

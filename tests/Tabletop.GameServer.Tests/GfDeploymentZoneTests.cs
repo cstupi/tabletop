@@ -36,7 +36,7 @@ public class GfDeploymentZoneTests
         var a = h.Units(0);
         h.Answer(0, new SelectedPieces([a[0]]));
         var name = h.P.Units[a[0]].Definition.Models[0].Name;
-        var refused = Assert.Throws<InvalidOperationException>(() => h.Dispatch(At(h, a[0], 10, 6), team: 0));          // B's zone
+        var refused = Assert.Throws<InvalidOperationException>(() => h.Dispatch(At(h, a[0], 10, 24), team: 0));         // neither zone
         Assert.Equal($"{RefusalReason.Illegal}: {name} would be placed outside its deployment zone: units deploy fully within it", refused.Message);
         Assert.Throws<InvalidOperationException>(() => h.Dispatch(At(h, a[0], 10, 36.2), team: 0));                       // straddles the zone's edge
         h.Dispatch(At(h, a[0], 10, 40), team: 0);
@@ -50,7 +50,7 @@ public class GfDeploymentZoneTests
         var a = h.Units(0);
         h.Answer(0, new SelectedPieces([a[0]]));
         var seq = h.P.LastSeq;
-        h.Dispatch(At(h, a[0], 10, 6), team: 0);
+        h.Dispatch(At(h, a[0], 10, 24), team: 0);
         var moved = h.Log.Single(e => e.Seq == seq + 1);
         Assert.IsType<ModelsMoved>(moved.Payload);
         Assert.Contains("outside its deployment zone", moved.Warning);
@@ -62,9 +62,9 @@ public class GfDeploymentZoneTests
         var h = AtDeployment(Enforcement.Strict);
         var a = h.Units(0);
         h.Answer(0, new SelectedPieces([a[0]]));
-        var bare = new GameState(h.State.Info, h.State.Board with { Table = h.State.Board.Table with { Zones = [] } }, h.State.Applier, h.State.Rules);
-        Assert.Null(HandMoves.Judge(bare, At(h, a[0], 10, 6), TeamOf(h, 0)));
-        Assert.NotNull(HandMoves.Judge(h.State, At(h, a[0], 10, 6), TeamOf(h, 0)));
+        var bare = WithZones(h, h.State.Info, [], h.State.Rules);
+        Assert.Null(HandMoves.Judge(bare, At(h, a[0], 10, 24), TeamOf(h, 0)));
+        Assert.NotNull(HandMoves.Judge(h.State, At(h, a[0], 10, 24), TeamOf(h, 0)));
     }
 
     /// <summary>Side Battle's legs by edition: 3.5.1 p.22 runs zone A 30" up the short edge, 3.6.0 p.21 36". A unit at (2, 31) and (4, 31) is inside only under 3.6.</summary>
@@ -77,7 +77,7 @@ public class GfDeploymentZoneTests
         var a = h.Units(0);
         h.Answer(0, new SelectedPieces([a[0]]));
         var zones = h.State.Board.Table.Zones.Select(z => z with { Shape = $"{ZoneStyles.SideBattle}/{z.TeamOrdinal}" }).ToList();
-        var state = new GameState(h.State.Info with { GameRules = gameRules }, h.State.Board with { Table = h.State.Board.Table with { Zones = zones } }, h.State.Applier, GrimdarkFutureRules.Of(gameRules));
+        var state = WithZones(h, h.State.Info with { GameRules = gameRules }, zones, GrimdarkFutureRules.Of(gameRules));
         Assert.Equal(inside, GrimdarkFutureRules.ZoneBreach(state, At(h, a[0], 2, 31).Moves) is null);
     }
 
@@ -144,5 +144,60 @@ public class GfDeploymentZoneTests
         var seq = h.P.LastSeq;
         h.Dispatch(At(h, ambusher, 10, 12), team: 0);
         Assert.Contains("within 9\" of an enemy unit", h.Log.Single(e => e.Seq == seq + 1).Warning);
+    }
+
+    /// <summary>The game as it stands, on a table with these zones: the log replayed onto that board.</summary>
+    static GameState WithZones(SchedulerHarness h, GameInfo info, IReadOnlyList<DeploymentZone> zones, Tabletop.Engine.Rules.IGameRules rules)
+    {
+        var board = h.State.Board with { Table = h.State.Board.Table with { Zones = zones } };
+        var applier = new EventApplier(board, info);
+        applier.ApplyAll(h.State.Applier.Log);
+        return new GameState(info, board, applier, rules);
+    }
+
+    static string Zone(SchedulerHarness h, int ordinal) => h.P.Board.Table.Zones.Single(z => z.TeamOrdinal == ordinal).Shape;
+
+    /// <summary>p.6: the winner "first chooses one long table edge to deploy on and then places one unit"; the opponent deploys on "the opposite table edge".</summary>
+    [Theory]
+    [InlineData(Enforcement.Strict)]
+    [InlineData(Enforcement.Warn)]
+    public void The_winners_first_unit_in_the_other_zone_takes_that_side(Enforcement enforcement)
+    {
+        var h = AtDeployment(enforcement);
+        var a = h.Units(0); var b = h.Units(1);
+        Assert.Equal("Deploy one unit in either deployment zone", h.Open.Prompt);
+        h.Answer(0, new SelectedPieces([a[0]]));
+        var seq = h.P.LastSeq;
+        h.Dispatch(At(h, a[0], 10, 6), team: 0);
+        Assert.Null(h.Log.Single(e => e.Seq == seq + 1).Warning);
+        var swap = h.Log.Single(e => e.Payload is ZonesSwapped);
+        Assert.Null(swap.Actor);                                                                // the engine's: undo takes it with the placement
+        Assert.Equal(("frontline/2", "frontline/1"), (Zone(h, 1), Zone(h, 2)));
+        Assert.Equal("frontline/1", h.State.Board.Table.Zones.Single(z => z.TeamOrdinal == 1).Shape);   // the setup's board is untouched
+        Assert.Equal("Deploy one unit", h.Open.Prompt);
+
+        h.Answer(1, new SelectedPieces([b[0]]));
+        Assert.NotNull(GrimdarkFutureRules.ZoneBreach(h.State, At(h, b[0], 30, 4).Moves));      // the side A took
+        Assert.Null(GrimdarkFutureRules.ZoneBreach(h.State, At(h, b[0], 30, 40).Moves));
+        h.Dispatch(At(h, b[0], 30, 40), team: 1);
+        Assert.Single(h.Log, e => e.Payload is ZonesSwapped);
+
+        h.Dispatch(new Undo(seq));
+        Assert.Equal(("frontline/1", "frontline/2"), (Zone(h, 1), Zone(h, 2)));
+    }
+
+    [Fact]
+    public void The_side_is_chosen_once_and_only_by_the_winners_first_placement()
+    {
+        var h = AtDeployment(Enforcement.Strict);
+        var a = h.Units(0); var b = h.Units(1);
+        h.Answer(0, new SelectedPieces([a[0]]));
+        h.Dispatch(At(h, a[0], 10, 40), team: 0);
+        h.Answer(1, new SelectedPieces([b[0]]));
+        Assert.NotNull(GrimdarkFutureRules.ZoneBreach(h.State, At(h, b[0], 10, 44).Moves));     // the loser cannot take the winner's side
+        h.Dispatch(At(h, b[0], 10, 4), team: 1);
+        h.Answer(0, new SelectedPieces([a[1]]));
+        Assert.Throws<InvalidOperationException>(() => h.Dispatch(At(h, a[1], 30, 6), team: 0));
+        Assert.DoesNotContain(h.Log, e => e.Payload is ZonesSwapped);
     }
 }
