@@ -32,13 +32,16 @@ public static partial class GfMoves
             // A jump taken earlier in the move slows the model that took it alone (JumpsLeft), so the unit's distance is read without what its use set.
             var terrainUnder = Battlefield.TerrainUnder(ctx.State, unit);
             var slowing = JumpConditions(ctx.Properties);
+            // The set the charge's distance was read on at its target, which may have read a once grant on the target (World of Pain): spent as the unit's own is.
+            LiveSet? atTarget = null;
             var allowance = (target != Guid.Empty && ctx.Projection.Units.ContainsKey(target)
-                ? SlowestDistance(ctx.State, unit, action, p => new Interaction(ctx.State, ctx.Properties, p, Party.Whole(ctx.State, target), AttackKind.Melee, GfNames.Charge, null, [], WaivedConditions: slowing), ctx.Settle)
+                ? SlowestDistance(ctx.State, unit, action, p => new Interaction(ctx.State, ctx.Properties, p, Party.Whole(ctx.State, target), AttackKind.Melee, GfNames.Charge, null, [], WaivedConditions: slowing), i => atTarget = ctx.Settle(i))
                 : SlowestDistance(ctx.State, unit, action, p => new Interaction(ctx.State, ctx.Properties, p, null, null, action, null, terrainUnder, WaivedConditions: slowing), ctx.Settle)) + (aircraft ? GfNames.AircraftMove : 0);
             var speed = allowance;
             // A once grant read here acts when the unit moves: listed as applied on each segment that moved, not on every run of the step
             // (a window, a dangerous test, a segment that went nowhere). The segment holds it and the move's end spends it.
-            var granted = live.GrantsRead.Select(r => ctx.Projection.Units.GetValueOrDefault(r.UnitId)?.Grants.FirstOrDefault(g => g.Id == r.GrantId)?.EntryName)
+            LiveSet[] sets = atTarget is null ? [live] : [live, atTarget];
+            var granted = sets.SelectMany(x => x.GrantsRead).Select(r => ctx.Projection.Units.GetValueOrDefault(r.UnitId)?.Grants.FirstOrDefault(g => g.Id == r.GrantId)?.EntryName)
                 .OfType<string>().Distinct().ToList();
             foreach (var name in granted) ctx.Applied.Remove(name);
             // p.11: "all models in the unit may not move more than 6" for that movement", for a unit that counts as being in difficult terrain.
@@ -119,10 +122,12 @@ public static partial class GfMoves
                         GfCasting.MarkMovedOn(ctx, values);
                         // p.7 / 3.6.0 p.7: one Advance, Rush or Charge, which a stop does not end. A once grant a segment used is held for the rest of
                         // the action's move and spent once, when the move step ends (ReleaseHeld); a Flying a spell granted is kept to the activation's end.
-                        var (spent, held) = ConsumeKeepingFlying(live);
-                        foreach (var r in spent.OfType<GrantRemoved>()) values[$"{GfNames.MoveHeldPrefix}{r.UnitId:N}_{r.GrantId:N}"] = 1;
+                        foreach (var (spent, held) in sets.Select(ConsumeKeepingFlying))
+                        {
+                            foreach (var r in spent.OfType<GrantRemoved>()) values[$"{GfNames.MoveHeldPrefix}{r.UnitId:N}_{r.GrantId:N}"] = 1;
+                            foreach (var (key, value) in held) values[key] = value;
+                        }
                         foreach (var name in granted) ctx.Applied.Add(name);
-                        foreach (var (key, value) in held) values[key] = value;
                     }
                     return new Complete(changes, values, Repeat: true);
                 }
