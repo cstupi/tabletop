@@ -23,6 +23,7 @@ export interface AddComputer {
   readonly kind: 'add_computer';
   readonly teamId: string;
   readonly level: string;
+  readonly large?: boolean;
 }
 
 export interface AddGrant {
@@ -190,6 +191,7 @@ export interface ComputerOffer {
   readonly gameRules: string;
   readonly ruleSet: string;
   readonly armies: readonly ComputerArmy[];
+  readonly largePoints?: number;
 }
 
 export interface ConditionSet {
@@ -271,7 +273,7 @@ export interface DieValue {
   readonly raw: number;
 }
 
-export type Edit = CreateTeam | PickTeam | PickArmy | LeaveTeam | AddComputer | SetComputerLevel | RemoveComputer | SetConfiguration | StartSetup | EndSetup | SetTableSize | SetTexture | AddTerrain | MoveTerrain | ScaleTerrain | RemoveTerrain | OverrideTerrainVolumes | SwapTerrainMesh | AddSetupMarker | MoveSetupMarker | RemoveSetupMarker | SetZoneStyle | SwapZones | ReplaceDraft;
+export type Edit = CreateTeam | PickTeam | PickArmy | LeaveTeam | AddComputer | SetComputerLevel | SetComputerSize | RemoveComputer | SetConfiguration | StartSetup | EndSetup | SetTableSize | SetTexture | AddTerrain | MoveTerrain | ScaleTerrain | RemoveTerrain | OverrideTerrainVolumes | SwapTerrainMesh | AddSetupMarker | MoveSetupMarker | RemoveSetupMarker | SetZoneStyle | SwapZones | ReplaceDraft;
 
 export interface EditMessage {
   readonly kind: 'edit';
@@ -614,6 +616,7 @@ export interface Participant {
   readonly armyName?: string;
   readonly left?: boolean;
   readonly computer?: string;
+  readonly computerLarge?: boolean;
 }
 
 export interface Passed {
@@ -883,6 +886,12 @@ export interface SetComputerLevel {
   readonly kind: 'set_computer_level';
   readonly participantId: string;
   readonly level: string;
+}
+
+export interface SetComputerSize {
+  readonly kind: 'set_computer_size';
+  readonly participantId: string;
+  readonly large: boolean;
 }
 
 export interface SetCondition {

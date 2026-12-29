@@ -44,7 +44,7 @@ public sealed class InMemoryRows
         public DateTimeOffset CreatedAt = DateTimeOffset.UtcNow; public DateTimeOffset? DecidedAt; public List<Guid> AssetIds = [];
     }
     /// <summary>AccountId null: the account was deleted, and Name holds its name (null while the account is linked).</summary>
-    public sealed class ParticipantRow { public Guid Id; public Guid GameId; public Guid? AccountId; public string? Name; public Guid? TeamId; public Guid? ArmyId; public ArmySnapshot? Snapshot; public bool Left; public string? Computer; }
+    public sealed class ParticipantRow { public Guid Id; public Guid GameId; public Guid? AccountId; public string? Name; public Guid? TeamId; public Guid? ArmyId; public ArmySnapshot? Snapshot; public bool Left; public string? Computer; public bool ComputerLarge; }
     public sealed record TeamRow(Guid Id, Guid GameId, int Ordinal);
 
     public readonly object Gate = new();

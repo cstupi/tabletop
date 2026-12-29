@@ -131,5 +131,17 @@ public class GameTests
     }
 
     [Fact]
+    public void A_large_seats_army_is_the_same_one_at_the_large_points()
+    {
+        var offer = new ComputerOffer(["easy"], "rules", "Rules", [new("A", "Balanced", 1000)]) { LargePoints = 2000 };
+        var seat = new Participant(Guid.CreateVersion7(), null, "AI", null, null) { Computer = "easy" };
+        Assert.Equal(1000, ComputerSeats.ArmyOf(offer, seat)!.Points);
+        Assert.Equal(new ComputerArmy("A", "Balanced", 2000), ComputerSeats.ArmyOf(offer, seat with { ComputerLarge = true }));
+        Assert.Equal(1000, ComputerSeats.ArmyOf(offer with { LargePoints = null }, seat with { ComputerLarge = true })!.Points);
+        Assert.DoesNotContain("computerLarge", ContentJson.Serialize(seat));
+        Assert.True(ContentJson.Deserialize<Participant>(ContentJson.Serialize(seat with { ComputerLarge = true })).ComputerLarge);
+    }
+
+    [Fact]
     public void Version_check_constants() => Assert.Equal((5, 426), (ProtocolVersion.Current, ProtocolVersion.UpgradeRequiredStatusCode));
 }

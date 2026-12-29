@@ -41,9 +41,11 @@ public interface IGameRows
     /// <summary>Deletes one of an account's participant rows; the session calls it only while the account keeps another.</summary>
     Task RemoveSeatAsync(Guid participantId, CancellationToken ct);
     /// <summary>A computer's seat: a participant row with no account, its level and its name (ComputerSeats.NameOf), on teamId.</summary>
-    Task AddComputerSeatAsync(Guid participantId, Guid gameId, Guid teamId, string level, CancellationToken ct);
+    Task AddComputerSeatAsync(Guid participantId, Guid gameId, Guid teamId, string level, bool large, CancellationToken ct);
     /// <summary>A computer's seat plays at another level, and is named for it.</summary>
     Task SetComputerLevelAsync(Guid participantId, string level, CancellationToken ct);
+    /// <summary>A computer's seat brings its large army, or the usual one.</summary>
+    Task SetComputerSizeAsync(Guid participantId, bool large, CancellationToken ct);
     /// <summary>While deployment waits for players: the army a participant brings after the flip, its army_id (null for a computer's) and army_snapshot in one write,
     /// guarded on playing and on no snapshot yet.</summary>
     Task JoinArmyAsync(Guid gameId, Guid participantId, Guid? armyId, ArmySnapshot snapshot, CancellationToken ct);

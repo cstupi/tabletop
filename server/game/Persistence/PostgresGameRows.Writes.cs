@@ -62,11 +62,11 @@ public sealed partial class PostgresGameRows
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    public async Task AddComputerSeatAsync(Guid id, Guid gameId, Guid teamId, string level, CancellationToken ct)
+    public async Task AddComputerSeatAsync(Guid id, Guid gameId, Guid teamId, string level, bool large, CancellationToken ct)
     {
-        await using var cmd = db.CreateCommand("insert into management.participant (id, game_id, team_id, computer, name) values ($1, $2, $3, $4, $5)");
+        await using var cmd = db.CreateCommand("insert into management.participant (id, game_id, team_id, computer, name, computer_large) values ($1, $2, $3, $4, $5, $6)");
         cmd.Parameters.AddWithValue(id); cmd.Parameters.AddWithValue(gameId); cmd.Parameters.AddWithValue(teamId); cmd.Parameters.AddWithValue(level);
-        cmd.Parameters.AddWithValue(ComputerSeats.NameOf(level));
+        cmd.Parameters.AddWithValue(ComputerSeats.NameOf(level)); cmd.Parameters.AddWithValue(large);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
@@ -74,6 +74,13 @@ public sealed partial class PostgresGameRows
     {
         await using var cmd = db.CreateCommand("update management.participant set computer = $2, name = $3 where id = $1 and computer is not null");
         cmd.Parameters.AddWithValue(participantId); cmd.Parameters.AddWithValue(level); cmd.Parameters.AddWithValue(ComputerSeats.NameOf(level));
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    public async Task SetComputerSizeAsync(Guid participantId, bool large, CancellationToken ct)
+    {
+        await using var cmd = db.CreateCommand("update management.participant set computer_large = $2 where id = $1 and computer is not null");
+        cmd.Parameters.AddWithValue(participantId); cmd.Parameters.AddWithValue(large);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

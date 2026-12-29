@@ -15,9 +15,9 @@ public class ComputerLobbyTests
     sealed class Opponents : IComputerOpponents
     {
         public ComputerOffer Offer(string gameRules) => gameRules == RuleSets.Aof36Id
-            ? new(["easy", "medium", "hard"], RuleSets.Aof36Id, "either", [new("Orcs", "Aggressive", 1000), new("Dwarves", "Slow", 1000)])
-            : new(["easy", "medium", "hard"], RuleSets.Gf360Id, "either", [new("Battle Brothers", "Balanced", 1000), new("Orc Marauders", "Aggressive", 1000)]);
-        public Army Army(string gameRules, string name) => ArmyTests.Sample() with { Id = Guid.CreateVersion7(), Name = name, Edition = ArmyEditions.V36, GameSystem = RuleSets.Of(gameRules).GameSystem };
+            ? new(["easy", "medium", "hard"], RuleSets.Aof36Id, "either", [new("Orcs", "Aggressive", 1000), new("Dwarves", "Slow", 1000)]) { LargePoints = 1500 }
+            : new(["easy", "medium", "hard"], RuleSets.Gf360Id, "either", [new("Battle Brothers", "Balanced", 1000), new("Orc Marauders", "Aggressive", 1000)]) { LargePoints = 2000 };
+        public Army Army(string gameRules, string name, bool large) => ArmyTests.Sample() with { Id = Guid.CreateVersion7(), Name = large ? $"Large {name}" : name, Edition = ArmyEditions.V36, GameSystem = RuleSets.Of(gameRules).GameSystem };
         public IComputerOpponent Seat(string level, ulong seed) => new Silent();
         sealed class Silent : IComputerOpponent
         {
@@ -76,6 +76,43 @@ public class ComputerLobbyTests
     }
 
     [Fact]
+    public async Task The_creator_picks_its_armys_size_and_the_army_is_that_size()
+    {
+        await using var l = await LobbyAsync();
+        var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "hard", Large: true)))!;
+        Assert.True(seat.ComputerLarge);
+        Assert.False(Computer(await l.InfoAsync(new SetComputerSize(seat.Id, false)))!.ComputerLarge);
+        Assert.True(Computer(await l.InfoAsync(new SetComputerSize(seat.Id, true)))!.ComputerLarge);
+        Assert.True(Computer(await l.InfoAsync(new SetComputerLevel(seat.Id, "easy")))!.ComputerLarge);   // a level leaves the size
+        await PlayAsync(l);
+        var board = (await l.Creator.ExpectAsync<BoardMessage>()).Board;
+        Assert.Equal($"Large {Drawn(seat.Id)}", board.Armies.Single(a => a.ParticipantId == seat.Id).Snapshot.Name);
+    }
+
+    [Fact]
+    public async Task Its_size_stands_when_the_lobby_moves_to_the_other_game()
+    {
+        await using var l = await LobbyAsync();
+        var aof = await db.SeedPropertiesAsync(RuleSets.Aof36Id, "Age of Fantasy v3.6.1");
+        await l.InfoAsync(new AddComputer(l.Free, "hard", Large: true));
+        await l.Creator.SendAsync(Edit(Configure(aof)));
+        var offer = (await l.Creator.ExpectAsync<RulesOptionsMessage>()).Computers!;
+        var seat = Computer((await l.Creator.ExpectAsync<GameInfoMessage>()).Game)!;
+        Assert.Equal(1500, ComputerSeats.ArmyOf(offer, seat)!.Points);
+    }
+
+    [Fact]
+    public async Task Once_it_has_brought_its_army_the_size_is_settled()
+    {
+        await using var l = await LobbyAsync();
+        await PlayAsync(l, army: false);
+        await l.Creator.ExpectAsync<BoardMessage>();
+        var seat = Computer(await l.InfoAsync(new AddComputer(l.Free, "easy", Large: true)))!;
+        Assert.StartsWith("Large ", Assert.Single((await l.Creator.ExpectAsync<BoardMessage>()).Board.Armies, a => a.ParticipantId == seat.Id).Snapshot.Name);
+        Assert.Equal((RefusalReason.WrongStatus, "the AI has brought its army: remove it and add it again"), await l.RefusedAsync(new SetComputerSize(seat.Id, false)));
+    }
+
+    [Fact]
     public async Task A_client_is_told_what_is_offered()
     {
         await using var l = await LobbyAsync();
@@ -84,6 +121,7 @@ public class ComputerLobbyTests
         Assert.Equal(RuleSets.Gf360Id, offer.GameRules);
         Assert.Equal([new ComputerArmy("Battle Brothers", "Balanced", 1000), new ComputerArmy("Orc Marauders", "Aggressive", 1000)], offer.Armies);
         Assert.Equal(["easy", "medium", "hard"], offer.Levels);
+        Assert.Equal(2000, offer.LargePoints);
     }
 
     [Fact]

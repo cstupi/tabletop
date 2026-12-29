@@ -10,8 +10,8 @@ public interface IComputerOpponents
     /// others, whose RuleSet names every one it does.</summary>
     ComputerOffer Offer(string gameRules);
 
-    /// <summary>The army the offer for these rules names so, with ids of its own.</summary>
-    Army Army(string gameRules, string name);
+    /// <summary>The army the offer for these rules names so, with ids of its own; its large version when large (the offer's LargePoints).</summary>
+    Army Army(string gameRules, string name, bool large);
 
     /// <summary>A player for one seat. The seed settles its random choices.</summary>
     IComputerOpponent Seat(string level, ulong seed);

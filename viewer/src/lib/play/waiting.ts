@@ -54,7 +54,7 @@ export function waitingLines(game: GameInfo, waiting: readonly TeamWaiting[], pa
 export function waitingComputer(game: GameInfo, participantId: string | null, computers: ComputerOffer | null): { text: string; row: ComputerRow } | null {
   const p = game.participants.find((x) => x.computer !== undefined);
   if (p === undefined || computers === null || !isCreator(game, participantId)) return null;
-  return { text: `${p.name} · ${armyText(game, p, computers)}`, row: computerRow(p, computers)! };
+  return { text: `${p.name} · ${armyText(game, p, computers)}`, row: computerRow(game, p, computers)! };
 }
 
 /**

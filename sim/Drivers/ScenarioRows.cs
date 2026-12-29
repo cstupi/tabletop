@@ -57,7 +57,8 @@ public sealed class ScenarioRows(Scenarios.CompiledScenario scenario) : IGameRow
     public Task SetParticipantTeamAsync(Guid participantId, Guid? teamId, CancellationToken ct) => Unsupported(nameof(SetParticipantTeamAsync));
     public Task SetParticipantArmyAsync(Guid participantId, Guid? armyId, CancellationToken ct) => Unsupported(nameof(SetParticipantArmyAsync));
     public Task AddSeatAsync(Guid participantId, Guid gameId, Guid accountId, Guid teamId, CancellationToken ct) => throw new NotSupportedException("a scenario declares its participants");
-    public Task AddComputerSeatAsync(Guid participantId, Guid gameId, Guid teamId, string level, CancellationToken ct) => Unsupported(nameof(AddComputerSeatAsync));
+    public Task AddComputerSeatAsync(Guid participantId, Guid gameId, Guid teamId, string level, bool large, CancellationToken ct) => Unsupported(nameof(AddComputerSeatAsync));
+    public Task SetComputerSizeAsync(Guid participantId, bool large, CancellationToken ct) => Unsupported(nameof(SetComputerSizeAsync));
     public Task SetComputerLevelAsync(Guid participantId, string level, CancellationToken ct) => Unsupported(nameof(SetComputerLevelAsync));
     public Task RemoveSeatAsync(Guid participantId, CancellationToken ct) => Unsupported(nameof(RemoveSeatAsync));
     public Task JoinArmyAsync(Guid gameId, Guid participantId, Guid? armyId, ArmySnapshot snapshot, CancellationToken ct) => Unsupported(nameof(JoinArmyAsync));

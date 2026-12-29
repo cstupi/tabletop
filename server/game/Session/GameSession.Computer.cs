@@ -19,27 +19,34 @@ public sealed partial class GameSession : IComputerTable
         if (edit is AddComputer { Level: var added } && !offer.Levels.Contains(added)) { await Refuse(RefusalReason.Unknown, $"no level {added}"); return; }
         if (edit is SetComputerLevel { Level: var next } && !offer.Levels.Contains(next)) { await Refuse(RefusalReason.Unknown, $"no level {next}"); return; }
 
+        if (edit is AddComputer { Large: true } or SetComputerSize { Large: true } && offer.LargePoints is null) { await Refuse(RefusalReason.Unknown, "the AI has no large army"); return; }
+
         if (edit is AddComputer add)
         {
             if (Info.Teams.All(t => t.Id != add.TeamId)) { await Refuse(RefusalReason.Unknown, $"no team {add.TeamId}"); return; }
             if (Info.Participants.Any(p => p.TeamId == add.TeamId)) { await Refuse(RefusalReason.NotPermitted, "someone holds that team"); return; }
             if (ComputerSeats.ProblemOn(Info, offer, add.TeamId) is { } problem) { await Refuse(RefusalReason.NotPermitted, problem); return; }
-            var seat = new Participant(Guid.CreateVersion7(), null, ComputerSeats.NameOf(add.Level), add.TeamId, null) { Computer = add.Level };
-            await rows.AddComputerSeatAsync(seat.Id, GameId, add.TeamId, add.Level, ct);
-            if (Play is null) await ReloadInfoAsync(); else await JoinArmyAsync(seat, null, ArmyOf(computers, Info.GameRules, seat.Id));
+            var seat = new Participant(Guid.CreateVersion7(), null, ComputerSeats.NameOf(add.Level), add.TeamId, null) { Computer = add.Level, ComputerLarge = add.Large };
+            await rows.AddComputerSeatAsync(seat.Id, GameId, add.TeamId, add.Level, add.Large, ct);
+            if (Play is null) await ReloadInfoAsync(); else await JoinArmyAsync(seat, null, ArmyOf(computers, Info.GameRules, seat));
             return;
         }
 
-        var id = edit switch { SetComputerLevel s => s.ParticipantId, RemoveComputer r => r.ParticipantId, _ => Guid.Empty };
+        var id = edit switch { SetComputerLevel s => s.ParticipantId, SetComputerSize s => s.ParticipantId, RemoveComputer r => r.ParticipantId, _ => Guid.Empty };
         if (Info.Participants.All(p => p.Id != id || p.Computer is null)) { await Refuse(RefusalReason.Unknown, $"no computer seat {id}"); return; }
         if (edit is SetComputerLevel set) { await rows.SetComputerLevelAsync(id, set.Level, ct); await ReloadInfoAsync(); await SeatComputersAsync(); return; }
+        if (edit is SetComputerSize size)
+        {
+            if (Play is not null) { await Refuse(RefusalReason.WrongStatus, "the AI has brought its army: remove it and add it again"); return; }
+            await rows.SetComputerSizeAsync(id, size.Large, ct); await ReloadInfoAsync(); return;
+        }
         await rows.RemoveSeatAsync(id, ct);
         if (Play is null) await ReloadInfoAsync(); else await ReopenAsync(Play.Board.Armies.Where(a => a.ParticipantId != id));
     }
 
     /// <summary>The army drawn for a computer's seat: the one the lobby names on its row.</summary>
-    private static Content.Army ArmyOf(IComputerOpponents computers, string gameRules, Guid seat) =>
-        computers.Army(gameRules, ComputerSeats.ArmyOf(computers.Offer(gameRules), seat)!.Name);
+    private static Content.Army ArmyOf(IComputerOpponents computers, string gameRules, Participant seat) =>
+        computers.Army(gameRules, ComputerSeats.ArmyOf(computers.Offer(gameRules), seat)!.Name, seat.ComputerLarge);
 
     /// <summary>A configuration or a team just written that a computer cannot play under takes its seat away. Info is not read again here.</summary>
     private async Task DropMisplacedComputersAsync()

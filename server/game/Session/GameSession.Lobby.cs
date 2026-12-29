@@ -90,7 +90,7 @@ public sealed partial class GameSession
                 await ReloadInfoAsync();
                 await FollowTeamCountAsync(before);
                 return;
-            case AddComputer or SetComputerLevel or RemoveComputer: await HandleComputerEditAsync(from, editId, edit); return;
+            case AddComputer or SetComputerLevel or SetComputerSize or RemoveComputer: await HandleComputerEditAsync(from, editId, edit); return;
             case PickTeam t when t.TeamId is { } id && Info.Teams.All(x => x.Id != id): await RefuseEdit(from, editId, RefusalReason.Unknown, $"no team {id}"); return;
             case PickTeam { ParticipantId: { } whom } when seats.All(s => s.Id != whom) && !creator: await RefuseEdit(from, editId, RefusalReason.NotPermitted, "only the creator places another participant"); return;
             case PickTeam { ParticipantId: { } whom } when Info.Participants.All(p => p.Id != whom): await RefuseEdit(from, editId, RefusalReason.Unknown, $"no participant {whom}"); return;
@@ -233,7 +233,7 @@ public sealed partial class GameSession
         const string Frozen = "the game is playing: only an empty team and its army may be taken while deployment waits for players";
         switch (edit)
         {
-            case AddComputer or SetComputerLevel or RemoveComputer: await HandleComputerEditAsync(from, editId, edit); return;
+            case AddComputer or SetComputerLevel or SetComputerSize or RemoveComputer: await HandleComputerEditAsync(from, editId, edit); return;
             case PickTeam { TeamId: { } id } t when waiting.FirstOrDefault(w => w.TeamId == id) is { HasPlayer: false }:
                 if (t.ParticipantId is null) { await TakeTeamAsync(me, id); break; }
                 if (seats.All(s => s.Id != t.ParticipantId) && !IsCreator(from)) { await RefuseEdit(from, editId, RefusalReason.NotPermitted, "only the creator places another participant"); return; }

@@ -12,6 +12,7 @@ namespace Tabletop.Protocol;
 [JsonDerivedType(typeof(LeaveTeam), "leave_team")]
 [JsonDerivedType(typeof(AddComputer), "add_computer")]
 [JsonDerivedType(typeof(SetComputerLevel), "set_computer_level")]
+[JsonDerivedType(typeof(SetComputerSize), "set_computer_size")]
 [JsonDerivedType(typeof(RemoveComputer), "remove_computer")]
 [JsonDerivedType(typeof(SetConfiguration), "set_configuration")]
 [JsonDerivedType(typeof(StartSetup), "start_setup")]
@@ -47,10 +48,12 @@ public sealed record PickArmy(Guid? ArmyId, Guid? TeamId = null) : LobbyEdit;
 /// <summary>The sender gives up one of its teams, and the army it brought to it; the account keeps its other teams. Lobby and setup only.</summary>
 public sealed record LeaveTeam(Guid TeamId) : LobbyEdit;
 /// <summary>Creator only: a computer player sits down on a team no one holds, at a level Welcome.Computers offers (ComputerSeats.Problem says when it may).
-/// It brings its own army. This and the next two are also taken while deployment waits for players.</summary>
-public sealed record AddComputer(Guid TeamId, string Level) : LobbyEdit;
+/// It brings its own army, the large one when Large says so and Welcome.Computers has one. This, SetComputerLevel and RemoveComputer are also taken while deployment waits for players.</summary>
+public sealed record AddComputer(Guid TeamId, string Level, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool Large = false) : LobbyEdit;
 /// <summary>Creator only: the level of a computer's seat, until play starts.</summary>
 public sealed record SetComputerLevel(Guid ParticipantId, string Level) : LobbyEdit;
+/// <summary>Creator only: whether a computer's seat brings its large army, in the lobby and setup. From playing on it has brought one.</summary>
+public sealed record SetComputerSize(Guid ParticipantId, bool Large) : LobbyEdit;
 /// <summary>Creator only: a computer's seat and its army go, until play starts.</summary>
 public sealed record RemoveComputer(Guid ParticipantId) : LobbyEdit;
 /// <summary>Creator only. OptionalRules replaces the game's map whole; the ruleset refuses a key or value it does not define (RefusalReason.Unknown).</summary>

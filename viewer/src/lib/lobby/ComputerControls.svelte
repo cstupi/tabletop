@@ -1,5 +1,5 @@
 <!-- viewer/src/lib/lobby/ComputerControls.svelte -->
-<!-- TeamColumnsPanel.AddComputer and ComputerControls: Add AI as a menu of levels, or the AI's level and Remove on its row. -->
+<!-- TeamColumnsPanel.AddComputer and ComputerControls: Add AI as a menu of levels, or the AI's level, its army's size and Remove on its row. -->
 <script lang="ts">
   import type { Edit } from '../protocol/wire.generated';
   import type { ColumnComputer, ComputerRow } from './computers';
@@ -24,6 +24,12 @@
     onchange={(e) => { const l = ai.levels[e.currentTarget.selectedIndex]; if (l !== undefined) void send(l.edit); }}>
     {#each ai.levels as l (l.text)}<option value={'level' in l.edit ? l.edit.level : ''}>{l.text}</option>{/each}
   </select>
+  {#if ai.sizes.length > 0}
+    <select class="level" aria-label="Army size" value={String(ai.large)}
+      onchange={(e) => { const z = ai.sizes[e.currentTarget.selectedIndex]; if (z !== undefined) void send(z.edit); }}>
+      {#each ai.sizes as z (z.text)}<option value={String(z.edit.large)}>{z.text}</option>{/each}
+    </select>
+  {/if}
   <button type="button" class="remove" onclick={() => send(ai.remove)}>{REMOVE_COMPUTER}</button>
 {/if}
 
