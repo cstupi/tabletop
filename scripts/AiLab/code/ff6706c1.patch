@@ -1,0 +1,299 @@
+The AI lab's code ff6706c1: what it adds to main at bd4bf0f5, in what a build of sim reads and in the tests.
+  WIP: Relief weight, crediting attacks for danger removed from friends
+  WIP: Maims weight, counting a weakened or Shaken enemy as a lesser threat
+base bd4bf0f559486d60178a09f6bcbad5302c1a6f82
+sources 23eaa31cb685
+
+diff --git a/ai/Answers/Targets.cs b/ai/Answers/Targets.cs
+index fd757439f5d7d17ca398cb41959aadaa93876599..88e8bfbd113708b426d712804c4af9441b3a7da6 100644
+--- a/ai/Answers/Targets.cs
++++ b/ai/Answers/Targets.cs
+@@ -17,7 +17,8 @@ static class Targets
+             x.Arm.Range is { } range && t.AsTarget(battle.InCover.Contains(t.Id)) is var target && t.EdgeFrom(x.Body.At, x.Body.Radius) is var d && d <= target.Reach(range)
+                 ? Thinking.Wounds.Expect(x.Arm, target, distance: d, tired: x.Force.Shaken, held: x.Force.View.Actions.Contains(Actions.Hold)) : 0);
+         var markers = new Markers(battle, weights);
+-        double Worth(Force t, double wounds) => Dealt(battle, weights, markers, groups.SelectMany(g => g.Arms).Select(x => x.Force).First(), t, wounds, melee: false);
++        var danger = new DangerMap(battle, weights);
++        double Worth(Force t, double wounds) => Dealt(battle, weights, markers, danger, groups.SelectMany(g => g.Arms).Select(x => x.Force).First(), t, wounds, melee: false);
+         var (best, answer) = (-1.0, (Dictionary<string, Guid>?)null);
+         foreach (var first in targets)
+             foreach (var second in a.MaxDistinctTargets > 1 ? targets : [first])
+@@ -38,12 +39,27 @@ static class Targets
+     }
+ 
+     /// <summary>What so many wounds on average on a unit are worth: its points, its turn still to come, and what it stands on.</summary>
+-    public static double Dealt(Battle battle, Weights weights, Markers markers, Force mine, Force target, double wounds, bool melee)
++    public static double Dealt(Battle battle, Weights weights, Markers markers, DangerMap danger, Force mine, Force target, double wounds, bool melee)
+     {
+         if (wounds <= 0) return 0;
+         var (share, destroys) = Thinking.Wounds.Of(wounds, target.WoundsLeft);
+-        return target.WorthOf(share * target.WoundsLeft, weights, melee) * (target.Acted ? 1 : 1 + weights.ActsFirst) * (battle.LastRound ? weights.LastRoundDamage : 1)
+-            + markers.At(mine, mine.Places, (target.Id, destroys)).Worth - markers.At(mine, mine.Places).Worth;
++        var (maims, clears) = Short(weights, target, wounds, destroys, melee, beaten: melee && wounds + mine.Rules.Dread > Thinking.Wounds.Melee(target, mine, charging: false, share: 1 - share) + target.Rules.Dread);
++        var spared = destroys + (1 - destroys) * maims;
++        var late = battle.LastRound ? weights.LastRoundDamage : 1;
++        return target.WorthOf(share * target.WoundsLeft, weights, melee) * (target.Acted ? 1 : 1 + weights.ActsFirst) * late
++            + (weights.Relief > 0 ? weights.Relief * weights.Taken * late * spared * danger.ToOthers(target, mine.Id) : 0)
++            // The threat to itself as the plan weighed it, the target destroyed or only weaker.
++            + (weights.Maims > 0 ? weights.Taken * late * danger.Spared(mine, target, spared) : 0)
++            + markers.At(mine, mine.Places, (target.Id, clears)).Worth - markers.At(mine, mine.Places).Worth;
++    }
++
++    /// <summary>An attack that falls short of destroying its target, as <see cref="Weights.Maims"/> counts it. Maims: the share of the threat gone all the same.
++    /// Clears: the chance that a marker is rid of it at the round's end, destroyed or Shaken; one still to act rests first and holds it again.</summary>
++    public static (double Maims, double Clears) Short(Weights weights, Force target, double wounds, double destroys, bool melee, bool beaten)
++    {
++        if (weights.Maims <= 0) return (0, destroys);
++        var (threat, shaken) = target.Weakened(wounds, melee, beaten);
++        return (Math.Min(1, weights.Maims * threat), destroys + (target.Acted ? (1 - destroys) * Math.Min(1, weights.Maims * shaken) : 0));
+     }
+ 
+     /// <summary>One of several pieces: the unit the plan charges, else the enemy or, with none offered, the friend worth most.</summary>
+@@ -56,9 +72,9 @@ static class Targets
+         var enemies = offered.Where(x => x.Unit!.Team != battle.Situation.Team).ToList();
+         if (plan is not null && ask.Question == "charge_target" && enemies.Count > 0)
+         {
+-            var markers = new Markers(battle, weights);
++            var (markers, danger) = (new Markers(battle, weights), new DangerMap(battle, weights));
+             var mine = battle.Find(plan.Unit.Id) ?? plan.Unit;
+-            return new SelectedPieces([enemies.MaxBy(x => Dealt(battle, weights, markers, mine, x.Unit!, Thinking.Wounds.Melee(mine, x.Unit!, charging: true), melee: true)
++            return new SelectedPieces([enemies.MaxBy(x => Dealt(battle, weights, markers, danger, mine, x.Unit!, Thinking.Wounds.Melee(mine, x.Unit!, charging: true), melee: true)
+                 - Thinking.Wounds.Melee(x.Unit!, mine, charging: false)).Id]);
+         }
+         return new SelectedPieces([(enemies.Count > 0 ? enemies : offered).MaxBy(x => x.Unit!.Points).Id]);
+diff --git a/ai/Thinking/DangerMap.cs b/ai/Thinking/DangerMap.cs
+index f38c7d758280362cbb13b36278e4718e0e5aba2b..d771ccd26b656b8db7d41185e2e332a7d1aa08d7 100644
+--- a/ai/Thinking/DangerMap.cs
++++ b/ai/Thinking/DangerMap.cs
+@@ -18,7 +18,7 @@ sealed class DangerMap(Battle battle, Weights weights)
+         var total = 0.0;
+         foreach (var enemy in battle.Theirs)
+         {
+-            var acted = enemy.Acted ? battle.LastRound ? 0 : weights.ActedThreat : 1;
++            var acted = Threatens(enemy);
+             if (acted <= 0) continue;
+             var wounds = From(enemy, mine, places, cover);
+             if (wounds <= 0) continue;
+@@ -30,13 +30,38 @@ sealed class DangerMap(Battle battle, Weights weights)
+         return Math.Min(total * weights.Attention, mine.Points * (1 + weights.Destroyed));
+     }
+ 
+-    /// <summary>What the enemy's one attack costs more with this unit in its reach than without: it falls on one of the units there, the likelier the more it costs.</summary>
+-    double Joining(Force enemy, Guid mine, double worth)
++    /// <summary>What a unit where it stands is spared when so large a share of one enemy's threat goes.</summary>
++    public double Spared(Force mine, Force enemy, double share)
++    {
++        var cover = battle.InCover.Contains(mine.Id);
++        return Over(mine, mine.Places, cover) - Over(mine, mine.Places, cover, (enemy.Id, share));
++    }
++
++    /// <summary>How much of the enemy's danger still counts: less once it has acted, none when the game ends before it acts again.</summary>
++    double Threatens(Force enemy) => enemy.Acted ? battle.LastRound ? 0 : weights.ActedThreat : 1;
++
++    /// <summary>What the enemy's one attack stands to cost the side's other units where they are, in points: what removing the enemy spares them.
++    /// The attacker's own share is in <see cref="Over"/>.</summary>
++    public double ToOthers(Force enemy, Guid mine)
++    {
++        var (sum, squares) = (0.0, 0.0);
++        foreach (var (unit, w) in Reached(enemy)) if (unit != mine) { sum += w; squares += w * w; }
++        return sum <= 0 ? 0 : squares / sum * Threatens(enemy) * weights.Attention;
++    }
++
++    /// <summary>The side's units in the enemy's reach where they stand, and what its attack would cost each.</summary>
++    IReadOnlyList<(Guid Unit, double Worth)> Reached(Force enemy)
+     {
+         if (!_others.TryGetValue(enemy.Id, out var there))
+             _others[enemy.Id] = there = [.. battle.Mine.Select(f => (f.Id, f.WorthOf(From(enemy, f, f.Places, battle.InCover.Contains(f.Id)), weights))).Where(x => x.Item2 > 0)];
++        return there;
++    }
++
++    /// <summary>What the enemy's one attack costs more with this unit in its reach than without: it falls on one of the units there, the likelier the more it costs.</summary>
++    double Joining(Force enemy, Guid mine, double worth)
++    {
+         var (sum, squares) = (0.0, 0.0);
+-        foreach (var (unit, w) in there) if (unit != mine) { sum += w; squares += w * w; }
++        foreach (var (unit, w) in Reached(enemy)) if (unit != mine) { sum += w; squares += w * w; }
+         return (squares + worth * worth) / (sum + worth) - (sum > 0 ? squares / sum : 0);
+     }
+ 
+diff --git a/ai/Thinking/Force.cs b/ai/Thinking/Force.cs
+index 74edc7a08c77b53427101ce85444ac1fc9c2bd9a..3214e8c06faf32fda8054e94bdcc58f65d627c6f 100644
+--- a/ai/Thinking/Force.cs
++++ b/ai/Thinking/Force.cs
+@@ -126,4 +126,19 @@ sealed class Force
+         var breaks = halves >= 1 ? melee ? w.Routed : w.Shaken : halves * halves * w.Shaken * 0.5;
+         return Points * share * (1 + w.Destroyed * share * share) + left * Falters * breaks;
+     }
++
++    /// <summary>What an attack of so many wounds on average leaves of the unit where it does not destroy it. Threat: the share of its blows gone, by the models
++    /// it lost and the chance that its morale breaks. Shaken: that chance alone. beaten: it comes out of a melee behind.</summary>
++    public (double Threat, double Shaken) Weakened(double wounds, bool melee = false, bool beaten = false)
++    {
++        var (share, destroys) = Wounds.Of(wounds, WoundsLeft);
++        if (wounds <= 0 || destroys >= 1) return (0, 0);
++        // The wounds on the model hurt last cost the unit nothing until it falls, and a single model strikes in full to its end.
++        var hurt = (share - destroys) / (1 - destroys) * WoundsLeft;
++        var lost = Bodies.Count == 1 ? 0 : Math.Max(0, hurt - (Tough - 1) / 2.0) / WoundsLeft;
++        // Shot at, it tests once half of it is gone; in a melee, when it is beaten.
++        var tests = melee ? beaten ? 1 : 0 : (Wounds.Of(wounds, Math.Max(1, WoundsLeft - StartingWounds / 2.0)).Destroys - destroys) / (1 - destroys);
++        var breaks = Math.Clamp(tests, 0, 1) * Falters;
++        return (1 - (1 - lost) * (1 - breaks), breaks);
++    }
+ }
+diff --git a/ai/Thinking/Planner.cs b/ai/Thinking/Planner.cs
+index d67f2433eaac45091da40b10bd88aacda72f34a5..f041af9a1e1425b2ee63ee3a9ab0d4ebe73c26ec 100644
+--- a/ai/Thinking/Planner.cs
++++ b/ai/Thinking/Planner.cs
+@@ -1,3 +1,4 @@
++using Tabletop.Ai.Answers;
+ using Tabletop.Geometry;
+ using Tabletop.Protocol;
+ 
+@@ -123,7 +124,8 @@ sealed class Planner
+ 
+     Plan Weigh(Force u, string action, Point2 lead, IReadOnlyList<Point2> places, Force? target, bool exact = false)
+     {
+-        var (dealt, taken, share, kills, wounds) = (0.0, 0.0, 0.0, 0.0, 0.0);
++        var (dealt, taken, share, kills, wounds, maims, clears) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
++        var beaten = false;
+         if (target is not null)
+         {
+             var charge = action == Actions.Charge;
+@@ -135,20 +137,23 @@ sealed class Planner
+                 var back = target.Shaken ? 0 : Wounds.Melee(target, u, charging: false, share: 1 - share) + share * target.WoundsLeft * Wounds.Spite(target, u);
+                 // The one that deals more in a melee tests nothing.
+                 taken = u.WorthOf(back, _weights, melee: back + target.Rules.Dread > wounds + u.Rules.Dread);
++                beaten = wounds + u.Rules.Dread > back + target.Rules.Dread;
+             }
++            (maims, clears) = Targets.Short(_weights, target, wounds, kills, charge, beaten);
+         }
+         var cover = _battle.Covered(u, places);
+-        var spared = target is null ? ((Guid, double)?)null : (target.Id, kills + (action == Actions.Charge ? (1 - kills) * 0.3 : 0));
++        var spared = target is null ? ((Guid, double)?)null : (target.Id, kills + (1 - kills) * Math.Max(action == Actions.Charge ? 0.3 : 0, maims));
+         var danger = _danger.Over(u, places, cover, spared);
+         var before = _danger.Over(u, u.Places, _battle.InCover.Contains(u.Id));
+-        var (markers, aim, marker) = _markers.At(u, places, target is null ? null : (target.Id, kills));
++        var (markers, aim, marker) = _markers.At(u, places, target is null ? null : (target.Id, clears));
+         var stays = _markers.At(u, u.Places).Worth;
+         var (help, helped) = _helping.By(u, places, target, kills);
+         var (ahead, whom) = _next.From(u, places, target is null ? null : (target.Id, kills));
+         var closer = _weights.Next * (ahead - _next.From(u, u.Places).Worth);
+         // Being safer is no end of its own: it counts in full only beside an attack or a marker.
+         var safer = Math.Max(0, before - danger) * (target is null && markers <= stays ? _weights.Shelter : 1) - Math.Max(0, danger - before);
+-        var score = _damage * (_weights.Dealt * dealt - _taken * (taken - safer) + closer) + markers - stays + _weights.Help * help
++        var relief = _weights.Relief > 0 && spared is { } gone ? _weights.Relief * gone.Item2 * _danger.ToOthers(target!, u.Id) : 0;
++        var score = _damage * (_weights.Dealt * dealt - _taken * (taken - safer - relief) + closer) + markers - stays + _weights.Help * help
+             + (u.Acted ? 0 : _weights.ActNow * before * _damage) - (_battle.OnBadGround(u, places) && action != Actions.Hold ? _weights.BadGround : 0);
+         if (_weights.Together > 0 && _battle.Mine.Where(f => f.Id != u.Id).Select(f => f.EdgeFrom(lead, u.Radius)).DefaultIfEmpty(0).Min() is > 6 and var apart) score -= _weights.Together * (apart - 6);
+         var why = help * _weights.Help > Math.Max(dealt, markers - stays) ? Aim.Help
+diff --git a/ai/Thinking/Weights.cs b/ai/Thinking/Weights.cs
+index 5a225dc7d3adef59afd476157b2d85eaa02cdffd..ee5ef5be0894a3619ce3bb20a08450b68bbf6842 100644
+--- a/ai/Thinking/Weights.cs
++++ b/ai/Thinking/Weights.cs
+@@ -38,6 +38,11 @@ public sealed record Weights
+     public double ActsFirst { get; init; } = 0.25;
+     /// <summary>How far units in one enemy's reach share its attack, which falls on one of them: 0 each fears it alone, 1 all of it is shared.</summary>
+     public double Shared { get; init; } = 1;
++    /// <summary>The share of the danger to the rest of its side that an attack takes away which counts for the attack: 0 none, 1 as much as its own.</summary>
++    public double Relief { get; init; } = 0;
++    /// <summary>The share of an enemy's threat that counts as removed when an attack leaves it weaker or Shaken without destroying it, as far as it is
++    /// (<see cref="Force.Weakened"/>): 0 only its destruction counts.</summary>
++    public double Maims { get; init; } = 0;
+     /// <summary>The share of what a unit could do next activation from where it ends that counts now.</summary>
+     public double Next { get; init; } = 0.4;
+     /// <summary>The share that being safer counts for when the move earns nothing else: none, since leaving the fight wins nothing.</summary>
+diff --git a/tests/Tabletop.Ai.Tests/DangerMapTests.cs b/tests/Tabletop.Ai.Tests/DangerMapTests.cs
+index 9269b48eff16d2b30c3896ca4582a2ce01c3ff38..5df2fbcae5e074b846a4fa34fc28deac5c7b23f3 100644
+--- a/tests/Tabletop.Ai.Tests/DangerMapTests.cs
++++ b/tests/Tabletop.Ai.Tests/DangerMapTests.cs
+@@ -1,4 +1,5 @@
+ using Tabletop.Ai.Thinking;
++using Tabletop.Content;
+ using Tabletop.Geometry;
+ using Tabletop.Protocol;
+ 
+@@ -43,4 +44,64 @@ public class DangerMapTests
+     }
+ 
+     [Fact] public void Units_that_go_in_together_share_the_danger() => Assert.True(Joining(2) < Joining(null) * 0.7);
++
++    static double ToOthers(double enemyAt, bool acted = false, int round = 1, int mine = 3)
++    {
++        var g = new TestGame();
++        g.Stand(g.MyUnits[1], 36, 4); g.Stand(g.MyUnits[3], 60, 4); g.Stand(g.TheirUnits[1], 36, enemyAt);
++        g.Facts();
++        g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
++        if (acted) g.Play(new ActionRecorded(g.TheirUnits[1].Id, "Hold"));
++        var t = g.Table();
++        return new DangerMap(t, Weights.Medium).ToOthers(t.Force(g.TheirUnits[1].Id), g.MyUnits[mine].Id);
++    }
++
++    [Fact] public void An_enemy_near_a_friend_threatens_the_others() => Assert.True(ToOthers(20) > 0);
++    [Fact] public void An_enemy_out_of_reach_threatens_no_other() => Assert.Equal(0, ToOthers(44));
++    [Fact] public void The_attackers_own_danger_is_not_counted_as_the_others() => Assert.True(ToOthers(20, mine: 1) < ToOthers(20));
++    [Fact] public void An_enemy_that_acted_threatens_the_others_half() => Assert.Equal(ToOthers(20) / 2, ToOthers(20, acted: true), 6);
++    [Fact] public void An_enemy_that_acted_in_the_last_round_threatens_no_other() => Assert.Equal(0, ToOthers(20, acted: true, round: 4));
++
++    /// <summary>Five Battle Brothers of theirs, or the Bikers, or one Battle Brother of Tough(6), hit for so many wounds on average.</summary>
++    static (double Threat, double Shaken) Weakened(double wounds, int unit = 1, bool single = false, bool melee = false, bool beaten = false)
++    {
++        var g = new TestGame(theirs: a => single ? a with { Units = [.. a.Units.Select((u, i) => i == unit ? u with { Models = [u.Models[0] with { Properties = [new PropertyInstance("Tough", 6)] }] } : u)] } : a);
++        g.Stand(g.TheirUnits[unit], 36, 44); g.Facts();
++        return g.Table().Force(g.TheirUnits[unit].Id).Weakened(wounds, melee, beaten);
++    }
++
++    [Fact] public void An_attack_that_wounds_nothing_leaves_the_threat_whole() => Assert.Equal((0, 0), Weakened(0));
++    [Fact] public void Every_model_lost_is_a_part_of_the_threat_gone() => Assert.InRange(Weakened(1).Threat, 0.19, 0.25);      // one of five
++    [Fact] public void More_wounds_leave_less_of_a_threat() => Assert.True(Weakened(3).Threat > Weakened(2).Threat && Weakened(2).Threat > Weakened(1).Threat);
++    [Fact] public void A_wound_on_a_tough_model_that_stands_takes_no_threat_away() => Assert.InRange(Weakened(1, unit: 4).Threat, 0, 0.01);
++    [Fact] public void A_single_model_is_a_lesser_threat_only_when_Shaken() => Assert.Equal(Weakened(3, single: true).Shaken, Weakened(3, single: true).Threat, 9);
++    [Fact] public void A_unit_shot_to_half_may_be_Shaken() => Assert.True(Weakened(3).Shaken > 5 * Weakened(1).Shaken);
++    [Fact] public void Only_the_unit_beaten_in_a_melee_may_be_Shaken()
++    {
++        Assert.Equal(0, Weakened(3, melee: true).Shaken);
++        Assert.True(Weakened(1, melee: true, beaten: true).Shaken > 0.1);
++    }
++    [Fact] public void What_is_left_of_a_unit_is_never_more_or_less_than_a_share() => Assert.All([0.1, 1, 2, 5, 20, 1e6], w => Assert.InRange(Weakened(w).Threat, 0, 1));
++
++    /// <summary>What two wounds on their Battle Brothers, 16" from mine, are worth.</summary>
++    static double Dealt(Weights weights, bool reached = true, bool acted = false, Marker? on = null)
++    {
++        var g = new TestGame(markers: on is null ? null : [on]);
++        g.Stand(g.MyUnits[1], 36, 4); g.Stand(g.MyUnits[3], 60, 4); g.Stand(g.TheirUnits[1], 36, reached ? 20 : 44);
++        g.Facts();
++        g.Play(new RoundStarted(2, [g.MyTeam, g.TheirTeam], []));
++        if (acted) g.Play(new ActionRecorded(g.TheirUnits[1].Id, "Hold"));
++        var t = g.Table();
++        return Tabletop.Ai.Answers.Targets.Dealt(t, weights, new Markers(t, weights), new DangerMap(t, weights), t.Force(g.MyUnits[1].Id), t.Force(g.TheirUnits[1].Id), 2, melee: false);
++    }
++
++    static double Maiming(bool reached = true, bool acted = false, Marker? on = null, double relief = 0) =>
++        Dealt(Weights.Medium with { Maims = 1, Relief = relief }, reached, acted, on) - Dealt(Weights.Medium with { Relief = relief }, reached, acted, on);
++    static readonly Marker Under = new(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(38, 20, 0), new Yaw(0), 1.5, null, VisualRef.OfBuiltin("objective"));
++
++    [Fact] public void Shots_at_a_threat_count_for_what_they_take_off_it() => Assert.True(Maiming() > 0);
++    [Fact] public void Shots_at_what_threatens_nobody_count_for_no_more() => Assert.Equal(0, Maiming(reached: false), 9);
++    [Fact] public void Relief_counts_a_threat_made_smaller() => Assert.True(Maiming(relief: 1) > Maiming());
++    [Fact] public void An_enemy_Shaken_after_it_acted_leaves_its_marker() => Assert.True(Maiming(acted: true, on: Under) > Maiming(acted: true) + 1);
++    [Fact] public void An_enemy_still_to_act_rests_and_holds_its_marker() => Assert.Equal(Maiming(), Maiming(on: Under), 9);
+ }
+diff --git a/tests/Tabletop.Ai.Tests/SetTablesTests.cs b/tests/Tabletop.Ai.Tests/SetTablesTests.cs
+index 7b695c6f38bcbf829f8de63ed76c8d46fb206361..3adf99e072a90e88cd4bf0056bf97abe1b8efb7c 100644
+--- a/tests/Tabletop.Ai.Tests/SetTablesTests.cs
++++ b/tests/Tabletop.Ai.Tests/SetTablesTests.cs
+@@ -159,4 +159,15 @@ public class SetTablesTests
+         g.Stand(g.MyUnits[2], 34, 20); g.Stand(g.TheirUnits[1], 34, 37); g.Stand(g.TheirUnits[3], 42, 37); g.Stand(g.TheirUnits[0], 24, 37);
+         Assert.False(Best(g, 4, g.MyUnits[2]).Moves);
+     }
++
++    [Theory, InlineData(0, 6), InlineData(1, 62)]
++    public void Shoots_the_one_that_threatens_a_friend_when_a_lesser_threat_counts(int near, double friend)
++    {
++        var g = new TestGame(theirs: a => a with { Units = [a.Units[1], a.Units[2] with { Models = [.. a.Units[1].Models.Select(m => m with { Id = Guid.CreateVersion7() })], Points = a.Units[1].Points }] });
++        g.Stand(g.MyUnits[3], 34, 3); g.Stand(g.TheirUnits[0], 25, 33); g.Stand(g.TheirUnits[1], 42, 33); g.Stand(g.MyUnits[1], friend, 33);
++        g.Facts();
++        g.Play(new RoundStarted(1, [g.MyTeam, g.TheirTeam], []));
++        var plan = Planner.Rank(g.Table(), Weights.Medium with { Maims = 1, Relief = 3 }, TestGame.Offers([g.MyUnits[3]]), Deadline.In(TimeSpan.FromSeconds(10)))[0];
++        Assert.Equal(g.TheirUnits[near].Id, plan.Target!.Id);
++    }
+ }

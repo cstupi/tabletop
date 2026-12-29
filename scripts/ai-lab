@@ -2,5 +2,6 @@
 # Paired AI-against-AI games and the numbers of the AI's experiment log (scripts/AiLab/AGENTS.md).
 # Usage: ai-lab build | test [FILTER] | run CELL --a L --b L [--weights W=N,..] [--armies SET] --seeds F..T | report CELL [CONTROL]
 #        | row LABEL CELL.. [--minus CELL..] | screen PREFIX | verify [LOG] | same CELL OTHER
+#        | pack CELL|EXP.. [--code CODE] [--partial] | code CODE DIR | again CELL --seeds F..T [--worktree DIR]
 set -euo pipefail
 exec python3 "$(dirname "$0")/AiLab/lab.py" "$@"

@@ -1,0 +1,483 @@
+The AI lab's code ef85e0aa: what it adds to main at 3bc15147, in what a build of sim reads and in the tests.
+  WIP: Relief weight, crediting attacks for danger removed from friends
+  WIP: Look-ahead by round, and a trace of how the AI decides
+base 3bc1514755b622dc23d9c48de6dfdbcb1c97275b
+sources 929fce85146d
+
+diff --git a/ai/Answers/Targets.cs b/ai/Answers/Targets.cs
+index fd757439f5d7d17ca398cb41959aadaa93876599..6373d39d24232a037d69a44d89f7a7ae2973fac6 100644
+--- a/ai/Answers/Targets.cs
++++ b/ai/Answers/Targets.cs
+@@ -17,7 +17,8 @@ static class Targets
+             x.Arm.Range is { } range && t.AsTarget(battle.InCover.Contains(t.Id)) is var target && t.EdgeFrom(x.Body.At, x.Body.Radius) is var d && d <= target.Reach(range)
+                 ? Thinking.Wounds.Expect(x.Arm, target, distance: d, tired: x.Force.Shaken, held: x.Force.View.Actions.Contains(Actions.Hold)) : 0);
+         var markers = new Markers(battle, weights);
+-        double Worth(Force t, double wounds) => Dealt(battle, weights, markers, groups.SelectMany(g => g.Arms).Select(x => x.Force).First(), t, wounds, melee: false);
++        var danger = new DangerMap(battle, weights);
++        double Worth(Force t, double wounds) => Dealt(battle, weights, markers, danger, groups.SelectMany(g => g.Arms).Select(x => x.Force).First(), t, wounds, melee: false);
+         var (best, answer) = (-1.0, (Dictionary<string, Guid>?)null);
+         foreach (var first in targets)
+             foreach (var second in a.MaxDistinctTargets > 1 ? targets : [first])
+@@ -38,11 +39,12 @@ static class Targets
+     }
+ 
+     /// <summary>What so many wounds on average on a unit are worth: its points, its turn still to come, and what it stands on.</summary>
+-    public static double Dealt(Battle battle, Weights weights, Markers markers, Force mine, Force target, double wounds, bool melee)
++    public static double Dealt(Battle battle, Weights weights, Markers markers, DangerMap danger, Force mine, Force target, double wounds, bool melee)
+     {
+         if (wounds <= 0) return 0;
+         var (share, destroys) = Thinking.Wounds.Of(wounds, target.WoundsLeft);
+         return target.WorthOf(share * target.WoundsLeft, weights, melee) * (target.Acted ? 1 : 1 + weights.ActsFirst) * (battle.LastRound ? weights.LastRoundDamage : 1)
++            + (weights.Relief > 0 ? weights.Relief * weights.Taken * (battle.LastRound ? weights.LastRoundDamage : 1) * destroys * danger.ToOthers(target, mine.Id) : 0)
+             + markers.At(mine, mine.Places, (target.Id, destroys)).Worth - markers.At(mine, mine.Places).Worth;
+     }
+ 
+@@ -56,9 +58,9 @@ static class Targets
+         var enemies = offered.Where(x => x.Unit!.Team != battle.Situation.Team).ToList();
+         if (plan is not null && ask.Question == "charge_target" && enemies.Count > 0)
+         {
+-            var markers = new Markers(battle, weights);
++            var (markers, danger) = (new Markers(battle, weights), new DangerMap(battle, weights));
+             var mine = battle.Find(plan.Unit.Id) ?? plan.Unit;
+-            return new SelectedPieces([enemies.MaxBy(x => Dealt(battle, weights, markers, mine, x.Unit!, Thinking.Wounds.Melee(mine, x.Unit!, charging: true), melee: true)
++            return new SelectedPieces([enemies.MaxBy(x => Dealt(battle, weights, markers, danger, mine, x.Unit!, Thinking.Wounds.Melee(mine, x.Unit!, charging: true), melee: true)
+                 - Thinking.Wounds.Melee(x.Unit!, mine, charging: false)).Id]);
+         }
+         return new SelectedPieces([(enemies.Count > 0 ? enemies : offered).MaxBy(x => x.Unit!.Points).Id]);
+diff --git a/ai/ComputerPlayer.cs b/ai/ComputerPlayer.cs
+index 663884762d312916b7acf52b123e4d5061dee6ac..84f0912c1b48d1a38cf953e27a7085d368722ed3 100644
+--- a/ai/ComputerPlayer.cs
++++ b/ai/ComputerPlayer.cs
+@@ -34,6 +34,9 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
+ 
+     public ComputerLevel Level { get; } = level;
+ 
++    /// <summary>Told how each activation was decided, when anyone asks.</summary>
++    internal Action<Decided>? Watch { get; init; }
++
+     public void Receive(SocketMessage message)
+     {
+         lock (_gate)
+@@ -67,11 +70,14 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
+             var ranked = Planner.Rank(battle, weighed, choices, deadline, broad: Level == ComputerLevel.Hard);
+             if (stop.IsCancellationRequested) return null;      // the position is gone: this plan must not steer the next one
+             if (ranked.Count == 0) return Fallback();
+-            if (weighed.Plays > 0) ranked = Foresight.Rank(battle, weighed, ranked, unchecked((int)seed ^ (int)s.Seq), deadline);
++            var asWeighed = ranked;
++            List<Glance>? seen = Watch is null ? null : [];
++            if (weighed.Plays > 0) ranked = Foresight.Rank(battle, weighed, ranked, unchecked((int)seed ^ (int)s.Seq), deadline, seen);
+             if (stop.IsCancellationRequested) return null;
+             _steered = null;
+             _planned = s.Seq;
+             _plan = Levels.Pick(ranked, Level, weighed, new Random(unchecked((int)(seed * 0x9E3779B97F4A7C15 >> 33) ^ (int)s.Seq)));
++            Watch?.Invoke(Decided.By(battle, asWeighed, _plan, seen!));
+             // Offered Activate alone, the unit has a choice to make first: its action is asked after it, and carries the reason.
+             var acts = $"{_plan.Unit.Id:N}/{_plan.Action}";
+             var offered = choices.Any(c => c.Id == acts);
+diff --git a/ai/Tabletop.Ai.csproj b/ai/Tabletop.Ai.csproj
+index e6679a7a9bbdf590f6ba57e1cea178371ad622d0..e20c5c3415983ecfa20aaa89b51bb007150ffd39 100644
+--- a/ai/Tabletop.Ai.csproj
++++ b/ai/Tabletop.Ai.csproj
+@@ -13,6 +13,7 @@
+   </ItemGroup>
+   <ItemGroup>
+     <InternalsVisibleTo Include="Tabletop.Ai.Tests" />
++    <InternalsVisibleTo Include="Tabletop.Sim" />
+   </ItemGroup>
+   <ItemGroup>
+     <EmbeddedResource Include="Armies/*.json" LogicalName="Tabletop.Ai.Armies.%(Filename)%(Extension)" />
+diff --git a/ai/Thinking/DangerMap.cs b/ai/Thinking/DangerMap.cs
+index f38c7d758280362cbb13b36278e4718e0e5aba2b..ca7d8eedf09c70c75ea1b0255989cdd492ff193a 100644
+--- a/ai/Thinking/DangerMap.cs
++++ b/ai/Thinking/DangerMap.cs
+@@ -18,7 +18,7 @@ sealed class DangerMap(Battle battle, Weights weights)
+         var total = 0.0;
+         foreach (var enemy in battle.Theirs)
+         {
+-            var acted = enemy.Acted ? battle.LastRound ? 0 : weights.ActedThreat : 1;
++            var acted = Threatens(enemy);
+             if (acted <= 0) continue;
+             var wounds = From(enemy, mine, places, cover);
+             if (wounds <= 0) continue;
+@@ -30,13 +30,31 @@ sealed class DangerMap(Battle battle, Weights weights)
+         return Math.Min(total * weights.Attention, mine.Points * (1 + weights.Destroyed));
+     }
+ 
+-    /// <summary>What the enemy's one attack costs more with this unit in its reach than without: it falls on one of the units there, the likelier the more it costs.</summary>
+-    double Joining(Force enemy, Guid mine, double worth)
++    /// <summary>How much of the enemy's danger still counts: less once it has acted, none when the game ends before it acts again.</summary>
++    double Threatens(Force enemy) => enemy.Acted ? battle.LastRound ? 0 : weights.ActedThreat : 1;
++
++    /// <summary>What the enemy's one attack stands to cost the side's other units where they are, in points: what removing the enemy spares them.
++    /// The attacker's own share is in <see cref="Over"/>.</summary>
++    public double ToOthers(Force enemy, Guid mine)
++    {
++        var (sum, squares) = (0.0, 0.0);
++        foreach (var (unit, w) in Reached(enemy)) if (unit != mine) { sum += w; squares += w * w; }
++        return sum <= 0 ? 0 : squares / sum * Threatens(enemy) * weights.Attention;
++    }
++
++    /// <summary>The side's units in the enemy's reach where they stand, and what its attack would cost each.</summary>
++    IReadOnlyList<(Guid Unit, double Worth)> Reached(Force enemy)
+     {
+         if (!_others.TryGetValue(enemy.Id, out var there))
+             _others[enemy.Id] = there = [.. battle.Mine.Select(f => (f.Id, f.WorthOf(From(enemy, f, f.Places, battle.InCover.Contains(f.Id)), weights))).Where(x => x.Item2 > 0)];
++        return there;
++    }
++
++    /// <summary>What the enemy's one attack costs more with this unit in its reach than without: it falls on one of the units there, the likelier the more it costs.</summary>
++    double Joining(Force enemy, Guid mine, double worth)
++    {
+         var (sum, squares) = (0.0, 0.0);
+-        foreach (var (unit, w) in there) if (unit != mine) { sum += w; squares += w * w; }
++        foreach (var (unit, w) in Reached(enemy)) if (unit != mine) { sum += w; squares += w * w; }
+         return (squares + worth * worth) / (sum + worth) - (sum > 0 ? squares / sum : 0);
+     }
+ 
+diff --git a/ai/Thinking/Decided.cs b/ai/Thinking/Decided.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d58364576bb434e2752556b3e6e16c57882f215
+--- /dev/null
++++ b/ai/Thinking/Decided.cs
+@@ -0,0 +1,32 @@
++namespace Tabletop.Ai.Thinking;
++
++/// <summary>How an activation was decided, for whoever measures the AI: play never reads it. Static is the plan the weighing alone would take, Place the plan
++/// taken's place in that ranking (0 is Static itself); Seen is empty when it did not look ahead.</summary>
++sealed record Decided(int Round, long Seq, int Ranked, int Place, Plan Taken, Plan Static, IReadOnlyList<Glance> Seen, Standing Mine, Standing Theirs, bool EachRound)
++{
++    /// <summary>The plan taken is Static itself, or the same thing done an inch to the side.</summary>
++    public bool SameMove => (Taken.Unit.Id, Taken.Action, Taken.Target?.Id, Taken.Marker) == (Static.Unit.Id, Static.Action, Static.Target?.Id, Static.Marker);
++
++    public Glance? Of(Plan plan) => Seen.FirstOrDefault(g => ReferenceEquals(g.Plan, plan));
++
++    public static Decided By(Battle battle, IReadOnlyList<Plan> ranked, Plan taken, IReadOnlyList<Glance> seen)
++    {
++        var s = battle.Situation;
++        var place = 0;
++        while (!ReferenceEquals(ranked[place], taken)) place++;
++        return new(s.Round, s.Seq, ranked.Count, place, taken, ranked[0], seen, Standing.Of(battle, mine: true), Standing.Of(battle, mine: false), s.Facts?.Scores?.Word == "VP");
++    }
++}
++
++/// <summary>One side as it stands: markers held, points left on the table and waiting off it, units on the table and those of them still to act, and its score so far.</summary>
++sealed record Standing(int Markers, double Points, double Waiting, int Units, int ToAct, int Score)
++{
++    public static Standing Of(Battle battle, bool mine)
++    {
++        var s = battle.Situation;
++        var forces = mine ? battle.Mine : battle.Theirs;
++        return new(s.Markers.Count(m => s.Control.TryGetValue(m.Id, out var by) && by == s.Team == mine), forces.Sum(f => f.Points),
++            s.Units.Values.Where(u => u.Team == s.Team == mine && u.Standing.Count == 0 && u.Conditions.Contains(Force.SetAsideCondition) && u.Models.All(m => m.Location is Protocol.OnShelf)).Sum(u => (double)(u.Definition.Points ?? 0)),
++            forces.Count, forces.Count(f => !f.Acted), s.Facts?.Scores?.Teams.Where(t => t.Key == s.Team == mine).Sum(t => t.Value) ?? 0);
++    }
++}
+diff --git a/ai/Thinking/Foresight.cs b/ai/Thinking/Foresight.cs
+index edbc8d901c18db3325266cda194f34cb4775ca59..8257012148e7fdc5453b9ee9106e7a008b973845 100644
+--- a/ai/Thinking/Foresight.cs
++++ b/ai/Thinking/Foresight.cs
+@@ -5,11 +5,11 @@ namespace Tabletop.Ai.Thinking;
+ static class Foresight
+ {
+     /// <summary>The plans weighed first, the pick at their head; the ranking as it came when there is nothing to tell apart or no time.</summary>
+-    public static IReadOnlyList<Plan> Rank(Battle battle, Weights weights, IReadOnlyList<Plan> ranked, int seed, Deadline deadline)
++    public static IReadOnlyList<Plan> Rank(Battle battle, Weights weights, IReadOnlyList<Plan> ranked, int seed, Deadline deadline, List<Glance>? seen = null)
+     {
+         // The same move an inch to the side tells nothing new, but at another marker it does.
+         var plans = ranked.GroupBy(p => (p.Unit.Id, p.Action, p.Target?.Id, p.Marker)).SelectMany(g => g.Take(2)).Take(weights.Foresees).ToList();
+-        if (plans.Count < 2 || battle.Situation.Round < weights.LooksFrom || deadline.Past) return ranked;
++        if (plans.Count < 2 || battle.Situation.Round < weights.LooksFrom || battle.Situation.Round > weights.LooksUntil || deadline.Past) return ranked;
+         var skirmish = new Skirmish(battle, weights, new Terrain(battle, deadline), deadline);
+         if (deadline.Past) return ranked;
+         var best = ranked[0].Score;
+@@ -22,18 +22,21 @@ static class Foresight
+             for (var i = 0; i < plays; i++)
+                 foreach (var t in left)
+                 {
+-                    if (deadline.Past) return Order(left.All(x => x.Plays >= weights.Plays) ? tried : [], ranked);
+-                    t.Sum += skirmish.Play(t.Plan, new Random(unchecked(seed * 397 + (from + i) * 7919)));
++                    if (deadline.Past) return Order(left.All(x => x.Plays >= weights.Plays) ? tried : [], ranked, seen);
++                    var end = skirmish.Play(t.Plan, new Random(unchecked(seed * 397 + (from + i) * 7919)));
++                    t.Sum += end;
++                    t.Won += Math.Round(end * 2) / 2;
+                     t.Plays++;
+                 }
+-            if (left.Count <= 2) return Order(tried, ranked);
++            if (left.Count <= 2) return Order(tried, ranked, seen);
+             left = [.. left.OrderByDescending(t => t.Worth).Take((left.Count + 1) / 2)];
+             plays *= 2;
+         }
+     }
+ 
+-    static IReadOnlyList<Plan> Order(IReadOnlyList<Tried> tried, IReadOnlyList<Plan> ranked)
++    static IReadOnlyList<Plan> Order(IReadOnlyList<Tried> tried, IReadOnlyList<Plan> ranked, List<Glance>? seen)
+     {
++        seen?.AddRange(tried.Where(t => t.Plays > 0).Select(t => new Glance(t.Plan, t.Plays, t.Sum / t.Plays, t.Won / t.Plays)));
+         if (tried.Count == 0) return ranked;
+         // One that went further was better at each step than one that fell out.
+         var first = tried.OrderByDescending(t => t.Plays).ThenByDescending(t => t.Worth).Select(t => t.Plan).ToList();
+@@ -44,7 +47,12 @@ static class Foresight
+     {
+         public Plan Plan => plan;
+         public double Sum;
++        /// <summary>The wins among its plays, a draw a half: the sum without its little for how clearly.</summary>
++        public double Won;
+         public int Plays;
+         public double Worth => (Plays == 0 ? 0 : Sum / Plays) + instinct;
+     }
+ }
++
++/// <summary>What looking ahead made of one plan: how often it was played out, how that came out on average, and the share of plays won, a draw a half.</summary>
++sealed record Glance(Plan Plan, int Plays, double Mean, double Won);
+diff --git a/ai/Thinking/Planner.cs b/ai/Thinking/Planner.cs
+index 299b50bf5b4ebf4be7004cbffb65b6ad6ccd1ffe..4e7de0258f4a41cae9d0adfb54e752c7d4c84a98 100644
+--- a/ai/Thinking/Planner.cs
++++ b/ai/Thinking/Planner.cs
+@@ -148,7 +148,8 @@ sealed class Planner
+         var closer = _weights.Next * (ahead - _next.From(u, u.Places).Worth);
+         // Being safer is no end of its own: it counts in full only beside an attack or a marker.
+         var safer = Math.Max(0, before - danger) * (target is null && markers <= stays ? _weights.Shelter : 1) - Math.Max(0, danger - before);
+-        var score = _damage * (_weights.Dealt * dealt - _taken * (taken - safer) + closer) + markers - stays + _weights.Help * help
++        var relief = _weights.Relief > 0 && spared is { } gone ? _weights.Relief * gone.Item2 * _danger.ToOthers(target!, u.Id) : 0;
++        var score = _damage * (_weights.Dealt * dealt - _taken * (taken - safer - relief) + closer) + markers - stays + _weights.Help * help
+             + (u.Acted ? 0 : _weights.ActNow * before * _damage) - (_battle.OnBadGround(u, places) && action != Actions.Hold ? _weights.BadGround : 0);
+         if (_weights.Together > 0 && _battle.Mine.Where(f => f.Id != u.Id).Select(f => f.EdgeFrom(lead, u.Radius)).DefaultIfEmpty(0).Min() is > 6 and var apart) score -= _weights.Together * (apart - 6);
+         var why = help * _weights.Help > Math.Max(dealt, markers - stays) ? Aim.Help
+diff --git a/ai/Thinking/Weights.cs b/ai/Thinking/Weights.cs
+index a47b1d8077f5007e4766cc94204ac62781d2465d..68751b52b770809f3a7644b413a62d304e3ca02e 100644
+--- a/ai/Thinking/Weights.cs
++++ b/ai/Thinking/Weights.cs
+@@ -38,6 +38,8 @@ public sealed record Weights
+     public double ActsFirst { get; init; } = 0.25;
+     /// <summary>How far units in one enemy's reach share its attack, which falls on one of them: 0 each fears it alone, 1 all of it is shared.</summary>
+     public double Shared { get; init; } = 1;
++    /// <summary>The share of the danger to the rest of its side that an attack takes away which counts for the attack: 0 none, 1 as much as its own.</summary>
++    public double Relief { get; init; } = 0;
+     /// <summary>The share of what a unit could do next activation from where it ends that counts now.</summary>
+     public double Next { get; init; } = 0.4;
+     /// <summary>The share that being safer counts for when the move earns nothing else: none, since leaving the fight wins nothing.</summary>
+@@ -76,6 +78,8 @@ public sealed record Weights
+     public double Instinct { get; init; } = 0.4;
+     /// <summary>The first round it looks ahead in: before that too much is still to come for the rough play to tell.</summary>
+     public int LooksFrom { get; init; } = 2;
++    /// <summary>The last round it looks ahead in.</summary>
++    public int LooksUntil { get; init; } = Battle.Rounds;
+     /// <summary>A charge brings every model it can into the fight; else one model in contact and the rest behind it as they stood.</summary>
+     public bool Crowds { get; init; }
+     /// <summary>How both sides play in what it looks ahead to.</summary>
+diff --git a/sim/Computer/ComputerMatch.cs b/sim/Computer/ComputerMatch.cs
+index e74a52af3d85c5127e048b8cf5b0162d1d4c1253..8a38c6de2365a6edd27e3a5ef97154c362136631 100644
+--- a/sim/Computer/ComputerMatch.cs
++++ b/sim/Computer/ComputerMatch.cs
+@@ -33,7 +33,7 @@ public static class ComputerMatch
+     static readonly string[] Tables = ["death", "hospitable", "ruins", "wasteland"];
+     const int MostCommands = 5000;
+ 
+-    public static async Task<ComputerResult> PlayAsync(ulong seed, string a, string b, CancellationToken ct, Func<Army>? armyB = null, Func<Army>? armyA = null, string? recordings = null, Weights? weightsA = null)
++    public static async Task<ComputerResult> PlayAsync(ulong seed, string a, string b, CancellationToken ct, Func<Army>? armyB = null, Func<Army>? armyA = null, string? recordings = null, Weights? weightsA = null, ComputerTrace? trace = null)
+     {
+         var swapped = seed % 2 == 0;
+         var game = Compile(seed, armyA, armyB, swapped);
+@@ -42,7 +42,7 @@ public static class ComputerMatch
+             new RulesEngineFactory(new InMemoryPropertiesStore().Add(game.Properties), new DiceSource(), new SchedulerFactory(), acceptsSetDice: true),
+             new GameServerOptions { DbConnection = "", StytchProjectId = "sim", StytchJwksUrl = "unused" }, NullLoggerFactory.Instance, GameModules.Shipped);
+         var session = await Hydrator.HydrateAsync(game.Info.Id, services, ct);
+-        var seats = new[] { new ComputerSeat(swapped ? b : a, game, 0, seed, swapped ? null : weightsA), new ComputerSeat(swapped ? a : b, game, 1, seed + 1_000_003, swapped ? weightsA : null) };
++        var seats = new[] { new ComputerSeat(swapped ? b : a, game, 0, seed, swapped ? null : weightsA, trace?.Of(seed, swapped ? "B" : "A", 0, swapped ? b : a)), new ComputerSeat(swapped ? a : b, game, 1, seed + 1_000_003, swapped ? weightsA : null, trace?.Of(seed, swapped ? "A" : "B", 1, swapped ? a : b)) };
+         var commands = 0;
+         string? failure = null;
+         try
+@@ -70,6 +70,7 @@ public static class ComputerMatch
+         var result = new ComputerResult(seed, winner, p.Scheduler.Round, commands, seats.Max(s => s.LongestActivation), seats.Max(s => s.LongestAnswer),
+             [.. seats.SelectMany(s => s.Refusals)], [.. seats.SelectMany(s => s.Fallbacks)], failure)
+             { Margin = Margin(seats[0].Scores, game.TeamIds[swapped ? 1 : 0]), Activations = seats.Select((s, i) => (Side: (i == 0) != swapped ? "A" : "B", s.Activations)).ToDictionary(x => x.Side, x => (IReadOnlyList<TimeSpan>)x.Activations) };
++        trace?.Ended(result);
+         if (recordings is not null) await RecordAsync(await log.ReadAsync(game.Info.Id, 0, ct), session.Play!.Projection, game, result, [seats[0].Name, seats[1].Name], recordings, ct);
+         await session.DrainAsync("match finished");
+         return result;
+diff --git a/sim/Computer/ComputerRun.cs b/sim/Computer/ComputerRun.cs
+index 75d5e6b8c38d56fb425b3992358bfc967138edf4..6fc84a0d93b7149b27c64dfb36d4dcc3c9d545e7 100644
+--- a/sim/Computer/ComputerRun.cs
++++ b/sim/Computer/ComputerRun.cs
+@@ -8,10 +8,11 @@ public static class ComputerRun
+     {
+         var seeds = Enumerable.Range(0, checked((int)(arguments.ToSeed - arguments.FromSeed + 1))).Select(i => arguments.FromSeed + (ulong)i).ToList();
+         var results = new ComputerResult[seeds.Count];
++        using var trace = ComputerTrace.FromEnvironment(arguments);
+         await Parallel.ForEachAsync(seeds.Index(), new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2), CancellationToken = ct }, async (x, stop) =>
+         {
+             var r = results[x.Index] = await ComputerMatch.PlayAsync(x.Item, arguments.A, arguments.B, stop,
+-                arguments.Army is { } army ? () => MatchArmies.Of(army, x.Item) : null, arguments.ArmyA is { } own ? () => MatchArmies.Of(own, x.Item + 500_000) : null, arguments.Out, arguments.WeightsA);
++                arguments.Army is { } army ? () => MatchArmies.Of(army, x.Item) : null, arguments.ArmyA is { } own ? () => MatchArmies.Of(own, x.Item + 500_000) : null, arguments.Out, arguments.WeightsA, trace);
+             lock (output)
+             {
+                 output.WriteLine($"{(r.Failure is null ? "ended" : "FAIL ")}  seed {r.Seed}  round {r.Rounds}  {r.Winner switch { "a" => $"A ({arguments.A})", "b" => $"B ({arguments.B})", _ => "draw" }} by {Math.Abs(r.Margin)}  "
+diff --git a/sim/Computer/ComputerSeat.cs b/sim/Computer/ComputerSeat.cs
+index a7bb11aca3cd4f3dec9ae4b73f50fac73dc62d35..471e61461e65b65b92cefb9228e81c44dcc16a66 100644
+--- a/sim/Computer/ComputerSeat.cs
++++ b/sim/Computer/ComputerSeat.cs
+@@ -9,9 +9,9 @@ using Tabletop.Sim.Scenarios;
+ namespace Tabletop.Sim.Computer;
+ 
+ /// <summary>A computer player connected to an in-process game as a client, and what it did there.</summary>
+-sealed class ComputerSeat(string name, CompiledScenario game, int side, ulong seed, Weights? weights = null) : ISessionClient
++sealed class ComputerSeat(string name, CompiledScenario game, int side, ulong seed, Weights? weights = null, Action<Decided>? watch = null) : ISessionClient
+ {
+-    readonly ComputerPlayer _player = new(Level(name), seed, weights ?? BaseOf(name));
++    readonly ComputerPlayer _player = new(Level(name), seed, weights ?? BaseOf(name)) { Watch = watch };
+     readonly RandomPlayer? _random = name == "random" ? new(game, game.TeamIds[side], seed) : null;
+     Refused? _refused;
+ 
+diff --git a/sim/Computer/ComputerTrace.cs b/sim/Computer/ComputerTrace.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ee8ed8e8780f44c5d3e5c37482e64462e34a316a
+--- /dev/null
++++ b/sim/Computer/ComputerTrace.cs
+@@ -0,0 +1,44 @@
++using System.Text.Json;
++using Tabletop.Ai.Thinking;
++
++namespace Tabletop.Sim.Computer;
++
++/// <summary>How the computer players decided their activations, a line of JSON each, and a line for each game's end. Off unless <see cref="Variable"/> names where the files go; play is
++/// the same with it and without.</summary>
++public sealed class ComputerTrace(TextWriter output, string armyA, string armyB) : IDisposable
++{
++    /// <summary>What each file's path starts with; the armies and the seeds follow, so runs side by side write their own.</summary>
++    public const string Variable = "TABLETOP_AI_TRACE";
++
++    static readonly JsonSerializerOptions Compact = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
++
++    public static ComputerTrace? FromEnvironment(ComputerArguments a)
++    {
++        if (Environment.GetEnvironmentVariable(Variable) is not { Length: > 0 } prefix) return null;
++        var (armyA, armyB) = (a.ArmyA ?? "usual", a.Army ?? "usual");
++        return new(new StreamWriter($"{prefix}{armyA}__{armyB}__{a.FromSeed}-{a.ToSeed}.jsonl"), armyA, armyB);
++    }
++
++    /// <summary>What one seat of a game reports to: its player's side, A or B, and the team it plays, 0 or 1.</summary>
++    internal Action<Decided> Of(ulong seed, string seat, int team, string level) => d => Write(new
++    {
++        Seed = seed, ArmyA = armyA, ArmyB = armyB, Seat = seat, Team = team, Level = level, d.Round, d.Seq, d.Ranked, Tried = d.Seen.Count, d.Place,
++        Score = Short(d.Taken.Score), BestScore = Short(d.Static.Score), d.Taken.Action, BestAction = d.Static.Action, SameUnit = d.Taken.Unit.Id == d.Static.Unit.Id,
++        d.SameMove,
++        Taken = Look(d.Of(d.Taken)), Best = Look(d.Of(d.Static)), Mine = Side(d.Mine), Theirs = Side(d.Theirs), d.EachRound,
++    });
++
++    internal void Ended(ComputerResult r) => Write(new { r.Seed, ArmyA = armyA, ArmyB = armyB, Winner = r.Winner ?? "draw", r.Margin, Failed = r.Failure is not null });
++
++    static object? Look(Glance? g) => g is null ? null : new { g.Plays, Mean = Math.Round(g.Mean, 4), Won = Math.Round(g.Won, 4) };
++    static object Side(Standing s) => new { s.Markers, Points = Short(s.Points), Waiting = Short(s.Waiting), s.Units, s.ToAct, s.Score };
++    static double Short(double points) => Math.Round(points, 2);
++
++    void Write(object line)
++    {
++        var json = JsonSerializer.Serialize(line, Compact);
++        lock (output) output.WriteLine(json);
++    }
++
++    public void Dispose() => output.Dispose();
++}
+diff --git a/tests/Tabletop.Ai.Tests/DangerMapTests.cs b/tests/Tabletop.Ai.Tests/DangerMapTests.cs
+index 9269b48eff16d2b30c3896ca4582a2ce01c3ff38..d828104717e654c2cf955f57f4b921e8d42ea8b8 100644
+--- a/tests/Tabletop.Ai.Tests/DangerMapTests.cs
++++ b/tests/Tabletop.Ai.Tests/DangerMapTests.cs
+@@ -43,4 +43,21 @@ public class DangerMapTests
+     }
+ 
+     [Fact] public void Units_that_go_in_together_share_the_danger() => Assert.True(Joining(2) < Joining(null) * 0.7);
++
++    static double ToOthers(double enemyAt, bool acted = false, int round = 1, int mine = 3)
++    {
++        var g = new TestGame();
++        g.Stand(g.MyUnits[1], 36, 4); g.Stand(g.MyUnits[3], 60, 4); g.Stand(g.TheirUnits[1], 36, enemyAt);
++        g.Facts();
++        g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
++        if (acted) g.Play(new ActionRecorded(g.TheirUnits[1].Id, "Hold"));
++        var t = g.Table();
++        return new DangerMap(t, Weights.Medium).ToOthers(t.Force(g.TheirUnits[1].Id), g.MyUnits[mine].Id);
++    }
++
++    [Fact] public void An_enemy_near_a_friend_threatens_the_others() => Assert.True(ToOthers(20) > 0);
++    [Fact] public void An_enemy_out_of_reach_threatens_no_other() => Assert.Equal(0, ToOthers(44));
++    [Fact] public void The_attackers_own_danger_is_not_counted_as_the_others() => Assert.True(ToOthers(20, mine: 1) < ToOthers(20));
++    [Fact] public void An_enemy_that_acted_threatens_the_others_half() => Assert.Equal(ToOthers(20) / 2, ToOthers(20, acted: true), 6);
++    [Fact] public void An_enemy_that_acted_in_the_last_round_threatens_no_other() => Assert.Equal(0, ToOthers(20, acted: true, round: 4));
+ }
+diff --git a/tests/Tabletop.Ai.Tests/ForesightTests.cs b/tests/Tabletop.Ai.Tests/ForesightTests.cs
+index 65c9c9ef20a7117d42bce39d35cdabbea4a1573c..7cb5113e599fcbd686179df3da92e05d5beddfb6 100644
+--- a/tests/Tabletop.Ai.Tests/ForesightTests.cs
++++ b/tests/Tabletop.Ai.Tests/ForesightTests.cs
+@@ -46,4 +46,50 @@ public class ForesightTests
+         var skirmish = new Skirmish(p.Battle, Weights.Medium, new Terrain(p.Battle, Deadline.In(TimeSpan.FromSeconds(10))), Deadline.In(TimeSpan.FromSeconds(10)));
+         Assert.All(p.Plans, plan => Assert.InRange(skirmish.Play(plan, new Random(1)), 1.0, 1.3));      // no one is there to stop it
+     }
++
++    [Theory]
++    [InlineData(1, 4, "1234")]
++    [InlineData(3, 4, "34")]
++    [InlineData(1, 1, "1")]
++    [InlineData(3, 2, "")]
++    public void It_looks_in_the_rounds_it_is_given(int from, int until, string rounds) =>
++        Assert.Equal(rounds, string.Concat(Enumerable.Range(1, Battle.Rounds).Where(r => Decide(Weights.Medium with { LooksFrom = from, LooksUntil = until }, r).Told!.Seen.Count > 0)));
++
++    static (string Answer, Decided? Told) Decide(Weights weights, int round, bool watched = true)
++    {
++        Decided? told = null;
++        var g = new TestGame(markers: [new Marker(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(36, 24, 0), new Yaw(0), 1.5, "1", VisualRef.OfBuiltin("marker"))],
++            weights: weights, watch: watched ? d => told = d : null);
++        for (var i = 1; i <= 3; i++) g.Stand(g.MyUnits[i], 10 + 12 * i, 12);
++        g.Stand(g.TheirUnits[1], 30, 34); g.Stand(g.TheirUnits[4], 44, 34);
++        g.Facts();
++        g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
++        g.Open(AskQuestions.Activate, new Options(TestGame.Offers([.. g.MyUnits.Skip(1).Take(3)])));
++        var id = ((Chosen)((AnswerAsk)g.Player.Decide(TimeSpan.FromSeconds(10), default)!.Command).Answer).OptionId;
++        return ($"{g.MyUnits.ToList().FindIndex(u => id.StartsWith($"{u.Id:N}"))}{id[32..]}", told);
++    }
++
++    [Fact]
++    public void Outside_its_rounds_it_takes_the_best_as_weighed()
++    {
++        var (answer, told) = Decide(Weights.Medium with { LooksFrom = 3 }, 2);
++        Assert.Equal(Decide(Weights.Medium with { Plays = 0 }, 2).Answer, answer);
++        Assert.Equal((0, 0), (told!.Place, told.Seen.Count));
++        Assert.Same(told.Static, told.Taken);
++    }
++
++    [Fact]
++    public void Who_watches_is_told_how_it_was_decided()
++    {
++        var told = Decide(Weights.Medium, 2).Told!;
++        Assert.Equal(2, told.Round);
++        Assert.InRange(told.Seen.Count, 2, Weights.Medium.Foresees);
++        Assert.InRange(told.Of(told.Taken)!.Won, 0, 1);
++        Assert.Equal(told.Seen.Max(g => g.Plays), told.Of(told.Taken)!.Plays);
++        Assert.True(told.Static.Score >= told.Taken.Score);
++        Assert.Equal((3, 2), (told.Mine.ToAct, told.Theirs.Units));
++        Assert.True(told.Mine.Points > 0);
++    }
++
++    [Fact] public void Watching_changes_nothing() => Assert.Equal(Decide(Weights.Medium, 2, watched: false).Answer, Decide(Weights.Medium, 2).Answer);
+ }
+diff --git a/tests/Tabletop.Ai.Tests/TestGame.cs b/tests/Tabletop.Ai.Tests/TestGame.cs
+index 31d6e2ecb62c4dcdf07b6b16a168292b6d37bb1d..cc8975ca48c71a9b008bdc40c614d75cb59566ab 100644
+--- a/tests/Tabletop.Ai.Tests/TestGame.cs
++++ b/tests/Tabletop.Ai.Tests/TestGame.cs
+@@ -16,7 +16,7 @@ sealed class TestGame
+     long _seq;
+ 
+     public TestGame(bool person = true, IReadOnlyList<TerrainPlacement>? terrain = null, IReadOnlyList<Marker>? markers = null,
+-        ComputerLevel level = ComputerLevel.Medium, bool deploy = false, Func<Army, Army>? theirs = null, Func<Army, Army>? mine = null)
++        ComputerLevel level = ComputerLevel.Medium, bool deploy = false, Func<Army, Army>? theirs = null, Func<Army, Army>? mine = null, Weights? weights = null, Action<Decided>? watch = null)
+     {
+         Game = new GameInfo(Guid.CreateVersion7(), "Test", GameStatus.Playing, Theirs, RuleSets.Gf360Id, "hash", SchedulerShape.AlternatingActivation, Enforcement.Strict,
+             false, 0, [new Team(TheirTeam, 1), new Team(MyTeam, 2)],
+@@ -29,7 +29,7 @@ sealed class TestGame
+             new ArmyInPlay(Theirs, ArmySnapshot.Of(theirs?.Invoke(enemy) ?? enemy, Guid.CreateVersion7())),
+             new ArmyInPlay(Mine, ArmySnapshot.Of(mine?.Invoke(own) ?? own, Guid.CreateVersion7())),
+         ]);
+-        Player = new ComputerPlayer(level, 1);
++        Player = new ComputerPlayer(level, 1, weights) { Watch = watch };
+         Player.Receive(new Welcome(Mine, Game));
+         Player.Receive(new BoardMessage(Board));
+         if (deploy) Play(new PhaseStarted("deployment"));

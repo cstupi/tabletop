@@ -1,0 +1,51 @@
+The AI lab's code 9a9de32e: what it adds to main at 3bc15147, in what a build of sim reads and in the tests.
+  WIP: Medium and Hard weigh markers at two thirds, the way to one at 0.9 and bad ground at 4
+base 3bc1514755b622dc23d9c48de6dfdbcb1c97275b
+sources a1ccc769a4f7
+
+diff --git a/ai/Thinking/Weights.cs b/ai/Thinking/Weights.cs
+index a47b1d8077f5007e4766cc94204ac62781d2465d..d0c8e22900698598c28fe1534b2055a9305b80a2 100644
+--- a/ai/Thinking/Weights.cs
++++ b/ai/Thinking/Weights.cs
+@@ -7,8 +7,10 @@ public sealed record Weights
+ {
+     /// <summary>The AI as it was first released, which Easy still plays with and the simulator measures the others against.</summary>
+     public static Weights First { get; } = new();
+-    public static Weights Medium { get; } = new() { Foresees = 12, Plays = 6, Crowds = true };
+-    public static Weights Hard { get; } = new() { Foresees = 60, Plays = 40, Crowds = true };
++    /// <summary>What Medium and Hard share: a marker counts for two thirds of the first's, the way to one for more, and bad ground for half.</summary>
++    static readonly Weights Tuned = new() { Crowds = true, Marker = [60, 87, 127, 213], Approach = 0.9, BadGround = 4 };
++    public static Weights Medium { get; } = Tuned with { Foresees = 12, Plays = 6 };
++    public static Weights Hard { get; } = Tuned with { Foresees = 60, Plays = 40 };
+ 
+     public static Weights Of(ComputerLevel level) => level switch { ComputerLevel.Easy => First, ComputerLevel.Medium => Medium, _ => Hard };
+ 
+diff --git a/tests/Tabletop.Ai.Tests/LevelTests.cs b/tests/Tabletop.Ai.Tests/LevelTests.cs
+index 7d2ba2e0d0125007c86a0e5cc8e2b2a3fa82869a..6664df5ee4e93b1403917a7ae157ef9075e55e23 100644
+--- a/tests/Tabletop.Ai.Tests/LevelTests.cs
++++ b/tests/Tabletop.Ai.Tests/LevelTests.cs
+@@ -49,8 +49,23 @@ public class LevelTests
+         var m = Weights.Medium;
+         Assert.Same(m, m.For(ComputerStyle.Balanced));
+         Assert.True(m.For(ComputerStyle.Aggressive).Taken < m.Taken);
+-        Assert.True(m.For(ComputerStyle.Fast).Approach > m.Approach);
++        Assert.True(m.For(ComputerStyle.Fast).Crowded < m.Crowded);
+         Assert.True(m.For(ComputerStyle.Ambush).HoldBack > m.HoldBack);
+         Assert.True(m.For(ComputerStyle.Slow).Together > 0);
+     }
++
++    [Fact]
++    public void A_Fast_army_heads_for_markers_more_only_where_its_level_leaves_room()
++    {
++        Assert.True(Weights.First.For(ComputerStyle.Fast).Approach > Weights.First.Approach);
++        Assert.Equal(Weights.Medium.Approach, Weights.Medium.For(ComputerStyle.Fast).Approach);
++    }
++
++    [Fact]
++    public void Medium_and_Hard_care_about_the_same_and_differ_in_how_far_they_look()
++    {
++        Assert.Equal(Weights.Hard, Weights.Medium with { Foresees = Weights.Hard.Foresees, Plays = Weights.Hard.Plays });
++        Assert.True(Weights.Medium.Marker.Zip(Weights.First.Marker).All(m => m.First < m.Second));
++        Assert.True(Weights.Medium.Approach > Weights.First.Approach && Weights.Medium.BadGround < Weights.First.BadGround);
++    }
+ }

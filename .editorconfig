@@ -17,6 +17,10 @@ indent_style = tab
 trim_trailing_whitespace = false
 insert_final_newline = false
 
+# The AI lab's patches (scripts/AiLab/code): the space that ends a line is part of the patch.
+[*.patch]
+trim_trailing_whitespace = false
+
 [*.cs]
 csharp_new_line_before_open_brace = all
 csharp_indent_case_contents = true
