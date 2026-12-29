@@ -23,7 +23,9 @@ project file and `sim/` name it.
   `Weights` (every preference, as data; points are the unit), `Deadline`.
 - `Answers/`: `Answering` (every question but the activation, over `Moves`, `Targets`, `Reactions`, `Deployment`), `FallbackAnswers` (a legal answer
   from the shape of the legal set), `Moving` (move questions through `UnitFormation`), `Deploying` (a picked unit's block on the table).
-- `Armies/`: `ComputerArmies` (`All`, `For`, `StyleOf`) and one file for each army: five for Grimdark Future 3.6 (1,000 points) and five for Age of Fantasy 3.6 (750), one of each style.
+- `Armies/`: `ComputerArmies` (`Sizes`, `All`, `For`, `StyleOf`) and one file for each army and size: five factions for Grimdark Future 3.6 (1,000 and 2,000 points)
+  and five for Age of Fantasy 3.6 (750 and 1,500), one of each style. The first size is the usual one, which `All` and `For` give when none is named, and what the game
+  server seats; a file at the other ends in its points (`orcs-1500.json`).
 
 ## How it plays
 
@@ -47,7 +49,7 @@ project file and `sim/` name it.
   feats, moves after fighting, second activations.
 - Nothing under `Thinking/` or `Answers/` names a game: another rule set is its armies in `ComputerArmies.Files` and its books' rules in `RuleTable`. The host then offers them in
   that rule set's games (`IComputerOpponents.Offer`).
-- Another army: an Army Forge list as a fixture, a row in `ComputerArmies.Files`, then the command below; compare it with the others by `--army-a` and `--army`.
+- Another army: an Army Forge list as a fixture for each size, a row in `ComputerArmies.Files`, then the command below; compare it with the others by `--army-a` and `--army`.
 - To make it care about something else, change `Weights`; to weigh something new, add a term in `Planner.Weigh` and a table in `SetTablesTests`.
 - Time (`timing computer`, one core, against ten units of ten on the wasteland table): median 0.8 s, worst 6.8 s an activation on Hard, on a limit of 10 s.
 

@@ -32,9 +32,13 @@ at random and it can be any playstyle like aggressive, fast, ambush, slower"*. G
   *"add fantasy ai as well"*): Human Empire (Balanced), Orcs (Aggressive), Chivalrous Kingdoms (Fast), Shadow Stalkers (Ambush) and Dwarves (Slow)
   *(call)*. A lobby moved from one game to the other keeps the AI, with an army of the new game.
 
+- Each faction also has a large army, 2,000 points in Grimdark Future and 1,500 in Age of Fantasy, under the same name and style (#211; owner: *"can we build out
+  2k for gdf and 1.5k in aof"*), within the rulebooks' Force Organisation at those sizes: up to 10 units, 4 Heroes, 3 copies of a unit, 100 models or Tough, no unit
+  over 35%. The small armies are as they were. The creator picks the size when adding the AI (owner's choice, to be built next); until then a game seats the small ones.
+
 ## Non-goals
 
-A player choosing the AI's army or style, other points sizes, 3.5.1, team games.
+A player choosing the AI's army or style, sizes other than these two, 3.5.1, team games.
 
 ## Anti-goals
 
