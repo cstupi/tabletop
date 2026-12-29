@@ -50,16 +50,17 @@ games. A patch is in `code/`, and `ai-lab code CODE DIR` puts the code in a work
 | `ef85e0aa` | `3bc15147` and `Relief`, `LooksUntil`, the trace (E12) | `929fce85146d` | a patch on `3bc15147` |
 | `a2a3991f` | `3bc15147` and `Shuffles`, `KeepsUnit`, `SeatsAll`, `StrikesWhole` (E18, E19) | `f213bd7fe360` | a patch on `3bc15147` |
 | `6a1c81e0` | `a2a3991f` and `Patience` (E21) | `a260a4acfffb` | a patch on `3bc15147` |
-| `9a9de32e` | `3bc15147` retuned (E17) | `a1ccc769a4f7` | a patch on `3bc15147`; main from `b83dc7ee` on has the same sources |
+| `9a9de32e` | `3bc15147` retuned (E17) | `a1ccc769a4f7` | a patch on `3bc15147`; main from `b83dc7ee` to `5613c282` has the same sources |
 | `770e5c94` | `6a1c81e0` retuned (E22) | `d1f887e84a1f` | a patch on `3bc15147` |
 | `b83dc7ee` | main after #195, which retuned Medium and Hard | `a1ccc769a4f7` | main |
+| `be57c471` | main at `5613c282` and the trace of each decision (E25) | `7cf3e58e792b` | a patch on `5613c282`; main since #200 has the same sources |
 
 Every weight and switch an experiment added is off at its default, and each build was checked to play main's games with them off
 (the *Checks* of its entry).
 
 ## Where things stand
 
-As of E24, 2026-12-28. Main has the three weights since #195: it plays what the entries call *retuned*, and *as shipped* in them
+As of E25, 2026-12-28. Main has the three weights since #195: it plays what the entries call *retuned*, and *as shipped* in them
 is main before that, `3bc15147`.
 
 - **The three weights gain in Grimdark Future, and are on main.** Medium with them scores +4.8 ±1.6 against Medium as shipped over
@@ -82,6 +83,9 @@ is main before that, `3bc15147`.
 - **No control on main as it is.** Like players have not been played on main's code since #195: an experiment there plays its own.
 - **The log is checked from a clone.** Its games and each build's code are in the repository. `ai-lab verify` makes every row again,
   and the code named for each cell plays that cell's games: none of 3,365 played again differed (E24).
+- **How a game was decided can be read.** `ai-lab again CELL --seeds F..T --trace` writes, for each activation of the games it plays
+  again, the plans ranked, what looking ahead made of the one taken and of the ranking's first, and how both sides stood. Main
+  writes it since #200, as the builds of E05 and E12 do, and it changes no game (E25). Traces are not kept: they are made again.
 
 ## E01 · 2026-12-27 · Controls on the old main
 
@@ -710,3 +714,55 @@ none different. So the Code column of E01 to E22, which came from notes, names c
 those folders with nothing packed. Each patch is, byte for byte, `git diff` of its commit on the commit of main it grew from. On
 Linux (Ubuntu 24.04, Python 3.12, git 2.43) the lab's tests pass, `ai-lab verify` says the same and `ai-lab code` gives the same
 fingerprints. Games were built and played on macOS only.
+
+## E25 · 2026-12-28 · The trace of each decision, on main
+
+**Asks.** A score says that a change won, not why. The builds of E05 and E12 also wrote down how each activation was decided, and
+no other build can. Can main write that, and play the same games with the trace off and with it on?
+
+**Change.** None to how the AI plays. `ComputerPlayer` tells whoever watches how it decided each activation, and `sim computer`
+writes that down when `TABLETOP_AI_TRACE` names where: the lines `d65bf68a` and `ef85e0aa` wrote, field for field (`sim/AGENTS.md` →
+Computer matches). `LooksUntil`, which those builds also had, is left behind. In the lab, `ai-lab again CELL --seeds F..T --trace`
+writes the trace of the games it plays again. Code `be57c471`.
+
+**Played.** Three of E17's cells that main has played, on the new build with the trace off:
+
+| Measured | Code | Seeds | Games | Gain | z | Cells |
+| --- | --- | --- | ---: | --- | ---: | --- |
+| Medium against level first | be57c471 | 3001..3040 | 200 | +9.8 ±6.1 | +3.11 | `trace/medium.v.first` |
+| Hard against Medium | be57c471 | 3001..3040 | 200 | +6.0 ±7.0 | +1.69 | `trace/gf.hard.v.medium` |
+| Hard against Medium, Age of Fantasy | be57c471 | 3001..3040 | 198 | -1.8 ±5.8 | -0.60 | `trace/aof.hard.v.medium` |
+
+They are main's games: `ai-lab same trace/medium.v.first retunecode/medium.v.first`, 200 games in both and 0 differ;
+`ai-lab same trace/gf.hard.v.medium yard/gf.hard.v.medium.retuned`, 200 and 0;
+`ai-lab same trace/aof.hard.v.medium yard/aof.hard.v.medium.retuned`, 198 and 0. Two games of the third ran into a time limit and
+count nowhere.
+
+Then each again with the trace on, `ai-lab again CELL --seeds 3001..3040 --trace`:
+
+| Cell | `ai-lab again` says | Decisions | Trace |
+| --- | --- | ---: | ---: |
+| `trace/medium.v.first` | 200 games in both; 0 differ | 8,081 | 3.9 MB |
+| `trace/gf.hard.v.medium` | 200 games in both; 0 differ | 8,099 | 4.1 MB |
+| `trace/aof.hard.v.medium` | 198 games in both; 0 differ | 5,523 | 2.8 MB |
+
+- A trace holds each chunk's warm-up game too, 205 games for each cell here: 27 to 40 decisions and 14 to 20 KB a game.
+- The end line of every game that counts names the winner and the margin its line in the cell has: 200 of 200, 200 of 200 and
+  198 of 198.
+- Played with the trace a second time, `trace/medium.v.first` wrote the same five files, byte for byte.
+
+**The older builds' lines.** `ai-lab again xray/trace.medium --seeds 1001..1040 --trace` on `d65bf68a` from its patch, and
+`ai-lab again xray2/trace.medium --seeds 3001..3040 --trace` on `ef85e0aa` from its: 200 games in both and 0 differ, each. The five
+files each wrote are, byte for byte, the ones E05 and E12 left on the machine that played them, 8,544 lines and 8,342. Those two
+experiments left 176 MB of traces there, which are not in the repository; this is the first chunk of one cell of each, made again
+from it.
+
+**Verdict.** Yes. With the trace off the build plays main's games, 598 of 598, and with it on the same 598. Its lines are the ones
+E05's and E12's builds wrote. From this change on, any game of a cell played on main can be traced with no build of its own, and
+a trace need not be kept: `again --trace` makes it again.
+
+**Checks.** The change's code put on `3bc15147`, which E12's build grew from, wrote the trace of `xray2/trace.medium` on seeds
+3001..3040 as that build did: five files, 8,342 lines, byte for byte. Eleven faults put into the trace's code one at a time each
+failed a test of `ForesightTests` or `ComputerMatchTests`: the plan placed in the look-ahead's order and not the weighing's, nobody
+told, the wins not counted, the two glances, the two sides, the seats or the teams the wrong way round, a pick that changes when
+watched, the wrong score, no end line, and the wrong winner in it. Games were built and played on macOS, arm64, only.
