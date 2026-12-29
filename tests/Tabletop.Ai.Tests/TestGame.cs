@@ -16,7 +16,7 @@ sealed class TestGame
     long _seq;
 
     public TestGame(bool person = true, IReadOnlyList<TerrainPlacement>? terrain = null, IReadOnlyList<Marker>? markers = null,
-        ComputerLevel level = ComputerLevel.Medium, bool deploy = false, Func<Army, Army>? theirs = null, Func<Army, Army>? mine = null, Action<Decided>? watch = null)
+        ComputerLevel level = ComputerLevel.Medium, bool deploy = false, Func<Army, Army>? theirs = null, Func<Army, Army>? mine = null, Action<Decided>? watch = null, Weights? weights = null)
     {
         Game = new GameInfo(Guid.CreateVersion7(), "Test", GameStatus.Playing, Theirs, RuleSets.Gf360Id, "hash", SchedulerShape.AlternatingActivation, Enforcement.Strict,
             false, 0, [new Team(TheirTeam, 1), new Team(MyTeam, 2)],
@@ -29,7 +29,7 @@ sealed class TestGame
             new ArmyInPlay(Theirs, ArmySnapshot.Of(theirs?.Invoke(enemy) ?? enemy, Guid.CreateVersion7())),
             new ArmyInPlay(Mine, ArmySnapshot.Of(mine?.Invoke(own) ?? own, Guid.CreateVersion7())),
         ]);
-        Player = new ComputerPlayer(level, 1) { Watch = watch };
+        Player = new ComputerPlayer(level, 1, weights) { Watch = watch };
         Player.Receive(new Welcome(Mine, Game));
         Player.Receive(new BoardMessage(Board));
         if (deploy) Play(new PhaseStarted("deployment"));

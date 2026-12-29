@@ -145,8 +145,9 @@ python3 scripts/AiLab/test_lab.py                                               
   each chunk, its warm-up game included, with a JSON line for each decision and one for each game's end (`sim/AGENTS.md` → Computer
   matches has the fields). The games are set against the cell's as ever, so each use shows again that the trace changed none. It
   fails on a build whose code writes no trace. A score says that a change won; the trace is where to look for why.
-- The sources count, not the commit. Main since #195 has the sources of the retuned build `9a9de32e`, so that build's cells play again
-  on main as it is, with no `--worktree`.
+- The sources count, not the commit. A checkout whose sources are a cell's plays it again as it is, with no `--worktree`:
+  `ai-lab build` prints the checkout's, `games/cells.tsv` has each cell's, and *The code* in the log says which builds main shares
+  its sources with.
 - `spared2-oldbuild-invalid/neutral.first` (E08) was played on a build nobody can name. It is packed as the evidence of that entry,
   with code `unknown`, and cannot be played again.
 
