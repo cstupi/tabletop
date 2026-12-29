@@ -36,6 +36,7 @@ namespace Tabletop.Protocol;
 [JsonDerivedType(typeof(ObjectiveDestroyed), "objective_destroyed")]
 [JsonDerivedType(typeof(ObjectiveCarried), "objective_carried")]
 [JsonDerivedType(typeof(ObjectiveDropped), "objective_dropped")]
+[JsonDerivedType(typeof(ZonesSwapped), "zones_swapped")]
 public abstract record EventPayload;
 
 // Scheduler

@@ -133,6 +133,11 @@ public sealed class EventApplier(Board board, GameInfo game)
                 p.MarkersMut[d.MarkerId] = dropped with { Position = d.Position };
                 p.CarriedMarkersMut.Remove(d.MarkerId); break;
             case ObjectiveDestroyed r: p.DestroyedMarkersMut.Add(r.MarkerId); p.ControlMut.Remove(r.MarkerId); break;
+            case ZonesSwapped z:
+                var zones = p.Board.Table.Zones;
+                var shapeA = zones.First(x => x.TeamOrdinal == z.TeamOrdinalA).Shape; var shapeB = zones.First(x => x.TeamOrdinal == z.TeamOrdinalB).Shape;
+                p.Board = p.Board with { Table = p.Board.Table with { Zones = [.. zones.Select(x => x.TeamOrdinal == z.TeamOrdinalA ? x with { Shape = shapeB } : x.TeamOrdinal == z.TeamOrdinalB ? x with { Shape = shapeA } : x)] } };
+                break;
             default: throw new NotSupportedException($"Unknown state change {change.GetType().Name}");
         }
     }

@@ -53,6 +53,7 @@ export function describe(e: GameEvent, n: Names): string {
     case 'round_ended':
       text = `ended round ${p.round}${p.changes.length === 0 ? '' : `: ${p.changes.map((c) => roundChange(c, n)).join(', ')}`}`; break;
     case 'objective_carried': case 'objective_dropped': text = roundChange(p, n); break;
+    case 'zones_swapped': text = 'the deployment zones changed sides'; break;
     case 'objective_destroyed': text = `destroyed ${n.marker(p.markerId)}`; break;
     // a menu edit; inside round_ended the same change reads "took"
     case 'objective_control_set':

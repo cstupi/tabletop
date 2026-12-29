@@ -24,6 +24,7 @@ namespace Tabletop.Protocol;
 [JsonDerivedType(typeof(ObjectiveDestroyed), "objective_destroyed")]
 [JsonDerivedType(typeof(ObjectiveCarried), "objective_carried")]
 [JsonDerivedType(typeof(ObjectiveDropped), "objective_dropped")]
+[JsonDerivedType(typeof(ZonesSwapped), "zones_swapped")]
 public abstract record StateChange : EventPayload;
 
 /// <summary>Start and stop for each model. Deployment, hand moves, casualties, embarking: all this one kind. Rule: the rule that placed them there
@@ -50,3 +51,6 @@ public sealed record ObjectiveDestroyed(Guid MarkerId) : StateChange;
 public sealed record ObjectiveCarried(Guid MarkerId, Guid UnitId) : StateChange;
 /// <summary>A carried objective marker put back on the table, its control unchanged.</summary>
 public sealed record ObjectiveDropped(Guid MarkerId, Point3 Position) : StateChange;
+
+/// <summary>Two teams' deployment zones change hands: the roll-off winner deployed into the other one (p.6).</summary>
+public sealed record ZonesSwapped(int TeamOrdinalA, int TeamOrdinalB) : StateChange;

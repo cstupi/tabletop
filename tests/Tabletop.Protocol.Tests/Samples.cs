@@ -67,6 +67,7 @@ public static class Samples
         new MarkerMoved(Objective.Id, new Point3(2, 2, 0), new Yaw(90)),
         new GameEnded("over", [Team1]),
         new RoundEnded(4, [new ObjectiveControlSet(Objective.Id, Team1), new ScoreSet(Team1, 4, 4)]), new ObjectiveDestroyed(Objective.Id), new ObjectiveCarried(Objective.Id, Unit), new ObjectiveDropped(Objective.Id, new Point3(3, 2, 0)), new ObjectiveControlSet(Objective.Id, null),
+        new ZonesSwapped(1, 2),
     ];
     public static readonly Command[] Commands =
     [

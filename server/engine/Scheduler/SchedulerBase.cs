@@ -30,6 +30,7 @@ public abstract class SchedulerBase(PropertySet properties) : IScheduler
 
         var stale = StaleAsks(state, log);
         if (stale.Count > 0) return stale;
+        if (s.Round == 0 && state.Rules.DeploymentSideChange(state) is { } side) return [side];
         if (s.Round == 0 && s.ActiveTeamId is { } deploying && Withdrawn(state, log, deploying) is { Count: > 0 } withdrawn) return withdrawn;
         if (state.Projection.OpenAsks.Count > 0) return [];                                       // an unframed Ask of ours (or a boundary hook's) is live: wait for its answer
         if (s.Round >= 1 && s.Phase is { } phase && state.Rules.PhasesBeforeRounds.Contains(phase)) return [new PhaseStarted(RoundsPhase)];   // set_round from the menu mid-deployment: the pre-round phases are over

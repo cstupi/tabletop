@@ -80,6 +80,7 @@ export function lineOf(event: GameEvent, after: Projection, ordinals: ReadonlyMa
     case 'objective_destroyed': return `${marker(after, e.markerId)} destroyed`;
     case 'objective_carried': return `${unit(after, e.unitId)} carries ${marker(after, e.markerId)}`;
     case 'objective_dropped': return `${marker(after, e.markerId)} dropped`;
+    case 'zones_swapped': return 'deployment zones changed sides';
     case 'marker_moved': return 'marker moved';
     case 'round_ended': return `Round ${e.round} ended`;
     case 'objective_control_set':

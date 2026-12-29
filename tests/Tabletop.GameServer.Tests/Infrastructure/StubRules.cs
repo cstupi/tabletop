@@ -68,6 +68,7 @@ public sealed class WithSequences(IGameRules inner, params Sequence[] extra) : I
     public bool HasLegalTurn(GameState state, PropertySet properties, Guid teamId) => inner.HasLegalTurn(state, properties, teamId);
     public Tabletop.Engine.Scheduler.Activation? ReadAnswer(GameState state, Guid teamId, AskAnswer answer) => inner.ReadAnswer(state, teamId, answer);
     public bool ActivationComplete(GameState state, Tabletop.Engine.Scheduler.Activation activation) => inner.ActivationComplete(state, activation);
+    public StateChange? DeploymentSideChange(GameState state) => inner.DeploymentSideChange(state);
     public bool ActivationWithdrawn(GameState state, Tabletop.Engine.Scheduler.Activation activation, long answeredAt) => inner.ActivationWithdrawn(state, activation, answeredAt);
     public Tabletop.Engine.Scheduler.HookResult RoundBoundaryStep(GameState state, PropertySet properties, int round, IReadOnlyList<Guid> order) => inner.RoundBoundaryStep(state, properties, round, order);
     public GameEndingBreach? JudgeAdvance(GameState state, PropertySet properties, IReadOnlyList<EventPayload> proposed) => inner.JudgeAdvance(state, properties, proposed);

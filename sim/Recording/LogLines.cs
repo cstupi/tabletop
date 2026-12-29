@@ -37,6 +37,7 @@ public static class LogLines
         ObjectiveDestroyed r => $"{Marker(after, r.MarkerId)} destroyed",
         ObjectiveCarried c => $"{Unit(after, c.UnitId)} carries {Marker(after, c.MarkerId)}",
         ObjectiveDropped d => $"{Marker(after, d.MarkerId)} dropped",
+        ZonesSwapped => "deployment zones changed sides",
         ScoreSet s => $"{Team(ordinals, s.TeamId)} scores {s.Score}",
         MarkerMoved => "marker moved",
         RoundEnded r => $"Round {r.Round} ended",

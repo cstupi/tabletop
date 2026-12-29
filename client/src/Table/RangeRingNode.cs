@@ -108,7 +108,7 @@ public partial class RangeRingNode : Node3D
         if (_s.IsWatching || _s.Projection is not { } p || _s.Game is not { } game || MyMidDeploy(p) is not { ZoneReach: not null } mid
             || ZoneReachArea.OrdinalOf(p, game, mid) is not { } ordinal) return null;
         var colour = Palette.Team(ordinal);
-        var key = (mid.UnitId, mid.ZoneReach, ordinal, p.Board.Table.Size, p.Board.Table.Zones.Count, _s.Zones);
+        var key = (mid.UnitId, mid.ZoneReach, ordinal, p.Board.Table.Size, string.Join('|', p.Board.Table.Zones.Select(z => $"{z.TeamOrdinal}:{z.Shape}")), _s.Zones);
         if (_reachKept is not { } kept || !Equals(kept.Key, key))
             _reachKept = kept = (key, Shape(ZoneReachArea.Of(p, game, mid, _s.Zones) is { } ring ? [ring] : [], colour));
         return kept.Rings.Rings.Count > 0 ? (kept.Rings, colour) : null;

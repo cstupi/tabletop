@@ -49,6 +49,7 @@ public static class LogText
             ObjectiveDestroyed r => $"destroyed {n.Marker(r.MarkerId)}",
             ObjectiveCarried o => PickedUp(o, n),
             ObjectiveDropped d => Dropped(d, n),
+            ZonesSwapped => "the deployment zones changed sides",
             ObjectiveControlSet { TeamId: { } team } o => $"gave {n.Marker(o.MarkerId)} to {n.Team(team)}",   // a menu edit; inside round_ended the same change reads "took"
             ObjectiveControlSet o => $"made {n.Marker(o.MarkerId)} neutral",
             GameEnded g => $"Game ended: {Reason(g)}{Result(g.Winners, n)}",

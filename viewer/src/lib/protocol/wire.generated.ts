@@ -285,7 +285,7 @@ export interface EndSetup {
 
 export type Enforcement = 'silent' | 'warn' | 'strict';
 
-export type EventPayload = RoundStarted | RoundEnded | GameEnded | TurnStarted | TurnEnded | PhaseStarted | SequenceStarted | StepCompleted | SequenceFinished | SequenceAbandoned | AskOpened | AskAnswered | AskClosed | DiceRerolled | DiceEdited | Undone | ModelsMoved | WoundsSet | ConditionSet | ActionRecorded | ActionRecordCleared | GrantAdded | GrantRemoved | SpellTokensSet | WoundsThisActivationSet | ScoreSet | MarkerMoved | ObjectiveControlSet | ObjectiveDestroyed | ObjectiveCarried | ObjectiveDropped;
+export type EventPayload = RoundStarted | RoundEnded | GameEnded | TurnStarted | TurnEnded | PhaseStarted | SequenceStarted | StepCompleted | SequenceFinished | SequenceAbandoned | AskOpened | AskAnswered | AskClosed | DiceRerolled | DiceEdited | Undone | ModelsMoved | WoundsSet | ConditionSet | ActionRecorded | ActionRecordCleared | GrantAdded | GrantRemoved | SpellTokensSet | WoundsThisActivationSet | ScoreSet | MarkerMoved | ObjectiveControlSet | ObjectiveDestroyed | ObjectiveCarried | ObjectiveDropped | ZonesSwapped;
 
 export interface EventsMessage {
   readonly kind: 'events';
@@ -1011,7 +1011,7 @@ export interface StartSetup {
   readonly kind: 'start_setup';
 }
 
-export type StateChange = ModelsMoved | WoundsSet | ConditionSet | ActionRecorded | ActionRecordCleared | GrantAdded | GrantRemoved | SpellTokensSet | WoundsThisActivationSet | ScoreSet | MarkerMoved | ObjectiveControlSet | ObjectiveDestroyed | ObjectiveCarried | ObjectiveDropped;
+export type StateChange = ModelsMoved | WoundsSet | ConditionSet | ActionRecorded | ActionRecordCleared | GrantAdded | GrantRemoved | SpellTokensSet | WoundsThisActivationSet | ScoreSet | MarkerMoved | ObjectiveControlSet | ObjectiveDestroyed | ObjectiveCarried | ObjectiveDropped | ZonesSwapped;
 
 export interface StepCompleted {
   readonly kind: 'step_completed';
@@ -1241,4 +1241,10 @@ export interface Yaw {
 export interface ZoneLegs {
   readonly sideBattleLong: number;
   readonly sideBattleShort: number;
+}
+
+export interface ZonesSwapped {
+  readonly kind: 'zones_swapped';
+  readonly teamOrdinalA: number;
+  readonly teamOrdinalB: number;
 }
