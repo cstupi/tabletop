@@ -41,8 +41,15 @@ public partial class ComputerArmyTests
     [InlineData("alien-hives", "Alien Hives"), InlineData("robot-legions", "Robot Legions")]
     [InlineData("human-empire", "Human Empire", RuleSets.Aof36Id), InlineData("orcs", "Orcs", RuleSets.Aof36Id), InlineData("chivalrous-kingdoms", "Chivalrous Kingdoms", RuleSets.Aof36Id)]
     [InlineData("shadow-stalkers", "Shadow Stalkers", RuleSets.Aof36Id), InlineData("dwarves", "Dwarves", RuleSets.Aof36Id)]
-    public void A_shipped_army_is_the_import_of_its_list(string file, string name, string rules = RuleSets.Gf360Id)
+    [InlineData("battle-brothers", "Battle Brothers", RuleSets.Gf360Id, 2000), InlineData("orc-marauders", "Orc Marauders", RuleSets.Gf360Id, 2000)]
+    [InlineData("dark-elf-raiders", "Dark Elf Raiders", RuleSets.Gf360Id, 2000), InlineData("alien-hives", "Alien Hives", RuleSets.Gf360Id, 2000)]
+    [InlineData("robot-legions", "Robot Legions", RuleSets.Gf360Id, 2000)]
+    [InlineData("human-empire", "Human Empire", RuleSets.Aof36Id, 1500), InlineData("orcs", "Orcs", RuleSets.Aof36Id, 1500)]
+    [InlineData("chivalrous-kingdoms", "Chivalrous Kingdoms", RuleSets.Aof36Id, 1500), InlineData("shadow-stalkers", "Shadow Stalkers", RuleSets.Aof36Id, 1500)]
+    [InlineData("dwarves", "Dwarves", RuleSets.Aof36Id, 1500)]
+    public void A_shipped_army_is_the_import_of_its_list(string file, string name, string rules = RuleSets.Gf360Id, int? size = null)
     {
+        if (size is not null) file = $"{file}-{size}";
         var catalog = Catalog(rules);
         Assert.Equal(PropertyLevel.Model, catalog["Tough"]);
         var list = ArmyForgeClient.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"ai-{file}.json")));
@@ -52,7 +59,7 @@ public partial class ComputerArmyTests
             File.WriteAllText(Path.Combine(Root(), $"ai/Armies/{file}.json"), JsonSerializer.Serialize(imported, new JsonSerializerOptions(ContentJson.Options) { WriteIndented = true }) + "\n");
             return;
         }
-        Assert.Equal(Shape(imported), Shape(ComputerArmies.For(rules, name)));
+        Assert.Equal(Shape(imported), Shape(ComputerArmies.For(rules, name, size)));
     }
 
     [Theory]

@@ -44,12 +44,12 @@ public class ComputerArmiesTests
         Assert.Equal(Ids(Army).Count(), Ids(Army).Distinct().Count());
     }
 
-    public static TheoryData<string, string> Names
+    public static TheoryData<string, string, int> Names
     {
         get
         {
-            var data = new TheoryData<string, string>();
-            foreach (var r in ComputerArmies.RuleSetsPlayed) foreach (var a in ComputerArmies.All(r.Id)) data.Add(r.Id, a.Name);
+            var data = new TheoryData<string, string, int>();
+            foreach (var r in ComputerArmies.RuleSetsPlayed) foreach (var s in ComputerArmies.Sizes(r.Id)) foreach (var a in ComputerArmies.All(r.Id, s)) data.Add(r.Id, a.Name, s);
             return data;
         }
     }
@@ -69,7 +69,30 @@ public class ComputerArmiesTests
     public void No_two_armies_share_a_name() => Assert.Equal(10, ComputerArmies.RuleSetsPlayed.SelectMany(r => ComputerArmies.All(r.Id)).Select(a => a.Name).Distinct().Count());
 
     /// <summary>Age of Fantasy runs on three quarters of Grimdark Future's points: its 750 is the other's 1,000.</summary>
-    static int Size(string rules) => rules == "age-of-fantasy-3.6" ? 750 : 1000;
+    [Fact]
+    public void It_has_armies_of_two_sizes_in_each_game()
+    {
+        Assert.Equal([1000, 2000], ComputerArmies.Sizes("grimdark-future-3.6"));
+        Assert.Equal([750, 1500], ComputerArmies.Sizes("age-of-fantasy-3.6"));
+    }
+
+    [Fact]
+    public void A_size_brings_the_same_factions_and_styles() => Assert.All(ComputerArmies.RuleSetsPlayed, r => Assert.All(ComputerArmies.Sizes(r.Id), s =>
+        Assert.Equal(ComputerArmies.All(r.Id).Select(a => (a.Name, a.Style)), ComputerArmies.All(r.Id, s).Select(a => (a.Name, a.Style)))));
+
+    /// <summary>Force Organisation at 2,000 points of Grimdark Future and 1,500 of Age of Fantasy, the same but for the points: ten units, four Heroes, three
+    /// of a unit (two joined into one count once), none over 35% of the army, a hundred models or Tough.</summary>
+    [Theory, InlineData("grimdark-future-3.6", 2000), InlineData("age-of-fantasy-3.6", 1500)]
+    public void A_large_army_is_within_Force_Organisation(string rules, int size) => Assert.All(ComputerArmies.All(rules, size), a =>
+    {
+        var units = ComputerArmies.For(rules, a.Name, size).Units;
+        Assert.InRange(units.Count, 1, 10);
+        Assert.All(units, u => Assert.InRange(u.Points ?? 0, 1, size * 35 / 100));
+        var models = units.SelectMany(u => u.Models.Select(m => (Unit: u, Rules: u.Properties.Concat(m.Properties).ToList()))).ToList();
+        Assert.InRange(models.Count(m => m.Rules.Any(p => p.Name == "Hero")), 1, 4);
+        Assert.InRange(models.Sum(m => Math.Max(1, m.Rules.Where(p => p.Name == "Tough").Sum(p => p.Parameter ?? 0))), 1, 100);
+        Assert.All(units.GroupBy(u => u.Name.Split(" (")[0].Split(" #")[0]), g => Assert.InRange(g.Count(), 1, 3));
+    });
 
     /// <summary>Force Organisation in Age of Fantasy: one unit for every 150 points, none worth over 35% of the army.</summary>
     [Fact]
@@ -81,19 +104,19 @@ public class ComputerArmiesTests
     });
 
     [Theory, MemberData(nameof(Names))]
-    public void Every_army_is_its_games_size_on_true_bases_with_ids_of_its_own(string rules, string name)
+    public void Every_army_is_its_games_size_on_true_bases_with_ids_of_its_own(string rules, string name, int size)
     {
-        var (army, other) = (ComputerArmies.For(rules, name), ComputerArmies.For(rules, name));
-        Assert.Equal(Size(rules), ComputerArmies.Points(army));
+        var (army, other) = (ComputerArmies.For(rules, name, size), ComputerArmies.For(rules, name, size));
+        Assert.Equal(size, ComputerArmies.Points(army));
         Assert.Null(RuleSets.Breach(army.GameSystem, army.Edition, RuleSets.Of(rules)));
         Assert.All(army.Units.SelectMany(u => u.Models), m => Assert.True(Math.Max(m.Base.A, m.Base.B) >= 32 / 25.4 - 1e-9));
         Assert.Empty(army.Units.Select(u => u.Id).Intersect(other.Units.Select(u => u.Id)));
     }
 
     [Theory, MemberData(nameof(Names))]
-    public void No_army_needs_what_the_AI_does_not_do(string gameRules, string name)
+    public void No_army_needs_what_the_AI_does_not_do(string gameRules, string name, int size)
     {
-        var rules = ComputerArmies.For(gameRules, name).Units.SelectMany(u => u.Properties.Concat(u.Models.SelectMany(m => m.Properties))).Select(p => p.Name).ToHashSet();
+        var rules = ComputerArmies.For(gameRules, name, size).Units.SelectMany(u => u.Properties.Concat(u.Models.SelectMany(m => m.Properties))).Select(p => p.Name).ToHashSet();
         Assert.Empty(rules.Intersect(["Caster", "Transport", "Aircraft"]));
     }
 

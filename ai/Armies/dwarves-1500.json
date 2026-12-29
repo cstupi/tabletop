@@ -1,0 +1,1894 @@
+{
+  "id": "01a2c355-62e5-7690-b3e8-dbb7447e2ffc",
+  "name": "Dwarves",
+  "gameSystem": "age-of-fantasy",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2c355-62e4-7a2d-b984-67abc9c052ab",
+      "ordinal": 1,
+      "name": "Mountain Warriors",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-62e3-7327-881d-d54e23cd21c8",
+          "ordinal": 1,
+          "name": "Mountain Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-7ef8-91fa-9bccf44ee179",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e3-7b9f-8dd8-ee6d745c6d98",
+          "ordinal": 2,
+          "name": "Mountain Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-7ed8-a966-9728c8ae40b4",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e3-7795-bbec-75a7a94679f8",
+          "ordinal": 3,
+          "name": "Mountain Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-78e4-ba09-786730275c59",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e3-7fe0-81c2-943e2a57021e",
+          "ordinal": 4,
+          "name": "Mountain Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-70d7-a821-4df917dacab2",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e3-7963-a3e8-71cce212e83a",
+          "ordinal": 5,
+          "name": "Mountain Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-7190-8d36-231e0939bbc7",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e3-74b6-8745-a9aa4ac78d12",
+          "ordinal": 6,
+          "name": "Mountain Warriors 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-78de-871e-e3e097d91005",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e3-7d22-a486-be167c2f131a",
+          "ordinal": 7,
+          "name": "Mountain Warriors 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-7f7c-b38a-800635d05ad6",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e3-7c92-b5f3-3fcca347f100",
+          "ordinal": 8,
+          "name": "Mountain Warriors 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-7293-a712-f30388d86cad",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e3-7123-b978-29f3cb9794f3",
+          "ordinal": 9,
+          "name": "Mountain Warriors 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-7a50-9e7e-e626aced2e0a",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e3-70ea-90a8-8987fa22dc5b",
+          "ordinal": 10,
+          "name": "Mountain Warriors 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e3-7341-844a-577c37a26d15",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-726e-8741-141f4eda2130",
+          "ordinal": 11,
+          "name": "Dwarf Champion 1",
+          "stats": {
+            "Quality": "3\u002B",
+            "Defense": "4\u002B"
+          },
+          "properties": [
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Hero"
+            },
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7e34-95a4-0cf2204a5214",
+              "name": "Master Great Weapon",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        }
+      ],
+      "points": 200
+    },
+    {
+      "id": "01a2c355-62e4-7675-a6fd-034136537cf3",
+      "ordinal": 2,
+      "name": "Iron Marksmen #1",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-62e4-70a4-bb77-94bd5533dcab",
+          "ordinal": 1,
+          "name": "Iron Marksmen 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7f3b-bcfe-d5578cc053f1",
+              "name": "Fire Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-62e4-7bc4-a310-f745a593ed00",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-7bb4-9c6b-bd5df9449471",
+          "ordinal": 2,
+          "name": "Iron Marksmen 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-77ec-bf35-ca0bbbf5e85f",
+              "name": "Fire Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-62e4-7cd8-a41b-ad0e061ca629",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-7fbd-9c3e-591d920feb35",
+          "ordinal": 3,
+          "name": "Iron Marksmen 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-79f4-ab1b-016410f9273a",
+              "name": "Fire Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-62e4-7abc-878a-3e8c506ae65e",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-7d15-8a99-4ed7d590d87b",
+          "ordinal": 4,
+          "name": "Iron Marksmen 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7251-8ff0-cf8985c8fbff",
+              "name": "Fire Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-62e4-78af-af46-7c5719daeb2d",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-7241-9093-3c978c0fce42",
+          "ordinal": 5,
+          "name": "Iron Marksmen 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-708e-8b83-d9fd1ce20b1b",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c355-62e4-7269-9905-5ba402475a50",
+              "name": "Torpedo Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                },
+                {
+                  "name": "Unstoppable"
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        }
+      ],
+      "points": 150
+    },
+    {
+      "id": "01a2c355-62e4-7e37-82c9-53502372354b",
+      "ordinal": 3,
+      "name": "Hammer Elites",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-62e4-73c8-8226-39acc2f2c220",
+          "ordinal": 1,
+          "name": "Hammer Elites 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7b5f-8410-9547d1d3dbcd",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-72ef-ba2d-84e1db348728",
+          "ordinal": 2,
+          "name": "Hammer Elites 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7f14-9c21-8d6d6d1a67ec",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-75b4-81b4-05945b2ee42e",
+          "ordinal": 3,
+          "name": "Hammer Elites 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-74bb-aa86-0347c788e427",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-7911-aad8-eb5096045702",
+          "ordinal": 4,
+          "name": "Hammer Elites 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7f77-9a88-6b50256c4ec8",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-74eb-922d-f521a0ef5682",
+          "ordinal": 5,
+          "name": "Hammer Elites 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7877-b9e3-da7cbbbf6a8d",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-7e3b-888c-f85121253ea5",
+          "ordinal": 6,
+          "name": "Hammer Elites 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7144-9cfb-58f125a4979e",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-790d-8f7e-4ffc19744bcb",
+          "ordinal": 7,
+          "name": "Hammer Elites 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7256-a6fd-f3011455a15a",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-76c5-9c7c-ffe7926c8d91",
+          "ordinal": 8,
+          "name": "Hammer Elites 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7c5f-81ca-9a6e9b118f6e",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-792e-b27b-cc67cae8e339",
+          "ordinal": 9,
+          "name": "Hammer Elites 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7510-8310-d5c70ac0ac08",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-7f1f-b57c-0c6ea1820317",
+          "ordinal": 10,
+          "name": "Hammer Elites 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Slow"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7447-a1c5-2cb91a806d97",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        }
+      ],
+      "points": 165
+    },
+    {
+      "id": "01a2c355-62e4-7d38-ad27-1c883955f473",
+      "ordinal": 4,
+      "name": "Steam-Suits",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-62e4-7ea0-b314-921bec7cc2a3",
+          "ordinal": 1,
+          "name": "Steam-Suits 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Fortified"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7d80-9f9c-8a60df4ac41a",
+              "name": "Iron Hammer",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-79e1-ae23-f2dfccd15bbc",
+          "ordinal": 2,
+          "name": "Steam-Suits 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Fortified"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7dcf-9ca1-4b9c45400c64",
+              "name": "Iron Hammer",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e4-7659-a7a0-e7cd0dd6c630",
+          "ordinal": 3,
+          "name": "Steam-Suits 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Fortified"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-7945-a8bf-dbaa06b6b9c0",
+              "name": "Iron Hammer",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        }
+      ],
+      "points": 235
+    },
+    {
+      "id": "01a2c355-62e4-7a8d-9533-02cf0ec9b262",
+      "ordinal": 5,
+      "name": "Giant Construct",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "2\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-62e4-7b8e-9133-8e92d07feca5",
+          "ordinal": 1,
+          "name": "Giant Construct 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fear",
+              "parameter": 2
+            },
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Tough",
+              "parameter": 12
+            },
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 4.724409448818898,
+            "b": 3.6220472440944884
+          },
+          "height": 4,
+          "weapons": [
+            {
+              "id": "01a2c355-62e4-77be-930f-00ce230f5173",
+              "name": "Stomp",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-62e4-7911-98ef-d86d5dfa8345",
+              "name": "Great Iron Hammer",
+              "stats": {
+                "Attacks": "8"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        }
+      ],
+      "points": 370
+    },
+    {
+      "id": "01a2c355-62e5-7ab2-a83b-46707411e0c7",
+      "ordinal": 6,
+      "name": "Iron Warriors",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-62e5-764d-81f1-96d25545c17d",
+          "ordinal": 1,
+          "name": "Iron Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-732f-b5ed-af2205e10e6f",
+              "name": "Iron Hammer",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-7d52-99c0-d25a79101de3",
+          "ordinal": 2,
+          "name": "Iron Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-7c34-8645-13841e829b8f",
+              "name": "Iron Hammer",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-7fb5-9244-61c7be457ae3",
+          "ordinal": 3,
+          "name": "Iron Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-7ef4-97a0-aac4bc9fc8fb",
+              "name": "Iron Hammer",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-7fec-99cc-cd5de5109e02",
+          "ordinal": 4,
+          "name": "Iron Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-7808-bef1-459e98ef05b1",
+              "name": "Iron Hammer",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-746a-af26-bc1dbfaacd89",
+          "ordinal": 5,
+          "name": "Iron Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-74af-9906-8758f21af262",
+              "name": "Iron Hammer",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        }
+      ],
+      "points": 125
+    },
+    {
+      "id": "01a2c355-62e5-77d8-ae66-d142547fc509",
+      "ordinal": 7,
+      "name": "Iron Marksmen #2",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-62e5-7f9b-ac59-16dfc3602462",
+          "ordinal": 1,
+          "name": "Iron Marksmen 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-7976-9553-ae0fa954cdb9",
+              "name": "Fire Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-62e5-778e-ba7f-0538b7cc1ba1",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-7d89-b6b1-f1e7a472b66f",
+          "ordinal": 2,
+          "name": "Iron Marksmen 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-7b4a-93cb-b0a85735d3aa",
+              "name": "Fire Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-62e5-7ff7-8ee5-75be3ceb608a",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-7f24-89c1-616e7af1ebb3",
+          "ordinal": 3,
+          "name": "Iron Marksmen 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-720a-bb83-7845059c16d5",
+              "name": "Fire Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-62e5-754d-876f-ca9884d54e74",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-7ee8-89f7-b74bf295c16d",
+          "ordinal": 4,
+          "name": "Iron Marksmen 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-7ed8-b8f6-199834a26fad",
+              "name": "Fire Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-62e5-76a6-adc6-8dcec6549298",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-7037-b353-10ff88048886",
+          "ordinal": 5,
+          "name": "Iron Marksmen 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-723b-8fca-a7d7c6b887fa",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c355-62e5-747b-a45e-7c9eaf2dfbdc",
+              "name": "Torpedo Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                },
+                {
+                  "name": "Unstoppable"
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        }
+      ],
+      "points": 150
+    },
+    {
+      "id": "01a2c355-62e5-7914-b304-df904d10442c",
+      "ordinal": 8,
+      "name": "Coal Golems",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-62e5-7b9e-b308-085c15caf867",
+          "ordinal": 1,
+          "name": "Coal Golems 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-733d-a141-09086c1d3a40",
+              "name": "Great Mace",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-7cd9-a4fe-c1cae920c1c1",
+          "ordinal": 2,
+          "name": "Coal Golems 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-72c7-8de3-310c26f79db4",
+              "name": "Great Mace",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        },
+        {
+          "id": "01a2c355-62e5-70bf-b8e2-115c0c9b2992",
+          "ordinal": 3,
+          "name": "Coal Golems 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Slow"
+            },
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Sturdy"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-62e5-72c3-94c9-2c0c310cc7d8",
+              "name": "Great Mace",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "RJDq2ZD7wjlAcUVB"
+        }
+      ],
+      "points": 105
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Age of Fantasy 3.6"
+}

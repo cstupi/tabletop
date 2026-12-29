@@ -49,7 +49,10 @@ SOURCES = ["ai", "libs", "server", "sim", "client/content/builtin/tables", "test
 # The AI's own armies (ai/Armies/), by game.
 ARMIES = {"gf": ["battle-brothers", "orc-marauders", "dark-elf-raiders", "alien-hives", "robot-legions"],
           "aof": ["human-empire", "orcs", "chivalrous-kingdoms", "shadow-stalkers", "dwarves"]}
-SETS = {"mirror": ("gf", False), "cross": ("gf", True), "aof": ("aof", False), "aof-cross": ("aof", True)}
+# The same factions at the large size: 2,000 points, and 1,500 in Age of Fantasy.
+ARMIES |= {"gf-large": [f"{n}-2000" for n in ARMIES["gf"]], "aof-large": [f"{n}-1500" for n in ARMIES["aof"]]}
+SETS = {"mirror": ("gf", False), "cross": ("gf", True), "aof": ("aof", False), "aof-cross": ("aof", True),
+        "large": ("gf-large", False), "large-cross": ("gf-large", True), "aof-large": ("aof-large", False), "aof-large-cross": ("aof-large", True)}
 # The AI's time limits, 10 s an activation and 0.4 s any other answer, as the sim's lines round them.
 LIMIT_ACTIVATION, LIMIT_OTHER = 9.9, 0.39
 LINE = re.compile(r"(ended|FAIL )\s+seed (\d+)\s+round (\d+)\s+(A|B|draw).*? by (\d+)\s+(\d+) commands\s+(\d+) refused\s+(\d+) fallbacks\s+"
@@ -767,7 +770,7 @@ def main(argv=None):
     s.add_argument("--a", default="medium", help="the side under test, as `sim computer` names players: hard, medium, easy, first. Medium by default")
     s.add_argument("--b", default="medium", help="its opponent, likewise")
     s.add_argument("--weights", help="A's changed weights, as in Marker=40/58/85/142,Taken=0.5")
-    s.add_argument("--armies", default="mirror", help="mirror (the default), cross, aof, aof-cross, or pairs as in orcs:dwarves,dwarves:orcs")
+    s.add_argument("--armies", default="mirror", help="mirror (the default), cross, aof, aof-cross, the same at the large size (large, large-cross, aof-large, aof-large-cross), or pairs as in orcs:dwarves,dwarves:orcs")
     s.add_argument("--seeds", required=True, help="FROM..TO, with as many even seeds as odd")
     s.add_argument("--chunk", type=int, default=40, help="seeds of one army pair to a process, 40 by default")
     s.add_argument("--worktree", default=REPO, help=there)

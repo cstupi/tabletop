@@ -1,0 +1,1249 @@
+{
+  "id": "01a2c355-7344-7fbe-aace-3d86b793abf9",
+  "name": "Shadow Stalkers",
+  "gameSystem": "age-of-fantasy",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2c355-7343-74d7-b551-af8953b31369",
+      "ordinal": 1,
+      "name": "Reapers (Hero, Tough(3), Strider Aura, Master Great Weapon)",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-7343-7446-b9ba-723bc7bd5b4a",
+          "ordinal": 1,
+          "name": "Reapers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7343-7878-815b-244b0522da35",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7343-70c4-8f0c-1f92700308d0",
+          "ordinal": 2,
+          "name": "Reapers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7343-7457-b6d6-ea8f4a7a7ad8",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7343-731c-a305-6c3b3ab63cf1",
+          "ordinal": 3,
+          "name": "Reapers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7343-7c83-8c5c-7a63b68f5e24",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7343-7b00-8d88-9d77520b1657",
+          "ordinal": 4,
+          "name": "Reapers 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7343-7116-8b51-256e5116025e",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7343-7513-b8ea-ea47436f1e56",
+          "ordinal": 5,
+          "name": "Reapers 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7343-701a-b576-2db06a16a4ed",
+              "name": "Reaper Great-Sword",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                },
+                {
+                  "name": "Shred"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7343-71e8-9001-21025897ced3",
+          "ordinal": 6,
+          "name": "Reaper Champion 1",
+          "stats": {
+            "Quality": "3\u002B",
+            "Defense": "4\u002B"
+          },
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Hero"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Strider Aura"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7343-7c92-9cae-095fd55335a7",
+              "name": "Master Great Weapon",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 225
+    },
+    {
+      "id": "01a2c355-7344-7a2d-9704-7a4f344e281f",
+      "ordinal": 2,
+      "name": "Fiends",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [
+        {
+          "name": "Ambush"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2c355-7344-7ddf-a67b-e0e08cf5b310",
+          "ordinal": 1,
+          "name": "Fiends 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-7343-7f3d-bcb4-45474119d491",
+              "name": "Venom Spitters",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-7343-747b-b509-99d5a2397b91",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-7dfe-a7e1-bdd78f360156",
+          "ordinal": 2,
+          "name": "Fiends 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-7343-7992-a041-6b376c88738e",
+              "name": "Venom Spitters",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-7343-7201-afa9-cfd2b93096cb",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-79d7-9207-8fe1885d1b5f",
+          "ordinal": 3,
+          "name": "Fiends 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-7343-7096-a7a1-a40a63dcac61",
+              "name": "Venom Spitters",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Bane"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-7343-7ba1-9965-a3b8627b0d6d",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 190
+    },
+    {
+      "id": "01a2c355-7344-72b6-a56a-ebd5b98f44bd",
+      "ordinal": 3,
+      "name": "Great Fiend",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [
+        {
+          "name": "Ambush"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2c355-7344-7483-a185-6e4f4b37c6bd",
+          "ordinal": 1,
+          "name": "Great Fiend 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Dodge"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 3.5433070866141736,
+            "b": 2.047244094488189
+          },
+          "height": 3.75,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-7969-af1f-acb14fb75ffc",
+              "name": "Jagged Claws",
+              "stats": {
+                "Attacks": "6"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 155
+    },
+    {
+      "id": "01a2c355-7344-7db9-bcfd-c77f1bd49515",
+      "ordinal": 4,
+      "name": "Great Winged Horror",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [
+        {
+          "name": "Ambush"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2c355-7344-7fed-b339-f7cb5f14d6cd",
+          "ordinal": 1,
+          "name": "Great Winged Horror 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fear",
+              "parameter": 1
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-70a6-83b1-38de3e1b74dc",
+              "name": "Stomp",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-7344-73c4-b372-e6abe77f1984",
+              "name": "Mutated Claws",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-7344-7302-baff-c154c998475e",
+              "name": "Toxic Breath",
+              "stats": {
+                "Attacks": "1",
+                "Range": "6\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                },
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 180
+    },
+    {
+      "id": "01a2c355-7344-74c9-9603-216b803b103f",
+      "ordinal": 5,
+      "name": "Great Winged Horror (Enhanced Shadowborn)",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [
+        {
+          "name": "Ambush"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2c355-7344-76c3-a61b-9fe59f81fa4a",
+          "ordinal": 1,
+          "name": "Great Winged Horror 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fear",
+              "parameter": 1
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Enhanced Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-74d0-9254-cc3ddc14326b",
+              "name": "Stomp",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-7344-7fef-ad4a-d0579bf2e86c",
+              "name": "Mutated Claws",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            },
+            {
+              "id": "01a2c355-7344-7cbe-8a79-6b5ae90ca821",
+              "name": "Toxic Breath",
+              "stats": {
+                "Attacks": "1",
+                "Range": "6\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                },
+                {
+                  "name": "Assault"
+                },
+                {
+                  "name": "Bane"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 195
+    },
+    {
+      "id": "01a2c355-7344-76fc-935f-02588dc722a4",
+      "ordinal": 6,
+      "name": "Butchers",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-7344-7f28-84a0-0987cf5777b1",
+          "ordinal": 1,
+          "name": "Butchers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ravage",
+              "parameter": 2
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-741d-9494-e7834c6ff6e1",
+              "name": "Butcher Great-Blade",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-73c9-84c6-b9b8e35d8238",
+          "ordinal": 2,
+          "name": "Butchers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ravage",
+              "parameter": 2
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-7b39-a42c-40ab7b7e329a",
+              "name": "Butcher Great-Blade",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-70fc-902b-46c29d188c47",
+          "ordinal": 3,
+          "name": "Butchers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ravage",
+              "parameter": 2
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-7dd6-9033-309922a2291d",
+              "name": "Butcher Great-Axe",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 250
+    },
+    {
+      "id": "01a2c355-7344-749d-849c-28ad25d83d62",
+      "ordinal": 7,
+      "name": "Flayer Cavalry",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-7344-7437-b062-7cc871c17509",
+          "ordinal": 1,
+          "name": "Flayer Cavalry 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-78d3-ad81-18daebbf8698",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-70d8-b455-66e90177d609",
+          "ordinal": 2,
+          "name": "Flayer Cavalry 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-765c-b3d8-98dd9ce785e9",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-7bcc-acef-c6809c3e3778",
+          "ordinal": 3,
+          "name": "Flayer Cavalry 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-7e43-a799-9a98b7afed18",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-7be1-aaf4-2dc49bbdd0b0",
+          "ordinal": 4,
+          "name": "Flayer Cavalry 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-74ad-9f1a-87f096cf5fbd",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-7690-b8f0-d7487ae43cca",
+          "ordinal": 5,
+          "name": "Flayer Cavalry 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-710b-9046-ec24ffd0c1e4",
+              "name": "Reaper Great-Sword",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                },
+                {
+                  "name": "Shred"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 185
+    },
+    {
+      "id": "01a2c355-7344-7b30-9583-e21f08e84a81",
+      "ordinal": 8,
+      "name": "Reapers",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c355-7344-7026-b503-6b08cc55a906",
+          "ordinal": 1,
+          "name": "Reapers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-750b-a80f-2b69fc6fc520",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-7a73-92ca-cc1e0aff231a",
+          "ordinal": 2,
+          "name": "Reapers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-70f5-a525-70120a4b3ae2",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-7ba3-9a08-7305c241aa2e",
+          "ordinal": 3,
+          "name": "Reapers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-7f31-a56e-5f14e33478b3",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-7a97-ae69-73d3f11333ea",
+          "ordinal": 4,
+          "name": "Reapers 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-7040-9ee6-b58309ba8b85",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c355-7344-7910-94f9-9f9ba1a5b8d5",
+          "ordinal": 5,
+          "name": "Reapers 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c355-7344-7745-945f-9a6e866a4976",
+              "name": "Reaper Great-Sword",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                },
+                {
+                  "name": "Shred"
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 120
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Age of Fantasy 3.6"
+}
