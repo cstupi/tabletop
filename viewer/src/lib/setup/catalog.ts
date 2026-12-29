@@ -1,6 +1,6 @@
 // viewer/src/lib/setup/catalog.ts
 // BuiltinCatalog's terrain entries and Place (client/src/Core/BuiltinCatalog.cs, libs/Tabletop.Content/BuiltinTerrain.cs), ported. A
-// placement of a built-in names the terrain id as its mesh (Godot's VisualRef.OfBuiltin(name)) and copies the volume, so a later
+// placement of a built-in names the terrain id as its mesh (Godot's VisualRef.OfBuiltin(name)) and copies the volumes, so a later
 // catalog never changes a placed piece.
 
 import packedCatalog from '@builtin-catalog';
@@ -8,7 +8,8 @@ import type { Api } from '../api/client';
 import { DECLARATIONS } from '../board/palette';
 import type { Point3, TerrainPlacement, TerrainVolume, Volume, Yaw } from '../protocol/wire.generated';
 
-export interface BuiltinTerrain { readonly id: string; readonly label: string; readonly volume: Volume }
+/** A built-in piece: its volumes, and the terrain list's heading it stands under where the entry names one. */
+export interface BuiltinTerrain { readonly id: string; readonly label: string; readonly volumes: readonly Volume[]; readonly group?: string }
 export interface Catalog { readonly terrain: ReadonlyMap<string, BuiltinTerrain>; readonly textures: readonly string[] }
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -16,9 +17,12 @@ const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
 interface Raw {
   meshes?: unknown; textures?: unknown; terrain?: unknown;
 }
-interface RawTerrain {
-  id?: unknown; label?: unknown; mesh?: unknown; kind?: unknown; footprint?: { kind?: unknown; a?: unknown; b?: unknown };
-  top?: unknown; declarations?: unknown; notes?: unknown;
+interface RawVolume {
+  kind?: unknown; footprint?: { kind?: unknown; a?: unknown; b?: unknown }; offset?: { x?: unknown; y?: unknown }; yaw?: unknown;
+  bottom?: unknown; top?: unknown; declarations?: unknown; notes?: unknown;
+}
+interface RawTerrain extends RawVolume {
+  id?: unknown; label?: unknown; mesh?: unknown; group?: unknown; volumes?: unknown; size?: { a?: unknown; b?: unknown; top?: unknown };
 }
 
 const names = (value: unknown, what: string): string[] => {
@@ -28,6 +32,59 @@ const names = (value: unknown, what: string): string[] => {
   return list as string[];
 };
 const inRange = (n: unknown, max: number): n is number => typeof n === 'number' && n > 0 && n <= max;
+
+/** TableState.MaxVolumesPerPiece: the most volumes one piece holds. */
+export const MAX_VOLUMES = 32;
+/** How far past its size a volume may reach: the rounding of a turned one's corners. */
+const WITHIN = 1e-6;
+
+/** One volume of an entry; `what` names it in a fault. */
+function readVolume(what: string, v: RawVolume): Volume {
+  if (typeof v.notes === 'string' && v.notes.length > 500) throw new Error(`${what} has notes over 500 characters.`);
+  if (v.kind !== 'solid' && v.kind !== 'area') throw new Error(`${what} has kind '${String(v.kind)}', not solid or area.`);
+  const f = v.footprint;
+  const footprint = f?.kind === 'circle' && inRange(f.a, 144) ? { kind: 'circle' as const, a: f.a, b: f.a }
+    : f?.kind === 'rect' && inRange(f.a, 144) && inRange(f.b, 144) ? { kind: 'rect' as const, a: f.a, b: f.b }
+    : fail(`${what} has no circle or rect footprint with positive sizes up to 144".`);
+  if (!inRange(v.top, 144)) throw new Error(`${what} has top ${String(v.top)}, not above 0 and up to 144".`);
+  const bottom = v.bottom ?? 0;
+  if (typeof bottom !== 'number' || !(bottom >= 0 && bottom < v.top)) throw new Error(`${what} has bottom ${String(bottom)}, not from 0 and under its top ${v.top}.`);
+  const x = v.offset?.x ?? 0, y = v.offset?.y ?? 0, yaw = v.yaw ?? 0;
+  if (typeof x !== 'number' || typeof y !== 'number' || typeof yaw !== 'number') throw new Error(`${what} has an offset or a yaw that is not a number.`);
+  const declared = Array.isArray(v.declarations) ? (v.declarations as unknown[]) : [];
+  for (const d of declared) {
+    if (!DECLARATIONS.includes(d as (typeof DECLARATIONS)[number])) throw new Error(`${what} declares '${String(d)}', which is not a terrain declaration.`);
+  }
+  return {
+    kind: v.kind, footprint, offset: { x, y, length: Math.hypot(x, y) }, yaw: { degrees: yaw }, bottom, top: v.top,
+    declarations: declarationsWire(declared as string[]), ...(typeof v.notes === 'string' ? { notes: v.notes } : {}),
+  };
+}
+
+/** Whether the volume, its offset and yaw counted, lies in a box a × b × top centred on the piece's origin (TerrainSize.Around). */
+function inside(v: Volume, a: number, b: number, top: number): boolean {
+  const turn = (v.yaw.degrees * Math.PI) / 180, cos = Math.abs(Math.cos(turn)), sin = Math.abs(Math.sin(turn)), f = v.footprint;
+  const [hx, hy] = f.kind === 'circle' ? [f.a, f.a] : [(cos * f.a + sin * f.b) / 2, (sin * f.a + cos * f.b) / 2];
+  return 2 * (Math.abs(v.offset.x) + hx) <= a + WITHIN && 2 * (Math.abs(v.offset.y) + hy) <= b + WITHIN && v.top <= top + WITHIN;
+}
+
+/** An entry's volumes: its own shape from the table up, or its `volumes`, each inside its `size`. */
+function volumesOf(id: string, t: RawTerrain): Volume[] {
+  if (!Array.isArray(t.volumes) || t.volumes.length === 0) {
+    if (t.size != null) throw new Error(`Terrain '${id}' has a size but no volumes.`);
+    return [readVolume(`Terrain '${id}'`, { kind: t.kind, footprint: t.footprint, top: t.top, declarations: t.declarations, notes: t.notes })];
+  }
+  if (t.kind != null || t.footprint != null || t.top != null || t.declarations != null || t.notes != null) {
+    throw new Error(`Terrain '${id}' has volumes and a shape of its own: kind, footprint, top, declarations and notes go in each volume.`);
+  }
+  const a = t.size?.a, b = t.size?.b, top = t.size?.top;
+  if (!inRange(a, 144) || !inRange(b, 144) || !inRange(top, 144)) throw new Error(`Terrain '${id}' has volumes but no size with a, b and top above 0 and up to 144".`);
+  if (t.volumes.length > MAX_VOLUMES) throw new Error(`Terrain '${id}' has ${t.volumes.length} volumes, over ${MAX_VOLUMES}.`);
+  const volumes = (t.volumes as (RawVolume | null)[]).map((v, i) => readVolume(`Terrain '${id}' volume ${i + 1}`, v ?? {}));
+  const out = volumes.findIndex((v) => !inside(v, a, b, top));
+  if (out >= 0) throw new Error(`Terrain '${id}' volume ${out + 1} reaches outside its size.`);
+  return volumes;
+}
 
 /** BuiltinCatalog.Parse's terrain and texture checks; throws Error naming the first fault (Godot's messages). */
 export function parseCatalog(json: unknown): Catalog {
@@ -43,25 +100,9 @@ export function parseCatalog(json: unknown): Catalog {
     const id = typeof t.id === 'string' && NAME.test(t.id) ? t.id : fail(`Terrain id '${String(t.id)}' is not a name.`);
     if (terrain.has(id)) throw new Error(`Terrain '${id}' is listed twice.`);
     if (typeof t.label !== 'string' || t.label.trim() === '' || t.label.length > 64) throw new Error(`Terrain '${id}' has no label, or one over 64 characters.`);
-    if (typeof t.notes === 'string' && t.notes.length > 500) throw new Error(`Terrain '${id}' has notes over 500 characters.`);
     if (typeof t.mesh !== 'string' || !meshes.includes(t.mesh)) throw new Error(`Terrain '${id}' names mesh '${String(t.mesh)}', which the catalog does not list.`);
-    if (t.kind !== 'solid' && t.kind !== 'area') throw new Error(`Terrain '${id}' has kind '${String(t.kind)}', not solid or area.`);
-    const f = t.footprint;
-    const footprint = f?.kind === 'circle' && inRange(f.a, 144) ? { kind: 'circle' as const, a: f.a, b: f.a }
-      : f?.kind === 'rect' && inRange(f.a, 144) && inRange(f.b, 144) ? { kind: 'rect' as const, a: f.a, b: f.b }
-      : fail(`Terrain '${id}' has no circle or rect footprint with positive sizes up to 144".`);
-    if (!inRange(t.top, 144)) throw new Error(`Terrain '${id}' has top ${String(t.top)}, not above 0 and up to 144".`);
-    const declared = Array.isArray(t.declarations) ? (t.declarations as unknown[]) : [];
-    for (const d of declared) {
-      if (!DECLARATIONS.includes(d as (typeof DECLARATIONS)[number])) throw new Error(`Terrain '${id}' declares '${String(d)}', which is not a terrain declaration.`);
-    }
-    terrain.set(id, {
-      id, label: t.label,
-      volume: {
-        kind: t.kind, footprint, offset: { x: 0, y: 0, length: 0 }, yaw: { degrees: 0 }, bottom: 0, top: t.top,
-        declarations: declarationsWire(declared as string[]), ...(typeof t.notes === 'string' ? { notes: t.notes } : {}),
-      },
-    });
+    if (t.group != null && (typeof t.group !== 'string' || t.group.trim() === '' || t.group.length > 64)) throw new Error(`Terrain '${id}' has a blank group, or one over 64 characters.`);
+    terrain.set(id, { id, label: t.label, volumes: volumesOf(id, t), ...(typeof t.group === 'string' ? { group: t.group } : {}) });
   }
   if (terrain.size === 0) throw new Error('The catalog has no terrain.');
   return { terrain, textures };
@@ -80,16 +121,16 @@ export function declarationsWire(declared: readonly string[]): string {
   return present.length === 0 ? 'none' : present.join(', ');
 }
 
-/** BuiltinCatalog.Place: a new placement of the built-in with one volume copied from the catalog, new ids. */
+/** BuiltinCatalog.Place: a new placement of the built-in with the entry's volumes copied from the catalog, new ids. */
 export function placeBuiltin(entry: BuiltinTerrain, position: Point3, yaw: Yaw, scale = 1): TerrainPlacement {
   return {
     id: crypto.randomUUID(), mesh: { builtin: entry.id }, position, yaw, scale,
-    volumes: [{ id: crypto.randomUUID(), volume: entry.volume }],
+    volumes: volumesOfBuiltin(entry),
   };
 }
 
-/** The built-in's volume list as a fresh set of ids (Reset volumes). */
-export const volumesOfBuiltin = (entry: BuiltinTerrain): TerrainVolume[] => [{ id: crypto.randomUUID(), volume: entry.volume }];
+/** The built-in's volumes, each under a new id (Reset volumes). */
+export const volumesOfBuiltin = (entry: BuiltinTerrain): TerrainVolume[] => entry.volumes.map((volume) => ({ id: crypto.randomUUID(), volume }));
 
 /** AddLibraryTerrain: the asset's volumes with new ids, scale 1 (the asset's own scale is already in its mesh and volumes). */
 export function placeAsset(assetId: string, volumes: readonly TerrainVolume[], position: Point3): TerrainPlacement {

@@ -21,10 +21,10 @@ public static partial class RandomTables
             if (spots is null) { unplaced.AddRange(unit.Members.Select(m => m.Piece.Name)); continue; }
             foreach (var s in spots)
             {
-                var volume = new TerrainVolume(NewId(rng), s.Piece.Volume);
-                var placement = new TerrainPlacement(NewId(rng), VisualRef.OfBuiltin(s.Piece.Name), new Point3(s.At.X, s.At.Y, 0), new Yaw(s.Yaw), 1, [volume]);
+                var volumes = s.Piece.Volumes.Select(v => new TerrainVolume(NewId(rng), v)).ToList();
+                var placement = new TerrainPlacement(NewId(rng), VisualRef.OfBuiltin(s.Piece.Name), new Point3(s.At.X, s.At.Y, 0), new Yaw(s.Yaw), 1, volumes);
                 laid.Add(new LaidPiece(placement, s.Team));
-                standing.AddRange(placement.WorldVolumes());
+                standing.Add(Bounds(s.Piece, s.At, s.Yaw));
             }
         }
         return (laid, unplaced);
@@ -44,10 +44,10 @@ public static partial class RandomTables
         var stand = new List<WorldVolume>();
         bool Fits(Piece piece, Point2 at, double yaw)
         {
-            var volumes = new WorldVolume(Guid.Empty, piece.Volume, new TerrainTransform(new Point3(at.X, at.Y, 0), new Yaw(yaw), 1));
-            if (!Table.ContainsVolume(size, volumes)) return false;
-            if (standing.Any(s => TooClose(volumes, s, gap)) || stand.Any(s => TooClose(volumes, s, gap))) return false;
-            stand.Add(volumes);
+            var bounds = Bounds(piece, at, yaw);
+            if (!Table.ContainsVolume(size, bounds)) return false;
+            if (standing.Any(s => TooClose(bounds, s, gap)) || stand.Any(s => TooClose(bounds, s, gap))) return false;
+            stand.Add(bounds);
             return true;
         }
 
@@ -84,6 +84,8 @@ public static partial class RandomTables
             }
         }
     }
+
+    static WorldVolume Bounds(Piece piece, Point2 at, double yaw) => new(Guid.Empty, piece.Bounds, new TerrainTransform(new Point3(at.X, at.Y, 0), new Yaw(yaw), 1));
 
     /// <summary>Closer than the gap; footprints whose bounding circles are the gap apart are not measured.</summary>
     static bool TooClose(WorldVolume a, WorldVolume b, double gap) =>

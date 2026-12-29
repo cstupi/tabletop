@@ -41,6 +41,24 @@ public class SetupPanelTests
     }
 
     [Fact]
+    public void A_named_group_is_its_own_heading_after_the_others_and_the_search_finds_its_pieces()
+    {
+        IReadOnlyCollection<BuiltinTerrain> catalog = [.. LevelPieces.Catalog.Terrain.Values, .. Catalog];
+        Assert.Equal([.. TerrainGroups.Of(Catalog).Select(g => g.Title), "Test village"], TerrainGroups.Of(catalog).Select(g => g.Title));
+        Assert.Equal(["Two Floors"], TerrainGroups.Of(catalog)[^1].Entries.Select(e => e.Label));
+        Assert.Equal("Test village", Assert.Single(TerrainGroups.Of(catalog, "two fl")).Title);
+        Assert.Equal(["two-floors"], TerrainGroups.Of(catalog, "village").SelectMany(g => g.Entries).Select(e => e.Name));
+        Assert.Equal("Cover, Impassable, Blocks line of sight", TerrainGroups.Summary(LevelPieces.Catalog.Terrain["two-floors"]));   // the union of its volumes'
+
+        var tiles = TerrainTiles.Of(catalog);
+        Assert.Equal("two-floors", tiles[^1].Entry.Name);
+        Assert.Equal(TerrainTiles.BlocksSight, tiles[^1].Kind);
+        Assert.Equal([null, "Test village"], TerrainTiles.Sections(tiles).Select(s => s.Heading));
+        Assert.Equal(tiles, TerrainTiles.Sections(tiles).SelectMany(s => s.Tiles));
+        Assert.Equal([null], TerrainTiles.Sections(TerrainTiles.Of(Catalog)).Select(s => s.Heading));
+    }
+
+    [Fact]
     public void A_row_says_what_the_piece_does_in_the_browsers_words()
     {
         Assert.Equal("Cover, Difficult, Blocks line of sight, See in and out", TerrainGroups.Summary(BuiltinContent.Packed.Terrain["large-forest"]));

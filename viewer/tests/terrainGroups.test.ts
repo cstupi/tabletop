@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import packed from '@builtin-catalog';
+import levels from '../../tests/Tabletop.Content.Tests/level-pieces.json';
 import { parseCatalog } from '../src/lib/setup/catalog';
-import { OPEN_GROUP, matches, terrainGroups, terrainSummary, textureLabel, wordsOfName, zoneStyleLabel } from '../src/lib/setup/terrainGroups';
+import { OPEN_GROUP, matches, terrainGroups, terrainSummary, terrainTiles, textureLabel, tileSections, wordsOfName, zoneStyleLabel } from '../src/lib/setup/terrainGroups';
 import { ZONE_STYLES } from '../src/lib/setup/edits';
 
 const catalog = parseCatalog(packed);
@@ -36,6 +37,23 @@ describe('the terrain list', () => {
     expect(terrainGroups(catalog, 'zzz')).toEqual([]);
     expect(matches(catalog.terrain.get('barricade')!, 'diff')).toBe(true);
     expect(matches(catalog.terrain.get('barricade')!, 'arricade')).toBe(false);
+  });
+
+  it('a named group is its own heading after the others, and the search finds its pieces', () => {
+    const level = parseCatalog(levels.catalog);
+    const both = { ...catalog, terrain: new Map([...level.terrain, ...catalog.terrain]) };
+    const groups = terrainGroups(both);
+    expect(groups.map((g) => g.title)).toEqual([...terrainGroups(catalog).map((g) => g.title), 'Test village']);
+    expect(groups.at(-1)!.entries.map((e) => e.label)).toEqual(['Two Floors']);
+    expect(terrainGroups(both, 'two fl').map((g) => g.title)).toEqual(['Test village']);
+    expect(terrainGroups(both, 'village').flatMap((g) => g.entries.map((e) => e.id))).toEqual(['two-floors']);
+    expect(terrainSummary(level.terrain.get('two-floors')!)).toBe('Cover, Impassable, Blocks line of sight');
+
+    const tiles = terrainTiles(both);
+    expect([tiles.at(-1)!.entry.id, tiles.at(-1)!.kind.key]).toEqual(['two-floors', 'blocks-sight']);
+    expect(tileSections(tiles).map((s) => s.heading)).toEqual([null, 'Test village']);
+    expect(tileSections(tiles).flatMap((s) => s.tiles)).toEqual(tiles);
+    expect(tileSections(terrainTiles(catalog)).map((s) => s.heading)).toEqual([null]);
   });
 
   it('says what a piece does in words', () => {

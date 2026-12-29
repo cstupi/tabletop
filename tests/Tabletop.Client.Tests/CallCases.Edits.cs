@@ -240,8 +240,8 @@ public static partial class CallCases
         yield return E("dropBuiltin", "terrain", Obj(("name", "large-sight-blocker"), ("x", at.X), ("y", at.Y)),
             s => SetupEdits.DropBuiltin("large-sight-blocker", s.Draft!.Terrain, at));
         var assetDraws = new[] { 0.0, 0.99 };
-        yield return E("addAsset", "terrain", Obj(("assetId", S(AssetId)), ("volumes", J(new[] { ruin.Volume })), ("draws", J(assetDraws))),
-            s => SetupEdits.AddAsset(AssetId, [ruin.Volume], s.Draft!.Size, Draw(assetDraws)));
+        yield return E("addAsset", "terrain", Obj(("assetId", S(AssetId)), ("volumes", J(new[] { ruin.Volumes[0] })), ("draws", J(assetDraws))),
+            s => SetupEdits.AddAsset(AssetId, [ruin.Volumes[0]], s.Draft!.Size, Draw(assetDraws)));
         yield return E("random", "calls/selfplay", Obj(("terrain", J(terrain.Board.Table.Terrain))),
             s => SetupEdits.Random(s.Draft!, new RandomTable(0, terrain.Board.Table.Terrain, [], [])));
         yield return E("clear", "terrain", Obj(), s => SetupEdits.ClearTerrain(s.Draft!));

@@ -40,6 +40,15 @@ export const inches = (v: number): string => String(Number(v.toFixed(1)));
 /** Degrees counter-clockwise from above, whole, 0–359. */
 export const facingOf = (yaw: Yaw): number => (((Math.round(yaw.degrees) % 360) + 360) % 360);
 
+/** TerrainCardContent.VolumeLines: each height range of a piece of several volumes with what it declares and its tint, once however many
+ *  volumes share it; empty for a piece of one. */
+export function volumeLines(card: TerrainCard): { readonly text: string; readonly colour: string }[] {
+  if (card.volumes.length < 2) return [];
+  const lines = new Map<string, { text: string; colour: string }>();
+  for (const v of card.volumes) { const text = `${v.heights} · ${v.declarations.join(', ')}`; if (!lines.has(text)) lines.set(text, { text, colour: v.colour }); }
+  return [...lines.values()];
+}
+
 const heightsOf = (t: TerrainPlacement, v: Volume): string => `${inches(t.position.z + v.bottom * t.scale)}–${inches(t.position.z + v.top * t.scale)}"`;
 const footprintOf = (v: Volume, scale: number): string => v.footprint.kind === 'circle'
   ? `${inches(2 * v.footprint.a * scale)}" across`

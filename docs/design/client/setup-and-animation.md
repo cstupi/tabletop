@@ -40,7 +40,7 @@ Table section names the 12–144" range; a layout name (Enter saves) and a marke
 name in a menu dialog stop at 64 characters, a volume's notes at 500; an empty or invalid layout name
 is caught before the request.
 
-The built-in catalog is data, `client/content/builtin/catalog.json`: 38 terrain names with their `Volume` and
+The built-in catalog is data, `client/content/builtin/catalog.json`: 38 terrain names with their volumes and
 declarations and the mesh each draws with, and seven textures. The client packs it (`BuiltinContent.Packed`) with its
 meshes and textures, and the server publishes it with each release, which the client caches and uses in place of the
 packed one (spec `2026-10-18-builtin-content-from-server-design.md`). `BuiltinContent` adds two marker visuals and the

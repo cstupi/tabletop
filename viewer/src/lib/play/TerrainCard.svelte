@@ -1,11 +1,11 @@
 <!-- viewer/src/lib/play/TerrainCard.svelte -->
 <!-- The selected terrain piece in play (client/src/Hud/TerrainCard.cs RenderEffects), in the unit card's place: a band in its strongest
      effect's colour with its name and height, then each effect as a large icon in its colour, its word and the server's sentence of what it
-     does to a unit; a piece of several volumes lists each with its tint; facing and scale, dim. No edits. The board fills the piece's
+     does to a unit; a piece of several volumes lists what they are, each with its tint; facing and scale, dim. No edits. The board fills the piece's
      volumes in the same colours while it is selected. -->
 <script lang="ts">
   import type { TerrainCard } from '../setup/terrainCard';
-  import { inches } from '../setup/terrainCard';
+  import { inches, volumeLines } from '../setup/terrainCard';
   import HudIcon from './HudIcon.svelte';
   import { primaryEffect } from './terrainEffects';
 
@@ -26,11 +26,9 @@
       </li>
     {/each}
   </ul>
-  {#if card.volumes.length > 1}
-    {#each card.volumes as v (v.id)}
-      <p class="meta volume"><span class="swatch" style:--effect={v.colour}></span>{v.heights} · {v.declarations.join(', ')}</p>
-    {/each}
-  {/if}
+  {#each volumeLines(card) as line (line.text)}
+    <p class="meta volume"><span class="swatch" style:--effect={line.colour}></span>{line.text}</p>
+  {/each}
   {#each card.volumes as v (v.id)}{#if v.notes !== null}<p class="meta">{v.notes}</p>{/if}{/each}
   <p class="meta">Facing {card.facing}°{#if card.scale !== 1} · Scale ×{inches(card.scale)}{/if}</p>
 </section>
