@@ -67,11 +67,32 @@ public class SurfacesTests
     }
 
     [Fact]
-    public void A_deck_a_little_over_a_higher_one_or_a_hill_is_lifted_as_ever()
+    public void A_deck_a_little_over_a_higher_one_or_a_wall_is_lifted_as_ever()
     {
         var piece = Fx.Box(16.9, 20, 7, 3.5, 2.75, 3);                                   // to x 20.4
         Assert.Equal(3.1, Collision.RestNear([piece], [Fx.Box(23.5, 20, 7, 4, 2.85, 3.1)], double.PositiveInfinity), 6);
-        Assert.Equal(3, Collision.RestNear([piece], [Fx.Box(23.5, 20, 7, 4, 0, 3)], double.PositiveInfinity), 6);
+        Assert.Equal(3, Collision.RestNear([piece], [Fx.Box(23.5, 20, 7, 4, 0, 3, d: TerrainDeclarations.Impassable)], double.PositiveInfinity), 6);
+    }
+
+    /// <summary>A ramp of twelve half-inch slices up to 3", its top end at x.</summary>
+    static List<WorldVolume> RampTo(double x) => [.. Enumerable.Range(0, 12).Select(i => Fx.Box(x - 5.75 + i * 0.5, 20, 0.5, 3, 0, 0.25 * (i + 1)))];
+
+    [Theory] [InlineData(0, 0)] [InlineData(0.4, 0)] [InlineData(0.5, 0)] [InlineData(0.6, 3)]
+    public void A_ramp_pushed_a_little_into_a_deck_stays_on_the_ground_and_so_does_a_deck_pushed_onto_a_ramp(double over, double rest)
+    {
+        var deck = Fx.Box(23.5, 20, 7, 3.5, 2.75, 3);                                    // from x 20
+        var ramp = RampTo(20 + over);
+        Assert.Equal(rest, Collision.RestNear(ramp, [deck], double.PositiveInfinity), 6);
+        Assert.Equal(rest, Collision.RestNear([deck], ramp, double.PositiveInfinity), 6);
+    }
+
+    [Fact]
+    public void A_hut_or_a_model_a_little_over_a_deck_as_high_as_itself_stands_on_the_deck()
+    {
+        var deck = Fx.Box(23.5, 20, 7, 3.5, 2.75, 3);
+        Assert.Equal(3, Collision.RestNear([Fx.Box(18.4, 20, 4, 3, 0, 3, d: TerrainDeclarations.Impassable)], [deck], double.PositiveInfinity), 6);
+        var model = Fx.Model(19.6, 20);
+        Assert.Equal([3.0], Collision.Surfaces(model with { Body = model.Body with { Height = 3 } }, [deck]));
     }
 
     [Fact]
