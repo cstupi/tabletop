@@ -31,25 +31,26 @@ public static class MoveWarmup
         var target = regions.Clamp(lead.Id, start.Position.Horizontal + new Point2(2, 0));
         var held = new HeldBody(lead.Id, new PlacedModel(new ModelBody(lead.Slot.Base, lead.Slot.Height), start), target);
         var stationary = DragBodies.Stationary(p, [lead.Id]);
-        var ends = DragBodies.Models([held], stationary, volumes, legal, free: false, level: null, within: (id, at) => regions.Reaches(id, at));
+        var ends = DragBodies.Models([held], stationary, volumes, legal, free: false, level: null, within: (id, at) => regions.Reaches(id, at.Horizontal, level: at.Z));
         var proposed = legal.ModelIds.ToDictionary(id => id, id => id == lead.Id ? start with { Position = ends[id].Lands } : ((OnTable)p.Models[id].Location).Placement);
-        var unit = regions.Allowance(proposed.ToDictionary(kv => kv.Key, kv => kv.Value.Position.Horizontal));
+        var unit = regions.Allowance(proposed.ToDictionary(kv => kv.Key, kv => kv.Value.Position));
         var contacts = ContactCheck.Move(p, legal, proposed, volumes, size, unit, regions);
-        var readouts = legal.ModelIds.Select(id => regions.Readout(id, proposed[id].Position.Horizontal, unit)).ToList();
+        var readouts = legal.ModelIds.Select(id => regions.Readout(id, proposed[id].Position, unit)).ToList();
         _ = DecisionCard.Bar(readouts, unit, regions.Minimum(lead.Id));
-        Jump(p, legal, volumes, size, lead.Id, start.Position.Horizontal);
+        Jump(p, legal, volumes, size, lead.Id, start.Position);
         return (MoveRuler.Gate(readouts, Enforcement.Strict), contacts);
     }
 
     /// <summary>The same model held past its walk in a move that offers a jump: the code that finds where a jump lies, its area and its path.</summary>
-    static void Jump(Projection p, MoveRegion legal, IReadOnlyList<WorldVolume> volumes, TableSize size, Guid lead, Point2 from)
+    static void Jump(Projection p, MoveRegion legal, IReadOnlyList<WorldVolume> volumes, TableSize size, Guid lead, Point3 from)
     {
         var offered = legal with { Allowance = 2, Jumps = [new JumpOffer("", 2, 0, [lead])] };
         var regions = MoveRegions.Of(p, offered, volumes, size);
-        var to = regions.Clamp(lead, from + new Point2(3, 0));
+        var held = regions.Clamp(lead, from.Horizontal + new Point2(3, 0));
+        var to = new Point3(held.X, held.Y, from.Z);
         _ = regions.Readout(lead, to, offered.Allowance);
         _ = regions.JumpArea([lead]);
-        foreach (var path in MovePaths.Proposed(regions, MovePaths.Starts(p, offered), offered, volumes, new Dictionary<Guid, Point2> { [lead] = to })) _ = PathMarks.Of(path, vehicle: false);
+        foreach (var path in MovePaths.Proposed(regions, MovePaths.Starts(p, offered), offered, volumes, new Dictionary<Guid, Point3> { [lead] = to })) _ = PathMarks.Of(path, vehicle: false);
     }
 
     /// <summary>

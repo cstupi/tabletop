@@ -159,14 +159,14 @@ export function measured(g: Geometry, segment: MoveSegment, bodyOf: (id: string)
     if (m.from.kind !== 'table' || m.to.kind !== 'table' || body === null) return [];
     const from: Placement = m.from.placement, to = m.to.placement.position;
     const jump = segment.jumps?.find((j) => j.modelId === m.modelId);
-    if (jump === undefined && Math.hypot(to.x - from.position.x, to.y - from.position.y) <= 1e-6) return [];
+    if (jump === undefined && Math.hypot(to.x - from.position.x, to.y - from.position.y, to.z - from.position.z) <= 1e-6) return [];
     const less = jump === undefined ? 0 : legal.jumps?.find((o) => o.rule === jump.rule && o.modelIds.includes(m.modelId))?.less ?? 0;
     const slowed = Math.max(0, legal.allowance) - Math.max(0, ownOf(legal, m.modelId) - less);
     const start = placed(body, from);
     starts.set(m.modelId, start);
     ends.set(m.modelId, m.to.placement.yaw.degrees);
     return [{
-      id: m.modelId, start, to: { x: to.x, y: to.y }, ...(slowed === 0 ? {} : { slowed }),
+      id: m.modelId, start, to: { x: to.x, y: to.y }, level: to.z, ...(slowed === 0 ? {} : { slowed }),
       ...(jump === undefined ? {} : { jump: { from: at(jump.from), to: at(jump.to) } }),
     }];
   });
@@ -187,6 +187,7 @@ export function measured(g: Geometry, segment: MoveSegment, bodyOf: (id: string)
     ...(legal.unstableVolumeIds === undefined ? {} : { unstable: legal.unstableVolumeIds }),
     ...(legal.unstableOver === undefined ? {} : { unstableOver: legal.unstableOver }),
     ...(units === undefined ? {} : { units }),
+    ...(legal.climb === undefined ? {} : { climb: legal.climb }),
   };
   return g.moveRoutes(request, terrain).map((r) => pathOf(starts.get(r.id)!, r, ends.get(r.id), segment.jumps?.find((j) => j.modelId === r.id)?.rule));
 }

@@ -45,19 +45,20 @@ public static partial class Collision
     /// <summary>
     /// Held pieces lift over spec → Landing: a lifted model lands at the nearest spot to its target (rings outward, as <see cref="Clear"/> searches)
     /// where its base enters no Solid wall, it overlaps no model's body rested there (<see cref="Overlap.Bases"/>), and `within` takes it (inside a
-    /// move step, the model's reach). It rests on its highest open surface there. The target, rested, when nothing within <see cref="LandReach"/> is free.
+    /// move step, the model's reach). It rests on its open surface there nearest `level` (null: the highest); over raised Solids a wall counts by height
+    /// (<see cref="Levels.LandsIn"/>) and a spot partly off a floor is not free (<see cref="Levels.Supported"/>). The target, rested, when nothing within <see cref="LandReach"/> is free.
     /// With `abut` (a charge's target), a landing that ends near one of its models is drawn flush against it (<see cref="Abut"/>).
     /// </summary>
     public static Point3 Land(PlacedModel moving, Point2 to, IReadOnlyList<PlacedModel> models, IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> volumes,
-        Func<Point2, bool>? within = null, Abutment? abut = null)
+        Func<Point3, bool>? within = null, Abutment? abut = null, double? level = null)
     {
-        return Land(moving, to, models, Solids(walls), new LandGround(volumes), within, abut);
+        return Land(moving, to, models, new LandGround(volumes, walls, level), within, abut);
     }
 
-    static Point3 Land(PlacedModel moving, Point2 to, IReadOnlyList<PlacedModel> models, IReadOnlyList<Outline> solid, LandGround ground,
-        Func<Point2, bool>? within, Abutment? abut, Func<PlacedModel, bool>? keeps = null)
+    static Point3 Land(PlacedModel moving, Point2 to, IReadOnlyList<PlacedModel> models, LandGround ground,
+        Func<Point3, bool>? within, Abutment? abut, Func<PlacedModel, bool>? keeps = null)
     {
-        bool Clear(Point2 by) => Free(moving, to + by, solid, models, ground, within);
+        bool Clear(Point2 by) => Free(moving, to + by, models, ground, within);
         Point2? clear = null, kept = null;   // the nearest free spot; the nearest that keeps the gap too
         if (keeps is not null)
             kept = Ring(by =>
@@ -68,20 +69,22 @@ public static partial class Collision
             }, GapReach);
         var spot = kept ?? clear ?? Ring(Clear, LandReach) ?? new Point2(0, 0);
         var landed = Rested(moving, to + spot, ground);
-        return abut is null ? landed : Abut(moving, landed, abut, solid, models, ground, within);
+        return abut is null ? landed : Abut(moving, landed, abut, models, ground, within);
     }
 
     /// <summary>A lifted group lands in drag order: each against the stationary models and the held ones already landed. With `gap`, each at the
-    /// nearest such spot within <see cref="GapReach"/> that also keeps it from other units; where none does, at the nearest without it.</summary>
-    public static IReadOnlyList<Point3> Land(IReadOnlyList<(PlacedModel Moving, Point2 To, Func<Point2, bool>? Within)> held, IReadOnlyList<PlacedModel> stationary,
-        IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> volumes, Abutment? abut = null, LandGap? gap = null)
+    /// nearest such spot within <see cref="GapReach"/> that also keeps it from other units; where none does, at the nearest without it. `levels`: the height each
+    /// held model keeps to, in their order; null is the highest surface.</summary>
+    public static IReadOnlyList<Point3> Land(IReadOnlyList<(PlacedModel Moving, Point2 To, Func<Point3, bool>? Within)> held, IReadOnlyList<PlacedModel> stationary,
+        IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> volumes, Abutment? abut = null, LandGap? gap = null,
+        IReadOnlyList<double?>? levels = null)
     {
         var placed = stationary.ToList();
         var ends = new List<Point3>(held.Count);
-        var (solid, ground) = (Solids(walls), new LandGround(volumes));
+        var ground = new LandGround(volumes, walls);
         foreach (var (moving, to, within) in held)
         {
-            var end = Land(moving, to, placed, solid, ground, within, abut, gap?.Keeps(ends.Count));
+            var end = Land(moving, to, placed, ground.At(levels?[ends.Count]), within, abut, gap?.Keeps(ends.Count));
             ends.Add(end);
             placed.Add(moving with { Placement = moving.Placement with { Position = end } });
         }
@@ -95,11 +98,11 @@ public static partial class Collision
     /// drawn against, and only when the flush spot's rest is still within it.
     /// </summary>
     public static Point3 Abut(PlacedModel moving, Point3 landed, Abutment abut, IReadOnlyList<PlacedModel> models, IReadOnlyList<WorldVolume> walls,
-        IReadOnlyList<WorldVolume> volumes, Func<Point2, bool>? within = null) =>
-        Abut(moving, landed, abut, Solids(walls), models, new LandGround(volumes), within);
+        IReadOnlyList<WorldVolume> volumes, Func<Point3, bool>? within = null) =>
+        Abut(moving, landed, abut, models, new LandGround(volumes, walls, landed.Z), within);
 
-    static Point3 Abut(PlacedModel moving, Point3 landed, Abutment abut, IReadOnlyList<Outline> solid, IReadOnlyList<PlacedModel> models,
-        LandGround volumes, Func<Point2, bool>? within)
+    static Point3 Abut(PlacedModel moving, Point3 landed, Abutment abut, IReadOnlyList<PlacedModel> models,
+        LandGround volumes, Func<Point3, bool>? within)
     {
         var reached = abut.Models.Where(m => abut.Reaches(m, landed.Z)).ToList();
         if (reached.Count == 0) return landed;
@@ -107,51 +110,100 @@ public static partial class Collision
         var (target, nearest) = reached.Select(m => (Model: m, Gap: Outline.Separation(outline, m.BaseOutline()))).MinBy(s => s.Gap.Distance);
         if (nearest.Distance <= Tolerance.Distance || nearest.Distance > abut.Within + Tolerance.Distance) return landed;
         var flush = landed.Horizontal + (nearest.OnB - nearest.OnA);
-        if (!Free(moving, flush, solid, models, volumes, within)) return landed;
+        if (!Free(moving, flush, models, volumes, within)) return landed;
         var rested = Rested(moving, flush, volumes);
         return abut.Reaches(target, rested.Z) ? rested : landed;
     }
 
-    static List<Outline> Solids(IReadOnlyList<WorldVolume> walls) => walls.Where(w => w.Volume.Kind == VolumeKind.Solid).Select(w => w.WorldOutline()).ToList();
-
     static PlacedModel There(PlacedModel moving, Point2 at) => moving with { Placement = moving.Placement with { Position = new Point3(at.X, at.Y, 0) } };
 
-    static Point3 Rested(PlacedModel moving, Point2 at, LandGround volumes) => new(at.X, at.Y, volumes.Rest(There(moving, at).BaseOutline()));
-
-    /// <summary>A landing search's volumes with their outlines built once: a search tries up to thousands of spots against the same terrain.</summary>
-    sealed class LandGround(IReadOnlyList<WorldVolume> volumes)
+    static Point3 Rested(PlacedModel moving, Point2 at, LandGround volumes)
     {
-        readonly (double Height, Outline Outline)[] _rests = volumes.Select(v => (v.Volume.Kind == VolumeKind.Solid ? v.WorldTop() : v.WorldBottom(), v.WorldOutline())).ToArray();
+        var there = There(moving, at);
+        return new(at.X, at.Y, volumes.Rest(there, there.BaseOutline()));
+    }
 
-        /// <summary><see cref="RestHeight(PlacedModel, IReadOnlyList{WorldVolume})"/> for a base outline: the highest Solid top or Area floor under it.</summary>
-        public double Rest(Outline outline)
+    /// <summary>A landing search's volumes and Solid walls with their outlines built once: a search tries up to thousands of spots against the same terrain.</summary>
+    sealed class LandGround
+    {
+        readonly (double Height, Outline Outline, WorldVolume Volume)[] _rests;
+        readonly (WorldVolume Volume, Outline Outline)[] _walls;
+        readonly IReadOnlyList<WorldVolume> _volumes;
+        readonly double? _level;
+        /// <summary>Terrain with levels: a raised Solid, or one lifted off the table, whose undersides a model may stand beneath.</summary>
+        readonly bool _raised;
+
+        public LandGround(IReadOnlyList<WorldVolume> volumes, IReadOnlyList<WorldVolume> walls, double? level = null) : this(
+            volumes, volumes.Select(v => (v.Volume.Kind == VolumeKind.Solid ? v.WorldTop() : v.WorldBottom(), v.WorldOutline(), v)).ToArray(),
+            walls.Where(w => w.Volume.Kind == VolumeKind.Solid).Select(w => (w, w.WorldOutline())).ToArray(), volumes.Any(v => v.IsRaised()), level) { }
+
+        LandGround(IReadOnlyList<WorldVolume> volumes, (double, Outline, WorldVolume)[] rests, (WorldVolume, Outline)[] walls, bool raised, double? level) =>
+            (_volumes, _rests, _walls, _raised, _level) = (volumes, rests, walls, raised, level);
+
+        public LandGround At(double? level) => new(_volumes, _rests, _walls, _raised, level);
+
+        /// <summary>The highest Solid top or Area floor under the base (<see cref="RestHeight(PlacedModel, IReadOnlyList{WorldVolume})"/>); with a level, where something under it
+        /// is off the table, the open surface nearest it (<see cref="RestNear(PlacedModel, IReadOnlyList{WorldVolume}, double)"/>), the walls left out: a base in a wall
+        /// keeps its level and is moved clear of it (<see cref="Holds"/>), not put on the floor above.</summary>
+        public double Rest(PlacedModel there, Outline outline)
         {
             var best = 0.0;
-            foreach (var (height, under) in _rests)
-                if (height > best && Outline.InteriorsIntersect(outline, under)) best = height;
-            return best;
+            List<WorldVolume>? under = null;
+            var over = false;
+            foreach (var (height, o, v) in _rests)
+            {
+                if (_level is null && height <= best || !Outline.InteriorsIntersect(outline, o)) continue;
+                best = Math.Max(best, height);
+                if (_level is null) continue;
+                (under ??= []).Add(v);
+                over |= v.WorldBottom() > Tolerance.Distance;
+            }
+            return over ? RestNear(there, [.. under!.Where(v => !_walls.Any(w => w.Volume.Id == v.Id))], _level!.Value) : best;
+        }
+
+        /// <summary>The base, rested here, enters no wall and is on a floor with the whole of it.</summary>
+        public bool Holds(PlacedModel at, Outline outline)
+        {
+            List<WorldVolume>? met = null;
+            foreach (var (wall, o) in _walls)
+            {
+                if (!Outline.InteriorsIntersect(outline, o)) continue;
+                if (!_raised) return false;
+                (met ??= []).Add(wall);
+            }
+            return !_raised || (met is null || !Levels.LandsIn(at, met, _volumes)) && Levels.Supported(at, _volumes);
         }
     }
 
-    static bool Free(PlacedModel moving, Point2 at, IReadOnlyList<Outline> solid, IReadOnlyList<PlacedModel> models, LandGround volumes, Func<Point2, bool>? within)
+    static bool Free(PlacedModel moving, Point2 at, IReadOnlyList<PlacedModel> models, LandGround volumes, Func<Point3, bool>? within)
     {
-        var outline = There(moving, at).BaseOutline();
-        foreach (var s in solid) if (Outline.InteriorsIntersect(outline, s)) return false;
-        var placed = moving with { Placement = moving.Placement with { Position = new Point3(at.X, at.Y, volumes.Rest(outline)) } };
+        var there = There(moving, at);
+        var outline = there.BaseOutline();
+        var position = new Point3(at.X, at.Y, volumes.Rest(there, outline));
+        var placed = moving with { Placement = moving.Placement with { Position = position } };
+        if (!volumes.Holds(placed, outline)) return false;
         foreach (var m in models) if (Overlap.Bases(placed, m)) return false;
-        return within is null || within(at);
+        return within is null || within(position);
     }
 
     /// <summary>A lifted terrain piece lands where its footprint at the target enters no wall, else at the nearest spot that does (<see cref="Clear"/>).</summary>
     public static TerrainTransform Land(IReadOnlyList<WorldVolume> piece, Point2 to, IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> volumes) =>
         Clear(Moved(piece, to), walls, volumes);
 
-    /// <summary>Where a lifted model is drawn: <see cref="Lift"/> over the highest top of any volume or model under its base.</summary>
-    public static double Hover(PlacedModel at, IReadOnlyList<WorldVolume> volumes, IReadOnlyList<PlacedModel> models)
+    /// <summary>Where a lifted model is drawn: <see cref="Lift"/> over the highest top of any volume or model under its base. With a `level`, under what is overhead of its open
+    /// surface nearest it: beneath a deck it is drawn beneath the deck.</summary>
+    public static double Hover(PlacedModel at, IReadOnlyList<WorldVolume> volumes, IReadOnlyList<PlacedModel> models, double? level = null)
     {
         var outline = at.BaseOutline();
-        return Lift + volumes.Where(v => Outline.InteriorsIntersect(outline, v.WorldOutline())).Select(v => v.WorldTop())
-            .Concat(models.Where(m => !Bodies.Apart(at, m, 0) && Outline.InteriorsIntersect(outline, m.BaseOutline())).Select(m => m.Top())).DefaultIfEmpty(0).Max();
+        var under = volumes.Where(v => Outline.InteriorsIntersect(outline, v.WorldOutline())).ToList();
+        var bodies = under.Select(v => (Bottom: v.WorldBottom(), Top: v.WorldTop()))
+            .Concat(models.Where(m => !Bodies.Apart(at, m, 0) && Outline.InteriorsIntersect(outline, m.BaseOutline())).Select(m => (Bottom: m.Bottom(), Top: m.Top()))).ToList();
+        if (level is not { } l) return Lift + bodies.Select(b => b.Top).DefaultIfEmpty(0).Max();
+        var rest = RestNear(at, under, l);
+        var head = rest + at.Body.Height;
+        bool Overhead((double Bottom, double Top) b) => b.Bottom >= head - Tolerance.Distance;
+        var ceiling = bodies.Where(Overhead).Select(b => b.Bottom).DefaultIfEmpty(double.PositiveInfinity).Min();
+        return Math.Max(rest, Math.Min(Lift + bodies.Where(b => !Overhead(b)).Select(b => b.Top).Append(rest).Max(), ceiling - at.Body.Height));
     }
 
     /// <summary>Where a lifted terrain piece is drawn: <see cref="Lift"/> over the highest top of any other volume under its footprints.</summary>

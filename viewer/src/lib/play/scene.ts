@@ -72,6 +72,7 @@ export function sceneOfPlay(
       ...(ghosts.has(m.id) ? { ghost: true as const } : {}), ...(badged.has(m.id) ? { carries: true as const } : {}),
     });
   }
+  models.sort((a, b) => a.z - b.z);                                 // seen from above: one on a deck over one beneath it, and picked before it
   const drawn = [...models.filter((m) => !ghosts.has(m.id)), ...models.filter((m) => ghosts.has(m.id))];
   return { ...base, markers, models: drawn, offTable };
 }

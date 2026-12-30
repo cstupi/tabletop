@@ -85,7 +85,7 @@ public class ReferenceAgreementTests
                 var lead = unit[0];
                 var enemy = Scene.Models.Where(o => o.UnitId != lead.UnitId).MinBy(o => o.Placement.Position.Horizontal.DistanceTo(lead.Placement.Position.Horizontal))!;
                 var held = unit.Select((m, i) => (m.Placed, To: i == 0 ? enemy.Placement.Position.Horizontal + new Point2(0.3 * k, 0) : m.Placement.Position.Horizontal + Offsets[k],
-                    Within: k % 2 == 0 ? null : (Func<Point2, bool>)(p => p.DistanceTo(m.Placement.Position.Horizontal) <= 6))).ToList();
+                    Within: k % 2 == 0 ? null : (Func<Point3, bool>)(p => p.Horizontal.DistanceTo(m.Placement.Position.Horizontal) <= 6))).ToList();
                 foreach (var (name, w, volumes) in new[] { ("open", new List<WorldVolume>(), Scene.Volumes), ("ruin", walls, impassableRuin) })
                 {
                     var ends = Collision.Land(held, stationary, w, volumes);

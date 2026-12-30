@@ -126,9 +126,29 @@ public static class Levels
         return twice / 2;
     }
 
+    /// <summary>The model stands beneath the raised Solid: some of its base under it in plan, its top no higher than the underside.</summary>
+    public static bool Beneath(PlacedModel model, WorldVolume v) =>
+        v.IsRaised() && model.Top() <= v.WorldBottom() + Tolerance.Distance && Outline.InteriorsIntersect(model.BaseOutline(), v.WorldOutline());
+
     /// <summary>A model that ends over where it started on another level: a raised Solid is there and the height is not the same.</summary>
     public static bool Climbed(PlacedModel start, PlacedModel end, IReadOnlyList<WorldVolume> surfaces) =>
         Math.Abs(start.Bottom() - end.Bottom()) > Tolerance.Distance && Apply(end, 0, surfaces, []);
+
+    /// <summary>
+    /// The height a model may end a move at there, for whoever answers with a level: of its open surfaces where it is Supported, the highest, or the nearest `near`.
+    /// Collision.RestHeight where no raised Solid is over or under the base, and where none of them holds it.
+    /// </summary>
+    public static double StandAt(PlacedModel model, IReadOnlyList<WorldVolume> volumes, double? near = null)
+    {
+        if (!Apply(model, 0, volumes, [])) return Collision.RestHeight(model, volumes);
+        List<double> held = [.. Collision.Surfaces(model, volumes).Where(z =>
+            Supported(model with { Placement = model.Placement with { Position = model.Placement.Position with { Z = z } } }, volumes))];
+        return held.Count == 0 ? Collision.RestHeight(model, volumes) : near is { } level ? Collision.Nearest(held, level) : held.Max();
+    }
+
+    /// <summary>Whether going from `start` to `to` is a move: elsewhere in plan by more than `within`, or to another level where it stands (Climbed).</summary>
+    public static bool Moves(PlacedModel start, Point3 to, IReadOnlyList<WorldVolume> surfaces, double within = Tolerance.Distance) =>
+        start.Placement.Position.Horizontal.DistanceTo(to.Horizontal) > within || Climbed(start, start with { Placement = start.Placement with { Position = to } }, surfaces);
 
     /// <summary>
     /// The base, landed here, is in one of these impassable volumes (an interior shared in plan). Where a raised Solid is under the base, only a volume its body meets in height counts,

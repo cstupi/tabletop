@@ -60,7 +60,7 @@ public static class AgreementCases
         {
             var volumes = Volumes(terrain);
             var walls = volumes.Where(v => ImpassableIds(terrain).Contains(v.Id)).ToList();
-            var lands = Collision.Land(held.Select(h => (h.At, h.To, (Func<Point2, bool>?)null)).ToList(), stationary, walls, volumes, abut);
+            var lands = Collision.Land(held.Select(h => (h.At, h.To, (Func<Point3, bool>?)null)).ToList(), stationary, walls, volumes, abut);
             return held.Select((h, i) =>
             {
                 var at = h.At with { Placement = h.At.Placement with { Position = new Point3(h.To.X, h.To.Y, 0) } };
@@ -350,6 +350,26 @@ public static class AgreementCases
         PlacedModel[] open = [Model(60, 30)];
         Add("standing_measure_open_ground", "StandingMeasure", new StandingRequest(open, [ruinId], false, [ruinId], [marshId], standTerrain),
             Standing.Measure(open, Volumes([standRuin]), false, Volumes([standRuin]), Volumes([standMarsh])));
+        // Terrain with levels: a 6" deck, 2.75" to 3". A drag from beside it kept to the ground, then to the deck; the same moves routed to each level, and in a kept Ask.
+        var deck = PieceAt(50, 30, 0, 1, new PieceVolume(Id(), new Volume(VolumeKind.Solid, Footprint.Rect(6, 6), new Point2(0, 0), new Yaw(0), 2.75, 3, TerrainDeclarations.None, null)));
+        var decks = Volumes([deck]);
+        var climber = new AskModel(Id(), Model(45, 30));
+        foreach (var level in new[] { 0.0, 3.0 })
+        {
+            var onto = new Point2(50, 30);
+            HeldModel[] kept = [new(climber.Id, climber.Start, onto, level)];
+            var there = climber.Start with { Placement = Pl(onto.X, onto.Y) };
+            Add($"land_models_home_{level:0}", "LandModels", new LandRequest(kept, [], [], [deck]), new HeldEnd[] { new(climber.Id,
+                new Point3(onto.X, onto.Y, Collision.Hover(there, decks, [], level)), Collision.Land([(climber.Start, onto, null)], [], [], decks, levels: [level])[0]) });
+            var climb = Movement.Measured(climber.Start, onto, 12, [], [], null, size, [], decks, [], [], 0, [], climb: new Climb(3, level));
+            var climbSwept = SweptPath.Of(climber.Start, climb.Track, climb.Path, climb.Jump, []);
+            var way = new RouteFound(climber.Id, [.. climb.Path], climb.Distance, climb.EntersDifficult, [.. climbSwept.Footprints], [.. climbSwept.Dangerous], [.. climbSwept.Stretches]);
+            Add($"move_routes_level_{level:0}", "MoveRoutes", new RoutesRequest([new RouteModel(climber.Id, climber.Start, onto, Level: level)], 12, [], [], null, [deck], size, [], Climb: 3), new[] { way });
+            Add($"move_ask_open_level_{level:0}", "MoveAskOpen", new MoveAskRequest("levels", [climber], 12, [], [], null, [deck], size, [],
+                [new ContactBody(climber.Id, ownUnit, climber.Start.Body, climber.Start.Placement)], Separation: 1, Climb: 3), true);
+            Add($"move_ask_frame_level_{level:0}", "MoveAskFrame", new MoveFrameRequest("levels", new Dictionary<Guid, Placement> { [climber.Id] = Pl(onto.X, onto.Y, level) }), new MoveFrame(12, [way], []));
+        }
+        Add("move_ask_close_levels", "MoveAskClose", new MoveKeyRequest("levels"), true);
         return cases;
     }
 
@@ -364,7 +384,7 @@ public static class AgreementCases
     static HeldEnd[] LandNoWalls(IReadOnlyList<HeldModel> held, IReadOnlyList<Piece> terrain)
     {
         var volumes = Volumes(terrain);
-        var lands = Collision.Land(held.Select(h => (h.At, h.To, (Func<Point2, bool>?)null)).ToList(), [], [], volumes);
+        var lands = Collision.Land(held.Select(h => (h.At, h.To, (Func<Point3, bool>?)null)).ToList(), [], [], volumes);
         return held.Select((h, i) =>
         {
             var at = h.At with { Placement = h.At.Placement with { Position = new Point3(h.To.X, h.To.Y, 0) } };

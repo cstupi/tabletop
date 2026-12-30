@@ -155,7 +155,7 @@ public static class UnitFormation
         if (paths.Climbs(start)) return At(start, new Point3(at.X, at.Y, paths.Height(start, at, beside ?? start.Bottom()) ?? start.Bottom()));
         var there = start with { Placement = start.Placement with { Position = new Point3(at.X, at.Y, 0) } };
         var under = paths.Under(there);
-        var z = level is { } l ? Collision.RestNear(there, under, l) : Collision.RestHeight(there, under);
+        var z = level is { } l ? Collision.RestNear(there, under, l) : Levels.StandAt(there, under);
         return there with { Placement = there.Placement with { Position = new Point3(at.X, at.Y, z) } };
     }
 
@@ -174,7 +174,7 @@ public static class UnitFormation
         var landed = Rest(start, at, t, paths, level, beside);
         if (t.Standing.Any(o => Overlap.BasesFacing(landed, o)) || placed.Any(o => Overlap.BasesFacing(landed, o))) return false;
         if (t.Apart is { } apart && apart.Any(o => Distance.BodyToBody(landed, o) < t.Separation - 1e-6)) return false;   // other units' models a landing keeps Separation from
-        if (paths.InLanding(landed, at)) return false;
+        if (paths.InLanding(landed, at) || !Levels.Supported(landed, t.Volumes)) return false;
         return paths.Climbs(start) || paths.Of(start).Fits(at);
     }
 

@@ -221,6 +221,9 @@ it is `MoveSpace`, which knows no step limit and stops a base at a wall in plan.
 - **Answers** carry `Level`, the height the move ends at, and `Track`, the way with its heights (`MoveTrack`), which `VolumesOnPath` reads so ground beneath a deck is not entered on top. Both are null
   on a table without levels.
 - **The area** is every level's as one, or one floor's: `MoveReach.Floors` lists the heights in reach and `OnFloor(height)` is the reach whose `Bands` and `Union` are that floor's.
+- **A drag.** `Collision.Land` takes the height each held model keeps to (`levels`): it rests on its open surface nearest that height, a wall it is dropped in moves it aside rather than up,
+  and no spot partly off a floor is free. `Collision.Hover` with a level draws it beneath a deck it lands beneath. `Levels.StandAt` is the height for whoever answers a landing without a hand:
+  the highest surface that holds the whole base, or the nearest to a height.
 - **Landings.** `Levels.LandsIn`: over a raised Solid only an impassable volume the body meets in height counts, or one whose top it rests on, unless its whole base is on a raised floor at that height (a floor over the walls of the
   storey below). `Contacts.Of` marks a landing partly off a floor `OffFloor`. `FormationTerms.Climb` gives `UnitFormation` a `MoveReach` per model where levels are in reach: a landing is on the level that model gets to nearest its lead's.
 - **A jump** (`LevelJump`) leaves whatever level the walk is on and lands on any that is open.

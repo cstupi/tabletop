@@ -104,7 +104,8 @@ public sealed partial class AnswerPolicy
                 m.IgnoresTerrain ? [] : view.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable)).ToList(), view.Volumes, view.Table,
                 standing.Select(x => x.At!.Value).ToList(), m.PassesModels, CoherencyChain, CoherencyElevated, CoherencySpread, SteepOf(m, view),
                 standing.Where(x => view.ModelOf(x.Id).UnitId != unit).Select(x => x.At!.Value).ToList(), m.Separation ?? 0,
-                Units: new MoveUnits([.. standing.Select(x => view.ModelOf(x.Id).UnitId)], unit));
+                Units: new MoveUnits([.. standing.Select(x => view.ModelOf(x.Id).UnitId)], unit),
+                Climb: m.Climb is { } step ? new Climb(step) : null);
             if (UnitFormation.Regroup(movers, held, terms) is { } back)
                 return back.Where(kv => movers.First(x => x.Id == kv.Key).Start.Placement.Position.Horizontal.DistanceTo(kv.Value) > 1e-9).ToDictionary(kv => kv.Key, kv => kv.Value);
             if (UnitFormation.Closer(movers, held, terms) is var (id, at)) return new Dictionary<Guid, Point2> { [id] = at };

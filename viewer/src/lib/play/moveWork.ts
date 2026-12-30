@@ -4,7 +4,7 @@
 // Ask's reaches kept by the facade (Tabletop.Geometry.Wasm's MoveAsk). `inlineMoveWork` asks the page's Geometry at once; the play page's `MoveWorkers`
 // (moveWorkers.ts) keeps them in Web Workers and answers later, so the tab never waits on them.
 
-import { placed, type Contact, type Geometry, type MoveBands, type RouteFound, type RoutesRequest, type TerrainPlacement, type XY } from '../geometry';
+import { placed, type Point3, type Contact, type Geometry, type MoveBands, type RouteFound, type RoutesRequest, type TerrainPlacement, type XY } from '../geometry';
 import type { Projection } from '../live/apply';
 import type { MoveRegion, Placement } from '../protocol/wire.generated';
 import { bodiesOf } from './contactCheck';
@@ -17,7 +17,7 @@ export interface MoveFrameAnswer {
   readonly allowance: number;
   readonly routes: ReadonlyMap<string, RouteFound>;
   readonly contacts: ReadonlyMap<string, Contact>;
-  readonly targets: ReadonlyMap<string, XY>;
+  readonly targets: ReadonlyMap<string, Point3>;
 }
 
 export interface MoveWork {
@@ -37,11 +37,11 @@ export interface MoveWork {
   onChanged(listener: () => void): () => void;
 }
 
-const xy = (p: { x: number; y: number }): XY => ({ x: p.x, y: p.y });
-const same = (a: XY, b: XY): boolean => Math.hypot(a.x - b.x, a.y - b.y) <= 1e-6;
+/** At the same place, its height with it: a ghost over where it stands on another level has moved. */
+export const same = (a: Point3, b: Point3): boolean => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) <= 1e-6;
 
 /** The answer's route for a ghost at `to`, when the answer was worked out with it there; undefined otherwise (a straight line reads it then). */
-export function routeAt(answer: MoveFrameAnswer | null, id: string, to: XY): RouteFound | undefined {
+export function routeAt(answer: MoveFrameAnswer | null, id: string, to: Point3): RouteFound | undefined {
   const asked = answer?.targets.get(id);
   return asked !== undefined && same(asked, to) ? answer!.routes.get(id) : undefined;
 }
@@ -70,6 +70,7 @@ export function regionTerms(legal: MoveRegion, p: Projection): Omit<RoutesReques
     ...(legal.dangerousVolumeIds === undefined ? {} : { dangerous: legal.dangerousVolumeIds }),
     ...(legal.unstableVolumeIds === undefined ? {} : { unstable: legal.unstableVolumeIds }),
     ...(legal.unstableOver === undefined ? {} : { unstableOver: legal.unstableOver }),
+    ...(legal.climb === undefined ? {} : { climb: legal.climb }),
   };
 }
 
@@ -116,7 +117,7 @@ export interface FrameFound { readonly allowance: number; readonly routes: reado
 /** The frame's answer for these ghosts. */
 export const answerOf = (found: FrameFound, ghosts: ReadonlyMap<string, Placement>): MoveFrameAnswer => ({
   allowance: found.allowance, routes: new Map(found.routes.map((r) => [r.id, r])), contacts: new Map(found.contacts.map((c) => [c.modelId, c])),
-  targets: new Map([...ghosts].map(([id, at]) => [id, xy(at.position)])),
+  targets: new Map([...ghosts].map(([id, at]) => [id, at.position])),
 });
 
 export const memoOf = (ghosts: ReadonlyMap<string, Placement>): string =>

@@ -7,9 +7,23 @@ namespace Tabletop.Client.Core;
 /// <summary>One model's move path: where it stood (its base at the start's facing, as the server sweeps it), the route its move is measured along
 /// (Movement.Measured, MoveRegions.Route), the base swept along it (SweptPath: footprints and the dangerous volumes it enters or crosses) and the
 /// facing it ends at, where known (the ghost's or the answer's). With a jump in it (`JumpAt`, the point of Route it leaves from, the next where it lands, by
-/// `Rule`), it is swept along the walk either side of the jump alone.</summary>
-public sealed record ModelPath(Guid ModelId, PlacedModel Start, IReadOnlyList<Point2> Route, SweptBase Swept, Yaw? End = null, int? JumpAt = null, string? Rule = null)
+/// `Rule`), it is swept along the walk either side of the jump alone. `Track`: the same way with the heights it goes at, over terrain with levels.</summary>
+public sealed record ModelPath(Guid ModelId, PlacedModel Start, IReadOnlyList<Point2> Route, SweptBase Swept, Yaw? End = null, int? JumpAt = null, string? Rule = null, MoveTrack? Track = null)
 {
+    /// <summary>The height the base rests at `station` inches along its walk: the start's where the terrain has no levels.</summary>
+    public double HeightAt(double station)
+    {
+        if (Track is not { Points: [var first, ..] points } track) return Start.Placement.Position.Z;
+        var (walked, height) = (0.0, first.Z);
+        for (var i = 0; i + 1 < points.Count; i++)
+        {
+            if (i != track.Jump) walked += points[i].Horizontal.DistanceTo(points[i + 1].Horizontal);
+            if (walked > station + 1e-9) return height;
+            height = points[i + 1].Z;
+        }
+        return height;
+    }
+
     public PathJump? Jump => JumpAt is { } at && Rule is { } rule ? new(rule, Route[at], Route[at + 1]) : null;
     public IReadOnlyList<PathFootprint> Footprints => Swept.Footprints;
     public IReadOnlyList<Guid> Dangerous => Swept.Dangerous;
@@ -75,22 +89,22 @@ public static class MovePaths
     /// <summary>The path of a model from its start along a route of this length, against the Ask's dangerous and unstable volumes, ending at `end`; with the
     /// jump by `rule` from the route's point `jump`, which the length leaves out.</summary>
     public static ModelPath Of(Guid id, PlacedModel start, IReadOnlyList<Point2> route, double distance, MoveRegion legal, IReadOnlyList<WorldVolume> volumes,
-        Yaw? end = null, int? jump = null, string? rule = null)
+        Yaw? end = null, int? jump = null, string? rule = null, MoveTrack? track = null)
     {
         var dangerous = volumes.Where(v => legal.DangerousVolumeIds?.Contains(v.Id) == true).ToList();
         var unstable = volumes.Where(v => legal.UnstableVolumeIds?.Contains(v.Id) == true).ToList();
-        return new ModelPath(id, start, route, SweptPath.Of(start, route, jump, SweptPath.DangerousTo(distance, dangerous, unstable, legal.UnstableOver ?? 0)), end, jump, rule);
+        return new ModelPath(id, start, route, SweptPath.Of(start, track, route, jump, SweptPath.DangerousTo(distance, dangerous, unstable, legal.UnstableOver ?? 0)), end, jump, rule, track);
     }
 
     /// <summary>The path a move of this model to `to` takes (MoveRegions.Route); null when it stays where it stands.</summary>
-    public static ModelPath? To(MoveRegions regions, Guid id, PlacedModel start, Point2 to, MoveRegion legal, IReadOnlyList<WorldVolume> volumes, bool capped, Yaw? end) =>
-        start.Placement.Position.Horizontal.DistanceTo(to) <= 1e-6 || regions.Route(id, to, capped) is not { } route ? null
-            : Of(id, start, route.Points, route.Distance, legal, volumes, end, route.Jump, regions.Jump(id)?.Rule);
+    public static ModelPath? To(MoveRegions regions, Guid id, PlacedModel start, Point3 to, MoveRegion legal, IReadOnlyList<WorldVolume> volumes, bool capped, Yaw? end) =>
+        !Levels.Moves(start, to, volumes) || regions.Route(id, to, capped) is not { } route ? null
+            : Of(id, start, route.Points, route.Distance, legal, volumes, end, route.Jump, regions.Jump(id)?.Rule, route.Track);
 
     /// <summary>An open move Ask's paths: each of its models a ghost has moved from where it stands, along MoveRegions.Route (`capped`: the unit held to
     /// the cap, MoveRegions.Allowance), in the Ask's order, each ending at its ghost's facing in `facings`.</summary>
     public static IReadOnlyList<ModelPath> Proposed(MoveRegions regions, IReadOnlyDictionary<Guid, PlacedModel> starts, MoveRegion legal,
-        IReadOnlyList<WorldVolume> volumes, IReadOnlyDictionary<Guid, Point2> to, bool capped = false, IReadOnlyDictionary<Guid, Yaw>? facings = null)
+        IReadOnlyList<WorldVolume> volumes, IReadOnlyDictionary<Guid, Point3> to, bool capped = false, IReadOnlyDictionary<Guid, Yaw>? facings = null)
     {
         var paths = new List<ModelPath>();
         foreach (var id in legal.ModelIds)
@@ -186,12 +200,13 @@ public static class MovePaths
             var start = new PlacedModel(body, from.Placement);
             var end = to.Placement.Position.Horizontal;
             var jump = segment.Jumps?.FirstOrDefault(j => j.ModelId == m.ModelId);
-            if (jump is null && from.Placement.Position.Horizontal.DistanceTo(end) <= 1e-6) continue;
+            if (jump is null && !Levels.Moves(start, to.Placement.Position, volumes)) continue;
             var less = (legal.Slowed?.GetValueOrDefault(m.ModelId) ?? 0) + (jump is null ? 0 : legal.Jumps?.FirstOrDefault(o => o.Rule == jump.Rule && o.ModelIds.Contains(m.ModelId))?.Less ?? 0);
             var path = Movement.Measured(start, end, Math.Max(0, legal.Allowance - less), impassable, difficult, legal.DifficultCap, size,
                 legal.PassesModels ? null : standing, volumes, dangerous, unstable, legal.UnstableOver ?? 0, steep, legal.PassesModels ? null : units,
-                jump is null ? null : new MoveJump(jump.From.Position.Horizontal, jump.To.Position.Horizontal));
-            paths.Add(Of(m.ModelId, start, path.Path, path.Distance, legal, volumes, to.Placement.Yaw, path.Jump, jump?.Rule));
+                jump is null ? null : new MoveJump(jump.From.Position.Horizontal, jump.To.Position.Horizontal),
+                climb: legal.Climb is { } step ? new Climb(step, to.Placement.Position.Z) : null);
+            paths.Add(Of(m.ModelId, start, path.Path, path.Distance, legal, volumes, to.Placement.Yaw, path.Jump, jump?.Rule, path.Track));
         }
         return paths;
     }

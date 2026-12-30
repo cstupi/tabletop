@@ -79,8 +79,8 @@ function wrap(exports: Exports): Geometry {
     tableHoldsBase: (size, model) => ask<boolean>('TableHoldsBase', { size, model }),
     standingMeasure: (models, cover, wholeBase, difficult, dangerous, terrain) =>
       ask<StandingMeasure>('StandingMeasure', { models, cover, wholeBase, difficult, dangerous, terrain: pieces(terrain) }),
-    exitYaw: (body, container, within, at, terrain, impassable, size) =>
-      ask<Yaw | null>('ExitYaw', { body, container, within, at, impassable, terrain: pieces(terrain), size }),
+    exitYaw: (body, container, within, at, terrain, impassable, size, level) =>
+      ask<Yaw | null>('ExitYaw', { body, container, within, at, impassable, terrain: pieces(terrain), size, level }),
     moveRoutes: (request, terrain) => request.models.length === 0 ? [] : ask<RouteFound[]>('MoveRoutes', { ...request, terrain: pieces(terrain) }),
     call,
   };

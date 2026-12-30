@@ -38,7 +38,7 @@ describe('PlayDrags', () => {
     r.box.render();
     expect(r.drags.onDragStart(model(a), { x: 10, y: 10 }, NO_MODIFIERS)).toBe(true);
     r.drags.onDragMove({ x: 15, y: 13 }, NO_MODIFIERS);
-    expect(r.drags.drawn().get(a)).toEqual({ position: { x: 15, y: 13, z: 0.5 }, yaw: { degrees: 0 } });      // drawn lifted
+    expect(r.drags.drawn().get(a)).toEqual({ position: { x: 15, y: 13, z: 0 }, yaw: { degrees: 0 } });      // seen from above, at the height it would land at
     expect(r.drags.drawn().get(b)!.position).toMatchObject({ x: 17, y: 13 });
     r.drags.onDragEnd({ x: 15, y: 13 }, NO_MODIFIERS);
     const command = r.sent[0] as unknown as { kind: string; moves: { modelId: string; to: { placement: unknown } }[] };

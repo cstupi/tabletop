@@ -55,7 +55,7 @@ public class LandTests
     // Fx.Model's base is 1.26" across: centres 2.26" apart are bases 1" apart.
     static readonly Guid Enemy = Guid.CreateVersion7();
     static LandGap Gap(PlacedModel? start, double? farthest = null, params PlacedModel[] others) => new(1, [start], [.. others.Select(o => new UnitBody(Enemy, o))], farthest is { } f ? [f] : null);
-    static Point3 Landed(PlacedModel from, Point2 to, PlacedModel other, LandGap? gap, Func<Point2, bool>? within = null) =>
+    static Point3 Landed(PlacedModel from, Point2 to, PlacedModel other, LandGap? gap, Func<Point3, bool>? within = null) =>
         Collision.Land([(from, to, within)], [other], [], [], gap: gap)[0];
 
     [Fact]
@@ -85,7 +85,7 @@ public class LandTests
     public void Where_no_spot_keeps_the_gap_it_lands_as_without_one()
     {
         var other = Fx.Model(10, 10); var from = Fx.Model(20, 10);
-        bool Near(Point2 p) => p.DistanceTo(new Point2(10, 10)) <= 2;
+        bool Near(Point3 p) => p.Horizontal.DistanceTo(new Point2(10, 10)) <= 2;
         Assert.Equal(Landed(from, new(10.5, 10), other, null, Near), Landed(from, new(10.5, 10), other, Gap(from, null, other), Near));
     }
 
@@ -156,7 +156,7 @@ public class LandTests
     {
         // The drag's path (TableInput.Place): the target held to the reach (MoveReach.Clamp), then landed within it.
         var reach = Reach12;
-        var end = Collision.Land(Charger, reach.Clamp(new Point2(26.74 + overlap, 24)), [Target], [], [], p => reach.Reaches(p));
+        var end = Collision.Land(Charger, reach.Clamp(new Point2(26.74 + overlap, 24)), [Target], [], [], p => reach.Reaches(p.Horizontal));
         Assert.InRange(Gap(end, Target), 0, 1e-3);
     }
 
@@ -165,7 +165,7 @@ public class LandTests
     {
         // Why a charge needed an overlapping drop: a drop 0.3" short is a free spot, so it lands there, outside the old 0.25" slack.
         var reach = Reach12;
-        var end = Collision.Land(Charger, new Point2(26.44, 24), [Target], [], [], p => reach.Reaches(p));
+        var end = Collision.Land(Charger, new Point2(26.44, 24), [Target], [], [], p => reach.Reaches(p.Horizontal));
         Assert.Equal(0.3, Gap(end, Target), 6);
     }
 
@@ -174,7 +174,7 @@ public class LandTests
     public void With_an_abutment_a_drop_within_its_distance_lands_flush_against_the_target(double shortBy)
     {
         var reach = Reach12;
-        var end = Collision.Land(Charger, new Point2(26.74 - shortBy, 24.1), [Target], [], [], p => reach.Reaches(p), new Abutment([Target], 0.5));
+        var end = Collision.Land(Charger, new Point2(26.74 - shortBy, 24.1), [Target], [], [], p => reach.Reaches(p.Horizontal), new Abutment([Target], 0.5));
         Assert.InRange(Gap(end, Target), 0, 1e-6);
         Assert.False(Overlap.Bases(At(end), Target));
     }
@@ -209,7 +209,7 @@ public class LandTests
     public void An_abutment_outside_the_reach_is_not_taken()
     {
         var reach = MoveReach.Build(Charger, 6.5, [], [], null, new TableSize(72, 48), [Target]);
-        var end = Collision.Land(Charger, new Point2(26.44, 24), [Target], [], [], p => reach.Reaches(p), new Abutment([Target], 0.5));
+        var end = Collision.Land(Charger, new Point2(26.44, 24), [Target], [], [], p => reach.Reaches(p.Horizontal), new Abutment([Target], 0.5));
         Assert.Equal(new Point3(26.44, 24, 0), end);
     }
 

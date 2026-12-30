@@ -37,4 +37,14 @@ public class TerrainFadeTests
 
     [Fact]
     public void Nothing_fades_with_no_models() => Assert.Empty(TerrainFade.Occupied([Piece(10, TerrainDeclarations.Cover)], []));
+
+    [Fact]
+    public void A_deck_a_model_stands_beneath_fades_and_one_it_stands_on_or_beside_does_not()
+    {
+        var deck = new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfBuiltin("ork-platform"), new Point3(10, 10, 0), new Yaw(0), 1,
+            [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Solid, Footprint.Rect(7, 7), new Point2(0, 0), new Yaw(0), 2.75, 3, BlocksLineOfSight, null))]);
+        Assert.Equal([deck.Id], TerrainFade.Occupied([deck], [M(10, 10)]));
+        Assert.Equal([deck.Id], TerrainFade.Occupied([deck], [M(13.8, 10)]));
+        Assert.Empty(TerrainFade.Occupied([deck], [M(10, 10, 3), M(16, 10)]));
+    }
 }
