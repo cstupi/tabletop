@@ -104,17 +104,18 @@ describe('ObjectiveReach', () => {
 });
 
 describe('the chip on the board', () => {
-  it('sits on the ring\'s top edge and picks its marker before anything under it', () => {
+  it('sits on the ring\'s top edge and picks its marker, a model under it first', () => {
     const m = { id: OBJ, kind: 'objective', label: '', centre: { x: 36, y: 24 }, radius: 1.5, reach: 3, look: { ring: 'team' as const, ringTeams: [2], chipTeams: [2] } };
     expect(chipOf(m)?.centre).toEqual({ x: 36, y: 27 });
     expect(chipOf({ ...m, look: { ...m.look, chipTeams: [] } })).toBeNull();
     const scene = { table: { width: 72, length: 48 }, terrain: [], zones: [], markers: [m], models: [], offTable: [] } as unknown as Parameters<typeof pickAt>[0];
     expect(pickAt(scene, { x: 36.5, y: 27.5 })).toEqual({ kind: 'marker', id: OBJ });
-    // A model under the chip loses to it; a ghost of the open Ask there wins, so the mover can still grab it.
+    // A model under the chip wins, a ghost or not: a target standing on the ring is clicked as any other.
     const circle = { kind: 'circle' as const, centre: { x: 36, y: 27 }, radius: 0.5 };
     const model = { id: 'm', shape: circle, circle, centre: circle.centre };
     const under = (ghost: boolean) => ({ ...scene, models: [{ ...model, ...(ghost ? { ghost: true as const } : {}) }] }) as unknown as typeof scene;
-    expect(pickAt(under(false), { x: 36, y: 27 })).toEqual({ kind: 'marker', id: OBJ });
+    expect(pickAt(under(false), { x: 36, y: 27 })).toEqual({ kind: 'model', id: 'm' });
+    expect(pickAt(under(false), { x: 36.6, y: 27 }, 'bases', 0.3)).toEqual({ kind: 'marker', id: OBJ });
     expect(pickAt(under(true), { x: 36, y: 27 })).toEqual({ kind: 'model', id: 'm' });
   });
 });
