@@ -1,11 +1,11 @@
 {
-  "id": "01a2c355-6b9b-73cb-b89e-eabaa59c03c3",
+  "id": "01a2c4ad-9ee4-7984-9fe8-223165093046",
   "name": "Battle Brothers",
   "gameSystem": "grimdark-future",
   "source": "ai",
   "units": [
     {
-      "id": "01a2c355-6b98-7215-8790-a01fd515d221",
+      "id": "01a2c4ad-9ee2-71fb-8c5d-4ba59fba9a72",
       "ordinal": 1,
       "name": "Battle Brothers (Hero, Tough(3), Fusion Rifle)",
       "stats": {
@@ -15,7 +15,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-6b98-7f7c-9a54-3bb409d853ce",
+          "id": "01a2c4ad-9ee2-7fc3-a8f9-71d36b8041a0",
           "ordinal": 1,
           "name": "Battle Brothers 1",
           "stats": {},
@@ -35,7 +35,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7e9c-a726-a8e827605bb8",
+              "id": "01a2c4ad-9ee2-7852-bc05-30e4134f52c4",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -49,7 +49,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7941-b78b-6545d238a3d7",
+              "id": "01a2c4ad-9ee2-7efd-99e5-71aa86e407ed",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -60,7 +60,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-77a3-a48f-7bfeb389159c",
+          "id": "01a2c4ad-9ee2-7738-bfb6-85609f4cbbf9",
           "ordinal": 2,
           "name": "Battle Brothers 2",
           "stats": {},
@@ -80,7 +80,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7d63-9ecd-f2a15342b82f",
+              "id": "01a2c4ad-9ee2-70af-b166-d51b35d7adf5",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -94,7 +94,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7bbb-bbbc-ceaf43e4d086",
+              "id": "01a2c4ad-9ee2-757b-b214-e81baf5501fd",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -105,7 +105,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-7abe-8886-583ba86e7a09",
+          "id": "01a2c4ad-9ee2-715d-8f07-2b6413f98963",
           "ordinal": 3,
           "name": "Battle Brothers 3",
           "stats": {},
@@ -125,7 +125,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7256-ae80-3a086fdd72ce",
+              "id": "01a2c4ad-9ee2-7a97-93d8-02471c361a5e",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -139,7 +139,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-74eb-a7fe-cf1d459c655c",
+              "id": "01a2c4ad-9ee2-7e6c-81f7-47f432059c27",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -150,7 +150,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-7727-8575-fcca9f414938",
+          "id": "01a2c4ad-9ee2-7771-8abd-d5ca4817cf01",
           "ordinal": 4,
           "name": "Battle Brothers 4",
           "stats": {},
@@ -170,7 +170,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7109-9dee-e499d5db0f51",
+              "id": "01a2c4ad-9ee2-7d58-95db-4c067c6b88df",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -184,7 +184,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7fc9-b8e4-bc122526d6fe",
+              "id": "01a2c4ad-9ee2-7ca9-88ee-72052922ee42",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -195,7 +195,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-7ea2-a438-97377c3a6056",
+          "id": "01a2c4ad-9ee2-7877-ae55-accc758af18e",
           "ordinal": 5,
           "name": "Battle Brothers 5",
           "stats": {},
@@ -215,7 +215,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7a8c-99a1-7092fd75f804",
+              "id": "01a2c4ad-9ee2-7e1a-8270-48dd88f73fc5",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -223,7 +223,7 @@
               "properties": []
             },
             {
-              "id": "01a2c355-6b98-71fc-9927-c6d4db685518",
+              "id": "01a2c4ad-9ee2-7e8e-9c6c-5530b96bf976",
               "name": "Fusion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -244,7 +244,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-7523-803c-06613e99b278",
+          "id": "01a2c4ad-9ee2-7079-a99a-201bdc9a976d",
           "ordinal": 6,
           "name": "Master Brother 1",
           "stats": {
@@ -274,7 +274,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-752d-8cee-f66688cc4d89",
+              "id": "01a2c4ad-9ee2-76a6-810b-a3a6c6722572",
               "name": "Burst Heavy Rifle",
               "stats": {
                 "Attacks": "3",
@@ -288,7 +288,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-798a-977c-0b6ebf0efb02",
+              "id": "01a2c4ad-9ee2-7d9f-9551-c5231bbe83f3",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -302,7 +302,7 @@
       "points": 245
     },
     {
-      "id": "01a2c355-6b98-75fc-906b-b9ed1953abc1",
+      "id": "01a2c4ad-9ee2-79a5-bc1f-564187ff19b3",
       "ordinal": 2,
       "name": "Battle Brothers (Sgt. Arc-Charger Pistol, Sgt. Hand Weapon)",
       "stats": {
@@ -312,7 +312,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-6b98-7866-84f3-c5f90b6d0a91",
+          "id": "01a2c4ad-9ee2-7f49-bb13-e9f99156b8e5",
           "ordinal": 1,
           "name": "Battle Brothers 1",
           "stats": {},
@@ -332,7 +332,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7126-a84e-ca896af8198e",
+              "id": "01a2c4ad-9ee2-729e-8d21-2a084ae2da7f",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -346,7 +346,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7e49-b147-50ad3c9ab099",
+              "id": "01a2c4ad-9ee2-7576-8556-45b0023efde8",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -357,7 +357,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-718c-85ab-2381718271c0",
+          "id": "01a2c4ad-9ee2-7ca3-a43b-52bf87144deb",
           "ordinal": 2,
           "name": "Battle Brothers 2",
           "stats": {},
@@ -377,7 +377,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-704d-83a1-e46724746fa5",
+              "id": "01a2c4ad-9ee2-73ca-a60d-809a3624e5ba",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -391,7 +391,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-774f-bd9f-bca22200fca8",
+              "id": "01a2c4ad-9ee2-7c20-8469-3b8fe9cbeab7",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -402,7 +402,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-740a-95f2-b01d72c1d9ae",
+          "id": "01a2c4ad-9ee2-744c-a340-3374dba75aa5",
           "ordinal": 3,
           "name": "Battle Brothers 3",
           "stats": {},
@@ -422,7 +422,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7ab3-b5dd-151f2a2b57aa",
+              "id": "01a2c4ad-9ee2-747d-a16e-f48e2ad961ef",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -436,7 +436,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7d16-96e6-f46cf5e4f210",
+              "id": "01a2c4ad-9ee2-77d4-ad08-3f240d56e357",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -447,7 +447,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-75c1-be3d-55c74d9abeca",
+          "id": "01a2c4ad-9ee2-771b-81b8-d4dc805b71cb",
           "ordinal": 4,
           "name": "Battle Brothers 4",
           "stats": {},
@@ -467,7 +467,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7e14-b103-d374129d8784",
+              "id": "01a2c4ad-9ee2-7e69-b311-c2729debdf7a",
               "name": "Sgt. Arc-Charger Pistol",
               "stats": {
                 "Attacks": "1",
@@ -483,7 +483,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7487-a07c-0b01edeb7b77",
+              "id": "01a2c4ad-9ee2-7ac9-a140-9ebe67c9f2d0",
               "name": "Sgt. Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -494,7 +494,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-773f-bb36-e6ffdb363878",
+          "id": "01a2c4ad-9ee2-7ca1-ab87-204dd87b04d1",
           "ordinal": 5,
           "name": "Battle Brothers 5",
           "stats": {},
@@ -514,7 +514,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7ca2-826a-cfa40bf33484",
+              "id": "01a2c4ad-9ee2-73ce-af7d-9d4960380f69",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -522,7 +522,7 @@
               "properties": []
             },
             {
-              "id": "01a2c355-6b98-7458-9c10-232a52bbaf85",
+              "id": "01a2c4ad-9ee2-70dc-a893-8da37ae5d314",
               "name": "Flamer",
               "stats": {
                 "Attacks": "1",
@@ -545,250 +545,8 @@
       "points": 140
     },
     {
-      "id": "01a2c355-6b98-7dbe-96cc-1ad69a345bc2",
+      "id": "01a2c4ad-9ee3-7f9d-88ef-e5e5012065aa",
       "ordinal": 3,
-      "name": "Battle Brothers (Plasma Cannon)",
-      "stats": {
-        "Quality": "3\u002B",
-        "Defense": "3\u002B"
-      },
-      "properties": [],
-      "models": [
-        {
-          "id": "01a2c355-6b98-7b05-af70-0479a75e6473",
-          "ordinal": 1,
-          "name": "Battle Brothers 1",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Battleborn"
-            },
-            {
-              "name": "Fearless"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-6b98-7ee7-9262-c0d3a9f22bdd",
-              "name": "Heavy Rifle",
-              "stats": {
-                "Attacks": "1",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 1
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-6b98-7eff-908b-80d9c1e8a879",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "78qp9l5alslt6yj8"
-        },
-        {
-          "id": "01a2c355-6b98-7daa-80fa-de428c2783cb",
-          "ordinal": 2,
-          "name": "Battle Brothers 2",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Battleborn"
-            },
-            {
-              "name": "Fearless"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-6b98-7de1-ae33-82ee7abe99a2",
-              "name": "Heavy Rifle",
-              "stats": {
-                "Attacks": "1",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 1
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-6b98-7511-a631-5cfd259094dd",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "78qp9l5alslt6yj8"
-        },
-        {
-          "id": "01a2c355-6b98-7211-b8d3-51db9d0fa580",
-          "ordinal": 3,
-          "name": "Battle Brothers 3",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Battleborn"
-            },
-            {
-              "name": "Fearless"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-6b98-7b20-abc0-0bc300a4ec3d",
-              "name": "Heavy Rifle",
-              "stats": {
-                "Attacks": "1",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 1
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-6b98-77cf-8644-ace26181a054",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "78qp9l5alslt6yj8"
-        },
-        {
-          "id": "01a2c355-6b98-7a72-b0bd-c0bd4e1ef9c2",
-          "ordinal": 4,
-          "name": "Battle Brothers 4",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Battleborn"
-            },
-            {
-              "name": "Fearless"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-6b98-7a6e-8b5f-92b3f4cff67a",
-              "name": "Heavy Rifle",
-              "stats": {
-                "Attacks": "1",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 1
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-6b98-7833-97b9-647b7ab8788c",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "78qp9l5alslt6yj8"
-        },
-        {
-          "id": "01a2c355-6b98-7ba8-a084-45adf64be73d",
-          "ordinal": 5,
-          "name": "Battle Brothers 5",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Battleborn"
-            },
-            {
-              "name": "Fearless"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-6b98-7f61-a2a7-98395e4b2d65",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            },
-            {
-              "id": "01a2c355-6b98-7037-9e1d-78434d465d73",
-              "name": "Plasma Cannon",
-              "stats": {
-                "Attacks": "1",
-                "Range": "30\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 2
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
-                }
-              ]
-            }
-          ],
-          "armyBook": "78qp9l5alslt6yj8"
-        }
-      ],
-      "points": 160
-    },
-    {
-      "id": "01a2c355-6b98-764d-991c-c3b813227aa6",
-      "ordinal": 4,
       "name": "Assault Brothers",
       "stats": {
         "Quality": "3\u002B",
@@ -797,7 +555,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-6b98-7501-ae7f-71838d7c58ce",
+          "id": "01a2c4ad-9ee3-7c4d-8026-657ba414a91d",
           "ordinal": 1,
           "name": "Assault Brothers 1",
           "stats": {},
@@ -820,7 +578,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7d9a-8178-610a6ee24b87",
+              "id": "01a2c4ad-9ee3-72b2-9614-42b55b9cb5c7",
               "name": "Heavy Pistol",
               "stats": {
                 "Attacks": "1",
@@ -837,7 +595,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7a31-8261-2ad91a61e8c0",
+              "id": "01a2c4ad-9ee3-70c6-a576-b4ba7858b668",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -848,7 +606,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-72b0-898a-1a0a0e3dca3d",
+          "id": "01a2c4ad-9ee3-7ddd-b0ad-bd06c89d4813",
           "ordinal": 2,
           "name": "Assault Brothers 2",
           "stats": {},
@@ -871,7 +629,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7e71-b74a-340b63683c45",
+              "id": "01a2c4ad-9ee3-7e4e-b9cc-bf4929609ea0",
               "name": "Heavy Pistol",
               "stats": {
                 "Attacks": "1",
@@ -888,7 +646,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7639-b7a8-4a6f113f5d76",
+              "id": "01a2c4ad-9ee3-75ce-b419-59da50f46352",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -899,7 +657,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-7226-8d3d-11d060367585",
+          "id": "01a2c4ad-9ee3-720c-8519-0c99c73fbaca",
           "ordinal": 3,
           "name": "Assault Brothers 3",
           "stats": {},
@@ -922,7 +680,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7b79-84a5-441552f218af",
+              "id": "01a2c4ad-9ee3-7038-8ca5-7e1cc003467f",
               "name": "Heavy Pistol",
               "stats": {
                 "Attacks": "1",
@@ -939,7 +697,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7d62-ac77-79f0c6c45a57",
+              "id": "01a2c4ad-9ee3-7b21-8759-ce160a007c41",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -950,9 +708,9 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-726b-83cf-b27d1ad4dcfb",
+          "id": "01a2c4ad-9ee3-7817-a1a2-e2c27dd20aaa",
           "ordinal": 4,
-          "name": "Assault Brothers 4",
+          "name": "Assault Brothers (The Founder\u0027s Banner) 4",
           "stats": {},
           "properties": [
             {
@@ -963,6 +721,9 @@
             },
             {
               "name": "Flying"
+            },
+            {
+              "name": "Versatile Reach Aura"
             }
           ],
           "base": {
@@ -973,7 +734,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-783e-a6e4-809465dd7612",
+              "id": "01a2c4ad-9ee3-7544-bc79-b6cd96e69217",
               "name": "Heavy Pistol",
               "stats": {
                 "Attacks": "1",
@@ -990,7 +751,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7e03-8dd2-364ee880bbfa",
+              "id": "01a2c4ad-9ee3-72c0-8714-ec53e744cf45",
               "name": "Hand Weapon",
               "stats": {
                 "Attacks": "1"
@@ -1001,7 +762,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-7eff-bc7e-bea95a1303f3",
+          "id": "01a2c4ad-9ee3-7d56-becc-4cf87a819c3f",
           "ordinal": 5,
           "name": "Assault Brothers 5",
           "stats": {},
@@ -1024,35 +785,22 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7096-be8b-2034a90c5755",
-              "name": "Heavy Pistol",
+              "id": "01a2c4ad-9ee3-7d88-9d53-246c18672055",
+              "name": "Great Chain-Sword",
               "stats": {
-                "Attacks": "1",
-                "Range": "9\u0022"
+                "Attacks": "4"
               },
               "properties": [
                 {
-                  "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Assault"
+                  "name": "Shred"
                 }
               ]
-            },
-            {
-              "id": "01a2c355-6b98-72bf-8a1a-2e9257dfd812",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
             }
           ],
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b98-7ff0-b375-0b4803f7d616",
+          "id": "01a2c4ad-9ee3-7b4f-b930-3395f4f9d43b",
           "ordinal": 6,
           "name": "Master Brother 1",
           "stats": {
@@ -1085,7 +833,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7e1a-9ab7-4a89127e5686",
+              "id": "01a2c4ad-9ee3-7dc1-bed6-7811cfedf717",
               "name": "Flamer Pistol",
               "stats": {
                 "Attacks": "1",
@@ -1104,7 +852,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b98-7a5c-82a3-28ca749b2a7c",
+              "id": "01a2c4ad-9ee3-7e71-8ec3-a9618605c964",
               "name": "Energy Fist",
               "stats": {
                 "Attacks": "3"
@@ -1120,12 +868,12 @@
           "armyBook": "78qp9l5alslt6yj8"
         }
       ],
-      "points": 270
+      "points": 295
     },
     {
-      "id": "01a2c355-6b99-73bf-9eda-83d21a7f9e15",
-      "ordinal": 5,
-      "name": "Support Brothers (Plasma Cannon)",
+      "id": "01a2c4ad-9ee4-72d6-997b-4d9ae122149d",
+      "ordinal": 4,
+      "name": "Support Brothers",
       "stats": {
         "Quality": "3\u002B",
         "Defense": "3\u002B"
@@ -1133,7 +881,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-6b99-7394-81e0-109f372a29ee",
+          "id": "01a2c4ad-9ee4-7ffa-b844-7c036a396ee9",
           "ordinal": 1,
           "name": "Support Brothers 1",
           "stats": {},
@@ -1156,7 +904,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7a36-adeb-62f4b2ee7ed5",
+              "id": "01a2c4ad-9ee4-739e-9c09-e97a10a0fa3c",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1164,7 +912,7 @@
               "properties": []
             },
             {
-              "id": "01a2c355-6b98-7335-84eb-e5880676b7e8",
+              "id": "01a2c4ad-9ee4-773c-8735-c8db7ea967fb",
               "name": "Plasma Cannon",
               "stats": {
                 "Attacks": "1",
@@ -1185,7 +933,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b99-7677-8ff7-8262a61f8205",
+          "id": "01a2c4ad-9ee4-7c03-9f64-d7f3f13df0ed",
           "ordinal": 2,
           "name": "Support Brothers 2",
           "stats": {},
@@ -1208,7 +956,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7d58-81e0-443a6d4f42e7",
+              "id": "01a2c4ad-9ee4-7ebf-a6c0-38583b2a6aae",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1216,7 +964,7 @@
               "properties": []
             },
             {
-              "id": "01a2c355-6b98-73d5-a5d6-bb9ccb33e726",
+              "id": "01a2c4ad-9ee4-7c81-afef-c6ae65743748",
               "name": "Plasma Cannon",
               "stats": {
                 "Attacks": "1",
@@ -1237,7 +985,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b99-71da-b801-e5266e28f4ef",
+          "id": "01a2c4ad-9ee4-7787-a719-d22e98381475",
           "ordinal": 3,
           "name": "Support Brothers 3",
           "stats": {},
@@ -1260,7 +1008,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-6b98-7ef0-b873-9ac0a6ac611f",
+              "id": "01a2c4ad-9ee4-7592-9421-1ef6a4cf776e",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1268,7 +1016,7 @@
               "properties": []
             },
             {
-              "id": "01a2c355-6b98-7111-b006-b90324bcab2a",
+              "id": "01a2c4ad-9ee4-7c96-9715-7cd2e4e0eb00",
               "name": "Plasma Cannon",
               "stats": {
                 "Attacks": "1",
@@ -1292,177 +1040,8 @@
       "points": 210
     },
     {
-      "id": "01a2c355-6b9a-7fef-ac3f-7b7377372459",
-      "ordinal": 6,
-      "name": "Support Brothers (Laser Cannon)",
-      "stats": {
-        "Quality": "3\u002B",
-        "Defense": "3\u002B"
-      },
-      "properties": [],
-      "models": [
-        {
-          "id": "01a2c355-6b9a-75eb-8fe7-7b8c94161a2d",
-          "ordinal": 1,
-          "name": "Support Brothers 1",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Relentless"
-            },
-            {
-              "name": "Battleborn"
-            },
-            {
-              "name": "Fearless"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-6b9a-7d37-b6ca-3be2563fdc79",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            },
-            {
-              "id": "01a2c355-6b9a-76c8-ad95-ac6648a84fbf",
-              "name": "Laser Cannon",
-              "stats": {
-                "Attacks": "1",
-                "Range": "36\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 3
-                },
-                {
-                  "name": "Deadly",
-                  "parameter": 3
-                }
-              ]
-            }
-          ],
-          "armyBook": "78qp9l5alslt6yj8"
-        },
-        {
-          "id": "01a2c355-6b9a-7389-ba88-75b449a5eef8",
-          "ordinal": 2,
-          "name": "Support Brothers 2",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Relentless"
-            },
-            {
-              "name": "Battleborn"
-            },
-            {
-              "name": "Fearless"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-6b9a-7ab4-8f55-21cf3fd36216",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            },
-            {
-              "id": "01a2c355-6b9a-70cc-88c7-b9f6ac2d757a",
-              "name": "Laser Cannon",
-              "stats": {
-                "Attacks": "1",
-                "Range": "36\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 3
-                },
-                {
-                  "name": "Deadly",
-                  "parameter": 3
-                }
-              ]
-            }
-          ],
-          "armyBook": "78qp9l5alslt6yj8"
-        },
-        {
-          "id": "01a2c355-6b9a-70da-b72e-4422cbcf1a22",
-          "ordinal": 3,
-          "name": "Support Brothers 3",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Relentless"
-            },
-            {
-              "name": "Battleborn"
-            },
-            {
-              "name": "Fearless"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-6b9a-7641-a61b-9d9fe7921777",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            },
-            {
-              "id": "01a2c355-6b9a-7af9-8759-0449cad22e1d",
-              "name": "Laser Cannon",
-              "stats": {
-                "Attacks": "1",
-                "Range": "36\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 3
-                },
-                {
-                  "name": "Deadly",
-                  "parameter": 3
-                }
-              ]
-            }
-          ],
-          "armyBook": "78qp9l5alslt6yj8"
-        }
-      ],
-      "points": 285
-    },
-    {
-      "id": "01a2c355-6b9a-7487-9264-0698cf6b0724",
-      "ordinal": 7,
+      "id": "01a2c4ad-9ee4-7640-97d0-bf5943c84df9",
+      "ordinal": 5,
       "name": "Brother Bikers",
       "stats": {
         "Quality": "3\u002B",
@@ -1471,7 +1050,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-6b9a-763a-8377-9ed86c0ddf29",
+          "id": "01a2c4ad-9ee4-7f92-b542-f1623fbff18f",
           "ordinal": 1,
           "name": "Brother Bikers 1",
           "stats": {},
@@ -1498,7 +1077,7 @@
           "height": 3,
           "weapons": [
             {
-              "id": "01a2c355-6b9a-7ebb-beb6-f4ae1abbe64d",
+              "id": "01a2c4ad-9ee4-79fc-8e47-6ed3ac2f54f4",
               "name": "Heavy Bike-Rifle",
               "stats": {
                 "Attacks": "2",
@@ -1512,7 +1091,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b9a-7237-8b7a-738f1358c293",
+              "id": "01a2c4ad-9ee4-754c-bd7d-77a944af4050",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -1526,7 +1105,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b9a-7851-9903-3e658c26d7ac",
+              "id": "01a2c4ad-9ee4-7b03-b2f9-14224ff35a4e",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1537,7 +1116,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b9a-7c54-833a-8b90a109cfc3",
+          "id": "01a2c4ad-9ee4-7f8e-b10d-060eb7eb6cc5",
           "ordinal": 2,
           "name": "Brother Bikers 2",
           "stats": {},
@@ -1564,7 +1143,7 @@
           "height": 3,
           "weapons": [
             {
-              "id": "01a2c355-6b9a-7784-9b29-05ef32b33550",
+              "id": "01a2c4ad-9ee4-7d1e-80d9-42ed182916b9",
               "name": "Heavy Bike-Rifle",
               "stats": {
                 "Attacks": "2",
@@ -1578,7 +1157,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b9a-7168-bdd5-eff8c0f28258",
+              "id": "01a2c4ad-9ee4-7b3e-990c-f1d9928cd17a",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -1592,7 +1171,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b9a-734b-b22b-8c3002b5a7bf",
+              "id": "01a2c4ad-9ee4-79f4-b8a4-8e48075ab448",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1603,7 +1182,7 @@
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b9a-7454-85dc-401e3f7af056",
+          "id": "01a2c4ad-9ee4-7f7e-8989-85164fd3ebc9",
           "ordinal": 3,
           "name": "Brother Bikers 3",
           "stats": {},
@@ -1630,7 +1209,7 @@
           "height": 3,
           "weapons": [
             {
-              "id": "01a2c355-6b9a-7d67-b69c-6affd6fae9fa",
+              "id": "01a2c4ad-9ee4-7f18-b9f6-c1ca5e998c1b",
               "name": "Heavy Bike-Rifle",
               "stats": {
                 "Attacks": "2",
@@ -1644,7 +1223,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b9a-7d85-8d99-0d90367b6f0a",
+              "id": "01a2c4ad-9ee4-7b59-aa21-eccd705ae58c",
               "name": "Heavy Rifle",
               "stats": {
                 "Attacks": "1",
@@ -1658,7 +1237,7 @@
               ]
             },
             {
-              "id": "01a2c355-6b9a-763a-bd9b-fd5befb5ba6e",
+              "id": "01a2c4ad-9ee4-7e9c-b007-199dec8d2529",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1672,8 +1251,8 @@
       "points": 260
     },
     {
-      "id": "01a2c355-6b9a-7a84-83a4-32e562de979c",
-      "ordinal": 8,
+      "id": "01a2c4ad-9ee4-79ed-b78c-41df58b6f429",
+      "ordinal": 6,
       "name": "Destroyers",
       "stats": {
         "Quality": "3\u002B",
@@ -1682,7 +1261,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-6b9a-7304-9bd6-902d8c95a0ab",
+          "id": "01a2c4ad-9ee4-7cc9-bfc9-fc8e005a29b2",
           "ordinal": 1,
           "name": "Destroyers 1",
           "stats": {},
@@ -1706,34 +1285,26 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-6b9a-7d56-9bb5-7166861b99fb",
-              "name": "Burst Cyclic Rifle",
+              "id": "01a2c4ad-9ee4-79e9-b617-9a2ded2a2e72",
+              "name": "Dual Energy Claws",
               "stats": {
-                "Attacks": "3",
-                "Range": "18\u0022"
+                "Attacks": "4"
               },
               "properties": [
                 {
-                  "name": "Ignores Cover"
+                  "name": "AP",
+                  "parameter": 1
                 },
                 {
                   "name": "Surge"
                 }
               ]
-            },
-            {
-              "id": "01a2c355-6b9a-7ee9-b700-2be61f11f2e5",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
             }
           ],
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b9a-7ec0-8214-964862867392",
+          "id": "01a2c4ad-9ee4-73b6-acae-0756fe36b64a",
           "ordinal": 2,
           "name": "Destroyers 2",
           "stats": {},
@@ -1757,34 +1328,26 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-6b9a-7639-840c-bff489404c1f",
-              "name": "Burst Cyclic Rifle",
+              "id": "01a2c4ad-9ee4-729e-8968-8e81f81f1437",
+              "name": "Dual Energy Claws",
               "stats": {
-                "Attacks": "3",
-                "Range": "18\u0022"
+                "Attacks": "4"
               },
               "properties": [
                 {
-                  "name": "Ignores Cover"
+                  "name": "AP",
+                  "parameter": 1
                 },
                 {
                   "name": "Surge"
                 }
               ]
-            },
-            {
-              "id": "01a2c355-6b9a-771d-ac92-38ccca7006b9",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
             }
           ],
           "armyBook": "78qp9l5alslt6yj8"
         },
         {
-          "id": "01a2c355-6b9a-731a-9a43-e51b86b5351a",
+          "id": "01a2c4ad-9ee4-7e58-bb7d-d899572477a9",
           "ordinal": 3,
           "name": "Destroyers 3",
           "stats": {},
@@ -1808,38 +1371,30 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-6b9a-7785-a741-3d3890223716",
-              "name": "Burst Cyclic Rifle",
+              "id": "01a2c4ad-9ee4-7e2c-b24a-768f459517a1",
+              "name": "Dual Energy Claws",
               "stats": {
-                "Attacks": "3",
-                "Range": "18\u0022"
+                "Attacks": "4"
               },
               "properties": [
                 {
-                  "name": "Ignores Cover"
+                  "name": "AP",
+                  "parameter": 1
                 },
                 {
                   "name": "Surge"
                 }
               ]
-            },
-            {
-              "id": "01a2c355-6b9a-70a9-a7e8-dc957ce9c3d1",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
             }
           ],
           "armyBook": "78qp9l5alslt6yj8"
         }
       ],
-      "points": 235
+      "points": 255
     },
     {
-      "id": "01a2c355-6b9a-7ab8-87c8-c275966bea47",
-      "ordinal": 9,
+      "id": "01a2c4ad-9ee4-7e05-848a-3fe707e049a9",
+      "ordinal": 7,
       "name": "Support Bike",
       "stats": {
         "Quality": "3\u002B",
@@ -1848,7 +1403,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-6b9a-7052-8fe0-af39f229ff90",
+          "id": "01a2c4ad-9ee4-73c4-a4bc-4d84f6eafbe1",
           "ordinal": 1,
           "name": "Support Bike 1",
           "stats": {},
@@ -1875,7 +1430,7 @@
           "height": 3.375,
           "weapons": [
             {
-              "id": "01a2c355-6b9a-7b1e-85c4-4c630d36530f",
+              "id": "01a2c4ad-9ee4-73e9-91d4-c410bfa91fd2",
               "name": "Bike-Rifle",
               "stats": {
                 "Attacks": "3",
@@ -1884,7 +1439,7 @@
               "properties": []
             },
             {
-              "id": "01a2c355-6b9a-72fc-b2d8-f09d4ac209cf",
+              "id": "01a2c4ad-9ee4-775c-8d8a-17a3557fda6d",
               "name": "Strike",
               "stats": {
                 "Attacks": "2"
@@ -1892,7 +1447,7 @@
               "properties": []
             },
             {
-              "id": "01a2c355-6b9a-7841-b8eb-912b2865ed3d",
+              "id": "01a2c4ad-9ee4-75a6-ae4d-ed7eaa865b89",
               "name": "Anti-Matter Cannon",
               "stats": {
                 "Attacks": "3",
@@ -1913,6 +1468,89 @@
         }
       ],
       "points": 195
+    },
+    {
+      "id": "01a2c4ad-9ee4-7f99-8e09-fe2ff231a633",
+      "ordinal": 8,
+      "name": "Combat Walker",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "2\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c4ad-9ee4-7d8a-89d3-9d21db17f134",
+          "ordinal": 1,
+          "name": "Combat Walker 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fear",
+              "parameter": 2
+            },
+            {
+              "name": "Tough",
+              "parameter": 12
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c4ad-9ee4-71ac-a6dd-a334a322b731",
+              "name": "Stomp",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c4ad-9ee4-79e4-bc40-2f0c7b5b279f",
+              "name": "Walker Combat Fist",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            },
+            {
+              "id": "01a2c4ad-9ee4-71c9-8116-e7b84481a673",
+              "name": "Walker Combat Fist",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 400
     }
   ],
   "edition": "3.6",
