@@ -110,4 +110,14 @@ public class LevelMoveTests
         Assert.Equal(0, Z(TableUx.Deploy, up, Moved(At(3), At(0))));
         Assert.Equal(3, Z(TableUx.Deploy, up, Moved(At(3), At(0)), new Undone(2)));
     }
+
+    [Theory] [InlineData(0.3)] [InlineData(0.45)]
+    public void The_ramp_pushed_a_little_into_the_walkway_stays_on_the_ground_with_a_hut_on_the_deck(double over)
+    {
+        var walkway = BuiltinContent.Place("ork-walkway", new Point3(50, 28.15, 0), new Yaw(0));                  // its near edge at y 26.4
+        var hut = BuiltinContent.Place("ork-hut", new Point3(50.4, 28.35, 3), new Yaw(0));
+        var ramp = BuiltinContent.Place("ork-ramp", new Point3(50.4, 20, 0), new Yaw(0));
+        var end = DragBodies.Piece([walkway, hut, ramp], ramp.Id, new Placement(ramp.Position, ramp.Yaw), new(50.4, 23.4 + over), free: false, level: null).Lands;
+        Assert.Equal(new Point3(50.4, 23.4 + over, 0), end);
+    }
 }

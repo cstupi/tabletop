@@ -9,8 +9,10 @@ Spec `2026-12-29-terrain-with-levels-design.md`.
 - Eleven pieces: a two-storey ruin with windows on both floors, and an ork village of separate pieces (two walkways, platform, ramp, ladder, railing,
   hut, watchtower, palisade, gate). Each is placed by hand like any other piece: no snapping, no ready-made sets, ramps and not stairs (owner rulings).
 - Units move under a raised floor, onto it and along it, up to 3" of climb a step. A base has to rest wholly on a floor; floors side by side count as one.
-- A dragged model stays on the level it started on (owner ruling). Page Up and Page Down step it, in both apps.
-- A floor blocks sight through it and does not hide the models standing on it.
+- A dragged model goes onto the deck the pointer is on, else keeps the level it started on (owner ruling). Page Up and Page Down step it, in both apps.
+- A click or a drop on a deck places on the deck. No model is placed on a wall's top or over a floor's edge.
+- A ramp or walkway pushed up to half an inch into another stays level with it.
+- A floor blocks sight through it and does not hide the models standing on it. Shooting out of a ruin gives the target no cover from that ruin's walls.
 - A catalog entry may hold several volumes. A table holds 128 pieces, 32 volumes a piece, and 1024 volumes and 16,000 characters of notes in all.
 - **Wire.** Protocol version 6: move questions carry `Climb`. An older client is refused as it connects.
 

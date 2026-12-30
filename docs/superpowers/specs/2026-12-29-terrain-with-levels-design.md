@@ -74,6 +74,11 @@ nothing limits a climb; and a path under a deck is rested on the deck, because i
 target stands on is not blocked by it. Without that, a unit on an open walkway would count as screened by its own floor, and gain cover, against
 a shooter on the same walkway. The viewer's geometry is the same library.
 
+A shooter inside a ruin gives its target no cover from that ruin's own walls: the line starts in the piece. Other terrain on the line counts as ever.
+
+**Placing by hand.** A click, a drop or a drag goes onto the deck the pointer is on, in both clients, for units and for terrain pieces in setup;
+PageDown takes held models beneath it. A model is placed only where its whole base is held: not on a wall's top, and not over a floor's edge.
+
 A model 2.75" tall or more does not fit under a deck. The largest models go round.
 
 ## Catalog (`client/content/builtin/catalog.json`)
@@ -89,8 +94,8 @@ An entry has either today's `kind`, `footprint`, `top`, `declarations`, `notes`,
 - `DraftLimits`: 32 volumes a piece (was 8) and 128 pieces a table (was 64), since a kit uses many pieces, with at most 1024 volumes and
   16,000 characters of notes in all, so a whole table stays a message under 1 MB. Management's and the viewer's limits
   follow.
-- **Decks may overlap a little when placed.** A dragged piece whose raised Solids overlap others at the same height by up to 0.5" stays on its level
-  instead of being lifted on top, in both setup screens, so hand-placed walkways can be butted together.
+- **Decks may overlap a little when placed.** A dragged deck or ramp that overlaps another deck, or a deck that overlaps a ramp, at the same height by up to 0.5" stays on
+  its level instead of being lifted on top, in both setup screens, so hand-placed walkways and ramps can be butted together. An impassable piece (a hut, a wall) is lifted as before.
 - A client built before this change must keep working on the catalog it already has when it meets the new one.
 
 ## Pieces

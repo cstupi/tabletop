@@ -346,7 +346,7 @@ a physics query, and names no rule: what a body may climb, and what it may not c
 - `Surfaces(body, volumes)` (held pieces lift over spec → Surfaces) lists the heights a model or a piece could rest at,
   ascending: 0, each Solid top and (a model) each Area floor under it, kept where the body standing there shares no
   height interval with a Solid under it. The highest is always a model's `RestHeight`. A terrain piece's raised Solid up to `DeckOverlap` (0.5") deep
-  in another at its own height stands beside it: that one neither closes the surface nor is one, so walkways placed by hand butt together level. `RestNear(body, volumes, level)` is the
+  in another at its own height stands beside it, and so do a raised Solid and a passable Solid from the ground up (a ramp's top step): that one neither closes the surface nor is one, so walkways and ramps placed by hand butt together level. `RestNear(body, volumes, level)` is the
   one nearest a level, the higher on a tie; the server's `Battlefield.Settle` and `DraftEditor` rest at the Z sent.
 - `Slide(PlacedModel, to, models, walls, volumes)` moves the base from its placement toward `to`, sampled every `Step` (0.1")
   and bisected to contact, so a 0.5" wall cannot be stepped over. It stops at the first contact with a wall's footprint or a

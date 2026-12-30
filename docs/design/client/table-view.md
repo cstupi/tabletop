@@ -102,9 +102,9 @@ Godot physics is not used. Picking is a ray tested against `TableView.Pieces` AA
 plane (`Plane(Vector3.Up, 0).IntersectsRay`). A drag is `DragBodies` (`HeldBody`, `HeldEnd`, `Stationary`, `Walls`, `Models`, `Piece`;
 held pieces lift over spec). Lifted, every pick-up's start, a held model or setup terrain piece goes straight to the
 cursor, drawn over what is under it (`Collision.Hover`), and lands at the nearest clear spot (`Collision.Land`), marked
-by a ring (`LandingMarks`). A model keeps the height it was picked up at (`Drag.Homes`, `HeldBody.Home`): it lands on that level where it is open under it, else on
-the open surface nearest it, wholly on a floor, and is drawn beneath a deck it would land beneath. The clamp, the route and the ruler read the landing's height.
-Raised past the highest surface with PageUp, the held models are lifted again with that surface as the height they keep. Terrain pieces land on the highest surface. In a charge Ask a landing within the Ask's `ContactGrace` of a `ContactWith` model is drawn flush against
+by a ring (`LandingMarks`). A model lands on the open surface nearest its home height (`Drag.Homes`, `HeldBody.Home`), wholly on a floor: the deck the pointer is on
+(`FloorPick.Carry`), else the height it was picked up at, or the table when that was a deck's. PageDown takes it beneath the deck, and it is drawn beneath a deck it would land beneath. The clamp, the route and the ruler read the landing's height.
+Raised past the highest surface with PageUp, the held models are lifted again with that surface as the height they keep. Terrain pieces go to the deck the pointer is on and land on the highest surface. In a charge Ask a landing within the Ask's `ContactGrace` of a `ContactWith` model is drawn flush against
 it (`DragBodies.Abutment`, `Collision.Abut`), where the server ends the charge. PageDown and PageUp step a level (`HoldLevel`); at a level a model goes through
 `Collision.Separate`, which slides each model along the walls and other bases that height and rests it nearest the level,
 and a terrain piece through `Collision.Clear` (out of what a turn swung it into) and `Collision.Follow` (straight to a free
