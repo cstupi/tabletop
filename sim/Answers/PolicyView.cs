@@ -30,6 +30,10 @@ public sealed class PolicyView(
     public TableSize Table { get; } = board.Table.Size;
     public IReadOnlyList<WorldVolume> Volumes { get; } = volumes ?? board.Table.Terrain.SelectMany(t => t.WorldVolumes()).ToList();
 
+    /// <summary>Some terrain on the table is raised (Levels.IsRaised).</summary>
+    public bool HasLevels => _hasLevels ??= Volumes.Any(v => v.IsRaised());
+    private bool? _hasLevels;
+
     public IReadOnlyList<WorldVolume> VolumesById(IReadOnlyList<Guid> ids) =>
         ids.Count == 0 ? [] : Volumes.Where(v => ids.Contains(v.Id)).ToList();
 
@@ -47,9 +51,9 @@ public sealed class PolicyView(
         return new ModelBody(slot.Base, slot.Height);
     }
 
-    /// <summary>The model's rest height with its base at a point (Collision.RestHeight over its whole base), as the server settles a landing.</summary>
-    public double RestOf(Guid modelId, Point2 at, Yaw? yaw = null) =>
-        Collision.RestHeight(new PlacedModel(BodyOf(modelId), new Placement(new Point3(at.X, at.Y, 0), yaw ?? new Yaw(0))), Volumes);
+    /// <summary>The height a model answers with at a point: of the levels that hold its whole base, the one nearest `near`, else the highest (Levels.StandAt).</summary>
+    public double RestOf(Guid modelId, Point2 at, Yaw? yaw = null, double? near = null) =>
+        Levels.StandAt(new PlacedModel(BodyOf(modelId), new Placement(new Point3(at.X, at.Y, 0), yaw ?? new Yaw(0))), Volumes, near);
 
     /// <summary>The objective markers where they stand now: the setup rows not moved in play, then the moved ones' projection entries.</summary>
     public IReadOnlyList<Marker> ObjectiveMarkers => ObjectiveMarkersOf(Projection);

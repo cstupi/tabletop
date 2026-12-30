@@ -92,7 +92,8 @@ public static partial class GfMelee
                 List<PlacedModel> near = [.. enemies.Where(e => Battlefield.Distance(state, m, e) <= distance + Math.Max(0, (jump?.Within ?? 0) - (jump?.Less ?? 0))).Select(e => Battlefield.Placed(state, e)!.Value)];
                 if (near.Count == 0) return false;
                 EngineWork.SearchedForContact();
-                return Movement.ContactInReach(from, near, distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep, standing.Models, units, jump);
+                return Movement.ContactInReach(from, near, distance, impassable, state.Board.Table.Size, terrain, vertical, slow?.Difficult, slow?.Cap, slow?.Steep, standing.Models, units, jump,
+                    live.Has(Side.Attacker, GfNames.Flying) ? null : new Climb(GfNames.ClimbStep));
             }));
         });
     }

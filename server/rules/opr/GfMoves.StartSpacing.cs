@@ -68,7 +68,7 @@ public static partial class GfMoves
         foreach (var m in moves)
             if (m.To is OnTable to && Battlefield.Placed(state, m.ModelId) is { } home
                 && Movement.Check(Battlefield.At(state, m.ModelId, Battlefield.Settle(state, m.ModelId, to.Placement)), home.Placement.Position.Horizontal, region.Allowance, walls, [], null, null,
-                    others.Models, Battlefield.Terrain(state), units: others.For(unit, null)) is not { WithinAllowance: true, CrossesImpassable: false, CrossesModels: false })
+                    others.Models, Battlefield.Terrain(state), units: others.For(unit, null), climb: new Climb(GfNames.ClimbStep, home.Placement.Position.Z)) is not { WithinAllowance: true, CrossesImpassable: false, CrossesModels: false })
                 return new(GfNames.MoveSeparationRule, $"{p.Models[m.ModelId].Slot.Name} would end within {GfNames.Separation:0.#}\" of another unit's model with no way back out: a unit may not end its activation there");
         return null;
     }

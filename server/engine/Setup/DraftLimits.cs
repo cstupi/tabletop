@@ -6,10 +6,11 @@ namespace Tabletop.Engine.Setup;
 
 /// <summary>
 /// What one draft may hold (security review M4, M6; content-path review). Grimdark Future p.6 recommends 15 or more pieces; the client's
-/// generators place 13 to 21 (p.18–19). The caps are several times that, and each piece's volumes, text and sizes are bounded so that
+/// generators place 13 to 21 (p.18–19), and a village built from a kit uses many small ones. The caps are several times that, and each piece's volumes, text and sizes are bounded so that
 /// one draft's row write, broadcast and every later sight or cover query stay small.
 /// </summary>
-public sealed partial record DraftLimits(int Terrain = 64, int VolumesPerPiece = 8, int Markers = 32, int Label = 64, int Notes = 500)
+public sealed partial record DraftLimits(int Terrain = TableState.MaxTerrain, int VolumesPerPiece = TableState.MaxVolumesPerPiece, int Markers = 32, int Label = 64, int Notes = 500,
+    int Volumes = TableState.MaxVolumes, int AllNotes = TableState.MaxNotes)
 {
     /// <summary>Every declaration a volume may carry: a bit outside them is refused.</summary>
     static readonly TerrainDeclarations AllDeclarations = Enum.GetValues<TerrainDeclarations>().Aggregate(TerrainDeclarations.None, (a, d) => a | d);
@@ -28,6 +29,8 @@ public sealed partial record DraftLimits(int Terrain = 64, int VolumesPerPiece =
         if (Visual(d.Texture) is { } t) return $"the texture {t}";
         if (d.Terrain.Count > Terrain) return $"more than {Terrain} terrain pieces";
         if (d.Markers.Count > Markers) return $"more than {Markers} markers";
+        if (d.Terrain.Sum(p => p.Volumes.Count) > Volumes) return $"more than {Volumes} terrain volumes on the table";
+        if (d.Terrain.Sum(p => p.Volumes.Sum(v => (long)(v.Volume.Notes?.Length ?? 0))) > AllNotes) return $"more than {AllNotes} characters of terrain notes on the table";
         foreach (var p in d.Terrain)
         {
             if (p.Volumes.Count > VolumesPerPiece) return $"terrain {p.Id} has more than {VolumesPerPiece} volumes";

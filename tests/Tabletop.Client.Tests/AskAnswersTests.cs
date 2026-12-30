@@ -89,9 +89,9 @@ public class AskAnswersTests
         var site = new ExitSite(6, [], new TableSize(72, 48));
         var expected = MoveRuler.ExitYawAt(Body(p, M1), new PlacedModel(Body(p, M0), at0), 6, new Point2(13, 10), [], site.Size);
         Assert.NotNull(expected);
-        Assert.Equal(expected, AskAnswers.FacingOf(p, M1, new Yaw(135), new Point2(13, 10), site));   // the ghost's 135° ignored
-        Assert.Equal(at0.Yaw, AskAnswers.FacingOf(p, M1, null, new Point2(40, 40), site));           // no fitting facing: the container's
-        Assert.Equal(at0.Yaw, AskAnswers.FacingOf(p, M1, new Yaw(135), new Point2(13, 10), null));   // no exit site: the container's
+        Assert.Equal(expected, AskAnswers.FacingOf(p, M1, new Yaw(135), new Point3(13, 10, 0), site));   // the ghost's 135° ignored
+        Assert.Equal(at0.Yaw, AskAnswers.FacingOf(p, M1, null, new Point3(40, 40, 0), site));           // no fitting facing: the container's
+        Assert.Equal(at0.Yaw, AskAnswers.FacingOf(p, M1, new Yaw(135), new Point3(13, 10, 0), null));   // no exit site: the container's
     }
 
     [Fact]
@@ -118,8 +118,8 @@ public class AskAnswersTests
     public void Facing_of_a_shelf_model_is_its_ghosts_or_zero()
     {
         var p = P; var reserve = TableUx.ModelOf(TableUx.Reserve);
-        Assert.Equal(new Yaw(45), AskAnswers.FacingOf(p, reserve, new Yaw(45), new Point2(5, 5), null));
-        Assert.Equal(new Yaw(0), AskAnswers.FacingOf(p, reserve, null, new Point2(5, 5), null));
+        Assert.Equal(new Yaw(45), AskAnswers.FacingOf(p, reserve, new Yaw(45), new Point3(5, 5, 0), null));
+        Assert.Equal(new Yaw(0), AskAnswers.FacingOf(p, reserve, null, new Point3(5, 5, 0), null));
     }
 
     [Fact]

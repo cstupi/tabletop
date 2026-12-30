@@ -75,6 +75,8 @@ public static class GfNames
     public const double UnstableDistance = 6;
     /// <summary>p.15 and p.21: a unit leaving a container "must stay fully within 6" of it".</summary>
     public const double ExitWithin = 6;
+    /// <summary>3.6.1 p.12 Climbable (3.5.1 p.11 Elevated): "any terrain piece that is up to 3” tall may be climbed as part of a unit’s move"; the most one step rises or drops.</summary>
+    public const double ClimbStep = 3;
     /// <summary>p.13 Aircraft: "adding 30" to its total move".</summary>
     public const double AircraftMove = 30;
     /// <summary>The move step's Values key: an earlier segment of this move went in or through difficult terrain (p.11 "for that movement").</summary>

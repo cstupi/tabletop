@@ -147,6 +147,8 @@ public sealed record Assignment(IReadOnlyList<AskOption> Items, IReadOnlyList<Gu
 /// Jumps: what may place one of these models once in this move, at any point of it (OPR Teleport, Ethereal); null is none. The drag takes it where the
 /// way needs it (Tabletop.Geometry.MoveReach with JumpTerms) and the answer says where (Destinations.Jumps). Slowed: the inches off the Allowance for each
 /// model that took such a jump earlier in this move and walks less for it (Ethereal); null is none.
+/// Climb: the most one step between two surfaces rises or drops where terrain has levels (Tabletop.Geometry.Climb), the Z of each answered Placement saying which
+/// level it ends on; null for a move no step limits (Flying, Aircraft).
 /// </summary>
 public sealed record MoveRegion(IReadOnlyList<Guid> ModelIds, double Allowance, IReadOnlyList<Guid> ImpassableVolumeIds,
     IReadOnlyList<Guid> DifficultVolumeIds, double? DifficultCap, MoveContainment? Containment = null, double? MinDistance = null, bool Stoppable = false,
@@ -154,7 +156,7 @@ public sealed record MoveRegion(IReadOnlyList<Guid> ModelIds, double Allowance, 
     IReadOnlyList<Guid>? SteepVolumeIds = null, IReadOnlyList<Guid>? DangerousVolumeIds = null, IReadOnlyList<Guid>? UnstableVolumeIds = null,
     double? UnstableOver = null, KeepAway? KeepAway = null, double? ContactVertical = null, IReadOnlyList<ObjectiveIfMoved>? Objectives = null,
     string? CannotHoldReason = null, StandingTerms? Standing = null, IReadOnlyList<JumpOffer>? Jumps = null,
-    IReadOnlyDictionary<Guid, double>? Slowed = null) : LegalSet;
+    IReadOnlyDictionary<Guid, double>? Slowed = null, double? Climb = null) : LegalSet;
 /// <summary>A rule that may place each of these models once in the move, fully within `Within` of where it then is, over whatever stands between; the jump
 /// is no part of the distance moved. A model that takes it walks `Less` less in the whole move (OPR Ethereal: -6"). WalkOver: enemy units its walk had
 /// better cross than its jump, as only a walk moves through them (OPR Crossing Attack, Strafing); null is none.</summary>

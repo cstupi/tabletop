@@ -18,7 +18,7 @@ describe('the terrain tiles (TerrainTiles.cs)', () => {
     expect(keyOf('hill')).toBe('blocks-sight');
     expect([keyOf('large-forest'), keyOf('large-lake'), keyOf('quicksand'), keyOf('barricade'), keyOf('shallow-river'), keyOf('hill-small')])
       .toEqual(['blocks-sight', 'impassable', 'dangerous', 'cover', 'difficult', 'open-ground']);
-    for (const g of terrainGroups(catalog)) expect(new Set(g.entries.map((e) => tiles.find((t) => t.entry === e)!.kind.key)).size).toBe(1);
+    for (const g of terrainGroups(catalog).filter((g) => g.entries.every((e) => !e.group))) expect(new Set(g.entries.map((e) => tiles.find((t) => t.entry === e)!.kind.key)).size).toBe(1);
   });
 
   it('draws each group in its lead effect\'s icon and colour (terrainEffects.ts)', () => {

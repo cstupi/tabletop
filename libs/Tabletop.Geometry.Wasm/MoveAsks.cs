@@ -37,7 +37,8 @@ public sealed class MoveAsk
         var difficult = _difficult.ToList();
         if (_steep.Count > 0) difficult.AddRange(Movement.SteepEntering(start, _steep));
         return _reaches[id] = MoveReach.Build(start, Math.Max(0, _r.Allowance - (model.Slowed ?? 0)), _impassable, difficult, _r.DifficultCap, _r.Size, _r.Stationary,
-            _volumes, _dangerous, _unstable, _r.UnstableOver ?? 0, units, model.Jump is { } jump ? new JumpTerms(jump.Within, jump.Less, Walked(jump, units)) : null);
+            _volumes, _dangerous, _unstable, _r.UnstableOver ?? 0, units, model.Jump is { } jump ? new JumpTerms(jump.Within, jump.Less, Walked(jump, units)) : null,
+            _r.Climb is { } step ? new Climb(step) : null);
     }
 
     /// <summary>MoveRegions.Walked: the units a jump had better leave to the walk, each as its models.</summary>
@@ -72,23 +73,23 @@ public sealed class MoveAsk
     /// </summary>
     public MoveFrame Frame(IReadOnlyDictionary<Guid, Placement> proposed, bool contacts)
     {
-        var moved = proposed.Where(kv => _models.TryGetValue(kv.Key, out var m) && m.Start.Placement.Position.Horizontal.DistanceTo(kv.Value.Position.Horizontal) > 1e-6)
-            .Select(kv => (Id: kv.Key, To: kv.Value.Position.Horizontal)).ToList();
+        var moved = proposed.Where(kv => _models.TryGetValue(kv.Key, out var m) && Levels.Moves(m.Start, kv.Value.Position, _volumes))
+            .Select(kv => (Id: kv.Key, To: kv.Value.Position)).ToList();
         var allowance = Allowance;
-        var capped = _r.DifficultCap is { } cap && cap < allowance && moved.Any(m => ReachOf(m.Id).Route(m.To).EntersDifficult);
+        var capped = _r.DifficultCap is { } cap && cap < allowance && moved.Any(m => ReachOf(m.Id).Route(m.To.Horizontal, level: m.To.Z).EntersDifficult);
         var unit = capped ? _r.DifficultCap!.Value : allowance;
         var routes = moved.Select(m =>
         {
-            var path = ReachOf(m.Id).Route(m.To, capped);
-            var swept = SweptPath.Of(_models[m.Id].Start, path.Points, path.Jump, SweptPath.DangerousTo(path.Distance, _dangerous, _unstable, _r.UnstableOver ?? 0));
+            var path = ReachOf(m.Id).Route(m.To.Horizontal, capped, m.To.Z);
+            var swept = SweptPath.Of(_models[m.Id].Start, path.Track, path.Points, path.Jump, SweptPath.DangerousTo(path.Distance, _dangerous, _unstable, _r.UnstableOver ?? 0));
             return new RouteFound(m.Id, [.. path.Points], path.Distance, path.EntersDifficult, [.. swept.Footprints], [.. swept.Dangerous], [.. swept.Stretches], path.Jump);
         }).ToArray();
         ContactFound[] found = [];
         if (contacts && moved.Count > 0)
         {
             double? held = capped ? unit : null;
-            var terms = new ContactTerms(_r.Separation, _r.PassesModels, _r.Landing, new ContactMove(_r.Allowance, _r.Impassable, _r.Difficult, _r.DifficultCap, _r.Steep),
-                _r.Size, held, (id, to) => _models.ContainsKey(id) && ReachOf(id).Reaches(to, held), _r.Units?.Bases);
+            var terms = new ContactTerms(_r.Separation, _r.PassesModels, _r.Landing, new ContactMove(_r.Allowance, _r.Impassable, _r.Difficult, _r.DifficultCap, _r.Steep, _r.Climb),
+                _r.Size, held, (id, to) => _models.ContainsKey(id) && ReachOf(id).Reaches(to.Horizontal, held, to.Z), _r.Units?.Bases);
             found = Contacts.Of(_r.Bodies, proposed, _volumes, terms).Select(kv => new ContactFound(kv.Key, kv.Value.Kind, kv.Value.UnitId)).ToArray();
         }
         return new MoveFrame(unit, routes, found);

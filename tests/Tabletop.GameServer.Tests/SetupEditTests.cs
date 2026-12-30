@@ -60,6 +60,28 @@ public class SetupEditTests
         Assert.Equal(layout.Markers.Count, db.GameRows.DraftOf(g.GameId)!.Markers.Count);
     }
 
+    /// <summary>A table built from a kit: 128 pieces of 8 volumes, the most a table holds. It loads in one frame, reaches the row whole, goes out to
+    /// everyone in under 1 MB, and takes an edit after.</summary>
+    [Fact]
+    public async Task A_table_of_128_pieces_and_1024_volumes_loads_saves_and_broadcasts()
+    {
+        var (f, g, creator, watcher) = await InSetupAsync();
+        var wall = new Volume(VolumeKind.Solid, Footprint.Rect(1.35, 0.4), new Point2(-3.125, -2.875), new Yaw(90), 3.1, 5.5, TerrainDeclarations.Impassable | TerrainDeclarations.BlocksLineOfSight, null);
+        var layout = TableStateTests.Sample() with
+        {
+            Terrain = Enumerable.Range(0, 128).Select(i => new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfBuiltin("two-storey-ruin"), new Point3(4 + i % 16 * 4, 4 + i / 16 * 5, 0), new Yaw(45), 1,
+                Enumerable.Range(0, 8).Select(_ => new TerrainVolume(Guid.CreateVersion7(), wall)).ToList())).ToList(),
+        };
+        await creator.SendAsync(Edit(new ReplaceDraft(layout)));
+        var board = await watcher.ExpectAsync<BoardMessage>();
+        Assert.Equal((128, 128 * 8), (board.Board.Table.Terrain.Count, board.Board.Table.Terrain.Sum(t => t.Volumes.Count)));
+        Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(WireJson.Serialize(board)), 1, 1024 * 1024);
+        await Wait.UntilAsync(() => db.GameRows.DraftOf(g.GameId)!.Terrain.Sum(t => t.Volumes.Count) == 128 * 8, "the kit table never reached the draft row");
+        await creator.ExpectAsync<BoardMessage>();
+        await creator.SendAsync(Edit(new RemoveTerrain(board.Board.Table.Terrain[0].Id)));
+        Assert.Equal(127, (await watcher.ExpectAsync<BoardMessage>()).Board.Table.Terrain.Count);
+    }
+
     /// <summary>A layout's children carry the primary keys of the layout's own rows — terrain_placement, terrain_volume, marker
     /// and deployment_zone ids are global, and layouts share table_state with drafts — so replace_draft has to mint fresh ones
     /// or the draft write hits a unique violation and faults the session.</summary>

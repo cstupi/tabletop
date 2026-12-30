@@ -58,8 +58,7 @@ public static partial class GfMoves
         var others = new Others([.. standing.Select(o => o.At)], [.. standing.Select(o => o.UnitId)]);
         string UnitName(Guid? id) => id is { } u && p.Units.TryGetValue(u, out var found) ? found.Definition.Name : "another unit";
         var leaps = moves.Where(_ => region is not null).Select(m => (m.ModelId, Leap: LeapOf(state, region!, read, m))).Where(x => x.Leap is not null).ToDictionary(x => x.ModelId, x => x.Leap);
-        foreach (var m in moves.Where(m => leaps.ContainsKey(m.ModelId) || p.Models[m.ModelId].Location is not OnTable f
-                     || f.Placement.Position.Horizontal.DistanceTo(landed[m.ModelId].Placement.Position.Horizontal) > 1e-6))
+        foreach (var m in moves.Where(m => leaps.ContainsKey(m.ModelId) || Battlefield.Placed(state, m.ModelId) is not { } from || Moves(state, from, landed[m.ModelId])))
         {                                                                                  // a model answered where it stands has not moved
             var (name, unit, at) = (p.Models[m.ModelId].Slot.Name, p.Models[m.ModelId].UnitId, landed[m.ModelId]);
             if (everyone.Any(o => o.Id != m.ModelId && Overlap.Bases(at, o.At)))
@@ -67,7 +66,7 @@ public static partial class GfMoves
             if (separation is { } gap && everyone.Any(o => o.UnitId != unit && !separationExempt.Contains(o.UnitId) && Distance.BodyToBody(at, o.At) < gap - 1e-6))
                 return new(GfNames.MoveSeparationRule, $"{name} would end within {gap:0.#}\" of another unit's model: models may never be within 1\" of models from other units");
             if (passesModels || region is null || Battlefield.Placed(state, m.ModelId) is not { } start) continue;
-            var path = Route(state, region, m.ModelId, start, at.Placement.Position.Horizontal, others, bases, leaps.GetValueOrDefault(m.ModelId));
+            var path = Route(state, region, m.ModelId, start, at.Placement, others, bases, leaps.GetValueOrDefault(m.ModelId));
             if (path.CrossesModels)
                 return new(GfNames.MoveThroughModelsRule, $"{name} would move through {UnitName(path.Unit)}: models may never move through other models or units");
         }

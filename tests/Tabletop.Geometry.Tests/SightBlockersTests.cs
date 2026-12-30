@@ -54,6 +54,33 @@ public class SightBlockersTests
         Assert.False(sight.Check(Fx.Model(0, 0), Fx.Model(10, 0)).Clear);
     }
 
+    static readonly WorldVolume Deck = Fx.Box(5, 0, 14, 4, 2.75, 3, d: Fx.Blocks), Next = Fx.Box(16, 0, 8, 4, 2.75, 3, d: Fx.Blocks);
+
+    [Fact] public void A_deck_two_models_stand_on_does_not_screen_one_from_the_other()
+    {
+        foreach (var to in new[] { Fx.Model(10, 0, 3), Fx.Model(12, 0, 3), Fx.Model(12.5, 0, 3), Fx.Model(15, 0, 3) })       // on it, over the joint, touching the next, on the next
+        {
+            var reading = AssertSame(new SightBlockers([Deck, Next]), [Deck, Next], Fx.Model(0, 0, 3), to, null);
+            Assert.True(reading.Clear);
+            Assert.Empty(reading.Blockers);
+        }
+    }
+
+    [Fact] public void A_deck_screens_or_hides_a_model_on_it_from_the_ground()
+    {
+        Assert.False(AssertSame(new SightBlockers([Deck]), [Deck], Fx.Model(5, 0), Fx.Model(5, 0, 3), null).Clear);              // from beneath
+        var reading = AssertSame(new SightBlockers([Deck]), [Deck], Fx.Model(-12, 0), Fx.Model(-1, 0, 3), null);
+        Assert.True(reading.Clear);
+        Assert.Equal([Deck.Id], reading.Blockers);
+        Assert.Equal([Deck.Id], AssertSame(new SightBlockers([Deck]), [Deck], Fx.Model(5, 0, 3), Fx.Model(-6, 0), null).Blockers);   // and down over its edge
+    }
+
+    [Fact] public void A_solid_from_its_pieces_base_still_screens_along_its_top()
+    {
+        var rock = Fx.Box(5, 0, 14, 4, 0, 2, d: Fx.Blocks);
+        Assert.Equal([rock.Id], AssertSame(new SightBlockers([rock]), [rock], Fx.Model(0, 0, 2), Fx.Model(10, 0, 2), null).Blockers);
+    }
+
     [Theory]
     [InlineData(1)] [InlineData(2)] [InlineData(3)] [InlineData(4)] [InlineData(5)]
     [InlineData(6)] [InlineData(7)] [InlineData(8)] [InlineData(9)] [InlineData(10)]

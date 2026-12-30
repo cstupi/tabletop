@@ -6,45 +6,45 @@ namespace Tabletop.Client.Tests;
 public class BuiltinContentTests
 {
     [Fact]
-    public void Every_builtin_solid_over_three_inches_is_impassable() =>   // p.11 elevated terrain
-        Assert.All(BuiltinContent.Terrain.Values.Select(t => t.Volume).Where(v => v.Kind == VolumeKind.Solid && v.Top > 3),
+    public void Every_builtin_solid_over_three_inches_from_bottom_to_top_is_impassable() =>   // p.11 elevated terrain; a raised deck is a step from the one below
+        Assert.All(BuiltinContent.Terrain.Values.SelectMany(t => t.Volumes).Where(v => v.Kind == VolumeKind.Solid && v.Top - v.Bottom > 3),
             v => Assert.True(v.Declarations.HasFlag(TerrainDeclarations.Impassable)));
 
     [Fact]
     public void The_ruin_is_walk_in_difficult_ground_seen_into_and_out_of() =>   // owner ruling: passable, difficult, not seen through
         Assert.Equal((VolumeKind.Area, TerrainDeclarations.Difficult | TerrainDeclarations.Cover | TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.SeeInAndOut),
-            (BuiltinContent.Terrain["ruin"].Volume.Kind, BuiltinContent.Terrain["ruin"].Volume.Declarations));
+            (BuiltinContent.Terrain["ruin"].Volumes[0].Kind, BuiltinContent.Terrain["ruin"].Declarations));
 
     [Fact]
     public void Declarations_follow_the_rulebook_text()
     {
-        Assert.Equal(TerrainDeclarations.Difficult | TerrainDeclarations.Cover | TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.SeeInAndOut, BuiltinContent.Terrain["forest"].Volume.Declarations);
-        Assert.Equal(TerrainDeclarations.Impassable | TerrainDeclarations.BlocksLineOfSight, BuiltinContent.Terrain["large-building"].Volume.Declarations);
+        Assert.Equal(TerrainDeclarations.Difficult | TerrainDeclarations.Cover | TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.SeeInAndOut, BuiltinContent.Terrain["forest"].Declarations);
+        Assert.Equal(TerrainDeclarations.Impassable | TerrainDeclarations.BlocksLineOfSight, BuiltinContent.Terrain["large-building"].Declarations);
         // p.18/p.19 "Ruins or Debris: Counts as Cover terrain, as well as Dangerous terrain when using Rush/Charge actions."
         // Owner ruling: ruins are seen into and out of, not through (3.6.0 p.12 Dense).
         const TerrainDeclarations dense = TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.SeeInAndOut;
         foreach (var ruins in new[] { "ruins", "large-ruins" })
         {
             Assert.Equal((VolumeKind.Area, dense | TerrainDeclarations.Cover | TerrainDeclarations.DangerousOnRushCharge),
-                (BuiltinContent.Terrain[ruins].Volume.Kind, BuiltinContent.Terrain[ruins].Volume.Declarations));
-            Assert.Null(BuiltinContent.Terrain[ruins].Volume.Notes);
+                (BuiltinContent.Terrain[ruins].Volumes[0].Kind, BuiltinContent.Terrain[ruins].Declarations));
+            Assert.Null(BuiltinContent.Terrain[ruins].Volumes[0].Notes);
         }
         // p.19 "Quicksand: Counts as Dangerous terrain when using Rush/Charge actions."
-        Assert.Equal(TerrainDeclarations.DangerousOnRushCharge, BuiltinContent.Terrain["quicksand"].Volume.Declarations);
-        Assert.Equal(TerrainDeclarations.Difficult | TerrainDeclarations.Cover, BuiltinContent.Terrain["wall-or-fence"].Volume.Declarations);   // "Difficult when moving through it" is what Difficult means
-        Assert.Equal(VolumeKind.Area, BuiltinContent.Terrain["deep-river"].Volume.Kind);
-        Assert.Equal(TerrainDeclarations.Impassable, BuiltinContent.Terrain["deep-river"].Volume.Declarations);
+        Assert.Equal(TerrainDeclarations.DangerousOnRushCharge, BuiltinContent.Terrain["quicksand"].Declarations);
+        Assert.Equal(TerrainDeclarations.Difficult | TerrainDeclarations.Cover, BuiltinContent.Terrain["wall-or-fence"].Declarations);   // "Difficult when moving through it" is what Difficult means
+        Assert.Equal(VolumeKind.Area, BuiltinContent.Terrain["deep-river"].Volumes[0].Kind);
+        Assert.Equal(TerrainDeclarations.Impassable, BuiltinContent.Terrain["deep-river"].Declarations);
         // The ruins pack's own pieces. p.12 "Ruins - Cover + Dangerous when using rush/charge", as the generators' ruins, and Dense.
         Assert.Equal((VolumeKind.Area, dense | TerrainDeclarations.Cover | TerrainDeclarations.DangerousOnRushCharge),
-            (BuiltinContent.Terrain["ruined-corner"].Volume.Kind, BuiltinContent.Terrain["ruined-corner"].Volume.Declarations));
-        Assert.Equal(dense | TerrainDeclarations.Cover | TerrainDeclarations.Difficult, BuiltinContent.Terrain["overgrown-ruins"].Volume.Declarations);
-        Assert.Equal(dense | TerrainDeclarations.Cover | TerrainDeclarations.Difficult | TerrainDeclarations.Dangerous, BuiltinContent.Terrain["deadly-vegetation"].Volume.Declarations);
+            (BuiltinContent.Terrain["ruined-corner"].Volumes[0].Kind, BuiltinContent.Terrain["ruined-corner"].Declarations));
+        Assert.Equal(dense | TerrainDeclarations.Cover | TerrainDeclarations.Difficult, BuiltinContent.Terrain["overgrown-ruins"].Declarations);
+        Assert.Equal(dense | TerrainDeclarations.Cover | TerrainDeclarations.Difficult | TerrainDeclarations.Dangerous, BuiltinContent.Terrain["deadly-vegetation"].Declarations);
         // p.11 Blocking terrain "Examples: Walls, Buildings, Rocks"; Elevated terrain "over 3" tall ... are impassable".
         Assert.Equal((VolumeKind.Solid, TerrainDeclarations.Impassable | TerrainDeclarations.BlocksLineOfSight),
-            (BuiltinContent.Terrain["ruined-wall"].Volume.Kind, BuiltinContent.Terrain["ruined-wall"].Volume.Declarations));
+            (BuiltinContent.Terrain["ruined-wall"].Volumes[0].Kind, BuiltinContent.Terrain["ruined-wall"].Declarations));
         // p.12 "Rubble - Difficult".
         Assert.Equal((VolumeKind.Area, TerrainDeclarations.Difficult),
-            (BuiltinContent.Terrain["rubble-field"].Volume.Kind, BuiltinContent.Terrain["rubble-field"].Volume.Declarations));
+            (BuiltinContent.Terrain["rubble-field"].Volumes[0].Kind, BuiltinContent.Terrain["rubble-field"].Declarations));
     }
 
     [Fact]
@@ -55,17 +55,17 @@ public class BuiltinContentTests
         // The terrain card carries no note for them: 3.5.1's line-of-sight allowance for units on top is not enforced and 3.6.0 drops it.
         foreach (var id in new[] { "hill", "large-hill", "small-dunes", "steep-hill" })
         {
-            Assert.Equal(TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Cover | TerrainDeclarations.Steep, BuiltinContent.Terrain[id].Volume.Declarations);
-            Assert.Null(BuiltinContent.Terrain[id].Volume.Notes);
+            Assert.Equal(TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Cover | TerrainDeclarations.Steep, BuiltinContent.Terrain[id].Declarations);
+            Assert.Null(BuiltinContent.Terrain[id].Volumes[0].Notes);
         }
-        Assert.Equal(TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Difficult, BuiltinContent.Terrain["crumbly-rock"].Volume.Declarations);
+        Assert.Equal(TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Difficult, BuiltinContent.Terrain["crumbly-rock"].Declarations);
     }
 
     /// <summary>Issue #115: a monster on a hill rests 2" up, so its body blocks only from there; the hill under it must block the rest.</summary>
     [Fact]
     public void A_monster_on_a_hill_hides_the_one_behind_it()
     {
-        var hill = new WorldVolume(Guid.CreateVersion7(), BuiltinContent.Terrain["large-hill"].Volume, new TerrainTransform(new Point3(12, 0, 0), new Yaw(0), 1));
+        var hill = new WorldVolume(Guid.CreateVersion7(), BuiltinContent.Terrain["large-hill"].Volumes[0], new TerrainTransform(new Point3(12, 0, 0), new Yaw(0), 1));
         var archer = new PlacedModel(new ModelBody(Base.Circle(1.26), 1.5), new Placement(new Point3(0, 0, 0), new Yaw(0)));
         var onHill = new PlacedModel(new ModelBody(Base.Circle(3.94), 4), new Placement(new Point3(12, 0, 2), new Yaw(0)));
         var behind = new PlacedModel(new ModelBody(Base.Circle(3.94), 4), new Placement(new Point3(22, 0, 0), new Yaw(0)));
@@ -84,8 +84,8 @@ public class BuiltinContentTests
         Assert.Contains("desert", BuiltinContent.Textures);
         Assert.Equal(["objective-ring"], BuiltinContent.MarkerVisuals);
         Assert.True(BuiltinContent.Terrain.ContainsKey("hill-small")); Assert.True(BuiltinContent.Terrain.ContainsKey("ruin"));
-        // Every piece names one of the catalog's meshes: 33 files for 38 pieces, shared only by the same terrain at other sizes.
-        Assert.Equal(33, BuiltinContent.TerrainMeshGroups.Count);
+        // Every piece names one of the catalog's meshes: 44 files for 49 pieces, shared only by the same terrain at other sizes.
+        Assert.Equal(44, BuiltinContent.TerrainMeshGroups.Count);
         Assert.All(BuiltinContent.Terrain.Values, t => Assert.Contains(BuiltinContent.MeshPathOf(t.Name), BuiltinContent.TerrainMeshGroups.Select(BuiltinCatalog.MeshPath)));
         Assert.Equal("terrain/hill.glb", BuiltinContent.MeshPathOf("steep-hill"));
         Assert.Equal("terrain/sludge-canal.glb", BuiltinContent.MeshPathOf("sludge-stream"));
@@ -99,7 +99,7 @@ public class BuiltinContentTests
         var a = BuiltinContent.Place("forest", new Point3(10, 10, 0), new Yaw(0));
         var b = BuiltinContent.Place("forest", new Point3(20, 10, 0), new Yaw(0));
         Assert.NotEqual(a.Id, b.Id); Assert.NotEqual(a.Volumes[0].Id, b.Volumes[0].Id);
-        Assert.Equal(BuiltinContent.Terrain["forest"].Volume, a.Volumes[0].Volume);
+        Assert.Equal(BuiltinContent.Terrain["forest"].Volumes[0], a.Volumes[0].Volume);
         Assert.Equal("forest", a.Mesh.Builtin);
         Assert.Single(BuiltinContent.VolumesOf("forest"));
     }
@@ -113,7 +113,7 @@ public class BuiltinContentTests
         Assert.Equal(BuiltinContent.Packed.Textures.Order(), Directory.GetFiles(Path.Combine(root, "textures"), "*.png").Select(Path.GetFileNameWithoutExtension).Order());
         Assert.Null(BuiltinContent.Packed.Version);
         Assert.Empty(BuiltinContent.Packed.Files);
-        Assert.Equal(38, BuiltinContent.Packed.Terrain.Count);
+        Assert.Equal(49, BuiltinContent.Packed.Terrain.Count);
     }
 
     /// <summary>Each shipped mesh's POSITION bounds, read under BuiltinContent.MeshOrientation in the Orientation convention

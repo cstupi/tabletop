@@ -26,7 +26,7 @@ public class DenseRuinSightTests
     {
         var ruin = RuinedCorner();
         var piece = new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfBuiltin(ruin.Mesh), new Point3(0, -20, 0), new Yaw(0), 1,
-            [new TerrainVolume(Guid.CreateVersion7(), ruin.Volume)]);
+            [new TerrainVolume(Guid.CreateVersion7(), ruin.Volumes[0])]);
         var (shooter, target) = (Unit("Shooter", "4+", "4+", [], 1, [], Gun("Rifle", "24\"", 1)), Unit("Target", "4+", "4+", [], 1, []));
         return (Sim.Gf(rulesId, State([shooter], [target], x1: shooterX, x2: targetX, terrain: [piece])), shooter, target);
     }

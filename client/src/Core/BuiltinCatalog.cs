@@ -43,7 +43,10 @@ public sealed partial class BuiltinCatalog
     /// <summary>A placement of a built-in: the volumes are copied on add, so the draft is self-contained and a later catalog never
     /// changes a placed piece (docs/schema.md → A terrain placement names a built-in or an asset).</summary>
     public TerrainPlacement Place(string name, Point3 position, Yaw yaw, double scale = 1) =>
-        new(Guid.CreateVersion7(), VisualRef.OfBuiltin(name), position, yaw, scale, [new TerrainVolume(Guid.CreateVersion7(), Terrain[name].Volume)]);
+        new(Guid.CreateVersion7(), VisualRef.OfBuiltin(name), position, yaw, scale, VolumesOf(name));
+
+    /// <summary>The built-in's volumes, each under a new id.</summary>
+    public IReadOnlyList<TerrainVolume> VolumesOf(string name) => Terrain[name].Volumes.Select(v => new TerrainVolume(Guid.CreateVersion7(), v)).ToList();
 
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, WriteIndented = true };
 

@@ -18,7 +18,7 @@ public static class ContactCheck
         TableSize? size = null, double? unit = null, MoveRegions? regions = null) =>
         Of(p, proposed, volumes, legal.Separation, legal.PassesModels, landing: !legal.IgnoresTerrain, legal, size, unit,
             // The Ask's reaches (built once, round the same models) answer most landings: only one they do not reach is searched again, each drag frame.
-            regions is null ? null : (id, to) => regions.Reaches(id, to, unit is { } u && u < legal.Allowance ? u : null));
+            regions is null ? null : (id, to) => regions.Reaches(id, to.Horizontal, unit is { } u && u < legal.Allowance ? u : null, to.Z));
 
     /// <summary>A hand placement's landings (a deployment, a hand move): on a base only.</summary>
     public static IReadOnlyDictionary<Guid, Contact> Placement(Projection p, IReadOnlyDictionary<Guid, Placement> proposed, IReadOnlyList<WorldVolume> volumes) =>
@@ -29,6 +29,7 @@ public static class ContactCheck
         ContactKind.OnBase => "overlaps a base",
         ContactKind.Crosses => c.UnitId is { } through ? $"path crosses {unitName(through)}" : "path crosses a model",
         ContactKind.InImpassable => "ends in impassable terrain",
+        ContactKind.OffFloor => "ends partly off a floor",
         _ => $"within {separation ?? 0:0.#}\" of {(c.UnitId is { } u ? unitName(u) : "another unit")}",
     };
 
@@ -40,6 +41,7 @@ public static class ContactCheck
         "path crosses a model" => $"{subject} would move through another model",
         _ when words.StartsWith("path crosses ", StringComparison.Ordinal) => $"{subject} would move through {words["path crosses ".Length..]}",
         "ends in impassable terrain" => $"{subject} would end its move in impassable terrain",
+        "ends partly off a floor" => $"{subject} would end its move partly off a floor",
         _ when words.StartsWith("within ", StringComparison.Ordinal) => $"{subject} would end {words}",
         _ when words.StartsWith("placed ", StringComparison.Ordinal) => $"{subject} would be {words}",   // placed within 9" of a unit, beyond 9" of its zone, outside its zone
         _ when words.StartsWith("beyond ", StringComparison.Ordinal) => $"{subject} would be placed {words}",
@@ -52,8 +54,8 @@ public static class ContactCheck
         found.ToDictionary(kv => kv.Key, kv => Words(kv.Value, separation, unitName));
 
     static IReadOnlyDictionary<Guid, Contact> Of(Projection p, IReadOnlyDictionary<Guid, Placement> proposed, IReadOnlyList<WorldVolume> volumes, double? separation, bool passesModels, bool landing, MoveRegion? legal = null,
-        TableSize? size = null, double? unit = null, Func<Guid, Point2, bool>? roundModels = null) =>
+        TableSize? size = null, double? unit = null, Func<Guid, Point3, bool>? roundModels = null) =>
         Contacts.Of(p.Models.Values.Select(m => new ContactBody(m.Id, m.UnitId, new ModelBody(m.Slot.Base, m.Slot.Height), m.Location is OnTable t ? t.Placement : null)).ToList(), proposed, volumes,
-            new ContactTerms(separation, passesModels, landing, legal is null ? null : new ContactMove(legal.Allowance, legal.ImpassableVolumeIds.ToList(), legal.DifficultVolumeIds.ToList(), legal.DifficultCap, legal.SteepVolumeIds?.ToList()), size, unit, roundModels,
+            new ContactTerms(separation, passesModels, landing, legal is null ? null : new ContactMove(legal.Allowance, legal.ImpassableVolumeIds.ToList(), legal.DifficultVolumeIds.ToList(), legal.DifficultCap, legal.SteepVolumeIds?.ToList(), legal.Climb), size, unit, roundModels,
                 legal?.ContactWith is { Count: > 0 } c ? [.. c.Where(p.Models.ContainsKey).Select(id => p.Models[id].UnitId).Distinct()] : null));
 }

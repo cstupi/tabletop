@@ -121,9 +121,9 @@ public class LayoutTests : IClassFixture<ManagementFactory>
         [
             Sample(name: new string('n', 65)), Sample(name: "evil\u202Eamp"), Sample(name: "tab\there"),
             Sample() with { Size = new TableSize(145, 48) }, Sample() with { Size = new TableSize(0, 48) }, Sample() with { Size = new TableSize(72, -1) },
-            Sample() with { Terrain = Enumerable.Range(0, 65).Select(_ => placement with { Id = Guid.CreateVersion7() }).ToList() },
+            Sample() with { Terrain = Enumerable.Range(0, 129).Select(_ => placement with { Id = Guid.CreateVersion7() }).ToList() },
             Sample() with { Markers = Enumerable.Range(0, 33).Select(_ => marker with { Id = Guid.CreateVersion7() }).ToList() },
-            Sample() with { Terrain = [placement with { Volumes = Enumerable.Range(0, 17).Select(_ => volume with { Id = Guid.CreateVersion7() }).ToList() }] },
+            Sample() with { Terrain = [placement with { Volumes = Enumerable.Range(0, 33).Select(_ => volume with { Id = Guid.CreateVersion7() }).ToList() }] },
             Sample() with { Terrain = [placement with { Volumes = [volume with { Volume = volume.Volume with { Notes = new string('x', 2001) } }] }] },
             Sample() with { Markers = [marker with { Label = new string('l', 65) }] },
             Sample() with { Texture = VisualRef.OfBuiltin(new string('b', 65)) },
@@ -135,8 +135,26 @@ public class LayoutTests : IClassFixture<ManagementFactory>
             Assert.Equal(HttpStatusCode.UnprocessableEntity, (await c.PatchAsJsonAsync($"/v1/layouts/{saved.Id}", new PatchLayoutRequest(null, state), ContentJson.Options)).StatusCode);
         }
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await c.PatchAsJsonAsync($"/v1/layouts/{saved.Id}", new PatchLayoutRequest(new string('n', 65), null), ContentJson.Options)).StatusCode);
-        Assert.Equal(HttpStatusCode.Created, (await c.PostAsJsonAsync("/v1/layouts", Sample() with { Size = new TableSize(144, 144), Terrain = Enumerable.Range(0, 64).Select(_ => placement with { Id = Guid.CreateVersion7() }).ToList() }, ContentJson.Options)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await c.PostAsJsonAsync("/v1/layouts", Sample() with { Size = new TableSize(144, 144), Terrain = Enumerable.Range(0, 128).Select(_ => placement with { Id = Guid.CreateVersion7() }).ToList() }, ContentJson.Options)).StatusCode);
         Assert.Equal("Ruins", (await c.GetJson<TableState>($"/v1/layouts/{saved.Id}")).Name);
+    }
+
+    [Fact]
+    public async Task A_layout_holds_128_pieces_1024_volumes_and_its_refusals_name_the_caps()
+    {
+        var c = await _f.AuthenticatedClient(Guid.CreateVersion7());
+        var placement = Sample().Terrain[0];
+        TableState Of(int pieces, int volumes) => Sample() with { Terrain = Enumerable.Range(0, pieces).Select(_ => placement with { Id = Guid.CreateVersion7(),
+            Volumes = Enumerable.Range(0, volumes).Select(i => new TerrainVolume(Guid.CreateVersion7(), placement.Volumes[0].Volume with { Top = 1 + i / 8.0 })).ToList() }).ToList() };
+        var full = Of(128, 8);
+        var saved = await c.PostJson<TableState>("/v1/layouts", full);
+        var read = await c.GetJson<TableState>($"/v1/layouts/{saved.Id}");
+        Assert.Equal(full.Terrain.Select(t => t.Volumes.Select(v => v.Volume)), read.Terrain.Select(t => t.Volumes.Select(v => v.Volume)));
+        Assert.Contains("at most 128 terrain pieces", await (await c.PostAsJsonAsync("/v1/layouts", Of(129, 1), ContentJson.Options)).Content.ReadAsStringAsync());
+        Assert.Contains("at most 32 volumes", await (await c.PostAsJsonAsync("/v1/layouts", Of(1, 33), ContentJson.Options)).Content.ReadAsStringAsync());
+        Assert.Contains("at most 1024 terrain volumes", await (await c.PostAsJsonAsync("/v1/layouts", Of(33, 32), ContentJson.Options)).Content.ReadAsStringAsync());
+        var noted = Of(33, 1) with { Terrain = Of(33, 1).Terrain.Select(t => t with { Volumes = [t.Volumes[0] with { Volume = t.Volumes[0].Volume with { Notes = new string('n', 500) } }] }).ToList() };
+        Assert.Contains("at most 16000 characters of terrain notes", await (await c.PostAsJsonAsync("/v1/layouts", noted, ContentJson.Options)).Content.ReadAsStringAsync());
     }
 
     [Fact]

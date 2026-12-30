@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import packed from '@builtin-catalog';
 import type { TableState } from '../src/lib/protocol/wire.generated';
 import { parseCatalog } from '../src/lib/setup/catalog';
-import { DECLARATION_WORDS, facingOf, inches, markerCardOf, terrainCardOf } from '../src/lib/setup/terrainCard';
+import { DECLARATION_WORDS, facingOf, inches, markerCardOf, terrainCardOf, volumeLines } from '../src/lib/setup/terrainCard';
 
 const catalog = parseCatalog(packed);
 const table = (): TableState => ({
@@ -23,6 +23,13 @@ describe('the terrain card', () => {
     expect(card).toMatchObject({ name: 'Barricade', source: 'Built-in terrain', facing: 345, scale: 2, height: '1–7"' });
     expect(card.volumes[0]).toMatchObject({ kind: 'Solid', footprint: '6 × 2"', heights: '1–7"', declarations: ['Cover', 'Difficult'], notes: null });
     expect(card.volumes[1]).toMatchObject({ footprint: '8" across', declarations: ['Open'], notes: 'n' });
+  });
+
+  it('in play volumes that read the same share a line, and one volume has none', () => {
+    const base = table(), piece = base.terrain[0]!;
+    const of = (volumes: typeof piece.volumes) => terrainCardOf({ ...base, terrain: [{ ...piece, volumes }] }, 'playing', 'p1', catalog)!;
+    expect(volumeLines(of([...piece.volumes, ...piece.volumes.map((v) => ({ ...v, id: `${v.id}b` }))])).map((l) => l.text)).toEqual(['1–7" · Cover, Difficult', '1–3" · Open']);
+    expect(volumeLines(of([piece.volumes[0]!]))).toEqual([]);
   });
 
   it('the card is editable in setup only', () => {

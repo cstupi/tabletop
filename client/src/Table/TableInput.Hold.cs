@@ -71,7 +71,7 @@ public partial class TableInput
     /// held to its reach from its origin: the allowance with the jump it may take, and the difficult cap on a line through difficult terrain (MoveRegions.Clamp), and every one
     /// to the cap once any of the move's models goes in or through difficult terrain (MoveRegions.Allowance, p.11). Held models and a setup terrain piece
     /// are lifted until PageDown sets a level (held pieces lift over spec): lifted, each goes straight to its target, drawn hovering over what is under
-    /// it, with a ring where it will land; at a level it slides along walls and other models that height and rests nearest the level
+    /// it, with a ring where it will land, a model on the open surface nearest the height it was picked up at (Drag.Homes); at a level it slides along walls and other models that height and rests nearest the level
     /// (DragBodies.Models, DragBodies.Piece). A marker rests on the Solid under its point. Alt places freely, past the allowance too; the drop still rests. Inside a move step a model past
     /// the allowance, or short of a minimum the Ask set, turns red (spec → Formations: "a model beyond its move distance shows red").
     /// </summary>
@@ -80,19 +80,20 @@ public partial class TableInput
         var drag = _drag!;
         var free = Input.IsKeyPressed(Key.Alt);                                          // Alt places freely, for corrections; the drop still rests
         var p = _session.Projection;
-        Point2 Held(Guid id, double? cap) => !free && Reach is { } reach && Proposing.Contains(id) ? reach.Clamp(id, targets[id].Horizontal, cap) : targets[id].Horizontal;
+        Point2 Held(Guid id, double? cap) => !free && Reach is { } reach && Proposing.Contains(id) ? reach.Clamp(id, targets[id].Horizontal, cap, drag.Aim(id)) : targets[id].Horizontal;
+        Point3 At(Guid id, Point2 to) => new(to.X, to.Y, drag.Aim(id) ?? 0);
         // p.11: the unit's allowance, read from where every model of the move is going (the held ones to their targets, the rest where their ghosts stand).
         double? Unit(Func<Guid, Point2> heldAt) => Reach is { } r && Allowance is not null
-            ? r.Allowance((Proposed ?? new Dictionary<Guid, Point3>()).Where(kv => Proposing.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => targets.ContainsKey(kv.Key) ? heldAt(kv.Key) : kv.Value.Horizontal))
+            ? r.Allowance((Proposed ?? new Dictionary<Guid, Point3>()).Where(kv => Proposing.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => targets.ContainsKey(kv.Key) ? At(kv.Key, heldAt(kv.Key)) : kv.Value))
             : Allowance;
         var capped = Unit(id => Held(id, null)) is { } unit && unit < Allowance ? unit : (double?)null;
         Point2 To(Guid id) => Held(id, capped);
         // Lifted, inside a move step only a spot in the model's reach is a landing (held pieces lift over spec → Landing).
-        Func<Guid, Point2, bool>? within = !free && Reach is { } inReach ? (id, at) => !Proposing.Contains(id) || inReach.Reaches(id, at, capped) : null;
+        Func<Guid, Point3, bool>? within = !free && Reach is { } inReach ? (id, at) => !Proposing.Contains(id) || inReach.Reaches(id, at.Horizontal, capped, at.Z) : null;
         var holdsModels = p is not null && drag.ModelIds.All(p.Models.ContainsKey);
         var ends = holdsModels
             ? DragBodies.Models(drag.ModelIds.Select(id => new HeldBody(id, new PlacedModel(new ModelBody(p!.Models[id].Slot.Base, p.Models[id].Slot.Height),
-                new Placement(drag.Current[id], drag.Yaws[id])), To(id))).ToList(), _stationary, _view.Volumes, Region, free, drag.Level, within,
+                new Placement(drag.Current[id], drag.Yaws[id])), To(id), drag.Homes.GetValueOrDefault(id))).ToList(), _stationary, _view.Volumes, Region, free, drag.Level, within,
                 drag.ModelIds.All(Proposing.Contains) ? DragBodies.Abutment(p!, Region) : null,
                 DragBodies.Gap(p!, Region, drag.ModelIds))
             : targets.ToDictionary(kv => kv.Key, kv => _session.Draft is { } d && d.Terrain.Any(t => t.Id == kv.Key)
@@ -107,12 +108,13 @@ public partial class TableInput
             MoveNode(id, ends[id].Drawn);
             Face(id, drag.Yaws[id]);
             // In a move the ruler follows the path the base takes round what it may not pass (MoveRegions.Route, p.5) and reads its length.
-            var route = Proposing.Contains(id) ? Reach?.Route(id, drag.Current[id].Horizontal, capped is not null) : null;
+            var route = Proposing.Contains(id) ? Reach?.Route(id, drag.Current[id], capped is not null) : null;
             var readout = route is not null && (capped ?? Allowance) is { } walks
-                ? Reach!.Readout(id, drag.Current[id].Horizontal, walks)
+                ? Reach!.Readout(id, drag.Current[id], walks)
                 : MoveRuler.Read(drag.Origins[id].Horizontal, drag.Current[id].Horizontal, Proposing.Contains(id) ? capped ?? Allowance : null, Proposing.Contains(id) ? Reach?.Minimum(id, drag.Current[id].Horizontal) : null);
             if (Allowance is not null && Proposing.Contains(id) && _view.PieceAt(id) is { } piece) piece.SetHighlight(readout.OutOfRange ? Colors.Red : Palette.Selected);
-            lines.Add((route is { } way ? RulerPath.Lift(way.Points, drag.Origins[id], drag.Current[id]) : [drag.Origins[id], drag.Current[id]], readout, route?.Jump));
+            var (way, leap) = route is { } r ? RulerPath.Of(r, drag.Origins[id], drag.Current[id]) : ([drag.Origins[id], drag.Current[id]], null);
+            lines.Add((way, readout, leap));
         }
         ModelsDragged?.Invoke(targets.Keys.Select(id => (id, drag.Current[id])).ToList());
         ShowRulers(lines);
@@ -147,7 +149,9 @@ public partial class TableInput
         IReadOnlyList<double> surfaces = _session.Projection is { } p && p.Models.TryGetValue(lead, out var m)
             ? Collision.Surfaces(new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), at), _view.Volumes)
             : _session.Draft is { } d && d.Terrain.Any(t => t.Id == lead) ? DragBodies.Surfaces(d.Terrain, lead, at) : [];
-        drag.Level = up ? HoldLevel.Raise(drag.Level, surfaces) : HoldLevel.Lower(drag.Level, surfaces);
+        var (was, home) = (drag.Level, drag.Homes.GetValueOrDefault(lead));
+        drag.Level = up ? HoldLevel.Raise(was, surfaces, home) : HoldLevel.Lower(was, surfaces, home);
+        if (drag.Level is null && was is not null) foreach (var id in drag.Homes.Keys.ToList()) drag.Homes[id] = was;   // lifted from the highest: it keeps to that height
         Place(drag.Rows > 0 ? Arranged(drag.Cursor) : Free(drag.Cursor));
     }
 

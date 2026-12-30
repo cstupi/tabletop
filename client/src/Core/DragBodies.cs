@@ -4,8 +4,9 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Client.Core;
 
-/// <summary>One held model: its body where it stands now and where the cursor puts it.</summary>
-public sealed record HeldBody(Guid Id, PlacedModel At, Point2 To);
+/// <summary>One held model: its body where it stands now, where the cursor puts it and the height it keeps to while lifted (the one it was picked up at;
+/// null is the highest).</summary>
+public sealed record HeldBody(Guid Id, PlacedModel At, Point2 To, double? Home = null);
 
 /// <summary>Where a held piece is drawn and where it lands (held pieces lift over spec): apart only while it is lifted, hovering at its target.</summary>
 public sealed record HeldEnd(Point3 Drawn, Point3 Lands);
@@ -78,21 +79,23 @@ public static class DragBodies
     /// inside a move step only where `within` takes it (Collision.Land); in a charge (`abut`, <see cref="Abutment"/>) a landing within the grace of a
     /// target model is drawn flush against it, as the server ends the charge; in any other move (`gap`, <see cref="Gap"/>) it lands
     /// outside the Ask's Separation of other units where a spot does. At a level: today's drag at that height (Collision.Separate). Alt
-    /// (`free`): straight to the target, resting on the open surface nearest the level (the highest when lifted).
+    /// (`free`): straight to the target, resting on the open surface nearest the level (its Home when lifted). A lifted model keeps to its Home: it lands on
+    /// the open surface nearest it, and under a deck is drawn beneath the deck.
     /// </summary>
     public static IReadOnlyDictionary<Guid, HeldEnd> Models(IReadOnlyList<HeldBody> held, IReadOnlyList<PlacedModel> stationary, IReadOnlyList<WorldVolume> volumes, MoveRegion? region,
-        bool free, double? level, Func<Guid, Point2, bool>? within = null, Abutment? abut = null, LandGap? gap = null)
+        bool free, double? level, Func<Guid, Point3, bool>? within = null, Abutment? abut = null, LandGap? gap = null)
     {
         static PlacedModel At(HeldBody h) => h.At with { Placement = h.At.Placement with { Position = new Point3(h.To.X, h.To.Y, 0) } };
         if (free)
-            return held.ToDictionary(h => h.Id, h => { var end = new Point3(h.To.X, h.To.Y, Collision.RestNear(At(h), volumes, level ?? double.PositiveInfinity)); return new HeldEnd(end, end); });
+            return held.ToDictionary(h => h.Id, h => { var end = new Point3(h.To.X, h.To.Y, Collision.RestNear(At(h), volumes, level ?? h.Home ?? double.PositiveInfinity)); return new HeldEnd(end, end); });
         if (level is { } l)
         {
             var ends = Collision.Separate(held.Select(h => (h.At, h.To)).ToList(), region is { PassesModels: true } ? [] : stationary, Walls(volumes, region), volumes, l);
             return held.Select((h, i) => (h.Id, End: ends[i])).ToDictionary(x => x.Id, x => new HeldEnd(x.End, x.End));
         }
-        var lands = Collision.Land(held.Select(h => (h.At, h.To, within is null ? null : (Func<Point2, bool>)(p => within(h.Id, p)))).ToList(), stationary, LandingWalls(volumes, region), volumes, abut, gap);
-        return held.Select((h, i) => (h, Lands: lands[i])).ToDictionary(x => x.h.Id, x => new HeldEnd(new Point3(x.h.To.X, x.h.To.Y, Collision.Hover(At(x.h), volumes, stationary)), x.Lands));
+        var lands = Collision.Land(held.Select(h => (h.At, h.To, within is null ? null : (Func<Point3, bool>)(p => within(h.Id, p)))).ToList(), stationary, LandingWalls(volumes, region), volumes, abut, gap,
+            held.Select(h => h.Home).ToList());
+        return held.Select((h, i) => (h, Lands: lands[i])).ToDictionary(x => x.h.Id, x => new HeldEnd(new Point3(x.h.To.X, x.h.To.Y, Collision.Hover(At(x.h), volumes, stationary, x.h.Home)), x.Lands));
     }
 
     /// <summary>

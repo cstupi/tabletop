@@ -4,7 +4,7 @@
 
 import type { Marker, Point3, TableSize, TableState } from '../protocol/wire.generated';
 
-export const TERRAIN = 64, MARKERS = 32, MIN_EDGE = 12, MAX_EDGE = 144, LABEL = 64, NOTES = 500;
+export const TERRAIN = 128, MARKERS = 32, MIN_EDGE = 12, MAX_EDGE = 144, LABEL = 64, NOTES = 500;
 
 export const SIZE_HINT = `Width × length, ${MIN_EDGE}–${MAX_EDGE}" a side`;
 

@@ -2,6 +2,18 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-29, terrain with levels
+
+Spec `2026-12-29-terrain-with-levels-design.md`.
+
+- Eleven pieces: a two-storey ruin with windows on both floors, and an ork village of separate pieces (two walkways, platform, ramp, ladder, railing,
+  hut, watchtower, palisade, gate). Each is placed by hand like any other piece: no snapping, no ready-made sets, ramps and not stairs (owner rulings).
+- Units move under a raised floor, onto it and along it, up to 3" of climb a step. A base has to rest wholly on a floor; floors side by side count as one.
+- A dragged model stays on the level it started on (owner ruling). Page Up and Page Down step it, in both apps.
+- A floor blocks sight through it and does not hide the models standing on it.
+- A catalog entry may hold several volumes. A table holds 128 pieces, 32 volumes a piece, and 1024 volumes and 16,000 characters of notes in all.
+- **Wire.** Protocol version 6: move questions carry `Climb`. An older client is refused as it connects.
+
 ## 2026-12-27, the AI plays Age of Fantasy
 
 Spec `2026-12-27-ai-armies-and-levels-design.md`.
