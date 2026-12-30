@@ -2,12 +2,10 @@ namespace Tabletop.Management.Http;
 
 /// <summary>Every request body is JSON (asset bytes go straight to the blob store), so none needs more than MaxBytes. A declared
 /// Content-Length above it is refused before reading; a body without one is read up to MaxBytes + 1 into memory and refused when
-/// it reaches past it. The refusal is 413. A game import carries a whole log, so its route takes up to ImportMaxBytes; a saved layout carries every
-/// volume of its table, so its two writes take up to LayoutMaxBytes, over the largest draft the game server takes in one frame.</summary>
+/// it reaches past it. The refusal is 413. A game import carries a whole log, so its route takes up to ImportMaxBytes.</summary>
 public sealed class BodySizeLimit(RequestDelegate next)
 {
     public const long MaxBytes = 1024 * 1024;
-    public const long LayoutMaxBytes = 4 * 1024 * 1024;
     public const long ImportMaxBytes = 64 * 1024 * 1024;
 
     public async Task InvokeAsync(HttpContext ctx)
@@ -36,12 +34,7 @@ public sealed class BodySizeLimit(RequestDelegate next)
     }
 
     public static long Limit(HttpRequest r) =>
-        HttpMethods.IsPost(r.Method) && r.Path.Equals(Games.GameArchiveEndpoints.ImportPath, StringComparison.OrdinalIgnoreCase) ? ImportMaxBytes
-        : IsLayoutWrite(r) ? LayoutMaxBytes : MaxBytes;
-
-    /// <summary>POST /v1/layouts and PATCH /v1/layouts/{id}; the random table's request is small.</summary>
-    private static bool IsLayoutWrite(HttpRequest r) => r.Path.StartsWithSegments("/v1/layouts", StringComparison.OrdinalIgnoreCase, out var rest)
-        && (HttpMethods.IsPost(r.Method) && rest.Value is null or "" or "/" || HttpMethods.IsPatch(r.Method));
+        HttpMethods.IsPost(r.Method) && r.Path.Equals(Games.GameArchiveEndpoints.ImportPath, StringComparison.OrdinalIgnoreCase) ? ImportMaxBytes : MaxBytes;
 
     private static bool HasBody(HttpRequest r) => r.Headers.TransferEncoding.Count > 0 || !(HttpMethods.IsGet(r.Method) || HttpMethods.IsHead(r.Method) || HttpMethods.IsDelete(r.Method) || HttpMethods.IsOptions(r.Method));
 

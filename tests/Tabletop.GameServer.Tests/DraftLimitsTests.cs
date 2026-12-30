@@ -30,14 +30,26 @@ public class DraftLimitsTests
     }
 
     [Fact]
-    public void A_draft_holds_128_pieces_of_32_volumes()
+    public void A_draft_holds_128_pieces_and_a_piece_32_volumes()
     {
         TerrainPlacement Of(int volumes) => Hill() with { Volumes = Enumerable.Range(0, volumes).Select(_ => Volume()).ToList() };
-        TableState Holding(int pieces) => Empty with { Terrain = Enumerable.Range(0, pieces).Select(_ => Of(32)).ToList() };
+        TableState Holding(int pieces) => Empty with { Terrain = Enumerable.Range(0, pieces).Select(_ => Of(1)).ToList() };
         Assert.Null(Refusal(Holding(127), new AddTerrain(Of(32))));
         Assert.Equal("more than 128 terrain pieces", Refusal(Holding(128), new AddTerrain(Of(1))));
         var over = Of(33);
         Assert.Equal($"terrain {over.Id} has more than 32 volumes", Refusal(Empty, new AddTerrain(over)));
+    }
+
+    [Fact]
+    public void A_draft_holds_1024_volumes_and_16000_characters_of_notes_in_all()
+    {
+        TerrainPlacement Of(int volumes, string? notes = null) => Hill() with { Id = Guid.NewGuid(), Volumes = Enumerable.Range(0, volumes).Select(_ => Volume(notes: notes)).ToList() };
+        var volumes = Empty with { Terrain = Enumerable.Range(0, 32).Select(_ => Of(32)).ToList() };
+        Assert.Null(DraftLimits.Default.Breach(volumes));
+        Assert.Equal("more than 1024 terrain volumes on the table", Refusal(volumes, new AddTerrain(Of(1))));
+        var notes = Empty with { Terrain = [Of(32, new string('n', 500))] };
+        Assert.Null(DraftLimits.Default.Breach(notes));
+        Assert.Equal("more than 16000 characters of terrain notes on the table", Refusal(notes, new AddTerrain(Of(1, "n"))));
     }
 
     [Fact]
@@ -94,23 +106,26 @@ public class DraftLimitsTests
         Assert.NotNull(Refusal(Empty, new ReplaceDraft(Empty with { Zones = [new DeploymentZone(Guid.NewGuid(), "bogus/1", 1)] })));
     }
 
-    /// <summary>The largest draft the limits allow still loads as one ReplaceDraft frame.</summary>
-    [Fact]
-    public void A_full_draft_fits_the_draft_frame_cap()
+    /// <summary>The largest draft the limits allow, its text all characters JSON escapes to six bytes, still loads as one ReplaceDraft frame, and a
+    /// burst of edits that each send it out again stays under what a socket queues.</summary>
+    [Theory]
+    [InlineData('n')] [InlineData('<')] [InlineData('é')]
+    public void A_full_draft_fits_the_draft_frame_cap_and_a_burst_the_outbound_queue(char text)
     {
         var l = DraftLimits.Default;
-        var piece = Hill() with { Mesh = VisualRef.OfAsset(Guid.NewGuid()), Volumes = Enumerable.Range(0, l.VolumesPerPiece).Select(_ => Volume(notes: new string('n', l.Notes))).ToList() };
+        var piece = Hill() with { Mesh = VisualRef.OfAsset(Guid.NewGuid()), Volumes = Enumerable.Range(0, l.Volumes / l.Terrain).Select(_ => Volume(notes: new string(text, l.AllNotes / l.Volumes))).ToList() };
         var full = Empty with
         {
-            Name = new string('x', 200),
+            Name = new string(text, 200),
             Terrain = Enumerable.Range(0, l.Terrain).Select(_ => piece with { Id = Guid.NewGuid() }).ToList(),
-            Markers = Enumerable.Range(0, l.Markers).Select(_ => Objective(new string('l', l.Label))).ToList(),
+            Markers = Enumerable.Range(0, l.Markers).Select(_ => Objective(new string(text, l.Label))).ToList(),
             Zones = ZoneStyles.ShapesOf(ZoneStyles.FreeForAll).Select((s, i) => new DeploymentZone(Guid.NewGuid(), s, i + 1)).ToList(),
         };
         Assert.Null(l.Breach(full));
         var bytes = System.Text.Encoding.UTF8.GetByteCount(WireJson.Serialize(new EditMessage(Guid.NewGuid(), new ReplaceDraft(full))));
-        var cap = new Configuration.GameServerOptions { DbConnection = "", StytchProjectId = "", StytchJwksUrl = "" }.DraftFrameBytes;
-        Assert.True(bytes < cap, $"{bytes} bytes against a {cap} byte cap");
+        var options = new Configuration.GameServerOptions { DbConnection = "", StytchProjectId = "", StytchJwksUrl = "" };
+        Assert.True(bytes < options.DraftFrameBytes, $"{bytes} bytes against a {options.DraftFrameBytes} byte cap");
+        Assert.True((long)bytes * options.ActionRate.Burst < options.Outbound.OutboundBytes, $"{bytes} bytes, {options.ActionRate.Burst} times");
     }
 
     [Fact]

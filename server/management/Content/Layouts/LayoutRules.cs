@@ -19,6 +19,8 @@ public static class LayoutRules
         if (!s.Texture.IsValid || s.Terrain.Any(p => !p.Mesh.IsValid) || s.Markers.Any(m => !m.Visual.IsValid))
             return "Every texture, terrain mesh and marker visual needs a builtin or an assetId.";
         if (s.Terrain.Count > MaxTerrain) return $"A layout holds at most {MaxTerrain} terrain pieces.";
+        if (s.Terrain.Sum(p => p.Volumes.Count) > TableState.MaxVolumes) return $"A layout holds at most {TableState.MaxVolumes} terrain volumes.";
+        if (s.Terrain.Sum(p => p.Volumes.Sum(v => (long)(v.Volume.Notes?.Length ?? 0))) > TableState.MaxNotes) return $"A layout holds at most {TableState.MaxNotes} characters of terrain notes.";
         if (s.Markers.Count > MaxMarkers) return $"A layout holds at most {MaxMarkers} markers.";
         if (s.Zones.Count > MaxZones) return $"A layout holds at most {MaxZones} deployment zones.";
         if (Builtin(s.Texture) is { } t) return t;

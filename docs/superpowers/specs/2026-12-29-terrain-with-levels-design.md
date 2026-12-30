@@ -86,7 +86,8 @@ An entry has either today's `kind`, `footprint`, `top`, `declarations`, `notes`,
 - An entry with `volumes` also gives `size` (`a`, `b`, `top`): the box its mesh is fitted to, where today's mesh is fitted to the first volume.
   Every volume must lie inside it.
 - An optional `group` names a heading in the terrain list. The kit's is "Ork village". Entries without one are grouped by what they do, as now.
-- `DraftLimits`: 32 volumes a piece (was 8) and 128 pieces a table (was 64), since a kit uses many pieces. Management's and the viewer's limits
+- `DraftLimits`: 32 volumes a piece (was 8) and 128 pieces a table (was 64), since a kit uses many pieces, with at most 1024 volumes and
+  16,000 characters of notes in all, so a whole table stays a message under 1 MB. Management's and the viewer's limits
   follow.
 - **Decks may overlap a little when placed.** A dragged piece whose raised Solids overlap others at the same height by up to 0.5" stays on its level
   instead of being lifted on top, in both setup screens, so hand-placed walkways can be butted together.

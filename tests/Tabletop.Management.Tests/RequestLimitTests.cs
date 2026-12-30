@@ -19,21 +19,10 @@ public class RequestLimitTests : IClassFixture<ManagementFactory>
     {
         var c = await _f.AuthenticatedClient(Guid.CreateVersion7());
         var big = "{\"name\":\"" + new string('x', 1_100_000) + "\"}";
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await c.PostAsync("/v1/folders", Json(big))).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await c.PostAsync("/v1/layouts", Json(big))).StatusCode);
         var chunked = new StreamContent(new MemoryStream(Encoding.UTF8.GetBytes(big)));   // no Content-Length: counted as it is read
         chunked.Headers.ContentType = new("application/json");
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await c.PostAsync("/v1/folders", chunked)).StatusCode);
-    }
-
-    [Fact]
-    public async Task A_layout_body_is_read_to_four_megabytes()
-    {
-        var c = await _f.AuthenticatedClient(Guid.CreateVersion7());
-        static string Named(int length) => "{\"name\":\"" + new string('x', length) + "\"}";
-        Assert.NotEqual(HttpStatusCode.RequestEntityTooLarge, (await c.PostAsync("/v1/layouts", Json(Named(1_100_000)))).StatusCode);
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await c.PostAsync("/v1/layouts", Json(Named(4_200_000)))).StatusCode);
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await c.PatchAsync($"/v1/layouts/{Guid.CreateVersion7()}", Json(Named(4_200_000)))).StatusCode);
-        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await c.PostAsync("/v1/layouts/random", Json(Named(1_100_000)))).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await c.PostAsync("/v1/layouts", chunked)).StatusCode);
     }
 
     [Fact]

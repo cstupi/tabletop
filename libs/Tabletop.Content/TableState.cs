@@ -56,6 +56,9 @@ public sealed record TableState(
     public const int MaxTerrain = 128;
     /// <summary>The most volumes one piece holds: a two-storey ruin's walls are cut round its windows.</summary>
     public const int MaxVolumesPerPiece = 32;
+    /// <summary>The most volumes all of a table's pieces hold together, and the most characters of notes on them: with these a whole table stays a
+    /// small message, however its pieces and text are filled.</summary>
+    public const int MaxVolumes = 1024, MaxNotes = 16_000;
 }
 
 /// <summary>

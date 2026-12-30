@@ -7,7 +7,7 @@ The army snapshot and the table state: the records that describe what is brought
 
 - `Army.cs`: `Army`, `Unit`, `ModelSlot`, `Weapon`, `PropertyInstance`, and `ArmySnapshot` (the army frozen into a game).
 - `Stats.cs`: `StatKind` and `StatValue` (a stat's text, read under its kind; numbers are ASCII digits, at most six).
-- `TableState.cs`: `VisualRef` (built-in name or library asset, exactly one), `TerrainVolume`, and the terrain and table records; `TableState.MaxTerrain` (128) and `MaxVolumesPerPiece` (32), which the draft, the layouts and the client hold to.
+- `TableState.cs`: `VisualRef` (built-in name or library asset, exactly one), `TerrainVolume`, and the terrain and table records; `TableState.MaxTerrain` (128), `MaxVolumesPerPiece` (32), `MaxVolumes` (1024 in all) and `MaxNotes` (16,000 characters in all), which the draft, the layouts and the client hold to.
 - `BuiltinTerrain.cs`: a built-in terrain piece (`Name`, `Label`, `Volumes`, `Mesh`, `Size`, `Group`; `Declarations`, their union; equal by value) with `TerrainSize` (the box its mesh fills), and the one parser of a catalog's `terrain` array (`Parse`, `FromCatalog`), read by the client's `BuiltinCatalog` and management.
 - `PlanetTerrain.cs`: `Planet` and Grimdark Future p.18–19's rolls plus the owner's Ruins pack (`Fixed`, `Rolled`, `Roll` from a seeded `Random`).
 - `TableSides.cs`: each team's anchor from its zones, the side of a point, and per-team category counts (`TerrainShare`).

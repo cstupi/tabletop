@@ -140,18 +140,21 @@ public class LayoutTests : IClassFixture<ManagementFactory>
     }
 
     [Fact]
-    public async Task A_layout_holds_128_pieces_of_32_volumes_and_its_refusals_name_the_caps()
+    public async Task A_layout_holds_128_pieces_1024_volumes_and_its_refusals_name_the_caps()
     {
         var c = await _f.AuthenticatedClient(Guid.CreateVersion7());
         var placement = Sample().Terrain[0];
         TableState Of(int pieces, int volumes) => Sample() with { Terrain = Enumerable.Range(0, pieces).Select(_ => placement with { Id = Guid.CreateVersion7(),
             Volumes = Enumerable.Range(0, volumes).Select(i => new TerrainVolume(Guid.CreateVersion7(), placement.Volumes[0].Volume with { Top = 1 + i / 8.0 })).ToList() }).ToList() };
-        var full = Of(128, 32);
+        var full = Of(128, 8);
         var saved = await c.PostJson<TableState>("/v1/layouts", full);
         var read = await c.GetJson<TableState>($"/v1/layouts/{saved.Id}");
         Assert.Equal(full.Terrain.Select(t => t.Volumes.Select(v => v.Volume)), read.Terrain.Select(t => t.Volumes.Select(v => v.Volume)));
         Assert.Contains("at most 128 terrain pieces", await (await c.PostAsJsonAsync("/v1/layouts", Of(129, 1), ContentJson.Options)).Content.ReadAsStringAsync());
         Assert.Contains("at most 32 volumes", await (await c.PostAsJsonAsync("/v1/layouts", Of(1, 33), ContentJson.Options)).Content.ReadAsStringAsync());
+        Assert.Contains("at most 1024 terrain volumes", await (await c.PostAsJsonAsync("/v1/layouts", Of(33, 32), ContentJson.Options)).Content.ReadAsStringAsync());
+        var noted = Of(33, 1) with { Terrain = Of(33, 1).Terrain.Select(t => t with { Volumes = [t.Volumes[0] with { Volume = t.Volumes[0].Volume with { Notes = new string('n', 500) } }] }).ToList() };
+        Assert.Contains("at most 16000 characters of terrain notes", await (await c.PostAsJsonAsync("/v1/layouts", noted, ContentJson.Options)).Content.ReadAsStringAsync());
     }
 
     [Fact]
