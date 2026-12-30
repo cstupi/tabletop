@@ -24,8 +24,8 @@ project file and `sim/` name it.
 - `Answers/`: `Answering` (every question but the activation, over `Moves`, `Targets`, `Reactions`, `Deployment`), `FallbackAnswers` (a legal answer
   from the shape of the legal set), `Moving` (move questions through `UnitFormation`; over terrain with levels each model is answered at the level its move gets to nearest the one it stands on), `Deploying` (a picked unit's block on the table).
 - `Armies/`: `ComputerArmies` (`Sizes`, `All`, `For`, `StyleOf`) and one file for each army and size: five factions for Grimdark Future 3.6 (1,000 and 2,000 points)
-  and five for Age of Fantasy 3.6 (750 and 1,500), one of each style. The first size is the usual one, which `All` and `For` give when none is named, and what the game
-  server seats; a file at the other ends in its points (`orcs-1500.json`).
+  and five for Age of Fantasy 3.6 (750 and 1,500), one of each style. The first size is the usual one, which `All` and `For` give when none is named; the lobby seats
+  either (`Participant.ComputerLarge`); a file at the other ends in its points (`orcs-1500.json`).
 
 ## How it plays
 

@@ -100,11 +100,19 @@ public abstract class GameRowsContract
     }
 
     [Fact]
+    public async Task A_computers_seat_may_be_added_with_its_large_army()
+    {
+        var seeded = await Seeder.SeedGameAsync(GameStatus.Lobby, teams: 2, participantsPerTeam: 0);
+        await Rows.AddComputerSeatAsync(Guid.CreateVersion7(), seeded.GameId, seeded.TeamIds[1], "medium", true, Ct);
+        Assert.True((await Rows.ReadGameAsync(seeded.GameId, Ct))!.Participants.Single().ComputerLarge);
+    }
+
+    [Fact]
     public async Task A_computers_seat_has_a_level_a_name_and_no_account()
     {
         var seeded = await Seeder.SeedGameAsync(GameStatus.Playing, teams: 2, participantsPerTeam: 0);
         var seat = Guid.CreateVersion7();
-        await Rows.AddComputerSeatAsync(seat, seeded.GameId, seeded.TeamIds[1], "medium", Ct);
+        await Rows.AddComputerSeatAsync(seat, seeded.GameId, seeded.TeamIds[1], "medium", false, Ct);
         async Task<Participant> Read() => (await Rows.ReadGameAsync(seeded.GameId, Ct))!.Participants.Single();
         var read = await Read();
         Assert.Equal((seat, null, "AI · Medium", seeded.TeamIds[1], "medium", false), (read.Id, read.AccountId, read.Name, read.TeamId, read.Computer, read.Left));
@@ -112,7 +120,12 @@ public abstract class GameRowsContract
         Assert.Equal(("AI · Easy", "easy"), ((await Read()).Name, (await Read()).Computer));
         await Rows.SetComputerLevelAsync(seat, "hard", Ct);
         Assert.Equal(("AI · Hard", "hard"), ((await Read()).Name, (await Read()).Computer));
-        await Assert.ThrowsAnyAsync<Exception>(() => Rows.AddComputerSeatAsync(Guid.CreateVersion7(), seeded.GameId, seeded.TeamIds[1], "medium", Ct));   // one a team
+        Assert.False((await Read()).ComputerLarge);
+        await Rows.SetComputerSizeAsync(seat, true, Ct);
+        Assert.Equal(("hard", true), ((await Read()).Computer, (await Read()).ComputerLarge));
+        await Rows.SetComputerSizeAsync(seat, false, Ct);
+        Assert.False((await Read()).ComputerLarge);
+        await Assert.ThrowsAnyAsync<Exception>(() => Rows.AddComputerSeatAsync(Guid.CreateVersion7(), seeded.GameId, seeded.TeamIds[1], "medium", false, Ct));   // one a team
 
         var army = ArmySnapshot.Of(ArmyTests.Sample(), Guid.CreateVersion7());
         await Rows.JoinArmyAsync(seeded.GameId, seat, null, army, Ct);

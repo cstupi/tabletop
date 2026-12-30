@@ -10,11 +10,11 @@ public sealed class ShippedComputers : IComputerOpponents
 {
     static readonly string Played = string.Join(" or ", ComputerArmies.RuleSetsPlayed.Select(RuleSets.DisplayName));
     static readonly IReadOnlyDictionary<string, ComputerOffer> Offers = ComputerArmies.RuleSetsPlayed.ToDictionary(r => r.Id, r => new ComputerOffer(
-        [ComputerSeats.Easy, ComputerSeats.Medium, ComputerSeats.Hard], r.Id, Played, [.. ComputerArmies.All(r.Id).Select(a => new ComputerArmy(a.Name, $"{a.Style}", a.Points))]));
+        [ComputerSeats.Easy, ComputerSeats.Medium, ComputerSeats.Hard], r.Id, Played, [.. ComputerArmies.All(r.Id).Select(a => new ComputerArmy(a.Name, $"{a.Style}", a.Points))]) { LargePoints = ComputerArmies.Sizes(r.Id)[1] });
 
     public ComputerOffer Offer(string gameRules) => Offers.GetValueOrDefault(gameRules) ?? Offers[RuleSets.DefaultId];
 
-    public Army Army(string gameRules, string name) => ComputerArmies.For(gameRules, name);
+    public Army Army(string gameRules, string name, bool large) => ComputerArmies.For(gameRules, name, ComputerArmies.Sizes(gameRules)[large ? 1 : 0]);
 
     public IComputerOpponent Seat(string level, ulong seed) => new Seated(new ComputerPlayer(level switch
     {

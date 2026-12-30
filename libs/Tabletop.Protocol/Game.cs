@@ -28,6 +28,10 @@ public sealed record Participant(Guid Id, Guid? AccountId, string Name, Guid? Te
     /// and has not left.</summary>
     public string? Computer { get; init; }
 
+    /// <summary>The computer brings its large army (ComputerOffer.LargePoints), not the usual one. False on a person's seat.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ComputerLarge { get; init; }
+
     /// <summary>The seat brings an army: the one its player picked, or the computer's own.</summary>
     [JsonIgnore] public bool HasArmy => ArmyId is not null || Computer is not null;
 

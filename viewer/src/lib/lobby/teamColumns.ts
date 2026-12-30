@@ -8,7 +8,7 @@ import type { ComputerOffer, GameInfo, LeaveTeam, Participant, PickTeam } from '
 import { armySeats, type ArmySeat } from './lobbyView';
 import { mine, sameHolder } from './seats';
 import { watch } from './lobbyEdits';
-import { armyOf, columnComputer, computerRow, hasComputer, type ColumnComputer, type ComputerRow } from './computers';
+import { armyOfSeat, columnComputer, computerRow, hasComputer, pointsText, type ColumnComputer, type ComputerRow } from './computers';
 
 export type ColumnState = 'ready' | 'needsPlayer' | 'needsArmy' | 'watching';
 
@@ -59,8 +59,8 @@ export function creatorName(game: GameInfo): string {
  *  edition), the name alone when the game's display name is unknown, null with no army. The AI's is the army drawn for its seat, how it plays it and its points. */
 export function armyText(game: GameInfo, p: Participant, computers: ComputerOffer | null = null): string | null {
   if (p.computer !== undefined) {
-    const army = computers === null ? null : armyOf(computers, p.id);
-    return army === null ? null : `${army.name} · ${army.style} · ${army.points.toLocaleString('en-US')} pts`;
+    const army = computers === null ? null : armyOfSeat(computers, p);
+    return army === null ? null : `${army.name} · ${army.style} · ${pointsText(army.points)}`;
   }
   const name = p.armyName ?? (p.armyId === undefined ? null : 'army');
   if (name === null) return null;
@@ -97,7 +97,7 @@ function member(game: GameInfo, p: Participant, participantId: string | null, cr
   const myArmy = you ? armySeats(game, participantId).find((a) => a.teamId === (p.teamId ?? null)) ?? null : null;
   return {
     participantId: p.id, name: p.name, army: armyText(game, p, computers), noArmyWarns: teamNeedsArmy, you, myArmy, moves: moves(game, participantId, creator, p.id),
-    computer: creator && computers !== null ? computerRow(p, computers) : null,
+    computer: creator && computers !== null ? computerRow(game, p, computers) : null,
   };
 }
 

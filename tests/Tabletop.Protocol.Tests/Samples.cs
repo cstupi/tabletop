@@ -81,7 +81,7 @@ public static class Samples
     public static readonly Edit[] Edits =
     [
         new CreateTeam(), new PickTeam(Team1), new PickArmy(Army.Id), new PickArmy(Army.Id, Team2), new LeaveTeam(Team1), new SetConfiguration("Friday", "sha256:abc", SchedulerShape.PlayerTurn, Enforcement.Strict, true, new Dictionary<string, string> { ["melee_separation"] = "off" }),
-        new AddComputer(Team1, "medium"), new SetComputerLevel(P1, "easy"), new RemoveComputer(P1),
+        new AddComputer(Team1, "medium"), new SetComputerLevel(P1, "easy"), new AddComputer(Team1, "hard", true), new SetComputerSize(P1, true), new RemoveComputer(P1),
         new StartSetup(), new EndSetup(), new SetTableSize(new TableSize(72, 48)), new SetTexture(VisualRef.OfBuiltin("grass")),
         new AddTerrain(TableStateTests.Sample().Terrain[0]), new MoveTerrain(Guid.CreateVersion7(), new Point3(1, 2, 0), new Yaw(0)),
         new ScaleTerrain(Guid.CreateVersion7(), 1.5), new RemoveTerrain(Guid.CreateVersion7()),

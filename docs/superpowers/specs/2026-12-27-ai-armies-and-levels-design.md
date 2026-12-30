@@ -34,7 +34,9 @@ at random and it can be any playstyle like aggressive, fast, ambush, slower"*. G
 
 - Each faction also has a large army, 2,000 points in Grimdark Future and 1,500 in Age of Fantasy, under the same name and style (#211; owner: *"can we build out
   2k for gdf and 1.5k in aof"*), within the rulebooks' Force Organisation at those sizes: up to 10 units, 4 Heroes, 3 copies of a unit, 100 models or Tough, no unit
-  over 35%. The small armies are as they were. The creator picks the size when adding the AI (owner's choice, to be built next); until then a game seats the small ones.
+  over 35%. The small armies are as they were. The creator picks the size when adding the AI ("Hard · 2,000 pts") and may
+  change it until play starts (owner's choice); the small size comes first. It stays large when the lobby moves to the other game. Once the AI has brought its army, while
+  deployment waits, another size is Remove and Add AI.
   A Hero joins a unit only for an aura that unit wants; otherwise the points go to another unit or a better one (owner: *"if we attach hero to armies it needs to provide
   something other than toughness + attacks"*). One army has one: the Orc Marauders' Orc Leader, Gun Master to ten Orc Warriors.
   Medium against Medium, 40 games a pairing (800 in all), a draw as half: Robot Legions 66% (owner: *"keep robot legions strong"*), Battle Brothers 61%, Dark Elf Raiders

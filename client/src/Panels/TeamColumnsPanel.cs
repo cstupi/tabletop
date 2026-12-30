@@ -209,7 +209,7 @@ public partial class TeamColumnsPanel : MarginContainer
         return menu;
     }
 
-    /// <summary>The AI's row, for the creator: its level, and Remove.</summary>
+    /// <summary>The AI's row, for the creator: its level, its army's size, and Remove.</summary>
     internal static IEnumerable<Control> ComputerControls(Session s, ComputerRow ai, bool compact)
     {
         var levels = ai.Levels;
@@ -218,6 +218,14 @@ public partial class TeamColumnsPanel : MarginContainer
         level.Select(ai.Offer.Levels.ToList().IndexOf(ai.Level));
         level.ItemSelected += i => Guarded.Send(s, levels[(int)i].Edit);
         yield return level;
+        if (ai.Sizes is { Count: > 0 } sizes)
+        {
+            var size = new OptionButton { TooltipText = "Army size", FocusMode = FocusModeEnum.None, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+            foreach (var z in sizes) size.AddItem(z.Text);
+            size.Select(ai.Large ? 1 : 0);
+            size.ItemSelected += i => Guarded.Send(s, sizes[(int)i].Edit);
+            yield return size;
+        }
         var remove = compact ? HudBits.IconButton("remove", TeamColumns.RemoveComputer) : new Button { Text = TeamColumns.RemoveComputer, FocusMode = FocusModeEnum.None };
         remove.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         remove.Pressed += () => Guarded.Send(s, ai.Remove);

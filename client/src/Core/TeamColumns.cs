@@ -23,15 +23,22 @@ public sealed record ColumnJoin(string Text, PickTeam? Edit, string? Why)
 /// <summary>One entry of a level menu: its word and what picking it sends.</summary>
 public sealed record ComputerChoice(string Text, LobbyEdit Edit);
 
-/// <summary>A column's Add AI, the creator's on a team no one holds (AI opponent spec → In the lobby): a menu of levels, or the line that says why not.</summary>
+/// <summary>A column's Add AI, the creator's on a team no one holds (AI opponent spec → In the lobby): a menu of levels, each at either size where the
+/// server has large armies ("Hard · 2,000 pts"), or the line that says why not.</summary>
 public sealed record ColumnComputer(Guid TeamId, ComputerOffer Offer, string? Why)
 {
-    public IReadOnlyList<ComputerChoice> Levels => [.. Offer.Levels.Select(l => new ComputerChoice(ComputerSeats.Word(l), new AddComputer(TeamId, l)))];
+    public IReadOnlyList<ComputerChoice> Levels => Offer is { LargePoints: { } large, Armies: [var usual, ..] }
+        ? [.. new[] { (Points: usual.Points, Large: false), (Points: large, Large: true) }.SelectMany(s =>
+            Offer.Levels.Select(l => new ComputerChoice($"{ComputerSeats.Word(l)} · {TeamColumns.Points(s.Points)}", new AddComputer(TeamId, l, s.Large))))]
+        : [.. Offer.Levels.Select(l => new ComputerChoice(ComputerSeats.Word(l), new AddComputer(TeamId, l)))];
 }
 
-/// <summary>What the creator may do on the AI's row: its level's menu, and Remove.</summary>
-public sealed record ComputerRow(Guid ParticipantId, string Level, ComputerOffer Offer)
+/// <summary>What the creator may do on the AI's row: its level's menu, its army's size until play starts, and Remove.</summary>
+public sealed record ComputerRow(Guid ParticipantId, string Level, ComputerOffer Offer, bool Large = false, bool Resizable = true)
 {
+    /// <summary>The usual size, then the large one; empty where there is no choice.</summary>
+    public IReadOnlyList<ComputerChoice> Sizes => Resizable && Offer is { LargePoints: { } large, Armies: [var usual, ..] }
+        ? [new(TeamColumns.Points(usual.Points), new SetComputerSize(ParticipantId, false)), new(TeamColumns.Points(large), new SetComputerSize(ParticipantId, true))] : [];
     public IReadOnlyList<ComputerChoice> Levels => [.. Offer.Levels.Select(l => new ComputerChoice(ComputerSeats.Word(l), new SetComputerLevel(ParticipantId, l)))];
     public RemoveComputer Remove => new(ParticipantId);
 }
@@ -77,12 +84,14 @@ public static class TeamColumns
     /// <summary>The creator's name from the participant rows; "the creator" once they have left.</summary>
     public static string CreatorName(GameInfo game) => game.Participants.FirstOrDefault(p => p.AccountId == game.CreatedBy)?.Name ?? "the creator";
 
+    /// <summary>"2,000 pts", in every locale.</summary>
+    public static string Points(int points) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{points:N0} pts");
+
     /// <summary>The army line: its name and the game's display name ("Iron Legion · Grimdark Future 3.6"; the server clears an army of another
     /// system or edition), the name alone when the game's display name is unknown, null with no army. The AI's is the army drawn for its seat, how it plays it and its points.</summary>
     public static string? ArmyText(GameInfo game, Participant p, ComputerOffer? computers = null)
     {
-        if (p.Computer is not null) return computers is null || ComputerSeats.ArmyOf(computers, p.Id) is not { } army ? null
-            : string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{army.Name} · {army.Style} · {army.Points:N0} pts");
+        if (p.Computer is not null) return computers is null || ComputerSeats.ArmyOf(computers, p) is not { } army ? null : $"{army.Name} · {army.Style} · {Points(army.Points)}";
         var name = p.ArmyName ?? (p.ArmyId is null ? null : "army");
         if (name is null) return null;
         return game.RuleSetFacts?.DisplayName is { } rules ? $"{name} · {rules}" : name;
@@ -120,7 +129,7 @@ public static class TeamColumns
         var you = Seats.Mine(game, participantId).Any(s => s.Id == p.Id);
         var army = you ? LobbyView.Armies(game, participantId).FirstOrDefault(a => a.TeamId == p.TeamId) : null;
         return new ColumnMember(p.Id, p.Name, ArmyText(game, p, computers), teamNeedsArmy, you, army, Moves(game, participantId, isCreator, p.Id),
-            isCreator && computers is not null && p.Computer is { } level ? new ComputerRow(p.Id, level, computers) : null);
+            isCreator && computers is not null && p.Computer is { } level ? new ComputerRow(p.Id, level, computers, p.ComputerLarge, game.Status != GameStatus.Playing) : null);
     }
 
     /// <summary>Where this viewer may send a row: the creator any row, anyone else their own; another column, never one the row's account already

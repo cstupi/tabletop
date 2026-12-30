@@ -63,6 +63,20 @@ public class ComputerColumnsTests
     }
 
     [Fact]
+    public void Where_the_server_has_large_armies_each_level_comes_at_either_size_and_the_row_may_change_it()
+    {
+        var offer = Offer with { LargePoints = 2000 };
+        Assert.Equal([new ComputerChoice("Easy · 1,000 pts", new AddComputer(T2, "easy")), new ComputerChoice("Medium · 1,000 pts", new AddComputer(T2, "medium")),
+            new ComputerChoice("Easy · 2,000 pts", new AddComputer(T2, "easy", true)), new ComputerChoice("Medium · 2,000 pts", new AddComputer(T2, "medium", true))], Second(Game, offer: offer).Computer!.Levels);
+        var large = Seated with { Participants = [.. Seated.Participants.Select(p => p.Computer is null ? p : p with { ComputerLarge = true })] };
+        var row = Assert.Single(Second(large, offer: offer).Members);
+        Assert.Equal(("Battle Brothers · Balanced · 2,000 pts", true), (row.Army, row.Computer!.Large));
+        Assert.Equal([new ComputerChoice("1,000 pts", new SetComputerSize(Ai, false)), new ComputerChoice("2,000 pts", new SetComputerSize(Ai, true))], row.Computer.Sizes);
+        Assert.Empty(Assert.Single(Second(large with { Status = GameStatus.Playing }, offer: offer).Members).Computer!.Sizes);   // it has brought its army
+        Assert.Empty(Assert.Single(Second(Seated, offer: Offer).Members).Computer!.Sizes);
+    }
+
+    [Fact]
     public void Another_player_sees_its_row_and_nothing_to_press()
     {
         var row = Assert.Single(Second(Seated, creator: false, offer: Offer, me: Ben).Members);

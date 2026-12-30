@@ -146,6 +146,21 @@ describe("the AI's seat", () => {
     expect(stillToDo(seated(), true).some((l) => l.missing)).toBe(false);
   });
 
+  // ComputerColumnsTests.cs, Where_the_server_has_large_armies_each_level_comes_at_either_size_and_the_row_may_change_it.
+  it('comes at either size where the server has large armies, and its row may change it until play starts', () => {
+    const big = { ...offer, largePoints: 2000 };
+    expect(second(open(), true, 'ann', big).computer!.levels).toEqual([
+      { text: 'Easy · 1,000 pts', edit: { kind: 'add_computer', teamId: T2, level: 'easy' } }, { text: 'Medium · 1,000 pts', edit: { kind: 'add_computer', teamId: T2, level: 'medium' } },
+      { text: 'Easy · 2,000 pts', edit: { kind: 'add_computer', teamId: T2, level: 'easy', large: true } }, { text: 'Medium · 2,000 pts', edit: { kind: 'add_computer', teamId: T2, level: 'medium', large: true } }]);
+    const large = game([ann, ben, { ...ai, computerLarge: true }], 'lobby', two);
+    const member = second(large, true, 'ann', big).members[0]!;
+    expect([member.army, member.computer!.large]).toEqual(['Battle Brothers · Balanced · 2,000 pts', true]);
+    expect(member.computer!.sizes).toEqual([
+      { text: '1,000 pts', edit: { kind: 'set_computer_size', participantId: AI, large: false } }, { text: '2,000 pts', edit: { kind: 'set_computer_size', participantId: AI, large: true } }]);
+    expect(second({ ...large, status: 'playing' }, true, 'ann', big).members[0]!.computer!.sizes).toEqual([]);
+    expect(second(seated()).members[0]!.computer!.sizes).toEqual([]);
+  });
+
   // GameTests.cs, A_seats_army_is_drawn_by_its_id: the same cases.
   it("its army is drawn by its seat's id", () => {
     const of = (...names: string[]) => ({ ...offer, armies: names.map((name) => ({ name, style: 'Balanced', points: 1000 })) });

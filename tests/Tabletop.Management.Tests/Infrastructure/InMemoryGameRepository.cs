@@ -15,7 +15,7 @@ public sealed class InMemoryGameRepository(InMemoryRows rows) : IGameRepository
     {
         if (!rows.Games.TryGetValue(id, out var g)) return null;
         return new GameInfo(id, g.Name, g.Status, g.CreatedBy, g.GameRules, g.PropertiesHash, g.SchedulerShape, g.Enforcement, g.WaitsBetweenSteps, g.RngSeed, [],
-            Seated(id).Select(p => new Participant(p.Id, p.AccountId, rows.NameOf(p), null, p.ArmyId) { Computer = p.Computer }).ToList())
+            Seated(id).Select(p => new Participant(p.Id, p.AccountId, rows.NameOf(p), null, p.ArmyId) { Computer = p.Computer, ComputerLarge = p.ComputerLarge }).ToList())
         { RuleSet = RuleSetName(g.PropertiesHash) };
     }
 

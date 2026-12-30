@@ -36,7 +36,7 @@ public sealed partial class LifecycleGame
         _sockets.Remove(0);
         var socket = await ConnectAsync(0, ct, player.Receive);
         var (info, board) = (socket.Game, socket.Board!);
-        var army = ComputerSeats.ArmyOf(socket.Welcome.Computers!, info.Participants.Single(p => p.Computer is not null).Id)!;
+        var army = ComputerSeats.ArmyOf(socket.Welcome.Computers!, info.Participants.Single(p => p.Computer is not null))!;
         var brought = board.Armies.Single(a => info.Participants.Single(p => p.Id == a.ParticipantId).Computer is not null).Snapshot.Name;
         Check(brought == army.Name, $"the computer brought {brought}, not the {army.Name} its seat was offered");
 

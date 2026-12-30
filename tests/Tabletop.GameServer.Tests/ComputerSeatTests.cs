@@ -28,7 +28,7 @@ public class ComputerSeatTests
         public volatile bool Held;
         public int Seats, Decisions, Fallbacks;
         public ComputerOffer Offer(string gameRules) => _shipped.Offer(gameRules);
-        public Army Army(string gameRules, string name) => _shipped.Army(gameRules, name);
+        public Army Army(string gameRules, string name, bool large) => _shipped.Army(gameRules, name, large);
         public IComputerOpponent Seat(string level, ulong seed) { Seats++; return new Player(this, _shipped.Seat(level, seed)); }
 
         sealed class Player(Watched w, IComputerOpponent inner) : IComputerOpponent
@@ -127,7 +127,7 @@ public class ComputerSeatTests
         var hash = TestProperties.Core36.ContentHash;
         var seeded = await db.SeedGameAsync(GameStatus.Lobby, teams: 2, participantsPerTeam: 0);
         await db.SeedParticipantAsync(seeded.GameId, seeded.CreatorAccountId, seeded.TeamIds[0]);
-        var army = await db.SeedArmyAsync(seeded.CreatorAccountId, new ShippedComputers().Army(RuleSets.Gf360Id, "Battle Brothers"));
+        var army = await db.SeedArmyAsync(seeded.CreatorAccountId, new ShippedComputers().Army(RuleSets.Gf360Id, "Battle Brothers", false));
         var person = new Person(await TestClient.OpenAsync(factory), seeded.CreatorAccountId, seeded.GameId);
         await person.Client.SendAsync(new Connect(TestKeys.Mint(seeded.CreatorAccountId), seeded.GameId, ProtocolVersion.Current));
         await person.EditAsync(new SetConfiguration("Friday", hash, SchedulerShape.AlternatingActivation, Enforcement.Strict, false, new Dictionary<string, string>()));
