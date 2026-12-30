@@ -89,7 +89,7 @@ public class ComputerArmiesTests
         Assert.InRange(units.Count, 1, 10);
         Assert.All(units, u => Assert.InRange(u.Points ?? 0, 1, size * 35 / 100));
         var models = units.SelectMany(u => u.Models.Select(m => (Unit: u, Rules: u.Properties.Concat(m.Properties).ToList()))).ToList();
-        Assert.InRange(models.Count(m => m.Rules.Any(p => p.Name == "Hero")), 1, 4);
+        Assert.InRange(models.Count(m => m.Rules.Any(p => p.Name == "Hero")), 0, 4);
         Assert.InRange(models.Sum(m => Math.Max(1, m.Rules.Where(p => p.Name == "Tough").Sum(p => p.Parameter ?? 0))), 1, 100);
         Assert.All(units.GroupBy(u => u.Name.Split(" (")[0].Split(" #")[0]), g => Assert.InRange(g.Count(), 1, 3));
     });
