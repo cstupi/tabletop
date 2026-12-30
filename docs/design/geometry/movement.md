@@ -197,6 +197,32 @@ that walks at most the cap, also when no difficult ground is in its own reach.
 Dangerous is what neither a clean walk nor a clean jump reaches. They take several times the walk's bands, so both clients draw those first.
 `SweptPath.Of(start, path, jump, …)` leaves footprints on the walks only. `FormationTerms.Jumps` and `Slowed` give `UnitFormation` the same per model.
 
+## Terrain with levels
+
+`docs/superpowers/specs/2026-12-29-terrain-with-levels-design.md`. A Solid whose own bottom is above its piece's base is *raised* (`Levels.IsRaised`): a deck, an upper floor. Every
+question takes a `Climb` last: `Step`, the most a step between two surfaces rises or drops (the rule set's, 3"), and `To`, the height asked for where the move ends. Where a raised
+Solid, or an impassable volume off its piece's base, lies in reach (`Levels.Apply`), the search is `LevelSpace` and the reach `LevelReach`; everywhere else, and with no `Climb`,
+it is `MoveSpace`, which knows no step limit and stops a base at a wall in plan.
+
+- **Levels.** Level 0 is the table with every Solid that stands there. Each height raised tops stand at is one more, its domain the base centres on those tops, gaps up to `Levels.Joint` (0.25")
+  between them closed. A Solid from its piece's base stands on whatever is at its foot: a hut on a deck belongs to the deck's level. On a level the base rests at one height at each point:
+  the level's own, or the highest Solid standing there that it touches. An impassable top is no level.
+- **What blocks.** A wall or another model holds the base only where their height intervals share more than a touch; difficult, dangerous and unstable volumes count ends included. Another
+  unit's perimeter is one hull for each height its bases rest at (those within 0.5" share one). A floor or Solid the body does not fit past is an obstacle too.
+- **Changing level.** Over a floor's edge, where the base centre is on the higher floor's outline (a joint is no edge); or against what the body does not fit beneath, where the base first
+  touches it, as onto a hill. A step is at most `Step`, needs the height between clear of walls and bodies, and between two raised floors needs a place on the lower one for the whole base at that
+  edge. A step costs nothing: length is measured in plan. On one level a Solid more than `Step` over what is beside it is a wall, unless the base starts on it.
+- **Straight lines.** `LevelSpace.Walk` cuts a line wherever the base comes onto or off anything that matters to it, reads each level between two cuts once, and carries the set of levels it can be on
+  from cut to cut. So a straight line over an edge costs its own length, exactly.
+- **The graph** has a state for each point and level: the corners round what blocks on any level, the corners where two floors of one height meet, and joins every 0.25" along each edge (further apart past
+  600 of them), used only by a path that turns back the way it came on another level: out from under a floor and in again on top.
+- **Ending.** On level 0 anywhere; on a raised level with the whole base on its floors (`Levels.Supported`). `To` picks the open level nearest it (the higher on a tie), and then no other will do; null takes the
+  one the shortest path gets to.
+- **Answers** carry `Level`, the height the move ends at, and `Track`, the way with its heights (`MoveTrack`), which `VolumesOnPath` reads so ground beneath a deck is not entered on top. Both are null
+  on a table without levels.
+- **The area** is every level's as one, or one floor's: `MoveReach.Floors` lists the heights in reach and `OnFloor(height)` is the reach whose `Bands` and `Union` are that floor's.
+- **A jump** (`LevelJump`) leaves whatever level the walk is on and lands on any that is open.
+
 ## The wire carries destinations, not paths
 
 `Destinations` stays a list of relocations; the path is not on the wire. The one exception is a jump: `Destinations.Jumps` says for each model that
