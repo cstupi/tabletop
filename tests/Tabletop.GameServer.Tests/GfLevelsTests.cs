@@ -85,6 +85,20 @@ public class GfLevelsTests
         Goes(sim, At(sim, unit.Models[0].Id, 25, 24, 6));
     }
 
+    /// <summary>Deployment and other hand placements: a base that hangs off a floor or stands on a wall thinner than itself is a "physically impossible location".</summary>
+    [Theory, MemberData(nameof(Editions))]
+    public void A_model_is_not_placed_by_hand_where_nothing_holds_its_whole_base(string edition)
+    {
+        var sim = Acting(edition, GfNames.Advance, [Deck(), Piece(40, 24, 0, Box(0.4, 6, 0, 2.4, Wall)), Piece(50, 24, 0, Box(6, 6, 0, 8, Wall)), Piece(60, 24, 0, Box(6, 6, 0, 2))], [(20, 24, 0)], out var unit);
+        string? Placed(double x, double z) => RulesOf(sim).PlacementBreach(sim.State, [At(sim, unit.Models[0].Id, x, 24, z)])?.Detail;
+        Assert.Null(Placed(26, 3));
+        Assert.Null(Placed(26, 0));                                                        // beneath the deck
+        Assert.EndsWith("would stand partly off a floor", Placed(23.13, 3));
+        Assert.EndsWith("would stand partly off a floor", Placed(40, 2.4));
+        Assert.Null(Placed(50, 8));                                                        // a building's flat roof
+        Assert.Null(Placed(57.2, 2));                                                      // the edge of a hill
+    }
+
     [Theory, MemberData(nameof(Editions))]
     public void A_model_may_not_end_partly_off_a_floor(string edition)
     {

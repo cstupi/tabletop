@@ -45,18 +45,19 @@ public static class HandPlacement
         if (shelved.Count == 0) return [];
 
         var offsets = Grid(shelved);
+        var terrain = scenario.Board.Table.Terrain.SelectMany(t => t.WorldVolumes()).ToList();
         var occupied = projection.Models.Values.Where(m => m.Location is OnTable)
             .Select(m => new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement)).ToList();
         var army = scenario.Scenario.Armies[scenario.ParticipantIds.ToList().IndexOf(unit.ParticipantId)];   // the unit's own army: a team may seat several
         var anchor = army.Anchors.TryGetValue(unit.Definition.Ordinal, out var fixedAt) ? fixedAt
-            : unit.Definition.Reserve is { Property: GfReserves.Reinforcement } ? EdgeAnchor(shelved, offsets, table, occupied, chooser, Core(scenario), ReinforcementEnemies(projection, scenario, teamId))
-                ?? ChooseAnchor(shelved, offsets, null, table, occupied, chooser)
+            : unit.Definition.Reserve is { Property: GfReserves.Reinforcement } ? EdgeAnchor(shelved, offsets, table, occupied, chooser, Core(scenario), ReinforcementEnemies(projection, scenario, teamId), terrain: terrain)
+                ?? ChooseAnchor(shelved, offsets, null, table, occupied, chooser, terrain: terrain)
             : projection.Scheduler.Round >= 1 && unit.Conditions.Contains(scenario.SetAsideCondition)
-                ? BeaconAnchor(shelved, offsets, table, occupied, Beacons(projection, scenario, teamId), chooser)
-                    ?? AmbushAnchor(shelved, offsets, table, occupied, Enemies(projection, scenario, teamId, GfAmbush.Reach(unit.Definition)), chooser) ?? ChooseAnchor(shelved, offsets, shape, table, occupied, chooser, scenario.Zones)
+                ? BeaconAnchor(shelved, offsets, table, occupied, Beacons(projection, scenario, teamId), chooser, terrain: terrain)
+                    ?? AmbushAnchor(shelved, offsets, table, occupied, Enemies(projection, scenario, teamId, GfAmbush.Reach(unit.Definition)), chooser, terrain: terrain) ?? ChooseAnchor(shelved, offsets, shape, table, occupied, chooser, scenario.Zones, terrain: terrain)
                 : projection.Scheduler.Round < 1 && unit.Conditions.Contains(scenario.SetAsideCondition) && Core(scenario).ScoutClearance is > 0 and var clearance
-                    ? ChooseAnchor(shelved, offsets, shape, table, occupied, chooser, scenario.Zones, ScoutEnemies(projection, scenario, teamId, clearance))
-                : ChooseAnchor(shelved, offsets, shape, table, occupied, chooser, scenario.Zones);
+                    ? ChooseAnchor(shelved, offsets, shape, table, occupied, chooser, scenario.Zones, ScoutEnemies(projection, scenario, teamId, clearance), terrain: terrain)
+                : ChooseAnchor(shelved, offsets, shape, table, occupied, chooser, scenario.Zones, terrain: terrain);
 
         return shelved.Select((slot, i) => new ModelRelocation(slot.Id, new OnShelf(),
             new OnTable(new Placement(new Point3(anchor.X + offsets[i].X, anchor.Y + offsets[i].Y, 0), new Yaw(0))))).ToList();
@@ -101,7 +102,8 @@ public static class HandPlacement
     /// zone's centre only when nothing fits (a placement the server then judges).
     /// </summary>
     public static Point2 ChooseAnchor(IReadOnlyList<ModelSlot> models, IReadOnlyList<Point2> offsets, string? shape, TableSize table,
-        IReadOnlyList<PlacedModel> occupied, Chooser chooser, ZoneLegs? legs = null, IReadOnlyList<(PlacedModel Body, double Kept)>? enemies = null)
+        IReadOnlyList<PlacedModel> occupied, Chooser chooser, ZoneLegs? legs = null, IReadOnlyList<(PlacedModel Body, double Kept)>? enemies = null,
+        IReadOnlyList<WorldVolume>? terrain = null)
     {
         // Candidates are drawn from the zone's bounding box, so a thin zone is not missed 39 times in 40.
         var vertices = shape is null ? [] : ZoneStyles.Resolve(shape, table, legs).SelectMany(p => p.Vertices).ToList();
@@ -110,7 +112,7 @@ public static class HandPlacement
         bool Fits(Point2 candidate)
         {
             var placed = models.Select((m, i) => Placed(m, new Point2(candidate.X + offsets[i].X, candidate.Y + offsets[i].Y))).ToList();
-            return placed.All(pm => Geometry.Table.ContainsBase(table, pm)) && !placed.Any(pm => occupied.Any(o => Distance.EdgeToEdge(pm, o) <= 1e-6))
+            return placed.All(pm => Geometry.Table.ContainsBase(table, pm) && Stands(pm, terrain)) && !placed.Any(pm => occupied.Any(o => Distance.EdgeToEdge(pm, o) <= 1e-6))
                 && (shape is null || placed.All(pm => ZoneStyles.BaseFullyWithin(shape, table, pm, legs)))
                 && (enemies is null || placed.All(pm => enemies.All(e => Distance.EdgeToEdge(pm, e.Body) > e.Kept + AmbushMargin)));
         }
@@ -127,13 +129,13 @@ public static class HandPlacement
 
     /// <summary>An anchor anywhere on the table at which every base is on the table, touches no model, and stands over 9" from every enemy model; null when none was drawn.</summary>
     private static Point2? AmbushAnchor(IReadOnlyList<ModelSlot> models, IReadOnlyList<Point2> offsets, TableSize table,
-        IReadOnlyList<PlacedModel> occupied, IReadOnlyList<(PlacedModel Body, double Kept)> enemies, Chooser chooser)
+        IReadOnlyList<PlacedModel> occupied, IReadOnlyList<(PlacedModel Body, double Kept)> enemies, Chooser chooser, IReadOnlyList<WorldVolume> terrain)
     {
         for (var attempt = 0; attempt < AmbushAttempts; attempt++)
         {
             var candidate = new Point2(chooser.Double() * table.Width, chooser.Double() * table.Length);
             var placed = models.Select((m, i) => Placed(m, new Point2(candidate.X + offsets[i].X, candidate.Y + offsets[i].Y))).ToList();
-            if (!placed.All(pm => Geometry.Table.ContainsBase(table, pm))) continue;
+            if (!placed.All(pm => Geometry.Table.ContainsBase(table, pm) && Stands(pm, terrain))) continue;
             if (placed.Any(pm => occupied.Any(o => Distance.EdgeToEdge(pm, o) <= 1e-6))) continue;
             if (placed.All(pm => enemies.All(e => Distance.EdgeToEdge(pm, e.Body) > e.Kept + AmbushMargin))) return candidate;
         }
@@ -142,7 +144,7 @@ public static class HandPlacement
 
     /// <summary>An anchor at which every base is on the table, touches no model and is within 6" of one friendly Ambush Beacon; null without a beacon or when none was drawn.</summary>
     private static Point2? BeaconAnchor(IReadOnlyList<ModelSlot> models, IReadOnlyList<Point2> offsets, TableSize table,
-        IReadOnlyList<PlacedModel> occupied, IReadOnlyList<PlacedModel> beacons, Chooser chooser)
+        IReadOnlyList<PlacedModel> occupied, IReadOnlyList<PlacedModel> beacons, Chooser chooser, IReadOnlyList<WorldVolume> terrain)
     {
         foreach (var beacon in beacons)
             for (var attempt = 0; attempt < AmbushAttempts; attempt++)
@@ -150,7 +152,7 @@ public static class HandPlacement
                 var at = beacon.Placement.Position.Horizontal;
                 var candidate = new Point2(at.X + (chooser.Double() * 2 - 1) * BeaconReach, at.Y + (chooser.Double() * 2 - 1) * BeaconReach);
                 var placed = models.Select((m, i) => Placed(m, new Point2(candidate.X + offsets[i].X, candidate.Y + offsets[i].Y))).ToList();
-                if (!placed.All(pm => Geometry.Table.ContainsBase(table, pm))) continue;
+                if (!placed.All(pm => Geometry.Table.ContainsBase(table, pm) && Stands(pm, terrain))) continue;
                 if (placed.Any(pm => occupied.Any(o => Distance.EdgeToEdge(pm, o) <= 1e-6))) continue;
                 if (placed.All(pm => Distance.EdgeToEdge(pm, beacon) <= BeaconReach - AmbushMargin)) return candidate;
             }
@@ -160,13 +162,13 @@ public static class HandPlacement
     /// <summary>Reinforcement: an anchor at which every base is fully within 12" of one table edge (3.6: 9", OprCore.ReinforcementEdgeReach; Table.EdgeHoldsBase),
     /// touches no model and, under 3.6, stands over 9" from every enemy model (OprCore.ReinforcementClearance); null when none was drawn.</summary>
     private static Point2? EdgeAnchor(IReadOnlyList<ModelSlot> models, IReadOnlyList<Point2> offsets, TableSize table,
-        IReadOnlyList<PlacedModel> occupied, Chooser chooser, OprCore edition, IReadOnlyList<PlacedModel> enemies)
+        IReadOnlyList<PlacedModel> occupied, Chooser chooser, OprCore edition, IReadOnlyList<PlacedModel> enemies, IReadOnlyList<WorldVolume> terrain)
     {
         for (var attempt = 0; attempt < AmbushAttempts; attempt++)
         {
             var candidate = new Point2(chooser.Double() * table.Width, chooser.Double() * table.Length);
             var placed = models.Select((m, i) => Placed(m, new Point2(candidate.X + offsets[i].X, candidate.Y + offsets[i].Y))).ToList();
-            if (!placed.All(pm => Geometry.Table.ContainsBase(table, pm))) continue;
+            if (!placed.All(pm => Geometry.Table.ContainsBase(table, pm) && Stands(pm, terrain))) continue;
             if (placed.Any(pm => occupied.Any(o => Distance.EdgeToEdge(pm, o) <= 1e-6))) continue;
             if (placed.All(pm => Table.EdgeHoldsBase(table, pm, edition.ReinforcementEdgeReach)
                 && enemies.All(e => edition.ReinforcementClearance <= 0 || Distance.EdgeToEdge(pm, e) > edition.ReinforcementClearance + AmbushMargin))) return candidate;
@@ -201,6 +203,10 @@ public static class HandPlacement
             .Where(m => m.Location is OnTable && scenario.TeamOfParticipant.GetValueOrDefault(projection.Units[m.UnitId].ParticipantId) != teamId
                 && !GfAmbush.Carries(projection.Units[m.UnitId].Definition, GfNames.Scout))
             .Select(m => (new PlacedModel(new ModelBody(m.Slot.Base, m.Slot.Height), ((OnTable)m.Location).Placement), clearance)).ToList();
+
+    /// <summary>Whether what the server would rest the model on there holds its whole base (Levels.Held): not a wall's top nor a floor's edge.</summary>
+    private static bool Stands(PlacedModel at, IReadOnlyList<WorldVolume>? terrain) =>
+        terrain is not { Count: > 0 } || Levels.Held(at with { Placement = at.Placement with { Position = at.Placement.Position with { Z = Collision.RestNear(at, terrain, 0) } } }, terrain);
 
     private static PlacedModel Placed(ModelSlot slot, Point2 at) =>
         new(new ModelBody(slot.Base, slot.Height), new Placement(new Point3(at.X, at.Y, 0), new Yaw(0)));

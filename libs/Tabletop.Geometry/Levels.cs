@@ -44,6 +44,19 @@ public static class Levels
     }
 
     /// <summary>
+    /// Something holds the model's whole base where it rests, whatever put it there: as <see cref="Supported"/>, and on top of an impassable Solid (a wall, a roof) only where
+    /// the whole base is on tops at that height.
+    /// </summary>
+    public static bool Held(PlacedModel at, IReadOnlyList<WorldVolume> volumes)
+    {
+        var height = at.Bottom();
+        if (height <= Tolerance.Distance) return true;
+        var footing = at.BaseOutline();
+        var tops = volumes.Where(v => v.Volume.Kind == VolumeKind.Solid && Math.Abs(v.WorldTop() - height) <= Tolerance.Distance && Outline.InteriorsIntersect(footing, v.WorldOutline())).ToList();
+        return tops.Count == 0 || tops.Any(v => !v.IsRaised() && !v.Impassable()) || Holds([.. tops.Select(v => v.WorldOutline())], footing);
+    }
+
+    /// <summary>
     /// The base lies wholly on these floors, gaps up to Joint between them closed: the base and every floor grown by half of Joint, nothing of the base is left
     /// outside the floors.
     /// </summary>
