@@ -86,7 +86,18 @@ public static class Timber
             Add(r, thick, last, 0.7f); Add(l, thick, 0, 0.7f);
             rings.Add([.. ring]); paint.Add([.. tones]);
         }
-        Loft(part, rings, (i, j) => paint[i][j]);
+        Loft(part, rings, (i, j) => paint[i][j], capped: false);
+        // The broken ends: a strip down from each stretch of the top's edge to the straight edge beneath.
+        foreach (var (ring, tones, out2) in new[] { (rings[0], paint[0], -along), (rings[^1], paint[^1], along) })
+        {
+            var (right, left) = (ring[^2], ring[^1]);
+            Vector3 Under(int c) => Vector3.Lerp(left, right, columns[c] + 0.5f);
+            for (var c = 0; c < last; c++)
+            {
+                var end = Shade(Mix(tones[c], Grey, 0.4f), 0.8f);
+                Masonry.Face(part, [ring[c], ring[c + 1], Under(c + 1), Under(c)], out2, _ => end);
+            }
+        }
     }
 
     /// <summary>A hewn beam from <paramref name="a"/> to <paramref name="b"/>, <paramref name="width"/> across and <paramref name="depth"/> along

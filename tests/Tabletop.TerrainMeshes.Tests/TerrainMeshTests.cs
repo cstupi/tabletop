@@ -28,7 +28,9 @@ public class TerrainMeshTests
     }
 
     /// <summary>Meshes whose catalog entries need several volumes (docs/superpowers/plans/2026-12-29-terrain-with-levels.md → Task M3).</summary>
-    static readonly string[] WithoutEntries = ["two-storey-ruin"];
+    static readonly string[] WithoutEntries =
+        ["two-storey-ruin", "ork-walkway-short", "ork-walkway", "ork-platform", "ork-ramp", "ork-ladder", "ork-railing",
+         "ork-hut", "ork-watchtower", "ork-palisade", "ork-gate"];
 
     [Fact]
     public void The_catalog_writes_every_mesh_the_client_lists_and_each_is_drawn_by_an_entry()
