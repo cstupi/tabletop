@@ -243,11 +243,14 @@ public partial class TableInput : Node
         return MathF.Sqrt(dx * dx + dy * dy);
     }
 
-    /// <summary>The table surface under a point of the table's viewport: where a terrain tile dropped there lands from.</summary>
-    public Point3? TableAt(Vector2 screen) => OnPlane(screen, 0);
+    /// <summary>The deck, else the table, under a point of the table's viewport: where a terrain tile dropped there lands from.</summary>
+    public Point3? TableAt(Vector2 screen) => FloorAt(screen) ?? OnPlane(screen, 0);
+
+    /// <summary>The terrain on the table, the draft's in setup.</summary>
+    IReadOnlyList<TerrainPlacement> Terrain => (_session.Projection?.Board.Table ?? _session.Draft)?.Terrain ?? [];
 
     /// <summary>The point under the pointer on a raised floor (FloorPick), null where it is on none: a unit placed by a click on a deck goes on the deck.</summary>
-    Point3? FloorAt(Vector2 screen) => _session.Projection is { } p ? FloorPick.At(p.Board.Table.Terrain, z => OnPlane(screen, z)) : null;
+    Point3? FloorAt(Vector2 screen) => FloorPick.At(Terrain, z => OnPlane(screen, z));
 
     /// <summary>The camera ray against the horizontal plane at wire height z (Godot y): where a drag follows the cursor, whatever stands in the way. Null when the ray never reaches it.</summary>
     Point3? OnPlane(Vector2 screen, double z)
@@ -325,16 +328,18 @@ public partial class TableInput : Node
         Place(_drag.Rows > 0 ? Arranged(point) : Free(point));
     }
 
-    /// <summary>Where the pointer carries the drag. Held models go onto the floor it is on (FloorPick.Carry) and keep to that height, the table's once it leaves
-    /// the floor they were on; a terrain piece or a marker follows the plane it was picked up at.</summary>
+    /// <summary>Where the pointer carries the drag: onto the floor it is on, else over the height the piece was picked up at, the table's once it leaves the floor
+    /// it was on (FloorPick.Carry), measured where on the piece the press was. Held models keep to that height.</summary>
     Point3? Carried(Vector2 screen)
     {
         var drag = _drag!;
-        if (drag.Homes.Count == 0 || _session.Projection is not { } p) return OnPlane(screen, drag.Start.Z);
-        var terrain = p.Board.Table.Terrain;
-        var floor = FloorAt(screen);
+        IReadOnlyList<TerrainPlacement> terrain = [.. Terrain.Where(t => !drag.Grabs.ContainsKey(t.Id))];
+        var from = drag.Grabs[drag.ModelIds[0]].Position.Z;
+        var grip = drag.Start.Z - from;
+        Point3? At(double z) => OnPlane(screen, z + grip);
+        var floor = FloorPick.At(terrain, At);
         foreach (var id in drag.Homes.Keys.ToList()) drag.Homes[id] = floor?.Z ?? FloorPick.Off(terrain, drag.Grabs[id].Position.Z);
-        return FloorPick.Carry(terrain, z => OnPlane(screen, z), drag.Start.Z);
+        return FloorPick.Carry(terrain, At, from);
     }
 
     /// <summary>The pointer left the table for a Hud part: nothing is hovered.</summary>
