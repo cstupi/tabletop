@@ -197,6 +197,9 @@ public static partial class GfMelee
     /// Flying mover (p.13, GfMoves.Flies), whose landing AnswerBreach still judges.</summary>
     static IReadOnlyList<Guid> Impassable(StepContext ctx, Guid mover) => GfMoves.ImpassableFor(ctx.State, GfMoves.Flies(ctx.State, ctx.Properties, mover));
 
+    /// <summary>What such a move may climb in one step: no limit for a Flying mover.</summary>
+    static double? Climb(StepContext ctx, Guid mover) => GfMoves.Flies(ctx.State, ctx.Properties, mover) ? null : GfNames.ClimbStep;
+
     /// <summary>The settled move answer: every model that went on the table lands on the surface. Shared by the defender's close-in and consolidation.</summary>
     static StepOutcome Settled(StepContext ctx, AskRecord closed)
     {
@@ -244,7 +247,7 @@ public static partial class GfMelee
             if (ctx.History.LastClosed() is { } closed) return Settled(ctx, closed);
             var free = Lookup.LivingModels(ctx.State, target).Where(t => Lookup.LivingModels(ctx.State, charger).All(m => Battlefield.Distance(ctx.State, m, t) > Touching)).ToList();
             if (free.Count == 0 || ctx.TeamOf(target) is not { } team || GfMoves.MayNotBeMoved(ctx.State, ctx.Properties, target)) return new Complete([]);
-            return new OpenAsks([ctx.Ask("move", $"Move up to {GfNames.ChargeCloseIn}\" into contact", team, new MoveRegion(free, GfNames.ChargeCloseIn, Impassable(ctx, target), [], null), allowPass: true)]);   // a close-in: impassable terrain, no difficult cap
+            return new OpenAsks([ctx.Ask("move", $"Move up to {GfNames.ChargeCloseIn}\" into contact", team, new MoveRegion(free, GfNames.ChargeCloseIn, Impassable(ctx, target), [], null, Climb: Climb(ctx, target)), allowPass: true)]);   // a close-in: impassable terrain, no difficult cap
         }
     }
 
@@ -506,7 +509,7 @@ public static partial class GfMelee
             if (chargerAlive.Count > 0 && defenderAlive.Count > 0 && !GfOptions.Of(ctx.State).MeleeSeparation) return new Complete([]);
             var (mover, distance) = chargerAlive.Count == 0 ? (defender, GfNames.Consolidate) : defenderAlive.Count == 0 ? (charger, GfNames.Consolidate) : (charger, GfNames.FallBack);
             if (GfMoves.MayNotBeMoved(ctx.State, ctx.Properties, mover)) return new Complete([]);
-            return new OpenAsks([ctx.Ask("move", $"Move up to {distance}\"", ctx.TeamOf(mover)!.Value, new MoveRegion(Lookup.LivingModels(ctx.State, mover), distance, Impassable(ctx, mover), [], null), allowPass: true)]);   // fall back / consolidate: impassable terrain, no difficult cap
+            return new OpenAsks([ctx.Ask("move", $"Move up to {distance}\"", ctx.TeamOf(mover)!.Value, new MoveRegion(Lookup.LivingModels(ctx.State, mover), distance, Impassable(ctx, mover), [], null, Climb: Climb(ctx, mover)), allowPass: true)]);   // fall back / consolidate: impassable terrain, no difficult cap
         }
     }
 }

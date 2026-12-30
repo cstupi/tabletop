@@ -61,9 +61,9 @@ public static partial class GfMoves
     /// <summary>AoF Traversal is applied by a model's path that, judged against the standing models as a unit without it would be (Route), goes through a
     /// unit.</summary>
     static bool Traversed(GameState state, Guid unit, PlacedModel start, Point2 to, double allowance, IReadOnlyList<WorldVolume> walls, IReadOnlyList<WorldVolume> difficult,
-        double? cap, IReadOnlyList<WorldVolume> steep, Others others, IReadOnlyList<Guid>? bases, MoveJump? jump = null) =>
+        double? cap, IReadOnlyList<WorldVolume> steep, Others others, IReadOnlyList<Guid>? bases, MoveJump? jump = null, Climb? climb = null) =>
         Movement.Check(start, to, allowance, walls, difficult, cap, state.Board.Table.Size, others.Models, Battlefield.Terrain(state), steep: steep,
-            units: others.For(unit, bases), jump: jump).CrossesModels;
+            units: others.For(unit, bases), jump: jump, climb: climb).CrossesModels;
 
     /// <summary>
     /// The difficult ground a charge offer holds the unit to, as its charge move would (GfMelee.ChargeTargets): the Difficult volumes, the Steep ones,
@@ -127,7 +127,7 @@ public static partial class GfMoves
         var rules = TerrainFor(ctx, unit, Lone(ctx, unit, null));
         var (impassable, difficult, steep) = RegionVolumes(ctx.State, rules);
         return new MoveRegion(Lookup.AliveModels(ctx.State, unit), allowance, impassable, difficult, rules.DifficultCap,
-            Separation: rules.Aircraft ? null : GfNames.Separation, PassesModels: rules.PassesModels, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep);
+            Separation: rules.Aircraft ? null : GfNames.Separation, PassesModels: rules.PassesModels, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep, Climb: ClimbFor(rules));
     }
 
     /// <summary>
@@ -161,11 +161,12 @@ public static partial class GfMoves
             if (Battlefield.Placed(ctx.State, m.ModelId) is not { } start) continue;
             var settled = Battlefield.Settle(ctx.State, m.ModelId, ((OnTable)m.To).Placement);
             var check = Movement.Check(start, settled.Position.Horizontal, allowance, impassable, difficult, rules.DifficultCap, ctx.State.Board.Table.Size,
-                standing.Models, Battlefield.Terrain(ctx.State), steep: steep, units: units);
-            if (!check.WithinAllowance || check.CrossesImpassable || check.LeavesTable || LandsInImpassable(ctx.State, m.ModelId, settled, landing)) continue;
+                standing.Models, Battlefield.Terrain(ctx.State), steep: steep, units: units, climb: ClimbTo(ClimbFor(rules), settled));
+            if (!check.WithinAllowance || check.CrossesImpassable || check.LeavesTable || LandsInImpassable(ctx.State, m.ModelId, settled, landing)
+                || (!rules.IgnoresAllTerrain && !Levels.Supported(Battlefield.At(ctx.State, m.ModelId, settled), terrain))) continue;
             moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
             traversed |= traversing is not null && !traversed && Traversed(ctx.State, unit, start, settled.Position.Horizontal, allowance, impassable, difficult,
-                rules.DifficultCap, steep, traversing, null);
+                rules.DifficultCap, steep, traversing, null, climb: ClimbTo(ClimbFor(rules), settled));
         }
         if (traversed) ctx.Applied.Add(GfNames.Traversal);
         return (moves.Count == 0 ? [] : [new ModelsMoved(moves)], new Dictionary<string, int>());

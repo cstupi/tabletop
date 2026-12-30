@@ -88,7 +88,7 @@ public sealed class MoveAsk
         {
             double? held = capped ? unit : null;
             var terms = new ContactTerms(_r.Separation, _r.PassesModels, _r.Landing, new ContactMove(_r.Allowance, _r.Impassable, _r.Difficult, _r.DifficultCap, _r.Steep),
-                _r.Size, held, (id, to) => _models.ContainsKey(id) && ReachOf(id).Reaches(to, held), _r.Units?.Bases);
+                _r.Size, held, (id, to) => _models.ContainsKey(id) && ReachOf(id).Reaches(to.Horizontal, held, to.Z), _r.Units?.Bases);
             found = Contacts.Of(_r.Bodies, proposed, _volumes, terms).Select(kv => new ContactFound(kv.Key, kv.Value.Kind, kv.Value.UnitId)).ToArray();
         }
         return new MoveFrame(unit, routes, found);

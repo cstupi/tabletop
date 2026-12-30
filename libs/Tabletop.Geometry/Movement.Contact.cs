@@ -167,6 +167,6 @@ public static partial class Movement
         }
     }
 
-    static bool Climbs(PlacedModel start, double limit, IReadOnlyList<WorldVolume> volumes, IReadOnlyList<WorldVolume> impassable, Climb? climb) =>
+    internal static bool Climbs(PlacedModel start, double limit, IReadOnlyList<WorldVolume> volumes, IReadOnlyList<WorldVolume> impassable, Climb? climb) =>
         climb is not null && Levels.Apply(start, limit + UnitFormation.ContactGap, volumes, impassable);
 }

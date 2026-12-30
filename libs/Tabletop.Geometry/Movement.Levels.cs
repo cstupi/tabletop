@@ -71,6 +71,11 @@ public static partial class Movement
         }
     }
 
+    /// <summary>The volumes the base touches where it stands: VolumesOnPath of a path of no length, in height too where a raised Solid is under the base.</summary>
+    public static IReadOnlyList<Guid> VolumesAt(PlacedModel at, IReadOnlyList<WorldVolume> volumes, IReadOnlyList<WorldVolume> surfaces) =>
+        volumes.Count == 0 ? [] : Levels.Apply(at, 0, surfaces, []) ? VolumesOnPath(at, new MoveTrack([at.Placement.Position]), volumes)
+            : VolumesOnPath(at, [at.Placement.Position.Horizontal, at.Placement.Position.Horizontal], volumes);
+
     /// <summary>The volumes the base touches along a way over levels, in plan and in height, ends included, in input order.</summary>
     static IReadOnlyList<Guid> VolumesOnPath(PlacedModel start, MoveTrack way, IReadOnlyList<WorldVolume> volumes)
     {

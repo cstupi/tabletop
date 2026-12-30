@@ -128,6 +128,7 @@ public class ReferenceAgreementTests
     public void The_cases_cover_every_contact_kind()
     {
         var kinds = Expected().Where(kv => kv.Key.StartsWith("contacts ")).SelectMany(kv => kv.Value.Split(';', StringSplitOptions.RemoveEmptyEntries)).Select(s => s.Split(':')[1]).ToHashSet();
-        Assert.Equal(Enum.GetNames<ContactKind>().Order(), kinds.Order());
+        // OffFloor needs terrain with levels, which no reference case has: LevelFormationTests.
+        Assert.Equal(Enum.GetNames<ContactKind>().Where(k => k != nameof(ContactKind.OffFloor)).Order(), kinds.Order());
     }
 }

@@ -126,6 +126,28 @@ public static class Levels
         return twice / 2;
     }
 
+    /// <summary>A model that ends over where it started on another level: a raised Solid is there and the height is not the same.</summary>
+    public static bool Climbed(PlacedModel start, PlacedModel end, IReadOnlyList<WorldVolume> surfaces) =>
+        Math.Abs(start.Bottom() - end.Bottom()) > Tolerance.Distance && Apply(end, 0, surfaces, []);
+
+    /// <summary>
+    /// The base, landed here, is in one of these impassable volumes (an interior shared in plan). Where a raised Solid is under the base, only a volume its body meets in height counts,
+    /// or one whose top it rests on, unless its whole base is on a raised floor at that height (a floor over the walls of the storey below).
+    /// </summary>
+    public static bool LandsIn(PlacedModel at, IReadOnlyList<WorldVolume> impassable, IReadOnlyList<WorldVolume> surfaces)
+    {
+        if (impassable.Count == 0) return false;
+        if (Apply(at, 0, surfaces, impassable))
+        {
+            double bottom = at.Bottom(), top = at.Top();
+            bool Rests(WorldVolume v) => Math.Abs(v.WorldTop() - bottom) <= Tolerance.Distance;
+            var floors = impassable.Any(Rests) ? surfaces.Where(v => v.IsFloor() && Rests(v)).Select(v => v.WorldOutline()).ToList() : [];
+            var held = floors.Count > 0 && Holds(floors, at.BaseOutline());
+            impassable = [.. impassable.Where(v => Overlap.IntervalsOverlap(bottom, top, v.WorldBottom(), v.WorldTop()) || (!held && Rests(v)))];
+        }
+        return impassable.Count > 0 && Movement.Check(at, at.Placement.Position.Horizontal, 0, impassable, [], null, null).CrossesImpassable;
+    }
+
     /// <summary>Whether a move this long meets terrain that has levels: a raised Solid, or an impassable volume off its piece's base. Where none is in reach a
     /// move is the plan search (MoveSpace).</summary>
     public static bool Apply(PlacedModel start, double reach, IReadOnlyList<WorldVolume> surfaces, IReadOnlyList<WorldVolume> impassable)

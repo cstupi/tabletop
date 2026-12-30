@@ -64,7 +64,7 @@ public sealed class MoveRegions(IReadOnlyDictionary<Guid, PlacedModel> starts, M
         var unstable = volumes.Where(v => legal.UnstableVolumeIds?.Contains(v.Id) == true).ToList();
         return MoveReach.Build(starts[key], Own(key), impassable, difficult, legal.DifficultCap, size,
             legal.PassesModels ? null : others, volumes, dangerous, unstable, legal.UnstableOver ?? 0, legal.PassesModels ? null : units,
-            Jump(key) is { } jump ? new JumpTerms(jump.Within, jump.Less, Walked(jump)) : null);
+            Jump(key) is { } jump ? new JumpTerms(jump.Within, jump.Less, Walked(jump)) : null, legal.Climb is { } step ? new Climb(step) : null);
     })).Value;
 
     /// <summary>The area this model walks to, in its bands, as triangles; a minimum (Minimum) cuts its middle out.</summary>
@@ -176,5 +176,5 @@ public sealed class MoveRegions(IReadOnlyDictionary<Guid, PlacedModel> starts, M
     public Point2 Clamp(Guid id, Point2 target, double? cap = null) => starts.ContainsKey(id) ? ReachOf(id).Clamp(target, cap) : target;
 
     /// <summary>Whether Clamp leaves the target where it is (MoveReach.Reaches): the drag's landing test, without the nearest-point search.</summary>
-    public bool Reaches(Guid id, Point2 target, double? cap = null) => !starts.ContainsKey(id) || ReachOf(id).Reaches(target, cap);
+    public bool Reaches(Guid id, Point2 target, double? cap = null, double? level = null) => !starts.ContainsKey(id) || ReachOf(id).Reaches(target, cap, level);
 }
