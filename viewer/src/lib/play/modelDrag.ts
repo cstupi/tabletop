@@ -1,7 +1,8 @@
 // viewer/src/lib/play/modelDrag.ts
 // TableInput's model drag (OnLeftDown's pick-up, Place, Arrange, Turn, OnLeftUp) over DragBodies, in the browser: held models are always
-// lifted, each landed by Geometry.landModels against the stationary models, the walls and the terrain, on the open surface nearest the height it was
-// picked up at (`homes`); PageUp and PageDown step the held models to the next surface (`step`). Alt places freely: straight to the cursor, on that same surface. In a charge Ask a landing within the Ask's ContactGrace of a target
+// lifted, each landed by Geometry.landModels against the stationary models, the walls and the terrain, on the open surface nearest the height it
+// keeps to (`homes`): the deck the pointer is on, else the one it was picked up at (carriedTo); PageUp and PageDown step the held models to the next
+// surface, which then holds wherever the pointer goes (`step`). Alt places freely: straight to the cursor, on that same surface. In a charge Ask a landing within the Ask's ContactGrace of a target
 // model is drawn flush against it (abutmentOf, Collision.Abut); in any other move a landing keeps the Ask's separation from other units where a
 // spot does (gapOf). The drag is not held to the reach (the area in its bands is drawn, decisionBox.move.ts): inside a move's Ask (not a
 // disembark or a shelf placement) each held model's target is held to the Ask's allowance from its origin on the straight line (clampToReach),
@@ -11,6 +12,7 @@ import type { Abutment, Geometry, HeldEnd, HeldModel, LandGap, MoveUnits, Placed
 import { landingWallsOf } from '../geometry';
 import type { Projection } from '../live/apply';
 import type { MoveRegion } from '../protocol/wire.generated';
+import { carriedTo } from './floorPick';
 import { arrange as formation } from './formation';
 import { farthestOf } from './moveJumps';
 import { isDisembark } from './moveRuler';
@@ -109,6 +111,7 @@ export class ModelDrag {
   #proposing: ReadonlySet<string> = new Set();
   #turn = 0;
   #moved = false;
+  #stepped = false;                                                            // PageUp or PageDown chose the level: the pointer no longer does
 
   constructor(geometry: Geometry) { this.#geometry = geometry; }
 
@@ -134,7 +137,7 @@ export class ModelDrag {
       const o = p.models.get(id)?.location;
       if (o?.kind === 'table') origins.set(id, o.placement);
     }
-    this.#start = at; this.#cursor = at; this.#proposing = proposing; this.#turn = 0; this.#moved = false;
+    this.#start = at; this.#cursor = at; this.#proposing = proposing; this.#turn = 0; this.#moved = false; this.#stepped = false;
     this.#held = {
       ids, grabs: grabbed, origins, yaws: new Map([...grabbed].map(([id, g]) => [id, g.yaw] as const)), rows: 0,
       homes: new Map([...grabbed].map(([id, g]) => [id, g.position.z] as const)),
@@ -149,6 +152,8 @@ export class ModelDrag {
     if (this.#held === null) return null;
     this.#cursor = at;
     this.#moved = true;
+    const terrain = p.board.table.terrain;
+    if (!this.#stepped) this.#held = { ...this.#held, homes: new Map([...this.#held.grabs].map(([id, g]) => [id, carriedTo(terrain, at, g.position.z)] as const)) };
     const dx = at.x - this.#start.x, dy = at.y - this.#start.y;
     return this.#place(p, alt, region, ghosts, () => this.#targets(p, (id) => {
       const g = this.#held!.grabs.get(id)!.position;
@@ -180,7 +185,7 @@ export class ModelDrag {
       const surfaces = this.#geometry.modelSurfaces(at, p.board.table.terrain);
       const on = surfaces.reduce((best, s) => (Math.abs(s - home) <= Math.abs(best - home) + EPS ? s : best), surfaces[0] ?? home);
       const next = up ? surfaces.find((s) => s > on + EPS) : surfaces.filter((s) => s < on - EPS).at(-1);
-      if (next !== undefined) { this.#held = { ...held, homes: new Map(held.ids.map((id) => [id, next] as const)) }; this.#moved = true; }
+      if (next !== undefined) { this.#held = { ...held, homes: new Map(held.ids.map((id) => [id, next] as const)) }; this.#moved = true; this.#stepped = true; }
     }
     return this.#place(p, false, region, ghosts, () => this.#targets(p, (id) => {
       const g = this.#held!.grabs.get(id)!.position;
@@ -212,7 +217,7 @@ export class ModelDrag {
     return moved ? out : null;
   }
 
-  cancel(): void { this.#held = null; this.#moved = false; this.#turn = 0; }
+  cancel(): void { this.#held = null; this.#moved = false; this.#stepped = false; this.#turn = 0; }
 
   /** The targets: the formation about the cursor when rows are set (each model takes its facing), else `free`'s. */
   #targets(p: Projection, free: (id: string) => XY): Map<string, XY> {
