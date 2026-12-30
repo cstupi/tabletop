@@ -27,7 +27,7 @@ public sealed class SightBlockers
     /// A blocking volume ready to test. Margin widens the box by how far outside the outline the exact test's tolerances still accept a
     /// segment; a polygon adds <see cref="RayMargin"/>, which depends on the clipped segment's length.
     /// </summary>
-    readonly record struct Entry(Guid Id, Outline Outline, double Bottom, double Top, bool SeeInAndOut, bool Polygon,
+    readonly record struct Entry(Guid Id, Outline Outline, double Bottom, double Top, bool SeeInAndOut, bool Raised, bool Polygon,
         double MinX, double MinY, double MaxX, double MaxY);
 
     /// <summary>The volumes that declare BlocksLineOfSight, then the prisms (a unit's perimeter), each blocking as a Solid volume.</summary>
@@ -38,11 +38,11 @@ public sealed class SightBlockers
     }
 
     static Entry Prepare(WorldVolume v) =>
-        Prepare(v.Id, v.WorldOutline(), v.WorldBottom(), v.WorldTop(), v.Volume.Declarations.HasFlag(TerrainDeclarations.SeeInAndOut));
+        Prepare(v.Id, v.WorldOutline(), v.WorldBottom(), v.WorldTop(), v.Volume.Declarations.HasFlag(TerrainDeclarations.SeeInAndOut), v.IsRaised());
 
-    static Entry Prepare(SightPrism p) => Prepare(p.Id, new PolygonOutline(p.Outline), p.Bottom, p.Top, seeInAndOut: false);
+    static Entry Prepare(SightPrism p) => Prepare(p.Id, new PolygonOutline(p.Outline), p.Bottom, p.Top, seeInAndOut: false, raised: false);
 
-    static Entry Prepare(Guid id, Outline outline, double bottom, double top, bool seeInAndOut)
+    static Entry Prepare(Guid id, Outline outline, double bottom, double top, bool seeInAndOut, bool raised)
     {
         var (minX, minY, maxX, maxY, margin) = outline switch
         {
@@ -50,7 +50,7 @@ public sealed class SightBlockers
             PolygonOutline p => (p.Vertices.Min(x => x.X), p.Vertices.Min(x => x.Y), p.Vertices.Max(x => x.X), p.Vertices.Max(x => x.Y), PolygonMargin(p)),
             _ => throw new ArgumentOutOfRangeException(nameof(outline)),
         };
-        return new Entry(id, outline, bottom, top, seeInAndOut, outline is PolygonOutline, minX - margin, minY - margin, maxX + margin, maxY + margin);
+        return new Entry(id, outline, bottom, top, seeInAndOut, raised, outline is PolygonOutline, minX - margin, minY - margin, maxX + margin, maxY + margin);
     }
 
     /// <summary>
@@ -123,11 +123,14 @@ public sealed class SightBlockers
 
         const int OnStack = 256;
         var rented = entries.Length > OnStack ? ArrayPool<int>.Shared.Rent(entries.Length) : null;
+        var underfootRented = entries.Length > OnStack ? ArrayPool<bool>.Shared.Rent(entries.Length) : null;
         var hitRented = entries.Length > OnStack ? ArrayPool<bool>.Shared.Rent(entries.Length) : null;
         Span<int> candidates = stackalloc int[OnStack];
         Span<bool> hit = stackalloc bool[OnStack];
+        Span<bool> underfoot = stackalloc bool[OnStack];
         if (rented is not null) candidates = rented;
         if (hitRented is not null) hit = hitRented;
+        if (underfootRented is not null) underfoot = underfootRented;
         try
         {
             var n = 0;
@@ -139,6 +142,7 @@ public sealed class SightBlockers
                 if (e.MinX - slack > maxX || e.MaxX + slack < minX || e.MinY - slack > maxY || e.MaxY + slack < minY) continue;
                 if (ignored is not null && ignored(e.Id)) continue;
                 candidates[n] = i;
+                underfoot[n] = e.Raised && (Levels.StandsOn(from, e.Outline, e.Top) || Levels.StandsOn(to, e.Outline, e.Top));
                 hit[n++] = false;
             }
 
@@ -149,7 +153,8 @@ public sealed class SightBlockers
                 var rayHit = false;
                 for (var c = 0; c < n; c++)
                 {
-                    if (!Obstructs(entries[candidates[c]], eye, target)) continue;
+                    ref readonly var e = ref entries[candidates[c]];
+                    if (!Obstructs(e, eye, target) || (underfoot[c] && Levels.Over(eye, target, e.Top))) continue;
                     hit[c] = rayHit = anyHit = true;
                 }
                 if (rayHit) continue;
@@ -168,6 +173,7 @@ public sealed class SightBlockers
         {
             if (rented is not null) ArrayPool<int>.Shared.Return(rented);
             if (hitRented is not null) ArrayPool<bool>.Shared.Return(hitRented);
+            if (underfootRented is not null) ArrayPool<bool>.Shared.Return(underfootRented);
         }
     }
 

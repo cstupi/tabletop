@@ -132,10 +132,10 @@ public class JumpMoveTests
     public async Task The_walks_area_comes_without_the_jumps_and_the_jumps_adds_a_fourth_band()
     {
         var regions = Regions(Legal(6, Teleport, 3, volumes: Wall), [Wall], At(17, 24));
-        var walk = await regions.AreaAsync([A]);
+        var walk = (await regions.AreaAsync([A]))[0].Area;
         Assert.Null(walk.Jump);
         Assert.False(Holds(walk.Clear, new Point2(22, 24)));
-        var whole = await regions.JumpAreaAsync([A]);
+        var whole = (await regions.JumpAreaAsync([A]))[0].Area;
         Assert.True(Holds(whole.Clear, new Point2(14, 24)));
         Assert.True(Holds(whole.Jump, new Point2(21.5, 24)));
         Assert.False(Holds(whole.Clear, new Point2(21.5, 24)));
@@ -168,7 +168,7 @@ public class JumpMoveTests
     // --- The path -----------------------------------------------------------------------------------------------------
 
     static ModelPath PathOf(MoveRegion legal, WorldVolume[] volumes, PlacedModel start, Point2 to) =>
-        Assert.Single(MovePaths.Proposed(Regions(legal, volumes, start), new Dictionary<Guid, PlacedModel> { [A] = start }, legal, volumes, new Dictionary<Guid, Point2> { [A] = to }));
+        Assert.Single(MovePaths.Proposed(Regions(legal, volumes, start), new Dictionary<Guid, PlacedModel> { [A] = start }, legal, volumes, new Dictionary<Guid, Point3> { [A] = to.Flat() }));
 
     [Theory]
     [InlineData(false)]

@@ -15,6 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../scripts/TerrainMeshes/Tabletop.TerrainMeshes.csproj" />
+    <ProjectReference Include="../../libs/Tabletop.Content/Tabletop.Content.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

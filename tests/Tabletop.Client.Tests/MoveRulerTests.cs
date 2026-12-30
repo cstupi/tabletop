@@ -74,7 +74,7 @@ public class MoveRulerTests
         var alone = Make();
         var (a, both, clamp) = (alone.Bands(A).Clear, alone.Area([A, B]).Clear, alone.Clamp(B, new Point2(50, 10)));
         var shared = Make();
-        var outline = await shared.AreaAsync([A, B]);
+        var outline = (await shared.AreaAsync([A, B]))[0].Area;
         var raced = await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() => i % 2 == 0 ? shared.Bands(A).Clear.Count : shared.Clamp(B, new Point2(50, 10)).X)));
         Assert.Equal(both, outline.Clear); Assert.Equal(a, shared.Bands(A).Clear);
         Assert.Equal(clamp, shared.Clamp(B, new Point2(50, 10)));

@@ -248,7 +248,7 @@ internal sealed partial class MoveSpace
     static bool Near(Obstacle o, Point2 p) => p.DistanceTo(o.Shape.Centre) <= o.Shape.Bound + Tolerance.Distance;
 
     /// <summary>The base outline's extent about its origin.</summary>
-    static (double X0, double X1, double Y0, double Y1) Extent(Outline o, Point2 origin) => o switch
+    internal static (double X0, double X1, double Y0, double Y1) Extent(Outline o, Point2 origin) => o switch
     {
         CircleOutline c => (c.Centre.X - c.Radius - origin.X, c.Centre.X + c.Radius - origin.X, c.Centre.Y - c.Radius - origin.Y, c.Centre.Y + c.Radius - origin.Y),
         PolygonOutline p => (p.Vertices.Min(v => v.X) - origin.X, p.Vertices.Max(v => v.X) - origin.X, p.Vertices.Min(v => v.Y) - origin.Y, p.Vertices.Max(v => v.Y) - origin.Y),

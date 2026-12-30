@@ -36,7 +36,7 @@ public class FacadeTests
         var req = new LandRequest(held, [], Impassable(block), [block]);
         var ends = R<HeldEnd[]>(Facade.LandModels(W(req)));
         var vols = Volumes(block);
-        var lands = Collision.Land(held.Select(h => (h.At, h.To, (Func<Point2, bool>?)null)).ToList(), [], vols, vols);
+        var lands = Collision.Land(held.Select(h => (h.At, h.To, (Func<Point3, bool>?)null)).ToList(), [], vols, vols);
         Assert.Equal(lands[0], ends[0].Lands);
         Assert.Equal(lands[1], ends[1].Lands);
         Assert.Equal(12.5, ends[0].Lands.X, 9); Assert.Equal(10, ends[0].Lands.Y, 9); Assert.Equal(0, ends[0].Lands.Z, 9);

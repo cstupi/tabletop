@@ -17,9 +17,10 @@ public static class Cover
     {
         var eye = from.Eye();
         var blockers = LineOfSight.Blockers(volumes);
+        var underfoot = LineOfSight.Underfoot(from, to, blockers);
         var seen = new HashSet<Guid>();
         foreach (var target in LineOfSight.TargetPoints(to))
-            foreach (var id in LineOfSight.Obstructions(eye, target, blockers))
+            foreach (var id in LineOfSight.Obstructions(eye, target, blockers, underfoot))
                 seen.Add(id);
         return volumes.Where(v => seen.Contains(v.Id)).Select(v => v.Id).ToList();
     }

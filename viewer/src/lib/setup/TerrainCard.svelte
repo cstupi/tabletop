@@ -1,6 +1,6 @@
 <!-- viewer/src/lib/setup/TerrainCard.svelte -->
-<!-- The selected terrain piece or setup marker (TerrainCard.cs in setup): name, source, height, and every edit of the piece. Every volume
-     field is one OverrideTerrainVolumes carrying the placement's whole volume list with that volume changed. -->
+<!-- The selected terrain piece or setup marker (TerrainCard.cs in setup): name, source, height, and every edit of the piece. A piece of several volumes
+     folds each volume's fields. Every volume field is one OverrideTerrainVolumes carrying the placement's whole volume list with that volume changed. -->
 <script lang="ts">
   import type { Api } from '../api/client';
   import type { AssetDto } from '../api/types';
@@ -50,7 +50,7 @@
     if (piece === undefined) return;
     try {
       const volumes = piece.mesh.builtin !== undefined
-        ? [(catalog.terrain.get(piece.mesh.builtin) ?? (() => { throw new Error('That built-in is not in the catalog.'); })()).volume]
+        ? (catalog.terrain.get(piece.mesh.builtin) ?? (() => { throw new Error('That built-in is not in the catalog.'); })()).volumes
         : (await api.assetVolumes(piece.mesh.assetId!)).map((v) => v.volume);
       await send(resetVolumesEdit(piece.id, volumes));
     } catch (e) { report((e as Error).message); }
@@ -110,8 +110,7 @@
       {@const v = tv.volume}
       {@const shown = card.volumes[i]}
       {@const on = new Set(declarationsOf(v.declarations))}
-      <div class="group">
-        <h3>{piece.volumes.length === 1 ? 'Volume' : `Volume ${i + 1}`} <span class="dim sub">{shown?.footprint} · {shown?.heights}</span></h3>
+      {#snippet fields()}
         <div class="grid2">
           <label class="full">Kind
             <select value={v.kind} onchange={(e) => edit(tv.id, withKind(e.currentTarget.value as 'solid' | 'area'))}>
@@ -139,7 +138,15 @@
           <input maxlength={NOTES} value={v.notes ?? ''} placeholder="Enter saves"
             onkeydown={(e) => { if (e.key === 'Enter') edit(tv.id, withNotes(e.currentTarget.value)); }} />
         </label>
-      </div>
+      {/snippet}
+      {#if piece.volumes.length === 1}
+        <div class="group"><h3>Volume <span class="dim sub">{shown?.footprint} · {shown?.heights}</span></h3>{@render fields()}</div>
+      {:else}
+        <details class="group">
+          <summary><h3>Volume {i + 1} <span class="dim sub">{shown?.footprint} · {shown?.heights}</span></h3></summary>
+          <div class="fields">{@render fields()}</div>
+        </details>
+      {/if}
     {/each}
 
     <div class="actions-row">
@@ -171,6 +178,9 @@
   .group { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--rule); }
   h3 { margin: 0; font-size: .75rem; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; font-family: var(--font-body); }
   :global([data-theme='fantasy']) h3 { font-family: var(--font-display); text-transform: none; letter-spacing: .03em; font-size: .85rem; color: var(--wood); }
+  summary { cursor: pointer; }
+  summary h3 { display: inline; }
+  .fields { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
   .sub { text-transform: none; letter-spacing: 0; font-weight: normal; margin-left: var(--space-1); }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
   label { display: flex; flex-direction: column; gap: var(--space-1); color: var(--dim); font-size: .85rem; min-width: 0; }

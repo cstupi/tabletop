@@ -109,6 +109,16 @@ internal abstract record Outline
     };
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    /// <summary>How deep two outlines whose interiors meet are in each other: the shortest shift that parts them.</summary>
+    internal static double Depth(Outline a, Outline b) => (a, b) switch
+    {
+        (CircleOutline c, CircleOutline d) => c.Radius + d.Radius - c.Centre.DistanceTo(d.Centre),
+        (CircleOutline c, PolygonOutline p) => c.Radius + (p.Contains(c.Centre) ? 1 : -1) * p.BoundaryDistance(c.Centre),
+        (PolygonOutline p, CircleOutline c) => Depth(c, p),
+        (PolygonOutline p, PolygonOutline q) => PolygonOutline.Depth(p, q),
+        _ => throw new ArgumentOutOfRangeException(nameof(a)),
+    };
+
     internal static Point2 ClosestOnSegment(Point2 a, Point2 b, Point2 p)
     {
         var ab = b - a;
@@ -222,6 +232,19 @@ internal sealed record PolygonOutline : Outline
             if (maxA <= minB + Tolerance.Distance || maxB <= minA + Tolerance.Distance) return false;
         }
         return true;
+    }
+
+    /// <summary>The least any edge's axis would have to move one of two overlapping polygons to part them.</summary>
+    internal static double Depth(PolygonOutline a, PolygonOutline b)
+    {
+        var least = double.PositiveInfinity;
+        foreach (var axis in Axes(a).Concat(Axes(b)))
+        {
+            var (minA, maxA) = Project(a, axis);
+            var (minB, maxB) = Project(b, axis);
+            least = Math.Min(least, Math.Min(maxA - minB, maxB - minA));
+        }
+        return least;
     }
 
     /// <summary>SeparatingAxisTest's answer, the same in any axis order (an axis separates or none does), with each polygon's edges facing the

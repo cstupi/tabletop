@@ -121,7 +121,7 @@ public partial class DecisionBox
         if (DecisionView.StopLabel(p, legal) is not null && !MoveRuler.IsDisembark(legal)) { _onStop = () => Relocate(true); Foot(stop = Act(CardActions.Stop, () => Relocate(true))); }
         // The two distances as buttons. Picking the other ends a drag that is down as a stop, so its walk or jump stands and the next drag goes on from there.
         DecisionTiles.DistanceButton? walk = null, jump = null; string? spent = null;
-        bool Dragged() => _proposed?.Any(kv => starts.TryGetValue(kv.Key, out var s) && s.Placement.Position.Horizontal.DistanceTo(kv.Value.Horizontal) > 1e-6) == true;
+        bool Dragged() => _proposed?.Any(kv => starts.TryGetValue(kv.Key, out var s) && Levels.Moves(s, kv.Value, _view.Volumes)) == true;
         void Hold(bool leap)
         {
             if (leap == leaping || (leap && spent is not null)) return;
@@ -141,9 +141,9 @@ public partial class DecisionBox
         {
             if (_proposed is not { } proposed || !IsInstanceValid(commit)) return;
             // p.11: once any model goes in or through difficult terrain, every model is held to the cap (MoveRegions.Allowance).
-            var unit = allowance is null || _regions is null ? allowance : _regions.Allowance(proposed.ToDictionary(kv => kv.Key, kv => kv.Value.Horizontal));
+            var unit = allowance is null || _regions is null ? allowance : _regions.Allowance(proposed);
             var read = unit is not { } most || _regions is not { } reach ? new Dictionary<Guid, RulerReadout>() : legal.ModelIds.Where(id => reach.Has(id) && proposed.ContainsKey(id))
-                .ToDictionary(id => id, id => reach.Readout(id, proposed[id].Horizontal, most));
+                .ToDictionary(id => id, id => reach.Readout(id, proposed[id], most));
             var readouts = read.Values;
             var placed = proposed.ToDictionary(kv => kv.Key, kv => new Placement(kv.Value, NodeYaw(kv.Key) ?? new Yaw(0)));
             // p.7 unit coherency, as the server measures it (CoherencyView): a mark where the server refuses it, else a warning.
@@ -155,7 +155,7 @@ public partial class DecisionBox
             foreach (var (id, words) in MoveRuler.ExitWords(p, legal, placed, _view.Volumes, _view.Size, c => names.Unit(p.Models[c].UnitId))) contacts.TryAdd(id, words);
             _input.Violations.Measure(legal.ModelIds, CoherencyView.With(KeepAwayArea.With(contacts, p, legal.KeepAway, placed, names.Unit), coherency));
             // Each moved model's path and footprints, and a warning where its swept base crosses dangerous ground: never holding the commit.
-            var paths = pathCache?.Proposed(proposed.ToDictionary(kv => kv.Key, kv => kv.Value.Horizontal), unit < allowance,
+            var paths = pathCache?.Proposed(proposed, unit < allowance,
                 placed.ToDictionary(kv => kv.Key, kv => kv.Value.Yaw)) ?? [];
             _input.Violations.Warn(legal.ModelIds, CoherencyView.Warnings(MovePaths.Marks(paths), coherency));
             _view.Paths.Show(paths, _regionColour, id => MovePaths.Vehicle(p, id));
@@ -224,7 +224,7 @@ public partial class DecisionBox
 
     Yaw? NodeYaw(Guid modelId) => _view.PieceAt(modelId) is { } n && IsInstanceValid(n) ? WorldFrame.YawFrom(n.Rotation.Y) : null;
 
-    /// <summary>These models' area as one (MoveRegions.Area), those the move holds; it stays on the last held models after the drop. Drawn when the
+    /// <summary>These models' area as one (MoveRegions.Levels), those the move holds; it stays on the last held models after the drop. Drawn when the
     /// thread pool has it and its vertex arrays (MoveRegions.AreaAsync, MoveRegionNode.MeshesOf): a long move among much terrain takes longer than a
     /// frame, and the table and the drag keep running meanwhile. A newer request, or an Ask that has gone, drops an older answer. Where a model may jump the
     /// walk's bands draw first, as soon as in any move, and the area with the jumps (MoveRegions.JumpArea) takes their place when it is made.</summary>
@@ -259,7 +259,7 @@ public partial class DecisionBox
             await regions.Prepare(lead).ConfigureAwait(false);
             var unit = ids.Where(regions.Has).ToHashSet();
             var jumps = regions.Jumps(unit);
-            Made(new UnitMeshes(regions, unit, MoveRegionNode.MeshesOf(regions.Area([.. unit])), Whole: !jumps));
+            Made(new UnitMeshes(regions, unit, MoveRegionNode.MeshesOf(regions.Levels([.. unit])), Whole: !jumps));
             if (jumps) Made(new UnitMeshes(regions, unit, MoveRegionNode.MeshesOf(await regions.JumpAreaAsync([.. unit]).ConfigureAwait(false)), Whole: true));
         });
         void Made(UnitMeshes made)

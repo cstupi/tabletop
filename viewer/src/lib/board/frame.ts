@@ -147,6 +147,8 @@ export function sceneOf(board: RecordedBoard, frame: RecordedFrame): Scene {
     });
   }
 
+  models.sort((a, b) => a.z - b.z);                            // seen from above: one on a deck over one beneath it
+
   const terrain: TerrainShape[] = board.terrain.flatMap((piece) =>
     piece.volumes.map((volume) => ({
       id: piece.id, volumeId: volume.id, label: piece.mesh, kind: volume.kind,

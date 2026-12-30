@@ -342,6 +342,8 @@ public sealed partial class AnswerPolicy(Chooser chooser, PolicyOptions? options
         var check = Movement.Check(start, candidate, m.Allowance, impassable, difficult, m.DifficultCap, view.Table, steep: SteepOf(m, view));
         if (check is not { WithinAllowance: true, CrossesImpassable: false, LeavesTable: false }) return false;
         if (landing is { Count: > 0 } && Lands(start, candidate, landing)) return false;
+        if (view.HasLevels && !(Levels.Supported(start with { Placement = start.Placement with { Position = new Point3(candidate.X, candidate.Y, LevelAt(start, candidate, view)) } }, view.Volumes)
+            && (m.Climb is null || Route(start, candidate, m, view, m.Allowance, difficult, m.DifficultCap) is { WithinAllowance: true, CrossesImpassable: false }))) return false;
         return clear is null || clear(candidate);
     }
 
@@ -351,7 +353,13 @@ public sealed partial class AnswerPolicy(Chooser chooser, PolicyOptions? options
     private static MoveCheck Route(PlacedModel start, Point2 to, MoveRegion m, PolicyView view, double allowance, IReadOnlyList<WorldVolume> difficult, double? cap,
         Standing? standing = null) =>
         Movement.Check(start, to, allowance, view.VolumesById(m.ImpassableVolumeIds), difficult, cap, view.Table, standing?.Models, view.Volumes,
-            steep: cap is null ? null : SteepOf(m, view), units: standing is null ? null : UnitsOf(m, view, standing));
+            steep: cap is null ? null : SteepOf(m, view), units: standing is null ? null : UnitsOf(m, view, standing), climb: ClimbTo(start, to, m, view));
+
+    /// <summary>What the region lets a move climb, to the level it is answered with (Landing).</summary>
+    private static Climb? ClimbTo(PlacedModel start, Point2 to, MoveRegion m, PolicyView view) => m.Climb is { } step ? new Climb(step, LevelAt(start, to, view)) : null;
+
+    private static double LevelAt(PlacedModel start, Point2 to, PolicyView view) =>
+        Levels.StandAt(start with { Placement = start.Placement with { Position = new Point3(to.X, to.Y, 0) } }, view.Volumes, start.Placement.Position.Z);
 
     /// <summary>Standing models and their units (MoveUnits.Of runs over Models).</summary>
     private sealed record Standing(IReadOnlyList<PlacedModel> Models, IReadOnlyList<Guid> Units);
@@ -373,11 +381,11 @@ public sealed partial class AnswerPolicy(Chooser chooser, PolicyOptions? options
         return new([.. ids.Select(x => view.PlacedOf(x)!.Value)], [.. ids.Select(x => view.ModelOf(x).UnitId)]);
     }
 
-    /// <summary>The model's body landed at a point: its start's yaw, rested on what is under its base, as the server settles it.</summary>
+    /// <summary>The model's body landed at a point: its start's yaw, on the level nearest its start's.</summary>
     private static PlacedModel Landing(Guid id, PlacedModel? start, Point2 at, PolicyView view)
     {
         var yaw = start?.Placement.Yaw ?? new Yaw(0);
-        return new PlacedModel(view.BodyOf(id), new Placement(new Point3(at.X, at.Y, view.RestOf(id, at, yaw)), yaw));
+        return new PlacedModel(view.BodyOf(id), new Placement(new Point3(at.X, at.Y, view.RestOf(id, at, yaw, start?.Placement.Position.Z)), yaw));
     }
 
     /// <summary>

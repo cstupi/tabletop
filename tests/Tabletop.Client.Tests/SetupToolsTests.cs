@@ -35,7 +35,7 @@ public class SetupToolsTests
     public void Headings_carry_their_counts()
     {
         var table = Tabletop.Content.Tests.TableStateTests.Sample() with { Texture = VisualRef.OfBuiltin("grass") };
-        Assert.Equal($"Terrain {table.Terrain.Count}/64", SetupTools.Title(SetupTool.Terrain, table, Samples.Game));
+        Assert.Equal($"Terrain {table.Terrain.Count}/128", SetupTools.Title(SetupTool.Terrain, table, Samples.Game));
         Assert.Equal($"Objectives {table.Markers.Count}/32", SetupTools.Title(SetupTool.Objectives, table, Samples.Game));
         Assert.Equal($"Table {table.Size.Width} × {table.Size.Length}\" · Grass", SetupTools.Title(SetupTool.Table, table, Samples.Game));
         var zones = table with { Zones = [new DeploymentZone(Guid.NewGuid(), "ground-war/1", 1), new DeploymentZone(Guid.NewGuid(), "ground-war/2", 2)] };

@@ -87,7 +87,7 @@ export class PlayDrags {
     const held = this.#held;
     if (held !== null) for (const id of held.ids) {
       const end = held.ends.get(id), yaw = held.yaws.get(id);
-      if (end !== undefined && yaw !== undefined) out.set(id, { position: end.drawn, yaw });
+      if (end !== undefined && yaw !== undefined) out.set(id, { position: { ...end.drawn, z: end.lands.z }, yaw });   // seen from above: the height shown is the one it would end at
     }
     return out;
   }
@@ -270,7 +270,7 @@ export class PlayDrags {
     }
   }
 
-  /** Q/E, 1–5 and Enter while a drag is in hand; true when handled. */
+  /** Q/E, PageUp and PageDown, 1–5 and Enter while a drag is in hand; true when handled. */
   onKey(intent: { readonly kind: string; readonly key?: number }, shift: boolean): boolean {
     if (this.#held === null) return false;
     if (intent.kind === 'confirm') return true;                            // Enter is held off mid-drag, as the box's _Input does
@@ -280,6 +280,10 @@ export class PlayDrags {
     if (p === null || drag === null || box === null) return false;
     if (intent.kind === 'turnLeft' || intent.kind === 'turnRight') {
       this.#landed(drag.turn(p, (shift ? 2 : 1) * TURN_STEP * (intent.kind === 'turnLeft' ? 1 : -1), this.#region(), box.ghosts));
+      return true;
+    }
+    if (intent.kind === 'raise' || intent.kind === 'lower') {
+      this.#landed(drag.step(p, intent.kind === 'raise', this.#region(), box.ghosts));
       return true;
     }
     if (intent.kind === 'option' && intent.key !== undefined && intent.key <= 5) {

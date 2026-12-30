@@ -30,7 +30,7 @@ import { lines as warningLines, marks as warningMarks, pathOf, type ModelPath } 
 import { actionFrame } from './headerView';
 import { alone, aloneBar, MoveHand, spentReason } from './moveHand';
 import { jumpOf, jumps, ownOf } from './moveJumps';
-import { answers, inlineMoveWork, routeAt, type MoveFrameAnswer, type MoveWork } from './moveWork';
+import { answers, inlineMoveWork, routeAt, same, type MoveFrameAnswer, type MoveWork } from './moveWork';
 import type { Names } from './names';
 import { edgeToPointOf, forecastsOf, objectiveLines, previewsOf, type ObjectiveForecast } from './objectiveView';
 import { DEPLOY_HEADING, MOVE_HEADING, standingLines, standingOf, type StandingView } from './standingPreview';
@@ -108,9 +108,9 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
   work.onChanged(() => { regate?.(); deps.changed?.(); });
 
   /** The work's answer for a ghost where it is now: its route and its contact, or nothing while that answer is being worked out. */
-  const contactAt = (answer: MoveFrameAnswer | null, id: string, to: XY) => {
+  const contactAt = (answer: MoveFrameAnswer | null, id: string, to: Point3) => {
     const asked = answer?.targets.get(id);
-    return asked !== undefined && Math.abs(asked.x - to.x) <= 1e-6 && Math.abs(asked.y - to.y) <= 1e-6 ? answer!.contacts.get(id) : undefined;
+    return asked !== undefined && same(asked, to) ? answer!.contacts.get(id) : undefined;
   };
 
   /** Every model of the unit in play where it would stand (a ghost where it is drawn, the rest where they stand), and the ghosts alone. */
@@ -249,7 +249,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     let spent: string | null = null;
     const dragged = (): boolean => legal.modelIds.some((id) => {
       const from = p.models.get(id)?.location, ghost = box.ghosts.get(id);
-      return from?.kind === 'table' && ghost !== undefined && Math.hypot(ghost.position.x - from.placement.position.x, ghost.position.y - from.placement.position.y) > 1e-6;
+      return from?.kind === 'table' && ghost !== undefined && !same(ghost.position, from.placement.position);
     });
     const pick = (leap: boolean): void => {
       if (leap === leaping || (leap && spent !== null)) return;
@@ -288,20 +288,20 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
         // Each moved model's path and footprints, and a warning where its swept base crosses dangerous ground: never holding the commit.
         paths = legal.modelIds.flatMap((id) => {
           const m = p.models.get(id), ghost = box.ghosts.get(id);
-          const route = ghost === undefined ? undefined : routeAt(answer, id, xy(ghost.position));
+          const route = ghost === undefined ? undefined : routeAt(answer, id, ghost.position);
           return m === undefined || m.location.kind !== 'table' || route === undefined ? []
             : [pathOf(placed(m.slot, m.location.placement), route, ghost!.yaw.degrees, jumpOf(legal, id)?.rule)];
         });
         for (const id of legal.modelIds) {
           const l = p.models.get(id)?.location, ghost = box.ghosts.get(id);
           if (l?.kind !== 'table' || ghost === undefined) continue;
-          read.set(id, readMove(legal, id, xy(l.placement.position), xy(ghost.position), routeAt(answer, id, xy(ghost.position)), unit!, minimum));
+          read.set(id, readMove(legal, id, xy(l.placement.position), xy(ghost.position), routeAt(answer, id, ghost.position), unit!, minimum));
         }
       }
       const readouts = [...read.values()];
       // A move's contacts are the work's, each for a ghost still where it was asked; a disembark's are measured here (no path to search).
       const contacts = allowance === null ? (g === null ? null : contactsOfMove(g, p, legal, new Map(box.ghosts), size))
-        : new Map([...box.ghosts].flatMap(([id, ghost]) => { const c = contactAt(answer, id, xy(ghost.position)); return c === undefined ? [] : [[id, c] as const]; }));
+        : new Map([...box.ghosts].flatMap(([id, ghost]) => { const c = contactAt(answer, id, ghost.position); return c === undefined ? [] : [[id, c] as const]; }));
       // p.7 unit coherency, as the server measures it (CoherencyView): a mark where the server refuses it, else a warning.
       coherency = g === null ? NO_COHERENCY : coherencyOf(g, p, new Map(box.ghosts), box.host.state().coherency, (id) => p.models.get(id)?.slot.name ?? n.model(id), true);
       if (g !== null) {
@@ -360,7 +360,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     return legal.modelIds.flatMap((id) => {
       const at = p.models.get(id)?.location, ghost = ghosts.get(id), offer = jumpOf(legal, id);
       if (at?.kind !== 'table' || ghost === undefined || offer === undefined) return [];
-      const route = routeAt(answer, id, xy(ghost.position));
+      const route = routeAt(answer, id, ghost.position);
       if (route?.jump === undefined) return [];
       const on = (point: XY, z: number): Placement => ({ position: { x: point.x, y: point.y, z }, yaw: at.placement.yaw });
       return [{ modelId: id, rule: offer.rule, from: on(route.points[route.jump]!, at.placement.position.z), to: on(route.points[route.jump + 1]!, ghost.position.z) }];
@@ -381,7 +381,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
         if (g === null) return container.location.placement.yaw;
         const body = (m: typeof model) => ({ base: m.slot.base, height: m.slot.height });
         return g.exitYaw(body(model), { body: body(container), placement: container.location.placement }, legal.containment?.exitWithin ?? 0,
-          xy(ghost.position), p.board.table.terrain, legal.impassableVolumeIds, p.board.table.size) ?? container.location.placement.yaw;
+          xy(ghost.position), p.board.table.terrain, legal.impassableVolumeIds, p.board.table.size, ghost.position.z) ?? container.location.placement.yaw;
       }
     }
   }
@@ -520,16 +520,16 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     readouts(held) {
       if (held === null || moving === null || moving.allowance === null || kept === null) return [];
       const m = moving;
-      const ends = new Map(held.ids.flatMap((id) => { const end = held.ends.get(id); return end === undefined || !m.legal.modelIds.includes(id) ? [] : [[id, xy(end.lands)] as const]; }));
+      const ends = new Map(held.ids.flatMap((id) => { const end = held.ends.get(id); return end === undefined || !m.legal.modelIds.includes(id) ? [] : [[id, end.lands] as const]; }));
       // A read only: the drag frame's gate asks the work for the ghosts where they land, and the ruler takes each route that answer has.
       const answer = deps.geometry() === null ? null
-        : work.frame(kept, new Map([...ends].map(([id, to]) => [id, { position: { x: to.x, y: to.y, z: 0 }, yaw: { degrees: 0 } }])), false);
+        : work.frame(kept, new Map([...ends].map(([id, to]) => [id, { position: to, yaw: { degrees: 0 } }])), false);
       const unit = answer?.allowance ?? moving.allowance;
       return held.ids.flatMap((id) => {
         const origin = held.origins.get(id), to = ends.get(id);
         if (origin === undefined || to === undefined) return [];
         const from = xy(origin.position), route = routeAt(answer, id, to);
-        return [{ modelId: id, from, to, readout: readMove(m.legal, id, from, to, route, unit, minimum),
+        return [{ modelId: id, from, to: xy(to), readout: readMove(m.legal, id, from, xy(to), route, unit, minimum),
           ...(route === undefined ? {} : { path: route.points, ...(route.jump === undefined ? {} : { jump: route.jump }) }) }];
       });
     },

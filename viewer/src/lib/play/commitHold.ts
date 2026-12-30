@@ -22,7 +22,7 @@ export class CommitHold {
       if (m.to.kind !== 'table') continue;
       at.set(m.modelId, m.to.placement.position); yaws.set(m.modelId, m.to.placement.yaw);
       const from = m.from;
-      if (from.kind !== 'table' || Math.hypot(from.placement.position.x - m.to.placement.position.x, from.placement.position.y - m.to.placement.position.y) > 1e-6)
+      if (from.kind !== 'table' || Math.hypot(from.placement.position.x - m.to.placement.position.x, from.placement.position.y - m.to.placement.position.y, from.placement.position.z - m.to.placement.position.z) > 1e-6)
         moved.push(m.modelId);
     }
     this.#held = { key, at, yaws, moved: moved.length > 0 ? moved : [...at.keys()] };

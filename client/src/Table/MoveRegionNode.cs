@@ -5,7 +5,7 @@ using Tabletop.Geometry;
 namespace Tabletop.Client.Table;
 
 /// <summary>Reachable regions as flat triangles just above the slab: the server's parameters, rendered by Tabletop.Geometry, drawn here. A move's area
-/// is drawn in its bands (MoveBandLook), one standing mesh each, refilled from vertex arrays built off the main thread (MeshesOf); Warm draws every
+/// is drawn on each level it gets to (LevelArea) in its bands (MoveBandLook), one standing mesh a band, refilled from vertex arrays built off the main thread (MeshesOf); Warm draws every
 /// band once under the slab when a move Ask opens, so a pickup's area adds no new node, mesh or material to the frame it lands in.</summary>
 public partial class MoveRegionNode : Node3D
 {
@@ -28,20 +28,21 @@ public partial class MoveRegionNode : Node3D
         ShowTriangles([fan], colour);
     }
 
-    /// <summary>A move's area (MoveRegions.Area) as vertex arrays, one per band, each triangle wound one way: built on any thread (MeshesOf), so
+    /// <summary>A move's area (MoveRegions.Levels) as vertex arrays, one per band, each triangle wound one way: built on any thread (MeshesOf), so
     /// the main thread only hands them to Godot (ShowBands).</summary>
     public sealed record BandMeshes(IReadOnlyList<(MoveBand Band, Vector3[] Vertices, Vector2[]? Across)> Layers);
 
     /// <summary>The area's vertices per band (MoveBandLook.Layers), wound for Godot; no Godot object is made, so any thread may build them.</summary>
-    public static BandMeshes MeshesOf(MoveBands area) =>
-        new([.. MoveBandLook.Layers([area]).Select(l => (l.Band, Vertices(l.Areas, MoveBandLook.Lift(l.Band)))).Select(l => (l.Band, l.Item2, Across(l.Band, l.Item2)))]);
+    public static BandMeshes MeshesOf(IReadOnlyList<LevelArea> levels) =>
+        new([.. levels.SelectMany(on => MoveBandLook.Layers([on.Area]).Select(l => (l.Band, Vertices: Vertices(l.Areas, on.Height + MoveBandLook.Lift(l.Band)))))
+            .GroupBy(l => l.Band, l => l.Vertices).Select(g => (Band: g.Key, Vertices: g.SelectMany(v => v).ToArray())).Select(l => (l.Band, l.Vertices, Across(l.Band, l.Vertices)))]);
 
     /// <summary>Where each vertex of a patterned band lies on the table, for its pattern to run across it (Patterned); null for a plain band.</summary>
     static Vector2[]? Across(MoveBand band, Vector3[] vertices) =>
         MoveBandLook.Pattern(band) == MoveBandPattern.Plain ? null : Array.ConvertAll(vertices, v => new Vector2(v.X, v.Z));
 
     /// <summary>The held models' area in its bands, one mesh each, in its look for the moving team's colour.</summary>
-    public void ShowBands(MoveBands area, Color team) => ShowBands(MeshesOf(area), team);
+    public void ShowBands(IReadOnlyList<LevelArea> levels, Color team) => ShowBands(MeshesOf(levels), team);
 
     /// <summary>Built band meshes drawn, each band's standing mesh refilled: one array handed to Godot per band.</summary>
     public void ShowBands(BandMeshes meshes, Color team)

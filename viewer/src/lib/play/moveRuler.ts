@@ -139,7 +139,7 @@ export function exitWords(g: Geometry, p: Projection, legal: MoveRegion, placed:
     const m = p.models.get(id);
     if (m === undefined || m.location.kind === 'table') continue;
     const body = { base: m.slot.base, height: m.slot.height }, spot = { x: ghost.position.x, y: ghost.position.y };
-    if (g.exitYaw(body, anchor, within, spot, terrain, legal.impassableVolumeIds, size) !== null) continue;
+    if (g.exitYaw(body, anchor, within, spot, terrain, legal.impassableVolumeIds, size, ghost.position.z) !== null) continue;
     const yaws = m.slot.base.shape === 'circle' ? 1 : EXIT_YAWS;
     const onTable = Array.from({ length: yaws }, (_, k) => k).some((k) => g.tableHoldsBase(size, { body, placement: { position: ghost.position, yaw: { degrees: 360 * k / yaws } } }));
     if (!onTable) words.set(id, 'would leave the table');

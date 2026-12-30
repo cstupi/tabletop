@@ -31,6 +31,7 @@ export function move(g: Geometry, p: Projection, legal: MoveRegion, proposed: Re
       allowance: legal.allowance, impassable: legal.impassableVolumeIds, difficult: legal.difficultVolumeIds,
       ...(legal.difficultCap === undefined ? {} : { difficultCap: legal.difficultCap }),
       ...(legal.steepVolumeIds === undefined ? {} : { steep: legal.steepVolumeIds }),
+      ...(legal.climb === undefined ? {} : { climb: legal.climb }),
     },
     size,
     ...(bases(p, legal) ?? {}),
@@ -50,6 +51,7 @@ export function words(c: Contact, separation: number | undefined, unitName: (id:
     case 'on_base': return 'overlaps a base';
     case 'crosses': return c.unitId !== undefined ? `path crosses ${unitName(c.unitId)}` : 'path crosses a model';
     case 'in_impassable': return 'ends in impassable terrain';
+    case 'off_floor': return 'ends partly off a floor';
     default: return `within ${tenth(separation ?? 0)}" of ${c.unitId !== undefined ? unitName(c.unitId) : 'another unit'}`;
   }
 }
@@ -61,6 +63,7 @@ export function sentence(words: string, subject: string): string {
     case 'overlaps a base': return `${subject} would be placed on another model's base`;
     case 'path crosses a model': return `${subject} would move through another model`;
     case 'ends in impassable terrain': return `${subject} would end its move in impassable terrain`;
+    case 'ends partly off a floor': return `${subject} would end its move partly off a floor`;
     case 'would leave the table': return `${subject} would leave the table`;
     default: return words.startsWith('path crosses ') ? `${subject} would move through ${words.slice('path crosses '.length)}`
       : words.startsWith('within ') ? `${subject} would end ${words}` : words.startsWith('placed ') ? `${subject} would be ${words}`

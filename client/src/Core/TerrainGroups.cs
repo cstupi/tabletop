@@ -8,7 +8,8 @@ public sealed record TerrainGroup(string Title, IReadOnlyList<BuiltinTerrain> En
 
 /// <summary>
 /// The setup panel's terrain list (the browser's <c>terrainGroups.ts</c>): the catalog searched by name and grouped by what a piece does
-/// on the table, in the order a table is balanced: sight blockers, then impassable, dangerous, cover, difficult, then the rest.
+/// on the table, in the order a table is balanced: sight blockers, then impassable, dangerous, cover, difficult, then the rest. A piece whose
+/// catalog entry names a group stands under that heading instead, after the others.
 /// </summary>
 public static class TerrainGroups
 {
@@ -34,37 +35,40 @@ public static class TerrainGroups
 
     /// <summary>The piece's declarations in words: the server's (Session.TerrainWords) where given, else the list's own.</summary>
     static IEnumerable<string> WordsOf(BuiltinTerrain entry, IReadOnlyDictionary<string, string>? given) =>
-        Words.Where(w => entry.Volume.Declarations.HasFlag(w.Flag)).Select(w => TerrainLabel.WordOf(w.Flag, w.Text, given));
+        Words.Where(w => entry.Declarations.HasFlag(w.Flag)).Select(w => TerrainLabel.WordOf(w.Flag, w.Text, given));
 
     /// <summary>What the piece does, in words; "Open" with no declaration.</summary>
     public static string Summary(BuiltinTerrain entry, IReadOnlyDictionary<string, string>? given = null) =>
         WordsOf(entry, given).ToList() is { Count: > 0 } words ? string.Join(", ", words) : "Open";
 
-    /// <summary>True when every word of the query starts a word of the piece's name or of what it does, ignoring case.</summary>
+    /// <summary>True when every word of the query starts a word of the piece's name, its named group or what it does, ignoring case.</summary>
     public static bool Matches(BuiltinTerrain entry, string query, IReadOnlyDictionary<string, string>? given = null)
     {
         var wanted = query.ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        var words = $"{entry.Label} {string.Join(' ', WordsOf(entry, given))}".ToLowerInvariant()
+        var words = $"{entry.Label} {entry.Group} {string.Join(' ', WordsOf(entry, given))}".ToLowerInvariant()
             .Split(c => !char.IsAsciiLetterOrDigit(c)).Where(w => w.Length > 0).ToList();
         return wanted.All(q => words.Any(w => w.StartsWith(q, StringComparison.Ordinal)));
     }
 
     /// <summary>The catalog's pieces matching the query, grouped and sorted by name; empty groups are left out. A group of one declaration is titled
-    /// with the server's word for it where given.</summary>
+    /// with the server's word for it where given. The groups the entries name come last, by title.</summary>
     public static IReadOnlyList<TerrainGroup> Of(IEnumerable<BuiltinTerrain> catalog, string query = "", IReadOnlyDictionary<string, string>? given = null)
     {
         var titles = Groups.Select(g => g.Title).Append(Open).ToList();
         var shown = Groups.ToDictionary(g => g.Title, g => TerrainLabel.WordOf(g.Any, g.Title, given));
         var byTitle = titles.ToDictionary(t => t, _ => new List<BuiltinTerrain>());
-        foreach (var entry in catalog)
+        var matching = catalog.Where(e => Matches(e, query, given)).ToList();
+        foreach (var entry in matching.Where(e => e.Group is null))
         {
-            if (!Matches(entry, query, given)) continue;
-            var title = Groups.FirstOrDefault(g => (entry.Volume.Declarations & g.Any) != 0).Title ?? Open;
+            var title = Groups.FirstOrDefault(g => (entry.Declarations & g.Any) != 0).Title ?? Open;
             byTitle[title].Add(entry);
         }
         return titles.Where(t => byTitle[t].Count > 0)
-            .Select(t => new TerrainGroup(shown.GetValueOrDefault(t, t), byTitle[t].OrderBy(e => e.Label, StringComparer.CurrentCulture).ToList())).ToList();
+            .Select(t => new TerrainGroup(shown.GetValueOrDefault(t, t), ByName(byTitle[t])))
+            .Concat(matching.Where(e => e.Group is not null).GroupBy(e => e.Group!).OrderBy(g => g.Key, StringComparer.CurrentCulture).Select(g => new TerrainGroup(g.Key, ByName(g)))).ToList();
     }
+
+    static List<BuiltinTerrain> ByName(IEnumerable<BuiltinTerrain> entries) => entries.OrderBy(e => e.Label, StringComparer.CurrentCulture).ToList();
 
     static string[] Split(this string text, Func<char, bool> separator)
     {

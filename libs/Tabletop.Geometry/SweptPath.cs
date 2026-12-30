@@ -1,8 +1,8 @@
 namespace Tabletop.Geometry;
 
 /// <summary>One footprint of a moving base along its path: where its centre stands (the base at the start's facing) and whether any part of the base
-/// there touches a dangerous volume.</summary>
-public sealed record PathFootprint(Point2 At, bool Dangerous);
+/// there touches a dangerous volume. `Height`: what the base rests at there on a move over terrain with levels; null on any other.</summary>
+public sealed record PathFootprint(Point2 At, bool Dangerous, double? Height = null);
 
 /// <summary>A stretch of a path's walked length, From to To inches from its start, along which any part of the base touches a dangerous volume.</summary>
 public sealed record PathStretch(double From, double To);
@@ -17,7 +17,7 @@ public sealed record SweptBase(IReadOnlyList<PathFootprint> Footprints, IReadOnl
 /// in a unit moves into or through Dangerous terrain", any part of the base counting). Footprints stand one base length (Base.A) apart along the
 /// walked length from the start to the end, plus one where the base is deepest in each dangerous volume it touches, so a sliver shows.
 /// </summary>
-public static class SweptPath
+public static partial class SweptPath
 {
     /// <summary>The volumes dangerous to a path of this length: the dangerous ones at any length, the unstable ones over `unstableOver` (what the move
     /// has left of the unstable distance, as a move Ask's UnstableOver and the server's ApplyMove read it).</summary>

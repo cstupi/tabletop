@@ -24,6 +24,11 @@ public sealed record TerrainCardContent(Guid PieceId, string Name, string Source
 {
     public IReadOnlyList<TerrainEffectRow> Effects { get; init; } = [];
 
+    /// <summary>What the volumes of a piece of several are, in play: each height range with what it declares and its tint, once however many volumes
+    /// share it (a wall cut round its windows); empty for a piece of one volume.</summary>
+    public IReadOnlyList<(string Text, Rgba Colour)> VolumeLines =>
+        Volumes.Count < 2 ? [] : Volumes.Select(v => ($"{v.Heights} · {string.Join(", ", v.Declarations)}", v.Colour)).Distinct().ToList();
+
     /// <summary>The table the card reads: the draft in setup, the board in play, none in the lobby.</summary>
     public static TableState? TableOf(GameStatus? status, TableState? draft, Projection? p) => status switch
     {
