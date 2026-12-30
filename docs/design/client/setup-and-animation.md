@@ -40,13 +40,13 @@ Table section names the 12–144" range; a layout name (Enter saves) and a marke
 name in a menu dialog stop at 64 characters, a volume's notes at 500; an empty or invalid layout name
 is caught before the request.
 
-The built-in catalog is data, `client/content/builtin/catalog.json`: 38 terrain names with their volumes and
+The built-in catalog is data, `client/content/builtin/catalog.json`: 49 terrain names with their volumes and
 declarations and the mesh each draws with, and seven textures. The client packs it (`BuiltinContent.Packed`) with its
 meshes and textures, and the server publishes it with each release, which the client caches and uses in place of the
 packed one (spec `2026-10-18-builtin-content-from-server-design.md`). `BuiltinContent` adds two marker visuals and the
 zone style ids. A minimal art set ships with it, so that a generated table looks like a table.
 
-The art is 40 files: 33 meshes and seven textures. Each piece draws a mesh that looks like what it is; a mesh is shared only by
+The art is 51 files: 44 meshes and seven textures. Each piece draws a mesh that looks like what it is; a mesh is shared only by
 the same terrain at another size: `hill` (hill, large hill, steep hill), `woods` (forest, large forest), `ruins` (ruins or
 debris, large ruins, ruin). Every other piece has its own (`client/content/builtin/catalog.json`, `meshes`), authored at that
 piece's footprint and height, and round for a circle footprint. `scripts/terrain-meshes` generates all 30

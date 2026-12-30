@@ -25,8 +25,8 @@ public class SetupRedesignTests
         Assert.Equal("blocks-sight", KeyOf("hill"));
         Assert.Equal("difficult", KeyOf("shallow-river"));
         Assert.Equal("open-ground", KeyOf("hill-small"));
-        // The groups agree with the terrain list's.
-        foreach (var group in TerrainGroups.Of(Catalog))
+        // The groups agree with the terrain list's; a named one holds pieces of every kind.
+        foreach (var group in TerrainGroups.Of(Catalog).Where(g => g.Entries.All(e => e.Group is null)))
             Assert.Single(group.Entries.Select(e => tiles.Single(t => t.Entry == e).Kind).Distinct());
         Assert.Equal("Cover, Difficult, Blocks line of sight, See in and out", tiles.Single(t => t.Entry.Name == "large-forest").Summary);
     }

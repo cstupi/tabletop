@@ -112,7 +112,7 @@ public static class OrkBuildings
     }
 
     /// <summary>The watchtower (4.5" × 6.5", 6.6" high): a deck at 3" over the whole piece and one at 6" over its back 4.5", so each is a 3"
-    /// climb over an open edge; plates along the back and both sides of the upper deck, and a painted cloth down its back.</summary>
+    /// climb over an open edge; plates along the back and both sides of the upper deck, and a painted cloth on the outside of its back parapet.</summary>
     public static Model Watchtower()
     {
         const float a = 4.5f, b = 6.5f, high = 6.6f, upper = 6, split = b / 2 - 2;   // the upper deck's front edge
@@ -145,14 +145,14 @@ public static class OrkBuildings
                     Sheet(model, rng, new(middle + Vector3.UnitY * tall / 2 - outward * (0.03f * (k % 2) + 0.005f), Vector3.Cross(Vector3.UnitY, outward), Vector3.UnitY), width + 0.04f, tall, paints[k % paints.Length], dent: 0.014f);
             }
         }
-        const float edge = 0.045f;
-        Parapet(new(a / 2, upper, -b / 2 + edge), new(-a / 2, upper, -b / 2 + edge), -Vector3.UnitZ, [Blue, Rust, Red]);
+        const float edge = 0.045f, back = 0.115f;   // the back plates stand in by the thickness of the cloth hung on them
+        Parapet(new(a / 2, upper, -b / 2 + back), new(-a / 2, upper, -b / 2 + back), -Vector3.UnitZ, [Blue, Rust, Red]);
         Parapet(new(a / 2 - edge, upper, split), new(a / 2 - edge, upper, -b / 2), Vector3.UnitX, [Red, Rust, Blue, Rust]);
         Parapet(new(-a / 2 + edge, upper, -b / 2), new(-a / 2 + edge, upper, split), -Vector3.UnitX, [Rust, Red, Blue]);
         foreach (var x in new[] { -a / 2 + 0.15f, a / 2 - 0.15f })
             foreach (var z in new[] { -b / 2 + 0.15f, split - 0.15f })
                 Timber.Beam(model[Timber.Wood], rng, new(x, upper, z), new(x, high, z), Vector3.UnitZ, 0.15f, 0.15f, Timber.Tone(rng), 0);
-        Banner(model, rng, new Vector3(0, 5.95f, -b / 2 + 0.03f), 1.3f, 1.5f);
+        Banner(model, rng, new Vector3(0, high - 0.06f, -b / 2 + 0.006f), 1, 0.5f);
         return model;
 
         void Upright(float x, float z)
@@ -169,21 +169,21 @@ public static class OrkBuildings
         }
     }
 
-    /// <summary>A cloth hung from a pole at <paramref name="top"/>, facing the back: faded red, hanging in folds to a torn hem, a horned skull
+    /// <summary>A cloth hung flat on a parapet from a pole at <paramref name="top"/>, facing the back: faded red, hanging in folds to a torn hem, a horned skull
     /// daubed on it in white.</summary>
     static void Banner(Model model, Random rng, Vector3 top, float width, float drop)
     {
-        const int columns = 78, rows = 108;
+        const int columns = 120, rows = 70;
         var seed = rng.Next(10_000);
         Vector3 At(int i, int j)
         {
             var (s, t) = (j / (columns - 1f) - 0.5f, i / (rows - 1f));
             var hem = 1 - (0.05f + 0.16f * Noise(s * 9, 0, 0, seed)) * Smooth(0.5f, 1, t);
-            return top + new Vector3(-s * width * (1 - 0.06f * t), -t * drop * hem, 0.035f * MathF.Sin(s * 15 + 1.5f * t) * (0.3f + t) + 0.02f);
+            return top + new Vector3(-s * width * (1 - 0.06f * t), -t * drop * hem, 0.008f * (1 + MathF.Sin(s * 15 + 1.5f * t)));
         }
         Vector4 Daub(Vector3 unit, Vector3 _)
         {
-            var p = (model.Inch(unit) - top) / 0.72f;
+            var p = (model.Inch(unit) - top) / 0.27f;
             var (x, y) = (MathF.Abs(p.X + 0.03f * (Noise(p.X * 6, p.Y * 6, 0, seed) - 0.5f)), p.Y + 0.95f + 0.03f * (Noise(p.X * 6, p.Y * 6, 5, seed) - 0.5f));
             var cloth = Shade(Red, 0.72f + 0.45f * Fbm(p.X * 5, p.Y * 2.2f, 0, seed));
             // Distances to the brush strokes' edges, inside below zero; the edge is blended over a vertex or two.
@@ -192,12 +192,12 @@ public static class OrkBuildings
             var skull = MathF.Min(Ball(x, y, 0, 0.08f, 0.32f, 0.29f), Box(x, y, 0, -0.18f, 0.17f, 0.14f));
             var holes = MathF.Min(Ball(x, y, 0.13f, 0.03f, 0.09f, 0.085f), MathF.Min(Ball(x, y, 0, -0.13f, 0.035f, 0.06f), Box(x, y, 0.07f, -0.29f, 0.012f, 0.07f)));
             var horn = MathF.Max(MathF.Max(MathF.Abs(new Vector2(x - 0.28f, y - 0.46f).Length() - 0.25f) - 0.06f * Smooth(0.52f, 0.2f, y) - 0.012f, y - 0.5f), 0.26f - x);
-            var paint = Smooth(0.014f, -0.014f, MathF.Min(MathF.Max(skull, -holes), horn));
+            var paint = Smooth(0.025f, -0.025f, MathF.Min(MathF.Max(skull, -holes), horn));
             return Mix(cloth, Shade(Rgb(0.82f, 0.78f, 0.68f), 0.85f + 0.2f * Noise(p.X * 9, p.Y * 3, 1, seed)), paint * (0.8f + 0.2f * Noise(p.X * 12, p.Y * 4, 3, seed)));
         }
         model[Cloth].Grid(rows, columns, wrap: false, At, Daub);
-        Timber.Pole(model[Timber.Wood], rng, [top + new Vector3(-width / 2 - 0.15f, 0.02f, 0.05f), top + new Vector3(0, 0.03f, 0.05f), top + new Vector3(width / 2 + 0.15f, 0.02f, 0.05f)], 0.045f, 0.04f, 8, Timber.Tone(rng));
-        foreach (var x in new[] { -0.42f, 0, 0.42f }) Lashing(model, rng, top + new Vector3(x * width, 0.02f, 0.05f), Vector3.UnitX, Vector3.UnitY, new(0.05f, 0.05f), 2, 0.014f);
+        Timber.Pole(model[Timber.Wood], rng, [top + new Vector3(-width / 2 - 0.12f, 0.02f, 0.035f), top + new Vector3(0, 0.025f, 0.035f), top + new Vector3(width / 2 + 0.12f, 0.02f, 0.035f)], 0.03f, 0.028f, 8, Timber.Tone(rng));
+        foreach (var x in new[] { -0.42f, 0, 0.42f }) Lashing(model, rng, top + new Vector3(x * width, 0.02f, 0.035f), Vector3.UnitX, Vector3.UnitY, new(0.032f, 0.032f), 2, 0.009f);
     }
 
     /// <summary>The palisade (6" × 0.5", 2" high): sharpened logs side by side, their tops at odd heights up to the piece's, lashed to a rail

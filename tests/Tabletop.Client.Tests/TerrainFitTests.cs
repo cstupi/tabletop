@@ -26,7 +26,7 @@ public class TerrainFitTests
     public void A_piece_as_the_catalog_has_it_fills_its_entrys_size()
     {
         foreach (var t in Catalog.Values) Assert.Equal(t.Size, Fit(t.Name, [.. t.Volumes]));
-        foreach (var t in BuiltinContent.Packed.Terrain.Values) Assert.Equal(TerrainSize.Of(t.Volumes[0]), TerrainFit.Of(Piece(t.Name, t.Volumes[0]), BuiltinContent.Packed.Terrain));
+        foreach (var t in BuiltinContent.Packed.Terrain.Values) Assert.Equal(t.Size, TerrainFit.Of(Piece(t.Name, [.. t.Volumes]), BuiltinContent.Packed.Terrain));
     }
 
     [Fact]

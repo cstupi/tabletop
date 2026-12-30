@@ -6,8 +6,8 @@ namespace Tabletop.Client.Tests;
 public class BuiltinContentTests
 {
     [Fact]
-    public void Every_builtin_solid_over_three_inches_is_impassable() =>   // p.11 elevated terrain
-        Assert.All(BuiltinContent.Terrain.Values.SelectMany(t => t.Volumes).Where(v => v.Kind == VolumeKind.Solid && v.Top > 3),
+    public void Every_builtin_solid_over_three_inches_from_bottom_to_top_is_impassable() =>   // p.11 elevated terrain; a raised deck is a step from the one below
+        Assert.All(BuiltinContent.Terrain.Values.SelectMany(t => t.Volumes).Where(v => v.Kind == VolumeKind.Solid && v.Top - v.Bottom > 3),
             v => Assert.True(v.Declarations.HasFlag(TerrainDeclarations.Impassable)));
 
     [Fact]
@@ -84,7 +84,7 @@ public class BuiltinContentTests
         Assert.Contains("desert", BuiltinContent.Textures);
         Assert.Equal(["objective-ring"], BuiltinContent.MarkerVisuals);
         Assert.True(BuiltinContent.Terrain.ContainsKey("hill-small")); Assert.True(BuiltinContent.Terrain.ContainsKey("ruin"));
-        // Every piece names one of the catalog's meshes: 44 files for 38 pieces, shared only by the same terrain at other sizes.
+        // Every piece names one of the catalog's meshes: 44 files for 49 pieces, shared only by the same terrain at other sizes.
         Assert.Equal(44, BuiltinContent.TerrainMeshGroups.Count);
         Assert.All(BuiltinContent.Terrain.Values, t => Assert.Contains(BuiltinContent.MeshPathOf(t.Name), BuiltinContent.TerrainMeshGroups.Select(BuiltinCatalog.MeshPath)));
         Assert.Equal("terrain/hill.glb", BuiltinContent.MeshPathOf("steep-hill"));
@@ -113,7 +113,7 @@ public class BuiltinContentTests
         Assert.Equal(BuiltinContent.Packed.Textures.Order(), Directory.GetFiles(Path.Combine(root, "textures"), "*.png").Select(Path.GetFileNameWithoutExtension).Order());
         Assert.Null(BuiltinContent.Packed.Version);
         Assert.Empty(BuiltinContent.Packed.Files);
-        Assert.Equal(38, BuiltinContent.Packed.Terrain.Count);
+        Assert.Equal(49, BuiltinContent.Packed.Terrain.Count);
     }
 
     /// <summary>Each shipped mesh's POSITION bounds, read under BuiltinContent.MeshOrientation in the Orientation convention

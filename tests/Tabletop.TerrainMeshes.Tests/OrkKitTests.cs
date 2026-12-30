@@ -60,8 +60,7 @@ public class OrkKitTests
             && new[] { t.A, t.B, t.C }.All(p => p.Y >= floor - 0.2f)), t =>
         {
             foreach (var p in new[] { t.A, t.B, t.C })
-                Assert.True(top > 4 && p.Z < z0 + 0.12f   // the banner hangs in the plane of the upper deck's back edge
-                    || MathF.Min(p.X - x0, x1 - p.X) <= 0.4f && MathF.Min(p.Z - z0, z1 - p.Z) <= 0.4f, $"{p}");
+                Assert.True(MathF.Min(p.X - x0, x1 - p.X) <= 0.4f && MathF.Min(p.Z - z0, z1 - p.Z) <= 0.4f, $"{p}");
         });
     }
 

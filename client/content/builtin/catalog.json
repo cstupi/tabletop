@@ -39,6 +39,82 @@
     { "id": "ruin", "label": "Ruin", "mesh": "ruins", "kind": "area", "footprint": { "kind": "rect", "a": 4, "b": 4 }, "top": 4, "declarations": ["blocks_line_of_sight", "see_in_and_out", "cover", "difficult"] },
     { "id": "ruined-corner", "label": "Ruined Corner", "mesh": "ruined-corner", "kind": "area", "footprint": { "kind": "rect", "a": 6, "b": 6 }, "top": 5, "declarations": ["blocks_line_of_sight", "see_in_and_out", "cover", "dangerous_on_rush_charge"] },
     { "id": "ruined-wall", "label": "Ruined Wall", "mesh": "ruined-wall", "kind": "solid", "footprint": { "kind": "rect", "a": 6, "b": 1.5 }, "top": 4, "declarations": ["impassable", "blocks_line_of_sight"] },
-    { "id": "rubble-field", "label": "Rubble Field", "mesh": "rubble-field", "kind": "area", "footprint": { "kind": "rect", "a": 6, "b": 4 }, "top": 1, "declarations": ["difficult"] }
+    { "id": "rubble-field", "label": "Rubble Field", "mesh": "rubble-field", "kind": "area", "footprint": { "kind": "rect", "a": 6, "b": 4 }, "top": 1, "declarations": ["difficult"] },
+    { "id": "two-storey-ruin", "label": "Two-Storey Ruin", "mesh": "two-storey-ruin", "size": { "a": 8.5, "b": 6.5, "top": 7 },
+      "volumes": [
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1, "b": 0.4 }, "offset": { "x": -3.5, "y": 2.8 }, "top": 7, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": -2.4, "y": 2.8 }, "top": 0.4, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": -2.4, "y": 2.8 }, "bottom": 2.5, "top": 3.1, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": -2.4, "y": 2.8 }, "bottom": 5.5, "top": 7, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": -1.2, "y": 2.8 }, "top": 7, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": 0, "y": 2.8 }, "top": 0.4, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": 0, "y": 2.8 }, "bottom": 2.5, "top": 3.1, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": 0, "y": 2.8 }, "bottom": 5.5, "top": 7, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": 1.2, "y": 2.8 }, "top": 5.8, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.8, "b": 0.4 }, "offset": { "x": 1, "y": 2.8 }, "bottom": 5.8, "top": 6.6, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": 2.4, "y": 2.8 }, "top": 0.4, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1.2, "b": 0.4 }, "offset": { "x": 2.4, "y": 2.8 }, "bottom": 2.5, "top": 3.1, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 1, "b": 0.4 }, "offset": { "x": 3.5, "y": 2.8 }, "top": 4.3, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.6, "b": 0.4 }, "offset": { "x": 3.7, "y": 2.8 }, "bottom": 4.3, "top": 4.7, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 0.8 }, "offset": { "x": -3.8, "y": 2.2 }, "top": 7, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 1.2 }, "offset": { "x": -3.8, "y": 1.2 }, "top": 0.4, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 1.2 }, "offset": { "x": -3.8, "y": 1.2 }, "bottom": 2.5, "top": 3.1, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 1.2 }, "offset": { "x": -3.8, "y": 1.2 }, "bottom": 5.5, "top": 6.6, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 0.8 }, "offset": { "x": -3.8, "y": 0.2 }, "top": 5.8, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 0.9 }, "offset": { "x": -3.8, "y": -0.65 }, "bottom": 2.5, "top": 5.1, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 1.1 }, "offset": { "x": -3.8, "y": -1.65 }, "bottom": 2.5, "top": 4.3, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 0.8 }, "offset": { "x": -3.8, "y": -2.6 }, "top": 3.5, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 1.1 }, "offset": { "x": 3.8, "y": 2.05 }, "top": 3.9, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 0.9 }, "offset": { "x": 3.8, "y": 1.05 }, "top": 2.8, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 0.9 }, "offset": { "x": 3.8, "y": 0.15 }, "top": 1.8, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.4, "b": 0.7 }, "offset": { "x": 3.8, "y": -0.65 }, "top": 0.75, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 7, "b": 3 }, "offset": { "x": -0.1, "y": 1.1 }, "bottom": 2.75, "top": 3, "declarations": ["blocks_line_of_sight"] },
+        { "kind": "area", "footprint": { "kind": "rect", "a": 8.5, "b": 6.5 }, "top": 7, "declarations": ["cover", "dangerous_on_rush_charge"] }
+      ] },
+    { "id": "ork-walkway-short", "label": "Ork Walkway, Short", "mesh": "ork-walkway-short", "group": "Ork village", "size": { "a": 3.5, "b": 3.5, "top": 3 },
+      "volumes": [
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3.5, "b": 3.5 }, "bottom": 2.75, "top": 3, "declarations": ["blocks_line_of_sight"] }
+      ] },
+    { "id": "ork-walkway", "label": "Ork Walkway, Long", "mesh": "ork-walkway", "group": "Ork village", "size": { "a": 7, "b": 3.5, "top": 3 },
+      "volumes": [
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 7, "b": 3.5 }, "bottom": 2.75, "top": 3, "declarations": ["blocks_line_of_sight"] }
+      ] },
+    { "id": "ork-platform", "label": "Ork Platform", "mesh": "ork-platform", "group": "Ork village", "size": { "a": 7, "b": 7, "top": 3 },
+      "volumes": [
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 7, "b": 7 }, "bottom": 2.75, "top": 3, "declarations": ["blocks_line_of_sight"] }
+      ] },
+    { "id": "ork-ramp", "label": "Ork Ramp", "mesh": "ork-ramp", "group": "Ork village", "size": { "a": 3, "b": 6, "top": 3 },
+      "volumes": [
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": -2.75 }, "top": 0.25, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": -2.25 }, "top": 0.5, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": -1.75 }, "top": 0.75, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": -1.25 }, "top": 1, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": -0.75 }, "top": 1.25, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": -0.25 }, "top": 1.5, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": 0.25 }, "top": 1.75, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": 0.75 }, "top": 2, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": 1.25 }, "top": 2.25, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": 1.75 }, "top": 2.5, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": 2.25 }, "top": 2.75, "declarations": [] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 3, "b": 0.5 }, "offset": { "x": 0, "y": 2.75 }, "top": 3, "declarations": [] }
+      ] },
+    { "id": "ork-ladder", "label": "Ork Ladder", "mesh": "ork-ladder", "group": "Ork village", "kind": "area", "footprint": { "kind": "rect", "a": 1, "b": 0.5 }, "top": 3, "declarations": [] },
+    { "id": "ork-railing", "label": "Ork Railing", "mesh": "ork-railing", "group": "Ork village", "kind": "area", "footprint": { "kind": "rect", "a": 3.5, "b": 0.25 }, "top": 0.6, "declarations": ["cover"] },
+    { "id": "ork-hut", "label": "Ork Hut", "mesh": "ork-hut", "group": "Ork village", "kind": "solid", "footprint": { "kind": "rect", "a": 4, "b": 3 }, "top": 3, "declarations": ["impassable", "blocks_line_of_sight"] },
+    { "id": "ork-watchtower", "label": "Ork Watchtower", "mesh": "ork-watchtower", "group": "Ork village", "size": { "a": 4.5, "b": 6.5, "top": 6.6 },
+      "volumes": [
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 4.5, "b": 6.5 }, "bottom": 2.75, "top": 3, "declarations": ["blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 4.5, "b": 4.5 }, "offset": { "x": 0, "y": 1 }, "bottom": 5.75, "top": 6, "declarations": ["blocks_line_of_sight"] },
+        { "kind": "area", "footprint": { "kind": "rect", "a": 4.5, "b": 0.25 }, "offset": { "x": 0, "y": 3.125 }, "bottom": 6, "top": 6.6, "declarations": ["cover"] },
+        { "kind": "area", "footprint": { "kind": "rect", "a": 0.25, "b": 4.25 }, "offset": { "x": -2.125, "y": 0.875 }, "bottom": 6, "top": 6.6, "declarations": ["cover"] },
+        { "kind": "area", "footprint": { "kind": "rect", "a": 0.25, "b": 4.25 }, "offset": { "x": 2.125, "y": 0.875 }, "bottom": 6, "top": 6.6, "declarations": ["cover"] }
+      ] },
+    { "id": "ork-palisade", "label": "Ork Palisade", "mesh": "ork-palisade", "group": "Ork village", "kind": "solid", "footprint": { "kind": "rect", "a": 6, "b": 0.5 }, "top": 2, "declarations": ["cover", "difficult", "blocks_line_of_sight"] },
+    { "id": "ork-gate", "label": "Ork Gate", "mesh": "ork-gate", "group": "Ork village", "size": { "a": 6, "b": 0.5, "top": 4.5 },
+      "volumes": [
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.5, "b": 0.5 }, "offset": { "x": -2.75, "y": 0 }, "top": 4.5, "declarations": ["impassable"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.5, "b": 0.5 }, "offset": { "x": 2.75, "y": 0 }, "top": 4.5, "declarations": ["impassable"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 5, "b": 0.5 }, "bottom": 3.5, "top": 4.5, "declarations": ["impassable"] }
+      ] }
   ]
 }
