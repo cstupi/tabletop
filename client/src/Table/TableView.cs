@@ -242,10 +242,10 @@ public partial class TableView : Node3D
         if (!IsInstanceValid(n) || n.IsQueuedForDeletion()) { scene?.QueueFree(); return; }
         n.SetMesh(scene);
     }
-    // A built-in's group mesh is fitted to the placement's first volume; an asset's mesh carries its own scale.
+    // A built-in's mesh is fitted to the piece (TerrainFit); an asset's mesh carries its own scale.
     async void LoadTerrainMesh(TerrainNode n, TerrainPlacement t)
     {
-        var scene = t.Mesh.IsBuiltin ? await _meshes.LoadBuiltinAsync(t.Mesh.Builtin!, t.Volumes.Count > 0 ? t.Volumes[0].Volume : null) : await _meshes.LoadAssetAsync(t.Mesh.AssetId!.Value, Camera.GlobalPosition, WorldFrame.ToGodot(t.Position));
+        var scene = t.Mesh.IsBuiltin ? await _meshes.LoadBuiltinAsync(t.Mesh.Builtin!, TerrainFit.Of(t, BuiltinContent.Terrain)) : await _meshes.LoadAssetAsync(t.Mesh.AssetId!.Value, Camera.GlobalPosition, WorldFrame.ToGodot(t.Position));
         if (!IsInstanceValid(n)) { scene?.QueueFree(); return; }
         n.SetMesh(scene);
     }

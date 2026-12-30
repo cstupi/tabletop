@@ -9,7 +9,7 @@ namespace Tabletop.Management.Content.Layouts;
 public static class LayoutRules
 {
     public const double MaxTableInches = 144;
-    public const int MaxTerrain = 64, MaxMarkers = 32, MaxZones = 16, MaxVolumesPerPlacement = 16;
+    public const int MaxTerrain = TableState.MaxTerrain, MaxMarkers = 32, MaxZones = 16, MaxVolumesPerPlacement = TableState.MaxVolumesPerPiece;
 
     public static string? Problem(TableState s, bool nameRequired)
     {

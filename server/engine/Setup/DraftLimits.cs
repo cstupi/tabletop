@@ -6,10 +6,10 @@ namespace Tabletop.Engine.Setup;
 
 /// <summary>
 /// What one draft may hold (security review M4, M6; content-path review). Grimdark Future p.6 recommends 15 or more pieces; the client's
-/// generators place 13 to 21 (p.18–19). The caps are several times that, and each piece's volumes, text and sizes are bounded so that
+/// generators place 13 to 21 (p.18–19), and a village built from a kit uses many small ones. The caps are several times that, and each piece's volumes, text and sizes are bounded so that
 /// one draft's row write, broadcast and every later sight or cover query stay small.
 /// </summary>
-public sealed partial record DraftLimits(int Terrain = 64, int VolumesPerPiece = 8, int Markers = 32, int Label = 64, int Notes = 500)
+public sealed partial record DraftLimits(int Terrain = TableState.MaxTerrain, int VolumesPerPiece = TableState.MaxVolumesPerPiece, int Markers = 32, int Label = 64, int Notes = 500)
 {
     /// <summary>Every declaration a volume may carry: a bit outside them is refused.</summary>
     static readonly TerrainDeclarations AllDeclarations = Enum.GetValues<TerrainDeclarations>().Aggregate(TerrainDeclarations.None, (a, d) => a | d);
