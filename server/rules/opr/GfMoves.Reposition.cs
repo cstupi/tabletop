@@ -39,7 +39,7 @@ public static partial class GfMoves
                 var (dangerous, unstable, unstableOver) = RegionDangers(ctx.State, rules, null);
                 return new OpenAsks([ctx.Ask("move", $"{entry}: {Rolled(ctx.Frame, entry, row)}move up to {allowance:0.#}\"", ctx.ActorTeam!.Value,
                     new MoveRegion(movers, allowance, impassable, difficult, rules.DifficultCap, Separation: rules.Aircraft || MayEndClose(ctx, unit, allowance) ? null : GfNames.Separation, PassesModels: rules.PassesModels, IgnoresTerrain: rules.IgnoresAllTerrain, SteepVolumeIds: steep,
-                        DangerousVolumeIds: dangerous, UnstableVolumeIds: unstable, UnstableOver: unstableOver, KeepAway: KeptBy(ctx, unit, entry), Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit)), allowPass: true, rule: entry)]);   // the cap ApplyMove holds the move to
+                        DangerousVolumeIds: dangerous, UnstableVolumeIds: unstable, UnstableOver: unstableOver, KeepAway: KeptBy(ctx, unit, entry), Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit), Climb: ClimbFor(rules)), allowPass: true, rule: entry)]);   // the cap ApplyMove holds the move to
             }
             var applied = ApplyMove(ctx, unit, live, allowance, [.. GfAnswers.Moves(ctx.State, closed).Where(m => row.AmountDice is null || movers.Contains(m.ModelId))], null,
                 region: closed.Ask.Legal as MoveRegion);
@@ -139,12 +139,13 @@ public static partial class GfMoves
     }
 
     /// <summary>A placement (army-rule hooks → A placement): each listed model's landing, settled on the surface, is at most `distance` from where it
-    /// stood and its base touches no impassable volume (LandsInImpassable, as PathBreach judges it), unless the unit is an Aircraft (p.13 "Aircraft ignore
+    /// stood and its base touches no impassable volume (LandsInImpassable, as PathBreach judges it) and is not partly off a raised floor, unless the unit is an Aircraft (p.13 "Aircraft ignore
     /// all units and terrain when moving and stopping"). Terrain and models between are not swept. A landing that fails stays where it was. Under strict,
     /// dispatch also refuses a landing off the table (PathBreach, p.7); p.7's contact clauses are ContactBreach's, as for every move.</summary>
     public static IReadOnlyList<StateChange> ApplyPlacement(StepContext ctx, Guid unit, double distance, IReadOnlyList<Guid> models, IReadOnlyList<ModelRelocation> proposed)
     {
-        IReadOnlyList<WorldVolume> impassable = IsAircraft(ctx, unit) ? [] : Declared(Battlefield.Terrain(ctx.State), TerrainDeclarations.Impassable);
+        var aircraft = IsAircraft(ctx, unit);
+        IReadOnlyList<WorldVolume> impassable = aircraft ? [] : Declared(Battlefield.Terrain(ctx.State), TerrainDeclarations.Impassable);
         var moves = new List<ModelRelocation>();
         foreach (var m in proposed.Where(m => models.Contains(m.ModelId) && m.To is OnTable && ctx.Projection.Models[m.ModelId].Location is OnTable))
         {
@@ -154,6 +155,7 @@ public static partial class GfMoves
             var displaced = Math.Sqrt((to.X - from.X) * (to.X - from.X) + (to.Y - from.Y) * (to.Y - from.Y));
             if (displaced > distance + 1e-6) continue;
             if (LandsInImpassable(ctx.State, m.ModelId, settled, impassable)) continue;
+            if (!aircraft && !Levels.Supported(Battlefield.At(ctx.State, m.ModelId, settled), Battlefield.Terrain(ctx.State))) continue;
             moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled)));
         }
         return moves.Count == 0 ? [] : [new ModelsMoved(moves)];

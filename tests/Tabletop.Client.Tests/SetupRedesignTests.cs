@@ -25,8 +25,8 @@ public class SetupRedesignTests
         Assert.Equal("blocks-sight", KeyOf("hill"));
         Assert.Equal("difficult", KeyOf("shallow-river"));
         Assert.Equal("open-ground", KeyOf("hill-small"));
-        // The groups agree with the terrain list's.
-        foreach (var group in TerrainGroups.Of(Catalog))
+        // The groups agree with the terrain list's; a named one holds pieces of every kind.
+        foreach (var group in TerrainGroups.Of(Catalog).Where(g => g.Entries.All(e => e.Group is null)))
             Assert.Single(group.Entries.Select(e => tiles.Single(t => t.Entry == e).Kind).Distinct());
         Assert.Equal("Cover, Difficult, Blocks line of sight, See in and out", tiles.Single(t => t.Entry.Name == "large-forest").Summary);
     }
@@ -37,7 +37,7 @@ public class SetupRedesignTests
         var lead = new[] { TerrainDeclarations.BlocksLineOfSight, TerrainDeclarations.Impassable, TerrainDeclarations.Dangerous, TerrainDeclarations.Cover, TerrainDeclarations.Difficult };
         Assert.Equal(lead.Select(TerrainEffects.Of).Append(TerrainEffects.Open).Select(e => (e.Icon, e.Colour)), TerrainTiles.Legend.Select(k => (k.Key, k.Colour)));
         foreach (var t in TerrainTiles.Of(Catalog))
-            Assert.Contains(TerrainEffects.Rows(t.Entry.Volume.Declarations, null, null), r => r.Icon == t.Kind.Key && r.Colour == t.Kind.Colour
+            Assert.Contains(TerrainEffects.Rows(t.Entry.Declarations, null, null), r => r.Icon == t.Kind.Key && r.Colour == t.Kind.Colour
                 || t.Kind == TerrainTiles.Dangerous && r.Flag == TerrainDeclarations.DangerousOnRushCharge || t.Kind == TerrainTiles.Difficult && r.Flag == TerrainDeclarations.Steep);
     }
 

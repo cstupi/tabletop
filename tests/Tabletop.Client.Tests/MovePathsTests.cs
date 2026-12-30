@@ -78,7 +78,7 @@ public class MovePathsTests
     [Fact]
     public void Rider_one_crossing_the_smogs_edge_is_dangerous_and_the_other_four_are_not()
     {
-        var paths = MovePaths.Proposed(FlayerRush.Regions(), FlayerRush.Starts, FlayerRush.Rush, FlayerRush.Volumes, FlayerRush.To);
+        var paths = MovePaths.Proposed(FlayerRush.Regions(), FlayerRush.Starts, FlayerRush.Rush, FlayerRush.Volumes, FlayerRush.To.Flat());
         Assert.Equal(FlayerRush.Ids, paths.Select(p => p.ModelId));
         Assert.Equal([FlayerRush.Smog.Id], paths[0].Dangerous);
         Assert.All(paths.Skip(1), p => Assert.Empty(p.Dangerous));
@@ -89,7 +89,7 @@ public class MovePathsTests
     [Fact]
     public void Each_path_runs_from_where_the_model_stood_to_its_ghost()
     {
-        var paths = MovePaths.Proposed(FlayerRush.Regions(), FlayerRush.Starts, FlayerRush.Rush, FlayerRush.Volumes, FlayerRush.To);
+        var paths = MovePaths.Proposed(FlayerRush.Regions(), FlayerRush.Starts, FlayerRush.Rush, FlayerRush.Volumes, FlayerRush.To.Flat());
         for (var i = 0; i < paths.Count; i++)
         {
             Assert.Equal(FlayerRush.Moves[i].From, paths[i].Route[0]);
@@ -103,14 +103,14 @@ public class MovePathsTests
     {
         var to = FlayerRush.To.ToDictionary(kv => kv.Key, kv => kv.Value);
         to[FlayerRush.Ids[2]] = FlayerRush.Moves[2].From;
-        var paths = MovePaths.Proposed(FlayerRush.Regions(), FlayerRush.Starts, FlayerRush.Rush, FlayerRush.Volumes, to);
+        var paths = MovePaths.Proposed(FlayerRush.Regions(), FlayerRush.Starts, FlayerRush.Rush, FlayerRush.Volumes, to.Flat());
         Assert.DoesNotContain(paths, p => p.ModelId == FlayerRush.Ids[2]);
     }
 
     [Fact]
     public void A_crossing_is_marked_on_its_model_and_named_in_the_gate_line()
     {
-        var paths = MovePaths.Proposed(FlayerRush.Regions(), FlayerRush.Starts, FlayerRush.Rush, FlayerRush.Volumes, FlayerRush.To);
+        var paths = MovePaths.Proposed(FlayerRush.Regions(), FlayerRush.Starts, FlayerRush.Rush, FlayerRush.Volumes, FlayerRush.To.Flat());
         Assert.Equal(new Dictionary<Guid, string> { [FlayerRush.Ids[0]] = "Dangerous terrain test" }, MovePaths.Marks(paths));
         Assert.Equal(["Flayer Cavalry 1 crosses Toxic Smog: Dangerous terrain test"], MovePaths.Lines(paths, Name, Piece));
     }

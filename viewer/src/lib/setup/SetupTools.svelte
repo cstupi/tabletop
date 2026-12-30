@@ -1,7 +1,7 @@
 <!-- viewer/src/lib/setup/SetupTools.svelte -->
 <!-- The setup sidebar (SetupToolbar.cs, spec 2026-11-07-ux-redesign-1-client-shell.md → Setup): Still to do and the teams on top, a line a team
      that opens into the compact columns; then Terrain (Random table as the primary tile with the planet inside, the search, the group legend
-     whose dots filter, the catalog as tiles that add beside the table on a click or land where they are dropped on the board, My terrain,
+     whose dots filter, the catalog as tiles, a named group's under its heading, that add beside the table on a click or land where they are dropped on the board, My terrain,
      Clear), Objectives (a row each), Table (size and the prints), Zones (a diagram in the team colours, the styles as tiles, ⇄ swap) and
      Layouts. Anyone may use every control; each sends one edit Godot sends. -->
 <script lang="ts">
@@ -25,7 +25,7 @@
   import { PLANETS, randomEdit, randomRequest, randomSummary } from './layouts';
   import { TILE_TYPE, objectiveRows, styleOf, zoneDiagram } from './setupPanel';
   import SetupIcon from './SetupIcon.svelte';
-  import { TERRAIN_KINDS, terrainTiles, textureLabel, toggleKind, zoneStyleLabel } from './terrainGroups';
+  import { TERRAIN_KINDS, terrainTiles, textureLabel, tileSections, toggleKind, zoneStyleLabel } from './terrainGroups';
   import { SizeFields } from './sizeFields';
   import { untrack } from 'svelte';
 
@@ -46,7 +46,7 @@
 
   let query = $state('');
   let hidden: ReadonlySet<string> = $state(new Set());
-  const tiles = $derived(terrainTiles(catalog, query, hidden, snap.terrainWords));
+  const sections = $derived(tileSections(terrainTiles(catalog, query, hidden, snap.terrainWords)));
   let planet: Planet = $state('generic');
   let rolling = $state(false);
   let teamsOpen = $state(false);
@@ -164,16 +164,20 @@
       </div>
       {#if addTerrain !== null}<small class="limit">{addTerrain}</small>{/if}
       <div class="tiles">
-        {#each tiles as t (t.entry.id)}
-          <button class="tile" style:--kind={t.kind.colour} disabled={addTerrain !== null} draggable={addTerrain === null}
-            title={`${t.entry.label}: ${t.summary}\nClick: beside the table · Drag: onto the table`}
-            ondragstart={(e) => dragTile(e, t.entry)} onclick={() => addBuiltin(t.entry)}>
-            <span class="glyph"><SetupIcon name={t.kind.key} size={26} /></span><span class="name">{t.entry.label}</span>
-          </button>
+        {#each sections as section (section.heading)}
+          {#if section.heading !== null}<h4>{section.heading}</h4>{/if}
+          {#each section.tiles as t (t.entry.id)}
+            <button class="tile" style:--kind={t.kind.colour} disabled={addTerrain !== null} draggable={addTerrain === null}
+              title={`${t.entry.label}: ${t.summary}\nClick: beside the table · Drag: onto the table`}
+              ondragstart={(e) => dragTile(e, t.entry)} onclick={() => addBuiltin(t.entry)}>
+              <span class="glyph"><SetupIcon name={t.kind.key} size={26} /></span><span class="name">{t.entry.label}</span>
+            </button>
+          {/each}
         {:else}
           <p class="dim none">No terrain matches</p>
         {/each}
         {#if assets !== null}
+          <h4>My terrain</h4>
           {#each assets as a (a.id)}
             <button class="tile mine" disabled={addTerrain !== null} title={`Add ${a.name} beside the table`} onclick={() => addAsset(a)}>
               <span class="glyph"><SetupIcon name="terrain" size={26} /></span><span class="name">{a.name}</span>
@@ -309,6 +313,8 @@
     font-size: .72rem; line-height: 1.15; }
   .tile .glyph { color: var(--kind, var(--accent)); display: inline-flex; }
   .tile .name { white-space: normal; overflow-wrap: break-word; text-align: center; max-width: 100%; }
+  h4 { grid-column: 1 / -1; margin: var(--space-2) 0 0; font-size: .75rem; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  :global([data-theme='fantasy']) h4 { font-family: var(--font-display); text-transform: none; letter-spacing: .03em; font-size: .85rem; color: var(--wood); }
   .none { margin: var(--space-2) 0; font-size: .9rem; grid-column: 1 / -1; }
   .pair { display: flex; gap: var(--space-2); }
   .pair > button { flex: 1; display: inline-flex; align-items: center; gap: var(--space-1); justify-content: center; }

@@ -120,7 +120,7 @@ public class MoveRegionsCavalryRushTests(ITestOutputHelper output)
     public async Task Every_riders_area_builds_at_once_as_one()
     {
         var (regions, ids) = Rush();
-        var area = await regions.AreaAsync(ids);
+        var area = (await regions.AreaAsync(ids))[0].Area;
         Assert.NotEmpty(area.Clear);
         Assert.Same(regions.Area(ids), area);
     }

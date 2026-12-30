@@ -1,13 +1,13 @@
 {
-  "id": "01a2c355-7344-7fbe-aace-3d86b793abf9",
+  "id": "01a2c526-3fd4-7bf1-b332-78a93548e13d",
   "name": "Shadow Stalkers",
   "gameSystem": "age-of-fantasy",
   "source": "ai",
   "units": [
     {
-      "id": "01a2c355-7343-74d7-b551-af8953b31369",
+      "id": "01a2c526-3fd2-79fe-90f2-3b8d35cb9602",
       "ordinal": 1,
-      "name": "Reapers (Hero, Tough(3), Strider Aura, Master Great Weapon)",
+      "name": "Reapers (Halberd, Reaper Great-Sword) #1",
       "stats": {
         "Quality": "3\u002B",
         "Defense": "4\u002B"
@@ -15,7 +15,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-7343-7446-b9ba-723bc7bd5b4a",
+          "id": "01a2c526-3fd2-7ea8-bbe8-643161e36515",
           "ordinal": 1,
           "name": "Reapers 1",
           "stats": {},
@@ -35,7 +35,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7343-7878-815b-244b0522da35",
+              "id": "01a2c526-3fd2-792a-bb35-348f3b85d70a",
               "name": "Halberd",
               "stats": {
                 "Attacks": "1"
@@ -50,7 +50,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7343-70c4-8f0c-1f92700308d0",
+          "id": "01a2c526-3fd2-7427-ba1a-93dc56e6f624",
           "ordinal": 2,
           "name": "Reapers 2",
           "stats": {},
@@ -70,7 +70,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7343-7457-b6d6-ea8f4a7a7ad8",
+              "id": "01a2c526-3fd2-703e-a2e9-27842f417016",
               "name": "Halberd",
               "stats": {
                 "Attacks": "1"
@@ -85,7 +85,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7343-731c-a305-6c3b3ab63cf1",
+          "id": "01a2c526-3fd2-7711-80e2-e1f930b91afa",
           "ordinal": 3,
           "name": "Reapers 3",
           "stats": {},
@@ -105,7 +105,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7343-7c83-8c5c-7a63b68f5e24",
+              "id": "01a2c526-3fd2-77ad-af93-e860742bdebc",
               "name": "Halberd",
               "stats": {
                 "Attacks": "1"
@@ -120,7 +120,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7343-7b00-8d88-9d77520b1657",
+          "id": "01a2c526-3fd2-79db-a94c-c3774146c543",
           "ordinal": 4,
           "name": "Reapers 4",
           "stats": {},
@@ -140,7 +140,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7343-7116-8b51-256e5116025e",
+              "id": "01a2c526-3fd2-7aec-89ac-1293b5dea366",
               "name": "Halberd",
               "stats": {
                 "Attacks": "1"
@@ -155,7 +155,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7343-7513-b8ea-ea47436f1e56",
+          "id": "01a2c526-3fd2-7f6a-ba26-11dbc556fabb",
           "ordinal": 5,
           "name": "Reapers 5",
           "stats": {},
@@ -175,7 +175,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7343-701a-b576-2db06a16a4ed",
+              "id": "01a2c526-3fd2-78c4-a6fc-ffa98ccb7fe9",
               "name": "Reaper Great-Sword",
               "stats": {
                 "Attacks": "1"
@@ -196,61 +196,12 @@
             }
           ],
           "armyBook": "gHTrjw-g76vfGCSt"
-        },
-        {
-          "id": "01a2c355-7343-71e8-9001-21025897ced3",
-          "ordinal": 6,
-          "name": "Reaper Champion 1",
-          "stats": {
-            "Quality": "3\u002B",
-            "Defense": "4\u002B"
-          },
-          "properties": [
-            {
-              "name": "Melee Slayer"
-            },
-            {
-              "name": "Hero"
-            },
-            {
-              "name": "Tough",
-              "parameter": 3
-            },
-            {
-              "name": "Shadowborn"
-            },
-            {
-              "name": "Strider Aura"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-7343-7c92-9cae-095fd55335a7",
-              "name": "Master Great Weapon",
-              "stats": {
-                "Attacks": "3"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 4
-                }
-              ]
-            }
-          ],
-          "armyBook": "gHTrjw-g76vfGCSt"
         }
       ],
-      "points": 225
+      "points": 120
     },
     {
-      "id": "01a2c355-7344-7a2d-9704-7a4f344e281f",
+      "id": "01a2c526-3fd2-700b-bb05-1e18c23c3192",
       "ordinal": 2,
       "name": "Fiends",
       "stats": {
@@ -264,7 +215,7 @@
       ],
       "models": [
         {
-          "id": "01a2c355-7344-7ddf-a67b-e0e08cf5b310",
+          "id": "01a2c526-3fd2-7cc7-9e50-502ee495a86b",
           "ordinal": 1,
           "name": "Fiends 1",
           "stats": {},
@@ -288,7 +239,7 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-7343-7f3d-bcb4-45474119d491",
+              "id": "01a2c526-3fd2-739a-b708-2e8ad5255365",
               "name": "Venom Spitters",
               "stats": {
                 "Attacks": "3",
@@ -301,7 +252,7 @@
               ]
             },
             {
-              "id": "01a2c355-7343-747b-b509-99d5a2397b91",
+              "id": "01a2c526-3fd2-7694-9a03-17283a500c3c",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -312,7 +263,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-7dfe-a7e1-bdd78f360156",
+          "id": "01a2c526-3fd2-75a8-b44b-958c3a10a7e8",
           "ordinal": 2,
           "name": "Fiends 2",
           "stats": {},
@@ -336,7 +287,7 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-7343-7992-a041-6b376c88738e",
+              "id": "01a2c526-3fd2-740c-9979-38f75f4205d1",
               "name": "Venom Spitters",
               "stats": {
                 "Attacks": "3",
@@ -349,7 +300,7 @@
               ]
             },
             {
-              "id": "01a2c355-7343-7201-afa9-cfd2b93096cb",
+              "id": "01a2c526-3fd2-773d-a9d3-15c6e62c615d",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -360,7 +311,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-79d7-9207-8fe1885d1b5f",
+          "id": "01a2c526-3fd2-7e75-b30d-e91e8039ab49",
           "ordinal": 3,
           "name": "Fiends 3",
           "stats": {},
@@ -384,7 +335,7 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-7343-7096-a7a1-a40a63dcac61",
+              "id": "01a2c526-3fd2-7c3f-b8bf-20bd9c072134",
               "name": "Venom Spitters",
               "stats": {
                 "Attacks": "3",
@@ -397,7 +348,7 @@
               ]
             },
             {
-              "id": "01a2c355-7343-7ba1-9965-a3b8627b0d6d",
+              "id": "01a2c526-3fd2-7cae-80ed-42638a39637f",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -411,7 +362,7 @@
       "points": 190
     },
     {
-      "id": "01a2c355-7344-72b6-a56a-ebd5b98f44bd",
+      "id": "01a2c526-3fd2-7729-bc53-24ce1aa6c555",
       "ordinal": 3,
       "name": "Great Fiend",
       "stats": {
@@ -425,7 +376,7 @@
       ],
       "models": [
         {
-          "id": "01a2c355-7344-7483-a185-6e4f4b37c6bd",
+          "id": "01a2c526-3fd2-7a8b-b80d-f6a52b40869c",
           "ordinal": 1,
           "name": "Great Fiend 1",
           "stats": {},
@@ -449,7 +400,7 @@
           "height": 3.75,
           "weapons": [
             {
-              "id": "01a2c355-7344-7969-af1f-acb14fb75ffc",
+              "id": "01a2c526-3fd2-7f7f-8e67-993fb1aab26f",
               "name": "Jagged Claws",
               "stats": {
                 "Attacks": "6"
@@ -467,7 +418,7 @@
       "points": 155
     },
     {
-      "id": "01a2c355-7344-7db9-bcfd-c77f1bd49515",
+      "id": "01a2c526-3fd3-73b0-aea3-74627c00891e",
       "ordinal": 4,
       "name": "Great Winged Horror",
       "stats": {
@@ -481,7 +432,7 @@
       ],
       "models": [
         {
-          "id": "01a2c355-7344-7fed-b339-f7cb5f14d6cd",
+          "id": "01a2c526-3fd3-7815-9384-f11dba608d4d",
           "ordinal": 1,
           "name": "Great Winged Horror 1",
           "stats": {},
@@ -509,7 +460,7 @@
           "height": 3,
           "weapons": [
             {
-              "id": "01a2c355-7344-70a6-83b1-38de3e1b74dc",
+              "id": "01a2c526-3fd3-72f1-9ab6-9434f17141be",
               "name": "Stomp",
               "stats": {
                 "Attacks": "2"
@@ -522,7 +473,7 @@
               ]
             },
             {
-              "id": "01a2c355-7344-73c4-b372-e6abe77f1984",
+              "id": "01a2c526-3fd3-7e82-8af0-1139221a5a8a",
               "name": "Mutated Claws",
               "stats": {
                 "Attacks": "4"
@@ -538,7 +489,7 @@
               ]
             },
             {
-              "id": "01a2c355-7344-7302-baff-c154c998475e",
+              "id": "01a2c526-3fd3-7e05-9a59-536f07c6aeee",
               "name": "Toxic Breath",
               "stats": {
                 "Attacks": "1",
@@ -567,7 +518,7 @@
       "points": 180
     },
     {
-      "id": "01a2c355-7344-74c9-9603-216b803b103f",
+      "id": "01a2c526-3fd3-7b2a-b71d-8aec00dfc2c9",
       "ordinal": 5,
       "name": "Great Winged Horror (Enhanced Shadowborn)",
       "stats": {
@@ -581,7 +532,7 @@
       ],
       "models": [
         {
-          "id": "01a2c355-7344-76c3-a61b-9fe59f81fa4a",
+          "id": "01a2c526-3fd3-714e-950e-fecf14584c36",
           "ordinal": 1,
           "name": "Great Winged Horror 1",
           "stats": {},
@@ -612,7 +563,7 @@
           "height": 3,
           "weapons": [
             {
-              "id": "01a2c355-7344-74d0-9254-cc3ddc14326b",
+              "id": "01a2c526-3fd3-70bb-91cd-f8a20ee615a2",
               "name": "Stomp",
               "stats": {
                 "Attacks": "2"
@@ -625,7 +576,7 @@
               ]
             },
             {
-              "id": "01a2c355-7344-7fef-ad4a-d0579bf2e86c",
+              "id": "01a2c526-3fd3-77c9-99a9-b174539fb3d3",
               "name": "Mutated Claws",
               "stats": {
                 "Attacks": "4"
@@ -641,7 +592,7 @@
               ]
             },
             {
-              "id": "01a2c355-7344-7cbe-8a79-6b5ae90ca821",
+              "id": "01a2c526-3fd3-7b2f-bc47-d9b6b6ada076",
               "name": "Toxic Breath",
               "stats": {
                 "Attacks": "1",
@@ -670,7 +621,7 @@
       "points": 195
     },
     {
-      "id": "01a2c355-7344-76fc-935f-02588dc722a4",
+      "id": "01a2c526-3fd3-7b35-b2fd-aebc469b55f1",
       "ordinal": 6,
       "name": "Butchers",
       "stats": {
@@ -680,7 +631,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-7344-7f28-84a0-0987cf5777b1",
+          "id": "01a2c526-3fd3-7415-9254-83e50467864a",
           "ordinal": 1,
           "name": "Butchers 1",
           "stats": {},
@@ -705,7 +656,7 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-7344-741d-9494-e7834c6ff6e1",
+              "id": "01a2c526-3fd3-77b4-bf01-0245cdf25b12",
               "name": "Butcher Great-Blade",
               "stats": {
                 "Attacks": "3"
@@ -720,7 +671,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-73c9-84c6-b9b8e35d8238",
+          "id": "01a2c526-3fd3-74ac-9a9d-4ff4ce583662",
           "ordinal": 2,
           "name": "Butchers 2",
           "stats": {},
@@ -745,7 +696,7 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-7344-7b39-a42c-40ab7b7e329a",
+              "id": "01a2c526-3fd3-783a-b840-ec23f88eaf92",
               "name": "Butcher Great-Blade",
               "stats": {
                 "Attacks": "3"
@@ -760,7 +711,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-70fc-902b-46c29d188c47",
+          "id": "01a2c526-3fd3-7adb-8c66-4e59cd11f17e",
           "ordinal": 3,
           "name": "Butchers 3",
           "stats": {},
@@ -785,7 +736,7 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-7344-7dd6-9033-309922a2291d",
+              "id": "01a2c526-3fd3-7dc3-959a-187c9feea018",
               "name": "Butcher Great-Axe",
               "stats": {
                 "Attacks": "2"
@@ -808,7 +759,7 @@
       "points": 250
     },
     {
-      "id": "01a2c355-7344-749d-849c-28ad25d83d62",
+      "id": "01a2c526-3fd4-757f-a331-10a4bb8cbaac",
       "ordinal": 7,
       "name": "Flayer Cavalry",
       "stats": {
@@ -818,7 +769,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-7344-7437-b062-7cc871c17509",
+          "id": "01a2c526-3fd4-72ae-ad91-fe774cc4331a",
           "ordinal": 1,
           "name": "Flayer Cavalry 1",
           "stats": {},
@@ -845,7 +796,7 @@
           "height": 3.375,
           "weapons": [
             {
-              "id": "01a2c355-7344-78d3-ad81-18daebbf8698",
+              "id": "01a2c526-3fd4-7763-8762-12884a34f470",
               "name": "Lance",
               "stats": {
                 "Attacks": "1"
@@ -860,7 +811,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-70d8-b455-66e90177d609",
+          "id": "01a2c526-3fd4-7772-a4c8-d79266537b85",
           "ordinal": 2,
           "name": "Flayer Cavalry 2",
           "stats": {},
@@ -890,7 +841,7 @@
           "height": 3.375,
           "weapons": [
             {
-              "id": "01a2c355-7344-765c-b3d8-98dd9ce785e9",
+              "id": "01a2c526-3fd4-7ba3-820b-0db365207494",
               "name": "Lance",
               "stats": {
                 "Attacks": "1"
@@ -905,7 +856,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-7bcc-acef-c6809c3e3778",
+          "id": "01a2c526-3fd4-7d09-ad28-55fe5d59caa8",
           "ordinal": 3,
           "name": "Flayer Cavalry 3",
           "stats": {},
@@ -935,7 +886,7 @@
           "height": 3.375,
           "weapons": [
             {
-              "id": "01a2c355-7344-7e43-a799-9a98b7afed18",
+              "id": "01a2c526-3fd4-7d78-8098-3935f0d04ff7",
               "name": "Lance",
               "stats": {
                 "Attacks": "1"
@@ -950,7 +901,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-7be1-aaf4-2dc49bbdd0b0",
+          "id": "01a2c526-3fd4-7538-b2f1-418d97ccdee8",
           "ordinal": 4,
           "name": "Flayer Cavalry 4",
           "stats": {},
@@ -980,7 +931,7 @@
           "height": 3.375,
           "weapons": [
             {
-              "id": "01a2c355-7344-74ad-9f1a-87f096cf5fbd",
+              "id": "01a2c526-3fd4-788d-aea0-07a53116d8f2",
               "name": "Lance",
               "stats": {
                 "Attacks": "1"
@@ -995,7 +946,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-7690-b8f0-d7487ae43cca",
+          "id": "01a2c526-3fd4-7b90-a371-ffc077f43e52",
           "ordinal": 5,
           "name": "Flayer Cavalry 5",
           "stats": {},
@@ -1022,7 +973,7 @@
           "height": 3.375,
           "weapons": [
             {
-              "id": "01a2c355-7344-710b-9046-ec24ffd0c1e4",
+              "id": "01a2c526-3fd4-7b57-b057-9e97d29e763b",
               "name": "Reaper Great-Sword",
               "stats": {
                 "Attacks": "1"
@@ -1048,9 +999,9 @@
       "points": 185
     },
     {
-      "id": "01a2c355-7344-7b30-9583-e21f08e84a81",
+      "id": "01a2c526-3fd4-7ea6-a732-816185861e8d",
       "ordinal": 8,
-      "name": "Reapers",
+      "name": "Reapers (Halberd, Reaper Great-Sword) #2",
       "stats": {
         "Quality": "3\u002B",
         "Defense": "4\u002B"
@@ -1058,7 +1009,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-7344-7026-b503-6b08cc55a906",
+          "id": "01a2c526-3fd4-79ec-a9d5-a6af1e3150bb",
           "ordinal": 1,
           "name": "Reapers 1",
           "stats": {},
@@ -1078,7 +1029,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7344-750b-a80f-2b69fc6fc520",
+              "id": "01a2c526-3fd4-7c2d-8794-45c59707f52d",
               "name": "Halberd",
               "stats": {
                 "Attacks": "1"
@@ -1093,7 +1044,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-7a73-92ca-cc1e0aff231a",
+          "id": "01a2c526-3fd4-7aad-9526-fe34753f610f",
           "ordinal": 2,
           "name": "Reapers 2",
           "stats": {},
@@ -1113,7 +1064,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7344-70f5-a525-70120a4b3ae2",
+              "id": "01a2c526-3fd4-7683-8687-e6c3de1ba7ce",
               "name": "Halberd",
               "stats": {
                 "Attacks": "1"
@@ -1128,7 +1079,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-7ba3-9a08-7305c241aa2e",
+          "id": "01a2c526-3fd4-715f-8b6c-979fce2226b3",
           "ordinal": 3,
           "name": "Reapers 3",
           "stats": {},
@@ -1148,7 +1099,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7344-7f31-a56e-5f14e33478b3",
+              "id": "01a2c526-3fd4-78f0-8128-1c64fefa66e0",
               "name": "Halberd",
               "stats": {
                 "Attacks": "1"
@@ -1163,7 +1114,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-7a97-ae69-73d3f11333ea",
+          "id": "01a2c526-3fd4-72a5-a16c-f2ae922a45d3",
           "ordinal": 4,
           "name": "Reapers 4",
           "stats": {},
@@ -1183,7 +1134,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7344-7040-9ee6-b58309ba8b85",
+              "id": "01a2c526-3fd4-71ef-8e9a-1a9ada28f6da",
               "name": "Halberd",
               "stats": {
                 "Attacks": "1"
@@ -1198,7 +1149,7 @@
           "armyBook": "gHTrjw-g76vfGCSt"
         },
         {
-          "id": "01a2c355-7344-7910-94f9-9f9ba1a5b8d5",
+          "id": "01a2c526-3fd4-7d15-997b-f3ff26309075",
           "ordinal": 5,
           "name": "Reapers 5",
           "stats": {},
@@ -1218,7 +1169,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-7344-7745-945f-9a6e866a4976",
+              "id": "01a2c526-3fd4-74f0-b3a0-1d450cabda79",
               "name": "Reaper Great-Sword",
               "stats": {
                 "Attacks": "1"
@@ -1242,6 +1193,199 @@
         }
       ],
       "points": 120
+    },
+    {
+      "id": "01a2c526-3fd4-75f9-8304-211a10a01320",
+      "ordinal": 9,
+      "name": "Reapers (Great Weapon)",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3fd4-7997-8f05-f22e1a061eba",
+          "ordinal": 1,
+          "name": "Reapers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3fd4-7bee-8445-e3734d4395be",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c526-3fd4-7b3d-9dd1-450fb081b5aa",
+          "ordinal": 2,
+          "name": "Reapers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3fd4-7c56-aea4-1eb7eea08cca",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c526-3fd4-76db-beb6-aa8af8447514",
+          "ordinal": 3,
+          "name": "Reapers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3fd4-7fa0-a65a-08001ef66f4e",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c526-3fd4-76dd-a570-696803007a1c",
+          "ordinal": 4,
+          "name": "Reapers 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3fd4-7058-ae9c-d6270faa0389",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        },
+        {
+          "id": "01a2c526-3fd4-7f8f-9384-5c9e2fe595fd",
+          "ordinal": 5,
+          "name": "Reapers 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Shadowborn"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3fd4-7ab9-a8b4-7fe25c04be2a",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "gHTrjw-g76vfGCSt"
+        }
+      ],
+      "points": 105
     }
   ],
   "edition": "3.6",

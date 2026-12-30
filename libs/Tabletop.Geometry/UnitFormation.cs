@@ -8,13 +8,14 @@ namespace Tabletop.Geometry;
 /// starts outside them (Movement.SteepEntering). `ContactVertical`, when set, holds a contact landing to that height from the target's base, the
 /// landing resting on its open surface nearest the target's level (Collision.RestNear); null judges contact in plan. `Units`, the standing models'
 /// units (MoveUnits: Of runs over Standing): each path goes round every other unit's perimeter, and the contact paths too. `Jumps`, by model: the jump
-/// its move may have in it. `Slowed`, by model: the inches it walks less than the allowance.
+/// its move may have in it. `Slowed`, by model: the inches it walks less than the allowance. `Climb`: what a move may climb where terrain with levels is in reach (its
+/// `To` is not read): each landing is then on a level the model's own move gets to.
 /// </summary>
 public sealed record FormationTerms(double Allowance, IReadOnlyList<WorldVolume> Impassable, IReadOnlyList<WorldVolume> Difficult, double? DifficultCap,
     IReadOnlyList<WorldVolume> Landing, IReadOnlyList<WorldVolume> Volumes, TableSize Table, IReadOnlyList<PlacedModel> Standing, bool PassesModels,
     double Chain, double Elevated, double Spread, IReadOnlyList<WorldVolume>? Steep = null,
     IReadOnlyList<PlacedModel>? Apart = null, double Separation = 0, double? ContactVertical = null, MoveUnits? Units = null,
-    IReadOnlyDictionary<Guid, JumpTerms>? Jumps = null, IReadOnlyDictionary<Guid, double>? Slowed = null);
+    IReadOnlyDictionary<Guid, JumpTerms>? Jumps = null, IReadOnlyDictionary<Guid, double>? Slowed = null, Climb? Climb = null);
 
 /// <summary>
 /// A unit moved together: one model to a chosen landing and the rest formed up on it. Deterministic, so whoever asks gets the same answer: the
@@ -58,6 +59,7 @@ public static class UnitFormation
         var touching = unit.Where(u => targets.Any(x => Distance.EdgeToEdge(At(u.Start, formed[u.Id]), x) <= 2 * ContactGap)).ToList();
         if (touching.Count == 0) return formed;
         var lead = touching[0];
+        var beside = formed[lead.Id].Z;
         var result = new Dictionary<Guid, Point3> { [lead.Id] = formed[lead.Id] };
         var placed = new List<PlacedModel> { At(lead.Start, formed[lead.Id]) };
         foreach (var (id, from) in unit.Where(u => u.Id != lead.Id).OrderBy(u => Off(u.Start.Placement.Position.Horizontal)))
@@ -67,13 +69,13 @@ public static class UnitFormation
             bool Joins(Point2 p) => At(from, new Point3(p.X, p.Y, 0)) is var there && placed.Concat(members).Any(o => Distance.EdgeToEdge(there, o) <= t.Chain - Tolerance.Distance);
             var at = targets.SelectMany(x => Movement.Contacts(from, x, ContactGap, 16)).Where(p => here.DistanceTo(p) <= far && Joins(p)).OrderBy(here.DistanceTo)
                 .Concat(placed.SelectMany(o => Movement.Contacts(from, o, ContactGap, 16)).Append(here).Where(p => here.DistanceTo(p) <= far).OrderBy(Off))
-                .Select(p => (Point2?)p).FirstOrDefault(p => Fits(from, p!.Value, t, placed, paths));
+                .Select(p => (Point2?)p).FirstOrDefault(p => Fits(from, p!.Value, t, placed, paths, beside: beside));
             if (at is not { } to) return formed;
-            var rest = Rest(from, to, t, paths);
+            var rest = Rest(from, to, t, paths, beside: beside);
             placed.Add(rest);
             result[id] = new Point3(to.X, to.Y, rest.Bottom());
         }
-        return Coherency.Check([.. placed, .. members], t.Chain, t.Elevated, t.Spread).Coherent && WithinCap(unit, id => result[id].Horizontal, t, paths) ? result : formed;
+        return Coherency.Check([.. placed, .. members], t.Chain, t.Elevated, t.Spread).Coherent && WithinCap(unit, id => result[id], t, paths) ? result : formed;
     }
 
     static PlacedModel At(PlacedModel start, Point3 to) => start with { Placement = start.Placement with { Position = to } };
@@ -85,14 +87,14 @@ public static class UnitFormation
         foreach (var lead in unit.OrderBy(u => targets.Min(x => Distance.EdgeToEdge(u.Start, x))))
             foreach (var target in targets.OrderBy(x => Distance.EdgeToEdge(lead.Start, x)))
             {
-                if (paths.Jump(lead.Start) is not null ? Distance.EdgeToEdge(lead.Start, target) > paths.Farthest(lead.Start) + Tolerance.Distance
+                if (paths.Jump(lead.Start) is not null || paths.Climbs(lead.Start) ? Distance.EdgeToEdge(lead.Start, target) > paths.Farthest(lead.Start) + Tolerance.Distance
                     : Movement.ContactDistance(lead.Start, target, paths.Allowance(lead.Start), t.Impassable, t.Table, Models(t), Units(t), t.Volumes) is null) continue;
                 double? level = t.ContactVertical is null ? null : target.Bottom();
                 foreach (var at in Movement.Contacts(lead.Start, target, ContactGap))
                 {
-                    if (t.ContactVertical is { } reach && Math.Abs(Rest(lead.Start, at, t, paths, level).Bottom() - target.Bottom()) > reach + Tolerance.Distance) continue;
-                    if (!Fits(lead.Start, at, t, [], paths, level)) continue;
-                    if (Follow(unit, members, lead.Id, at, t, paths, leadLevel: level) is { } formed) return formed;
+                    if (t.ContactVertical is { } reach && Math.Abs(Rest(lead.Start, at, t, paths, level, target.Bottom()).Bottom() - target.Bottom()) > reach + Tolerance.Distance) continue;
+                    if (!Fits(lead.Start, at, t, [], paths, level, target.Bottom())) continue;
+                    if (Follow(unit, members, lead.Id, at, t, paths, leadLevel: level, beside: target.Bottom()) is { } formed) return formed;
                     if (++tries >= Attempts) return null;
                     break;
                 }
@@ -107,51 +109,53 @@ public static class UnitFormation
     /// its open surface nearest `leadLevel` (the highest when null), every other model on its highest.
     /// </summary>
     public static IReadOnlyDictionary<Guid, Point3>? Follow(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members, Guid lead,
-        Point2 leadAt, FormationTerms t, double? leadLevel = null) => Follow(unit, members, lead, leadAt, t, new Paths(t, unit), leadLevel);
+        Point2 leadAt, FormationTerms t, double? leadLevel = null) => Follow(unit, members, lead, leadAt, t, new Paths(t, unit), leadLevel, leadLevel);
 
     static IReadOnlyDictionary<Guid, Point3>? Follow(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, IReadOnlyList<PlacedModel> members, Guid lead,
-        Point2 leadAt, FormationTerms t, Paths paths, double? leadLevel)
+        Point2 leadAt, FormationTerms t, Paths paths, double? leadLevel, double? beside)
     {
         var start = unit.Single(u => u.Id == lead).Start;
         var shift = leadAt - start.Placement.Position.Horizontal;
         var result = new Dictionary<Guid, Point2> { [lead] = leadAt };
-        var placed = new List<PlacedModel> { Rest(start, leadAt, t, paths, leadLevel) };
+        var placed = new List<PlacedModel> { Rest(start, leadAt, t, paths, leadLevel, beside) };
+        beside = placed[0].Bottom();
         foreach (var (id, from) in unit.Where(u => u.Id != lead))
         {
             var moved = from.Placement.Position.Horizontal + shift;
-            Point2? at = Fits(from, moved, t, placed, paths) ? moved : null;
+            Point2? at = Fits(from, moved, t, placed, paths, beside: beside) ? moved : null;
             at ??= ((IEnumerable<PlacedModel>)placed).Reverse().Concat(members)
                 .SelectMany(o => Gaps.SelectMany(gap => Movement.Contacts(from, o, gap, 16)))
-                .Select(p => (Point2?)p).FirstOrDefault(p => Fits(from, p!.Value, t, placed, paths));
+                .Select(p => (Point2?)p).FirstOrDefault(p => Fits(from, p!.Value, t, placed, paths, beside: beside));
             if (at is not { } there) return null;
             result[id] = there;
-            placed.Add(Rest(from, there, t, paths));
+            placed.Add(Rest(from, there, t, paths, beside: beside));
         }
         if (!Coherency.Check([.. placed, .. members], t.Chain, t.Elevated, t.Spread).Coherent) return null;
-        if (!WithinCap(unit, id => result[id], t, paths)) return null;
         var rests = placed.Zip(unit.Where(u => u.Id != lead).Select(u => u.Id).Prepend(lead)).ToDictionary(x => x.Second, x => x.First.Bottom());
-        return result.ToDictionary(kv => kv.Key, kv => new Point3(kv.Value.X, kv.Value.Y, rests[kv.Key]));
+        var landed = result.ToDictionary(kv => kv.Key, kv => new Point3(kv.Value.X, kv.Value.Y, rests[kv.Key]));
+        return WithinCap(unit, id => landed[id], t, paths) ? landed : null;
     }
 
     /// <summary>The difficult cap holds over the whole unit once one model's way enters difficult ground.</summary>
-    static bool WithinCap(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, Func<Guid, Point2> to, FormationTerms t, Paths paths)
+    static bool WithinCap(IReadOnlyList<(Guid Id, PlacedModel Start)> unit, Func<Guid, Point3> to, FormationTerms t, Paths paths)
     {
         if (t.DifficultCap is { } cap && cap < t.Allowance)
         {
-            var enters = unit.Select(u => paths.Of(u.Start).Jumping(to(u.Id), cap)?.Enters ?? Path(u.Start, to(u.Id), t, paths.Allowance(u.Start), t.Difficult, cap, t.Steep).EntersDifficult).ToList();
-            if (enters.Any(e => e) && unit.Any(u => !(paths.Of(u.Start).Jumping(to(u.Id), cap)?.Within
-                    ?? Path(u.Start, to(u.Id), t, cap, [], null, null).Distance <= cap + Tolerance.Distance))) return false;
+            var enters = unit.Select(u => paths.Holds(u.Start, to(u.Id), cap)?.Enters ?? Path(u.Start, to(u.Id).Horizontal, t, paths.Allowance(u.Start), t.Difficult, cap, t.Steep).EntersDifficult).ToList();
+            if (enters.Any(e => e) && unit.Any(u => !(paths.Holds(u.Start, to(u.Id), cap)?.Within
+                    ?? Path(u.Start, to(u.Id).Horizontal, t, cap, [], null, null).Distance <= cap + Tolerance.Distance))) return false;
         }
         return true;
     }
 
     /// <summary>The body at a point, rested on its highest surface there, or with a `level` on its open surface nearest it (Collision.RestNear),
-    /// over the volumes that can be under it (Paths.Under).</summary>
-    static PlacedModel Rest(PlacedModel start, Point2 at, FormationTerms t, Paths paths, double? level = null)
+    /// over the volumes that can be under it (Paths.Under). A move over terrain with levels ends on the level it gets to nearest `beside`, else its own height.</summary>
+    static PlacedModel Rest(PlacedModel start, Point2 at, FormationTerms t, Paths paths, double? level = null, double? beside = null)
     {
+        if (paths.Climbs(start)) return At(start, new Point3(at.X, at.Y, paths.Height(start, at, beside ?? start.Bottom()) ?? start.Bottom()));
         var there = start with { Placement = start.Placement with { Position = new Point3(at.X, at.Y, 0) } };
         var under = paths.Under(there);
-        var z = level is { } l ? Collision.RestNear(there, under, l) : Collision.RestHeight(there, under);
+        var z = level is { } l ? Collision.RestNear(there, under, l) : Levels.StandAt(there, under);
         return there with { Placement = there.Placement with { Position = new Point3(at.X, at.Y, z) } };
     }
 
@@ -164,13 +168,14 @@ public static class UnitFormation
 
     /// <summary>One model's landing: on no standing or placed base, in no landing volume, on a path within the allowance (and cap) that goes round
     /// what it may not pass and stays on the table.</summary>
-    static bool Fits(PlacedModel start, Point2 at, FormationTerms t, IReadOnlyList<PlacedModel> placed, Paths paths, double? level = null)
+    static bool Fits(PlacedModel start, Point2 at, FormationTerms t, IReadOnlyList<PlacedModel> placed, Paths paths, double? level = null, double? beside = null)
     {
-        var landed = Rest(start, at, t, paths, level);
+        if (paths.Climbs(start) && paths.Height(start, at, beside ?? start.Bottom()) is null) return false;
+        var landed = Rest(start, at, t, paths, level, beside);
         if (t.Standing.Any(o => Overlap.BasesFacing(landed, o)) || placed.Any(o => Overlap.BasesFacing(landed, o))) return false;
         if (t.Apart is { } apart && apart.Any(o => Distance.BodyToBody(landed, o) < t.Separation - 1e-6)) return false;   // other units' models a landing keeps Separation from
-        if (paths.InLanding(landed, at)) return false;
-        return paths.Of(start).Fits(at);
+        if (paths.InLanding(landed, at) || !Levels.Supported(landed, t.Volumes)) return false;
+        return paths.Climbs(start) || paths.Of(start).Fits(at);
     }
 
     /// <summary>
@@ -200,13 +205,13 @@ public static class UnitFormation
         {
             var here = from.Placement.Position.Horizontal;
             var far = paths.Farthest(from);
-            Point2? at = chain.OrderBy(o => Distance.EdgeToEdge(from, o))
-                .SelectMany(o => Gaps.SelectMany(gap => Movement.Contacts(from, o, gap, 16)))
-                .Where(p => here.DistanceTo(p) <= far + Tolerance.Distance)          // a straight line is the shortest path: beyond it, no path fits
-                .Select(p => (Point2?)p).FirstOrDefault(p => Fits(from, p!.Value, t, chain, paths));
-            if (at is not { } there) return null;
+            (Point2 At, double Beside)? at = chain.OrderBy(o => Distance.EdgeToEdge(from, o))
+                .SelectMany(o => Gaps.SelectMany(gap => Movement.Contacts(from, o, gap, 16)).Select(p => (At: p, Beside: o.Bottom())))
+                .Where(p => here.DistanceTo(p.At) <= far + Tolerance.Distance)          // a straight line is the shortest path: beyond it, no path fits
+                .Select(p => ((Point2, double)?)p).FirstOrDefault(p => Fits(from, p!.Value.Item1, t, chain, paths, beside: p.Value.Item2));
+            if (at is not var (there, beside)) return null;
             result[id] = there;
-            chain.Add(Rest(from, there, t, paths));
+            chain.Add(Rest(from, there, t, paths, beside: beside));
         }
         return Coherency.Check(chain, t.Chain, t.Elevated, t.Spread).Coherent ? result : null;
     }
@@ -248,6 +253,9 @@ public static class UnitFormation
         return null;
     }
 
+    /// <summary>The height a model's move ends at where Regroup or Closer put it: the level it gets to nearest `beside`, else its highest surface there.</summary>
+    public static double RestOf(PlacedModel start, Point2 at, FormationTerms t, double beside) => Rest(start, at, t, new Paths(t, [(Guid.Empty, start)]), beside: beside).Bottom();
+
     /// <summary>One search's moves judged per model against one MoveSpace each (Movement.Fitting), built on the model's first landing.</summary>
     sealed class Paths(FormationTerms t, IReadOnlyList<(Guid Id, PlacedModel Start)> unit)
     {
@@ -284,7 +292,7 @@ public static class UnitFormation
         /// <summary>A base this far from every landing volume is in none (Movement.Check's zero move from it meets nothing).</summary>
         const double LandingClear = 0.01;
 
-        /// <summary>The landed base is in a landing volume: Movement.Check(landed, at, 0, t.Landing, [], null, null).CrossesImpassable, not asked of a
+        /// <summary>The landed base is in a landing volume: Movement.Check(landed, at, 0, t.Landing, [], null, null).CrossesImpassable (Levels.LandsIn with a Climb), not asked of a
         /// base whose circle is LandingClear from every volume's.</summary>
         public bool InLanding(PlacedModel landed, Point2 at)
         {
@@ -292,8 +300,35 @@ public static class UnitFormation
             _landing ??= [.. t.Landing.Select(v => v.WorldOutline().BoundingCircle())];
             var (centre, reach) = (landed.Placement.Position.Horizontal, landed.Body.Reach());
             return _landing.Any(v => centre.DistanceTo(v.Centre) <= reach + v.Radius + LandingClear)
-                && Movement.Check(landed, at, 0, t.Landing, [], null, null).CrossesImpassable;
+                && (t.Climb is null ? Movement.Check(landed, at, 0, t.Landing, [], null, null).CrossesImpassable : Levels.LandsIn(landed, t.Landing, t.Volumes));
         }
+
+        readonly Dictionary<PlacedModel, MoveReach?> _over = [];
+        readonly Dictionary<(PlacedModel, Point2), IReadOnlyList<double>> _heights = [];
+
+        /// <summary>The reach over terrain with levels of the model that stands here; null where none is in reach of it.</summary>
+        MoveReach? Over(PlacedModel start)
+        {
+            if (t.Climb is null) return null;
+            if (!_over.TryGetValue(start, out var over))
+                _over[start] = over = !Movement.Climbs(start, Farthest(start), t.Volumes, t.Impassable, t.Climb) ? null
+                    : MoveReach.Build(start, Allowance(start), t.Impassable, [.. t.Difficult, .. t.Steep is { Count: > 0 } steep ? Movement.SteepEntering(start, steep) : []], t.DifficultCap,
+                        t.Table, Models(t), t.Volumes, units: Units(t), jump: Jump(start), climb: t.Climb) is { Climbs: true } reach ? reach : null;
+            return over;
+        }
+
+        public bool Climbs(PlacedModel start) => Over(start) is not null;
+
+        /// <summary>The height nearest `beside` at which the move of the model that stands here ends there; null when it does not get there.</summary>
+        public double? Height(PlacedModel start, Point2 at, double beside)
+        {
+            if (!_heights.TryGetValue((start, at), out var heights)) _heights[(start, at)] = heights = Over(start)!.LevelsAt(at);
+            return heights.Count == 0 ? null : Collision.Nearest(heights, beside);
+        }
+
+        /// <summary>Movement.Fitting.Jumping, and the same of a model whose move is over levels.</summary>
+        public (bool Enters, bool Within)? Holds(PlacedModel start, Point3 to, double cap) => Over(start) is { } over
+            ? (over.Route(to.Horizontal, level: to.Z).EntersDifficult, over.Reaches(to.Horizontal, cap, to.Z)) : Of(start).Jumping(to.Horizontal, cap);
 
         public Movement.Fitting Of(PlacedModel start)
         {

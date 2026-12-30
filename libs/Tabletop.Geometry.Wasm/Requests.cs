@@ -9,7 +9,8 @@ public sealed record Piece(Guid Id, Point3 Position, Yaw Yaw, double Scale, IRea
     public IReadOnlyList<WorldVolume> WorldVolumes() => Volumes.Select(v => new WorldVolume(v.Id, v.Volume, new(Position, Yaw, Scale))).ToList();
 }
 
-public sealed record HeldModel(Guid Id, PlacedModel At, Point2 To);
+/// <summary>Home: the height the model keeps to, landing on the open surface nearest it (DragBodies.HeldBody); omitted, the highest.</summary>
+public sealed record HeldModel(Guid Id, PlacedModel At, Point2 To, double? Home = null);
 /// <summary>Abut: a charge Ask's ContactWith models and ContactGrace (DragBodies.Abutment); omitted for any other drag. Gap: a move Ask's Separation
 /// (DragBodies.Gap), its Starts in Held's order; omitted when the Ask has none.</summary>
 public sealed record LandRequest(IReadOnlyList<HeldModel> Held, IReadOnlyList<PlacedModel> Stationary, IReadOnlyList<Guid> Walls, IReadOnlyList<Piece> Terrain, Abutment? Abut = null, LandGap? Gap = null);
@@ -41,16 +42,18 @@ public sealed record TableRequest(TableSize Size, PlacedModel Model);
 /// <summary>A unit's models where they would stand, and the terrain volumes the server's StandingTerms names (ids into Terrain).</summary>
 public sealed record StandingRequest(IReadOnlyList<PlacedModel> Models, IReadOnlyList<Guid> Cover, bool WholeBase, IReadOnlyList<Guid> Difficult, IReadOnlyList<Guid> Dangerous,
     IReadOnlyList<Piece> Terrain);
-public sealed record ExitRequest(ModelBody Body, PlacedModel Container, double Within, Point2 At, IReadOnlyList<Guid> Impassable, IReadOnlyList<Piece> Terrain, TableSize Size);
+/// <summary>Level: the height the model means to stand at; omitted, the container's.</summary>
+public sealed record ExitRequest(ModelBody Body, PlacedModel Container, double Within, Point2 At, IReadOnlyList<Guid> Impassable, IReadOnlyList<Piece> Terrain, TableSize Size, double? Level = null);
 
-/// <summary>One held model's move: where it stands and where it is going, what comes off the allowance for it (`Slowed`) and the jump it took (`Jump`).</summary>
-public sealed record RouteModel(Guid Id, PlacedModel Start, Point2 To, double? Slowed = null, MoveJump? Jump = null);
+/// <summary>One held model's move: where it stands and where it is going, what comes off the allowance for it (`Slowed`) and the jump it took (`Jump`); `Level`,
+/// the height it ends at where the move may climb.</summary>
+public sealed record RouteModel(Guid Id, PlacedModel Start, Point2 To, double? Slowed = null, MoveJump? Jump = null, double? Level = null);
 /// <summary>The paths the held models' moves are measured along, from the move Ask's parameters (MoveRegion's volume ids and cap), the board's terrain, the table
 /// and the models standing that stop them (none when the Ask PassesModels), with `Units` their units (MoveUnits: each other unit's perimeter); `Capped`: the unit is
-/// held to the cap, each move judged by its shortest path within it.</summary>
+/// held to the cap, each move judged by its shortest path within it; `Climb`: MoveRegion's.</summary>
 public sealed record RoutesRequest(IReadOnlyList<RouteModel> Models, double Allowance, IReadOnlyList<Guid> Impassable, IReadOnlyList<Guid> Difficult,
     double? DifficultCap, IReadOnlyList<Piece> Terrain, TableSize Size, IReadOnlyList<PlacedModel> Stationary, IReadOnlyList<Guid>? Steep = null,
-    IReadOnlyList<Guid>? Dangerous = null, IReadOnlyList<Guid>? Unstable = null, double? UnstableOver = null, bool Capped = false, MoveUnits? Units = null);
+    IReadOnlyList<Guid>? Dangerous = null, IReadOnlyList<Guid>? Unstable = null, double? UnstableOver = null, bool Capped = false, MoveUnits? Units = null, double? Climb = null);
 /// <summary>Footprints, Dangerous and Stretches: the base swept along the path (SweptPath.Of). Jump: the point of the path its jump leaves from, the next where it
 /// lands; the distance and the sweep leave that leg out.</summary>
 public sealed record RouteFound(Guid Id, Point2[] Points, double Distance, bool EntersDifficult, PathFootprint[] Footprints, Guid[] Dangerous, PathStretch[] Stretches,
@@ -63,11 +66,11 @@ public sealed record AskModel(Guid Id, PlacedModel Start, double? Slowed = null,
 /// <summary>A move Ask kept under `Key` (MoveAsks): its models, its parameters (MoveRegion's volume ids, cap, MinDistance, Separation, PassesModels,
 /// whether a landing in impassable terrain counts), the board's terrain, the table, the standing models that stop a path (none when the Ask
 /// PassesModels) with their units (`Units`, MoveUnits; its Bases, a charge's target units, the contacts' too) and every model as a contact body.
-/// `Prepare`: every model's reach is built at once, with the fields its route reads (the worker that answers drag frames), rather than on first use.</summary>
+/// `Climb`: MoveRegion's. `Prepare`: every model's reach is built at once, with the fields its route reads (the worker that answers drag frames), rather than on first use.</summary>
 public sealed record MoveAskRequest(string Key, IReadOnlyList<AskModel> Models, double Allowance, IReadOnlyList<Guid> Impassable, IReadOnlyList<Guid> Difficult,
     double? DifficultCap, IReadOnlyList<Piece> Terrain, TableSize Size, IReadOnlyList<PlacedModel> Stationary, IReadOnlyList<ContactBody> Bodies,
     double? Separation = null, bool PassesModels = false, bool Landing = true, IReadOnlyList<Guid>? Steep = null, IReadOnlyList<Guid>? Dangerous = null,
-    IReadOnlyList<Guid>? Unstable = null, double? UnstableOver = null, double? MinDistance = null, bool Prepare = false, MoveUnits? Units = null);
+    IReadOnlyList<Guid>? Unstable = null, double? UnstableOver = null, double? MinDistance = null, bool Prepare = false, MoveUnits? Units = null, double? Climb = null);
 /// <summary>A kept Ask's area for one model, or the share Part of Parts of it.</summary>
 public sealed record MoveAreaRequest(string Key, Guid Id, int Part = 0, int Parts = 1);
 /// <summary>The area of several of a kept Ask's models as one, their jumps in it, or the share Part of Parts of it.</summary>

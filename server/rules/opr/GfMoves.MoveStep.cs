@@ -71,7 +71,7 @@ public static partial class GfMoves
                     var (dangerous, unstable, unstableOver) = RegionDangers(ctx.State, rules, action, used);
                     var (jumps, slowed) = Jumps();
                     var containment = Containers(ctx, unit, action, remaining, rules.PassesImpassable ? [] : Declared(terrain, TerrainDeclarations.Impassable),
-                        rules.PassesModels, jumps, slowed);
+                        rules.PassesModels, jumps, slowed, ClimbFor(rules));
                     // p.7: "if being within charge distance becomes impossible (due to killed models, special rules, etc.), then the unit may complete its move in any
                     // direction and ends its activation": a cast killed the target, and what is left of the charge is a move like another's.
                     var destroyed = ignoreSeparation && target != Guid.Empty && ctx.Projection.Units.TryGetValue(target, out var gone) && Lookup.AliveModels(ctx.State, target).Count == 0 ? gone : null;
@@ -87,7 +87,7 @@ public static partial class GfMoves
                     var region = new MoveRegion(Lookup.AliveModels(ctx.State, unit), remaining, impassable, difficult, cap, containment, aircraft ? GfNames.AircraftMove : null, stoppable,
                         charging || aircraft ? null : GfNames.Separation, rules.PassesModels, rules.IgnoresAllTerrain,
                         contact, contact is null ? null : GfNames.ChargeContactGrace, steep, dangerous, unstable, unstableOver,
-                        ContactVertical: contact is null ? null : OprCore.Of(ctx.State).MeleeVertical, Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit), Jumps: jumps, Slowed: slowed);
+                        ContactVertical: contact is null ? null : OprCore.Of(ctx.State).MeleeVertical, Standing: GfStanding.ForMove(ctx.State, ctx.Properties, unit), Jumps: jumps, Slowed: slowed, Climb: ClimbFor(rules));
                     // The objective standing spec: each marker's round end whether or not the move ends within range, for the mover's preview.
                     if (GfObjectives.Markers(ctx.State).Count > 0)
                         region = region with { Objectives = GfObjectives.IfMoved(ctx.State, ctx.Properties, unit), CannotHoldReason = GfObjectives.CannotHold(ctx.State, ctx.Properties, unit) };
@@ -182,13 +182,13 @@ public static partial class GfMoves
         /// no part in this move, which is every move on open table. This is where "never both in one activation" is enforced.
         /// </summary>
         static MoveContainment? Containers(StepContext ctx, Guid unit, string action, double remaining, IReadOnlyList<WorldVolume> impassable,
-            bool passesModels, IReadOnlyList<JumpOffer>? jumps, IReadOnlyDictionary<Guid, double>? slowed)
+            bool passesModels, IReadOnlyList<JumpOffer>? jumps, IReadOnlyDictionary<Guid, double>? slowed, double? climb)
         {
             var (embarked, disembarked) = ContainerMovesThisActivation(ctx.State, unit);
             if (Lookup.ContainerOf(ctx.State, unit) is { } inside)
                 return embarked ? null : new MoveContainment([], inside, GfNames.ExitWithin);
             if (disembarked || action == GfNames.Charge) return null;
-            var enterable = ContainersInReach(ctx, unit, remaining, impassable, passesModels, jumps, slowed);
+            var enterable = ContainersInReach(ctx, unit, remaining, impassable, passesModels, jumps, slowed, climb);
             return enterable.Count > 0 ? new MoveContainment(enterable, null, null) : null;
         }
         // Allowance, DifficultVolumeIds and DifficultCap are unbound whenever Containment.ExitingId is set:

@@ -11,10 +11,10 @@ namespace Tabletop.Geometry;
 public sealed partial class MoveReach
 {
     /// <summary>How far the move goes at most, the jump with it.</summary>
-    public double Farthest => _leap is { } leap ? Math.Max(Allowance, leap.Limit + leap.Terms.Within) : Allowance;
+    public double Farthest => _up is { } up ? up.Farthest : _leap is { } leap ? Math.Max(Allowance, leap.Limit + leap.Terms.Within) : Allowance;
 
     /// <summary>Settles now what the jump's routes and area read, so no drag frame settles one; nothing without a jump.</summary>
-    public void PrepareJump() => _leap?.Prepare();
+    public void PrepareJump() { if (_up is { } up) up.PrepareJump(); else _leap?.Prepare(); }
 
     /// <summary>The whole area with the jump, in its four bands (BandAt): Clear is the walk's own (Bands), Jump what a jump alone adds at no cost, and
     /// Difficult and Dangerous what is left to them. `least` as Bands takes it.</summary>
@@ -55,7 +55,7 @@ public sealed partial class MoveReach
         {
             var covered = true;
             foreach (var m in models)
-                switch (m._space.Straddles(centre, half, MoveSpace.Held | MoveSpace.Difficult | MoveSpace.Dangerous | MoveSpace.Unstable, MoveSpace.Walls))
+                switch (m._up?.Space.Straddles(centre, half, m._floor) ?? m._space.Straddles(centre, half, MoveSpace.Held | MoveSpace.Difficult | MoveSpace.Dangerous | MoveSpace.Unstable, MoveSpace.Walls))
                 {
                     case MoveSpace.Cover.Edge: return MoveSpace.Cover.Edge;
                     case MoveSpace.Cover.Free: covered = false; break;
@@ -71,6 +71,12 @@ public sealed partial class MoveReach
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     void FourBands(Point2 p, Func<Point2, double>? least, double enough, Span<double> into)
     {
+        if (_up is { } up)
+        {
+            var (r1, i1, j1, c1) = up.Four(p, least, _floor);
+            into[0] = Finite(c1); into[1] = Finite(Math.Max(i1, -j1)); into[2] = Finite(Math.Max(r1, -i1)); into[3] = Finite(Math.Max(j1, -c1));
+            return;
+        }
         var (r, i, c) = Nested(p, least);
         var j = c;
         if (_leap is { } leap)

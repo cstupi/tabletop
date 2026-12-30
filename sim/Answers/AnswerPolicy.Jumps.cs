@@ -68,7 +68,7 @@ public sealed partial class AnswerPolicy
             new MoveUnits([.. standing.Select(x => view.ModelOf(x.Id).UnitId)], units.First(),
                 m.ContactWith is { Count: > 0 } c ? [.. c.Select(id => view.ModelOf(id).UnitId).Distinct()] : null),
             m.Jumps?.SelectMany(o => o.ModelIds.Select(id => (Id: id, Offer: o))).GroupBy(x => x.Id).ToDictionary(g => g.Key, g => TermsOf(OfferOf(m, g.Key)!, view)),
-            m.Slowed);
+            m.Slowed, m.Climb is { } step ? new Climb(step) : null);
     }
 
     /// <summary>The jump a model takes when it is offered several: the one that carries it farthest, as the server's search and the clients read them.</summary>
@@ -82,7 +82,7 @@ public sealed partial class AnswerPolicy
         MoveReach.Build(start, Math.Max(0, m.Allowance - (m.Slowed?.GetValueOrDefault(id) ?? 0)), t.Impassable,
             SteepOf(m, view) is { } steep ? [.. t.Difficult, .. Movement.SteepEntering(start, steep)] : t.Difficult, m.DifficultCap, view.Table,
             m.PassesModels ? null : t.Standing, view.Volumes, view.VolumesById(m.DangerousVolumeIds ?? []), view.VolumesById(m.UnstableVolumeIds ?? []), m.UnstableOver ?? 0,
-            m.PassesModels ? null : t.Units, t.Jumps?.GetValueOrDefault(id));
+            m.PassesModels ? null : t.Units, t.Jumps?.GetValueOrDefault(id), t.Climb);
 
     /// <summary>Where each model that jumps on its way to its landing does so, the whole unit on its shortest paths once one goes in difficult ground (p.11);
     /// null when none jumps.</summary>
@@ -92,10 +92,10 @@ public sealed partial class AnswerPolicy
         if (t.Jumps is not { Count: > 0 }) return null;
         var moved = movers.Where(u => landings.TryGetValue(u.Id, out var to) && to.Horizontal.DistanceTo(u.Start.Placement.Position.Horizontal) > 1e-6)
             .Select(u => (u.Id, u.Start, To: landings[u.Id], Reach: ReachOf(u.Id, u.Start, m, view, t))).ToList();
-        var capped = m.DifficultCap is { } cap && cap < m.Allowance && moved.Any(u => u.Reach.Route(u.To.Horizontal).EntersDifficult);
+        var capped = m.DifficultCap is { } cap && cap < m.Allowance && moved.Any(u => u.Reach.Route(u.To.Horizontal, level: u.To.Z).EntersDifficult);
         var jumps = new List<ModelJump>();
         foreach (var u in moved)
-            if (u.Reach.Route(u.To.Horizontal, capped) is { Jump: { } at } route)
+            if (u.Reach.Route(u.To.Horizontal, capped, u.To.Z) is { Jump: { } at } route)
             {
                 Placement On(Point2 p, double z) => new(new Point3(p.X, p.Y, z), u.Start.Placement.Yaw);
                 jumps.Add(new ModelJump(u.Id, OfferOf(m, u.Id)!.Rule, On(route.Points[at], u.Start.Placement.Position.Z), On(route.Points[at + 1], u.To.Z)));

@@ -53,7 +53,8 @@ public static class BuiltinContent
     /// <summary>The catalog path of the piece's mesh; null for a name the catalog does not list.</summary>
     public static string? MeshPathOf(string name) => Terrain.TryGetValue(name, out var t) ? BuiltinCatalog.MeshPath(t.Mesh) : null;
 
-    public static IReadOnlyList<TerrainVolume> VolumesOf(string name) => [new TerrainVolume(Guid.CreateVersion7(), Terrain[name].Volume)];
+    /// <summary><see cref="BuiltinCatalog.VolumesOf"/> in the catalog in use.</summary>
+    public static IReadOnlyList<TerrainVolume> VolumesOf(string name) => Catalog.VolumesOf(name);
 
     /// <summary><see cref="BuiltinCatalog.Place"/> in the catalog in use.</summary>
     public static TerrainPlacement Place(string name, Point3 position, Yaw yaw, double scale = 1) => Catalog.Place(name, position, yaw, scale);

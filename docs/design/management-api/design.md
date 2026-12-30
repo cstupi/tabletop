@@ -860,8 +860,8 @@ client, which a service-to-service call would have avoided. There are no service
 name and answers `422` without one. A game's draft has none. A saved layout must have one.
 
 Both writes go through `LayoutRules.Problem` (`422`): name ≤ 64 characters with no control or
-bidirectional formatting characters; table sides above 0 and at most 144"; at most 64 terrain pieces, 32
-markers, 16 zones and 16 volumes per piece; finite positions, yaws and volume dimensions; terrain scale in
+bidirectional formatting characters; table sides above 0 and at most 144"; at most 128 terrain pieces, 32
+markers, 16 zones and 32 volumes per piece; finite positions, yaws and volume dimensions; terrain scale in
 (0, 100], marker diameter in (0, 24"]; builtin names, marker labels and zone shapes ≤ 64; volume notes ≤
 2000; defined enum values. Then `AssetReferences.Check`: every asset id the layout names is an uploaded
 asset **of the caller's** of a fitting kind (`texture` for the texture, `terrain` for a placement, either
@@ -1017,7 +1017,7 @@ plus `AddProblemDetails()`. The status vocabulary across the whole surface:
 | `401` | no token, wrong issuer, expired token, Stytch `401`/`404` on a login, any Stytch `4xx` but `429` on `session/refresh` |
 | `404` | a missing row, another owner's row, a game the caller is not a participant of (for the participant-only routes) |
 | `409` | confirm before the bytes are there, download before confirm, volumes on a non-terrain asset |
-| `413` | a request body over 1 MB |
+| `413` | a request body over 1 MB (a layout's 4 MB) |
 | `415` | a content type the kind does not accept. STL is refused here, at create time |
 | `422` | validation and limits (§14), an asset reference that is not the caller's uploaded asset of a fitting kind, an unknown `properties_hash`, an unimportable game system, a folder cycle, any Stytch `4xx` other than `401`/`404`/`429`, except on `session/refresh` (see `401`) (`duplicate_email` included, with the same detail as the rest) |
 | `426` | `Tabletop-Client-Version` below `MinimumClientVersion` |
@@ -1105,7 +1105,7 @@ overridable by a `TABLETOP_` variable, `0` turning it off:
 `429` with fixed text and a `Retry-After` header: the limiter lease's retry-after, else the one-minute window length; `EmailThrottle` sets it the same way. Under `Development` (compose, `./scripts/management`) every default is `0`, so the
 simulator and the E2E suite never trip them; tests set them per host.
 
-`BodySizeLimit` refuses a request body over 1 MB with `413`, from `Content-Length` or, without one, by
+`BodySizeLimit` refuses a request body over 1 MB (4 MB for a layout's `POST` and `PATCH`) with `413`, from `Content-Length` or, without one, by
 counting as it reads. Asset bytes never pass through this service.
 
 Text and counts (`Http/Limits.cs`, `422`): every stored name (account, folder, asset, game, layout, army,

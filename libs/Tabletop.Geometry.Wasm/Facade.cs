@@ -25,11 +25,12 @@ public static class Facade
         var r = Read<LandRequest>(json);
         var volumes = Volumes(r.Terrain);
         var walls = volumes.Where(v => r.Walls.Contains(v.Id)).ToList();
-        var lands = Collision.Land(r.Held.Select(h => (h.At, h.To, (Func<Point2, bool>?)null)).ToList(), r.Stationary, walls, volumes, r.Abut, r.Gap);
+        var lands = Collision.Land(r.Held.Select(h => (h.At, h.To, (Func<Point3, bool>?)null)).ToList(), r.Stationary, walls, volumes, r.Abut, r.Gap,
+            r.Held.Select(h => h.Home).ToList());
         return Write(r.Held.Select((h, i) =>
         {
             var at = h.At with { Placement = h.At.Placement with { Position = new Point3(h.To.X, h.To.Y, 0) } };
-            return new HeldEnd(h.Id, new Point3(h.To.X, h.To.Y, Collision.Hover(at, volumes, r.Stationary)), lands[i]);
+            return new HeldEnd(h.Id, new Point3(h.To.X, h.To.Y, Collision.Hover(at, volumes, r.Stationary, h.Home)), lands[i]);
         }).ToArray());
     }
 
@@ -160,8 +161,9 @@ public static class Facade
     public static string ExitYaw(string json)
     {
         var r = Read<ExitRequest>(json);
-        var impassable = Volumes(r.Terrain).Where(v => r.Impassable.Contains(v.Id)).ToList();
-        return Containment.ExitYaw(r.Body, r.Container, r.Within, r.At, impassable, r.Size) is { } yaw ? Write(yaw) : "null";
+        var volumes = Volumes(r.Terrain);
+        var impassable = volumes.Where(v => r.Impassable.Contains(v.Id)).ToList();
+        return Containment.ExitYaw(r.Body, r.Container, r.Within, r.At, impassable, r.Size, volumes, r.Level) is { } yaw ? Write(yaw) : "null";
     }
 
     /// <summary>Each held model's path as the server measures it (Movement.Measured over the Ask's volumes, the standing models and the table; the
@@ -177,11 +179,12 @@ public static class Facade
         return Write(r.Models.Select(m =>
         {
             var allowance = Math.Max(0, r.Allowance - (m.Slowed ?? 0));
+            var climb = r.Climb is { } step ? new Climb(step, m.Level) : null;
             var path = r.Capped
-                ? Movement.Check(m.Start, m.To, Math.Min(allowance, r.DifficultCap ?? allowance), impassable, [], null, r.Size, r.Stationary, volumes, units: r.Units, jump: m.Jump)
+                ? Movement.Check(m.Start, m.To, Math.Min(allowance, r.DifficultCap ?? allowance), impassable, [], null, r.Size, r.Stationary, volumes, units: r.Units, jump: m.Jump, climb: climb)
                 : Movement.Measured(m.Start, m.To, allowance, impassable, difficult, r.DifficultCap, r.Size, r.Stationary, volumes, dangerous,
-                    unstable, r.UnstableOver ?? 0, steep, r.Units, m.Jump);
-            var swept = SweptPath.Of(m.Start, path.Path, path.Jump, SweptPath.DangerousTo(path.Distance, dangerous, unstable, r.UnstableOver ?? 0));
+                    unstable, r.UnstableOver ?? 0, steep, r.Units, m.Jump, climb);
+            var swept = SweptPath.Of(m.Start, path.Track, path.Path, path.Jump, SweptPath.DangerousTo(path.Distance, dangerous, unstable, r.UnstableOver ?? 0));
             return new RouteFound(m.Id, [.. path.Path], path.Distance, path.EntersDifficult, [.. swept.Footprints], [.. swept.Dangerous], [.. swept.Stretches], path.Jump);
         }).ToArray());
     }

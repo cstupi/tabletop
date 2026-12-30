@@ -1,6 +1,7 @@
 using Godot;
 using Tabletop.Client.Core;
 using Tabletop.Client.Screens;
+using Tabletop.Content;
 using Tabletop.Geometry;
 using Orientation = Tabletop.Geometry.Orientation;
 
@@ -100,7 +101,7 @@ public sealed class MeshLoader(AssetCache cache, ManagementClient management, Gu
     /// <summary>A built-in piece's mesh, fitted to <paramref name="fit"/>. A file not on hand is fetched by the catalog's hash
     /// (<see cref="BuiltinContent.FileAsync"/>) unless <paramref name="fetch"/> is false; null when it cannot be had, and TerrainNode
     /// keeps its proxies visible.</summary>
-    public async Task<Node3D?> LoadBuiltinAsync(string name, Volume? fit = null, bool fetch = true)
+    public async Task<Node3D?> LoadBuiltinAsync(string name, TerrainSize? fit = null, bool fetch = true)
     {
         if (BuiltinContent.MeshPathOf(name) is not { } path) return null;
         // A cached blob is preflighted in Template like any asset; a packed res:// file (a development run) is passed through
@@ -122,11 +123,9 @@ public sealed class MeshLoader(AssetCache cache, ManagementClient management, Gu
         finally { if (!ready) Progress.Finished(key); }
         if (_disposed) { scene.QueueFree(); return null; }
         if (fit is null) return scene;
-        // One mesh serves a group of built-ins (Task 6), so it is authored in the unit box — table-frame x and y in
-        // [-0.5, 0.5], z in [0, 1] — and fitted here to the volume it is decorating. A circle footprint's A is a radius,
-        // a rect's A and B are extents. The scale goes on a wrapping node, because Node3D.Scale would rebuild the basis
-        // Orient set. Built-in volumes have no offset and no yaw of their own; an override that gives one moves the
-        // proxy and not this mesh, which is the same looseness a swapped asset mesh already has.
+        // A mesh is authored in the unit box — table-frame x and y in [-0.5, 0.5], z in [0, 1] — since one serves several built-ins, and
+        // fitted here to the piece's size (TerrainFit). A circle footprint's A is a radius, a rect's A and B are extents. The scale goes on a
+        // wrapping node, because Node3D.Scale would rebuild the basis Orient set.
         var span = fit.Footprint.Kind == FootprintKind.Circle
             ? new Vector3((float)fit.Footprint.A * 2, 0, (float)fit.Footprint.A * 2)
             : new Vector3((float)fit.Footprint.A, 0, (float)fit.Footprint.B);

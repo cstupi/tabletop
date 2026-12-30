@@ -5,7 +5,7 @@ namespace Tabletop.Client.Core;
 
 /// <summary>What a disembark's facing is judged against: the Ask's exit distance and the board's volumes and size. Move judges it against the
 /// volumes the Ask names Impassable, as the region it drew does.</summary>
-public sealed record ExitSite(double Within, IReadOnlyList<WorldVolume> Volumes, TableSize Size);
+public sealed record ExitSite(double Within, IReadOnlyList<WorldVolume> Volumes, TableSize Size, IReadOnlyList<WorldVolume>? Surfaces = null);
 
 /// <summary>The decision box's answers as messages: what the player's choice sends. The browser's decisionBox.ts builds the same.</summary>
 public static class AskAnswers
@@ -36,12 +36,12 @@ public static class AskAnswers
 
     /// <summary>The facing the answer carries. A model on the table takes its ghost's facing. A disembarking model takes whatever fits at
     /// the point it was dropped (p.7), from the same search that drew the region; the container's facing is the fallback.</summary>
-    public static Yaw FacingOf(Projection p, Guid modelId, Yaw? ghostYaw, Point2 dropped, ExitSite? exit) => p.Models[modelId].Location switch
+    public static Yaw FacingOf(Projection p, Guid modelId, Yaw? ghostYaw, Point3 dropped, ExitSite? exit) => p.Models[modelId].Location switch
     {
         OnTable on => ghostYaw ?? on.Placement.Yaw,
         Inside i when p.Models.GetValueOrDefault(i.ContainerId)?.Location is OnTable c =>
             exit is null ? c.Placement.Yaw
-                : MoveRuler.ExitYawAt(BodyOf(p, modelId), new PlacedModel(BodyOf(p, i.ContainerId), c.Placement), exit.Within, dropped, exit.Volumes, exit.Size) ?? c.Placement.Yaw,
+                : MoveRuler.ExitYawAt(BodyOf(p, modelId), new PlacedModel(BodyOf(p, i.ContainerId), c.Placement), exit.Within, dropped.Horizontal, exit.Volumes, exit.Size, exit.Surfaces, dropped.Z) ?? c.Placement.Yaw,
         OnShelf => ghostYaw ?? new Yaw(0),                                         // a reserve placed from the shelf faces as its ghost does (Q/E)
         _ => new Yaw(0),
     };
@@ -51,25 +51,26 @@ public static class AskAnswers
     public static Destinations Move(Projection p, MoveRegion legal, IReadOnlyDictionary<Guid, Point3> proposed,
         IReadOnlyDictionary<Guid, Yaw> ghostYaws, bool continues, ExitSite? exit, MoveRegions? regions = null)
     {
-        if (exit is not null) exit = exit with { Volumes = exit.Volumes.Where(v => legal.ImpassableVolumeIds.Contains(v.Id)).ToList() };
+        if (exit is not null) exit = exit with { Surfaces = exit.Surfaces ?? exit.Volumes, Volumes = exit.Volumes.Where(v => legal.ImpassableVolumeIds.Contains(v.Id)).ToList() };
         var moves = legal.ModelIds.Select(id => new ModelRelocation(id, p.Models[id].Location,
-            new OnTable(new Placement(proposed[id], FacingOf(p, id, ghostYaws.TryGetValue(id, out var y) ? y : null, proposed[id].Horizontal, exit))))).ToList();
+            new OnTable(new Placement(proposed[id], FacingOf(p, id, ghostYaws.TryGetValue(id, out var y) ? y : null, proposed[id], exit))))).ToList();
         return new Destinations(moves, continues, regions is null ? null : Jumps(legal, proposed, regions));
     }
 
-    /// <summary>The jumps on the ghosts' paths; null when none jumps. The server rests each end on its open surface nearest the height given: the start's where it
-    /// leaves, the ghost's where it lands.</summary>
+    /// <summary>The jumps on the ghosts' paths; null when none jumps. The server rests each end on its open surface nearest the height given: over terrain with levels the
+    /// route's, else the start's where it leaves and the ghost's where it lands.</summary>
     static IReadOnlyList<ModelJump>? Jumps(MoveRegion legal, IReadOnlyDictionary<Guid, Point3> proposed, MoveRegions regions)
     {
         if (!regions.Jumps(legal.ModelIds)) return null;
-        var capped = regions.Allowance(proposed.ToDictionary(kv => kv.Key, kv => kv.Value.Horizontal)) < Math.Max(0, legal.Allowance);
+        var capped = regions.Allowance(proposed) < Math.Max(0, legal.Allowance);
         var jumps = new List<ModelJump>();
         foreach (var id in legal.ModelIds)
         {
-            if (regions.Jump(id) is not { } offer || regions.Start(id) is not { } start || start.Position.Horizontal.DistanceTo(proposed[id].Horizontal) <= 1e-6) continue;
-            if (regions.Route(id, proposed[id].Horizontal, capped) is not { Jump: { } at } route) continue;
+            if (regions.Jump(id) is not { } offer || regions.Start(id) is not { } start || !regions.Moves(id, proposed[id])) continue;
+            if (regions.Route(id, proposed[id], capped) is not { Jump: { } at } route) continue;
             Placement On(Point2 p, double z) => new(new Point3(p.X, p.Y, z), start.Yaw);
-            jumps.Add(new ModelJump(id, offer.Rule, On(route.Points[at], start.Position.Z), On(route.Points[at + 1], proposed[id].Z)));
+            var (leaves, lands) = route.Track is { Jump: { } leap } track ? (track.Points[leap].Z, track.Points[leap + 1].Z) : (start.Position.Z, proposed[id].Z);
+            jumps.Add(new ModelJump(id, offer.Rule, On(route.Points[at], leaves), On(route.Points[at + 1], lands)));
         }
         return jumps.Count > 0 ? jumps : null;
     }

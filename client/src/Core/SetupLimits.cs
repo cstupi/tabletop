@@ -43,7 +43,7 @@ public static partial class TextLimits
 /// </summary>
 public static class SetupLimits
 {
-    public const int Terrain = 64, Markers = 32;
+    public const int Terrain = TableState.MaxTerrain, Markers = 32;
     /// <summary>The toolbar's smallest table edge; the largest is the table's own bound.</summary>
     public const double MinEdge = 12, MaxEdge = Tabletop.Geometry.Table.MaxEdge;
 

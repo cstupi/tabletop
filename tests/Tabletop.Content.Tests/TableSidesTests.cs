@@ -10,7 +10,7 @@ public class TableSidesTests
         ZoneStyles.ShapesOf(style).Take(count == 0 ? int.MaxValue : count).Select((s, i) => new DeploymentZone(Guid.NewGuid(), s, i + 1)).ToList();
 
     static TerrainPlacement Piece(string name, double x, double y) =>
-        new(Guid.NewGuid(), VisualRef.OfBuiltin(name), new Point3(x, y, 0), new Yaw(0), 1, [new TerrainVolume(Guid.NewGuid(), RepoCatalog.Terrain[name].Volume)]);
+        new(Guid.NewGuid(), VisualRef.OfBuiltin(name), new Point3(x, y, 0), new Yaw(0), 1, [new TerrainVolume(Guid.NewGuid(), RepoCatalog.Terrain[name].Volumes[0])]);
 
     [Fact]
     public void Frontline_anchors_are_the_long_edge_bands()

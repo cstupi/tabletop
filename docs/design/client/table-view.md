@@ -49,7 +49,8 @@ setting or selection change at once.
 
 A terrain piece a model or placement ghost stands in draws its mesh see-through (`TerrainFade`, issue #129), so the models show: only volumes
 that hide a model count, cover or blocks line of sight (a forest, a ruin), and in is the base centre inside the footprint within the volume's
-heights (`Containment.VolumesContaining`). `TableView._Process` measures again whenever the terrain or a model or ghost node moves, a drag
+heights (`Containment.VolumesContaining`). A Solid is stood on, not in, so it fades only when raised and with a model beneath it (`Levels.Beneath`: a deck, an
+upper floor). `TableView._Process` measures again whenever the terrain or a model or ghost node moves, a drag
 included, and `TerrainNode.SetFaded` sets every mesh instance's `Transparency` (`TerrainFade.Transparency`, 0.85). The volumes and the
 Shift+B setting are untouched.
 
@@ -101,7 +102,9 @@ Godot physics is not used. Picking is a ray tested against `TableView.Pieces` AA
 plane (`Plane(Vector3.Up, 0).IntersectsRay`). A drag is `DragBodies` (`HeldBody`, `HeldEnd`, `Stationary`, `Walls`, `Models`, `Piece`;
 held pieces lift over spec). Lifted, every pick-up's start, a held model or setup terrain piece goes straight to the
 cursor, drawn over what is under it (`Collision.Hover`), and lands at the nearest clear spot (`Collision.Land`), marked
-by a ring (`LandingMarks`). In a charge Ask a landing within the Ask's `ContactGrace` of a `ContactWith` model is drawn flush against
+by a ring (`LandingMarks`). A model keeps the height it was picked up at (`Drag.Homes`, `HeldBody.Home`): it lands on that level where it is open under it, else on
+the open surface nearest it, wholly on a floor, and is drawn beneath a deck it would land beneath. The clamp, the route and the ruler read the landing's height.
+Raised past the highest surface with PageUp, the held models are lifted again with that surface as the height they keep. Terrain pieces land on the highest surface. In a charge Ask a landing within the Ask's `ContactGrace` of a `ContactWith` model is drawn flush against
 it (`DragBodies.Abutment`, `Collision.Abut`), where the server ends the charge. PageDown and PageUp step a level (`HoldLevel`); at a level a model goes through
 `Collision.Separate`, which slides each model along the walls and other bases that height and rests it nearest the level,
 and a terrain piece through `Collision.Clear` (out of what a turn swung it into) and `Collision.Follow` (straight to a free
@@ -276,7 +279,8 @@ the first time it is asked for:
 | --- | --- |
 | `MoveRegions.Bands(id)` | the area the model can reach, as triangles in three bands `MoveRegionNode.ShowBands` draws (`MoveBandLook`): owner ruling, *"the visible feedback to users should just show the furthest they could move accounting for both if they cross or go around the difficult"*, so it is one area, wherever the model gets round difficult terrain within the allowance or through it within the cap, split by what getting there costs: clear, only through difficult ground, only into terrain the Ask names dangerous to the move (spec `2026-11-09-move-area-bands-design.md`) |
 | `MoveRegions.Area(ids)` | the held models' areas drawn as one (`MoveReach.Union`): each band wherever any of them reaches a point in it, no two triangles of a band overlapping; kept per set of models; one model's is its own `Bands` |
-| `MoveRegions.Route(id, to, capped)` | the path a move there is measured along (`MoveReach.Route`); the ruler (`RulerNode`, `RulerPath.Lift`) draws it as a polyline and reads its length; the shortest once the unit is capped |
+| `MoveRegions.Levels(ids, jumps)` | the same area once per level a held model reaches (`LevelArea`: the height and its bands), each drawn at its height (`MoveRegionNode.MeshesOf`), the ground at the top of what stands there as on any table; one entry at 0 where no terrain with levels is in reach |
+| `MoveRegions.Route(id, to, capped)` | the path a move there is measured along (`MoveReach.Route`); the ruler (`RulerNode`, `RulerPath.Lift`) draws it as a polyline and reads its length; the shortest once the unit is capped; `to` is a `Point3`, its height the level the move ends on |
 | `MoveRegions.Clamp(id, target, cap)` | without Alt, the target, or the nearest point a path within the limit reaches (round walls and models too) |
 | `MoveRuler.Read(distance, allowance, minimum)` | `RulerReadout(Distance, Remaining, OverAllowance, UnderMinimum)` for a path's length |
 | `MoveRuler.UsedInFrame(Frame, modelId)` | distance already spent this activation, read out of the frame, so the readout and the region shrink after a mid-move checkpoint such as a cast |

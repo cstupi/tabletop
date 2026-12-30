@@ -10,10 +10,10 @@ namespace Tabletop.Client.Core;
 /// </summary>
 public sealed class MovePathCache(MoveRegions regions, IReadOnlyDictionary<Guid, PlacedModel> starts, MoveRegion legal, IReadOnlyList<WorldVolume> volumes)
 {
-    readonly Dictionary<Guid, (Point2 To, bool Capped, Yaw? Facing, ModelPath? Path)> _kept = new();
+    readonly Dictionary<Guid, (Point3 To, bool Capped, Yaw? Facing, ModelPath? Path)> _kept = new();
 
     /// <summary>MovePaths.Proposed for these ghosts, in the Ask's order, each ending at its facing in `facings`.</summary>
-    public IReadOnlyList<ModelPath> Proposed(IReadOnlyDictionary<Guid, Point2> to, bool capped = false, IReadOnlyDictionary<Guid, Yaw>? facings = null)
+    public IReadOnlyList<ModelPath> Proposed(IReadOnlyDictionary<Guid, Point3> to, bool capped = false, IReadOnlyDictionary<Guid, Yaw>? facings = null)
     {
         var paths = new List<ModelPath>();
         foreach (var id in legal.ModelIds)

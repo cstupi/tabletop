@@ -37,8 +37,11 @@ at random and it can be any playstyle like aggressive, fast, ambush, slower"*. G
   over 35%. The small armies are as they were. The creator picks the size when adding the AI ("Hard · 2,000 pts") and may
   change it until play starts (owner's choice); the small size comes first. It stays large when the lobby moves to the other game. Once the AI has brought its army, while
   deployment waits, another size is Remove and Add AI.
-  Medium against Medium, 40 games a pairing (800 in all), a draw as half: Robot Legions 60%, Battle Brothers 58%, Alien Hives 48%, Dark Elf Raiders 44% and Orc
-  Marauders 40%; Orcs 63%, Dwarves 55%, Human Empire 46%, Shadow Stalkers 43% and Chivalrous Kingdoms 43%. None loses to all four others.
+  A Hero joins a unit only for an aura that unit wants; otherwise the points go to another unit or a better one (owner: *"if we attach hero to armies it needs to provide
+  something other than toughness + attacks"*). One army has one: the Orc Marauders' Orc Leader, Gun Master to ten Orc Warriors.
+  Medium against Medium, 40 games a pairing (800 in all), a draw as half: Robot Legions 66% (owner: *"keep robot legions strong"*), Battle Brothers 61%, Dark Elf Raiders
+  47%, Orc Marauders 39% and Alien Hives 37%; Orcs 62%, Chivalrous Kingdoms 53%, Dwarves 51%, Shadow Stalkers 45% and Human Empire 40%. Alien Hives and Human Empire
+  lose to all four others; a Hero with a Regeneration aura did not change that.
 
 ## Non-goals
 

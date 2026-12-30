@@ -51,9 +51,9 @@ public partial class MovePathNode : Node3D
             // A ghost that stayed put keeps its marks: only the moved ones are laid again.
             if (!_marks.TryGetValue(path, out var marks)) marks = PathMarks.Of(path, vehicle(path.ModelId));
             kept[path] = marks;
-            var z = path.Start.Placement.Position.Z + 0.04;
             foreach (var m in marks)
             {
+                var z = path.HeightAt(m.Station) + 0.04;
                 var c = MovePaths.MarkColour(m, rgba, ink, Kept);
                 byLayer[(m.Kind, false)].Add((Place(m, z, 1), new Color(c.R, c.G, c.B, c.A)));
                 byLayer[(m.Kind, true)].Add((Place(m, z - 0.005, MovePaths.RimScale), rim));
@@ -99,7 +99,7 @@ public partial class MovePathNode : Node3D
     }
 
     /// <summary>The mark's instance transform: the shape (made in the table plane, +Y along the facing) turned to the facing, a left print mirrored, at
-    /// its point just over the start's height, `scale` times its size (the rim under it is larger) times the mark's own Size.</summary>
+    /// its point just over the height the base rests at there (ModelPath.HeightAt), `scale` times its size (the rim under it is larger) times the mark's own Size.</summary>
     static Transform3D Place(PathMark m, double z, double scale)
     {
         scale *= m.Size;

@@ -1,299 +1,12 @@
 {
-  "id": "01a2c355-60ba-7e3c-9a14-96ad4bd30590",
+  "id": "01a2c526-3e3e-7ef3-8680-2f74f969fb9f",
   "name": "Robot Legions",
   "gameSystem": "grimdark-future",
   "source": "ai",
   "units": [
     {
-      "id": "01a2c355-60b4-7d77-86d0-cbdb72d77f4d",
+      "id": "01a2c526-3e3d-7e3f-ae47-5661ec8fa9e3",
       "ordinal": 1,
-      "name": "Warriors (Hero, Tough(3), Burst Photon Rifle, Hand Weapon)",
-      "stats": {
-        "Quality": "4\u002B",
-        "Defense": "4\u002B"
-      },
-      "properties": [],
-      "models": [
-        {
-          "id": "01a2c355-60b3-7f68-9101-369a6b445170",
-          "ordinal": 1,
-          "name": "Warriors 1",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Slow"
-            },
-            {
-              "name": "Self-Repair"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-60b3-714b-9f87-ac75778c5bb0",
-              "name": "Ion Rifle",
-              "stats": {
-                "Attacks": "1",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "Shred"
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-60b3-796b-abdb-4ed83aeadabc",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        },
-        {
-          "id": "01a2c355-60b3-78ee-895a-6b30b43f19e7",
-          "ordinal": 2,
-          "name": "Warriors 2",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Slow"
-            },
-            {
-              "name": "Self-Repair"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-60b3-7f19-9aba-eb79058ff39d",
-              "name": "Ion Rifle",
-              "stats": {
-                "Attacks": "1",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "Shred"
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-60b3-789c-87a2-b518c792a731",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        },
-        {
-          "id": "01a2c355-60b3-752c-bfa9-fb0194574ef3",
-          "ordinal": 3,
-          "name": "Warriors 3",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Slow"
-            },
-            {
-              "name": "Self-Repair"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-60b3-71cd-bf08-838cad782be7",
-              "name": "Ion Rifle",
-              "stats": {
-                "Attacks": "1",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "Shred"
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-60b3-7988-a9f0-3d5fba0e999b",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        },
-        {
-          "id": "01a2c355-60b3-7b30-b40d-854dd882befa",
-          "ordinal": 4,
-          "name": "Warriors 4",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Slow"
-            },
-            {
-              "name": "Self-Repair"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-60b3-728d-906e-480da7ffb74b",
-              "name": "Ion Rifle",
-              "stats": {
-                "Attacks": "1",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "Shred"
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-60b3-7612-841f-e1ab007f3937",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        },
-        {
-          "id": "01a2c355-60b3-749c-90c4-c54c363059d7",
-          "ordinal": 5,
-          "name": "Warriors 5",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Slow"
-            },
-            {
-              "name": "Self-Repair"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-60b3-72de-9e1e-6ae40e2bcafc",
-              "name": "Ion Rifle",
-              "stats": {
-                "Attacks": "1",
-                "Range": "18\u0022"
-              },
-              "properties": [
-                {
-                  "name": "Shred"
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-60b3-7f49-9436-533f1b3edd9d",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        },
-        {
-          "id": "01a2c355-60b4-77d2-9605-9b6240348a45",
-          "ordinal": 6,
-          "name": "Robot Lord 1",
-          "stats": {
-            "Quality": "3\u002B",
-            "Defense": "3\u002B"
-          },
-          "properties": [
-            {
-              "name": "Hero"
-            },
-            {
-              "name": "Slow"
-            },
-            {
-              "name": "Tough",
-              "parameter": 3
-            },
-            {
-              "name": "Self-Repair"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-60b4-71d6-bb54-02b93f5e943b",
-              "name": "Burst Photon Rifle",
-              "stats": {
-                "Attacks": "3",
-                "Range": "24\u0022"
-              },
-              "properties": [
-                {
-                  "name": "Shatter"
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-60b4-725d-921e-1db4327eabd0",
-              "name": "Hand Weapon",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        }
-      ],
-      "points": 160
-    },
-    {
-      "id": "01a2c355-60b4-78a8-b704-8ef80fab4a3a",
-      "ordinal": 2,
       "name": "Warriors",
       "stats": {
         "Quality": "4\u002B",
@@ -302,7 +15,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-60b4-7d79-a785-db5b21f8283e",
+          "id": "01a2c526-3e3d-73c1-ab14-37fc55b89f91",
           "ordinal": 1,
           "name": "Warriors 1",
           "stats": {},
@@ -322,7 +35,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7cc8-9240-80ca81122a86",
+              "id": "01a2c526-3e3d-7c64-bcf1-05de64e2d3ce",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -335,7 +48,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7024-9bd2-86d654ff4237",
+              "id": "01a2c526-3e3d-7e18-9861-85b2b6f447cc",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -346,7 +59,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-73c7-b458-2197cbc8e5b5",
+          "id": "01a2c526-3e3d-7f82-bb84-cfbe479f5fec",
           "ordinal": 2,
           "name": "Warriors 2",
           "stats": {},
@@ -366,7 +79,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-715b-82bf-97e54b91584b",
+              "id": "01a2c526-3e3d-7df9-b972-841983d846fd",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -379,7 +92,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7201-a43f-fab1f1ef4650",
+              "id": "01a2c526-3e3d-7404-918c-e79e0ee527d0",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -390,7 +103,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-72c2-a97a-6f86208d8dc6",
+          "id": "01a2c526-3e3d-7e8a-ba9c-2fc4f1ba7a6e",
           "ordinal": 3,
           "name": "Warriors 3",
           "stats": {},
@@ -410,7 +123,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7835-a101-971024e218ca",
+              "id": "01a2c526-3e3d-7f9c-9760-a1cf18e05426",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -423,7 +136,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-71d8-8ef2-8bed31b01a34",
+              "id": "01a2c526-3e3d-78e6-b9c4-ce57354c032b",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -434,7 +147,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-77e8-b6e2-760887757f13",
+          "id": "01a2c526-3e3d-7f04-bbc8-f83c96d18bb7",
           "ordinal": 4,
           "name": "Warriors 4",
           "stats": {},
@@ -454,7 +167,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7f02-9079-4e6bc48e69a0",
+              "id": "01a2c526-3e3d-70ff-bd5c-1a69f06e214f",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -467,7 +180,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7e34-8f9f-ad56c51b80db",
+              "id": "01a2c526-3e3d-7dff-b51f-064c7213c014",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -478,7 +191,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7543-94f8-8b27a012751a",
+          "id": "01a2c526-3e3d-7c1d-8ed4-c5e86dc17262",
           "ordinal": 5,
           "name": "Warriors 5",
           "stats": {},
@@ -498,7 +211,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7402-a4c8-1d6eba414796",
+              "id": "01a2c526-3e3d-725a-904d-5c27c94a1420",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -511,7 +224,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-73a9-b473-86bc11eb481f",
+              "id": "01a2c526-3e3d-7ced-a3b2-09b4f3f80f2a",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -522,7 +235,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7f66-9187-0ec25a8e3790",
+          "id": "01a2c526-3e3d-74e4-8dc0-7ffb5fea076f",
           "ordinal": 6,
           "name": "Warriors 6",
           "stats": {},
@@ -542,7 +255,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-77ab-a119-812a0ebf4d1c",
+              "id": "01a2c526-3e3d-71a9-b124-a0dea94516a5",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -555,7 +268,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7a6e-8fba-87837386bc04",
+              "id": "01a2c526-3e3d-7d90-8a6f-1fbb70be5d97",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -566,7 +279,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-77db-aeeb-611777b670df",
+          "id": "01a2c526-3e3d-7bc5-b94d-211b0c1a5b2f",
           "ordinal": 7,
           "name": "Warriors 7",
           "stats": {},
@@ -586,7 +299,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7cbd-a5bc-32e0e4f4d896",
+              "id": "01a2c526-3e3d-7350-97d7-18920af054a7",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -599,7 +312,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7685-827f-1c6bd16e8017",
+              "id": "01a2c526-3e3d-70fc-adc7-18ee2a340d7e",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -610,7 +323,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7117-bf32-d295af747f2f",
+          "id": "01a2c526-3e3d-7275-9f51-d48bf82c15c6",
           "ordinal": 8,
           "name": "Warriors 8",
           "stats": {},
@@ -630,7 +343,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7bca-924d-7b56052e9b6e",
+              "id": "01a2c526-3e3d-7c41-9b82-f962abe82922",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -643,7 +356,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7342-af57-c5fe15a966fe",
+              "id": "01a2c526-3e3d-7335-9ff6-6b8d7a145b9d",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -654,7 +367,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7f8a-8399-90a83cac12f5",
+          "id": "01a2c526-3e3d-74f0-96de-b1bae7a9229c",
           "ordinal": 9,
           "name": "Warriors 9",
           "stats": {},
@@ -674,7 +387,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7509-ac4f-7cece662de2a",
+              "id": "01a2c526-3e3d-7e1c-a693-17c0d169f69d",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -687,7 +400,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-77bd-a6c0-f26e4013ec08",
+              "id": "01a2c526-3e3d-7404-89c7-046c470644ae",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -698,7 +411,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7de8-8a8a-3bcf9b2fbc73",
+          "id": "01a2c526-3e3d-74ac-9cbe-3cf22126be4f",
           "ordinal": 10,
           "name": "Warriors 10",
           "stats": {},
@@ -718,7 +431,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7914-a114-9e2cf09c66e8",
+              "id": "01a2c526-3e3d-7459-ae74-d8810208f9cf",
               "name": "Ion Rifle",
               "stats": {
                 "Attacks": "1",
@@ -731,7 +444,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7e1a-abc9-5f5d44b89814",
+              "id": "01a2c526-3e3d-7b5d-9697-450e7d529d7d",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -745,9 +458,9 @@
       "points": 160
     },
     {
-      "id": "01a2c355-60b7-7738-8cd1-581727fce9b4",
-      "ordinal": 3,
-      "name": "Eternals (Hero, Tough(3), Wrist-Spark, Legion Glaive)",
+      "id": "01a2c526-3e3d-7020-9a8c-6fac9b167c0b",
+      "ordinal": 2,
+      "name": "Eternals #1",
       "stats": {
         "Quality": "3\u002B",
         "Defense": "2\u002B"
@@ -755,7 +468,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-60b4-79ff-b0b6-1a481124e5f1",
+          "id": "01a2c526-3e3d-703b-88c1-c26e1b67125d",
           "ordinal": 1,
           "name": "Eternals 1",
           "stats": {},
@@ -775,7 +488,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7a2b-8b85-24f74886ffb9",
+              "id": "01a2c526-3e3d-720c-a0e7-686ed56b7e2d",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -791,7 +504,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7f19-8175-f3f491e4846a",
+              "id": "01a2c526-3e3d-733d-8376-1c5e0eee8947",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -802,7 +515,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7b6a-be4e-e542bf893be6",
+          "id": "01a2c526-3e3d-7dfc-a08f-ec51c3699fb2",
           "ordinal": 2,
           "name": "Eternals 2",
           "stats": {},
@@ -822,7 +535,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7dbb-b9e3-7441798a0bf5",
+              "id": "01a2c526-3e3d-7516-a6bf-bca7bf02dc58",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -838,7 +551,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-745e-926a-95a327d013c3",
+              "id": "01a2c526-3e3d-7ca9-b094-eb48e7e2df4a",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -849,7 +562,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7662-8497-e8d03e5eb83b",
+          "id": "01a2c526-3e3d-7582-b412-5db69b81d1dd",
           "ordinal": 3,
           "name": "Eternals 3",
           "stats": {},
@@ -869,7 +582,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-768c-8d77-bd7e815b79c8",
+              "id": "01a2c526-3e3d-7c75-8c33-be87ece26bfa",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -885,7 +598,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7f06-8193-7b37598a8a78",
+              "id": "01a2c526-3e3d-7e9a-abd6-aacc18f5f124",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -896,7 +609,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-71a4-97f1-2f6229857138",
+          "id": "01a2c526-3e3d-73db-aa90-b1d67542c50a",
           "ordinal": 4,
           "name": "Eternals 4",
           "stats": {},
@@ -916,7 +629,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7c87-9158-f1a3bf76fe10",
+              "id": "01a2c526-3e3d-7dc2-946f-e30eb5fb1e3a",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -932,7 +645,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7c76-8d4c-7931af54e5fa",
+              "id": "01a2c526-3e3d-7615-817c-4649cf489f86",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -943,7 +656,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7011-8a57-2739374372ca",
+          "id": "01a2c526-3e3d-7b2e-ab55-acbd4de8b2f0",
           "ordinal": 5,
           "name": "Eternals 5",
           "stats": {},
@@ -963,7 +676,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7978-996f-1390cd1c307e",
+              "id": "01a2c526-3e3d-7201-b8e4-c17501169a5a",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -979,7 +692,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-76a9-b9f8-a629246a1f18",
+              "id": "01a2c526-3e3d-7552-bf6b-18f78d255922",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -990,7 +703,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7eee-b248-77d1d01ee319",
+          "id": "01a2c526-3e3d-788f-8b90-1ea12202e7c5",
           "ordinal": 6,
           "name": "Eternals 6",
           "stats": {},
@@ -1010,7 +723,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7f00-a82b-a59a5ab2837a",
+              "id": "01a2c526-3e3d-7060-84b6-38a919ad1412",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1026,7 +739,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7145-8e83-2c05501295e6",
+              "id": "01a2c526-3e3d-7ed3-859b-df851c138136",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1037,7 +750,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7606-9009-ee9d8a595bc7",
+          "id": "01a2c526-3e3d-7066-8ad2-aaace7378d23",
           "ordinal": 7,
           "name": "Eternals 7",
           "stats": {},
@@ -1057,7 +770,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-75cc-a855-4eecf7400b46",
+              "id": "01a2c526-3e3d-7520-89d7-a1d73b2aa388",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1073,7 +786,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-73b4-b224-1f573cfb7ce6",
+              "id": "01a2c526-3e3d-703b-8a27-45a4ef51cf3e",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1084,7 +797,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7ca6-b6a9-b10b91af428c",
+          "id": "01a2c526-3e3d-76d8-a818-cb1fd2d5d0b6",
           "ordinal": 8,
           "name": "Eternals 8",
           "stats": {},
@@ -1104,7 +817,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-7bda-a184-86a530e14147",
+              "id": "01a2c526-3e3d-7f0a-81d2-5107adc082fb",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1120,7 +833,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-74ca-b565-6a5a1e81c310",
+              "id": "01a2c526-3e3d-7861-b7e9-99f02e35b182",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1131,7 +844,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-7001-ad39-e3882477c301",
+          "id": "01a2c526-3e3d-738c-afa3-daf60fbb1c53",
           "ordinal": 9,
           "name": "Eternals 9",
           "stats": {},
@@ -1151,7 +864,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-75a8-b01f-7d4da8e3bac6",
+              "id": "01a2c526-3e3d-7642-81f1-a339ebd6df31",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1167,7 +880,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-7ee1-97a2-dacabe9164ec",
+              "id": "01a2c526-3e3d-7d8b-906c-520c87d00663",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1178,7 +891,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b4-74b4-9e15-b4ac65c79150",
+          "id": "01a2c526-3e3d-7bab-8f65-24fb5805348e",
           "ordinal": 10,
           "name": "Eternals 10",
           "stats": {},
@@ -1198,7 +911,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b4-78bf-971b-223b0a118b78",
+              "id": "01a2c526-3e3d-7d47-bd83-98a38a051677",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1214,7 +927,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b4-728c-9c06-80c58da49b6e",
+              "id": "01a2c526-3e3d-799a-a36b-696b7fd3ef87",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1223,79 +936,14 @@
             }
           ],
           "armyBook": "4k5amkxoybdiqotm"
-        },
-        {
-          "id": "01a2c355-60b7-7809-8491-ac2bed8fe95d",
-          "ordinal": 11,
-          "name": "Robot Lord 1",
-          "stats": {
-            "Quality": "3\u002B",
-            "Defense": "3\u002B"
-          },
-          "properties": [
-            {
-              "name": "Hero"
-            },
-            {
-              "name": "Slow"
-            },
-            {
-              "name": "Tough",
-              "parameter": 3
-            },
-            {
-              "name": "Self-Repair"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.2598425196850394,
-            "b": 1.2598425196850394
-          },
-          "height": 1.2499999999999998,
-          "weapons": [
-            {
-              "id": "01a2c355-60b7-7e17-951b-6d580a181983",
-              "name": "Wrist-Spark",
-              "stats": {
-                "Attacks": "1",
-                "Range": "6\u0022"
-              },
-              "properties": [
-                {
-                  "name": "Ignores Cover"
-                },
-                {
-                  "name": "Reliable"
-                },
-                {
-                  "name": "Assault"
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-60b7-78d5-9612-1e19477cea07",
-              "name": "Legion Glaive",
-              "stats": {
-                "Attacks": "3"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 2
-                }
-              ]
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
         }
       ],
-      "points": 355
+      "points": 270
     },
     {
-      "id": "01a2c355-60b7-7907-9b41-9e269059bb8e",
-      "ordinal": 4,
-      "name": "Eternals",
+      "id": "01a2c526-3e3d-7349-a975-e0ffcd1c1d78",
+      "ordinal": 3,
+      "name": "Eternals #2",
       "stats": {
         "Quality": "3\u002B",
         "Defense": "2\u002B"
@@ -1303,7 +951,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-60b7-7596-9daa-d640b87a12c2",
+          "id": "01a2c526-3e3d-7dc6-a34e-25f9e502deb4",
           "ordinal": 1,
           "name": "Eternals 1",
           "stats": {},
@@ -1323,7 +971,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7931-adf3-0d230185e21e",
+              "id": "01a2c526-3e3d-7164-909e-3e4b962cde8d",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1339,7 +987,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b7-7ee5-be5d-6cf851d0866f",
+              "id": "01a2c526-3e3d-7294-9e12-80c0bf856b0e",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1350,7 +998,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-7f49-bc4b-f4954aa17c4a",
+          "id": "01a2c526-3e3d-77c5-9dcc-18de3789f3e8",
           "ordinal": 2,
           "name": "Eternals 2",
           "stats": {},
@@ -1370,7 +1018,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7171-90f7-19632ef20faf",
+              "id": "01a2c526-3e3d-7575-8805-fa456eade5b0",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1386,7 +1034,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b7-75a6-a206-230f843eda2e",
+              "id": "01a2c526-3e3d-740e-b4bd-f9dc20ea62fc",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1397,7 +1045,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-7c7a-b3ab-17a9b589a243",
+          "id": "01a2c526-3e3d-7c18-968f-8df03c884348",
           "ordinal": 3,
           "name": "Eternals 3",
           "stats": {},
@@ -1417,7 +1065,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7738-a0b6-76938781a959",
+              "id": "01a2c526-3e3d-774b-afe0-a79621457a9d",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1433,7 +1081,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b7-70a9-9d74-d02f38d290f4",
+              "id": "01a2c526-3e3d-79ca-991a-ac095c850006",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1444,7 +1092,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-7fab-92fb-f19b52771a62",
+          "id": "01a2c526-3e3d-7d7d-b853-637f553386c6",
           "ordinal": 4,
           "name": "Eternals 4",
           "stats": {},
@@ -1464,7 +1112,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-794e-997c-85d59560f98f",
+              "id": "01a2c526-3e3d-7c6b-b1d8-b4e6cf7ab41f",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1480,7 +1128,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b7-76f8-9946-636b55af57aa",
+              "id": "01a2c526-3e3d-79b7-a06f-15a6f0399eba",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1491,7 +1139,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-73c2-99f1-863ae38023e9",
+          "id": "01a2c526-3e3d-730f-b4bc-44c93830afa4",
           "ordinal": 5,
           "name": "Eternals 5",
           "stats": {},
@@ -1511,7 +1159,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7f7f-bb58-a08b31677432",
+              "id": "01a2c526-3e3d-792e-a000-8fc8c98a7dda",
               "name": "Transonic Carbine",
               "stats": {
                 "Attacks": "1",
@@ -1527,7 +1175,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b7-7793-9738-38d66fb091b8",
+              "id": "01a2c526-3e3d-71fe-90a1-ea6b933b33f9",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -1541,8 +1189,8 @@
       "points": 135
     },
     {
-      "id": "01a2c355-60b7-7216-90b2-e66de8cc1bb8",
-      "ordinal": 5,
+      "id": "01a2c526-3e3d-79dc-a742-82ad95ddc891",
+      "ordinal": 4,
       "name": "Guardians",
       "stats": {
         "Quality": "3\u002B",
@@ -1551,7 +1199,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-60b7-72a1-933a-741134a6aa27",
+          "id": "01a2c526-3e3d-7f18-9a9e-a46e9b3dcdec",
           "ordinal": 1,
           "name": "Guardians 1",
           "stats": {},
@@ -1571,7 +1219,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7dc2-8a91-ab26694e5760",
+              "id": "01a2c526-3e3d-71c9-b195-c54de59a8f1d",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1590,7 +1238,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-75ac-b29a-595862391984",
+          "id": "01a2c526-3e3d-7892-9e06-d1dd2b50fdc6",
           "ordinal": 2,
           "name": "Guardians 2",
           "stats": {},
@@ -1610,7 +1258,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-712c-8bc1-b46e0e8e9f91",
+              "id": "01a2c526-3e3d-7977-96ee-bd58c1c37ad3",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1629,7 +1277,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-7424-9581-c66e0899e2a1",
+          "id": "01a2c526-3e3d-7a7f-bb24-8efcf02e35ae",
           "ordinal": 3,
           "name": "Guardians 3",
           "stats": {},
@@ -1649,7 +1297,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-72c9-b865-cd7e0941e502",
+              "id": "01a2c526-3e3d-7515-9c51-92798d2c17bf",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1668,7 +1316,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-766f-b599-4b6a876b3756",
+          "id": "01a2c526-3e3d-791f-8061-8338a38cb5b7",
           "ordinal": 4,
           "name": "Guardians 4",
           "stats": {},
@@ -1688,7 +1336,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-70f5-9c91-d9a75cd17c4d",
+              "id": "01a2c526-3e3d-75b2-aca2-820f57de7310",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1707,7 +1355,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-72ce-92b5-83c6e61cb9a2",
+          "id": "01a2c526-3e3d-7a0c-aa32-0a9eebb80354",
           "ordinal": 5,
           "name": "Guardians 5",
           "stats": {},
@@ -1727,7 +1375,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7314-bf84-a3f83d5a5f07",
+              "id": "01a2c526-3e3d-7324-96e1-7e3470ed9188",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1746,7 +1394,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-7ce1-ab57-69ec6d9108fd",
+          "id": "01a2c526-3e3d-702a-822e-80d25fe1306d",
           "ordinal": 6,
           "name": "Guardians 6",
           "stats": {},
@@ -1766,7 +1414,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7cd0-90b8-125cf8f3d702",
+              "id": "01a2c526-3e3d-77b2-9c04-949d8190564b",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1785,7 +1433,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-72f8-8c99-097e1f96c2be",
+          "id": "01a2c526-3e3d-736b-bd72-5e9f9df8c9e0",
           "ordinal": 7,
           "name": "Guardians 7",
           "stats": {},
@@ -1805,7 +1453,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7a4e-bb61-2c72aae52f32",
+              "id": "01a2c526-3e3d-7774-a12d-db8d1235ee11",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1824,7 +1472,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-7a7f-8f40-9bc5444280fb",
+          "id": "01a2c526-3e3d-7c18-9658-d448a06fe228",
           "ordinal": 8,
           "name": "Guardians 8",
           "stats": {},
@@ -1844,7 +1492,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7281-8a78-97f0a9baf18b",
+              "id": "01a2c526-3e3d-7690-b563-fb5d97ff2c0f",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1863,7 +1511,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-78ab-af98-874b2d1fb989",
+          "id": "01a2c526-3e3d-7290-9cd2-731753964432",
           "ordinal": 9,
           "name": "Guardians 9",
           "stats": {},
@@ -1883,7 +1531,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-71d9-85a7-ea70bd352b3e",
+              "id": "01a2c526-3e3d-7d46-888e-0c7985c002db",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1902,7 +1550,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b7-73a6-9765-0e6d7895bb6a",
+          "id": "01a2c526-3e3d-7640-9694-eab188c60655",
           "ordinal": 10,
           "name": "Guardians 10",
           "stats": {},
@@ -1922,7 +1570,7 @@
           "height": 1.2499999999999998,
           "weapons": [
             {
-              "id": "01a2c355-60b7-7fc6-b08e-5861d202e370",
+              "id": "01a2c526-3e3d-794a-b727-aebe0ac0f36a",
               "name": "Doom Scythe",
               "stats": {
                 "Attacks": "1"
@@ -1944,140 +1592,74 @@
       "points": 190
     },
     {
-      "id": "01a2c355-60b7-7076-9870-6045a10a2a77",
+      "id": "01a2c526-3e3d-7ce4-aa7d-6f6b1299f6f9",
+      "ordinal": 5,
+      "name": "Heavy Annihilator (Plasma Ray Cannon)",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3e3d-7a76-9b5d-f3f2ad24a232",
+          "ordinal": 1,
+          "name": "Heavy Annihilator 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3e3d-770c-bd25-e7de766db81b",
+              "name": "Plasma Ray Cannon",
+              "stats": {
+                "Attacks": "2",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3e3d-75aa-8c6d-860fff11a3f8",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 190
+    },
+    {
+      "id": "01a2c526-3e3d-7158-8ba9-5b1eab0cbcbe",
       "ordinal": 6,
-      "name": "Heavy Annihilator #1",
-      "stats": {
-        "Quality": "3\u002B",
-        "Defense": "3\u002B"
-      },
-      "properties": [],
-      "models": [
-        {
-          "id": "01a2c355-60b7-723c-88ee-6e4bba3aee18",
-          "ordinal": 1,
-          "name": "Heavy Annihilator 1",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Tough",
-              "parameter": 6
-            },
-            {
-              "name": "Self-Repair"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 2.362204724409449,
-            "b": 2.362204724409449
-          },
-          "height": 3,
-          "weapons": [
-            {
-              "id": "01a2c355-60b7-75de-9935-772df0504dce",
-              "name": "Plasma Ray Cannon",
-              "stats": {
-                "Attacks": "2",
-                "Range": "30\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 2
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-60b7-78c0-8371-b28c6b3434e3",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "2"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        }
-      ],
-      "points": 190
-    },
-    {
-      "id": "01a2c355-60b7-7693-ae17-0d9cefa85588",
-      "ordinal": 7,
-      "name": "Heavy Annihilator #2",
-      "stats": {
-        "Quality": "3\u002B",
-        "Defense": "3\u002B"
-      },
-      "properties": [],
-      "models": [
-        {
-          "id": "01a2c355-60b7-7d1b-8c7d-3bf37af842d2",
-          "ordinal": 1,
-          "name": "Heavy Annihilator 1",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Tough",
-              "parameter": 6
-            },
-            {
-              "name": "Self-Repair"
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 2.362204724409449,
-            "b": 2.362204724409449
-          },
-          "height": 3,
-          "weapons": [
-            {
-              "id": "01a2c355-60b7-7b94-8524-665d0048f0b6",
-              "name": "Plasma Ray Cannon",
-              "stats": {
-                "Attacks": "2",
-                "Range": "30\u0022"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 2
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
-                }
-              ]
-            },
-            {
-              "id": "01a2c355-60b7-7135-b66f-ce16432917f7",
-              "name": "Strike",
-              "stats": {
-                "Attacks": "2"
-              },
-              "properties": []
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        }
-      ],
-      "points": 190
-    },
-    {
-      "id": "01a2c355-60b8-7460-ac57-7ae82dc7ddfa",
-      "ordinal": 8,
       "name": "Annihilators",
       "stats": {
         "Quality": "3\u002B",
@@ -2086,7 +1668,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-60b8-72fd-a315-d7af587600b9",
+          "id": "01a2c526-3e3d-757f-8f03-36d7d4f6ab12",
           "ordinal": 1,
           "name": "Annihilators 1",
           "stats": {},
@@ -2110,7 +1692,7 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-60b8-7315-ae6c-6e44b418a305",
+              "id": "01a2c526-3e3d-7521-89bc-24ffba0e6e5e",
               "name": "Fusion Ray",
               "stats": {
                 "Attacks": "1",
@@ -2128,7 +1710,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b8-727e-9b30-f625eab08c31",
+              "id": "01a2c526-3e3d-798f-8afa-bffc2550876b",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -2139,7 +1721,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b8-76d6-b583-2e4e60b81cda",
+          "id": "01a2c526-3e3d-7b94-98c1-57bc8c57c9b3",
           "ordinal": 2,
           "name": "Annihilators 2",
           "stats": {},
@@ -2163,7 +1745,7 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-60b8-7cab-ae53-17260f88ee0c",
+              "id": "01a2c526-3e3d-7638-9fac-67b2dddc49a4",
               "name": "Fusion Ray",
               "stats": {
                 "Attacks": "1",
@@ -2181,7 +1763,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b8-7147-9792-29e766bf7856",
+              "id": "01a2c526-3e3d-752b-a4e8-f7dcd678d15e",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -2192,7 +1774,7 @@
           "armyBook": "4k5amkxoybdiqotm"
         },
         {
-          "id": "01a2c355-60b8-7b59-bbb6-db73b127b06e",
+          "id": "01a2c526-3e3d-7e5b-8ece-9bbd68dfa6c3",
           "ordinal": 3,
           "name": "Annihilators 3",
           "stats": {},
@@ -2216,7 +1798,7 @@
           "height": 1.5,
           "weapons": [
             {
-              "id": "01a2c355-60b8-718e-ae33-1b8ed160969a",
+              "id": "01a2c526-3e3d-7868-9ff4-e7c2178e7972",
               "name": "Fusion Ray",
               "stats": {
                 "Attacks": "1",
@@ -2234,7 +1816,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b8-7f9c-8708-61ece55c901b",
+              "id": "01a2c526-3e3d-7bf5-80e9-323f5ad7cca1",
               "name": "Strike",
               "stats": {
                 "Attacks": "1"
@@ -2248,165 +1830,8 @@
       "points": 285
     },
     {
-      "id": "01a2c355-60b8-7c35-8a8a-dfc4078002c2",
-      "ordinal": 9,
-      "name": "Tri-Scorpions",
-      "stats": {
-        "Quality": "3\u002B",
-        "Defense": "3\u002B"
-      },
-      "properties": [],
-      "models": [
-        {
-          "id": "01a2c355-60b8-7a8b-9e92-3a52b1b92ddc",
-          "ordinal": 1,
-          "name": "Tri-Scorpions 1",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Tough",
-              "parameter": 3
-            },
-            {
-              "name": "Self-Repair"
-            },
-            {
-              "name": "Ravage",
-              "parameter": 2
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.968503937007874,
-            "b": 1.968503937007874
-          },
-          "height": 2,
-          "weapons": [
-            {
-              "id": "01a2c355-60b8-7ff1-b7ec-167d9f7e5478",
-              "name": "Dual Uranium Daggers",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
-                }
-              ]
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        },
-        {
-          "id": "01a2c355-60b8-74b4-873b-a866019d7442",
-          "ordinal": 2,
-          "name": "Tri-Scorpions 2",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Tough",
-              "parameter": 3
-            },
-            {
-              "name": "Self-Repair"
-            },
-            {
-              "name": "Ravage",
-              "parameter": 2
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.968503937007874,
-            "b": 1.968503937007874
-          },
-          "height": 2,
-          "weapons": [
-            {
-              "id": "01a2c355-60b8-767d-91aa-13f8024f4671",
-              "name": "Dual Uranium Daggers",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
-                }
-              ]
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        },
-        {
-          "id": "01a2c355-60b8-75c7-ba76-f719eb949acc",
-          "ordinal": 3,
-          "name": "Tri-Scorpions 3",
-          "stats": {},
-          "properties": [
-            {
-              "name": "Strider"
-            },
-            {
-              "name": "Tough",
-              "parameter": 3
-            },
-            {
-              "name": "Self-Repair"
-            },
-            {
-              "name": "Ravage",
-              "parameter": 2
-            }
-          ],
-          "base": {
-            "shape": "circle",
-            "a": 1.968503937007874,
-            "b": 1.968503937007874
-          },
-          "height": 2,
-          "weapons": [
-            {
-              "id": "01a2c355-60b8-7fd0-9550-2d607388f8ee",
-              "name": "Dual Uranium Daggers",
-              "stats": {
-                "Attacks": "1"
-              },
-              "properties": [
-                {
-                  "name": "AP",
-                  "parameter": 1
-                },
-                {
-                  "name": "Blast",
-                  "parameter": 3
-                }
-              ]
-            }
-          ],
-          "armyBook": "4k5amkxoybdiqotm"
-        }
-      ],
-      "points": 210
-    },
-    {
-      "id": "01a2c355-60b8-7341-83d7-90ca728afd35",
-      "ordinal": 10,
+      "id": "01a2c526-3e3d-782a-9151-884ab220358c",
+      "ordinal": 7,
       "name": "Forge Spider",
       "stats": {
         "Quality": "4\u002B",
@@ -2415,7 +1840,7 @@
       "properties": [],
       "models": [
         {
-          "id": "01a2c355-60b8-747a-9b2e-299abadc60b4",
+          "id": "01a2c526-3e3d-7c78-823e-7ef2c01c8468",
           "ordinal": 1,
           "name": "Forge Spider 1",
           "stats": {},
@@ -2439,7 +1864,7 @@
           "height": 4,
           "weapons": [
             {
-              "id": "01a2c355-60b8-74f4-b3c2-1b81732e60a2",
+              "id": "01a2c526-3e3d-77fa-b8fb-e517820d52ac",
               "name": "Radium Cannon",
               "stats": {
                 "Attacks": "2",
@@ -2453,7 +1878,7 @@
               ]
             },
             {
-              "id": "01a2c355-60b8-7e02-9ea8-912a9ba88532",
+              "id": "01a2c526-3e3d-762d-abf0-0898815df93f",
               "name": "Spider Fangs",
               "stats": {
                 "Attacks": "2"
@@ -2469,6 +1894,403 @@
         }
       ],
       "points": 125
+    },
+    {
+      "id": "01a2c526-3e3d-72a7-9aeb-f106f1803ef7",
+      "ordinal": 8,
+      "name": "Tri-Scorpions #1",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3e3d-7beb-959f-c85327eff01b",
+          "ordinal": 1,
+          "name": "Tri-Scorpions 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Self-Repair"
+            },
+            {
+              "name": "Ravage",
+              "parameter": 2
+            },
+            {
+              "name": "Rending in Melee"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.968503937007874,
+            "b": 1.968503937007874
+          },
+          "height": 2,
+          "weapons": [
+            {
+              "id": "01a2c526-3e3d-77b9-b76d-f791a6a0c062",
+              "name": "Dual Uranium Daggers",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2c526-3e3d-7d88-8785-aec4c6bd1ac5",
+          "ordinal": 2,
+          "name": "Tri-Scorpions 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Self-Repair"
+            },
+            {
+              "name": "Ravage",
+              "parameter": 2
+            },
+            {
+              "name": "Rending in Melee"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.968503937007874,
+            "b": 1.968503937007874
+          },
+          "height": 2,
+          "weapons": [
+            {
+              "id": "01a2c526-3e3d-7cdf-929f-f58aff7d11b4",
+              "name": "Dual Uranium Daggers",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2c526-3e3d-7cfc-bd71-a5c6ecdbf0e7",
+          "ordinal": 3,
+          "name": "Tri-Scorpions 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Self-Repair"
+            },
+            {
+              "name": "Ravage",
+              "parameter": 2
+            },
+            {
+              "name": "Rending in Melee"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.968503937007874,
+            "b": 1.968503937007874
+          },
+          "height": 2,
+          "weapons": [
+            {
+              "id": "01a2c526-3e3d-7229-81cc-7506fc50f349",
+              "name": "Dual Uranium Daggers",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 225
+    },
+    {
+      "id": "01a2c526-3e3e-75ca-9aad-46b8a6284e5e",
+      "ordinal": 9,
+      "name": "Tri-Scorpions #2",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3e3e-75f8-9f15-12e6b2dea5c5",
+          "ordinal": 1,
+          "name": "Tri-Scorpions 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Self-Repair"
+            },
+            {
+              "name": "Ravage",
+              "parameter": 2
+            },
+            {
+              "name": "Rending in Melee"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.968503937007874,
+            "b": 1.968503937007874
+          },
+          "height": 2,
+          "weapons": [
+            {
+              "id": "01a2c526-3e3e-7f68-a5e7-a90aaadd510c",
+              "name": "Dual Uranium Daggers",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2c526-3e3e-7d3e-946a-ede394769193",
+          "ordinal": 2,
+          "name": "Tri-Scorpions 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Self-Repair"
+            },
+            {
+              "name": "Ravage",
+              "parameter": 2
+            },
+            {
+              "name": "Rending in Melee"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.968503937007874,
+            "b": 1.968503937007874
+          },
+          "height": 2,
+          "weapons": [
+            {
+              "id": "01a2c526-3e3e-7532-8a4a-628dd66c9d52",
+              "name": "Dual Uranium Daggers",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        },
+        {
+          "id": "01a2c526-3e3e-76a6-9f65-733f473b347d",
+          "ordinal": 3,
+          "name": "Tri-Scorpions 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Self-Repair"
+            },
+            {
+              "name": "Ravage",
+              "parameter": 2
+            },
+            {
+              "name": "Rending in Melee"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.968503937007874,
+            "b": 1.968503937007874
+          },
+          "height": 2,
+          "weapons": [
+            {
+              "id": "01a2c526-3e3e-7001-b217-9d0a1ac70158",
+              "name": "Dual Uranium Daggers",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 225
+    },
+    {
+      "id": "01a2c526-3e3e-7052-9fab-d189fad12959",
+      "ordinal": 10,
+      "name": "Heavy Annihilator (Radium Ray Cannon)",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3e3e-760b-a2ab-5d7d835d271d",
+          "ordinal": 1,
+          "name": "Heavy Annihilator 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Strider"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Self-Repair"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3e3e-76a0-b237-014c09ebdaa0",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3e3e-720e-b430-1e5bb5deee27",
+              "name": "Radium Ray Cannon",
+              "stats": {
+                "Attacks": "4",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 3
+                },
+                {
+                  "name": "Unstoppable"
+                }
+              ]
+            }
+          ],
+          "armyBook": "4k5amkxoybdiqotm"
+        }
+      ],
+      "points": 195
     }
   ],
   "edition": "3.6",

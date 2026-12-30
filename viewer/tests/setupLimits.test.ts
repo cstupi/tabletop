@@ -13,16 +13,16 @@ const marker = (x: number, y: number, diameter: number): Marker => ({
 
 describe('setup limits', () => {
   it('headings count against the caps', () => {
-    expect(terrainHeading(draft(3))).toBe('Terrain (3/64)');
+    expect(terrainHeading(draft(3))).toBe('Terrain (3/128)');
     expect(objectivesHeading(draft(0, [marker(1, 1, 1)]))).toBe('Objectives (1/32)');
     expect(terrainHeading(null)).toBe('Terrain');
   });
 
-  it('cannotAddTerrain at 64 and for a batch', () => {
+  it('cannotAddTerrain at 128 and for a batch', () => {
     expect(cannotAddTerrain(null)).toBe('The table has not arrived yet.');
-    expect(cannotAddTerrain(draft(63))).toBeNull();
-    expect(cannotAddTerrain(draft(64))).toBe('The table holds at most 64 terrain pieces: remove some first.');
-    expect(cannotAddTerrain(draft(60), 5)).toBe('These 5 pieces would take the table past 64 terrain pieces (it has 60): remove some first.');
+    expect(cannotAddTerrain(draft(127))).toBeNull();
+    expect(cannotAddTerrain(draft(128))).toBe('The table holds at most 128 terrain pieces: remove some first.');
+    expect(cannotAddTerrain(draft(125), 5)).toBe('These 5 pieces would take the table past 128 terrain pieces (it has 125): remove some first.');
     expect(cannotClearTerrain(draft(0))).toBe('There is no terrain to clear.');
     expect(cannotClearTerrain(draft(1))).toBeNull();
     expect(cannotAddMarker(draft(0, Array.from({ length: 32 }, () => marker(1, 1, 1))))).toBe('The table holds at most 32 objectives: remove some first.');

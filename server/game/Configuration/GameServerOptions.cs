@@ -28,7 +28,8 @@ public sealed class GameServerOptions
     /// <summary>The Connect frame (a JWT and two numbers), every later frame, and a ReplaceDraft (a whole layout at the draft caps).</summary>
     public int ConnectFrameBytes { get; init; } = 8 * 1024;
     public int FrameBytes { get; init; } = 64 * 1024;
-    public int DraftFrameBytes { get; init; } = 512 * 1024;
+    /// <summary>A layout loaded whole: the fullest draft DraftLimits allows, notes escaped and all. A burst of setup edits (ActionRate), each sending the whole board out again, stays under Outbound.</summary>
+    public int DraftFrameBytes { get; init; } = 1024 * 1024;
     public int PresenceFrameBytes { get; init; } = 16 * 1024;
     /// <summary>What a socket may hold for a peer that is not reading. The connect sequence queues the whole log at once, so these bound a reconnect's burst too.</summary>
     public SocketLimits Outbound { get; init; } = new(20_000, 64L * 1024 * 1024);

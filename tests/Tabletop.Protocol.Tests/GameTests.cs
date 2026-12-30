@@ -143,5 +143,5 @@ public class GameTests
     }
 
     [Fact]
-    public void Version_check_constants() => Assert.Equal((5, 426), (ProtocolVersion.Current, ProtocolVersion.UpgradeRequiredStatusCode));
+    public void Version_check_constants() => Assert.Equal((6, 426), (ProtocolVersion.Current, ProtocolVersion.UpgradeRequiredStatusCode));
 }

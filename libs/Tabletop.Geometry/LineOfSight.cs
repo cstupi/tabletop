@@ -6,7 +6,8 @@ public sealed record LineOfSightResult(bool Clear, IReadOnlyList<Guid> Obstructe
 /// <summary>
 /// Line of sight between two base-and-height bodies against placed volumes. Only volumes declaring
 /// BlocksLineOfSight obstruct; a SeeInAndOut volume obstructs a line passing through it but not one
-/// that starts or ends inside it. The mesh is never consulted.
+/// that starts or ends inside it. The raised Solid either body stands on (a deck, an upper floor) does not obstruct a line that
+/// only touches its top. The mesh is never consulted.
 /// Centre to any part of target (rulebook p.8): lines run from the centre of the shooter's body
 /// to the target's centre and up to eight rim points at each of three heights — its base, half height and its
 /// top — 27 points for a circle or an oval, 15 for a rect, whose four vertices are its whole rim. Sight is clear when any one line is unobstructed.
@@ -21,10 +22,11 @@ public static class LineOfSight
     {
         var eye = from.Eye();
         var blockers = Blockers(volumes);
+        var underfoot = Underfoot(from, to, blockers);
         var seen = new HashSet<Guid>();
         foreach (var target in TargetPoints(to))
         {
-            var hits = Obstructions(eye, target, blockers);
+            var hits = Obstructions(eye, target, blockers, underfoot);
             if (hits.Count == 0) return new LineOfSightResult(true, []);
             foreach (var id in hits) seen.Add(id);
         }
@@ -73,13 +75,19 @@ public static class LineOfSight
         _ => throw new ArgumentOutOfRangeException(nameof(outline)),
     };
 
-    /// <summary>Blocking volumes the segment passes through; a SeeInAndOut volume is skipped when either end is inside it.</summary>
-    internal static List<Guid> Obstructions(Point3 p, Point3 q, IReadOnlyList<WorldVolume> blockers)
+    /// <summary>The raised Solids among the blockers that one of the two models stands on.</summary>
+    internal static IReadOnlyList<WorldVolume> Underfoot(PlacedModel from, PlacedModel to, IReadOnlyList<WorldVolume> blockers) =>
+        [.. blockers.Where(v => v.IsRaised() && v.WorldOutline() is var o && (Levels.StandsOn(from, o, v.WorldTop()) || Levels.StandsOn(to, o, v.WorldTop())))];
+
+    /// <summary>Blocking volumes the segment passes through; a SeeInAndOut volume is skipped when either end is inside it, one `underfoot` when the
+    /// segment only touches its top.</summary>
+    internal static List<Guid> Obstructions(Point3 p, Point3 q, IReadOnlyList<WorldVolume> blockers, IReadOnlyList<WorldVolume>? underfoot = null)
     {
         var hits = new List<Guid>();
         foreach (var v in blockers)
         {
             if (!v.IntersectsSegment(p, q)) continue;
+            if (underfoot is { Count: > 0 } && underfoot.Contains(v) && Levels.Over(p, q, v.WorldTop())) continue;
             if (v.Volume.Declarations.HasFlag(TerrainDeclarations.SeeInAndOut) && (v.ContainsPoint(p) || v.ContainsPoint(q))) continue;
             hits.Add(v.Id);
         }

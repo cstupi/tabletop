@@ -132,6 +132,26 @@ public class BuiltinSyncTests : IDisposable
         Assert.Equal(1, h.Fetches);
     }
 
+    /// <summary>A catalog this build does not understand, as one of several volumes is to a build that reads only one: the catalog in use, the
+    /// saved one and the files it can fetch all stay.</summary>
+    [Fact]
+    public async Task A_catalog_of_a_form_this_build_does_not_read_keeps_the_one_it_has_and_its_files()
+    {
+        var h = Make();
+        h.Response = Served(h.Blobs, "1.3.0", [1, 2, 3], [4, 5]);
+        await h.Sync.Notice("1.3.0");
+        var saved = System.IO.File.ReadAllText(h.File);
+        var next = JsonNode.Parse(Served(h.Blobs, "1.4.0", [9], [9]))!.AsObject();
+        var hill = next["terrain"]![0]!.AsObject();
+        hill.Remove("kind"); hill.Remove("footprint"); hill.Remove("top"); hill["shapes"] = new JsonArray();
+        h.Response = next.ToJsonString();
+        await h.Sync.Notice("1.4.0");
+        Assert.Equal("1.3.0", h.Current.Version);
+        Assert.Single(h.Used);
+        Assert.Equal(saved, System.IO.File.ReadAllText(h.File));
+        Assert.Equal(h.Cache.PathFor(Sha([1, 2, 3])), await h.Sync.FileAsync("terrain/hill.glb"));
+    }
+
     [Fact]
     public async Task At_start_the_saved_catalog_is_used_whether_or_not_its_files_are_cached()
     {

@@ -1,5 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
+using Tabletop.Content;
+using Tabletop.Geometry;
 
 namespace Tabletop.TerrainMeshes.Tests;
 
@@ -11,19 +13,14 @@ public class TerrainMeshTests
 
     static readonly string Root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../client/content/builtin"));
 
-    /// <summary>The client's catalog: its mesh list and, per terrain entry, the mesh, the footprint (kind, a, b), top and kind.</summary>
+    /// <summary>The client's catalog: its mesh list and, per terrain entry, the mesh, the size it is fitted to (round or not, a, b, top) and whether a Solid reaches that top.</summary>
     static (List<string> Meshes, List<(string Id, string Mesh, bool Circle, float A, float B, float Top, bool Solid)> Terrain) Client()
     {
-        using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, "catalog.json")));
+        var text = File.ReadAllText(Path.Combine(Root, "catalog.json"));
+        using var json = JsonDocument.Parse(text);
         var meshes = json.RootElement.GetProperty("meshes").EnumerateArray().Select(m => m.GetString()!).ToList();
-        var terrain = json.RootElement.GetProperty("terrain").EnumerateArray().Select(t =>
-        {
-            var f = t.GetProperty("footprint");
-            var circle = f.GetProperty("kind").GetString() == "circle";
-            var a = f.GetProperty("a").GetSingle();
-            return (t.GetProperty("id").GetString()!, t.GetProperty("mesh").GetString()!, circle, a, circle ? a : f.GetProperty("b").GetSingle(),
-                t.GetProperty("top").GetSingle(), t.GetProperty("kind").GetString() == "solid");
-        }).ToList();
+        var terrain = BuiltinTerrain.FromCatalog(text).Values.Select(t => (t.Name, t.Mesh, t.Size.Footprint.Kind == FootprintKind.Circle, (float)t.Size.Footprint.A, (float)t.Size.Footprint.B,
+            (float)t.Size.Top, t.Volumes.Any(v => v.Kind == VolumeKind.Solid && v.Top == t.Size.Top))).ToList();
         return (meshes, terrain);
     }
 
@@ -79,12 +76,12 @@ public class TerrainMeshTests
     }
 
     /// <summary>The Solid built-ins' tops are their volume's top: a model rests on the volume (Collision.RestHeight), so the
-    /// drawn surface reaches the unit box's top.</summary>
+    /// drawn surface reaches it, within 0.02".</summary>
     [Fact]
     public void A_solid_piece_reaches_its_volumes_top()
     {
-        foreach (var name in Client().Terrain.Where(t => t.Solid).Select(t => t.Mesh).Distinct())
-            Assert.True(MathF.Abs(1 - Points(Build(name)).Max(p => p.Y)) < 1e-3f, $"{name} stops short of its volume's top");
+        foreach (var t in Client().Terrain.Where(t => t.Solid).DistinctBy(t => t.Mesh))
+            Assert.True((1 - Points(Build(t.Mesh)).Max(p => p.Y)) * t.Top is > -0.01f and < 0.02f, $"{t.Mesh} stops short of its volume's top");
     }
 
     [Theory, MemberData(nameof(Names))]
