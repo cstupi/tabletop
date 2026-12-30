@@ -84,8 +84,8 @@ public class BuiltinContentTests
         Assert.Contains("desert", BuiltinContent.Textures);
         Assert.Equal(["objective-ring"], BuiltinContent.MarkerVisuals);
         Assert.True(BuiltinContent.Terrain.ContainsKey("hill-small")); Assert.True(BuiltinContent.Terrain.ContainsKey("ruin"));
-        // Every piece names one of the catalog's meshes: 33 files for 38 pieces, shared only by the same terrain at other sizes.
-        Assert.Equal(33, BuiltinContent.TerrainMeshGroups.Count);
+        // Every piece names one of the catalog's meshes: 44 files for 38 pieces, shared only by the same terrain at other sizes.
+        Assert.Equal(44, BuiltinContent.TerrainMeshGroups.Count);
         Assert.All(BuiltinContent.Terrain.Values, t => Assert.Contains(BuiltinContent.MeshPathOf(t.Name), BuiltinContent.TerrainMeshGroups.Select(BuiltinCatalog.MeshPath)));
         Assert.Equal("terrain/hill.glb", BuiltinContent.MeshPathOf("steep-hill"));
         Assert.Equal("terrain/sludge-canal.glb", BuiltinContent.MeshPathOf("sludge-stream"));
