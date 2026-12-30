@@ -21,6 +21,9 @@ public static class Levels
 
     internal static bool Impassable(this WorldVolume v) => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable);
 
+    /// <summary>The point in plan is on a raised Solid a model may stand on.</summary>
+    public static bool IsFloorAt(this WorldVolume v, Point2 at) => v.IsFloor() && v.WorldOutline().Contains(at);
+
     /// <summary>A raised Solid a model may stand on.</summary>
     internal static bool IsFloor(this WorldVolume v) => v.IsRaised() && !v.Impassable();
 

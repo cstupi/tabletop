@@ -246,6 +246,9 @@ public partial class TableInput : Node
     /// <summary>The table surface under a point of the table's viewport: where a terrain tile dropped there lands from.</summary>
     public Point3? TableAt(Vector2 screen) => OnPlane(screen, 0);
 
+    /// <summary>The point under the pointer on a raised floor (FloorPick), null where it is on none: a unit placed by a click on a deck goes on the deck.</summary>
+    Point3? FloorAt(Vector2 screen) => _session.Projection is { } p ? FloorPick.At(p.Board.Table.Terrain, z => OnPlane(screen, z)) : null;
+
     /// <summary>The camera ray against the horizontal plane at wire height z (Godot y): where a drag follows the cursor, whatever stands in the way. Null when the ray never reaches it.</summary>
     Point3? OnPlane(Vector2 screen, double z)
     {
@@ -385,7 +388,7 @@ public partial class TableInput : Node
         var (point, piece) = Pick(screen);
         if (_pickPoint is { } wantPoint) { Disarm(); wantPoint(OnPlane(screen, 0) ?? point); return; }   // a point pick is the table surface, never a box top
         if (_pickPiece is { } wantPiece) { Disarm(); if (piece is not null) wantPiece(IdOf(piece)); return; }   // a click on no piece only disarms it
-        if (PlacementPoint is { } place) { place(OnPlane(screen, 0) ?? point); return; }
+        if (PlacementPoint is { } place) { place(FloorAt(screen) ?? OnPlane(screen, 0) ?? point); return; }
         if (Measuring) { _measureDown = screen; Measure(point, piece); return; }
         var answers = piece is PieceNode eligible && (Eligible.Contains(eligible.ModelId) || Eligible.Contains(eligible.UnitId));
         if (shift && !answers) { StartShift(screen, point, piece); return; }   // Shift: a click toggles a model, a drag holds my model alone or boxes (TableInput.Picks)
