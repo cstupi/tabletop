@@ -52,8 +52,9 @@ project file and `sim/` name it.
 - Another army: an Army Forge list as a fixture for each size, a row in `ComputerArmies.Files`, then the command below; compare it with the others by `--army-a` and `--army`.
 - To make it care about something else, change `Weights`; to weigh something new, add a term in `Planner.Weigh` and a table in `SetTablesTests`.
 - Time (`timing computer`, one core, against ten units of ten on the wasteland table): median 0.8 s, worst 6.8 s an activation on Hard, on a limit of 10 s. With the large armies on both sides
-  (mirror games in the lab on a shared machine, #211) the worst was 9.3 s in Grimdark Future (Robot Legions) and 6.6 s in Age of Fantasy, leaving out each process's
-  first game, which also compiles the code: three of those ten in Grimdark Future reached the limit, where the AI plays the best it has found.
+  (mirror games against Easy in the lab, #211, on a machine with several times more work than cores) 5 of 20 games in Grimdark Future had an activation that reached the
+  limit, three of them a process's first game, which also compiles the code; the AI then plays the best it has found, and none fell back. The worst in Age of Fantasy was
+  8.1 s. Not measured on a quiet machine.
 
 ## Commands
 
