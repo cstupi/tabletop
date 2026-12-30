@@ -1,7 +1,7 @@
 // viewer/src/lib/play/modelDrag.ts
 // TableInput's model drag (OnLeftDown's pick-up, Place, Arrange, Turn, OnLeftUp) over DragBodies, in the browser: held models are always
-// lifted (spec → Heights: no level keys), each landed by Geometry.landModels against the stationary models, the walls and the terrain. Alt
-// places freely: straight to the cursor, resting on the highest surface. In a charge Ask a landing within the Ask's ContactGrace of a target
+// lifted, each landed by Geometry.landModels against the stationary models, the walls and the terrain, on the open surface nearest the height it was
+// picked up at (`homes`); PageUp and PageDown step the held models to the next surface (`step`). Alt places freely: straight to the cursor, on that same surface. In a charge Ask a landing within the Ask's ContactGrace of a target
 // model is drawn flush against it (abutmentOf, Collision.Abut); in any other move a landing keeps the Ask's separation from other units where a
 // spot does (gapOf). The drag is not held to the reach (the area in its bands is drawn, decisionBox.move.ts): inside a move's Ask (not a
 // disembark or a shelf placement) each held model's target is held to the Ask's allowance from its origin on the straight line (clampToReach),
@@ -97,6 +97,7 @@ export interface Held {
   readonly grabs: ReadonlyMap<string, Placement>;        // where each stood when picked up (a ghost where it is drawn)
   readonly origins: ReadonlyMap<string, Placement>;      // the projection's placements: rulers and allowance (none off the table)
   readonly yaws: ReadonlyMap<string, { readonly degrees: number }>; readonly rows: number;   // rows 0: no formation
+  readonly homes: ReadonlyMap<string, number>;           // the height each keeps to
   readonly ends: ReadonlyMap<string, HeldEnd>;           // where each is drawn and lands now
 }
 
@@ -136,6 +137,7 @@ export class ModelDrag {
     this.#start = at; this.#cursor = at; this.#proposing = proposing; this.#turn = 0; this.#moved = false;
     this.#held = {
       ids, grabs: grabbed, origins, yaws: new Map([...grabbed].map(([id, g]) => [id, g.yaw] as const)), rows: 0,
+      homes: new Map([...grabbed].map(([id, g]) => [id, g.position.z] as const)),
       ends: new Map([...grabbed].map(([id, g]) => [id, { id, drawn: g.position, lands: g.position }] as const)),
     };
     return this.#held;
@@ -164,6 +166,25 @@ export class ModelDrag {
     return this.#place(p, false, region, ghosts, () => this.#targets(p, (id) => {
       const l = this.#held!.ends.get(id)!.lands;
       return { x: l.x, y: l.y };
+    }));
+  }
+
+  /** PageUp/PageDown while holding (HoldLevel): every held model keeps to the next open surface above or below the one nearest the first model's height where it
+   *  would land; with none that way nothing changes. */
+  step(p: Projection, up: boolean, region: MoveRegion | null, ghosts: ReadonlyMap<string, Placement>): Held | null {
+    const held = this.#held;
+    if (held === null) return null;
+    const lead = held.ids[0]!, slot = p.models.get(lead)?.slot, home = held.homes.get(lead)!;
+    if (slot !== undefined) {
+      const at = { body: { base: slot.base, height: slot.height }, placement: { position: held.ends.get(lead)!.lands, yaw: held.yaws.get(lead)! } };
+      const surfaces = this.#geometry.modelSurfaces(at, p.board.table.terrain);
+      const on = surfaces.reduce((best, s) => (Math.abs(s - home) <= Math.abs(best - home) + EPS ? s : best), surfaces[0] ?? home);
+      const next = up ? surfaces.find((s) => s > on + EPS) : surfaces.filter((s) => s < on - EPS).at(-1);
+      if (next !== undefined) { this.#held = { ...held, homes: new Map(held.ids.map((id) => [id, next] as const)) }; this.#moved = true; }
+    }
+    return this.#place(p, false, region, ghosts, () => this.#targets(p, (id) => {
+      const g = this.#held!.grabs.get(id)!.position;
+      return { x: g.x + this.#cursor.x - this.#start.x, y: g.y + this.#cursor.y - this.#start.y };
     }));
   }
 
@@ -227,12 +248,12 @@ export class ModelDrag {
     if (alt) {
       ends = now.ids.map((id) => {
         const t = to.get(id)!;
-        const z = this.#geometry.restModel(bodyOf(id, { x: t.x, y: t.y, z: 0 }), terrain);
+        const z = this.#geometry.restModel(bodyOf(id, { x: t.x, y: t.y, z: 0 }), terrain, now.homes.get(id));
         const end = { x: t.x, y: t.y, z };
         return { id, drawn: end, lands: end };
       });
     } else {
-      const heldModels: HeldModel[] = now.ids.map((id) => ({ id, at: bodyOf(id, now.ends.get(id)!.lands), to: to.get(id)! }));
+      const heldModels: HeldModel[] = now.ids.map((id) => ({ id, at: bodyOf(id, now.ends.get(id)!.lands), to: to.get(id)!, home: now.homes.get(id)! }));
       // In a charge every held model is the Ask's: a landing near the target is drawn flush against it, as the server ends the charge.
       const abut = now.ids.every((id) => this.#proposing.has(id)) ? abutmentOf(p, region) : undefined;
       ends = this.#geometry.landModels(heldModels, stationary(p, new Set(now.ids), ghosts), landingWallsOf(terrain, region), terrain, abut, gapOf(p, region, now.ids));

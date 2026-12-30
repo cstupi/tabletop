@@ -2,6 +2,7 @@ using Tabletop.Ai.Thinking;
 using Tabletop.Content;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Levels = Tabletop.Geometry.Levels;
 
 namespace Tabletop.Ai.Answers;
 
@@ -41,10 +42,11 @@ static class Moving
     static bool Lands(PlacedModel start, Point2 at, FormationTerms t)
     {
         var there = start with { Placement = start.Placement with { Position = new Point3(at.X, at.Y, 0) } };
-        there = there with { Placement = there.Placement with { Position = there.Placement.Position with { Z = Collision.RestHeight(there, t.Volumes) } } };
+        there = there with { Placement = there.Placement with { Position = there.Placement.Position with { Z = UnitFormation.RestOf(start, at, t, start.Placement.Position.Z) } } };
         if (t.Standing.Any(o => Overlap.Bases(there, o)) || t.Apart!.Any(o => Distance.BodyToBody(there, o) < t.Separation)
-            || Movement.Check(there, at, 0, t.Landing, [], null, null).CrossesImpassable) return false;
-        var way = Movement.Check(start, at, t.Allowance, t.Impassable, t.Difficult, t.DifficultCap, t.Table, t.PassesModels ? null : t.Standing, t.Volumes, steep: t.Steep, units: t.PassesModels ? null : t.Units);
+            || !Levels.Supported(there, t.Volumes) || Levels.LandsIn(there, t.Landing, t.Volumes)) return false;
+        var way = Movement.Check(start, at, t.Allowance, t.Impassable, t.Difficult, t.DifficultCap, t.Table, t.PassesModels ? null : t.Standing, t.Volumes, steep: t.Steep, units: t.PassesModels ? null : t.Units,
+            climb: t.Climb is { } climb ? climb with { To = there.Placement.Position.Z } : null);
         return way is { WithinAllowance: true, CrossesImpassable: false, CrossesModels: false, LeavesTable: false };
     }
 
@@ -54,21 +56,21 @@ static class Moving
         var (movers, held, terms) = (Movers(m, s), Held(m, s), TermsOf(m, s));
         if (movers.Count == 0 || Coherency.Check([.. movers.Select(x => x.Start), .. held], terms.Chain, terms.Elevated, terms.Spread).Coherent) return null;
         if (UnitFormation.Regroup(movers, held, terms) is { } back)
-            return To(m, s, back.ToDictionary(kv => kv.Key, kv => Rested(s, kv.Key, kv.Value)));
-        return UnitFormation.Closer(movers, held, terms) is var (id, at) ? To(m, s, new Dictionary<Guid, Point3> { [id] = Rested(s, id, at) }) : null;
+            return To(m, s, back.ToDictionary(kv => kv.Key, kv => Rested(s, kv.Key, kv.Value, terms)));
+        return UnitFormation.Closer(movers, held, terms) is var (id, at) ? To(m, s, new Dictionary<Guid, Point3> { [id] = Rested(s, id, at, terms) }) : null;
     }
 
     /// <summary>Every model of the move on the table: at its landing, or where it stands.</summary>
     static Destinations To(MoveRegion m, Situation s, IReadOnlyDictionary<Guid, Point3> landings) =>
         new([.. m.ModelIds.Select(id => s.Models[id]).Where(x => x.At is not null).Select(x => new ModelRelocation(x.Id, x.Location,
-            landings.TryGetValue(x.Id, out var at) && at.Horizontal.DistanceTo(x.At!.Value.Placement.Position.Horizontal) > 1e-9
+            landings.TryGetValue(x.Id, out var at) && Levels.Moves(x.At!.Value, at, s.Volumes, 1e-9)
                 ? new OnTable(new Placement(at, x.At!.Value.Placement.Yaw)) : x.Location))]);
 
-    static Point3 Rested(Situation s, Guid id, Point2 at)
+    /// <summary>On the level its move gets to nearest the one it stands on.</summary>
+    static Point3 Rested(Situation s, Guid id, Point2 at, FormationTerms t)
     {
-        var there = s.Models[id].At!.Value;
-        there = there with { Placement = there.Placement with { Position = new Point3(at.X, at.Y, 0) } };
-        return new Point3(at.X, at.Y, Collision.RestHeight(there, s.Volumes));
+        var start = s.Models[id].At!.Value;
+        return new Point3(at.X, at.Y, UnitFormation.RestOf(start, at, t, start.Placement.Position.Z));
     }
 
     public static IReadOnlyList<(Guid Id, PlacedModel Start)> Movers(MoveRegion m, Situation s) =>
@@ -89,6 +91,7 @@ static class Moving
             m.IgnoresTerrain ? [] : [.. s.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable))], s.Volumes, s.Size,
             [.. standing.Select(x => x.At!.Value)], m.PassesModels, s.Coherency.Chain, s.Coherency.Elevated, s.Coherency.Spread, s.VolumesOf(m.SteepVolumeIds),
             [.. standing.Where(x => x.Unit != unit).Select(x => x.At!.Value)], m.Separation ?? 0, m.ContactVertical,
-            new MoveUnits([.. standing.Select(x => x.Unit)], unit, m.ContactWith is { Count: > 0 } c ? [.. c.Select(id => s.Models[id].Unit).Distinct()] : null));
+            new MoveUnits([.. standing.Select(x => x.Unit)], unit, m.ContactWith is { Count: > 0 } c ? [.. c.Select(id => s.Models[id].Unit).Distinct()] : null),
+            Climb: m.Climb is { } step ? new Climb(step) : null);
     }
 }

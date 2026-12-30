@@ -105,13 +105,13 @@ public static class MoveRuler
             for (var k = 1; ; k++)
             {
                 var d = Math.Min(k * Movement.Step, reach);
-                if (!Admits(body, container, within, origin + dir * d, impassable, size))
+                if (!Admits(body, container, within, origin + dir * d, impassable, size, volumes))
                 {
                     var (lo, hi) = (reached, d);                                  // bisect the last step: eight halvings of 0.25" is under 0.001"
                     for (var i = 0; i < 8; i++)
                     {
                         var mid = (lo + hi) / 2;
-                        if (Admits(body, container, within, origin + dir * mid, impassable, size)) lo = mid; else hi = mid;
+                        if (Admits(body, container, within, origin + dir * mid, impassable, size, volumes)) lo = mid; else hi = mid;
                     }
                     reached = lo;
                     break;
@@ -139,7 +139,7 @@ public static class MoveRuler
         var models = legal.ModelIds.Select(id => p.Models[id]).ToList();
         var farthest = Math.Sqrt(container.Slot.Base.A * container.Slot.Base.A + container.Slot.Base.B * container.Slot.Base.B) / 2 + within;
         var fitted = DeployView.Around(models, at.Placement, container.Slot.Base, size, legal.Separation,
-            (m, spot) => ExitYawAt(new ModelBody(m.Slot.Base, m.Slot.Height), anchor, within, spot, impassable, size), farthest);
+            (m, spot) => ExitYawAt(new ModelBody(m.Slot.Base, m.Slot.Height), anchor, within, spot, impassable, size, volumes), farthest);
         if (fitted.Count == models.Count) return fitted;
         var placed = fitted.Select(r => r.ModelId).ToHashSet();
         var rest = DeployView.Around([.. models.Where(m => !placed.Contains(m.Id))], at.Placement, container.Slot.Base, size, farthest - Math.Max(container.Slot.Base.A, container.Slot.Base.B) / 2);
@@ -162,7 +162,7 @@ public static class MoveRuler
         {
             if (p.Models.GetValueOrDefault(id) is not { } m || m.Location is OnTable) continue;
             var body = new ModelBody(m.Slot.Base, m.Slot.Height);
-            if (ExitYawAt(body, anchor, within, ghost.Position.Horizontal, impassable, size) is not null) continue;
+            if (ExitYawAt(body, anchor, within, ghost.Position.Horizontal, impassable, size, volumes, ghost.Position.Z) is not null) continue;
             var yaws = m.Slot.Base.Shape == BaseShape.Circle ? 1 : ExitYaws;
             if (!Enumerable.Range(0, yaws).Any(k => Tabletop.Geometry.Table.ContainsBase(size, new PlacedModel(body, ghost with { Yaw = new Yaw(360.0 * k / yaws) })))) words[id] = "would leave the table";
             else if (ExitYawAt(body, anchor, within, ghost.Position.Horizontal, [], size) is null) words[id] = $"beyond {within:0.#}\" of {pieceName(containerId)}";
@@ -174,11 +174,13 @@ public static class MoveRuler
     public const int ExitYaws = Containment.ExitYaws;
 
     /// <summary>Is this position offered at any facing? <see cref="Containment.ExitYaw"/> finds one.</summary>
-    static bool Admits(ModelBody body, PlacedModel container, double within, Point2 at, IReadOnlyList<WorldVolume> impassable, TableSize size) =>
-        ExitYawAt(body, container, within, at, impassable, size) is not null;
+    static bool Admits(ModelBody body, PlacedModel container, double within, Point2 at, IReadOnlyList<WorldVolume> impassable, TableSize size, IReadOnlyList<WorldVolume> surfaces) =>
+        ExitYawAt(body, container, within, at, impassable, size, surfaces) is not null;
 
     /// <summary>A facing this position is legal at, or null if none is. The panel asks for it when it builds the answer, so the
-    /// placement it sends is one the server's own ExitPlacement will accept; a circular base answers at the first try.</summary>
-    public static Yaw? ExitYawAt(ModelBody body, PlacedModel container, double within, Point2 at, IReadOnlyList<WorldVolume> impassable, TableSize size) =>
-        Containment.ExitYaw(body, container, within, at, impassable, size);
+    /// placement it sends is one the server's own ExitPlacement will accept; a circular base answers at the first try. Over raised `surfaces` it stands on the
+    /// one nearest `level` (the container's height when null).</summary>
+    public static Yaw? ExitYawAt(ModelBody body, PlacedModel container, double within, Point2 at, IReadOnlyList<WorldVolume> impassable, TableSize size,
+        IReadOnlyList<WorldVolume>? surfaces = null, double? level = null) =>
+        Containment.ExitYaw(body, container, within, at, impassable, size, surfaces, level);
 }

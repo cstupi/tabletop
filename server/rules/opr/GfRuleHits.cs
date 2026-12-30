@@ -232,7 +232,7 @@ public static class GfRuleHits
                         var from = ((OnTable)mv.From).Placement;
                         var body = new PlacedModel(new ModelBody(ctx.Projection.Models[mv.ModelId].Slot.Base, ctx.Projection.Models[mv.ModelId].Slot.Height), from);
                         foreach (var (enemy, models) in bodies)
-                            if (models.Count > 0 && Collision.Crosses(body, ((OnTable)mv.To).Placement.Position.Horizontal, models, terrain)) crossed.Add(enemy);
+                            if (models.Count > 0 && Collision.Crosses(body, ((OnTable)mv.To).Placement.Position.Horizontal, models, terrain, ((OnTable)mv.To).Placement.Position.Z)) crossed.Add(enemy);
                     }
             return [.. enemies.Where(crossed.Contains)];
         }

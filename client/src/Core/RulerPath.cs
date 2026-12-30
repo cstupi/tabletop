@@ -6,6 +6,10 @@ namespace Tabletop.Client.Core;
 /// corner's height taken in proportion to the length walked, so the line climbs as the model does.</summary>
 public static class RulerPath
 {
+    /// <summary>The route's points and the index its jump leaves from: over terrain with levels at the heights it goes (MovePath.Track), else Lift's.</summary>
+    public static (IReadOnlyList<Point3> Points, int? Jump) Of(MovePath route, Point3 from, Point3 to) =>
+        route.Track is { Points.Count: > 1 } track ? (track.Points, track.Jump) : (Lift(route.Points, from, to), route.Jump);
+
     public static IReadOnlyList<Point3> Lift(IReadOnlyList<Point2> path, Point3 from, Point3 to)
     {
         if (path.Count < 2) return [from, to];

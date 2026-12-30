@@ -17,7 +17,7 @@ public class DragBodiesTests
     /// <summary>A drag at a level (table level by default): today's slide at that height.</summary>
     static Point3 Drag(PlacedModel from, Point2 to, IReadOnlyList<PlacedModel> others, IReadOnlyList<WorldVolume> volumes, MoveRegion? region = null, bool free = false, double? level = 0) =>
         DragBodies.Models([new HeldBody(A, from, to)], others, volumes, region, free, level)[A].Lands;
-    static HeldEnd Lifted(PlacedModel from, Point2 to, IReadOnlyList<PlacedModel> others, IReadOnlyList<WorldVolume> volumes, MoveRegion? region = null, Func<Guid, Point2, bool>? within = null) =>
+    static HeldEnd Lifted(PlacedModel from, Point2 to, IReadOnlyList<PlacedModel> others, IReadOnlyList<WorldVolume> volumes, MoveRegion? region = null, Func<Guid, Point3, bool>? within = null) =>
         DragBodies.Models([new HeldBody(A, from, to)], others, volumes, region, free: false, level: null, within)[A];
     static Point3 Held(IReadOnlyList<TerrainPlacement> terrain, Guid id, Placement at, Point2 to, bool free = false, double? level = 0) =>
         DragBodies.Piece(terrain, id, at, to, free, level).Lands;

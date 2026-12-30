@@ -100,6 +100,11 @@ public partial class TableInput : Node
         /// <summary>Held pieces lift over spec → Held: null is lifted, every pick-up's start; else the height PageDown and PageUp chose, which each held
         /// piece rests nearest as the drag moves.</summary>
         public double? Level { get; set; }
+        /// <summary>The height each held model keeps to while lifted (HoldLevel.Start: the one it was picked up at; the level it was raised past the highest surface from).
+        /// Empty for a terrain piece or a marker, which rest on the highest.</summary>
+        public Dictionary<Guid, double?> Homes { get; } = [];
+        /// <summary>The height this held model means to end at.</summary>
+        public double? Aim(Guid id) => Level ?? Homes.GetValueOrDefault(id);
     }
     const float DragThreshold = 6;
 
@@ -428,6 +433,7 @@ public partial class TableInput : Node
             _stationary = projection is null ? [] : DragBodies.Stationary(projection, models, Proposing.Where(m => !models.Contains(m) && _view.PieceAt(m) is not null)
                 .ToDictionary(m => m, m => new Placement(WorldFrame.FromGodot(_view.PieceAt(m)!.Position), WorldFrame.YawFrom(_view.PieceAt(m)!.Rotation.Y))));
             _drag = new Drag(id, models, point, screen, grabs, models.ToDictionary(m => m, Position));
+            foreach (var m in models) if (projection?.Models.ContainsKey(m) == true) _drag.Homes[m] = HoldLevel.Start(grabs[m].Position.Z);
         }
     }
 

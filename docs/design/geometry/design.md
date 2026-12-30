@@ -345,7 +345,8 @@ a physics query, and names no rule: what a body may climb, and what it may not c
   footprints, its own volumes and every Area ignored. `RestHeight(Point2, volumes)` rests a marker, boundary inclusive.
 - `Surfaces(body, volumes)` (held pieces lift over spec → Surfaces) lists the heights a model or a piece could rest at,
   ascending: 0, each Solid top and (a model) each Area floor under it, kept where the body standing there shares no
-  height interval with a Solid under it. The highest is always `RestHeight`. `RestNear(body, volumes, level)` is the
+  height interval with a Solid under it. The highest is always a model's `RestHeight`. A terrain piece's raised Solid up to `DeckOverlap` (0.5") deep
+  in another at its own height stands beside it: that one neither closes the surface nor is one, so walkways placed by hand butt together level. `RestNear(body, volumes, level)` is the
   one nearest a level, the higher on a tie; the server's `Battlefield.Settle` and `DraftEditor` rest at the Z sent.
 - `Slide(PlacedModel, to, models, walls, volumes)` moves the base from its placement toward `to`, sampled every `Step` (0.1")
   and bisected to contact, so a 0.5" wall cannot be stepped over. It stops at the first contact with a wall's footprint or a
@@ -466,6 +467,10 @@ oval's 64-gon is therefore sampled at 8 of its 64 vertices. Sampling the base as
 is what makes a low wall behave. A `0-1` wall leaves the target's upper points visible and its
 base points hidden, so sight is clear and `Cover.SightBlockersBetween` is non-empty. That is
 p.11's *behind a sight blocker*.
+
+**Underfoot.** A ray that only touches the top of a raised Solid (`Levels.IsRaised`: a deck, an upper floor) is not stopped by it when the shooter
+or the target stands on it (`LineOfSight.Underfoot`): the target's base points lie in that top, and a unit on an open walkway is not behind its own floor. From
+below, or over the edge, the ray passes through it and is stopped. A Solid from its piece's base (a rock) still stops a ray along its top.
 
 **Why three rings and not two.** Every sample is a real point of the target's body, so a `Clear`
 result is never wrong: the error is one-sided, under-reporting visibility when the only visible

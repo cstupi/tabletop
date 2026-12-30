@@ -1,6 +1,7 @@
 using Tabletop.Ai.Thinking;
 using Tabletop.Geometry;
 using Tabletop.Protocol;
+using Levels = Tabletop.Geometry.Levels;
 
 
 namespace Tabletop.Ai.Answers;
@@ -103,6 +104,7 @@ static class Deploying
         public bool Takes(PlacedModel m) =>
             Table.ContainsBase(_s.Size, m) && InZone(m) && (_edge is not { } edge || Table.EdgeHoldsBase(_s.Size, m, edge))
             && _standing.All(o => Distance.EdgeToEdge(m, o) > Gap / 2)
+            && Levels.Supported(Rested(m), _s.Volumes)
             && _blocked.All(v => Distance.EdgeToEdge(m, v) > 1e-3)
             && (_away.Count == 0 || Clearance.Breaks(m, _away, _over, [], 0) < 0);
 
@@ -112,6 +114,9 @@ static class Deploying
         public void Stand(PlacedModel m) => _standing.Add(m);
 
         public ModelRelocation Moved(ModelView model, PlacedModel at) => new(model.Id, model.Location,
-            new OnTable(at.Placement with { Position = at.Placement.Position with { Z = Collision.RestHeight(at, _s.Volumes) } }));
+            new OnTable(Rested(at).Placement));
+
+        /// <summary>On the highest level that holds its whole base.</summary>
+        PlacedModel Rested(PlacedModel at) => at with { Placement = at.Placement with { Position = at.Placement.Position with { Z = Levels.StandAt(at, _s.Volumes) } } };
     }
 }

@@ -119,11 +119,11 @@ public static partial class GfMoves
         return targets.Where(t => Distance.Vertical(model, t) <= reach + Touching).ToList();
     }
 
-    /// <summary>Whether a living model of the unit on the table stands in one of these volumes, as a move's path is read for them (Movement.VolumesOnPath, ApplyMove's
+    /// <summary>Whether a living model of the unit on the table stands in one of these volumes, as a move's path is read for them (Movement.VolumesAt, ApplyMove's
     /// "in or through"): any move of that model is in difficult ground (3.5.1 p.11, 3.6.0 p.12). Read by GfMelee.ChargeTargets.</summary>
     public static bool StandsIn(GameState state, Guid unit, IReadOnlyList<WorldVolume> volumes) =>
         volumes.Count > 0 && Lookup.AliveModels(state, unit).Select(id => Battlefield.Placed(state, id)).OfType<PlacedModel>()
-            .Any(m => Movement.VolumesOnPath(m, [m.Placement.Position.Horizontal, m.Placement.Position.Horizontal], volumes).Count > 0);
+            .Any(m => Movement.VolumesAt(m, volumes, Battlefield.Terrain(state)).Count > 0);
 
     /// <summary>
     /// The charging unit in base contact and in coherency (UnitFormation.InContact), its moves judged against the Ask's own parameters: the listed
@@ -146,7 +146,8 @@ public static partial class GfMoves
             region.IgnoresTerrain ? [] : Declared(terrain, TerrainDeclarations.Impassable), terrain, state.Board.Table.Size, standing.Select(s => s.At).ToList(),
             region.PassesModels, GfNames.CoherencyChain, GfNames.CoherencyElevated, GfNames.CoherencySpread,
             region.SteepVolumeIds is { Count: > 0 } steep ? terrain.Where(v => steep.Contains(v.Id)).ToList() : null,
-            ContactVertical: OprCore.Of(state).MeleeVertical, Units: others.For(units.First(), TargetUnits(state, region)), Jumps: JumpTermsOf(region), Slowed: region.Slowed);
+            ContactVertical: OprCore.Of(state).MeleeVertical, Units: others.For(units.First(), TargetUnits(state, region)), Jumps: JumpTermsOf(region), Slowed: region.Slowed,
+            Climb: region.Climb is { } step ? new Climb(step) : null);
         return UnitFormation.InContact(chargers, standing.Where(s => units.Contains(s.UnitId)).Select(s => s.At).ToList(), targets, terms);
     }
 }

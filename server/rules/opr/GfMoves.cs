@@ -92,13 +92,24 @@ public static partial class GfMoves
     /// <summary>
     /// p.11: units "may not end their move partially overhanging gaps or terrain", and p.7: models may never "be placed in physically impossible
     /// locations". Whether the model's base, at this landing, touches an impassable volume's footprint — the test Movement.Check's sweep makes at
-    /// each point, so a unit that may not pass through impassable terrain and one that flies over it are held to the same landing.
+    /// each point, so a unit that may not pass through impassable terrain and one that flies over it are held to the same landing. Over a raised floor it is
+    /// judged in height: what the body meets, or stands on top of (Levels.LandsIn).
     /// </summary>
     public static bool LandsInImpassable(GameState state, Guid modelId, Placement landing, IReadOnlyList<WorldVolume> impassable)
     {
-        var at = Battlefield.At(state, modelId, landing);
-        return Movement.Check(at, at.Placement.Position.Horizontal, 0, impassable, [], null, null).CrossesImpassable;
+        return Levels.LandsIn(Battlefield.At(state, modelId, landing), impassable, Battlefield.Terrain(state));
     }
+
+    /// <summary>What a move of a unit under these terrain rules may climb in one step (MoveRegion.Climb): no limit (null) for Flying and Aircraft, which ignore it as they do
+    /// impassable terrain.</summary>
+    static double? ClimbFor(TerrainRules rules) => rules.PassesImpassable ? null : GfNames.ClimbStep;
+
+    /// <summary>The climb of a move that ends at this settled placement: its height says which level the path ends on. Null for a move no step limits.</summary>
+    internal static Climb? ClimbTo(double? step, Placement settled) => step is { } most ? new Climb(most, settled.Position.Z) : null;
+
+    /// <summary>A model answered somewhere else than where it stands: another spot, or another level over the same one.</summary>
+    static bool Moves(GameState state, PlacedModel start, PlacedModel end) =>
+        start.Placement.Position.Horizontal.DistanceTo(end.Placement.Position.Horizontal) > 1e-6 || Levels.Climbed(start, end, Battlefield.Terrain(state));
 
     /// <summary>p.11: one die per model, or the model's Tough value in dice.</summary>
     public static int DangerousDice(GameState state, IEnumerable<Guid> models) => models.Sum(m => Lookup.ModelParameter(state, m, "Tough") ?? 1);
@@ -158,7 +169,7 @@ public static partial class GfMoves
     /// (JumpsLeft): a model's jump counts to its reach and its own slower walk shortens it.
     /// </summary>
     public static IReadOnlyList<Guid> ContainersInReach(StepContext ctx, Guid unit, double remaining, IReadOnlyList<WorldVolume> impassable,
-        bool passesModels = false, IReadOnlyList<JumpOffer>? jumps = null, IReadOnlyDictionary<Guid, double>? slowed = null)
+        bool passesModels = false, IReadOnlyList<JumpOffer>? jumps = null, IReadOnlyDictionary<Guid, double>? slowed = null, double? climb = null)
     {
         var movers = Lookup.LivingModels(ctx.State, unit);
         if (movers.Count == 0) return [];
@@ -175,16 +186,17 @@ public static partial class GfMoves
         {
             var (from, to, size) = (Battlefield.Placed(ctx.State, m)!.Value, Battlefield.Placed(ctx.State, container)!.Value, ctx.State.Board.Table.Size);
             var (gap, walk) = (Battlefield.Distance(ctx.State, m, container), Math.Max(0, remaining - (slowed?.GetValueOrDefault(m) ?? 0)));
-            if (gap <= walk && Movement.ContactDistance(from, to, walk, impassable, size, standing.Models, units, terrain) is not null) return true;
+            var step = climb is { } most ? new Climb(most) : null;
+            if (gap <= walk && Movement.ContactInReach(from, to, walk, impassable, size, terrain, double.PositiveInfinity, models: standing.Models, units: units, climb: step)) return true;
             return jumps?.Any(j => j.ModelIds.Contains(m) && gap <= walk - j.Less + j.Within
-                && Movement.ContactInReach(from, to, walk, impassable, size, terrain, double.PositiveInfinity, models: standing.Models, units: units, jump: new JumpTerms(j.Within, j.Less))) == true;
+                && Movement.ContactInReach(from, to, walk, impassable, size, terrain, double.PositiveInfinity, models: standing.Models, units: units, jump: new JumpTerms(j.Within, j.Less), climb: step)) == true;
         }
     }
 
     /// <summary>
     /// p.15 and p.21: "must stay fully within 6" of it when exiting", p.7: "models may also never move outside of the battlefield (no part
     /// of them, at any point), or be placed in physically impossible locations", and p.11: units "may not end their move partially overhanging
-    /// gaps or terrain". The settled placement when the whole base is inside the radius of the container's base, on the table and touching no
+    /// gaps or terrain". The settled placement when the whole base is inside the radius of the container's base, on the table, on no raised floor in part and touching no
     /// impassable volume (LandsInImpassable, whatever the Ask lists: a Flying occupant's lists none), null otherwise. Checked on the server
     /// rather than trusted from the client; a model whose placement is refused simply stays inside (a destroyed transport's survivor is
     /// destroyed instead: GfContainers).
@@ -194,7 +206,8 @@ public static partial class GfMoves
         var settled = Battlefield.Settle(state, modelId, proposed);
         var at = Battlefield.At(state, modelId, settled);
         return Battlefield.Placed(state, container) is { } c && Containment.BaseFullyWithin(at, c, within) && Table.ContainsBase(state.Board.Table.Size, at)
-            && !LandsInImpassable(state, modelId, settled, Declared(Battlefield.Terrain(state), TerrainDeclarations.Impassable)) ? settled : null;
+            && !LandsInImpassable(state, modelId, settled, Declared(Battlefield.Terrain(state), TerrainDeclarations.Impassable))
+            && Levels.Supported(at, Battlefield.Terrain(state)) ? settled : null;
     }
 
     /// <summary>p.11 "is activated in it": the unit's living models whose base centre is inside a Dangerous volume right now, or a
@@ -320,6 +333,7 @@ public static partial class GfMoves
         var standing = rules.PassesModels ? Others.None : Others.Except(ctx.State, moving);
         var bases = region is null ? null : TargetUnits(ctx.State, region);
         var units = standing.For(unit, bases);
+        var step = region is null ? ClimbFor(rules) : region.Climb;
         var traversing = Traversing(ctx.State, rules, moving);
         var traversed = false;
         foreach (var m in proposed)
@@ -345,14 +359,14 @@ public static partial class GfMoves
             var leap = region is not null && read is not null ? LeapOf(ctx.State, region, read, m) : null;
             var walk = region is null ? remaining ?? allowance : Math.Min(remaining ?? allowance, Walks(region, m.ModelId, leap));
             var path = Movement.Measured(start, settled.Position.Horizontal, walk, walls, difficult, strider ? null : GfNames.DifficultCap,
-                ctx.State.Board.Table.Size, standing.Models, Battlefield.Terrain(ctx.State), dangerous, unstable, GfNames.UnstableDistance - usedBefore, steep, units, leap?.Over);
+                ctx.State.Board.Table.Size, standing.Models, Battlefield.Terrain(ctx.State), dangerous, unstable, GfNames.UnstableDistance - usedBefore, steep, units, leap?.Over, ClimbTo(step, settled));
             used = Math.Max(used, path.Distance);
             walked[m.ModelId] = path.Distance;
             // p.11 is "moves in or through", which the landing position alone does not answer: the volumes the base touches along its path.
             if (Movement.VolumesOnPath(start, path, byDistance ? DangerousFor36(terrain, usedBefore + path.Distance) : dangerous).Count > 0) exposed.Add(m.ModelId);
             crossedDifficult |= Movement.VolumesOnPath(start, path, [.. difficult, .. Movement.SteepEntering(start, steep)]).Count > 0;
             traversed |= traversing is not null && !traversed && Traversed(ctx.State, unit, start, settled.Position.Horizontal, walk, walls, difficult,
-                strider ? null : GfNames.DifficultCap, steep, traversing, bases, leap?.Over);
+                strider ? null : GfNames.DifficultCap, steep, traversing, bases, leap?.Over, ClimbTo(step, settled));
             if (leap is null) { moves.Add(new ModelRelocation(m.ModelId, m.From, new OnTable(settled))); continue; }
             var (leaves, lands) = (new OnTable(leap.From), new OnTable(leap.To));
             if (!Same(leap.From, start.Placement)) moves.Add(new ModelRelocation(m.ModelId, m.From, leaves));

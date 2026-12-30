@@ -12,12 +12,12 @@ public class MoveRegionPolicyTests
     static readonly Guid Other = Guid.CreateVersion7();
 
     /// <summary>The mover at `at`; with `blocker`, a model of another unit standing there.</summary>
-    static (PolicyView View, Guid ModelId) Standing(Point3 at, TableSize? size = null, Point3? blocker = null)
+    static (PolicyView View, Guid ModelId) Standing(Point3 at, TableSize? size = null, Point3? blocker = null, IReadOnlyList<TerrainPlacement>? terrain = null)
     {
         var slot = new ModelSlot(Model, 1, "m", new Dictionary<string, string>(), [], Base.Circle(1.26), 1.5, null, []);
         var unit = new Unit(Unit, 1, "u", new Dictionary<string, string>(), [], [slot]);
         var other = new Unit(Guid.CreateVersion7(), 2, "o", new Dictionary<string, string>(), [], [new ModelSlot(Other, 1, "o", new Dictionary<string, string>(), [], Base.Circle(1.26), 1.5, null, [])]);
-        var table = new TableState(Guid.CreateVersion7(), null, size ?? new TableSize(72, 48), VisualRef.OfBuiltin("grass"), [], [], []);
+        var table = new TableState(Guid.CreateVersion7(), null, size ?? new TableSize(72, 48), VisualRef.OfBuiltin("grass"), terrain ?? [], [], []);
         var info = new GameInfo(Guid.CreateVersion7(), "g", GameStatus.Playing, Part, "grimdark-future", "sha256:x",
             SchedulerShape.AlternatingActivation, Enforcement.Strict, false, RngSeed: 2, [new Team(Team, 1)],
             [new Participant(Part, Guid.CreateVersion7(), "p", Team, null)]);
@@ -42,6 +42,29 @@ public class MoveRegionPolicyTests
             Assert.False(check.LeavesTable);
             Assert.Equal(new OnTable(new Placement(view.PlacedOf(model)!.Value.Placement.Position, new Yaw(0))).GetType(), answer.Moves[0].From.GetType());
         }
+    }
+
+    [Theory]
+    [InlineData(28, 0)]
+    [InlineData(36, 3)]
+    public void A_move_over_terrain_with_levels_is_answered_on_a_level_its_path_gets_to(double x, double z)
+    {
+        // A 12" by 12" deck, 2.75" to 3", centred on (36, 24).
+        var deck = new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfBuiltin("ork-platform"), new Point3(36, 24, 0), new Yaw(0), 1,
+            [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Solid, Footprint.Rect(12, 12), new Point2(0, 0), new Yaw(0), 2.75, 3, TerrainDeclarations.None, null))]);
+        var (view, model) = Standing(new Point3(x, 24, z), terrain: [deck]);
+        var ask = new Ask(Guid.CreateVersion7(), "move", "Move", [Team], new MoveRegion([model], 12, [], [], null, Climb: 3), false, false, null, Guid.CreateVersion7());
+        var start = view.PlacedOf(model)!.Value;
+        var heights = new HashSet<double>();
+        for (var seed = 0ul; seed < 40; seed++)
+        {
+            var to = Assert.IsType<OnTable>(Assert.Single(Assert.IsType<Destinations>(new AnswerPolicy(new Chooser(seed)).Answer(ask, view)).Moves).To).Placement;
+            heights.Add(to.Position.Z);
+            Assert.True(Levels.Supported(start with { Placement = to }, view.Volumes), $"seed {seed} stands partly off the deck");
+            var check = Movement.Check(start, to.Position.Horizontal, 12, [], [], null, view.Table, surfaces: view.Volumes, climb: new Climb(3, to.Position.Z));
+            Assert.True(check is { WithinAllowance: true, CrossesImpassable: false }, $"seed {seed} moved {check.Distance}");
+        }
+        Assert.Contains(z, heights);
     }
 
     [Fact]
