@@ -4,14 +4,14 @@ The generator for the client's built-in terrain meshes, `client/content/builtin/
 (seeded `System.Random` and hash noise); no Godot, no packages. Tests: `tests/Tabletop.TerrainMeshes.Tests`.
 
 ```bash
-./scripts/terrain-meshes                         # writes all 33 into client/content/builtin/terrain/
+./scripts/terrain-meshes                         # writes all 34 into client/content/builtin/terrain/
 ./scripts/terrain-meshes client/content/builtin/terrain dunes quicksand   # or just the named ones
 godot --headless --path client --import          # then refresh the .import files
 ```
 
 ## Layout
 
-- `Catalog`: name → builder, the 33 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
+- `Catalog`: name → builder, the 34 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
   painted by `Bake` at its authored inches (a unit-box mesh at its `Typical` size); `All` builds each once per process,
   `Generate` afresh. `Program` writes each (or the ones named after the output directory) and prints its triangles and size.
 - `Bake`: the painter's finish over the vertex colours (spec `docs/superpowers/specs/2026-10-19-tabletop-look-design.md` →
@@ -46,6 +46,11 @@ godot --headless --path client --import          # then refresh the .import file
   corner facets optional), frames, pilasters and flagstones; `Building.Window` (a pointed-arch window in a stone frame) is shared with `Tower`. All but
   the ruins are `Inches` models; `ruins` and `overgrown-ruins` are authored at 6" × 6" × 4" and copied into the unit box with
   `Masonry.Unit` (the 4" ruin shares `ruins`).
+- `Hewn`: dressed stone, authored in inches: `Block` (a convex block cut by planes: faces a little out of true, every arris its own
+  width, corners knocked off in flat chips) and `Scar` (a shot's mark). `StoreyRuin` uses it.
+- `Timber`: rough carpentry, authored in inches: `Plank` (its top flat, a painted grain, a drying crack, broken or split ends), `Beam`,
+  `Pole`, `Nail`, and `Loft`, the skin over rings of points they are made of. Its wood material's name has no wood word in it, so
+  `SurfaceFamilies` leaves it plain: the client's wood print is laid in world space, and its grain would cross the painted one on a turned piece.
 - `Glb`: one primitive per material, identical vertices shared; POSITION, NORMAL (float), COLOR_0 (linear, normalized bytes), 16- or 32-bit indices;
   PBR factors (base colour white, the colour is the vertex colour). Opaque materials in one node, alpha-blended ones in a
   second, neither transformed.
@@ -59,7 +64,8 @@ godot --headless --path client --import          # then refresh the .import file
   (`deadly-vegetation`, `jungle`), `Lair` (`beast-lair`), and the ruins planet's `RuinPieces.Corner` (`ruined-corner`: a
   two-storey corner 6" × 6" × 5", a first-floor stub and the joists above it), `RuinPieces.Wall` (`ruined-wall`: a wall section
   6" × 1.5" × 4" with two rows of windows and a doorway) and `RuinPieces.Field` (`rubble-field`: a collapsed building's footprint
-  6" × 4" × 1", wall stumps, rubble heaps, cracked slabs and girders).
+  6" × 4" × 1", wall stumps, rubble heaps, cracked slabs and girders), and `StoreyRuin` (`two-storey-ruin`, 8.5" × 6.5" × 7": three
+  walls of hewn courses with real openings, a planked upper floor at 3", a ladder, flagstones and rubble).
 
 ## Rules the meshes keep
 
@@ -70,7 +76,10 @@ godot --headless --path client --import          # then refresh the .import file
 - What is drawn matches what collides (client UX spec → Physical collision): every mesh a Solid entry draws reaches y = 1; the
   hills' plateau is flat at y = 1 inside `Hill.Top`; the rocks' and the beast lair's tops are flat at their volume's top; the
   ruins', the ruined corner's and the rubble field's floors stay at ground level (Areas: models stand on the table inside).
-- At most 50 000 triangles and 3 MB per file, 40 MiB for all of them (`Budget`); `GlbPreflightTests` also checks the shipped files. The tests judge winding in the
+- `StoreyRuin.Walls` holds the walls' stretches and openings; `StoreyRuin.Volumes` turns them into the prisms the catalog entry
+  declares (table frame, y to the back, the mesh's −z), and `StoreyRuin.Build` lays the courses inside the same stretches. Change a wall there and
+  both follow. Masonry stays within 0.25" of the prisms, the openings are clear, and nothing hangs under the floor's 0.25" (`StoreyRuinTests`).
+- At most 50 000 triangles and 3 MB per file, 60 MiB for all of them (`Budget`); `GlbPreflightTests` also checks the shipped files. The tests judge winding in the
   authored inches, where a thin piece's slopes are as drawn.
 - Godot's runtime glTF import leaves vertex colours off on a mesh's first primitive; `MeshLoader` turns them on, and takes a
   node whose surfaces are all alpha-blended out of the shadow pass.

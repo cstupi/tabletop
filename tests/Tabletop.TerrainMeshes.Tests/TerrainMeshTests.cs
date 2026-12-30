@@ -27,12 +27,15 @@ public class TerrainMeshTests
         return (meshes, terrain);
     }
 
+    /// <summary>Meshes whose catalog entries need several volumes (docs/superpowers/plans/2026-12-29-terrain-with-levels.md → Task M3).</summary>
+    static readonly string[] WithoutEntries = ["two-storey-ruin"];
+
     [Fact]
     public void The_catalog_writes_every_mesh_the_client_lists_and_each_is_drawn_by_an_entry()
     {
         var (meshes, terrain) = Client();
         Assert.Equal(meshes, Catalog.All.Select(m => m.Name));
-        Assert.Equal(meshes.Order(), terrain.Select(t => t.Mesh).Distinct().Order());
+        Assert.Equal(meshes.Except(WithoutEntries).Order(), terrain.Select(t => t.Mesh).Distinct().Order());
     }
 
     /// <summary>A mesh is shared only by entries that are the same thing at another size; every other entry has its own.</summary>

@@ -25,6 +25,7 @@ public static class Catalog
         ("crater", Crater.Build), ("haze", Haze.Build), ("death-marsh", Marsh.Build), ("sludge-field", Sludge.Field), ("mine-field", Mines.Build),
         ("quicksand", Quicksand.Build), ("deadly-vegetation", Vegetation.Deadly), ("jungle", Vegetation.Jungle), ("plantation", Crops.Plantation),
         ("beast-lair", Lair.Build), ("ruined-corner", RuinPieces.Corner), ("ruined-wall", RuinPieces.Wall), ("rubble-field", RuinPieces.Field),
+        ("two-storey-ruin", StoreyRuin.Build),
     ];
 
     static readonly ConcurrentDictionary<string, Lazy<Model>> Built = new();
