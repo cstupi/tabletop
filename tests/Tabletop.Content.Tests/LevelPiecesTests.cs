@@ -31,7 +31,7 @@ public class LevelPiecesTests
             Area(4.5, 0.25, 6, 6.6, Cover, 0, 3.125), Area(0.25, 4.25, 6, 6.6, Cover, -2.125, 0.875), Area(0.25, 4.25, 6, 6.6, Cover, 2.125, 0.875),
         ]),
         ["ork-palisade"] = ("Ork Palisade", 6, 0.5, 2, [Solid(6, 0.5, 0, 2, Cover | Difficult | Sight)]),
-        ["ork-gate"] = ("Ork Gate", 6, 0.5, 4.5, [Solid(0.5, 0.5, 0, 4.5, Impassable, -2.75), Solid(0.5, 0.5, 0, 4.5, Impassable, 2.75), Solid(5, 0.5, 3.5, 4.5, Impassable)]),
+        ["ork-gate"] = ("Ork Gate", 6, 0.5, 4.5, [Solid(0.5, 0.5, 0, 4.5, Impassable | Sight, -2.75), Solid(0.5, 0.5, 0, 4.5, Impassable | Sight, 2.75), Solid(5, 0.5, 3.5, 4.5, Impassable | Sight)]),
     };
 
     public static TheoryData<string> KitNames => new(Kit.Keys);

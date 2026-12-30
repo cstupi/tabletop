@@ -110,7 +110,7 @@ with its top at 3", and blocks sight. Posts and braces are drawn but do not coll
 | `ork-hut` | Ork Hut | 4 × 3 × 3 | Solid, impassable, blocks sight |
 | `ork-watchtower` | Ork Watchtower | 4.5 × 6.5 × 6.6 | lower deck 4.5 × 6.5 at 3"; upper deck 4.5 × 4.5 at 6", flush with the back; three Area parapets on the upper one, 0.6" high, cover |
 | `ork-palisade` | Ork Palisade | 6 × 0.5 × 2 | Solid, cover, difficult, blocks sight |
-| `ork-gate` | Ork Gate | 6 × 0.5 × 4.5 | two impassable posts and a crossbar from 3.5", 5" clear between them |
+| `ork-gate` | Ork Gate | 6 × 0.5 × 4.5 | two posts and a crossbar from 3.5", all impassable and blocking sight; 5" clear between the posts |
 
 - **No separate corner piece.** Railings are separate, so every deck edge is open and the short walkway is the corner and the crossing.
 - **The ramp is a smooth slope** (owner ruling: *"Ramps. Not stairs"*), drawn as one. Its thin slices stay within 0.25" of the drawn slope, so a model

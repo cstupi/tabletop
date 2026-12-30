@@ -112,9 +112,9 @@
     { "id": "ork-palisade", "label": "Ork Palisade", "mesh": "ork-palisade", "group": "Ork village", "kind": "solid", "footprint": { "kind": "rect", "a": 6, "b": 0.5 }, "top": 2, "declarations": ["cover", "difficult", "blocks_line_of_sight"] },
     { "id": "ork-gate", "label": "Ork Gate", "mesh": "ork-gate", "group": "Ork village", "size": { "a": 6, "b": 0.5, "top": 4.5 },
       "volumes": [
-        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.5, "b": 0.5 }, "offset": { "x": -2.75, "y": 0 }, "top": 4.5, "declarations": ["impassable"] },
-        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.5, "b": 0.5 }, "offset": { "x": 2.75, "y": 0 }, "top": 4.5, "declarations": ["impassable"] },
-        { "kind": "solid", "footprint": { "kind": "rect", "a": 5, "b": 0.5 }, "bottom": 3.5, "top": 4.5, "declarations": ["impassable"] }
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.5, "b": 0.5 }, "offset": { "x": -2.75, "y": 0 }, "top": 4.5, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 0.5, "b": 0.5 }, "offset": { "x": 2.75, "y": 0 }, "top": 4.5, "declarations": ["impassable", "blocks_line_of_sight"] },
+        { "kind": "solid", "footprint": { "kind": "rect", "a": 5, "b": 0.5 }, "bottom": 3.5, "top": 4.5, "declarations": ["impassable", "blocks_line_of_sight"] }
       ] }
   ]
 }
