@@ -53,17 +53,18 @@ public sealed partial class GrimdarkFutureRules
     static bool FullyWithin(GameState state, DeploymentZone zone, ModelInPlay model, Placement at) =>
         ZoneStyles.BaseFullyWithin(zone.Shape, state.Projection.Board.Table.Size, new PlacedModel(new ModelBody(model.Slot.Base, model.Slot.Height), at), OprCore.Of(state).Zones);
 
-    /// <summary>The swap, once every model on the table is the roll-off winner's and stands in the other team's zone. After it they stand in their
-    /// own, so it is returned once.</summary>
+    /// <summary>The swap, once every model on the table is the roll-off winner's and stands in the other team's zone, and not all of them in their own too
+    /// (on a table under 24" deep the zones overlap). After it they all stand in their own, so it is returned once.</summary>
     public StateChange? DeploymentSideChange(GameState state)
     {
         var p = state.Projection;
         var zones = p.Board.Table.Zones;
         if (p.Scheduler is not { Round: 0, Phase: Deployment, Order: [var winner, ..] } || zones.Count != 2) return null;
         if (state.Info.Teams.FirstOrDefault(t => t.Id == winner)?.Ordinal is not { } ordinal) return null;
-        if (zones.FirstOrDefault(z => z.TeamOrdinal != ordinal) is not { } other || zones.All(z => z.TeamOrdinal != ordinal)) return null;
+        if (zones.FirstOrDefault(z => z.TeamOrdinal != ordinal) is not { } other || zones.FirstOrDefault(z => z.TeamOrdinal == ordinal) is not { } own) return null;
         var down = p.Models.Values.Where(m => m.Location is OnTable).ToList();
-        return down.Count > 0 && down.All(m => Teams.Of(state, m.UnitId) == winner && FullyWithin(state, other, m, ((OnTable)m.Location).Placement))
+        bool AllWithin(DeploymentZone zone) => down.All(m => FullyWithin(state, zone, m, ((OnTable)m.Location).Placement));
+        return down.Count > 0 && down.All(m => Teams.Of(state, m.UnitId) == winner) && AllWithin(other) && !AllWithin(own)
             ? new ZonesSwapped(ordinal, other.TeamOrdinal) : null;
     }
 

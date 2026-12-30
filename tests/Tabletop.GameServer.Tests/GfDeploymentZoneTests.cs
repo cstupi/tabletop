@@ -200,4 +200,23 @@ public class GfDeploymentZoneTests
         Assert.Throws<InvalidOperationException>(() => h.Dispatch(At(h, a[1], 30, 6), team: 0));
         Assert.DoesNotContain(h.Log, e => e.Payload is ZonesSwapped);
     }
+
+    /// <summary>On a table under 24" deep the two 12" zones overlap: a first unit standing in both is in the winner's own, and the sides stay. A swap there would be followed by another, without end.</summary>
+    [Theory]
+    [InlineData(10, false)]     // y 8-12 is in both zones
+    [InlineData(4, true)]       // in the other team's alone
+    public void Overlapping_zones_change_sides_only_for_a_unit_outside_its_own(double y, bool swaps)
+    {
+        var h = AtDeployment(Enforcement.Warn);
+        h.Answer(0, new SelectedPieces([h.Units(0)[0]]));
+        h.Dispatch(At(h, h.Units(0)[0], 10, 24), team: 0);
+        Assert.DoesNotContain(h.Log, e => e.Payload is ZonesSwapped);
+
+        var board = h.State.Board with { Table = h.State.Board.Table with { Size = new TableSize(48, 20) } };
+        var applier = new EventApplier(board, h.State.Info);
+        applier.ApplyAll(h.State.Applier.Log.Select(e => e.Payload is ModelsMoved m
+            ? e with { Payload = m with { Moves = [.. m.Moves.Select(x => x with { To = new OnTable(((OnTable)x.To).Placement with { Position = new Point3(((OnTable)x.To).Placement.Position.X, y, 0) }) })] } } : e));
+        var state = new GameState(h.State.Info, board, applier, GrimdarkFutureRules.V351);
+        Assert.Equal(swaps, GrimdarkFutureRules.V351.DeploymentSideChange(state) is ZonesSwapped);
+    }
 }
