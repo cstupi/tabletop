@@ -28,4 +28,17 @@ public class FloorPickTests
         Assert.Equal(3, FloorPick.At([Piece("two-storey-ruin", 20, 20)], _ => new Point3(20, 21, 0))!.Value.Z);
         Assert.Null(FloorPick.At([Piece("ork-gate", 20, 20)], _ => new Point3(20, 20, 0)));
     }
+
+    [Fact]
+    public void Held_models_go_onto_the_deck_the_pointer_is_on_and_off_it_onto_the_table()
+    {
+        TerrainPlacement[] table = [Piece("ork-platform", 20, 20)];
+        foreach (var pickedUpAt in new[] { 0.0, 3 })
+        {
+            Assert.Equal(new Point3(20, 20, 3), FloorPick.Carry(table, Ray(20, 23), pickedUpAt));
+            Assert.Equal(new Point3(20, 19, 0), FloorPick.Carry(table, Ray(20, 19), pickedUpAt));   // the ground seen beneath the deck
+            Assert.Equal(new Point3(40, 23, 0), FloorPick.Carry(table, Ray(40, 23), pickedUpAt));
+        }
+        Assert.Equal(new Point3(40, 21.5, 1.5), FloorPick.Carry(table, Ray(40, 23), 1.5));           // picked up on a hill: the drag keeps its plane
+    }
 }
