@@ -28,7 +28,7 @@ public class PlanetTerrainTests
         var every = fixedNames.Concat(Enumerable.Range(2, 11).SelectMany(roll => PlanetTerrain.Rolled(Planet.Ruins, roll))).ToList();
         Assert.Empty(every.Intersect(["large-building", "small-buildings", "large-sight-blocker"]));
         Assert.Equal(["ruined-wall", "ruined-wall", "ruined-wall", "ruin", "ruin", "ruined-corner", "ruined-corner", "rubble-field", "rubble-field"], fixedNames);
-        var declarations = fixedNames.Select(n => RepoCatalog.Terrain[n].Volume.Declarations).ToList();
+        var declarations = fixedNames.Select(n => RepoCatalog.Terrain[n].Declarations).ToList();
         Assert.True(declarations.Count(d => d.HasFlag(TerrainDeclarations.BlocksLineOfSight)) * 2 >= 9);
         Assert.True(declarations.Count(d => d.HasFlag(TerrainDeclarations.Cover)) * 3 >= 9);
         Assert.True(declarations.Count(d => d.HasFlag(TerrainDeclarations.Difficult)) * 3 >= 9);

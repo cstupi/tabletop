@@ -113,7 +113,7 @@ public partial class TerrainCard : VBoxContainer
     /// Play (owner, 2026-11-07: "when terrain is SELECTED during play it should better show the effects"): a band in the piece's strongest
     /// effect's colour with its name and height, then each effect as a large icon in its colour, its word and the server's sentence of what it
     /// does to a unit (Session.TerrainRules); the table tints each volume in the same colour while the piece is selected. A piece of several
-    /// volumes lists each with its tint, then facing and scale, dim.
+    /// volumes lists what they are, each with its tint, then facing and scale, dim.
     /// </summary>
     void RenderEffects(TerrainCardContent c)
     {
@@ -131,13 +131,12 @@ public partial class TerrainCard : VBoxContainer
             var word = new Label { Text = e.Word }; word.AddThemeColorOverride("font_color", Ui.Of(e.Colour).Lerp(Ui.Text, 0.35f)); word.AddThemeFontSizeOverride("font_size", 20); words.AddChild(word);
             if (e.Rule is { } rule) words.AddChild(Wrap(rule));
         }
-        if (c.Volumes.Count > 1)
-            foreach (var (v, i) in c.Volumes.Select((v, i) => (v, i)))
-            {
-                var line = new HBoxContainer(); line.AddThemeConstantOverride("separation", Space.S); _body.AddChild(line);
-                var swatch = new PanelContainer { CustomMinimumSize = new Vector2(14, 14), SizeFlagsVertical = SizeFlags.ShrinkCenter }; swatch.AddThemeStyleboxOverride("panel", Ui.EffectChip(v.Colour)); line.AddChild(swatch);
-                line.AddChild(Wrap($"{v.Heights} · {string.Join(", ", v.Declarations)}", Variation.Dim));
-            }
+        foreach (var (text, colour) in c.VolumeLines)
+        {
+            var line = new HBoxContainer(); line.AddThemeConstantOverride("separation", Space.S); _body.AddChild(line);
+            var swatch = new PanelContainer { CustomMinimumSize = new Vector2(14, 14), SizeFlagsVertical = SizeFlags.ShrinkCenter }; swatch.AddThemeStyleboxOverride("panel", Ui.EffectChip(colour)); line.AddChild(swatch);
+            line.AddChild(Wrap(text, Variation.Dim));
+        }
         foreach (var v in c.Volumes) if (v.Notes is { } notes) _body.AddChild(Wrap(notes, Variation.Dim));
         _body.AddChild(Wrap(c.Scale != 1 ? $"Facing {c.Facing}° · Scale ×{TerrainLabel.Inches(c.Scale)}" : $"Facing {c.Facing}°", Variation.Dim));
     }
@@ -238,7 +237,7 @@ public partial class TerrainCard : VBoxContainer
         dialog.PopupCentered();
     }
 
-    static SpinBox Spin(double value, double max, Action<double> changed) { var sb = new SpinBox { MinValue = 0, MaxValue = max, Step = 0.25, Value = value, CustomMinimumSize = new Vector2(70, 0) }; sb.ValueChanged += v => changed(v); return sb; }
+    static SpinBox Spin(double value, double max, Action<double> changed) { var sb = new SpinBox { MinValue = 0, MaxValue = max, Step = 0.05, CustomArrowStep = 0.25, Value = value, CustomMinimumSize = new Vector2(70, 0) }; sb.ValueChanged += v => changed(v); return sb; }
     static Button Btn(string text, Action a) { var b = new Button { Text = text }; b.Pressed += a; return b; }
     static Label Wrap(string text, string variation = "") =>
         new() { Text = text, ThemeTypeVariation = variation, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };

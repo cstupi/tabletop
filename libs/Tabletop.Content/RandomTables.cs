@@ -18,7 +18,8 @@ public static partial class RandomTables
 
     const int Sight = 1, Cover = 2, Difficult = 4;
 
-    sealed record Piece(string Name, Volume Volume, double Area, int Signature);
+    /// <summary>A piece to lay: its volumes, and <paramref name="Bounds"/>, the box round them that keeps it on the table and clear of the others.</summary>
+    sealed record Piece(string Name, IReadOnlyList<Volume> Volumes, Volume Bounds, double Area, int Signature);
 
     enum Kind { Pair, Round, Neutral }
 
@@ -42,12 +43,13 @@ public static partial class RandomTables
 
     static Piece MakePiece(BuiltinTerrain t)
     {
-        var d = t.Volume.Declarations;
-        var f = t.Volume.Footprint;
+        var d = t.Declarations;
+        var f = t.Size.Footprint;
         var area = f.Kind == FootprintKind.Circle ? Math.PI * f.A * f.A : f.A * f.B;
         var signature = (d.HasFlag(TerrainDeclarations.BlocksLineOfSight) ? Sight : 0) | (d.HasFlag(TerrainDeclarations.Cover) ? Cover : 0)
             | (d.HasFlag(TerrainDeclarations.Difficult) ? Difficult : 0);
-        return new Piece(t.Name, t.Volume, area, signature);
+        var bounds = new Volume(VolumeKind.Solid, f, new Point2(0, 0), new Yaw(0), 0, t.Size.Top, d, null);
+        return new Piece(t.Name, t.Volumes, bounds, area, signature);
     }
 
     /// <summary>Groups by signature (bit field order), largest first inside a group; each team gets c / n of a group of c, the remainder is neutral (the smallest).

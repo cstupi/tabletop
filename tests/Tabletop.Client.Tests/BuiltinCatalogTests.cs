@@ -32,8 +32,8 @@ public class BuiltinCatalogTests
     {
         var c = BuiltinCatalog.Parse(Catalog(url: "http://blobs").ToJsonString());
         Assert.Equal("1.3.0", c.Version);
-        Assert.Equal(new Volume(VolumeKind.Solid, Footprint.Circle(3), new Point2(0, 0), new Yaw(0), 0, 2, TerrainDeclarations.Cover, "On top"), c.Terrain["hill"].Volume);
-        Assert.Equal(new Volume(VolumeKind.Area, Footprint.Rect(4, 6), new Point2(0, 0), new Yaw(0), 0, 0.5, TerrainDeclarations.Impassable | TerrainDeclarations.Dangerous, null), c.Terrain["pond"].Volume);
+        Assert.Equal(new Volume(VolumeKind.Solid, Footprint.Circle(3), new Point2(0, 0), new Yaw(0), 0, 2, TerrainDeclarations.Cover, "On top"), Assert.Single(c.Terrain["hill"].Volumes));
+        Assert.Equal(new Volume(VolumeKind.Area, Footprint.Rect(4, 6), new Point2(0, 0), new Yaw(0), 0, 0.5, TerrainDeclarations.Impassable | TerrainDeclarations.Dangerous, null), Assert.Single(c.Terrain["pond"].Volumes));
         Assert.Equal(("Pond", "hill"), (c.Terrain["pond"].Label, c.Terrain["pond"].Mesh));
         Assert.Equal(new BuiltinFile(Hash('a'), 10, new Uri("http://blobs/m")), c.Files["terrain/hill.glb"]);
     }
@@ -93,7 +93,17 @@ public class BuiltinCatalogTests
         var c = BuiltinCatalog.Parse(Catalog().ToJsonString());
         var p = c.Place("pond", new Point3(1, 2, 0), new Yaw(0));
         Assert.Equal("pond", p.Mesh.Builtin);
-        Assert.Equal(c.Terrain["pond"].Volume, Assert.Single(p.Volumes).Volume);
+        Assert.Equal(c.Terrain["pond"].Volumes, [Assert.Single(p.Volumes).Volume]);
+    }
+
+    [Fact]
+    public void Placing_and_resetting_a_piece_of_several_volumes_copy_them_all_each_under_a_new_id()
+    {
+        var c = LevelPieces.Catalog;
+        var (a, b) = (c.Place("two-floors", new Point3(1, 2, 0), new Yaw(0)), c.Place("two-floors", new Point3(1, 2, 0), new Yaw(0)));
+        var reset = c.VolumesOf("two-floors");
+        Assert.All([a.Volumes, b.Volumes, reset], v => Assert.Equal(c.Terrain["two-floors"].Volumes, v.Select(x => x.Volume)));
+        Assert.Equal(6, a.Volumes.Concat(b.Volumes).Concat(reset).Select(v => v.Id).Distinct().Count());
     }
 
     public static TheoryData<string, Action<JsonObject>> Faults => new()

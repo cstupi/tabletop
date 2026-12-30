@@ -30,13 +30,24 @@ public class DraftLimitsTests
     }
 
     [Fact]
+    public void A_draft_holds_128_pieces_of_32_volumes()
+    {
+        TerrainPlacement Of(int volumes) => Hill() with { Volumes = Enumerable.Range(0, volumes).Select(_ => Volume()).ToList() };
+        TableState Holding(int pieces) => Empty with { Terrain = Enumerable.Range(0, pieces).Select(_ => Of(32)).ToList() };
+        Assert.Null(Refusal(Holding(127), new AddTerrain(Of(32))));
+        Assert.Equal("more than 128 terrain pieces", Refusal(Holding(128), new AddTerrain(Of(1))));
+        var over = Of(33);
+        Assert.Equal($"terrain {over.Id} has more than 32 volumes", Refusal(Empty, new AddTerrain(over)));
+    }
+
+    [Fact]
     public void Terrain_volumes_and_markers_are_capped()
     {
         var full = Empty with { Terrain = Enumerable.Range(0, DraftLimits.Default.Terrain).Select(i => Hill(i % 60 + 1, 1)).ToList(), Markers = Enumerable.Range(0, DraftLimits.Default.Markers).Select(_ => Objective()).ToList() };
         Assert.NotNull(Refusal(full, new AddTerrain(Hill())));
         Assert.NotNull(Refusal(full, new AddSetupMarker(Objective())));
         Assert.Null(Refusal(full, new RemoveTerrain(full.Terrain[0].Id)));                       // removing from a full draft still works
-        Assert.NotNull(Refusal(Empty, new AddTerrain(Hill() with { Volumes = Enumerable.Range(0, 9).Select(_ => Volume()).ToList() })));
+        Assert.NotNull(Refusal(Empty, new AddTerrain(Hill() with { Volumes = Enumerable.Range(0, DraftLimits.Default.VolumesPerPiece + 1).Select(_ => Volume()).ToList() })));
         Assert.NotNull(Refusal(Empty, new ReplaceDraft(full with { Terrain = [.. full.Terrain, Hill()] })));
         Assert.Null(Refusal(Empty, new ReplaceDraft(full)));
     }

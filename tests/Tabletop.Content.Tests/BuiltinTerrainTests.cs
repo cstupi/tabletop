@@ -47,13 +47,50 @@ public class BuiltinTerrainTests
         Assert.Equal(TerrainDeclarations.Steep, BuiltinTerrain.DeclarationNames["steep"]);
         var j = Catalog(); j["terrain"]![0]!["declarations"] = new JsonArray("cover", "steep");
         var terrain = BuiltinTerrain.Parse(JsonDocument.Parse(j["terrain"]!.ToJsonString()).RootElement, ["hill"]);
-        Assert.Equal(TerrainDeclarations.Cover | TerrainDeclarations.Steep, terrain["hill"].Volume.Declarations);
+        Assert.Equal(TerrainDeclarations.Cover | TerrainDeclarations.Steep, terrain["hill"].Declarations);
     }
 
     [Fact]
     public void The_repo_catalog_parses()
     {
         var b = RepoCatalog.Terrain["barricade"];
-        Assert.Equal(new Volume(VolumeKind.Solid, Footprint.Rect(3, 1), new Point2(0, 0), new Yaw(0), 0, 1, TerrainDeclarations.Cover | TerrainDeclarations.Difficult, null), b.Volume);
+        Assert.Equal(new Volume(VolumeKind.Solid, Footprint.Rect(3, 1), new Point2(0, 0), new Yaw(0), 0, 1, TerrainDeclarations.Cover | TerrainDeclarations.Difficult, null), Assert.Single(b.Volumes));
+        Assert.Equal(new TerrainSize(Footprint.Rect(3, 1), 1), b.Size);
+        Assert.Null(b.Group);
+    }
+
+    /// <summary>Entries of several volumes, the volumes they read to and what each fault says; the browser's parser reads the same file (catalog.test.ts).</summary>
+    static readonly JsonObject LevelPieces = JsonNode.Parse(File.ReadAllText(Path.Combine(RepoCatalog.Root, "tests", "Tabletop.Content.Tests", "level-pieces.json")))!.AsObject();
+
+    [Fact]
+    public void An_entry_of_several_volumes_parses_to_them_with_offset_yaw_and_bottom_defaulting_to_0()
+    {
+        var terrain = BuiltinTerrain.FromCatalog(LevelPieces["catalog"]!.ToJsonString());
+        var piece = terrain["two-floors"];
+        Assert.Equal(ContentJson.Deserialize<List<Volume>>(LevelPieces["volumes"]!.ToJsonString()), piece.Volumes);
+        Assert.Equal((new Point2(0, 0), new Yaw(0), 0.0), (piece.Volumes[1].Offset, piece.Volumes[1].Yaw, piece.Volumes[1].Bottom));
+        Assert.Equal((new TerrainSize(Footprint.Rect(6, 5), 3), "Test village"), (piece.Size, piece.Group));
+        Assert.Equal(TerrainDeclarations.BlocksLineOfSight | TerrainDeclarations.Impassable | TerrainDeclarations.Cover, piece.Declarations);
+        Assert.Equal((1, (string?)null, new TerrainSize(Footprint.Rect(3.5, 0.25), 0.6)), (terrain["rail"].Volumes.Count, terrain["rail"].Group, terrain["rail"].Size));
+    }
+
+    [Fact]
+    public void A_faulty_entry_of_several_volumes_is_refused_naming_the_fault() => Assert.All(LevelPieces["faults"]!.AsArray(), f =>
+    {
+        var terrain = JsonDocument.Parse(new JsonArray(f!["entry"]!.DeepClone()).ToJsonString()).RootElement;
+        Assert.Equal(f["fault"]!.GetValue<string>(), Assert.Throws<FormatException>(() => BuiltinTerrain.Parse(terrain, ["deck"])).Message);
+    });
+
+    [Fact]
+    public void Thirty_two_volumes_are_allowed_and_two_reads_of_one_entry_are_equal()
+    {
+        var j = LevelPieces["catalog"]!.DeepClone();
+        var hut = j["terrain"]![0]!["volumes"]![1]!;
+        j["terrain"]![0]!["volumes"] = new JsonArray(Enumerable.Range(0, 32).Select(_ => hut.DeepClone()).ToArray());
+        var (a, b) = (BuiltinTerrain.FromCatalog(j.ToJsonString())["two-floors"], BuiltinTerrain.FromCatalog(j.ToJsonString())["two-floors"]);
+        Assert.Equal(32, a.Volumes.Count);
+        Assert.Equal(a, b);
+        Assert.Equal(a.GetHashCode(), b.GetHashCode());
+        Assert.NotEqual(a, b with { Volumes = [.. b.Volumes.Skip(1)] });
     }
 }

@@ -50,7 +50,13 @@ public sealed record DeploymentZone(Guid Id, string Shape, int TeamOrdinal);
 /// <summary>The setup phase's draft and result, and a saved layout: one shape, two owners.</summary>
 public sealed record TableState(
     Guid Id, string? Name, TableSize Size, VisualRef Texture,
-    IReadOnlyList<TerrainPlacement> Terrain, IReadOnlyList<Marker> Markers, IReadOnlyList<DeploymentZone> Zones);
+    IReadOnlyList<TerrainPlacement> Terrain, IReadOnlyList<Marker> Markers, IReadOnlyList<DeploymentZone> Zones)
+{
+    /// <summary>The most terrain pieces a table holds, in a draft and in a saved layout: a table built piece by piece from a kit of walkways and railings.</summary>
+    public const int MaxTerrain = 128;
+    /// <summary>The most volumes one piece holds: a two-storey ruin's walls are cut round its windows.</summary>
+    public const int MaxVolumesPerPiece = 32;
+}
 
 /// <summary>
 /// Reads and writes a VisualRef as <c>{"builtin": …}</c> or <c>{"assetId": …}</c>, the same shape the naming policy produced before,

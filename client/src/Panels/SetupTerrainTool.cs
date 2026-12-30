@@ -10,13 +10,13 @@ namespace Tabletop.Client.Panels;
 
 /// <summary>
 /// The Terrain tool (spec 2026-11-07-ux-redesign-1-client-shell.md → Setup, laid out by 2026-11-21-setup-screen-layout-design.md): Random table
-/// as the primary tile with the planet inside it, the search, the group legend whose dots filter, the catalog as tiles four a row that take the
-/// panel's height (a click adds the piece beside the table, a drag onto the table adds it where it lands), then My terrain and Clear.
+/// as the primary tile with the planet inside it, the search, the group legend whose dots filter, the catalog as tiles four a row, a named group's
+/// under its heading, that take the panel's height (a click adds the piece beside the table, a drag onto the table adds it where it lands), then My terrain and Clear.
 /// </summary>
 public partial class SetupTerrainTool : SetupToolBody
 {
     const int TileWidth = 74, TileHeight = 80;   // a tile's least size; a long name makes it taller
-    LineEdit _search = null!; GridContainer _tiles = null!; HFlowContainer _legend = null!; Label _full = null!;
+    LineEdit _search = null!; VBoxContainer _tiles = null!; HFlowContainer _legend = null!; Label _full = null!;
     IReadOnlySet<string> _hidden = new HashSet<string>();
     Action? _onBuiltins, _onTheme;
     bool? _fullShown;
@@ -60,8 +60,7 @@ public partial class SetupTerrainTool : SetupToolBody
 
         var box = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Reserve,
             SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 180) };
-        _tiles = new GridContainer { Columns = 4, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _tiles.AddThemeConstantOverride("h_separation", Space.S); _tiles.AddThemeConstantOverride("v_separation", Space.S);
+        _tiles = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; _tiles.AddThemeConstantOverride("separation", Space.S);
         box.AddChild(_tiles); AddChild(box);
         FillTiles();
         AddChild(_full = new Label { ThemeTypeVariation = Variation.Warning, AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false });
@@ -110,30 +109,40 @@ public partial class SetupTerrainTool : SetupToolBody
         if (!IsInstanceValid(_tiles)) return;
         foreach (var c in _tiles.GetChildren()) { _tiles.RemoveChild(c); c.QueueFree(); }
         var tiles = TerrainTiles.Of(BuiltinContent.Terrain.Values, _search.Text, _hidden, S.TerrainWords);
-        _tiles.Columns = tiles.Count == 0 ? 1 : 4;
         if (tiles.Count == 0) { _tiles.AddChild(new Label { Text = "No terrain matches", ThemeTypeVariation = Variation.Dim }); return; }
-        foreach (var tile in tiles)
+        foreach (var section in TerrainTiles.Sections(tiles))
         {
-            // A tile: the group's icon over the whole name, wrapped at its words; a row of tiles is as tall as its tallest name.
-            var button = new TerrainTileButton(tile.Entry.Name, tile.Entry.Label, Ui.Icon(tile.Kind.Key))
-            {
-                CustomMinimumSize = new Vector2(TileWidth, TileHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill,
-                TooltipText = $"{tile.Entry.Label}: {tile.Summary}\nClick: beside the table · Drag: onto the table",
-                Disabled = SetupLimits.CannotAddTerrain(S.Draft) is not null,
-            };
-            var face = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
-            face.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, Space.XS);
-            face.AddThemeConstantOverride("separation", Space.XS);
-            var glyph = Icon(tile.Kind.Key, Ui.Of(tile.Kind.Colour), 28); glyph.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; face.AddChild(glyph);
-            var label = new Label { Text = tile.Entry.Label, AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(60, 0) };
-            label.AddThemeFontSizeOverride("font_size", 12); face.AddChild(label);
-            button.AddChild(face);
-            face.MinimumSizeChanged += () => { if (IsInstanceValid(button)) button.CustomMinimumSize = new Vector2(TileWidth, Math.Max(TileHeight, face.GetCombinedMinimumSize().Y + 2 * Space.XS)); };
-            var name = tile.Entry.Name;
-            button.Pressed += () => { if (SetupLimits.CannotAddTerrain(S.Draft) is null) Guarded.Send(S, SetupEdits.AddBuiltin(name, SizeNow(S), Random.Shared.NextDouble)); };
-            _tiles.AddChild(button);
+            if (section.Heading is { } heading) _tiles.AddChild(new Label { Text = heading, ThemeTypeVariation = Variation.Accent });
+            var grid = new GridContainer { Columns = 4, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            grid.AddThemeConstantOverride("h_separation", Space.S); grid.AddThemeConstantOverride("v_separation", Space.S);
+            foreach (var tile in section.Tiles) grid.AddChild(TileButton(tile));
+            // Under four tiles, each keeps the width of a full row's.
+            for (var i = section.Tiles.Count; i < grid.Columns; i++) grid.AddChild(new Control { CustomMinimumSize = new Vector2(TileWidth, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
+            _tiles.AddChild(grid);
         }
+    }
+
+    /// <summary>A tile: the group's icon over the whole name, wrapped at its words; a row of tiles is as tall as its tallest name.</summary>
+    TerrainTileButton TileButton(TerrainTile tile)
+    {
+        var button = new TerrainTileButton(tile.Entry.Name, tile.Entry.Label, Ui.Icon(tile.Kind.Key))
+        {
+            CustomMinimumSize = new Vector2(TileWidth, TileHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            TooltipText = $"{tile.Entry.Label}: {tile.Summary}\nClick: beside the table · Drag: onto the table",
+            Disabled = SetupLimits.CannotAddTerrain(S.Draft) is not null,
+        };
+        var face = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Center };
+        face.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, Space.XS);
+        face.AddThemeConstantOverride("separation", Space.XS);
+        var glyph = Icon(tile.Kind.Key, Ui.Of(tile.Kind.Colour), 28); glyph.SizeFlagsHorizontal = SizeFlags.ShrinkCenter; face.AddChild(glyph);
+        var label = new Label { Text = tile.Entry.Label, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            HorizontalAlignment = HorizontalAlignment.Center, MouseFilter = MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(60, 0) };
+        label.AddThemeFontSizeOverride("font_size", 12); face.AddChild(label);
+        button.AddChild(face);
+        face.MinimumSizeChanged += () => { if (IsInstanceValid(button)) button.CustomMinimumSize = new Vector2(TileWidth, Math.Max(TileHeight, face.GetCombinedMinimumSize().Y + 2 * Space.XS)); };
+        var name = tile.Entry.Name;
+        button.Pressed += () => { if (SetupLimits.CannotAddTerrain(S.Draft) is null) Guarded.Send(S, SetupEdits.AddBuiltin(name, SizeNow(S), Random.Shared.NextDouble)); };
+        return button;
     }
 
     /// <summary>A tile dropped on the table at this point (GameScreen forwards the table's drop): the piece where it lands.</summary>

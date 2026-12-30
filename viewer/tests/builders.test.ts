@@ -10,7 +10,7 @@ import {
 
 const ID = '019a0000-0000-7000-8000-000000000001';
 const volume: Volume = { kind: 'solid', footprint: { kind: 'rect', a: 6, b: 6 }, offset: { x: 0, y: 0 }, yaw: { degrees: 0 }, bottom: 0, top: 3, declarations: 'cover', } as unknown as Volume;
-const ruin = { id: 'ruin', label: 'Ruin', volume };
+const ruin = { id: 'ruin', label: 'Ruin', volumes: [volume] };
 const at = (x: number): Placement => ({ position: { x, y: 0, z: 0 }, yaw: { degrees: 0 } });
 
 describe('setup edit builders', () => {

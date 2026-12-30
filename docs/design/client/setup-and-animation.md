@@ -34,13 +34,13 @@ zones; clear terrain (asked first: `ReplaceDraft` of the draft with no terrain);
 server never writes an owner-side row.
 
 The toolbar says the game server's `DraftLimits` before it refuses (`SetupLimits`): the Terrain and
-Markers headings count `n/64` and `n/32`; each add button is disabled at the cap with the reason as its
-tooltip; a planet generator's set is sent whole or, when it would pass 64, not at all with a toast; the
+Markers headings count `n/128` and `n/32`; each add button is disabled at the cap with the reason as its
+tooltip; a planet generator's set is sent whole or, when it would pass 128, not at all with a toast; the
 Table section names the 12–144" range; a layout name (Enter saves) and a marker label or condition
 name in a menu dialog stop at 64 characters, a volume's notes at 500; an empty or invalid layout name
 is caught before the request.
 
-The built-in catalog is data, `client/content/builtin/catalog.json`: 38 terrain names with their `Volume` and
+The built-in catalog is data, `client/content/builtin/catalog.json`: 38 terrain names with their volumes and
 declarations and the mesh each draws with, and seven textures. The client packs it (`BuiltinContent.Packed`) with its
 meshes and textures, and the server publishes it with each release, which the client caches and uses in place of the
 packed one (spec `2026-10-18-builtin-content-from-server-design.md`). `BuiltinContent` adds two marker visuals and the

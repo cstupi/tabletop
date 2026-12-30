@@ -33,6 +33,18 @@ public class TerrainCardContentTests
     }
 
     [Fact]
+    public void In_play_volumes_that_read_the_same_share_a_line_and_one_volume_has_none()
+    {
+        var ruin = Ruin();
+        var walls = ruin with { Volumes = [.. ruin.Volumes, .. ruin.Volumes.Select(v => v with { Id = Guid.CreateVersion7() })] };
+        var c = TerrainCardContent.Of(Table(walls), GameStatus.Playing, walls.Id)!;
+        Assert.Equal(4, c.Volumes.Count);
+        Assert.Equal(["0–4\" · Cover, Difficult, Blocks LOS, See in/out", "0–2\" · Open"], c.VolumeLines.Select(l => l.Text));
+        Assert.Equal([c.Volumes[0].Colour, c.Volumes[1].Colour], c.VolumeLines.Select(l => l.Colour));
+        Assert.Empty(TerrainCardContent.Of(Table(ruin with { Volumes = [ruin.Volumes[0]] }), GameStatus.Playing, ruin.Id)!.VolumeLines);
+    }
+
+    [Fact]
     public void Scale_applies_to_footprints_and_heights_and_facing_reads_0_to_359()
     {
         var c = TerrainCardContent.Of(Table(Ruin(yaw: -15, scale: 0.5)), GameStatus.Setup, Ruin().Id)!;

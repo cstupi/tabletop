@@ -7,8 +7,8 @@ The army snapshot and the table state: the records that describe what is brought
 
 - `Army.cs`: `Army`, `Unit`, `ModelSlot`, `Weapon`, `PropertyInstance`, and `ArmySnapshot` (the army frozen into a game).
 - `Stats.cs`: `StatKind` and `StatValue` (a stat's text, read under its kind; numbers are ASCII digits, at most six).
-- `TableState.cs`: `VisualRef` (built-in name or library asset, exactly one), `TerrainVolume`, and the terrain and table records.
-- `BuiltinTerrain.cs`: a built-in terrain piece (`Name`, `Label`, `Volume`, `Mesh`) and the one parser of a catalog's `terrain` array (`Parse`, `FromCatalog`), read by the client's `BuiltinCatalog` and management.
+- `TableState.cs`: `VisualRef` (built-in name or library asset, exactly one), `TerrainVolume`, and the terrain and table records; `TableState.MaxTerrain` (128) and `MaxVolumesPerPiece` (32), which the draft, the layouts and the client hold to.
+- `BuiltinTerrain.cs`: a built-in terrain piece (`Name`, `Label`, `Volumes`, `Mesh`, `Size`, `Group`; `Declarations`, their union; equal by value) with `TerrainSize` (the box its mesh fills), and the one parser of a catalog's `terrain` array (`Parse`, `FromCatalog`), read by the client's `BuiltinCatalog` and management.
 - `PlanetTerrain.cs`: `Planet` and Grimdark Future p.18–19's rolls plus the owner's Ruins pack (`Fixed`, `Rolled`, `Roll` from a seeded `Random`).
 - `TableSides.cs`: each team's anchor from its zones, the side of a point, and per-team category counts (`TerrainShare`).
 - `RandomTables.cs`, `RandomTables.Place.cs`: `RandomTables.Lay`, the random table.
@@ -23,7 +23,16 @@ The army snapshot and the table state: the records that describe what is brought
 - `Unit.ProductNames`: the names of the official products the army list names for the unit (labels only, never a link or image); omitted when null. Only the web mesh picker reads them; the game server never fills them.
 - `Unit.Reserve` (`UnitReserve`: a property name and the slot or unit holding it) marks a unit the army holds off the table until that property places it; null for every other unit and omitted from the JSON.
 - Stat values stay text as written; `StatKind` (`TargetNumber`, `Distance`, `Count`, `DiceExpression`) says how to read them.
-- `RandomTables.Lay(planet, size, zones, seed, terrain, legs)`: `legs` are the game's Side Battle legs (null `ZoneLegs.Default`), which `TableSides.Anchors` resolves the zones with; rolls the names (`PlanetTerrain.Roll`, one seeded `Random` for everything), groups the catalog's pieces by signature (the p.12 categories each declares: blocks line of sight, cover, difficult), deals each group evenly to the teams (the remainder is neutral), and places largest first, down a gap ladder of 6", 3", 0.5" between footprints, 400 candidates a rung. Two teams: a pair is one piece at a point on a team's side and its partner at the reflection through the table centre, yaw + 180°; a neutral piece sits on the bisector of the anchors. Three or four teams: rounds of one per team, each on its own side; a neutral piece within a quarter of the shorter edge of the centre. A pair or round with no room is withdrawn whole (`Unplaced`). Ids and draws come from the seeded `Random`, so a seed pins the table.
+- A catalog entry is one volume from the table up (`kind`, `footprint`, `top`, `declarations`, `notes`), or several, each inside `size` (inches, centred on the piece's origin, which the mesh is fitted to). `offset`, `yaw` (degrees) and `bottom` default to 0; `group` is the terrain list's heading, on either form; at most 32 volumes. To add one, write it in `client/content/builtin/catalog.json`; `BuiltinTerrain.Parse` and the browser's `catalog.ts` refuse a fault in the same words (`tests/Tabletop.Content.Tests/level-pieces.json` holds the cases both run):
+
+  ```json
+  { "id": "bunker", "label": "Bunker", "mesh": "bunker", "group": "Outpost", "size": { "a": 6, "b": 5, "top": 3 },
+    "volumes": [
+      { "kind": "solid", "footprint": { "kind": "rect", "a": 6, "b": 5 }, "bottom": 2.75, "top": 3, "declarations": ["blocks_line_of_sight"] },
+      { "kind": "solid", "footprint": { "kind": "rect", "a": 5, "b": 0.5 }, "offset": { "x": 2.75, "y": 0 }, "yaw": 90, "top": 2.75, "declarations": ["impassable", "blocks_line_of_sight"] }
+    ] }
+  ```
+- `RandomTables.Lay(planet, size, zones, seed, terrain, legs)`: `legs` are the game's Side Battle legs (null `ZoneLegs.Default`), which `TableSides.Anchors` resolves the zones with; rolls the names (`PlanetTerrain.Roll`, one seeded `Random` for everything), groups the catalog's pieces by signature (the p.12 categories each declares: blocks line of sight, cover, difficult), deals each group evenly to the teams (the remainder is neutral), and places largest first, down a gap ladder of 6", 3", 0.5" between footprints, 400 candidates a rung. A piece of several volumes is laid by its `Size` and dealt by the union of its declarations. Two teams: a pair is one piece at a point on a team's side and its partner at the reflection through the table centre, yaw + 180°; a neutral piece sits on the bisector of the anchors. Three or four teams: rounds of one per team, each on its own side; a neutral piece within a quarter of the shorter edge of the centre. A pair or round with no room is withdrawn whole (`Unplaced`). Ids and draws come from the seeded `Random`, so a seed pins the table.
 - Consumers: management serves it (`POST /v1/layouts/random`) over its embedded catalog; the predefined tables are its output committed as data.
 
 ## Commands

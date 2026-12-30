@@ -17,7 +17,7 @@ public class SetupLimitsTests
     public void Section_headings_count_against_the_server_s_caps()
     {
         var d = Draft(12, 3);
-        Assert.Equal(("Terrain (12/64)", "Objectives (3/32)"), (SetupLimits.TerrainHeading(d), SetupLimits.ObjectivesHeading(d)));
+        Assert.Equal(("Terrain (12/128)", "Objectives (3/32)"), (SetupLimits.TerrainHeading(d), SetupLimits.ObjectivesHeading(d)));
         Assert.Equal(("Terrain", "Objectives"), (SetupLimits.TerrainHeading(null), SetupLimits.ObjectivesHeading(null)));
     }
 
@@ -32,9 +32,9 @@ public class SetupLimitsTests
     [Fact]
     public void Adding_past_a_cap_says_so_before_the_server_refuses()
     {
-        Assert.Null(SetupLimits.CannotAddTerrain(Draft(63, 0)));
-        Assert.Equal("The table holds at most 64 terrain pieces: remove some first.", SetupLimits.CannotAddTerrain(Draft(64, 0)));
-        Assert.Equal("These 21 pieces would take the table past 64 terrain pieces (it has 50): remove some first.", SetupLimits.CannotAddTerrain(Draft(50, 0), 21));
+        Assert.Null(SetupLimits.CannotAddTerrain(Draft(127, 0)));
+        Assert.Equal("The table holds at most 128 terrain pieces: remove some first.", SetupLimits.CannotAddTerrain(Draft(128, 0)));
+        Assert.Equal("These 21 pieces would take the table past 128 terrain pieces (it has 110): remove some first.", SetupLimits.CannotAddTerrain(Draft(110, 0), 21));
         Assert.Null(SetupLimits.CannotAddMarker(Draft(0, 31)));
         Assert.Equal("The table holds at most 32 objectives: remove some first.", SetupLimits.CannotAddMarker(Draft(0, 32)));
         Assert.Equal("The table has not arrived yet.", SetupLimits.CannotAddTerrain(null));
