@@ -1,3 +1,5 @@
+using Tabletop.Geometry;
+
 namespace Tabletop.Client.Core;
 
 /// <summary>How a model's hitbox (the translucent base volume) draws.</summary>
@@ -39,6 +41,11 @@ public static class HitboxLook
     /// edits the volumes, in play its card names the effects each volume's tint shows) or one in hand shows them at full strength either way.</summary>
     public static TerrainProxy Terrain(bool showTerrainHitboxes, bool hasMesh, bool editing) =>
         !hasMesh || editing ? TerrainProxy.Solid : showTerrainHitboxes ? TerrainProxy.Faint : TerrainProxy.Hidden;
+
+    /// <summary>Whether a volume shows its faint tint: not a floor models stand on (a deck, an upper storey), nor a part of several that declares nothing (a ramp's
+    /// slices), which the mesh shows by itself.</summary>
+    public static bool Faint(Volume v, int volumes) =>
+        v.Kind == VolumeKind.Area || v.Declarations.HasFlag(TerrainDeclarations.Impassable) || (v.Bottom <= 0 && (volumes == 1 || v.Declarations != TerrainDeclarations.None));
 
     /// <summary>A faint terrain volume's alpha (<see cref="TerrainProxy.Faint"/>): enough to show the area, little enough not to wash out the models in it (issue #129).</summary>
     public const float TerrainFaintAlpha = 0.15f;

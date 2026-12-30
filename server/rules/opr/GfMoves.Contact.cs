@@ -45,6 +45,17 @@ public static partial class GfMoves
     /// <summary>A hand placement (IGameRules.PlacementBreach) is held to "physically impossible locations" only.</summary>
     public static AnswerBreachFound? OverlapBreach(GameState state, IReadOnlyList<ModelRelocation> moves) => Contact(state, new Destinations(moves), null, passesModels: true, new HashSet<Guid>(), null, null);
 
+    /// <summary>p.7 as well: a model placed by hand rests its whole base on something (Levels.Held), not on a wall's top or over a floor's edge.</summary>
+    public static AnswerBreachFound? FootingBreach(GameState state, IReadOnlyList<ModelRelocation> moves)
+    {
+        var terrain = Battlefield.Terrain(state);
+        foreach (var m in moves)
+            if (m.To is OnTable to && state.Projection.Models.TryGetValue(m.ModelId, out var model)
+                && !Levels.Held(Battlefield.At(state, m.ModelId, Battlefield.Settle(state, m.ModelId, to.Placement)), terrain))
+                return new(GfNames.MoveImpassableRule, $"{model.Slot.Name} would stand partly off a floor");
+        return null;
+    }
+
     static AnswerBreachFound? Contact(GameState state, Destinations read, double? separation, bool passesModels, IReadOnlySet<Guid> separationExempt,
         MoveRegion? region, IReadOnlyList<Guid>? bases)
     {
