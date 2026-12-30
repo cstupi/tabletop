@@ -196,4 +196,18 @@ public class GfLevelsTests
         Assert.True(Out(24, 0));
         Assert.False(Out(23.1, 3));
     }
+
+    [Theory, MemberData(nameof(Editions))]
+    public void An_open_walkway_gives_no_cover_from_a_shooter_on_it_and_some_from_the_ground(string edition)
+    {
+        var (shooter, target) = (Unit("S", "4+", "4+", [], 1, []), Unit("T", "4+", "4+", [], 1, []));
+        var walkway = Piece(26, 24, 0, Box(14, 4, 2.75, 3, TerrainDeclarations.BlocksLineOfSight));
+        var sim = New(edition, State([shooter], [target], terrain: [walkway]));
+        var (from, to) = (shooter.Models[0].Id, target.Models[0].Id);
+        Place(sim, to, 31, 24, 3);
+        Place(sim, from, 21, 24, 3);
+        Assert.Empty(Battlefield.ModelsBehindSightBlockers(sim.State, target.Id, [from]));
+        Place(sim, from, 10, 24);
+        Assert.Equal([to], Battlefield.ModelsBehindSightBlockers(sim.State, target.Id, [from]));
+    }
 }

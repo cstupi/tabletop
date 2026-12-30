@@ -126,6 +126,14 @@ public static class Levels
         return twice / 2;
     }
 
+    /// <summary>The model's base rests at this top and touches its outline.</summary>
+    internal static bool StandsOn(PlacedModel model, Outline outline, double top) =>
+        Math.Abs(model.Bottom() - top) <= Tolerance.Distance && model.BaseOutline() is var footing
+        && (Outline.InteriorsIntersect(footing, outline) || Outline.Separation(footing, outline).Distance <= Tolerance.Distance);
+
+    /// <summary>A line between two points no lower than a floor's top only touches it.</summary>
+    internal static bool Over(Point3 a, Point3 b, double top) => Math.Min(a.Z, b.Z) >= top - Tolerance.Distance;
+
     /// <summary>The model stands beneath the raised Solid: some of its base under it in plan, its top no higher than the underside.</summary>
     public static bool Beneath(PlacedModel model, WorldVolume v) =>
         v.IsRaised() && model.Top() <= v.WorldBottom() + Tolerance.Distance && Outline.InteriorsIntersect(model.BaseOutline(), v.WorldOutline());

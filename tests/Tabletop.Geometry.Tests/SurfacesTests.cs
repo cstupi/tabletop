@@ -51,4 +51,34 @@ public class SurfacesTests
         WorldVolume[] volumes = [Hill, Fx.Box(16, 12, 2, 2, 0, 4), Deck, Fx.Cylinder(16, 12, 3, 0, 6, VolumeKind.Area, z: 2)];
         foreach (var m in models) Assert.Equal(Collision.RestHeight(m, volumes), Collision.Surfaces(m, volumes)[^1], 6);
     }
+
+    [Theory]
+    [InlineData(0, 0.4, 0)] [InlineData(0, 0.5, 0)] [InlineData(0, 0.6, 3)]
+    [InlineData(30, 0.4, 0)] [InlineData(30, 0.5, 0)] [InlineData(30, 0.6, 3)]
+    public void A_deck_overlapping_another_at_its_height_a_little_stays_level(double yaw, double over, double rest)
+    {
+        // The other's near side is x = 20 at any yaw; the dragged one's nearest corner or side is `over` past it.
+        var other = Fx.Box(23.5, 20, 7, 40, 2.75, 3);
+        WorldVolume At(double x) => Fx.Box(x, 20, 7, 3.5, 2.75, 3, yaw: yaw);
+        var piece = At(20 + over - At(0).WorldOutline().BoundaryPoints(8).Max(p => p.X));
+        Assert.Equal(rest, Collision.RestNear([piece], [other], double.PositiveInfinity), 6);
+        Assert.Equal(rest, Collision.Land([piece], piece.Transform.Position.Horizontal, [], [other]).Position.Z, 6);
+        Assert.Equal(rest, Collision.RestNear([piece], [other], 0), 6);
+    }
+
+    [Fact]
+    public void A_deck_a_little_over_a_higher_one_or_a_hill_is_lifted_as_ever()
+    {
+        var piece = Fx.Box(16.9, 20, 7, 3.5, 2.75, 3);                                   // to x 20.4
+        Assert.Equal(3.1, Collision.RestNear([piece], [Fx.Box(23.5, 20, 7, 4, 2.85, 3.1)], double.PositiveInfinity), 6);
+        Assert.Equal(3, Collision.RestNear([piece], [Fx.Box(23.5, 20, 7, 4, 0, 3)], double.PositiveInfinity), 6);
+    }
+
+    [Fact]
+    public void A_walkway_butted_between_two_others_stays_level_and_one_on_top_of_a_deck_stays_there()
+    {
+        var piece = Fx.Box(20, 20, 7, 3.5, 2.75, 3);
+        Assert.Equal(0, Collision.RestNear([piece], [Fx.Box(13.4, 20, 7, 3.5, 2.75, 3), Fx.Box(26.6, 20, 7, 3.5, 2.75, 3)], double.PositiveInfinity), 6);
+        Assert.Equal(3, Collision.RestNear([piece], [Fx.Box(20, 20, 7, 3.5, 2.75, 3)], double.PositiveInfinity), 6);
+    }
 }

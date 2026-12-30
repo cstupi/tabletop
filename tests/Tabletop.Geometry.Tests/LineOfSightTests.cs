@@ -81,4 +81,12 @@ public class LineOfSightTests
         var wall = Fx.Box(5, 0, 1, 3, 0, 4, d: Fx.Blocks);
         Assert.Equal(new[] { true }, LineOfSight.VisibleModels([Shooter, Fx.Model(0, 6)], [Fx.Model(10, 0)], [wall]));
     }
+
+    [Fact] public void The_deck_both_stand_on_hides_neither()
+    {
+        var deck = Fx.Box(5, 0, 14, 4, 2.75, 3, d: Fx.Blocks);
+        Assert.True(LineOfSight.Check(Fx.Model(0, 0, 3), Fx.Model(10, 0, 3), [deck]).Clear);
+        Assert.Empty(Cover.SightBlockersBetween(Fx.Model(0, 0, 3), Fx.Model(10, 0, 3), [deck]));
+        Assert.Equal([deck.Id], LineOfSight.Check(Fx.Model(5, 0), Fx.Model(5, 0, 3), [deck]).ObstructedBy);
+    }
 }
