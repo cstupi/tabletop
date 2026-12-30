@@ -32,22 +32,26 @@ function rig(...stand: Placement[]) {
 }
 
 describe('terrain with levels', () => {
-  it('a drag from the ground ends beneath a deck, one from the deck on it', () => {
+  it('a drag ends on the deck the pointer is on, and on the ground beside it', () => {
     for (const [z, x] of [[0, 14], [3, 18]] as const) {
       const r = rig(at(x, 20, z)), id = r.ids[0]!, drag = new ModelDrag(g);
       drag.start(r.p, id, { x, y: 20 }, [id], new Set([id]), none);
-      expect(drag.move(r.p, { x: 21, y: 20 }, false, r.region, none)!.ends.get(id)!.lands).toEqual({ x: 21, y: 20, z });
-      expect(drag.move(r.p, { x: 21, y: 20 }, true, r.region, none)!.ends.get(id)!.lands.z).toBe(z);
+      const to = (at: number, alt = false) => drag.move(r.p, { x: at, y: 20 }, alt, r.region, none)!.ends.get(id)!.lands;
+      expect(to(21)).toEqual({ x: 21, y: 20, z: 3 });
+      expect(to(21, true).z).toBe(3);
+      expect(to(26)).toEqual({ x: 26, y: 20, z: 0 });
     }
   });
 
-  it('PageUp steps a held model onto the deck and PageDown back beneath it', () => {
+  it('PageDown puts a held model beneath the deck, where it stays as the pointer moves, and PageUp back on it', () => {
     expect([intentOf('PageUp', free), intentOf('PageDown', free)]).toEqual([{ kind: 'raise' }, { kind: 'lower' }]);
     const r = rig(at(14, 20)), id = r.ids[0]!, drag = new ModelDrag(g);
     drag.start(r.p, id, { x: 14, y: 20 }, [id], new Set([id]), none);
     drag.move(r.p, { x: 20, y: 20 }, false, r.region, none);
     const z = (up: boolean): number => drag.step(r.p, up, r.region, none)!.ends.get(id)!.lands.z;
-    expect([z(true), z(true), z(false), z(false)]).toEqual([3, 3, 0, 0]);
+    expect([z(true), z(false), z(false)]).toEqual([3, 0, 0]);
+    expect(drag.move(r.p, { x: 21, y: 20 }, false, r.region, none)!.ends.get(id)!.lands.z).toBe(0);
+    expect(z(true)).toBe(3);
   });
 
   it('a frame routes to the level the ghost is at, a climb where it stands too', () => {

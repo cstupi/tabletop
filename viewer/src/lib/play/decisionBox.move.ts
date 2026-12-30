@@ -9,6 +9,7 @@
 // starts its ghosts in rings about the container (MoveRuler.exitStart) and the server judges p.15. Every ghost is a Placement in
 // `box.ghosts`: its position and the facing the player gave it, which the answer carries.
 
+import { floorAt } from './floorPick';
 import { placed, type Geometry, type MoveBands, type XY } from '../geometry';
 import type { Projection } from '../live/apply';
 import type { Enforcement, KeepAway, ModelJump, ModelRelocation, MoveRegion, Placement, Point3, StandingTerms, Yaw } from '../protocol/wire.generated';
@@ -426,7 +427,7 @@ export function moveHooks(deps: MoveDeps): MoveBoxHooks {
     const p = box.host.state().projection;
     if (box.deployUnit !== unit || p === null) return;                     // the deploy moved on before the click
     const models = [...p.models.values()].filter((m) => m.unitId === unit && m.location.kind === 'shelf').sort((a, b) => a.slot.ordinal - b.slot.ordinal);
-    const placed = layout(models, at, p.board.table.size);
+    const placed = layout(models, { x: at.x, y: at.y, z: floorAt(p.board.table.terrain, at) }, p.board.table.size);
     if (placed.length === 0) return;                                       // nothing fits there: the pick stands for another click
     showDeploy(box, placed);
   }

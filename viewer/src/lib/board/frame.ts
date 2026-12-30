@@ -18,7 +18,7 @@ export type ModelShape = {
   readonly elevated: boolean;
   /** Its unit has an action recorded this round (the roster's ✓): drawn with a ring in the activated colour. */
   readonly activated: boolean;
-  /** A ghost of the open Ask (a move's or a deploy's proposed placement): picked before an objective's chip drawn over it. */
+  /** A ghost of the open Ask (a move's or a deploy's proposed placement): picked before any other model. */
   readonly ghost?: true;
   /** Its unit, or one inside it, carries an objective marker: a gold objective badge stands on its base's upper right. */
   readonly carries?: true;
@@ -40,7 +40,7 @@ export type MarkerShape = {
   readonly look?: MarkerLook;
 };
 /** A marker's chip in table inches (objective standing spec): on the ring's top edge, half-size CHIP_HALF; null with no chip. pick.ts tests it
- *  before anything else, as it is drawn over everything. */
+ *  after the models under it. */
 export const CHIP_HALF = 0.75;
 export function chipOf(m: MarkerShape): { centre: Point; half: number } | null {
   if (m.look === undefined || m.look.chipTeams.length === 0 || m.reach === undefined) return null;

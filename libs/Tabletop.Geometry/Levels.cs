@@ -21,6 +21,9 @@ public static class Levels
 
     internal static bool Impassable(this WorldVolume v) => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable);
 
+    /// <summary>The point in plan is on a raised Solid a model may stand on.</summary>
+    public static bool IsFloorAt(this WorldVolume v, Point2 at) => v.IsFloor() && v.WorldOutline().Contains(at);
+
     /// <summary>A raised Solid a model may stand on.</summary>
     internal static bool IsFloor(this WorldVolume v) => v.IsRaised() && !v.Impassable();
 
@@ -41,6 +44,19 @@ public static class Levels
             if (v.Volume.Kind == VolumeKind.Solid && !v.IsRaised() && !v.Impassable() && Math.Abs(v.WorldTop() - height) <= Tolerance.Distance
                 && Outline.InteriorsIntersect(footing, v.WorldOutline())) return true;
         return Holds([.. floors.Select(v => v.WorldOutline())], footing);
+    }
+
+    /// <summary>
+    /// Something holds the model's whole base where it rests, whatever put it there: as <see cref="Supported"/>, and on top of an impassable Solid (a wall, a roof) only where
+    /// the whole base is on tops at that height.
+    /// </summary>
+    public static bool Held(PlacedModel at, IReadOnlyList<WorldVolume> volumes)
+    {
+        var height = at.Bottom();
+        if (height <= Tolerance.Distance) return true;
+        var footing = at.BaseOutline();
+        var tops = volumes.Where(v => v.Volume.Kind == VolumeKind.Solid && Math.Abs(v.WorldTop() - height) <= Tolerance.Distance && Outline.InteriorsIntersect(footing, v.WorldOutline())).ToList();
+        return tops.Count == 0 || tops.Any(v => !v.IsRaised() && !v.Impassable()) || Holds([.. tops.Select(v => v.WorldOutline())], footing);
     }
 
     /// <summary>

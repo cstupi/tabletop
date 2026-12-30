@@ -100,7 +100,7 @@ public partial class TableInput : Node
         /// <summary>Held pieces lift over spec → Held: null is lifted, every pick-up's start; else the height PageDown and PageUp chose, which each held
         /// piece rests nearest as the drag moves.</summary>
         public double? Level { get; set; }
-        /// <summary>The height each held model keeps to while lifted (HoldLevel.Start: the one it was picked up at; the level it was raised past the highest surface from).
+        /// <summary>The height each held model keeps to while lifted (HoldLevel.Start: the one it was picked up at, or the floor the pointer is on; the level it was raised past the highest surface from).
         /// Empty for a terrain piece or a marker, which rest on the highest.</summary>
         public Dictionary<Guid, double?> Homes { get; } = [];
         /// <summary>The height this held model means to end at.</summary>
@@ -243,8 +243,14 @@ public partial class TableInput : Node
         return MathF.Sqrt(dx * dx + dy * dy);
     }
 
-    /// <summary>The table surface under a point of the table's viewport: where a terrain tile dropped there lands from.</summary>
-    public Point3? TableAt(Vector2 screen) => OnPlane(screen, 0);
+    /// <summary>The deck, else the table, under a point of the table's viewport: where a terrain tile dropped there lands from.</summary>
+    public Point3? TableAt(Vector2 screen) => FloorAt(screen) ?? OnPlane(screen, 0);
+
+    /// <summary>The terrain on the table, the draft's in setup.</summary>
+    IReadOnlyList<TerrainPlacement> Terrain => (_session.Projection?.Board.Table ?? _session.Draft)?.Terrain ?? [];
+
+    /// <summary>The point under the pointer on a raised floor (FloorPick), null where it is on none: a unit placed by a click on a deck goes on the deck.</summary>
+    Point3? FloorAt(Vector2 screen) => FloorPick.At(Terrain, z => OnPlane(screen, z));
 
     /// <summary>The camera ray against the horizontal plane at wire height z (Godot y): where a drag follows the cursor, whatever stands in the way. Null when the ray never reaches it.</summary>
     Point3? OnPlane(Vector2 screen, double z)
@@ -311,7 +317,7 @@ public partial class TableInput : Node
         ShiftTravelled(screen);
         var (point, piece) = Pick(screen);
         Hover(_drag is { Armed: true } ? null : piece);
-        if (_drag is not null) { piece = null; point = OnPlane(screen, _drag.Start.Z) ?? point; }   // a drag follows the plane it started on: pieces and terrain never take the point
+        if (_drag is not null) { piece = null; point = Carried(screen) ?? point; }   // pieces and terrain never take the point
         _cursor = new Cursor(point, piece is null ? null : IdOf(piece)); _presenceDirty = true;
         if (_tape.Following) { _tape.Follow(AnchorAt(point, piece)); ShowTape(); return; }   // the line follows the cursor until the second click or Ctrl's release
         DrawBox(screen);
@@ -320,6 +326,20 @@ public partial class TableInput : Node
         if (!_drag.Armed) { _drag.Armed = true; PickedUp?.Invoke(_drag.ModelIds); }
         _drag.Cursor = point;
         Place(_drag.Rows > 0 ? Arranged(point) : Free(point));
+    }
+
+    /// <summary>Where the pointer carries the drag: onto the floor it is on, else over the height the piece was picked up at, the table's once it leaves the floor
+    /// it was on (FloorPick.Carry), measured where on the piece the press was. Held models keep to that height.</summary>
+    Point3? Carried(Vector2 screen)
+    {
+        var drag = _drag!;
+        IReadOnlyList<TerrainPlacement> terrain = [.. Terrain.Where(t => !drag.Grabs.ContainsKey(t.Id))];
+        var from = drag.Grabs[drag.ModelIds[0]].Position.Z;
+        var grip = drag.Start.Z - from;
+        Point3? At(double z) => OnPlane(screen, z + grip);
+        var floor = FloorPick.At(terrain, At);
+        foreach (var id in drag.Homes.Keys.ToList()) drag.Homes[id] = floor?.Z ?? FloorPick.Off(terrain, drag.Grabs[id].Position.Z);
+        return FloorPick.Carry(terrain, At, from);
     }
 
     /// <summary>The pointer left the table for a Hud part: nothing is hovered.</summary>
@@ -385,7 +405,7 @@ public partial class TableInput : Node
         var (point, piece) = Pick(screen);
         if (_pickPoint is { } wantPoint) { Disarm(); wantPoint(OnPlane(screen, 0) ?? point); return; }   // a point pick is the table surface, never a box top
         if (_pickPiece is { } wantPiece) { Disarm(); if (piece is not null) wantPiece(IdOf(piece)); return; }   // a click on no piece only disarms it
-        if (PlacementPoint is { } place) { place(OnPlane(screen, 0) ?? point); return; }
+        if (PlacementPoint is { } place) { place(FloorAt(screen) ?? OnPlane(screen, 0) ?? point); return; }
         if (Measuring) { _measureDown = screen; Measure(point, piece); return; }
         var answers = piece is PieceNode eligible && (Eligible.Contains(eligible.ModelId) || Eligible.Contains(eligible.UnitId));
         if (shift && !answers) { StartShift(screen, point, piece); return; }   // Shift: a click toggles a model, a drag holds my model alone or boxes (TableInput.Picks)
@@ -432,6 +452,7 @@ public partial class TableInput : Node
             // The Ask's other models are ghosts: they collide where they are drawn, a disembark ghost included.
             _stationary = projection is null ? [] : DragBodies.Stationary(projection, models, Proposing.Where(m => !models.Contains(m) && _view.PieceAt(m) is not null)
                 .ToDictionary(m => m, m => new Placement(WorldFrame.FromGodot(_view.PieceAt(m)!.Position), WorldFrame.YawFrom(_view.PieceAt(m)!.Rotation.Y))));
+            if (grabs.TryGetValue(id, out var held) && projection?.Models.ContainsKey(id) == true) point = OnPlane(screen, held.Position.Z) ?? point;   // a model is carried by its base, not where on it the press was
             _drag = new Drag(id, models, point, screen, grabs, models.ToDictionary(m => m, Position));
             foreach (var m in models) if (projection?.Models.ContainsKey(m) == true) _drag.Homes[m] = HoldLevel.Start(grabs[m].Position.Z);
         }

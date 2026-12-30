@@ -15,6 +15,7 @@ public partial class TerrainNode : Node3D, IDrawn<TerrainPlacement>
     Node3D? _mesh;
     bool _show = true, _editing, _faded;
     readonly List<Color> _colours = new();
+    readonly List<bool> _faint = new();
 
     /// <summary>Every proxy draws one of two unit meshes scaled to its volume: a new mesh per proxy cost a mesh upload each, 2 ms a piece
     /// when a Random table lays twenty at once.</summary>
@@ -32,7 +33,7 @@ public partial class TerrainNode : Node3D, IDrawn<TerrainPlacement>
             var node = new MeshInstance3D { Mesh = circle ? UnitCylinder : UnitBox, MaterialOverride = Palette.Translucent(Palette.ForDeclarations(v.Declarations)),
                 Position = new Vector3((float)v.Offset.X, (float)v.Bottom + height / 2, (float)-v.Offset.Y), Rotation = new Vector3(0, WorldFrame.Radians(v.Yaw), 0),
                 Scale = new Vector3(Math.Max(size.X, 0.001f), Math.Max(size.Y, 0.001f), Math.Max(size.Z, 0.001f)) };
-            _proxies.Add(node); _colours.Add(Palette.ForDeclarations(v.Declarations)); AddChild(node);
+            _faint.Add(HitboxLook.Faint(v, p.Volumes.Count)); _proxies.Add(node); _colours.Add(Palette.ForDeclarations(v.Declarations)); AddChild(node);
         }
         Apply();
     }
@@ -63,7 +64,7 @@ public partial class TerrainNode : Node3D, IDrawn<TerrainPlacement>
         var look = HitboxLook.Terrain(_show, _mesh is not null, _editing);
         for (var i = 0; i < _proxies.Count; i++)
         {
-            _proxies[i].Visible = look != TerrainProxy.Hidden;
+            _proxies[i].Visible = look == TerrainProxy.Solid || (look == TerrainProxy.Faint && _faint[i]);
             _proxies[i].MaterialOverride = Palette.Translucent(look == TerrainProxy.Faint ? _colours[i] with { A = HitboxLook.TerrainFaintAlpha } : _colours[i]);
         }
     }

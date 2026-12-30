@@ -33,5 +33,5 @@ public sealed partial class GrimdarkFutureRules
         return null;
     }
 
-    public AnswerBreachFound? PlacementBreach(GameState state, IReadOnlyList<ModelRelocation> moves) => GfMoves.OverlapBreach(state, moves) ?? ZoneBreach(state, moves) ?? ScoutBreach(state, moves) ?? AmbushBreach(state, moves) ?? GfReserves.EdgeBreach(state, moves);
+    public AnswerBreachFound? PlacementBreach(GameState state, IReadOnlyList<ModelRelocation> moves) => GfMoves.OverlapBreach(state, moves) ?? GfMoves.FootingBreach(state, moves) ?? ZoneBreach(state, moves) ?? ScoutBreach(state, moves) ?? AmbushBreach(state, moves) ?? GfReserves.EdgeBreach(state, moves);
 }

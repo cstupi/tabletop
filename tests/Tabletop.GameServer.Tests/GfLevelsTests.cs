@@ -85,6 +85,20 @@ public class GfLevelsTests
         Goes(sim, At(sim, unit.Models[0].Id, 25, 24, 6));
     }
 
+    /// <summary>Deployment and other hand placements: a base that hangs off a floor or stands on a wall thinner than itself is a "physically impossible location".</summary>
+    [Theory, MemberData(nameof(Editions))]
+    public void A_model_is_not_placed_by_hand_where_nothing_holds_its_whole_base(string edition)
+    {
+        var sim = Acting(edition, GfNames.Advance, [Deck(), Piece(40, 24, 0, Box(0.4, 6, 0, 2.4, Wall)), Piece(50, 24, 0, Box(6, 6, 0, 8, Wall)), Piece(60, 24, 0, Box(6, 6, 0, 2))], [(20, 24, 0)], out var unit);
+        string? Placed(double x, double z) => RulesOf(sim).PlacementBreach(sim.State, [At(sim, unit.Models[0].Id, x, 24, z)])?.Detail;
+        Assert.Null(Placed(26, 3));
+        Assert.Null(Placed(26, 0));                                                        // beneath the deck
+        Assert.EndsWith("would stand partly off a floor", Placed(23.13, 3));
+        Assert.EndsWith("would stand partly off a floor", Placed(40, 2.4));
+        Assert.Null(Placed(50, 8));                                                        // a building's flat roof
+        Assert.Null(Placed(57.2, 2));                                                      // the edge of a hill
+    }
+
     [Theory, MemberData(nameof(Editions))]
     public void A_model_may_not_end_partly_off_a_floor(string edition)
     {
@@ -209,5 +223,20 @@ public class GfLevelsTests
         Assert.Empty(Battlefield.ModelsBehindSightBlockers(sim.State, target.Id, [from]));
         Place(sim, from, 10, 24);
         Assert.Equal([to], Battlefield.ModelsBehindSightBlockers(sim.State, target.Id, [from]));
+    }
+
+    [Theory, MemberData(nameof(Editions))]
+    public void The_walls_of_a_ruin_give_cover_from_outside_it_and_none_against_who_shoots_from_inside(string edition)
+    {
+        // The ruin is x 21..31, y 20..28. The edge of its window, at x 26.1, hides part of a target straight ahead at (26, 34).
+        var ruin = Piece(26, 24, 0, Box(10, 8, 0, 7, TerrainDeclarations.Cover, VolumeKind.Area), Box(2, 0.4, 0, 7, Wall) with { Offset = new Point2(1.1, 3) });
+        foreach (var (y, screened) in new[] { (24.0, false), (18, true) })
+        {
+            var shooter = Unit("A", "4+", "4+", [], 1, []); var target = Unit("B", "4+", "4+", [], 1, []);
+            var sim = New(edition, State([shooter], [target], enforcement: Enforcement.Strict, terrain: [ruin]));
+            Place(sim, shooter.Models[0].Id, 26, y); Place(sim, target.Models[0].Id, 26, 34);
+            Assert.Equal((true, screened), Sight.From(sim.State, shooter.Id).Look(shooter.Models[0].Id, target.Models[0].Id));
+            Assert.Equal(screened, GfRolls.InCover(sim.State, target.Id, [shooter.Models[0].Id], ignoresSightObstructions: false));
+        }
     }
 }

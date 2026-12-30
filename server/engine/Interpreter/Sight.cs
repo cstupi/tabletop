@@ -30,7 +30,7 @@ public interface ISightPolicy
 /// block), with each other unit's perimeter in place of its bodies when the ruleset's ISightPolicy says so. Per pair the target's
 /// own body, its unit's perimeter (its models block per model) and every unit the policy sees through are left out. The terrain that
 /// declares `Cover` and does not block sight (a wall or fence, a barricade) never blocks a line; it screens one it crosses
-/// (`Cover.CoverTerrainBetween`). A caller that checks many pairs builds one `Sight` and asks it each pair, so no pair rebuilds the table.
+/// (`Cover.CoverTerrainBetween`), and the walls of a ruin the shooter stands in screen nobody. A caller that checks many pairs builds one `Sight` and asks it each pair, so no pair rebuilds the table.
 /// </summary>
 public sealed class Sight
 {
@@ -85,8 +85,21 @@ public sealed class Sight
         if (from is null || to is null) return null;
         var reading = blockers.Measure(from.Value, to.Value, Ignored(fromModel, toModel));
         return reading.Clear
-            ? new SightLine(fromModel, toModel, true, reading.Blockers.Count > 0 || (cover.Count > 0 && Cover.CoverTerrainBetween(from.Value, to.Value, cover).Count > 0), [], reading.Seen)
+            ? new SightLine(fromModel, toModel, true, Screens(from.Value, reading.Blockers) || (cover.Count > 0 && Cover.CoverTerrainBetween(from.Value, to.Value, cover).Count > 0), [], reading.Seen)
             : new SightLine(fromModel, toModel, false, false, reading.Blockers);
+    }
+
+    /// <summary>
+    /// Whether a clear line's blockers put its target behind one. The walls of a ruin the shooter stands in do not: units see into and out of
+    /// cover terrain they are in, and whoever shoots from a ruin's window is not across its wall from the target. They still block a line outright.
+    /// </summary>
+    bool Screens(PlacedModel from, IReadOnlyList<Guid> blocking)
+    {
+        if (blocking.Count == 0) return false;
+        var standing = Containment.VolumesContaining(from, cover);
+        if (standing.Count == 0) return true;
+        var own = state.Board.Table.Terrain.Where(t => t.Volumes.Any(v => standing.Contains(v.Id))).SelectMany(t => t.Volumes).Select(v => v.Id).ToHashSet();
+        return blocking.Any(id => !own.Contains(id));
     }
 
     /// <summary>The blockers this pair's line leaves out: the target's body, its unit's perimeter, the bodies a perimeter stands in for, and every unit seen through.</summary>

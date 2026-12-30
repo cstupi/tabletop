@@ -43,6 +43,22 @@ public class LevelAgreementTests(ITestOutputHelper output)
 
     static bool Allowed(MoveCheck c) => c is { WithinAllowance: true, CrossesImpassable: false, CrossesModels: false, LeavesTable: false };
 
+    [Theory]
+    [InlineData(20, 22, 3)]    // on the floor, inside the ruin
+    [InlineData(20, 13, 0)]    // on the ground before it
+    public void The_drawn_bands_mark_the_dangerous_ground_a_straight_walk_crosses(double x, double y, double z)
+    {
+        List<WorldVolume> ruin = [Fx.Box(20, 20, 8, 8, 0, 7, VolumeKind.Area, TerrainDeclarations.Dangerous), Fx.Box(20, 22, 8, 4, 2.75, 3)];
+        var reach = Reach(Fx.Model(x, y, z), 12, ruin, [], []);
+        var bands = reach.Bands();
+        Assert.NotEmpty(bands.Dangerous);
+        foreach (var (drawn, band) in new[] { (bands.Clear, MoveBand.Clear), (bands.Dangerous, MoveBand.Dangerous) })
+        {
+            var parts = drawn.Chunk(3).Select(t => (t[0] + t[1] + t[2]) * (1 / 3.0)).ToList();
+            Assert.True(parts.Count(p => reach.BandAt(p) != band) <= parts.Count / 50, $"{band}: {parts.Count(p => reach.BandAt(p) != band)} of {parts.Count}");   // the mesh's edges are approximate
+        }
+    }
+
     [Fact]
     public void Region_check_and_contact_agree()
     {

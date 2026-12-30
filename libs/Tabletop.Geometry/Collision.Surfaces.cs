@@ -3,23 +3,26 @@ namespace Tabletop.Geometry;
 public static partial class Collision
 {
     /// <summary>One part of a body: an outline and its height interval above where the body rests.</summary>
-    internal readonly record struct Part(Outline Outline, double Bottom, double Top, bool Raised = false);
+    internal readonly record struct Part(Outline Outline, double Bottom, double Top, bool Raised = false, bool Step = false);
 
-    /// <summary>How deep a terrain piece's raised Solids may be in others at their height and still stand level with them, so walkways placed by hand butt together.</summary>
+    /// <summary>How deep a deck may be in another, or in a ramp's top step, at its height and still stand level with it, so walkways and ramps placed by hand butt together.</summary>
     public const double DeckOverlap = 0.5;
 
     internal static Part[] PartsOf(PlacedModel model) => [new(model.BaseOutline(), 0, model.Body.Height)];
 
     internal static Part[] PartsOf(IReadOnlyList<WorldVolume> piece) =>
-        piece.Select(v => new Part(v.WorldOutline(), v.WorldBottom() - v.Transform.Position.Z, v.WorldTop() - v.Transform.Position.Z, v.IsRaised())).ToArray();
+        piece.Select(v => new Part(v.WorldOutline(), v.WorldBottom() - v.Transform.Position.Z, v.WorldTop() - v.Transform.Position.Z, v.IsRaised(), IsStep(v))).ToArray();
+
+    /// <summary>A Solid from the ground up that a model can stand on: a ramp's slice, a hill.</summary>
+    static bool IsStep(WorldVolume v) => v.Volume.Kind == VolumeKind.Solid && !v.IsRaised() && !v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable);
 
     internal static IReadOnlyList<Part> Shifted(IReadOnlyList<Part> body, Point2 by) => body.Select(p => p with { Outline = p.Outline.Shift(by) }).ToList();
 
     /// <summary>A model's surfaces where it stands, ascending (held pieces lift over spec → Surfaces).</summary>
     public static IReadOnlyList<double> Surfaces(PlacedModel model, IReadOnlyList<WorldVolume> volumes) => Open(PartsOf(model), volumes, floors: true);
 
-    /// <summary>A terrain piece's surfaces where it stands, ascending: its own volumes and every Area floor left out, as <see cref="RestHeight(IReadOnlyList{WorldVolume}, IReadOnlyList{WorldVolume})"/> reads them. A raised
-    /// Solid only up to <see cref="DeckOverlap"/> into one of the piece's at its own height is beside it, not under it.</summary>
+    /// <summary>A terrain piece's surfaces where it stands, ascending: its own volumes and every Area floor left out, as <see cref="RestHeight(IReadOnlyList{WorldVolume}, IReadOnlyList{WorldVolume})"/> reads them. A deck
+    /// only up to <see cref="DeckOverlap"/> into the piece's deck or ramp at its own height, or a ramp into the piece's deck, is beside it, not under it.</summary>
     public static IReadOnlyList<double> Surfaces(IReadOnlyList<WorldVolume> piece, IReadOnlyList<WorldVolume> volumes) => Open(PartsOf(piece), Others(piece, volumes), floors: false);
 
     /// <summary>The model's open surface nearest the level, the higher on a tie; <see cref="double.PositiveInfinity"/> gives the highest, today's rest.</summary>
@@ -48,13 +51,12 @@ public static partial class Collision
         foreach (var (v, _) in under) candidates.Add(v.Volume.Kind == VolumeKind.Solid ? v.WorldTop() : v.WorldBottom());
         candidates.Sort();
         var open = new List<double>();
-        var decks = body.Any(p => p.Raised);
         foreach (var s in candidates)
         {
             if (open.Count > 0 && s - open[^1] <= Tolerance.Distance) continue;
             if (under.Any(u => u.Volume.Volume.Kind == VolumeKind.Solid && u.Parts.Any(p => Overlap.IntervalsOverlap(s + p.Bottom, s + p.Top, u.Volume.WorldBottom(), u.Volume.WorldTop())
                 && !Beside(u.Volume, p, s)))) continue;
-            if (decks && open.Count > 0 && Top(s) is { Count: > 0 } tops && tops.All(u => open.Any(o => u.Parts.All(p => Beside(u.Volume, p, o))))) continue;
+            if (open.Count > 0 && Top(s) is { Count: > 0 } tops && tops.All(u => open.Any(o => u.Parts.All(p => Beside(u.Volume, p, o))))) continue;
             open.Add(s);
         }
         return open;
@@ -62,8 +64,10 @@ public static partial class Collision
         List<(WorldVolume Volume, Part[] Parts)> Top(double s) => [.. under.Where(u => Math.Abs((u.Volume.Volume.Kind == VolumeKind.Solid ? u.Volume.WorldTop() : u.Volume.WorldBottom()) - s) <= Tolerance.Distance)];
     }
 
-    /// <summary>Resting at `rest`, the terrain piece's raised part has its top level with the raised Solid's and is no deeper in it than <see cref="DeckOverlap"/>.</summary>
-    static bool Beside(WorldVolume v, Part part, double rest) => part.Raised && v.IsRaised() && Math.Abs(rest + part.Top - v.WorldTop()) <= Tolerance.Distance
+    /// <summary>Resting at `rest`, the terrain piece's part has its top level with the Solid's and is no deeper in it than <see cref="DeckOverlap"/>,
+    /// one of the two a raised Solid and the other raised or a step (<see cref="IsStep"/>). Never a model's part, which is neither.</summary>
+    static bool Beside(WorldVolume v, Part part, double rest) =>
+        (part.Raised ? v.IsRaised() || IsStep(v) : part.Step && v.IsRaised()) && Math.Abs(rest + part.Top - v.WorldTop()) <= Tolerance.Distance
         && Outline.Depth(part.Outline, v.WorldOutline()) <= DeckOverlap + Tolerance.Distance;
 
     /// <summary>The surface nearest the level, the higher on a tie; an infinite level the highest.</summary>

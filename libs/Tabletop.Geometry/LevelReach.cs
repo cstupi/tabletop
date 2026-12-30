@@ -229,8 +229,9 @@ internal sealed partial class LevelReach
             if (only is { } l) ends &= 1UL << l;
             // The straight line clear of every group is every field's own answer.
             const int every = MoveSpace.Held | MoveSpace.Difficult | MoveSpace.Dangerous | MoveSpace.Unstable;
-            r = ends != 0 && (_space.Walk(Origin, _space.Starts, p, every, fromStart: true) & ends) != 0 ? straight - Allowance : Excess(p, ends);
-            if (r <= straight - Allowance) i = c = r;
+            var direct = ends != 0 && (_space.Walk(Origin, _space.Starts, p, every, fromStart: true) & ends) != 0;
+            r = direct ? straight - Allowance : Excess(p, ends);
+            if (direct) i = c = r;
             else if (r > Beyond || r >= enough) i = c = r;
             else
             {

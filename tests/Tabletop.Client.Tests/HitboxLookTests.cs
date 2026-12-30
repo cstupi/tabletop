@@ -77,4 +77,14 @@ public class HitboxLookTests
 
     [Fact] public void B_toggles_hitboxes() => Assert.Equal(Intent.ToggleHitboxes, Hotkeys.Of(HotKey.B, false, false));
     [Fact] public void Shift_B_toggles_terrain_hitboxes() => Assert.Equal(Intent.ToggleTerrainHitboxes, Hotkeys.Of(HotKey.B, true, false));
+
+    [Theory]
+    [InlineData("ork-platform", 0)] [InlineData("ork-ramp", 0)]                 // the planks as they are
+    [InlineData("two-storey-ruin", 27)]                                          // the walls and the ruin's area, not its upper floor
+    [InlineData("ork-watchtower", 3)] [InlineData("hill", 1)] [InlineData("large-building", 1)]
+    public void Floors_and_ramps_show_no_faint_tint(string piece, int tinted)
+    {
+        var volumes = BuiltinContent.Terrain[piece].Volumes;
+        Assert.Equal(tinted, volumes.Count(v => HitboxLook.Faint(v, volumes.Count)));
+    }
 }
