@@ -224,4 +224,19 @@ public class GfLevelsTests
         Place(sim, from, 10, 24);
         Assert.Equal([to], Battlefield.ModelsBehindSightBlockers(sim.State, target.Id, [from]));
     }
+
+    [Theory, MemberData(nameof(Editions))]
+    public void The_walls_of_a_ruin_give_cover_from_outside_it_and_none_against_who_shoots_from_inside(string edition)
+    {
+        // The ruin is x 21..31, y 20..28. The edge of its window, at x 26.1, hides part of a target straight ahead at (26, 34).
+        var ruin = Piece(26, 24, 0, Box(10, 8, 0, 7, TerrainDeclarations.Cover, VolumeKind.Area), Box(2, 0.4, 0, 7, Wall) with { Offset = new Point2(1.1, 3) });
+        foreach (var (y, screened) in new[] { (24.0, false), (18, true) })
+        {
+            var shooter = Unit("A", "4+", "4+", [], 1, []); var target = Unit("B", "4+", "4+", [], 1, []);
+            var sim = New(edition, State([shooter], [target], enforcement: Enforcement.Strict, terrain: [ruin]));
+            Place(sim, shooter.Models[0].Id, 26, y); Place(sim, target.Models[0].Id, 26, 34);
+            Assert.Equal((true, screened), Sight.From(sim.State, shooter.Id).Look(shooter.Models[0].Id, target.Models[0].Id));
+            Assert.Equal(screened, GfRolls.InCover(sim.State, target.Id, [shooter.Models[0].Id], ignoresSightObstructions: false));
+        }
+    }
 }
