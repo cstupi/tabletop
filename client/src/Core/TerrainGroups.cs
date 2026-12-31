@@ -57,7 +57,7 @@ public static class TerrainGroups
         var titles = Groups.Select(g => g.Title).Append(Open).ToList();
         var shown = Groups.ToDictionary(g => g.Title, g => TerrainLabel.WordOf(g.Any, g.Title, given));
         var byTitle = titles.ToDictionary(t => t, _ => new List<BuiltinTerrain>());
-        var matching = catalog.Where(e => Matches(e, query, given)).ToList();
+        var matching = catalog.Where(e => e.LookOf is null && Matches(e, query, given)).ToList();
         foreach (var entry in matching.Where(e => e.Group is null))
         {
             var title = Groups.FirstOrDefault(g => (entry.Declarations & g.Any) != 0).Title ?? Open;

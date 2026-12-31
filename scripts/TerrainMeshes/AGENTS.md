@@ -106,7 +106,7 @@ the entry's and a word). A look keeps the first mesh's roundness, inches and roo
 - An ork deck is flat on top at its height, its beams are inside the 0.25" it collides as, and below it only the corner posts stand, all
   within 0.4" of a corner. Its outermost planks have straight edges on the piece's own edge, so decks placed end to end read as one.
   The ramp's high end is the back (the mesh's −z), its boards one plane (`OrkKitTests`).
-- At most 50 000 triangles and 3 MB per file, 60 MiB for all of them (`Budget`); `GlbPreflightTests` also checks the shipped files. The tests judge winding in the
+- At most 50 000 triangles and 3 MB per file, 80 MiB for all of them (`Budget`); `GlbPreflightTests` also checks the shipped files. The tests judge winding in the
   authored inches, where a thin piece's slopes are as drawn.
 - Godot's runtime glTF import leaves vertex colours off on a mesh's first primitive; `MeshLoader` turns them on, and takes a
   node whose surfaces are all alpha-blended out of the shadow pass.

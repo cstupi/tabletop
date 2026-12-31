@@ -113,7 +113,7 @@ public class BuiltinContentTests
         Assert.Equal(BuiltinContent.Packed.Textures.Order(), Directory.GetFiles(Path.Combine(root, "textures"), "*.png").Select(Path.GetFileNameWithoutExtension).Order());
         Assert.Null(BuiltinContent.Packed.Version);
         Assert.Empty(BuiltinContent.Packed.Files);
-        Assert.Equal(55, BuiltinContent.Packed.Terrain.Count);
+        Assert.Equal(55, BuiltinContent.Packed.Terrain.Values.Count(t => t.LookOf is null));
     }
 
     /// <summary>Each shipped mesh's POSITION bounds, read under BuiltinContent.MeshOrientation in the Orientation convention

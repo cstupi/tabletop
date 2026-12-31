@@ -11,7 +11,7 @@ describe('the terrain list', () => {
   it('groups every piece once, in the order a table is balanced', () => {
     const groups = terrainGroups(catalog);
     expect(groups.map((g) => g.title)).toEqual(['Blocks line of sight', 'Impassable', 'Dangerous', 'Cover', 'Difficult', OPEN_GROUP, 'Fortifications', 'Ork village']);
-    expect(groups.flatMap((g) => g.entries).length).toBe(catalog.terrain.size);
+    expect(groups.flatMap((g) => g.entries).length).toBe([...catalog.terrain.values()].filter((t) => t.lookOf === undefined).length);
     const titleOf = (id: string) => groups.find((g) => g.entries.some((e) => e.id === id))!.title;
     expect(titleOf('large-forest')).toBe('Blocks line of sight');
     expect(titleOf('large-lake')).toBe('Impassable');

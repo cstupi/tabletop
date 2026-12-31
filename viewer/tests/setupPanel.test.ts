@@ -12,7 +12,7 @@ const catalog = parseCatalog(packed);
 describe('the terrain tiles (TerrainTiles.cs)', () => {
   it('are every piece once by group then name, each group as the terrain list groups it', () => {
     const tiles = terrainTiles(catalog);
-    expect(tiles.length).toBe(catalog.terrain.size);
+    expect(tiles.length).toBe([...catalog.terrain.values()].filter((t) => t.lookOf === undefined).length);
     expect([...new Set(tiles.map((t) => t.kind.key))]).toEqual(['blocks-sight', 'impassable', 'dangerous', 'cover', 'difficult', 'open-ground']);
     const keyOf = (id: string) => tiles.find((t) => t.entry.id === id)!.kind.key;
     expect(keyOf('hill')).toBe('blocks-sight');

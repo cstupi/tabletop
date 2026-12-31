@@ -15,7 +15,7 @@ public class SetupRedesignTests
     public void Tiles_are_every_piece_once_by_group_then_name_with_the_groups_icon_key()
     {
         var tiles = TerrainTiles.Of(Catalog);
-        Assert.Equal(Catalog.Count, tiles.Count);
+        Assert.Equal(Catalog.Count(t => t.LookOf is null), tiles.Count);
         Assert.Equal(["blocks-sight", "impassable", "dangerous", "cover", "difficult", "open-ground"], tiles.Select(t => t.Kind.Key).Distinct());
         string KeyOf(string name) => tiles.Single(t => t.Entry.Name == name).Kind.Key;
         Assert.Equal("blocks-sight", KeyOf("large-forest"));
