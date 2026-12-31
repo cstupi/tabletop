@@ -12,16 +12,16 @@ public static class RuinPieces
     static readonly Vector4 SlabColour = Rgb(0.42f, 0.41f, 0.39f), Gunmetal = Rgb(0.3f, 0.31f, 0.33f), Rust = Rgb(0.45f, 0.25f, 0.13f), Dust = Rgb(0.4f, 0.37f, 0.33f);
 
     /// <summary>A broken wall top's jaggedness along a wall: fine noise plus stepped course-sized drops.</summary>
-    static float Jag(float s, int salt, float amp, int seed) =>
+    internal static float Jag(float s, int salt, float amp, int seed) =>
         amp * (Noise(s * 2.6f, salt, 0, seed) - 0.5f) + amp * 0.9f * (MathF.Floor(Noise(s * 1.3f, salt, 3, seed) * 4) / 4 - 0.4f);
 
-    static Vector4 IronPaint(Vector3 q) => Mix(Gunmetal, Rust, Smooth(0.45f, 0.7f, Fbm(q * 3, 11)));
+    internal static Vector4 IronPaint(Vector3 q) => Mix(Gunmetal, Rust, Smooth(0.45f, 0.7f, Fbm(q * 3, 11)));
 
-    static void Heap(Ctx c, Vector2 at, Vector2 r, float h, int n, float yaw = 0, float size = 0.17f) =>
+    internal static void Heap(Ctx c, Vector2 at, Vector2 r, float h, int n, float yaw = 0, float size = 0.17f) =>
         Masonry.Rubble(c.Model[Stonework], c.Model[Grit], c.Rng, new Vector3(at.X, 0, at.Y), r, h, n, size, _ => Weather(c, BlockPaint(c), new Vector3(0, 0.3f, 0)), Dust, yaw);
 
     /// <summary>Loose blocks on the floor inside <paramref name="min"/>–<paramref name="max"/>.</summary>
-    static void Loose(Ctx c, int count, Vector2 min, Vector2 max)
+    internal static void Loose(Ctx c, int count, Vector2 min, Vector2 max)
     {
         for (var k = 0; k < count; k++)
         {
@@ -36,7 +36,7 @@ public static class RuinPieces
     /// <summary>A broken slab of rockcrete <paramref name="thick"/> thick, about <paramref name="radius"/> across, cracked in two
     /// along a jagged line, the halves a little apart and each canted its own way, turned by <paramref name="pose"/> (from its
     /// centre): a bevelled top with plate seams, a broken edge of uneven points, rebar out of the crack and the edge.</summary>
-    static void Fallen(Ctx c, Vector2 radius, float thick, Matrix4x4 pose, int bars)
+    internal static void Fallen(Ctx c, Vector2 radius, float thick, Matrix4x4 pose, int bars)
     {
         var part = c.Model[Stonework];
         var crack = new[] { new Vector2(-1.05f, 0), new Vector2(-0.4f, 0.12f * (c.R - 0.5f) * 2), new Vector2(0.1f, -0.15f * c.R), new Vector2(0.55f, 0.14f * c.R), new Vector2(1.05f, 0) };

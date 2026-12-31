@@ -46,10 +46,16 @@ meshes and textures, and the server publishes it with each release, which the cl
 packed one (spec `2026-10-18-builtin-content-from-server-design.md`). `BuiltinContent` adds two marker visuals and the
 zone style ids. A minimal art set ships with it, so that a generated table looks like a table.
 
-The art is 61 files: 50 meshes and eleven textures. Each piece draws a mesh that looks like what it is; a mesh is shared only by
+An entry may list `looks`: other meshes of the same piece, each under its own id (`forest-pine`) with the entry's volumes and size
+(`BuiltinTerrain.LookOf`, `Look`), sixteen meshes in all. A placed piece names its look as its built-in, so the wire and the rules know nothing of
+looks. The terrain list shows one tile a piece; a piece added takes the look fewest pieces on the table have (`BuiltinCatalog.NextLook`), a random
+table takes each kind's looks in turn, and the terrain card's Look swaps the mesh and keeps the volumes. The browser board draws footprints, so a
+look shows only in Godot.
+
+The art is 77 files: 66 meshes and eleven textures. Each piece draws a mesh that looks like what it is; a mesh is shared only by
 the same terrain at another size: `hill` (hill, large hill, steep hill), `woods` (forest, large forest), `ruins` (ruins or
 debris, large ruins, ruin). Every other piece has its own (`client/content/builtin/catalog.json`, `meshes`), authored at that
-piece's footprint and height, and round for a circle footprint. `scripts/terrain-meshes` generates all 50
+piece's footprint and height, and round for a circle footprint. `scripts/terrain-meshes` generates all 66
 (`scripts/TerrainMeshes/AGENTS.md`): glTF 2.0 binary, at most 50 000 triangles and 3 MB each, vertex-coloured PBR materials
 (translucent ones, the smog and water surfaces, in a second node), authored glTF Y-up in a unit box: the footprint on x and z in [−0.5, 0.5] (within r = 0.5 for a round one), the height on
 y in [0, 1], base at y = 0. `BuiltinContent.MeshOrientation` (pitch 90) reads it into the table frame, z up, the value

@@ -17,16 +17,6 @@ public static class Rock
         var model = new Model("rock", round: false, new Vector3(Size, Top, Size));
         var rng = new Random(61);
         var pen = new Pen(model[Stone]);
-        var strata = new[] { Rgb(0.42f, 0.4f, 0.37f), Rgb(0.45f, 0.41f, 0.36f), Rgb(0.39f, 0.38f, 0.36f), Rgb(0.47f, 0.43f, 0.38f), Rgb(0.41f, 0.39f, 0.35f) };
-        var lichen = Rgb(0.46f, 0.48f, 0.3f); var dark = Rgb(0.28f, 0.27f, 0.25f);
-        Func<Vector3, Vector3, int, Vector4> Paint(int seed) => (p, n, layer) =>
-        {
-            var c = strata[(layer + seed) % strata.Length];
-            c = Mix(c, dark, Smooth(0.5f, 0.02f, p.Y) * 0.5f);
-            c = Mix(c, lichen, Smooth(0.75f, 0.97f, n.Y) * Smooth(0.52f, 0.68f, Fbm(p * 1.6f, seed)) * 0.7f);
-            return Shade(c, 0.92f + 0.14f * Fbm(p * 1.2f, seed + 1));
-        };
-        Vector4 Loose(Vector3 p, Vector3 n) => Shade(Mix(strata[(int)(Fbm(p * 4, 70) * 9) % strata.Length], lichen, Smooth(0.85f, 1, n.Y) * 0.25f), 0.8f);
 
         // The crag: a tower to the top, a shoulder against it, a tilted low block and a stub.
         Crag.Stack(pen, new Crag.Strata
@@ -49,8 +39,30 @@ public static class Rock
             Centre = new Vector2(-1.35f, 1.15f), Base = -0.2f, Height = 0.7f, Radii = new Vector2(0.45f, 0.38f), Yaw = 2.1f, Pitch = -0.15f,
             Layers = 2, Cuts = 4, Cracks = 1, Chips = 3, Columns = 44, RowStep = 0.1f, Taper = 0.25f, Seed = 7,
         }, Paint(4));
-        // Fallen blocks leaning at the foot, then scree in a skirt round it.
-        foreach (var (x, z, s) in new[] { (0.95f, -1.2f, 0.55f), (-1.45f, -0.7f, 0.45f), (1.5f, -0.1f, 0.4f), (0.1f, 1.45f, 0.5f), (-0.85f, -1.5f, 0.3f) })
+        // Fallen blocks leaning at the foot.
+        Foot(model, rng, [(0.95f, -1.2f, 0.55f), (-1.45f, -0.7f, 0.45f), (1.5f, -0.1f, 0.4f), (0.1f, 1.45f, 0.5f), (-0.85f, -1.5f, 0.3f)], 140);
+        return model;
+    }
+
+    static readonly Vector4[] Tones = [Rgb(0.42f, 0.4f, 0.37f), Rgb(0.45f, 0.41f, 0.36f), Rgb(0.39f, 0.38f, 0.36f), Rgb(0.47f, 0.43f, 0.38f), Rgb(0.41f, 0.39f, 0.35f)];
+    static readonly Vector4 Lichen = Rgb(0.46f, 0.48f, 0.3f), Dark = Rgb(0.28f, 0.27f, 0.25f);
+
+    /// <summary>A crag's paint: a tone per stratum, dark at the foot, lichen on the ledges.</summary>
+    internal static Func<Vector3, Vector3, int, Vector4> Paint(int seed) => (p, n, layer) =>
+    {
+        var c = Tones[(layer + seed) % Tones.Length];
+        c = Mix(c, Dark, Smooth(0.5f, 0.02f, p.Y) * 0.5f);
+        c = Mix(c, Lichen, Smooth(0.75f, 0.97f, n.Y) * Smooth(0.52f, 0.68f, Fbm(p * 1.6f, seed)) * 0.7f);
+        return Shade(c, 0.92f + 0.14f * Fbm(p * 1.2f, seed + 1));
+    };
+
+    static Vector4 Loose(Vector3 p, Vector3 n) => Shade(Mix(Tones[(int)(Fbm(p * 4, 70) * 9) % Tones.Length], Lichen, Smooth(0.85f, 1, n.Y) * 0.25f), 0.8f);
+
+    /// <summary>What lies round a rock: fallen <paramref name="blocks"/> (x, z, size), scree in a skirt, and the flocked base with its tufts.</summary>
+    internal static void Foot(Model model, Random rng, (float X, float Z, float Size)[] blocks, int scree)
+    {
+        var pen = new Pen(model[Stone]);
+        foreach (var (x, z, s) in blocks)
             Crag.Chunk(pen, rng, new Vector3(x, s * 0.3f, z), new Vector3(s * 1.3f, s * 0.8f, s), (float)rng.NextDouble() * 6.3f, 0.3f, -0.2f, Loose, 16);
         Vector3? Skirt(Random r)
         {
@@ -58,7 +70,7 @@ public static class Rock
             var at = new Vector2(-0.1f + MathF.Cos(t) * d * 1.05f, MathF.Sin(t) * d);
             return MathF.Abs(at.X) > 1.85f || MathF.Abs(at.Y) > 1.85f ? null : new Vector3(at.X, 0.06f, at.Y);
         }
-        Crag.Scree(pen, rng, 140, r => Skirt(r) is { } at ? (at, 0.05f + 0.16f * MathF.Pow((float)r.NextDouble(), 2)) : null, Loose);
+        Crag.Scree(pen, rng, scree, r => Skirt(r) is { } at ? (at, 0.05f + 0.16f * MathF.Pow((float)r.NextDouble(), 2)) : null, Loose);
 
         // The base: earth and static grass, its edge bevelled.
         var earth = Rgb(0.4f, 0.31f, 0.21f); var flock = Rgb(0.42f, 0.48f, 0.22f); var straw = Rgb(0.62f, 0.56f, 0.32f);
@@ -70,7 +82,6 @@ public static class Rock
                 return Shade(c, 0.85f + 0.25f * Fbm(p.X * 12, p.Z * 12, 1, 66));
             });
         Crag.Tufts(model[Grass], Vector3.One, rng, 46, r => Skirt(r), 0.22f, Rgb(0.33f, 0.38f, 0.16f), Rgb(0.7f, 0.68f, 0.38f));
-        return model;
     }
 
     /// <summary>0 along the square's sides' middles, 1 toward its corners: lets a round base fill a square footprint.</summary>

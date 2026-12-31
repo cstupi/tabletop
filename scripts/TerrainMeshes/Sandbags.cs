@@ -47,7 +47,7 @@ public static class Sandbags
 
     /// <summary>A bag whose underside's middle is at <paramref name="at"/>, lying along x turned by <paramref name="yaw"/>: a squarish pillow of
     /// <paramref name="half"/>-sizes, slack between its ends, its mouth folded flat at each, dust on its top and damp under it.</summary>
-    static void Lay(Part part, Random rng, Vector3 at, float yaw, Vector3 half)
+    internal static void Lay(Part part, Random rng, Vector3 at, float yaw, Vector3 half)
     {
         const int rows = 9, columns = 12;
         float R() => (float)rng.NextDouble();

@@ -363,7 +363,7 @@
     {
       "id": "43594f8f-b978-423a-993f-36f84f8f26e1",
       "mesh": {
-        "builtin": "ruin"
+        "builtin": "ruin-collapsed"
       },
       "position": {
         "x": 65.38385429670282,
@@ -597,7 +597,7 @@
     {
       "id": "33e18aaa-4fbf-404a-9e54-ccecf2a4ec7e",
       "mesh": {
-        "builtin": "barricade"
+        "builtin": "barricade-scrap"
       },
       "position": {
         "x": 7.607517380084616,

@@ -187,6 +187,18 @@ public static class Masonry
         }
     }
 
+    /// <summary>Copies a model authored in inches into another under <paramref name="pose"/> (a rotation and a move): a piece built upright and laid where it fell.</summary>
+    public static void Lay(Model from, Model to, Matrix4x4 pose)
+    {
+        foreach (var p in from.Parts)
+            for (var i = 0; i < p.Indices.Count; i += 3)
+            {
+                var (a, b, c) = (p.Indices[i], p.Indices[i + 1], p.Indices[i + 2]);
+                Vector3 At(int v) => Vector3.Transform(from.Inch(p.Positions[v]), pose);
+                to[p.Material].Tri(At(a), At(b), At(c), p.Colours[a], p.Colours[b], p.Colours[c]);
+            }
+    }
+
     /// <summary>An inches-authored model copied into the unit box (its vertices are already divided by its inches): for a mesh shared
     /// by entries of different sizes, authored at its typical size and fitted to each.</summary>
     public static Model Unit(Model authored)

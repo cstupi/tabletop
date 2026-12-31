@@ -15,13 +15,7 @@ public static class Barricade
         var model = new Model("barricade", round: false, new Vector3(3, 1, 1));
         var rng = new Random(461);
         float R() => (float)rng.NextDouble();
-        Shapes.Ground(model, Dirt, 30, 10, (x, z) => 0.04f + 0.025f * Noise(x * 5, z * 5, 0, 461) + 0.015f * Noise(x * 13, z * 13, 1, 462),
-            (p, n) => Shade(Rgb(0.42f, 0.35f, 0.25f), 0.8f + 0.25f * Fbm(p.X * 6, p.Z * 6, 1, 462)));
-        for (var k = 0; k < 18; k++)   // clods and stones
-        {
-            var s = 0.03f + 0.04f * R();
-            Masonry.Block(model[Dirt], new(-1.45f + 2.9f * R(), 0.05f, -0.45f + 0.9f * R()), new(s * 1.3f, s * 0.8f, s), Masonry.Turn(R() * 6, R() - 0.5f, R() - 0.5f), s * 0.25f, Shade(Rgb(0.45f, 0.39f, 0.3f), 0.75f + 0.3f * R()), rng, 0.3f);
-        }
+        Footing(model, rng);
         var khaki = Rgb(0.66f, 0.6f, 0.44f); var drab = Rgb(0.52f, 0.5f, 0.36f);
         var courses = new[] { (0.05f, new[] { -0.18f, 0.18f }, 0f), (0.17f, new[] { -0.17f, 0.17f }, 0.2f), (0.29f, new[] { -0.12f, 0.14f }, 0f), (0.41f, new[] { 0.01f }, 0.2f), (0.53f, new[] { 0f }, 0f) };
         foreach (var (y, rows, offset) in courses)
@@ -58,6 +52,19 @@ public static class Barricade
         for (var k = 0; k < wire.Count; k += 7)
             Masonry.Block(model[Steel], wire[k], new(0.04f, 0.008f, 0.008f), Masonry.Turn(R() * 3, R() * 3, 0), 0, Rgb(0.4f, 0.39f, 0.37f));
         return model;
+    }
+
+    /// <summary>The strip of churned dirt under a barricade, with clods and stones.</summary>
+    internal static void Footing(Model model, Random rng)
+    {
+        float R() => (float)rng.NextDouble();
+        Shapes.Ground(model, Dirt, 30, 10, (x, z) => 0.04f + 0.025f * Noise(x * 5, z * 5, 0, 461) + 0.015f * Noise(x * 13, z * 13, 1, 462),
+            (p, n) => Shade(Rgb(0.42f, 0.35f, 0.25f), 0.8f + 0.25f * Fbm(p.X * 6, p.Z * 6, 1, 462)));
+        for (var k = 0; k < 18; k++)   // clods and stones
+        {
+            var s = 0.03f + 0.04f * R();
+            Masonry.Block(model[Dirt], new(-1.45f + 2.9f * R(), 0.05f, -0.45f + 0.9f * R()), new(s * 1.3f, s * 0.8f, s), Masonry.Turn(R() * 6, R() - 0.5f, R() - 0.5f), s * 0.25f, Shade(Rgb(0.45f, 0.39f, 0.3f), 0.75f + 0.3f * R()), rng, 0.3f);
+        }
     }
 
     /// <summary>A sandbag lying along x at <paramref name="at"/> (its underside): a flat-shaded pillow, fuller in the middle, its

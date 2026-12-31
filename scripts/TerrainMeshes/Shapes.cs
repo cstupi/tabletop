@@ -94,7 +94,7 @@ public static class Shapes
         if (q.Length == 4) part.Tri(q[0], q[2], q[3], colour(q[0]), colour(q[2]), colour(q[3]));
     }
 
-    static readonly (Vector3[] Vertices, int[] Faces)[] Spheres = new (Vector3[], int[])[4];
+    static readonly (Vector3[] Vertices, int[] Faces)[] Spheres = new (Vector3[], int[])[5];
 
     /// <summary>An icosphere subdivided <paramref name="level"/> times, unit radius.</summary>
     public static (Vector3[] Vertices, int[] Faces) Icosphere(int level)
