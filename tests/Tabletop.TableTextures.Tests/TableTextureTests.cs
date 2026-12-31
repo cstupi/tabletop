@@ -54,6 +54,30 @@ public class TableTextureTests
         Assert.True(seamV < insideV * 2 + 0.02f, $"{name}: v seam {seamV} vs {insideV}");
     }
 
+    /// <summary>board.gdshader lays each print a second time at (0.5 − u, 0.75 − v): the cities' streets are centred on that turn's fixed lines,
+    /// so a street runs on where one copy gives way to the other.</summary>
+    [Fact]
+    public void Streets_are_centred_on_the_fixed_lines_of_the_boards_second_copy()
+    {
+        Assert.Contains("vec2 b_uv = vec2(0.5, 0.75) - a_uv;", File.ReadAllText(Path.Combine(Client, "shaders", "board.gdshader")));
+        Assert.Equal(CityBoards.StreetU, 0.5f - CityBoards.StreetU);
+        Assert.Equal(CityBoards.StreetV, 0.75f - CityBoards.StreetV);
+    }
+
+    /// <summary>The city block's kerbs, the paler band beside the dark road, stand at the same distance either side of a street's middle.</summary>
+    [Theory, InlineData(true), InlineData(false)]
+    public void A_city_blocks_road_ends_at_the_same_distance_on_both_sides(bool acrossU)
+    {
+        var t = Named("city-block");
+        float Bright(float inches) => Enumerable.Range(0, 200).Average(i =>
+        {
+            float along = (i + 0.5f) / 200, d = inches / 12;
+            var c = acrossU ? t.At(CityBoards.StreetU + d, along).Rgb : t.At(along, CityBoards.StreetV + d).Rgb;
+            return (c.X + c.Y + c.Z) / 3;
+        });
+        foreach (var side in new[] { -1, 1 }) Assert.True(Bright(side * 1.7f) > Bright(side * 1.45f) + 0.1f, $"no kerb at {side * 1.6}\"");
+    }
+
     [Fact]
     public void The_catalog_lists_every_board()
     {
