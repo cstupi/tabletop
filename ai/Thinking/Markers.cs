@@ -41,10 +41,12 @@ sealed class Markers
         foreach (var p in pairs) if (units.Add(p.Unit)) _near[(p.Unit, p.Marker)] = weights.Crowded * 2;
     }
 
+    /// <summary>From a marker's centre to the nearest edge of the unit's bases at these places: what the server holds against the range of a marker.</summary>
     public static double Edge(Force f, IReadOnlyList<Point2> places, Point2 at)
     {
         var least = double.MaxValue;
-        for (var i = 0; i < places.Count; i++) least = Math.Min(least, places[i].DistanceTo(at) - f.Bodies[i].Radius);
+        for (var i = 0; i < places.Count; i++)
+            if (f.Bodies[i] is var b && (b.Outline is null || places[i].DistanceTo(at) - b.Outline.Outer < least)) least = Math.Min(least, b.EdgeFrom(places[i], at));
         return least;
     }
 

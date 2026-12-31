@@ -16,7 +16,8 @@ project file and `sim/` name it.
 - `Thinking/`: `Situation` (one position copied out, so events that arrive while it thinks change nothing under it), `Battle` (each side's units as
   `Force`s, sight, ground), `RuleTable` (what each army-book rule does to an attack, a defence, morale and movement, by name), `Rulebook` (a unit's
   rules read once a game into a `Profile`), `Wounds` and `DangerMap` (average wounds dealt, and what the enemy could do at a spot), `Markers` (what standing at or
-  going for each objective is worth), `Helping` (units in each other's way), `Spots` and `Reach` (places worth weighing, and which a move gets to),
+  going for each objective is worth, an oval base measured to it as it stands, as the server does), `Helping` (units in each other's way), `Spots` and
+  `Reach` (places worth weighing, and which a move gets to),
   `Planner` (`Rank`: every option scored roughly, the best formed up exactly), `Foresight` (tells the best plans
   apart by playing on from each), `Skirmish` (the rest of the game in rough, under a millisecond a play) over `Terrain` (the ground in one-inch squares),
   `Levels` (what Easy does with the ranking), `Reasons` (the log line),
