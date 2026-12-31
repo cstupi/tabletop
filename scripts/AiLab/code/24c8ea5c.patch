@@ -1,0 +1,294 @@
+The AI lab's code 24c8ea5c: what it adds to main at f76f6068, in what a build of sim reads and in the tests.
+  Measure a base that is not round to a marker as it is, off by default
+base f76f6068622aebd4e9cdfafc58d255511ae82b7e
+sources 436d125d7e5c
+
+diff --git a/ai/Answers/Answering.cs b/ai/Answers/Answering.cs
+index c1bce8bc86ef2a16bfe29975e0d0c98274708c35..1094feb141414001d66bbd91d899dd5f06da8545 100644
+--- a/ai/Answers/Answering.cs
++++ b/ai/Answers/Answering.cs
+@@ -10,16 +10,16 @@ static class Answering
+     {
+         if (deadline.Past) return null;
+         if (s.Owed is OwedPlacement placement) 
+-            return s.Round >= 1 ? Ambushing.Place(new Battle(s), weights, placement) : Deployment.Place(new Battle(s), placement);
++            return s.Round >= 1 ? Ambushing.Place(new Battle(s, weights.TrueBases), weights, placement) : Deployment.Place(new Battle(s, weights.TrueBases), placement);
+         if (Ambushing.SetAside(s, weights) is { } aside) return aside;
+         if (s.Owed is not OwedAnswer { Ask: var ask }) return null;
+         var answer = ask.Legal switch
+         {
+-            MoveRegion m => Moves.For(ask, m, new Battle(s), weights, plan, deadline),
+-            Assignment a => Targets.Aim(a, new Battle(s), weights),
++            MoveRegion m => Moves.For(ask, m, new Battle(s, weights.TrueBases), weights, plan, deadline),
++            Assignment a => Targets.Aim(a, new Battle(s, weights.TrueBases), weights),
+             Allocation a => Reactions.Casualties(a, s),
+             Options o => Reactions.Choice(ask, o),
+-            PieceSelection p => Deployment.Pick(ask, p, s) ?? Ambushing.Pick(ask, p, new Battle(s), weights) ?? (ask.Question.StartsWith("deploy") ? null : Targets.Pick(ask, p, new Battle(s), weights, plan)),
++            PieceSelection p => Deployment.Pick(ask, p, s) ?? Ambushing.Pick(ask, p, new Battle(s, weights.TrueBases), weights) ?? (ask.Question.StartsWith("deploy") ? null : Targets.Pick(ask, p, new Battle(s, weights.TrueBases), weights, plan)),
+             _ => null,
+         };
+         return answer is null ? null : new AnswerAsk(ask.Id, answer, s.Team);
+diff --git a/ai/ComputerPlayer.cs b/ai/ComputerPlayer.cs
+index ffb6f40bb13d9e2096fdeeb9bd51828236f10319..ed315bb3a97b76af3e0a5abbfd79ef58afaf7447 100644
+--- a/ai/ComputerPlayer.cs
++++ b/ai/ComputerPlayer.cs
+@@ -65,7 +65,7 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
+         }
+         if (s.Owed is OwedAnswer { Ask: { Legal: Options { Choices: { Count: > 0 } choices } } activate } && activate.Question == AskQuestions.Activate)
+         {
+-            var battle = new Battle(s);
++            var battle = new Battle(s, weighed.TrueBases);
+             var deadline = Deadline.In(limit, stop);
+             var ranked = Planner.Rank(battle, weighed, choices, deadline, broad: Level == ComputerLevel.Hard);
+             if (stop.IsCancellationRequested) return null;      // the position is gone: this plan must not steer the next one
+diff --git a/ai/Thinking/Battle.cs b/ai/Thinking/Battle.cs
+index bbd770ed4c2f313d237afde284c9f511a35473c0..ee62b7bf772965536e8894c77b5f06349d27782a 100644
+--- a/ai/Thinking/Battle.cs
++++ b/ai/Thinking/Battle.cs
+@@ -7,11 +7,11 @@ sealed class Battle
+ {
+     readonly Dictionary<Guid, Force> _forces = [];
+ 
+-    public Battle(Situation s)
++    public Battle(Situation s, bool trueBases = false)
+     {
+         Situation = s;
+         foreach (var u in s.Units.Values)
+-            if (u.Standing.Count > 0) _forces[u.Id] = new Force(u, s.Facts?.Threats?.GetValueOrDefault(u.Id), s.Rules);
++            if (u.Standing.Count > 0) _forces[u.Id] = new Force(u, s.Facts?.Threats?.GetValueOrDefault(u.Id), s.Rules, trueBases);
+         Mine = [.. _forces.Values.Where(f => f.Team == s.Team)];
+         Theirs = [.. _forces.Values.Where(f => f.Team != s.Team)];
+         // Other units block sight as the ground their models hold (the game's own default); a line's two units are left out of it.
+diff --git a/ai/Thinking/Force.cs b/ai/Thinking/Force.cs
+index 74edc7a08c77b53427101ce85444ac1fc9c2bd9a..f5eb1736d8203d9e76b4f98130cf32d3e38147fb 100644
+--- a/ai/Thinking/Force.cs
++++ b/ai/Thinking/Force.cs
+@@ -4,9 +4,22 @@ using Tabletop.Protocol;
+ 
+ namespace Tabletop.Ai.Thinking;
+ 
+-/// <summary>A model on the table: where it stands and what it fights with.</summary>
+-sealed record Fighter(ModelView Model, Point2 At, double Radius, IReadOnlyList<Arm> Arms)
++/// <summary>A model on the table: where it stands and what it fights with. Its radius is the long half of its base; the outline is there for a base that is
++/// not round and is measured as it is (<see cref="Weights.TrueBases"/>).</summary>
++sealed record Fighter(ModelView Model, Point2 At, double Radius, IReadOnlyList<Arm> Arms, BaseEdge? Outline = null)
+ {
++    /// <summary>From a point to its base's edge were it stood at a place, facing as it faces now: no move turns a model (<see cref="Answers.Moving"/>).</summary>
++    public double EdgeFrom(Point2 place, Point2 point) => Outline is null ? place.DistanceTo(point) - Radius : Outline.To(point + (At - place));
++
++    /// <summary>How far from a point it stands, that way from it, with its base's edge as far off as it may be: the most that is not beyond the inches.</summary>
++    public double Stands(Point2 way, double inches)
++    {
++        if (Outline is null) return inches + Radius;
++        var (near, far) = (inches + Outline.Inner, inches + Outline.Outer);
++        for (var i = 0; i < 24; i++) if ((near + far) / 2 is var middle && EdgeFrom(way * middle, default) <= inches) near = middle; else far = middle;
++        return near;
++    }
++
+     public double Longest { get; } = Arms.Select(a => a.Range ?? 0).DefaultIfEmpty(0).Max();
+ }
+ 
+@@ -15,7 +28,7 @@ sealed class Force
+ {
+     public const string ShakenCondition = "shaken", FatiguedCondition = "fatigued", SetAsideCondition = "set-aside";
+ 
+-    public Force(UnitView view, UnitThreat? threat, Rulebook rulebook)
++    public Force(UnitView view, UnitThreat? threat, Rulebook rulebook, bool trueBases = false)
+     {
+         View = view;
+         Rules = rulebook.Of(view.Definition, [.. view.Standing.Select(m => m.Slot)]);
+@@ -24,7 +37,8 @@ sealed class Force
+             var arms = Rules.Arms(m.Slot.Id);
+             // The server says how far its longest weapon reaches as its rules leave it.
+             if (threat?.Ranges.TryGetValue(m.Id, out var reach) == true && arms.Max(a => a.Range) is { } printed && reach != printed) arms = Rules.Arms(m.Slot.Id, reach - printed);
+-            return new Fighter(m, m.At!.Value.Placement.Position.Horizontal, Math.Max(m.Slot.Base.A, m.Slot.Base.B) / 2, arms);
++            return new Fighter(m, m.At!.Value.Placement.Position.Horizontal, Math.Max(m.Slot.Base.A, m.Slot.Base.B) / 2, arms,
++                trueBases && new BaseEdge(m.At!.Value) is var edge && edge.Inner < edge.Outer ? edge : null);
+         })];
+         Places = [.. Bodies.Select(b => b.At)];
+         Centre = new Point2(Places.Average(p => p.X), Places.Average(p => p.Y));
+diff --git a/ai/Thinking/Markers.cs b/ai/Thinking/Markers.cs
+index 0069dbc3e5e2782dd8e52fb9b0652fd995d42532..e0908d9f2000289d82a19e72a29705756e93a3a0 100644
+--- a/ai/Thinking/Markers.cs
++++ b/ai/Thinking/Markers.cs
+@@ -41,10 +41,12 @@ sealed class Markers
+         foreach (var p in pairs) if (units.Add(p.Unit)) _near[(p.Unit, p.Marker)] = weights.Crowded * 2;
+     }
+ 
++    /// <summary>From a marker's centre to the nearest edge of the unit's bases at these places: what the server holds against the range of a marker.</summary>
+     public static double Edge(Force f, IReadOnlyList<Point2> places, Point2 at)
+     {
+         var least = double.MaxValue;
+-        for (var i = 0; i < places.Count; i++) least = Math.Min(least, places[i].DistanceTo(at) - f.Bodies[i].Radius);
++        for (var i = 0; i < places.Count; i++)
++            if (f.Bodies[i] is var b && (b.Outline is null || places[i].DistanceTo(at) - b.Outline.Outer < least)) least = Math.Min(least, b.EdgeFrom(places[i], at));
+         return least;
+     }
+ 
+diff --git a/ai/Thinking/Spots.cs b/ai/Thinking/Spots.cs
+index 5296bccb430aa001bdab97aebbf3a6e1d43ef1a2..91316193a8932b310b8106ee3aaad33f2d105476 100644
+--- a/ai/Thinking/Spots.cs
++++ b/ai/Thinking/Spots.cs
+@@ -16,14 +16,16 @@ static class Spots
+         for (var x = -Math.Floor(inches / Grid) * Grid; x <= inches; x += Grid)
+             for (var y = -Math.Floor(inches / Grid) * Grid; y <= inches; y += Grid)
+                 if (x * x + y * y <= inches * inches) spots.Add(from + new Point2(x, y));
+-        void Round(Point2 centre, double distance, int bearings, double spread)
++        void Round(Point2 centre, double distance, int bearings, double spread) => About(centre, _ => distance, bearings, spread);
++        void About(Point2 centre, Func<Point2, double> distance, int bearings, double spread)
+         {
+             var toward = from - centre;
+             var bearing = Math.Atan2(toward.Y, toward.X);
+             for (var i = 0; i < bearings; i++)
+             {
+                 var a = bearing + (bearings == 1 ? 0 : spread * (i / (bearings - 1.0) * 2 - 1));
+-                var at = centre + new Point2(Math.Cos(a), Math.Sin(a)) * distance;
++                var way = new Point2(Math.Cos(a), Math.Sin(a));
++                var at = centre + way * distance(way);
+                 if (at.DistanceTo(from) <= inches) spots.Add(at);
+             }
+         }
+@@ -31,7 +33,8 @@ static class Spots
+         {
+             var at = m.Position.Horizontal;
+             if (at.DistanceTo(from) <= inches) spots.Add(at);
+-            Round(at, battle.Situation.MarkerRange + unit.Lead.Radius - Clear, 5, Math.PI / 2);
++            if (unit.Lead.Outline is null) Round(at, battle.Situation.MarkerRange + unit.Lead.Radius - Clear, 5, Math.PI / 2);
++            else About(at, way => unit.Lead.Stands(way, battle.Situation.MarkerRange - Clear), 5, Math.PI / 2);
+         }
+         var ranges = unit.Bodies.SelectMany(b => b.Arms).Select(a => a.Range).OfType<double>().Distinct().ToList();
+         foreach (var enemy in battle.Theirs)
+diff --git a/ai/Thinking/Weights.cs b/ai/Thinking/Weights.cs
+index d0c8e22900698598c28fe1534b2055a9305b80a2..eab2dfbea96f2faf1d9cd330b0f205a98c86dac3 100644
+--- a/ai/Thinking/Weights.cs
++++ b/ai/Thinking/Weights.cs
+@@ -55,6 +55,9 @@ public sealed record Weights
+     /// <summary>A marker, by how the scoring pays: at the end only, by round; or every round.</summary>
+     public IReadOnlyList<double> Marker { get; init; } = [90, 130, 190, 320];
+     public double MarkerEachRound { get; init; } = 200;
++    /// <summary>A base that is not round is measured to a marker as it is and as it faces, as the server measures it; else as a circle of its long side,
++    /// which takes a unit beside a marker for one at it.</summary>
++    public bool TrueBases { get; init; }
+     /// <summary>How likely an enemy that can come to a marker does, still to act this round and having acted.</summary>
+     public double Comes { get; init; } = 0.5;
+     public double ComesLater { get; init; } = 0.2;
+diff --git a/tests/Tabletop.Ai.Tests/TestGame.cs b/tests/Tabletop.Ai.Tests/TestGame.cs
+index 80673086e17009e5c78adeedc39669045e8c5b05..3c7b5021eeb22b66411db96ad72dbdcf90b8a494 100644
+--- a/tests/Tabletop.Ai.Tests/TestGame.cs
++++ b/tests/Tabletop.Ai.Tests/TestGame.cs
+@@ -65,7 +65,7 @@ sealed class TestGame
+     }
+ 
+     /// <summary>The position as the AI's thinking reads it.</summary>
+-    public Battle Table() => new(Player.Position(new OwedAnswer(new Ask(Guid.CreateVersion7(), "", "", [MyTeam], new Confirmation(), false, false, null, null))));
++    public Battle Table(bool trueBases = false) => new(Player.Position(new OwedAnswer(new Ask(Guid.CreateVersion7(), "", "", [MyTeam], new Confirmation(), false, false, null, null))), trueBases);
+ 
+     /// <summary>Every action of every unit named.</summary>
+     public static IReadOnlyList<AskOption> Offers(IReadOnlyList<Unit> units) =>
+diff --git a/tests/Tabletop.Ai.Tests/TrueBasesTests.cs b/tests/Tabletop.Ai.Tests/TrueBasesTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..738591050cffa6609f1dbe8e409b5e83701cdb57
+--- /dev/null
++++ b/tests/Tabletop.Ai.Tests/TrueBasesTests.cs
+@@ -0,0 +1,101 @@
++using Tabletop.Ai.Thinking;
++using Tabletop.Content;
++using Tabletop.Geometry;
++using Tabletop.Protocol;
++
++namespace Tabletop.Ai.Tests;
++
++/// <summary>A base that is not round, measured to a marker as the server measures it. The Bikers stand on ovals of 60 by 35 mm, the Assault Brothers on round bases.</summary>
++public class TrueBasesTests
++{
++    const int Assault = 2, Bikers = 4;
++    static readonly Weights True = Weights.Hard with { TrueBases = true };
++    static Marker Objective(double x, double y) => new(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(x, y, 0), new Yaw(0), 1.5, null, VisualRef.OfBuiltin("objective"));
++
++    /// <summary>As the server measures it: the nearest of the models' real bases, stood at these places.</summary>
++    static double Real(Force f, IReadOnlyList<Point2> places, Point2 at) => places.Select((p, i) => Distance.EdgeToEdge(f.Stood(i, p), at)).Min();
++
++    static Force Standing(int unit, bool trueBases, double x = 20, double y = 10)
++    {
++        var g = new TestGame();
++        g.Stand(g.MyUnits[unit], x, y, step: 2.2);
++        g.Facts();
++        return g.Table(trueBases).Force(g.MyUnits[unit].Id);
++    }
++
++    [Theory, InlineData(Assault), InlineData(Bikers)]
++    public void The_distance_to_a_marker_is_the_servers(int unit)
++    {
++        var f = Standing(unit, true);
++        for (var k = 0; k < 48; k++)
++        {
++            var places = f.Shifted(new Point2(30, 24) + new Point2(Math.Cos(k * Math.PI / 24), Math.Sin(k * Math.PI / 24)) * (3 + k % 5));
++            Assert.Equal(Real(f, places, new Point2(30, 24)), Math.Max(0, Markers.Edge(f, places, new Point2(30, 24))), 6);
++        }
++    }
++
++    [Fact]
++    public void A_round_base_is_measured_as_before()
++    {
++        var (now, before) = (Standing(Assault, true), Standing(Assault, false));
++        Assert.All(now.Bodies, b => Assert.Null(b.Outline));
++        Assert.Equal(Markers.Edge(before, before.Places, new Point2(33, 24)), Markers.Edge(now, now.Places, new Point2(33, 24)));
++    }
++
++    [Fact]
++    public void It_stands_as_far_off_as_it_may_whichever_way_it_comes()
++    {
++        var lead = Standing(Bikers, true).Lead;
++        for (var k = 0; k < 24; k++)
++        {
++            var way = new Point2(Math.Cos(k * Math.PI / 12), Math.Sin(k * Math.PI / 12));
++            Assert.Equal(2.9, lead.EdgeFrom(way * lead.Stands(way, 2.9), default), 4);
++        }
++        // Yaw 0 faces along Y with the base's length: 1.38" across and 2.36" along.
++        Assert.Equal(2.9 + 1.378 / 2, lead.Stands(new Point2(1, 0), 2.9), 2);
++        Assert.Equal(2.9 + 2.362 / 2, lead.Stands(new Point2(0, 1), 2.9), 2);
++    }
++
++    /// <summary>One biker beside a marker, its side to it: 2.9" off by the circle of its long side, 3.4" by its base. In the last round only being there counts.</summary>
++    static (Plan Plan, Force Unit, Marker Marker) Beside(bool trueBases)
++    {
++        var m = Objective(36, 24);
++        var g = new TestGame(markers: [m], mine: a => a with { Units = [.. a.Units.Select((u, i) => i == Bikers ? u with { Models = [u.Models[0]] } : u)] });
++        g.Stand(g.MyUnits[Bikers], 36 - 2.9 - 2.362 / 2, 24); g.Stand(g.TheirUnits[1], 4, 46);
++        g.Facts();
++        g.Play(new RoundStarted(4, [g.MyTeam, g.TheirTeam], []));
++        var battle = g.Table(trueBases);
++        return (Planner.Rank(battle, True with { TrueBases = trueBases }, TestGame.Offers([g.MyUnits[Bikers]]), Deadline.In(TimeSpan.FromSeconds(10)))[0], battle.Force(g.MyUnits[Bikers].Id), m);
++    }
++
++    [Fact]
++    public void A_unit_beside_a_marker_goes_the_last_half_inch()
++    {
++        var (plan, unit, m) = Beside(true);
++        Assert.True(Real(unit, unit.Places, m.Position.Horizontal) > 3.3);
++        Assert.True(Real(unit, plan.Places, m.Position.Horizontal) <= 3, $"{plan.Action} ends {Real(unit, plan.Places, m.Position.Horizontal):0.00} off");
++    }
++
++    [Fact]
++    public void Off_it_takes_itself_to_be_there()
++    {
++        var (plan, unit, m) = Beside(false);
++        Assert.Equal(Aim.Take, plan.Aim);
++        Assert.True(Real(unit, plan.Places, m.Position.Horizontal) > 3);
++    }
++
++    /// <summary>Whichever way it comes from in the last round, the place it picks at a marker is one the server counts.</summary>
++    [Theory, InlineData(24, 24), InlineData(48, 24), InlineData(36, 12), InlineData(27, 15), InlineData(45, 33)]
++    public void It_ends_at_the_marker_by_the_servers_measure(double x, double y)
++    {
++        var m = Objective(36, 24);
++        var g = new TestGame(markers: [m]);
++        g.Stand(g.MyUnits[Bikers], x, y, step: 2.2); g.Stand(g.TheirUnits[1], 4, 46);
++        g.Facts();
++        g.Play(new RoundStarted(4, [g.MyTeam, g.TheirTeam], []));
++        var battle = g.Table(true);
++        var plan = Planner.Rank(battle, True, TestGame.Offers([g.MyUnits[Bikers]]), Deadline.In(TimeSpan.FromSeconds(10)))[0];
++        Assert.Equal(Aim.Take, plan.Aim);
++        Assert.True(Real(battle.Force(g.MyUnits[Bikers].Id), plan.Places, m.Position.Horizontal) <= 3);
++    }
++}

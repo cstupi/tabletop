@@ -1,0 +1,743 @@
+The AI lab's code 776e4e53: what it adds to main at c31ed5b9, in what a build of sim reads and in the tests.
+  Mind who strikes first where a unit ends its move in the first two rounds, as a switch that is off
+  Let whoever the enemy would cripple wait until the enemy has moved, and the toughest go first
+  Let a unit be a move later at its marker in the first round to stay out of reach, as a setting
+  Send the toughest unit in first to draw the enemy out, and mind the blows back from a marker it holds, as settings that are off
+  Let an army be played without its style, as a setting
+base c31ed5b9b124d98aa1ed368416b4114f119363af
+sources 95b7a13c46bb
+
+diff --git a/ai/Thinking/Bait.cs b/ai/Thinking/Bait.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..27a7cf9ff24a357cf43b95611ef5adc6388f1b84
+--- /dev/null
++++ b/ai/Thinking/Bait.cs
+@@ -0,0 +1,74 @@
++using Tabletop.Geometry;
++
++namespace Tabletop.Ai.Thinking;
++
++/// <summary>In the first round, sending the toughest unit in to draw the enemy out: it stands where an enemy can charge it and a friend can then charge that enemy. A charge falls on
++/// one unit and leaves whoever made it out in the open, so what is drawn is worth what the friend does to it, less what it does to the bait. Once the bait has gone, its friends
++/// gain by standing where they can answer for it.</summary>
++sealed class Bait
++{
++    /// <summary>The last round it counts in: after it the lines have met.</summary>
++    public const int Until = 1;
++    /// <summary>How often an enemy that can charge the bait does.</summary>
++    const double Bites = 0.5;
++
++    readonly Battle _battle;
++    readonly Force? _tank;
++    readonly Dictionary<(Guid, Guid), double> _blows = [];
++    readonly Dictionary<Guid, double> _stays = [];
++
++    public Bait(Battle battle)
++    {
++        _battle = battle;
++        var able = battle.Mine.Where(f => !f.Shaken).ToList();
++        _tank = able.Count > 1 ? able.MaxBy(Staging.Lasts) : null;
++    }
++
++    /// <summary>What a plan is worth for it, in points, beside the unit staying where it is. Nothing for a charge, which is an attack of its own.</summary>
++    public double Worth(Plan p)
++    {
++        if (_tank is null || p.Action is Actions.Charge or Actions.Idle || p.Unit.Shaken) return 0;
++        if (!_stays.TryGetValue(p.Unit.Id, out var stays)) _stays[p.Unit.Id] = stays = At(p.Unit, p.Unit.Places);
++        return At(p.Unit, p.Places) - stays;
++    }
++
++    double At(Force u, IReadOnlyList<Point2> places) => u.Id == _tank!.Id ? Draws(u, places) : _tank.Acted ? Answers(u, places) : 0;
++
++    /// <summary>The bait there: the best of the enemies that can charge it, by what the best friend does to that one for it.</summary>
++    double Draws(Force u, IReadOnlyList<Point2> places)
++    {
++        var best = 0.0;
++        foreach (var e in _battle.Theirs)
++        {
++            if (!Staging.Charges(e, e.Places, u, places)) continue;
++            var at = Staging.Contact(u, places, e);
++            var answer = _battle.Mine.Where(f => f.Id != u.Id).Select(f => Answer(f, f.Places, u, e, at, f.Acted ? 0 : f.Rush)).DefaultIfEmpty(0).Max();
++            best = Math.Max(best, Bites * (answer - Staging.Cripples(Blows(e, u), u) * u.Points));
++        }
++        return best;
++    }
++
++    /// <summary>A friend of the bait there: the most it adds to what the friends that have gone can do to an enemy that charges the bait.</summary>
++    double Answers(Force u, IReadOnlyList<Point2> places)
++    {
++        var best = 0.0;
++        foreach (var e in _battle.Theirs)
++        {
++            if (!Staging.Charges(e, e.Places, _tank!, _tank!.Places)) continue;
++            var at = Staging.Contact(_tank, _tank.Places, e);
++            var already = _battle.Mine.Where(f => f.Acted && f.Id != u.Id && f.Id != _tank.Id).Select(f => Answer(f, f.Places, _tank, e, at, 0)).DefaultIfEmpty(0).Max();
++            best = Math.Max(best, Bites * (Answer(u, places, _tank, e, at, 0) - already));
++        }
++        return best;
++    }
++
++    /// <summary>What a friend's charge does to an enemy that has charged the bait and stands at a point, in points, after the bait's own blows back. nearer: a move it still has before.</summary>
++    double Answer(Force f, IReadOnlyList<Point2> places, Force bait, Force e, Point2 at, double nearer)
++    {
++        if (f.Shaken || !f.CanCharge || Staging.Gap(f, places, at, e.Lead.Radius) - nearer > f.Charges(e) + f.Rules.Pace.Free) return 0;
++        var left = 1 - Wounds.Of(Blows(e, bait), bait.WoundsLeft).Share;
++        return Staging.Cripples(Blows(f, e) + Wounds.Melee(bait, e, charging: false, share: left), e) * e.Points;
++    }
++
++    double Blows(Force a, Force b) => _blows.TryGetValue((a.Id, b.Id), out var known) ? known : _blows[(a.Id, b.Id)] = Wounds.Melee(a, b, charging: true);
++}
+diff --git a/ai/Thinking/Markers.cs b/ai/Thinking/Markers.cs
+index 0069dbc3e5e2782dd8e52fb9b0652fd995d42532..54369cb6afbc58046cd1b8983324a10a470a723e 100644
+--- a/ai/Thinking/Markers.cs
++++ b/ai/Thinking/Markers.cs
+@@ -71,6 +71,9 @@ sealed class Markers
+         return (best > 0 ? on : on + way, aim, marker);
+     }
+ 
++    /// <summary>It stands at a marker that no enemy stands at.</summary>
++    public bool Holds(Force f) => !f.Shaken && _all.Any(m => m.Theirs.Count == 0 && Edge(f, f.Places, m.At) <= _battle.Situation.MarkerRange);
++
+     /// <summary>What the unit adds at one marker by being there (or takes away by an attack from elsewhere).</summary>
+     double Gain(One m, Force f, bool there, (Guid Unit, double Chance)? killed)
+     {
+diff --git a/ai/Thinking/Plan.cs b/ai/Thinking/Plan.cs
+index 6b7ea12e75fe188f20b78648336e86ef5708e49b..b6920fa7de669dffc9003451d4c1f7a06d95bb0e 100644
+--- a/ai/Thinking/Plan.cs
++++ b/ai/Thinking/Plan.cs
+@@ -11,6 +11,10 @@ sealed record Plan(Force Unit, string Action, Point2 Lead, IReadOnlyList<Point2>
+ {
+     /// <summary>The wounds its attack deals on average.</summary>
+     public double Wounds { get; init; }
++    /// <summary>What the place it ends at and going now give away, in points (<see cref="Staging"/>): already off its score.</summary>
++    public double Strays { get; init; }
++    /// <summary>What it draws the enemy into, or answers for, in points (<see cref="Bait"/>): already in its score.</summary>
++    public double Draws { get; init; }
+     public bool Moves => Action is not (Actions.Hold or Actions.Idle);
+ }
+ 
+diff --git a/ai/Thinking/Planner.cs b/ai/Thinking/Planner.cs
+index 299b50bf5b4ebf4be7004cbffb65b6ad6ccd1ffe..b7a50b39572bd3ef22b6a4ceb6c4a6de4e0731e9 100644
+--- a/ai/Thinking/Planner.cs
++++ b/ai/Thinking/Planner.cs
+@@ -15,6 +15,8 @@ sealed class Planner
+     readonly Markers _markers;
+     readonly Helping _helping;
+     readonly Prospects _next;
++    readonly Staging? _staging;
++    readonly Bait? _bait;
+     readonly double _damage, _taken;
+ 
+     Planner(Battle battle, Weights weights, IReadOnlySet<Guid> waiting, Deadline deadline)
+@@ -23,6 +25,8 @@ sealed class Planner
+         _danger = new DangerMap(battle, weights);
+         _markers = new Markers(battle, weights);
+         _next = new Prospects(battle, weights);
++        _staging = weights.Stages > 0 && battle.Situation.Round <= Staging.Until ? new Staging(battle, battle.Situation.Round == 1 ? weights.Lags : 0) : null;
++        _bait = weights.Baits > 0 && battle.Situation.Round <= Bait.Until ? new Bait(battle) : null;
+         _taken = weights.Taken * (1 - weights.Bold * battle.Behind * battle.Situation.Round / Battle.Rounds);
+         _damage = battle.LastRound ? weights.LastRoundDamage : 1;
+         _helping = new Helping(battle, _markers, waiting, deadline);
+@@ -44,6 +48,7 @@ sealed class Planner
+             var still = planner.Still(unit, actions);
+             ranked.Add(still);
+             if (!deadline.Past) rough.AddRange(planner.Rough(unit, actions, deadline));
++            if (planner.Settles) ranked[^1] = planner.Staged(still);
+         }
+         var tried = 0;
+         foreach (var plan in rough.OrderByDescending(p => p.Score))
+@@ -78,6 +83,7 @@ sealed class Planner
+         var any = offered.Contains(Actions.Activate);
+         var reach = new Reach(_battle, u);
+         var plans = new List<Plan>();
++        _staging?.Note(u, u.Places);
+         var advance = any || offered.Contains(Actions.Advance);
+         if (advance || any || offered.Contains(Actions.Rush))
+         {
+@@ -88,6 +94,7 @@ sealed class Planner
+                 var near = advance && reach.Gets(at, u.Advance);
+                 if (!near && (far <= u.Advance || !reach.Gets(at, far))) continue;
+                 var places = u.Shifted(at);
++                _staging?.Note(u, places);
+                 plans.Add(Weigh(u, near ? Actions.Advance : Actions.Rush, at, places, null));
+                 if (near) plans.AddRange(Shots(u, places).Select(t => Weigh(u, Actions.Advance, at, places, t)));
+             }
+@@ -101,13 +108,24 @@ sealed class Planner
+                 var at = u.Lead.At + toward * (gap / Math.Max(gap, toward.Length));
+                 plans.Add(Weigh(u, Actions.Charge, at, u.Shifted(at), enemy));
+             }
++        if (Settles) plans = [.. plans.Select(Staged)];
+         return plans.GroupBy(p => (p.Action, p.Target?.Id)).SelectMany(g => g.OrderByDescending(p => p.Score).Take(PerAction));
+     }
+ 
+     Plan? Exact(Plan p)
+     {
+         var inches = p.Action == Actions.Advance ? p.Unit.Advance : p is { Action: Actions.Charge, Target: { } at } ? p.Unit.Charges(at) : p.Unit.Rush;
+-        return Reach.Formed(_battle, p.Unit, inches, p.Lead, p.Action == Actions.Charge ? p.Target : null, _weights.Crowds) is { } places ? Weigh(p.Unit, p.Action, p.Lead, places, p.Target, exact: true) : null;
++        return Reach.Formed(_battle, p.Unit, inches, p.Lead, p.Action == Actions.Charge ? p.Target : null, _weights.Crowds) is { } places ? Staged(Weigh(p.Unit, p.Action, p.Lead, places, p.Target, exact: true)) : null;
++    }
++
++    /// <summary>Where a plan ends is looked at once more, after the weighing.</summary>
++    bool Settles => _staging is not null || _bait is not null;
++
++    /// <summary>The plan with what its place and its hour give away taken off its score, and what it draws the enemy into added.</summary>
++    Plan Staged(Plan p)
++    {
++        if (_staging is { } s && s.Strays(p) + s.Waits(p) is > 0 and var strays) p = p with { Score = p.Score - _weights.Stages * strays, Strays = strays };
++        return _bait?.Worth(p) is { } draws and not 0 ? p with { Score = p.Score + _weights.Baits * draws, Draws = draws } : p;
+     }
+ 
+     /// <summary>The enemy units this one could hurt from these places.</summary>
+@@ -123,7 +141,7 @@ sealed class Planner
+ 
+     Plan Weigh(Force u, string action, Point2 lead, IReadOnlyList<Point2> places, Force? target, bool exact = false)
+     {
+-        var (dealt, taken, share, kills, wounds) = (0.0, 0.0, 0.0, 0.0, 0.0);
++        var (dealt, taken, share, kills, wounds, risks) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+         if (target is not null)
+         {
+             var charge = action == Actions.Charge;
+@@ -135,6 +153,7 @@ sealed class Planner
+                 var back = target.Shaken ? 0 : Wounds.Melee(target, u, charging: false, share: 1 - share) + share * target.WoundsLeft * Wounds.Spite(target, u);
+                 // The one that deals more in a melee tests nothing.
+                 taken = u.WorthOf(back, _weights, melee: back + target.Rules.Dread > wounds + u.Rules.Dread);
++                if (_weights.Stands > 0 && _markers.Holds(u)) risks = _weights.Stands * taken * (1 - Staging.Cripples(wounds, target));
+             }
+         }
+         var cover = _battle.Covered(u, places);
+@@ -149,7 +168,7 @@ sealed class Planner
+         // Being safer is no end of its own: it counts in full only beside an attack or a marker.
+         var safer = Math.Max(0, before - danger) * (target is null && markers <= stays ? _weights.Shelter : 1) - Math.Max(0, danger - before);
+         var score = _damage * (_weights.Dealt * dealt - _taken * (taken - safer) + closer) + markers - stays + _weights.Help * help
+-            + (u.Acted ? 0 : _weights.ActNow * before * _damage) - (_battle.OnBadGround(u, places) && action != Actions.Hold ? _weights.BadGround : 0);
++            + (u.Acted ? 0 : _weights.ActNow * before * _damage) - (_battle.OnBadGround(u, places) && action != Actions.Hold ? _weights.BadGround : 0) - risks;
+         if (_weights.Together > 0 && _battle.Mine.Where(f => f.Id != u.Id).Select(f => f.EdgeFrom(lead, u.Radius)).DefaultIfEmpty(0).Min() is > 6 and var apart) score -= _weights.Together * (apart - 6);
+         var why = help * _weights.Help > Math.Max(dealt, markers - stays) ? Aim.Help
+             : action == Actions.Charge ? Aim.Charge
+diff --git a/ai/Thinking/Staging.cs b/ai/Thinking/Staging.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..56974ecc19c0d1089532104808523c014dc3b86c
+--- /dev/null
++++ b/ai/Thinking/Staging.cs
+@@ -0,0 +1,173 @@
++using Tabletop.Geometry;
++
++namespace Tabletop.Ai.Thinking;
++
++/// <summary>Where a unit that makes no good attack should end its move while the lines close: out of reach of what would destroy or cripple it where the enemy strikes first, in
++/// reach of what it can destroy or cripple itself where its own side does. It is measured against the unit's other places that bring it to the same marker as soon, so
++/// it never costs a turn on the way to one unless it may lag. The toughest unit may stand in reach of a charge that a friend can answer. And who goes when: an enemy still to act walks up to
++/// whoever has gone, so a unit it would cripple waits, and one it would not goes first.</summary>
++sealed class Staging
++{
++    /// <summary>The last round it counts in: after it the lines have met.</summary>
++    public const int Until = 2;
++    /// <summary>An attack is a good one when it destroys or cripples its target this often.</summary>
++    public const double Good = 0.25;
++    /// <summary>What a blow counts for that the other side may be ahead of.</summary>
++    const double Second = 0.5;
++    /// <summary>How often an enemy still to act this round walks up to a unit it can come to, to strike it in the next.</summary>
++    const double Walks = 0.5;
++
++    readonly Battle _battle;
++    readonly int _lags;
++    readonly Guid? _tank;
++    readonly Dictionary<(Guid, Guid), double> _blows = [];
++    readonly Dictionary<(Guid, Guid, bool), IReadOnlyList<(int Body, double Reach, double Wounds)>> _shots = [];
++    /// <summary>The best a unit does among the places that reach a marker within so many turns.</summary>
++    readonly Dictionary<Guid, Dictionary<Guid, double[]>> _best = [];
++    readonly Dictionary<Guid, double> _waits = [];
++    readonly IReadOnlyList<(Force Friend, Force Enemy, Point2 At, double Radius)> _charged;
++
++    /// <summary>lags: how many moves later at its marker a place may bring a unit and still be held up against the others.</summary>
++    public Staging(Battle battle, int lags = 0)
++    {
++        (_battle, _lags) = (battle, lags);
++        // Whoever finishes activating first starts the next round, and it is this side's turn: with as many left to act or fewer, it finishes first.
++        First = battle.Mine.Count(f => !f.Acted) <= battle.Theirs.Count(f => !f.Acted);
++        var able = battle.Mine.Where(f => !f.Shaken).ToList();
++        _tank = able.Count > 1 ? able.MaxBy(Lasts)!.Id : null;
++        _charged = [.. battle.Mine.SelectMany(f => battle.Theirs.Where(e => Charges(e, e.Places, f, f.Places)).Select(e => (f, e, Contact(f, f.Places, e), e.Lead.Radius)))];
++    }
++
++    /// <summary>Its side starts the next round.</summary>
++    public bool First { get; }
++
++    /// <summary>The hits it takes to remove a unit, about.</summary>
++    internal static double Lasts(Force f) => f.WoundsLeft * 6.0 / Math.Max(1, f.Defense - 1);
++
++    /// <summary>The wounds that bring a unit to half its strength, where it tests: half its models, or half the Tough of a single one. One wound when it is there already.</summary>
++    internal static double ToHalf(Force f)
++    {
++        var models = f.View.Models.Count;
++        var left = models > 1 ? (f.Bodies.Count - models / 2) * (double)f.Tough : f.WoundsLeft - f.StartingWounds / 2.0;
++        return Math.Min(f.WoundsLeft, Math.Max(1, left));
++    }
++
++    /// <summary>How likely so many wounds on average destroy a unit or bring it to half its strength.</summary>
++    public static double Cripples(double wounds, Force to) => wounds <= 0 ? 0 : Wounds.Of(wounds, ToHalf(to)).Destroys;
++
++    /// <summary>One more place the unit could end at.</summary>
++    public void Note(Force u, IReadOnlyList<Point2> places)
++    {
++        if (!_best.TryGetValue(u.Id, out var best)) _best[u.Id] = best = _battle.Situation.Markers.Select(m => m.Id).Append(Guid.Empty).ToDictionary(id => id, _ => Enumerable.Repeat(double.MinValue, Battle.Rounds + 1).ToArray());
++        var worth = Worth(u, places);
++        foreach (var (marker, by) in best)
++            for (var turns = Turns(u, places, marker); turns < by.Length; turns++) by[turns] = Math.Max(by[turns], worth);
++    }
++
++    /// <summary>What a plan gives away, in points, beside the unit's best place that is at the plan's marker as soon. None for an attack worth making.</summary>
++    public double Strays(Plan p)
++    {
++        if (p.Action == Actions.Charge || p.Target is { } t && Cripples(p.Wounds, t) >= Good || !_best.TryGetValue(p.Unit.Id, out var best)) return 0;
++        var marker = p.Marker ?? _battle.Situation.Markers.MinBy(m => Markers.Edge(p.Unit, p.Places, m.Position.Horizontal))?.Id ?? Guid.Empty;
++        return Math.Max(0, best[marker][Math.Min(Battle.Rounds, Turns(p.Unit, p.Places, marker) + _lags)] - Worth(p.Unit, p.Places));
++    }
++
++    /// <summary>What a unit risks by going now and not later, in points: the enemies still to act that could walk up to it once it has gone, by the worst they would do to it.
++    /// None for an attack worth making.</summary>
++    public double Waits(Plan p)
++    {
++        if (p.Action is Actions.Charge or Actions.Idle || p.Target is { } t && Cripples(p.Wounds, t) >= Good) return 0;
++        if (_waits.TryGetValue(p.Unit.Id, out var known)) return known;
++        var u = p.Unit;
++        return _waits[u.Id] = _battle.Theirs.Where(e => !e.Acted).Select(e => Walks * Cripples(Does(e, e.Places, u, u.Places, false, nearer: u.Rush + e.Rush), u) * u.Points).DefaultIfEmpty(0).Max();
++    }
++
++    /// <summary>The moves it takes to a marker from there: none on it, and no more than the game has rounds.</summary>
++    int Turns(Force u, IReadOnlyList<Point2> places, Guid marker)
++    {
++        if (_battle.Situation.Markers.FirstOrDefault(m => m.Id == marker) is not { } m) return 0;
++        return Math.Clamp((int)Math.Ceiling((Markers.Edge(u, places, m.Position.Horizontal) - _battle.Situation.MarkerRange) / u.Rush - 1e-6), 0, Battle.Rounds);
++    }
++
++    /// <summary>The best it could do from there, less the worst that could be done to it, in points. A blow the other side may be ahead of counts for half.</summary>
++    public double Worth(Force u, IReadOnlyList<Point2> places)
++    {
++        var (gain, risk) = (0.0, 0.0);
++        var cover = _battle.Covered(u, places);
++        foreach (var e in _battle.Theirs)
++        {
++            gain = Math.Max(gain, Cripples(Does(u, places, e, e.Places, _battle.InCover.Contains(e.Id)), e) * e.Points * (First ? 1 : Second));
++            // One still to act may strike before the round is out, whoever starts the next.
++            var ahead = !e.Acted || !First ? 1 : Second;
++            var stands = u.Id == _tank && Charges(e, e.Places, u, places, e.Acted ? 0 : e.Rush) && Answered(u, places, e);
++            double Risk(double nearer) => Cripples(stands ? Shots(e, e.Places, u, places, cover, nearer) : Does(e, e.Places, u, places, cover, nearer), u) * u.Points;
++            risk = Math.Max(risk, Risk(0) * ahead);
++            if (!e.Acted) risk = Math.Max(risk, Risk(e.Rush) * Walks * (First ? Second : 1));
++        }
++        // An enemy that charges a friend stands where it can be charged itself.
++        foreach (var (friend, e, at, radius) in _charged)
++            if (friend.Id != u.Id && !u.Shaken && u.CanCharge && Gap(u, places, at, radius) <= u.Charges(e) + u.Rules.Pace.Free)
++                gain = Math.Max(gain, Cripples(Blows(u, e), e) * e.Points * Second);
++        return gain - risk;
++    }
++
++    /// <summary>A friend can charge the enemy that charges the unit there: from where it stands, or after its move when it is still to act.</summary>
++    bool Answered(Force u, IReadOnlyList<Point2> places, Force e)
++    {
++        var at = Contact(u, places, e);
++        return _battle.Mine.Any(f => f.Id != u.Id && !f.Shaken && f.CanCharge && Gap(f, f.Places, at, e.Lead.Radius) <= f.Charges(e) + f.Rules.Pace.Free + (f.Acted ? 0 : f.Rush) && Cripples(Blows(f, e), e) >= Good);
++    }
++
++    /// <summary>Where an enemy that charges the unit there comes to stand, about.</summary>
++    internal static Point2 Contact(Force u, IReadOnlyList<Point2> places, Force e)
++    {
++        var (at, radius, from, least) = (places[0], u.Bodies[0].Radius, e.Lead.At, double.MaxValue);
++        for (var i = 0; i < places.Count; i++)
++            foreach (var b in e.Bodies)
++                if (b.At.DistanceTo(places[i]) - b.Radius - u.Bodies[i].Radius is var gap && gap < least) (at, radius, from, least) = (places[i], u.Bodies[i].Radius, b.At, gap);
++        var way = from - at;
++        return at + way * ((radius + e.Lead.Radius) / Math.Max(0.1, way.Length));
++    }
++
++    internal static double Gap(Force f, IReadOnlyList<Point2> places, Point2 at, double radius)
++    {
++        var least = double.MaxValue;
++        for (var i = 0; i < places.Count; i++) least = Math.Min(least, places[i].DistanceTo(at) - f.Bodies[i].Radius - radius);
++        return Math.Max(0, least);
++    }
++
++    static double Gap(Force a, IReadOnlyList<Point2> at, Force b, IReadOnlyList<Point2> there)
++    {
++        var least = double.MaxValue;
++        for (var i = 0; i < at.Count; i++) for (var j = 0; j < there.Count; j++) least = Math.Min(least, at[i].DistanceTo(there[j]) - a.Bodies[i].Radius - b.Bodies[j].Radius);
++        return Math.Max(0, least);
++    }
++
++    internal static bool Charges(Force a, IReadOnlyList<Point2> at, Force b, IReadOnlyList<Point2> there, double nearer = 0) =>
++        !a.Shaken && a.CanCharge && Gap(a, at, b, there) - nearer <= a.Charges(b) + a.Rules.Pace.Free;
++
++    double Blows(Force a, Force b) => _blows.TryGetValue((a.Id, b.Id), out var known) ? known : _blows[(a.Id, b.Id)] = Wounds.Melee(a, b, charging: true);
++
++    /// <summary>The wounds of one's next activation on the other where they stand, or so many inches nearer: the better of its charge and its shooting. Nothing is taken to stand
++    /// in the way.</summary>
++    double Does(Force a, IReadOnlyList<Point2> at, Force b, IReadOnlyList<Point2> there, bool cover, double nearer = 0) =>
++        Math.Max(Charges(a, at, b, there, nearer) ? Blows(a, b) : 0, Shots(a, at, b, there, cover, nearer));
++
++    double Shots(Force a, IReadOnlyList<Point2> at, Force b, IReadOnlyList<Point2> there, bool cover, double nearer = 0)
++    {
++        if (a.Shaken || !a.CanShoot || a.Longest <= 0) return 0;
++        if (!_shots.TryGetValue((a.Id, b.Id, cover), out var shots))
++        {
++            var target = b.AsTarget(cover);
++            _shots[(a.Id, b.Id, cover)] = shots = [.. a.Bodies.SelectMany((f, i) => f.Arms.Where(x => x.Range is not null).Select(x => (i, target.Reach(x.Range!.Value), Wounds.Expect(x, target, distance: x.Range!.Value))))];
++        }
++        var total = 0.0;
++        foreach (var body in shots.GroupBy(s => s.Body))
++        {
++            var gap = double.MaxValue;
++            for (var j = 0; j < there.Count; j++) gap = Math.Min(gap, at[body.Key].DistanceTo(there[j]) - a.Bodies[body.Key].Radius - b.Bodies[j].Radius);
++            foreach (var s in body) if (gap - nearer <= a.Advance + a.Rules.Pace.Free + s.Reach) total += s.Wounds;
++        }
++        return total;
++    }
++}
+diff --git a/ai/Thinking/Weights.cs b/ai/Thinking/Weights.cs
+index d0c8e22900698598c28fe1534b2055a9305b80a2..55b02d48ba2971ac96da123f476735856f4cb9bb 100644
+--- a/ai/Thinking/Weights.cs
++++ b/ai/Thinking/Weights.cs
+@@ -15,7 +15,7 @@ public sealed record Weights
+     public static Weights Of(ComputerLevel level) => level switch { ComputerLevel.Easy => First, ComputerLevel.Medium => Medium, _ => Hard };
+ 
+     /// <summary>These changed to a style's.</summary>
+-    public Weights For(ComputerStyle style) => style switch
++    public Weights For(ComputerStyle style) => !Styled ? this : style switch
+     {
+         ComputerStyle.Aggressive => this with { Taken = Taken * 0.6, Next = Next * 1.5 },
+         ComputerStyle.Fast => this with { Taken = Taken * 1.2, Approach = Math.Min(0.9, Approach * 1.25), Crowded = Crowded * 0.7 },
+@@ -24,6 +24,8 @@ public sealed record Weights
+         _ => this,
+     };
+ 
++    /// <summary>An army is played in its style; else every army by these as they are.</summary>
++    public bool Styled { get; init; } = true;
+     /// <summary>A point of enemy removed, and a point of its own lost.</summary>
+     public double Dealt { get; init; } = 1;
+     public double Taken { get; init; } = 0.4;
+@@ -78,6 +80,17 @@ public sealed record Weights
+     public double Instinct { get; init; } = 0.4;
+     /// <summary>The first round it looks ahead in: before that too much is still to come for the rough play to tell.</summary>
+     public int LooksFrom { get; init; } = 2;
++    /// <summary>In the first two rounds, what each point counts for that a unit without a good attack gives away by where it ends its move (<see cref="Staging"/>): in reach of an
++    /// enemy that strikes first and would cripple it, or out of reach of a good attack of its own; and by going while enemies that would cripple it are still to act.</summary>
++    public double Stages { get; init; }
++    /// <summary>How many moves later at its marker a unit may be for that in the first round.</summary>
++    public int Lags { get; init; }
++    /// <summary>In the first round, what each point counts for that the toughest unit draws an enemy into by standing in reach of its charge, where a friend can answer
++    /// (<see cref="Bait"/>).</summary>
++    public double Baits { get; init; }
++    /// <summary>What each point lost to the blows back counts for besides <see cref="Taken"/>, for a unit that charges from a marker it holds alone: all of it when the charge has no chance to
++    /// destroy or cripple, less the surer that is.</summary>
++    public double Stands { get; init; }
+     /// <summary>A charge brings every model it can into the fight; else one model in contact and the rest behind it as they stood.</summary>
+     public bool Crowds { get; init; }
+     /// <summary>How both sides play in what it looks ahead to.</summary>
+diff --git a/tests/Tabletop.Ai.Tests/BaitTests.cs b/tests/Tabletop.Ai.Tests/BaitTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..abc666823950edc16047eb6e313a724cf8c24ae3
+--- /dev/null
++++ b/tests/Tabletop.Ai.Tests/BaitTests.cs
+@@ -0,0 +1,119 @@
++using Tabletop.Ai.Thinking;
++using Tabletop.Content;
++using Tabletop.Geometry;
++using Tabletop.Protocol;
++
++namespace Tabletop.Ai.Tests;
++
++/// <summary>Sending the toughest unit in first to draw the enemy out, and leaving a poor charge be to hold a marker: two settings, off at every level.</summary>
++public class BaitTests
++{
++    static Deadline Time => Deadline.In(TimeSpan.FromSeconds(10));
++    static Marker Objective(double x, double y) => new(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(x, y, 0), new Yaw(0), 1.5, null, VisualRef.OfBuiltin("objective"));
++
++    /// <summary>So many models that only fight hand to hand, each of so much Tough.</summary>
++    static Unit Blows(Unit u, int models, int tough = 1, int attacks = 3) => u with { Models = [.. u.Models.Take(models).Select(m => m with
++    {
++        Weapons = [new Weapon(Guid.CreateVersion7(), "Blade", new Dictionary<string, string> { ["Attacks"] = attacks.ToString() }, [new PropertyInstance("AP", 2)])],
++        Properties = [.. m.Properties.Where(p => p.Name != "Tough"), new PropertyInstance("Tough", tough)],
++    })] };
++
++    /// <summary>The toughest of mine and a friend at the bottom, so far to its side; one of theirs a way up the table, which has acted.</summary>
++    static TestGame Facing(double friendAside = 6, int theirAttacks = 3, int tough = 3, int round = 1, bool tankActed = false, double apart = 24, Marker[]? markers = null, double tankY = 8, int attacks = 3)
++    {
++        var g = new TestGame(markers: markers ?? [Objective(60, 44)], mine: a => a with { Units = [Blows(a.Units[1], 5, tough, attacks), Blows(a.Units[2], 5)] }, theirs: a => a with { Units = [Blows(a.Units[1], 5, attacks: theirAttacks)] });
++        g.Stand(g.MyUnits[0], 33, tankY);
++        g.Stand(g.MyUnits[1], 33 + friendAside, 8);
++        g.Stand(g.TheirUnits[0], 33, tankY + apart);
++        g.Facts();
++        g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
++        g.Play(new ActionRecorded(g.TheirUnits[0].Id, "Hold"));
++        if (tankActed) g.Play(new ActionRecorded(g.MyUnits[0].Id, "Hold"));
++        return g;
++    }
++
++    static IReadOnlyList<Plan> Plans(TestGame g, Weights w, int unit = 0) => Planner.Rank(g.Table(), w, TestGame.Offers([g.MyUnits[unit]]), Time);
++    static double Gap(TestGame g, Plan p) => p.Places.Select((at, i) => g.Table().Force(g.TheirUnits[0].Id).EdgeFrom(at, p.Unit.Bodies[i].Radius)).Min();
++    static readonly Weights Baits = Weights.Hard with { Baits = 1 };
++
++    [Fact]
++    public void The_toughest_is_worth_more_in_reach_of_a_charge_that_a_friend_can_answer()
++    {
++        var g = Facing();
++        var plans = Plans(g, Baits).Where(p => p.Action != "Charge").ToList();
++        Assert.Contains(plans, p => p.Draws > 10);
++        Assert.All(plans.Where(p => Gap(g, p) > 12), p => Assert.Equal(0, p.Draws));
++        Assert.InRange(Gap(g, Plans(g, Baits with { Baits = 5 })[0]), 0, 12);
++    }
++
++    [Fact]
++    public void It_draws_nobody_where_no_friend_can_answer() => Assert.All(Plans(Facing(friendAside: -31, apart: 32), Baits), p => Assert.Equal(0, p.Draws));
++
++    [Fact]
++    public void It_loses_by_standing_where_the_charge_would_cost_it_more_than_the_answer_earns()
++    {
++        var (light, heavy) = (Plans(Facing(), Baits).Max(p => p.Draws), Plans(Facing(theirAttacks: 20, tough: 2), Baits).Max(p => p.Draws));
++        Assert.True(heavy < light, $"{heavy} {light}");
++    }
++
++    [Theory, InlineData(1, true), InlineData(2, false), InlineData(3, false)]
++    public void Only_in_the_first_round(int round, bool counts) => Assert.Equal(counts, Plans(Facing(round: round), Baits).Any(p => p.Draws != 0));
++
++    [Fact]
++    public void Only_the_toughest_is_the_bait() => Assert.All(Plans(Facing(), Baits, unit: 1), p => Assert.Equal(0, p.Draws));
++
++    [Fact]
++    public void Once_the_bait_has_gone_a_friend_gains_by_standing_where_it_can_answer()
++    {
++        // The bait stands 8" or so from the enemy; the friend is a long way off to the side.
++        var g = Facing(friendAside: 18, tankActed: true, apart: 12, tankY: 16);
++        var plans = Plans(g, Baits, unit: 1);
++        var answers = plans.Where(p => p.Draws > 10).ToList();
++        Assert.NotEmpty(answers);
++        Assert.True(answers.Average(p => p.Lead.X) < g.Table().Force(g.MyUnits[1].Id).Lead.At.X, "nearer to the bait");
++    }
++
++    [Theory, InlineData(33, 10, true), InlineData(70, 4, false)]
++    public void It_gains_nothing_by_it_when_another_that_has_gone_can_answer_as_well(double x, double y, bool covered)
++    {
++        var g = new TestGame(markers: [Objective(60, 44)], mine: a => a with { Units = [Blows(a.Units[1], 5, 3), Blows(a.Units[2], 5), Blows(a.Units[3], 5, attacks: 9)] }, theirs: a => a with { Units = [Blows(a.Units[1], 5)] });
++        g.Stand(g.MyUnits[0], 33, 16); g.Stand(g.MyUnits[1], 51, 8); g.Stand(g.MyUnits[2], x, y, step: 0.4); g.Stand(g.TheirUnits[0], 33, 28);
++        g.Facts();
++        g.Play(new RoundStarted(1, [g.MyTeam, g.TheirTeam], []));
++        g.Play(new ActionRecorded(g.TheirUnits[0].Id, "Hold"), new ActionRecorded(g.MyUnits[0].Id, "Hold"), new ActionRecorded(g.MyUnits[2].Id, "Hold"));
++        Assert.Equal(covered, Plans(g, Baits, unit: 1).Max(p => p.Draws) < 1);
++    }
++
++    [Fact]
++    public void A_charge_is_an_attack_of_its_own() => Assert.All(Plans(Facing(apart: 13), Baits).Where(p => p.Action == "Charge"), p => Assert.Equal(0, p.Draws));
++
++    /// <summary>What minding the blows back takes off the best charge.</summary>
++    static double Minds(TestGame g)
++    {
++        double Best(Weights w) => Plans(g, w).Where(p => p.Action == "Charge").Max(p => p.Score);
++        return Best(Weights.Hard) - Best(Weights.Hard with { Stands = 1 });
++    }
++
++    [Fact]
++    public void A_unit_that_holds_a_marker_minds_the_blows_back()
++    {
++        double Held(int attacks) => Minds(Facing(apart: 12, attacks: attacks, theirAttacks: 6, markers: [Objective(33, 8)]));
++        Assert.True(Held(1) > 5, $"{Held(1)}");
++        Assert.True(Held(6) < Held(1) / 2, $"the surer the charge the less: {Held(6)} {Held(1)}");
++        Assert.Equal(0, Minds(Facing(apart: 12, attacks: 1, theirAttacks: 6)), 6);
++    }
++
++    [Fact]
++    public void It_does_not_where_the_enemy_stands_at_the_marker_too() => Assert.Equal(0, Minds(Facing(apart: 6, attacks: 1, theirAttacks: 6, markers: [Objective(33, 11)])), 6);
++
++    [Fact]
++    public void Only_a_charge_loses_by_it()
++    {
++        var g = Facing(apart: 12, markers: [Objective(33, 8)]);
++        double Best(Weights w) => Plans(g, w).Where(p => p.Action != "Charge").Max(p => p.Score);
++        Assert.Equal(Best(Weights.Hard), Best(Weights.Hard with { Stands = 3 }), 6);
++    }
++
++    [Fact]
++    public void No_level_does_either_yet() => Assert.All([Weights.First, Weights.Medium, Weights.Hard], w => Assert.Equal((0, 0), (w.Baits, w.Stands)));
++}
+diff --git a/tests/Tabletop.Ai.Tests/LevelTests.cs b/tests/Tabletop.Ai.Tests/LevelTests.cs
+index c76cd9aad0c5a018338457c2630ea10e122fc70a..aa7fc6e3099b9ac5836dd8fef23e4733cc3173aa 100644
+--- a/tests/Tabletop.Ai.Tests/LevelTests.cs
++++ b/tests/Tabletop.Ai.Tests/LevelTests.cs
+@@ -55,6 +55,14 @@ public class LevelTests
+         Assert.True(m.For(ComputerStyle.Slow).Together > 0);
+     }
+ 
++    [Fact]
++    public void Every_level_plays_an_army_in_its_style_and_one_told_not_to_plays_them_all_alike()
++    {
++        Assert.All([Weights.First, Weights.Medium, Weights.Hard], w => Assert.True(w.Styled));
++        var plain = Weights.Hard with { Styled = false };
++        Assert.All(Enum.GetValues<ComputerStyle>(), style => Assert.Same(plain, plain.For(style)));
++    }
++
+     [Fact]
+     public void A_Fast_army_heads_for_markers_more_only_where_its_level_leaves_room()
+     {
+diff --git a/tests/Tabletop.Ai.Tests/StagingTests.cs b/tests/Tabletop.Ai.Tests/StagingTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e33fa67afe75a119bb39d42bfa40b427b1cb9338
+--- /dev/null
++++ b/tests/Tabletop.Ai.Tests/StagingTests.cs
+@@ -0,0 +1,158 @@
++using Tabletop.Ai.Thinking;
++using Tabletop.Content;
++using Tabletop.Geometry;
++using Tabletop.Protocol;
++
++namespace Tabletop.Ai.Tests;
++
++/// <summary>Where a unit ends its move while the lines close, for a level that minds who strikes first.</summary>
++public class StagingTests
++{
++    // Without its usual fear of what the enemy could do, so that only the rule holds it back.
++    static readonly Weights Not = Weights.Hard with { Taken = 0 }, Stages = Not with { Stages = 1 };
++    static Deadline Time => Deadline.In(TimeSpan.FromSeconds(10));
++    static Marker Objective(double x, double y) => new(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(x, y, 0), new Yaw(0), 1.5, null, VisualRef.OfBuiltin("objective"));
++
++    /// <summary>So many models that only fight hand to hand, each of so much Tough.</summary>
++    static Unit Blows(Unit u, int models, int tough = 1, int attacks = 3) => u with { Models = [.. u.Models.Take(models).Select(m => m with
++    {
++        Weapons = [new Weapon(Guid.CreateVersion7(), "Blade", new Dictionary<string, string> { ["Attacks"] = attacks.ToString() }, [new PropertyInstance("AP", 2)])],
++        Properties = [.. m.Properties.Where(p => p.Name != "Tough"), new PropertyInstance("Tough", tough)],
++    })] };
++
++    /// <summary>Mine at the bottom, the second of them the toughest and off to the side; theirs a way up the table from the first. The ones named have acted.</summary>
++    static TestGame Facing(double apart, Unit[]? mine = null, Unit[]? theirs = null, Marker[]? markers = null, int round = 1, bool mineActed = false, bool theirsActed = true)
++    {
++        var g = new TestGame(markers: markers ?? [Objective(36, 44)], mine: a => a with { Units = mine is null ? [Blows(a.Units[1], 5), Blows(a.Units[2], 5, tough: 3)] : mine }, theirs: a => a with { Units = theirs is null ? [Blows(a.Units[1], 5)] : theirs });
++        g.Stand(g.MyUnits[0], 33, 10);
++        for (var i = 1; i < g.MyUnits.Count; i++) g.Stand(g.MyUnits[i], 4, 4 + 3 * i);
++        for (var i = 0; i < g.TheirUnits.Count; i++) g.Stand(g.TheirUnits[i], 33 - 14 * i, 10 + apart);
++        g.Facts();
++        g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
++        if (mineActed) g.Play([.. g.MyUnits.Skip(1).Select(u => new ActionRecorded(u.Id, "Hold"))]);
++        if (theirsActed) g.Play([.. g.TheirUnits.Select(u => new ActionRecorded(u.Id, "Hold"))]);
++        return g;
++    }
++
++    static Plan Best(TestGame g, Weights w) => Planner.Rank(g.Table(), w, TestGame.Offers([g.MyUnits[0]]), Time)[0];
++    static double Gap(TestGame g, Plan p) => p.Places.Select((at, i) => g.Table().Force(g.TheirUnits[0].Id).EdgeFrom(at, p.Unit.Bodies[i].Radius)).Min();
++
++    [Theory]
++    [InlineData(1, 1, true)]        // its turn, one each: it is done first
++    [InlineData(2, 1, false)]
++    [InlineData(1, 0, false)]
++    [InlineData(2, 2, true)]
++    public void Who_is_done_first_starts_the_next_round(int mine, int theirs, bool first)
++    {
++        var g = new TestGame();
++        g.Stand(g.MyUnits[1], 10, 6); g.Stand(g.MyUnits[2], 30, 6); g.Stand(g.TheirUnits[1], 10, 40); g.Stand(g.TheirUnits[2], 30, 40);
++        g.Facts(); g.Play(new RoundStarted(1, [g.MyTeam, g.TheirTeam], []));
++        if (mine < 2) g.Play(new ActionRecorded(g.MyUnits[2].Id, "Hold"));
++        if (theirs < 2) g.Play(new ActionRecorded(g.TheirUnits[2].Id, "Hold"));
++        if (theirs < 1) g.Play(new ActionRecorded(g.TheirUnits[1].Id, "Hold"));
++        Assert.Equal(first, new Staging(g.Table()).First);
++    }
++
++    [Fact]
++    public void It_stops_short_of_a_charge_that_would_cripple_it_when_the_enemy_starts_the_next_round()
++    {
++        // The marker is as many moves on from outside the 12" they charge as from inside it.
++        var g = Facing(22);
++        Assert.False(new Staging(g.Table()).First);
++        Assert.InRange(Gap(g, Best(g, Not)), 0, 12);
++        Assert.True(Gap(g, Best(g, Stages)) > 12, $"{Gap(g, Best(g, Stages))}");
++    }
++
++    [Fact]
++    public void It_comes_into_reach_when_its_own_side_starts_the_next_round()
++    {
++        // Theirs would lose the fight and is no danger; mine is the last to act.
++        var g = Facing(30, theirs: [Blows(new TestGame().TheirUnits[1], 3, attacks: 1)], mineActed: true, theirsActed: false, markers: [Objective(4, 40)]);
++        Assert.True(new Staging(g.Table()).First);
++        var staging = new Staging(g.Table());
++        var u = g.Table().Force(g.MyUnits[0].Id);
++        Assert.True(staging.Worth(u, u.Shifted(new Point2(36, 28))) > staging.Worth(u, u.Shifted(new Point2(36, 20))) + 10);
++    }
++
++    [Fact]
++    public void It_is_no_later_at_the_marker_for_it()
++    {
++        // One move to the marker, which lies in their reach: there is no other way to be there as soon, however much the rule counts for.
++        var g = Facing(22, markers: [Objective(36, 25)]);
++        var (without, with) = (Best(g, Not), Best(g, Stages with { Stages = 20 }));
++        double Off(Plan p) => p.Places.Min(at => at.DistanceTo(new Point2(36, 25)));
++        Assert.InRange(Off(without), 0, 3.7);
++        Assert.InRange(Off(with), 0, 3.7);
++    }
++
++    [Theory, InlineData(1, 0, false), InlineData(1, 1, true), InlineData(2, 1, false)]
++    public void One_that_may_lag_stays_out_of_reach_and_comes_to_the_marker_a_move_later_in_the_first_round(int round, int lags, bool stays)
++    {
++        var g = Facing(22, markers: [Objective(36, 25)], round: round);
++        Assert.Equal(stays, Gap(g, Best(g, Stages with { Stages = 3, Lags = lags })) > 12);
++    }
++
++    [Theory, InlineData(1, true), InlineData(2, true), InlineData(3, false), InlineData(4, false)]
++    public void Only_the_first_two_rounds_are_played_so(int round, bool counts)
++    {
++        var g = Facing(22, round: round);
++        IReadOnlyList<(string, Point2, double)> Ranked(Weights w) => [.. Planner.Rank(g.Table(), w, TestGame.Offers([g.MyUnits[0]]), Time).Select(p => (p.Action, p.Lead, p.Score))];
++        Assert.Equal(counts, !Ranked(Not).SequenceEqual(Ranked(Stages)));
++    }
++
++    [Fact]
++    public void An_attack_worth_making_gives_nothing_away()
++    {
++        var g = Facing(10);
++        var plans = Planner.Rank(g.Table(), Stages, TestGame.Offers([g.MyUnits[0]]), Time);
++        Assert.All(plans.Where(p => p.Action == "Charge"), p => Assert.Equal(0, p.Strays));
++        Assert.Contains(plans, p => p.Action == "Charge");
++        Assert.Contains(plans, p => p.Strays > 0);
++    }
++
++    [Theory, InlineData(12, false), InlineData(60, true)]
++    public void The_toughest_may_stand_in_reach_of_a_charge_that_a_friend_can_answer(double friendAt, bool far)
++    {
++        // The toughest of mine, and one of theirs that would cripple it all the same.
++        var units = new TestGame().MyUnits;
++        var g = Facing(22, mine: [Blows(units[1], 5, tough: 2), Blows(units[2], 5)], theirs: [Blows(units[1] with { Id = Guid.CreateVersion7(), Models = [.. units[1].Models.Select(m => m with { Id = Guid.CreateVersion7() })] }, 5, attacks: 8)]);
++        g.Stand(g.MyUnits[1], far ? friendAt : 33, far ? 4 : friendAt);
++        g.Play(new ActionRecorded(g.MyUnits[1].Id, "Hold"));
++        var t = g.Table(); var u = t.Force(g.MyUnits[0].Id);
++        var there = u.Shifted(new Point2(36, 20));
++        Assert.True(Staging.Cripples(Wounds.Melee(t.Theirs[0], u, charging: true), u) >= Staging.Good);
++        if (far) Assert.True(new Staging(t).Worth(u, there) < -10); else Assert.True(new Staging(t).Worth(u, there) >= -1);
++    }
++
++    [Theory, InlineData(false, true), InlineData(true, false)]
++    public void The_toughest_goes_first_while_the_enemy_is_still_to_act_and_not_for_it_when_all_have(bool theirsActed, bool waits)
++    {
++        var g = Facing(30, theirsActed: theirsActed);
++        g.Stand(g.MyUnits[1], 50, 10);
++        IReadOnlyList<Plan> Ranked(Weights w) => Planner.Rank(g.Table(), w, TestGame.Offers([g.MyUnits[0], g.MyUnits[1]]), Time);
++        var (frail, tough) = (g.MyUnits[0].Id, g.MyUnits[1].Id);
++        double Lead(Weights w) => Ranked(w).Where(p => p.Unit.Id == tough).Max(p => p.Score) - Ranked(w).Where(p => p.Unit.Id == frail).Max(p => p.Score);
++        if (waits) { Assert.Equal(tough, Ranked(Stages)[0].Unit.Id); Assert.True(Lead(Stages) > Lead(Not) + 10, $"{Lead(Not)} {Lead(Stages)}"); }
++        else Assert.InRange(Lead(Stages) - Lead(Not), -1, 1);
++    }
++
++    [Fact]
++    public void An_enemy_still_to_act_is_taken_to_come_nearer()
++    {
++        // Some 23.7" between their bases: out of reach of a charge, and in reach of one after a move.
++        double At(bool acted) { var g = Facing(25, theirsActed: acted); var t = g.Table(); var u = t.Force(g.MyUnits[0].Id); return new Staging(t).Worth(u, u.Places); }
++        Assert.Equal(0, At(acted: true), 3);
++        Assert.True(At(acted: false) < -5);
++    }
++
++    [Fact]
++    public void Half_strength_is_half_the_models_and_half_the_wounds_of_a_single_one()
++    {
++        var units = new TestGame().TheirUnits;
++        var t = Facing(22, theirs: [Blows(units[1], 3, 4), Blows(units[2], 1, 12)]).Table();
++        Assert.Equal([6, 8], t.Theirs.Select(Staging.ToHalf).Order());
++    }
++
++    [Fact]
++    public void No_level_does_it_yet() => Assert.All([Weights.First, Weights.Medium, Weights.Hard], w => Assert.Equal((0, 0), (w.Stages, w.Lags)));
++}

@@ -1,0 +1,246 @@
+The AI lab's code c8196446: what it adds to main at 5613c282, in what a build of sim reads and in the tests.
+  Let the AI count fatigue when it weighs a charge, as a switch that is off (#207)
+base 5613c282710e9520ca4fb76938096bd017bbb6ce
+sources 432de7a69355
+
+diff --git a/ai/Answers/Targets.cs b/ai/Answers/Targets.cs
+index fd757439f5d7d17ca398cb41959aadaa93876599..d07137b4c376e292ca3e1407d1f38b22e31b07d8 100644
+--- a/ai/Answers/Targets.cs
++++ b/ai/Answers/Targets.cs
+@@ -58,7 +58,7 @@ static class Targets
+         {
+             var markers = new Markers(battle, weights);
+             var mine = battle.Find(plan.Unit.Id) ?? plan.Unit;
+-            return new SelectedPieces([enemies.MaxBy(x => Dealt(battle, weights, markers, mine, x.Unit!, Thinking.Wounds.Melee(mine, x.Unit!, charging: true), melee: true)
++            return new SelectedPieces([enemies.MaxBy(x => Dealt(battle, weights, markers, mine, x.Unit!, Thinking.Wounds.Melee(mine, x.Unit!, charging: true, spent: weights.CountsFatigue && mine.Tired), melee: true)
+                 - Thinking.Wounds.Melee(x.Unit!, mine, charging: false)).Id]);
+         }
+         return new SelectedPieces([(enemies.Count > 0 ? enemies : offered).MaxBy(x => x.Unit!.Points).Id]);
+diff --git a/ai/Thinking/DangerMap.cs b/ai/Thinking/DangerMap.cs
+index f38c7d758280362cbb13b36278e4718e0e5aba2b..80a319215053f599b36000b268afaee4c041fa46 100644
+--- a/ai/Thinking/DangerMap.cs
++++ b/ai/Thinking/DangerMap.cs
+@@ -61,10 +61,11 @@ sealed class DangerMap(Battle battle, Weights weights)
+         return Wounds.Of(Math.Max(shooting, enemy.CanCharge && nearest <= enemy.Charges(mine) + enemy.Rules.Pace.Free ? known.Melee : 0), mine.WoundsLeft).Share * mine.WoundsLeft;
+     }
+ 
+-    static (double, IReadOnlyList<Shot>) Read(Force enemy, Force mine, bool cover)
++    (double, IReadOnlyList<Shot>) Read(Force enemy, Force mine, bool cover)
+     {
+         var target = mine.AsTarget(cover);
+-        return (Wounds.Melee(enemy, mine, charging: true),
++        // One that has acted comes again next round, and is fresh by then.
++        return (Wounds.Melee(enemy, mine, charging: true, spent: weights.CountsFatigue && enemy.Tired && !enemy.Acted),
+             [.. enemy.Bodies.SelectMany(b => b.Arms.Where(a => a.Range is not null).Select(a => new Shot(b, target.Reach(a.Range!.Value), Wounds.Expect(a, target, distance: a.Range!.Value))))]);
+     }
+ }
+diff --git a/ai/Thinking/Planner.cs b/ai/Thinking/Planner.cs
+index 299b50bf5b4ebf4be7004cbffb65b6ad6ccd1ffe..5f21d525a331c59761e6df53724f4f91ab857d19 100644
+--- a/ai/Thinking/Planner.cs
++++ b/ai/Thinking/Planner.cs
+@@ -127,7 +127,7 @@ sealed class Planner
+         if (target is not null)
+         {
+             var charge = action == Actions.Charge;
+-            wounds = charge ? Wounds.Melee(u, target, charging: true) : Fire(u, places, target, exact, held: action == Actions.Hold);
++            wounds = charge ? Wounds.Melee(u, target, charging: true, spent: _weights.CountsFatigue && u.Tired) : Fire(u, places, target, exact, held: action == Actions.Hold);
+             (share, kills) = Wounds.Of(wounds, target.WoundsLeft);
+             dealt = target.WorthOf(share * target.WoundsLeft, _weights, charge) * (target.Acted ? 1 : 1 + _weights.ActsFirst);
+             if (charge)
+diff --git a/ai/Thinking/Skirmish.cs b/ai/Thinking/Skirmish.cs
+index 18fb63a235b7d290264b4dddd35c43be24bd90f0..94e1235ad4ff9e4640f3edabb365148fd14c1467 100644
+--- a/ai/Thinking/Skirmish.cs
++++ b/ai/Thinking/Skirmish.cs
+@@ -34,7 +34,7 @@ sealed class Skirmish
+     readonly Piece[] _pieces;
+     readonly Now[] _start;
+     readonly double[][] _shots;      // [from * n + to]: average wounds by the gap in inches, then the same in cover
+-    readonly double[] _charge, _strike, _spite;      // _spite: wounds back for each wound dealt
++    readonly double[] _charge, _spent, _strike, _spite;      // _spent: a charge by a unit that has fought this round; _spite: wounds back for each wound dealt
+     readonly Terrain.Way[] _ways;
+     readonly double[,] _edges;       // from each unit to each marker as the models really stand
+     readonly int[] _held;
+@@ -58,6 +58,7 @@ sealed class Skirmish
+         _start = [.. forces.Select((f, i) => new Now { At = f.Centre, Left = f.WoundsLeft, Acted = f.Acted, Shaken = f.Shaken, Tired = f.Tired, Off = _pieces[i].Arrives })];
+         _shots = new double[_n * _n][];
+         _charge = new double[_n * _n];
++        _spent = weights.CountsFatigue ? new double[_n * _n] : _charge;
+         _strike = new double[_n * _n];
+         _spite = new double[_n * _n];
+         for (var i = 0; i < _n && !deadline.Past; i++)
+@@ -66,6 +67,7 @@ sealed class Skirmish
+                 if (_pieces[i].Mine == _pieces[j].Mine) continue;
+                 _shots[i * _n + j] = Shots(forces[i], forces[j]);
+                 _charge[i * _n + j] = forces[i].CanCharge || forces[i].Shaken ? Wounds.Melee(forces[i], forces[j], charging: true) : 0;
++                if (weights.CountsFatigue) _spent[i * _n + j] = forces[i].CanCharge || forces[i].Shaken ? Wounds.Melee(forces[i], forces[j], charging: true, spent: true) : 0;
+                 _strike[i * _n + j] = Wounds.Melee(forces[i], forces[j], charging: false) * (forces[i].Tired ? Fresh(forces[i]) : 1);
+                 _spite[i * _n + j] = Wounds.Spite(forces[i], forces[j]);
+             }
+@@ -213,7 +215,7 @@ sealed class Skirmish
+                     var gap = Gap(i, u.At, j);
+                     if (gap < nearest) (nearest, whom) = (gap, j);
+                     if (gap > piece.Rush - _s._pieces[j].Shy || !piece.Flying && !_s._ground.Clear(u.At, _now[j].At)) continue;
+-                    var (gives, takes) = (_s._charge[i * _s._n + j] * Blows(i), _s._strike[j * _s._n + i] * Blows(j) * (_now[j].Tired || _now[j].Shaken ? 0.35 : 1));
++                    var (gives, takes) = (Charges(i, j) * Blows(i), _s._strike[j * _s._n + i] * Blows(j) * (_now[j].Tired || _now[j].Shaken ? 0.35 : 1));
+                     var share = Math.Min(1, gives / _now[j].Left);
+                     Offer(h.Fight * Worth(j, gives, melee: true) - h.Back * Worth(i, takes * (1 - share) + Math.Min(gives, _now[j].Left) * _s._spite[j * _s._n + i], melee: takes + _s._pieces[j].Dread > gives + piece.Dread) + h.Deny * Denying(j, share, pays) - Leaving(i, pays), i, 4, j);
+                 }
+@@ -295,6 +297,9 @@ sealed class Skirmish
+             return left * Wounds.Reaching(models * left) / Wounds.Reaching(models);
+         }
+ 
++        /// <summary>A charge this round, by a unit that may have fought in it already.</summary>
++        double Charges(int i, int j) => (_now[i].Tired ? _s._spent : _s._charge)[i * _s._n + j];
++
+         double Shots(int i, Point2 at, int j)
+         {
+             if (_s._pieces[i].Longest <= 0) return 0;
+@@ -313,7 +318,7 @@ sealed class Skirmish
+                 if (_now[j].Acted && round >= Battle.Rounds) continue;
+                 var piece = _s._pieces[j];
+                 var gap = Gap(i, at, j);
+-                var wounds = gap <= piece.Rush - _s._pieces[i].Shy ? _s._charge[j * _s._n + i] * Blows(j) : 0;
++                var wounds = gap <= piece.Rush - _s._pieces[i].Shy ? (_now[j].Acted ? _s._charge[j * _s._n + i] : Charges(j, i)) * Blows(j) : 0;
+                 if (piece.Longest > 0 && Math.Max(0, gap - piece.Advance) is var far && far <= piece.Longest && far <= Far)
+                     wounds = Math.Max(wounds, _s._shots[j * _s._n + i][(_s._ground.Covers(at) ? Far + 1 : 0) + (int)Math.Ceiling(far)] * Strength(j));
+                 if (wounds <= 0) continue;
+@@ -403,7 +408,7 @@ sealed class Skirmish
+         void Fight(int i, int j)
+         {
+             var (mine, theirs) = (_now[i].Left, _now[j].Left);
+-            Hurt(i, j, _s._charge[i * _s._n + j] * Blows(i), melee: true);
++            Hurt(i, j, Charges(i, j) * Blows(i), melee: true);
+             if (_now[j].Left > 0) Hurt(j, i, _s._strike[j * _s._n + i] * Blows(j) * (_now[j].Tired || _now[j].Shaken ? 0.35 : 1), melee: true);
+             if (_s._spite[j * _s._n + i] is > 0 and var spite) Hurt(j, i, (theirs - Math.Max(0, _now[j].Left)) * spite, melee: true);
+             if (_now[i].Left > 0 && _s._spite[i * _s._n + j] is > 0 and var ours) Hurt(i, j, (mine - _now[i].Left) * ours, melee: true);
+diff --git a/ai/Thinking/Weights.cs b/ai/Thinking/Weights.cs
+index d0c8e22900698598c28fe1534b2055a9305b80a2..a2521c5be555b21bb4033ae49b0a303f65eb1f38 100644
+--- a/ai/Thinking/Weights.cs
++++ b/ai/Thinking/Weights.cs
+@@ -80,6 +80,8 @@ public sealed record Weights
+     public int LooksFrom { get; init; } = 2;
+     /// <summary>A charge brings every model it can into the fight; else one model in contact and the rest behind it as they stood.</summary>
+     public bool Crowds { get; init; }
++    /// <summary>A unit that has fought this round is taken to charge as the rules have it, hitting on sixes alone and with no Impact; else as if it were fresh.</summary>
++    public bool CountsFatigue { get; init; }
+     /// <summary>How both sides play in what it looks ahead to.</summary>
+     public Habits Habits { get; init; } = new();
+     /// <summary>Easy's share of activations picked among the next few plans, and how many those are.</summary>
+diff --git a/ai/Thinking/Wounds.cs b/ai/Thinking/Wounds.cs
+index 4f8e3ae605a4be6a49d337e7450517a5ae8fc6ca..190b538e39dcd536ec683de0d53da50dd3d9d630 100644
+--- a/ai/Thinking/Wounds.cs
++++ b/ai/Thinking/Wounds.cs
+@@ -133,15 +133,16 @@ static class Wounds
+     /// <summary>The share of so many models that come near enough to strike in a melee: all of one, fewer of a crowd, as games between AIs measured.</summary>
+     public static double Reaching(double models) => models <= 1 ? 1 : Math.Pow(models, -0.12);
+ 
+-    /// <summary>A unit's blows on another in a melee from the models that reach it; share is how much of it is left to strike.</summary>
+-    public static double Melee(Force from, Force to, bool charging, double share = 1)
++    /// <summary>A unit's blows on another in a melee from the models that reach it; share is how much of it is left to strike. spent: it charges having fought this
++    /// round already, so it hits on sixes alone and rolls no Impact.</summary>
++    public static double Melee(Force from, Force to, bool charging, double share = 1, bool spent = false)
+     {
+         var (all, left) = (Reaching(from.Bodies.Count), share * Reaching(from.Bodies.Count * share));
+         var total = 0.0;
+         var target = to.AsTarget(false);
+         foreach (var body in from.Bodies)
+             foreach (var arm in body.Arms)
+-                if (arm.Melee && (charging || !arm.OnCharge)) total += Expect(arm, target, charging, tired: !charging && from.Tired, melee: true) * (arm.First && !charging && !from.Tired ? all : left);
++                if (arm.Melee && (charging && !spent || !arm.OnCharge)) total += Expect(arm, target, charging, tired: charging ? spent : from.Tired, melee: true) * (arm.First && !charging && !from.Tired ? all : left);
+         return total;
+     }
+ 
+diff --git a/tests/Tabletop.Ai.Tests/FatigueTests.cs b/tests/Tabletop.Ai.Tests/FatigueTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..55f0bc77161ff56c7ef0dd607788caf2dd16778b
+--- /dev/null
++++ b/tests/Tabletop.Ai.Tests/FatigueTests.cs
+@@ -0,0 +1,88 @@
++using Tabletop.Ai.Thinking;
++using Tabletop.Content;
++using Tabletop.Geometry;
++using Tabletop.Protocol;
++
++namespace Tabletop.Ai.Tests;
++
++/// <summary>A unit that has fought this round charges on sixes alone and rolls no Impact, for a level that counts it.</summary>
++public class FatigueTests
++{
++    static readonly Weights Knows = Weights.Medium with { CountsFatigue = true }, Not = Weights.Medium with { CountsFatigue = false };
++    static Deadline Time => Deadline.In(TimeSpan.FromSeconds(10));
++
++    /// <summary>One unit a side in the middle, 8" apart, each model with Impact when asked.</summary>
++    static (TestGame Game, Unit Mine, Unit Theirs) Facing(bool tired = false, bool enemyTired = false, bool enemyActed = false, int impact = 0)
++    {
++        Army Given(Army a) => impact == 0 ? a : a with { Units = [.. a.Units.Select(u => u with { Models = [.. u.Models.Select(m => m with { Properties = [.. m.Properties, new PropertyInstance("Impact", impact)] })] })] };
++        var g = new TestGame(mine: Given, theirs: Given);
++        var (mine, theirs) = (g.MyUnits[1], g.TheirUnits[1]);
++        g.Stand(mine, 30, 20); g.Stand(theirs, 30, 28);
++        g.Facts();
++        g.Play(new RoundStarted(2, [g.MyTeam, g.TheirTeam], []));
++        if (tired) g.Play(new ConditionSet(new Subject(SubjectKind.Unit, mine.Id), Force.FatiguedCondition, true));
++        if (enemyTired) g.Play(new ConditionSet(new Subject(SubjectKind.Unit, theirs.Id), Force.FatiguedCondition, true));
++        if (enemyActed) g.Play(new ActionRecorded(theirs.Id, "Advance"));
++        return (g, mine, theirs);
++    }
++
++    static Plan Charge((TestGame Game, Unit Mine, Unit Theirs) f, Weights w) =>
++        Planner.Rank(f.Game.Table(), w, [new AskOption($"{f.Mine.Id:N}/Charge", "Charge", [f.Mine.Id])], Time).Where(p => p.Target?.Id == f.Theirs.Id).MaxBy(p => p.Score)!;
++
++    static double Blows((TestGame Game, Unit Mine, Unit Theirs) f, bool spent)
++    {
++        var t = f.Game.Table();
++        return Wounds.Melee(t.Force(f.Mine.Id), t.Force(f.Theirs.Id), charging: true, spent: spent);
++    }
++
++    [Fact]
++    public void Its_blows_are_sixes_and_no_Impact()
++    {
++        Assert.True(Blows(Facing(impact: 3), spent: false) > Blows(Facing(), spent: false));
++        Assert.Equal(Blows(Facing(), spent: true), Blows(Facing(impact: 3), spent: true), 9);
++        Assert.InRange(Blows(Facing(), spent: true) / Blows(Facing(), spent: false), 0.1, 0.5);
++    }
++
++    [Fact]
++    public void A_charge_by_a_unit_that_has_fought_is_worth_less()
++    {
++        Assert.True(Charge(Facing(tired: true), Knows).Wounds < Charge(Facing(), Knows).Wounds / 2);
++        Assert.True(Charge(Facing(tired: true), Knows).Score < Charge(Facing(tired: true), Not).Score);
++    }
++
++    [Fact] public void A_fresh_units_charge_is_what_it_was() => Assert.Equal(Charge(Facing(), Not).Score, Charge(Facing(), Knows).Score, 9);
++    [Fact] public void Uncounted_it_charges_as_if_fresh() => Assert.Equal(Charge(Facing(), Not).Wounds, Charge(Facing(tired: true), Not).Wounds, 9);
++
++    static double Danger((TestGame Game, Unit Mine, Unit Theirs) f, Weights w)
++    {
++        var t = f.Game.Table();
++        return new DangerMap(t, w).Over(t.Force(f.Mine.Id), t.Force(f.Mine.Id).Places, cover: false);
++    }
++
++    [Fact]
++    public void An_enemy_that_has_fought_and_is_still_to_act_threatens_less()
++    {
++        // With Impact its charge is worse than its shooting, so the charge is what the danger is.
++        Assert.True(Danger(Facing(enemyTired: true, impact: 3), Knows) < Danger(Facing(enemyTired: true, impact: 3), Not));
++        Assert.Equal(Danger(Facing(impact: 3), Not), Danger(Facing(impact: 3), Knows), 9);
++    }
++
++    [Fact]
++    public void One_that_has_acted_comes_next_round_and_is_fresh_by_then() =>
++        Assert.Equal(Danger(Facing(enemyTired: true, enemyActed: true, impact: 3), Not), Danger(Facing(enemyTired: true, enemyActed: true, impact: 3), Knows), 9);
++
++    [Fact]
++    public void Looking_ahead_a_charge_by_a_unit_that_has_fought_comes_out_worse()
++    {
++        double Ends((TestGame Game, Unit Mine, Unit Theirs) f, Weights w)
++        {
++            var (battle, plan) = (f.Game.Table(), Charge(f, w));
++            plan = plan with { Unit = battle.Force(f.Mine.Id), Target = battle.Force(f.Theirs.Id) };
++            var skirmish = new Skirmish(battle, w, new Terrain(battle, Time), Time);
++            return Enumerable.Range(0, 400).Average(i => skirmish.Play(plan, new Random(i)));
++        }
++        Assert.True(Ends(Facing(tired: true, impact: 3), Knows) < Ends(Facing(tired: true, impact: 3), Not) - 0.01);
++    }
++
++    [Fact] public void No_level_counts_it_yet() => Assert.All([Weights.First, Weights.Medium, Weights.Hard], w => Assert.False(w.CountsFatigue));
++}
