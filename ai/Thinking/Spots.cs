@@ -16,14 +16,16 @@ static class Spots
         for (var x = -Math.Floor(inches / Grid) * Grid; x <= inches; x += Grid)
             for (var y = -Math.Floor(inches / Grid) * Grid; y <= inches; y += Grid)
                 if (x * x + y * y <= inches * inches) spots.Add(from + new Point2(x, y));
-        void Round(Point2 centre, double distance, int bearings, double spread)
+        void Round(Point2 centre, double distance, int bearings, double spread) => About(centre, _ => distance, bearings, spread);
+        void About(Point2 centre, Func<Point2, double> distance, int bearings, double spread)
         {
             var toward = from - centre;
             var bearing = Math.Atan2(toward.Y, toward.X);
             for (var i = 0; i < bearings; i++)
             {
                 var a = bearing + (bearings == 1 ? 0 : spread * (i / (bearings - 1.0) * 2 - 1));
-                var at = centre + new Point2(Math.Cos(a), Math.Sin(a)) * distance;
+                var way = new Point2(Math.Cos(a), Math.Sin(a));
+                var at = centre + way * distance(way);
                 if (at.DistanceTo(from) <= inches) spots.Add(at);
             }
         }
@@ -31,7 +33,8 @@ static class Spots
         {
             var at = m.Position.Horizontal;
             if (at.DistanceTo(from) <= inches) spots.Add(at);
-            Round(at, battle.Situation.MarkerRange + unit.Lead.Radius - Clear, 5, Math.PI / 2);
+            if (unit.Lead.Outline is null) Round(at, battle.Situation.MarkerRange + unit.Lead.Radius - Clear, 5, Math.PI / 2);
+            else About(at, way => unit.Lead.Stands(way, battle.Situation.MarkerRange - Clear), 5, Math.PI / 2);
         }
         var ranges = unit.Bodies.SelectMany(b => b.Arms).Select(a => a.Range).OfType<double>().Distinct().ToList();
         foreach (var enemy in battle.Theirs)

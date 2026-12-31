@@ -4,9 +4,22 @@ using Tabletop.Protocol;
 
 namespace Tabletop.Ai.Thinking;
 
-/// <summary>A model on the table: where it stands and what it fights with.</summary>
-sealed record Fighter(ModelView Model, Point2 At, double Radius, IReadOnlyList<Arm> Arms)
+/// <summary>A model on the table: where it stands and what it fights with. Its radius is the long half of its base; a base that is not round
+/// has its outline too, since the server measures a marker's range to that.</summary>
+sealed record Fighter(ModelView Model, Point2 At, double Radius, IReadOnlyList<Arm> Arms, BaseEdge? Outline = null)
 {
+    /// <summary>From a point to its base's edge were it stood at a place, facing as it faces now: no move turns a model (<see cref="Answers.Moving"/>).</summary>
+    public double EdgeFrom(Point2 place, Point2 point) => Outline is null ? place.DistanceTo(point) - Radius : Outline.To(point + (At - place));
+
+    /// <summary>How far from a point it stands, that way from it, with its base's edge as far off as it may be: the most that is not beyond the inches.</summary>
+    public double Stands(Point2 way, double inches)
+    {
+        if (Outline is null) return inches + Radius;
+        var (near, far) = (inches + Outline.Inner, inches + Outline.Outer);
+        for (var i = 0; i < 24; i++) if ((near + far) / 2 is var middle && EdgeFrom(way * middle, default) <= inches) near = middle; else far = middle;
+        return near;
+    }
+
     public double Longest { get; } = Arms.Select(a => a.Range ?? 0).DefaultIfEmpty(0).Max();
 }
 
@@ -24,7 +37,8 @@ sealed class Force
             var arms = Rules.Arms(m.Slot.Id);
             // The server says how far its longest weapon reaches as its rules leave it.
             if (threat?.Ranges.TryGetValue(m.Id, out var reach) == true && arms.Max(a => a.Range) is { } printed && reach != printed) arms = Rules.Arms(m.Slot.Id, reach - printed);
-            return new Fighter(m, m.At!.Value.Placement.Position.Horizontal, Math.Max(m.Slot.Base.A, m.Slot.Base.B) / 2, arms);
+            return new Fighter(m, m.At!.Value.Placement.Position.Horizontal, Math.Max(m.Slot.Base.A, m.Slot.Base.B) / 2, arms,
+                new BaseEdge(m.At!.Value) is var edge && edge.Inner < edge.Outer ? edge : null);
         })];
         Places = [.. Bodies.Select(b => b.At)];
         Centre = new Point2(Places.Average(p => p.X), Places.Average(p => p.Y));
