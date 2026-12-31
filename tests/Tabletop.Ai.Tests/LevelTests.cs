@@ -63,10 +63,11 @@ public class LevelTests
     }
 
     [Fact]
-    public void Medium_and_Hard_care_about_the_same_and_differ_in_how_far_they_look()
+    public void Medium_and_Hard_care_about_the_same_but_differ_in_how_far_they_look_and_where_they_set_down()
     {
         static string Written(Weights w) => JsonSerializer.Serialize(w);
-        Assert.Equal(Written(Weights.Hard), Written(Weights.Medium with { Foresees = Weights.Hard.Foresees, Plays = Weights.Hard.Plays }));
+        Assert.Equal(Written(Weights.Hard), Written(Weights.Medium with { Foresees = Weights.Hard.Foresees, Plays = Weights.Hard.Plays, Reaches = true }));
+        Assert.False(Weights.Medium.Reaches || Weights.First.Reaches);
         Assert.True(Weights.Medium.Marker.Zip(Weights.First.Marker).All(m => m.First < m.Second));
         Assert.True(Weights.Medium.Approach > Weights.First.Approach && Weights.Medium.BadGround < Weights.First.BadGround);
     }

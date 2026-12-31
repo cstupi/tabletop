@@ -20,6 +20,7 @@ sealed class Battle
         Cover = [.. s.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Cover))];
         BadGround = [.. s.Volumes.Where(v => (v.Volume.Declarations & (TerrainDeclarations.Difficult | TerrainDeclarations.Dangerous)) != 0)];
         Difficult = [.. s.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Difficult))];
+        Dangerous = [.. s.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Dangerous))];
         Impassable = [.. s.Volumes.Where(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable))];
     }
 
@@ -31,6 +32,7 @@ sealed class Battle
     public IReadOnlyList<WorldVolume> Cover { get; }
     public IReadOnlyList<WorldVolume> BadGround { get; }
     public IReadOnlyList<WorldVolume> Difficult { get; }
+    public IReadOnlyList<WorldVolume> Dangerous { get; }
     public IReadOnlyList<WorldVolume> Impassable { get; }
 
     public IReadOnlySet<Guid> InCover { get; }
