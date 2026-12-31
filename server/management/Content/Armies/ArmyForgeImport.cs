@@ -29,11 +29,25 @@ public static class ArmyForgeImport
     /// <summary>The rulebook's pre-set heights for volumetric line of sight (GF v3.6.1 p.58), base size in mm → height in inches.</summary>
     public static readonly IReadOnlyList<(double Mm, double Height)> PresetHeights = [(25, 1), (32, 1.25), (40, 1.5), (50, 2), (60, 3), (100, 4)];
 
+    /// <summary>An oval's heights: a bike is 40 mm tall on a 60 mm oval (GF v3.6.1 p.4), rising evenly to a large walker's 4" (100 mm) at 120 mm.</summary>
+    private static readonly (double Mm, double Height) BikeOval = (60, 1.6), WalkerOval = (120, 4);
+
     /// <summary>A starting height for a base that *was* published: the rulebook's preset for the base's larger dimension, linear
-    /// between presets, in proportion to 25 mm's 1" below it and 100 mm's 4" above it. The player corrects it per slot.</summary>
+    /// between presets, in proportion to 25 mm's 1" below it and 100 mm's 4" above it. An oval is long for its height, so it takes
+    /// <see cref="OvalHeight"/>. The player corrects it per slot.</summary>
     public static double HeightFromBase(Base b)
     {
         var mm = Math.Max(b.A, b.B) * 25.4;
+        return b.Shape == BaseShape.Oval ? OvalHeight(mm) : PresetHeight(mm);
+    }
+
+    /// <summary>Linear from BikeOval to WalkerOval and level above it; below BikeOval the preset, never over a bike's height.</summary>
+    private static double OvalHeight(double mm) =>
+        mm <= BikeOval.Mm ? Math.Min(PresetHeight(mm), BikeOval.Height)
+        : BikeOval.Height + (WalkerOval.Height - BikeOval.Height) * (Math.Min(mm, WalkerOval.Mm) - BikeOval.Mm) / (WalkerOval.Mm - BikeOval.Mm);
+
+    private static double PresetHeight(double mm)
+    {
         var (first, last) = (PresetHeights[0], PresetHeights[^1]);
         if (mm <= first.Mm) return first.Height * mm / first.Mm;
         if (mm >= last.Mm) return last.Height;

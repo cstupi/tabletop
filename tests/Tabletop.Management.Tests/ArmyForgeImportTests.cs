@@ -41,7 +41,7 @@ public class ArmyForgeImportTests
         {
             Assert.Equal(new Tabletop.Content.PropertyInstance("Tough", 3), m.Properties[0]);
             Assert.Equal(Base.Oval(60 / 25.4, 35 / 25.4), m.Base);
-            Assert.Equal(3.0, m.Height);                                                          // the rulebook preset for the oval's long axis
+            Assert.Equal(1.6, m.Height, 9);                                                       // a bike's height, not a 60 mm round base's 3"
             Assert.Null(m.AssetId);
         });
         Assert.Equal([[], [], ["Banner"]], riders.Models.Select(m => m.Properties.Skip(1).Select(p => p.Name).ToList()));   // the Banner selection's model
@@ -322,12 +322,24 @@ public class ArmyForgeImportTests
     public void Height_scales_between_the_presets_off_the_larger_dimension_of_the_base()
     {
         Assert.Equal(1.75, ArmyForgeImport.HeightFromBase(Base.Circle(45 / 25.4)), 9);                // halfway from 40 mm to 50 mm
-        Assert.Equal(3.0, ArmyForgeImport.HeightFromBase(Base.Oval(60 / 25.4, 35 / 25.4)), 9);        // the oval's longer side
         Assert.Equal(3.25, ArmyForgeImport.HeightFromBase(Base.Rect(70 / 25.4, 50 / 25.4)), 9);
         Assert.Equal(3.25, ArmyForgeImport.HeightFromBase(Base.Rect(50 / 25.4, 70 / 25.4)), 9);       // wider than long: still the larger side
         Assert.Equal(0.8, ArmyForgeImport.HeightFromBase(Base.Circle(20 / 25.4)), 9);                 // under 25 mm: in proportion to 25 mm's 1"
-        Assert.Equal(4.0, ArmyForgeImport.HeightFromBase(Base.Oval(160 / 25.4, 122 / 25.4)), 9);      // over 100 mm: 100 mm's 4"
+        Assert.Equal(4.0, ArmyForgeImport.HeightFromBase(Base.Circle(130 / 25.4)), 9);                // over 100 mm: 100 mm's 4"
     }
+
+    [Theory]
+    [InlineData(35, 20, 1.34375)]   // short ovals: the round base's height
+    [InlineData(50, 25, 1.6)]       // never above a 60 mm oval's
+    [InlineData(60, 35, 1.6)]
+    [InlineData(35, 60, 1.6)]       // wider than long: still the larger side
+    [InlineData(75, 42, 2.2)]
+    [InlineData(90, 52, 2.8)]
+    [InlineData(105, 70, 3.4)]
+    [InlineData(120, 92, 4.0)]
+    [InlineData(160, 122, 4.0)]
+    public void An_ovals_height_is_a_bikes_at_60_mm_rising_evenly_to_120_mm(int length, int width, double inches) =>
+        Assert.Equal(inches, ArmyForgeImport.HeightFromBase(Base.Oval(length / 25.4, width / 25.4)), 9);
 
     [Fact]
     public void A_missing_round_base_falls_back_to_square_then_the_default_hull()
