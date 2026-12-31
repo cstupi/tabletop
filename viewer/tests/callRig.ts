@@ -33,7 +33,7 @@ import {
   swapBuiltin, swapZones, tableSize, texture, withBottom, withDeclaration, withFootprint, withKind, withNotes, withTop, zones,
 } from '../src/lib/setup/edits';
 import { loadEdit, randomEdit } from '../src/lib/setup/layouts';
-import { parseCatalog } from '../src/lib/setup/catalog';
+import { nextLook, parseCatalog } from '../src/lib/setup/catalog';
 import type { Board, Command, Edit, GameEvent, GameInfo, TableState } from '../src/lib/protocol/wire.generated';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -302,8 +302,8 @@ function editOf(c: CallCase, st: ConnectionState, g: Geometry, log: CallLogFiles
     }
     case 'size': return tableSize(x.width, x.length);
     case 'texture': return texture(x.builtin);
-    case 'addBuiltin': return addBuiltin(entry(x.name), draft.size, draws(x.draws));
-    case 'dropBuiltin': return dropBuiltin(g, entry(x.name), draft.terrain, { x: x.x, y: x.y });
+    case 'addBuiltin': return addBuiltin(nextLook(entry(x.name), catalog, draft.terrain), draft.size, draws(x.draws));
+    case 'dropBuiltin': return dropBuiltin(g, nextLook(entry(x.name), catalog, draft.terrain), draft.terrain, { x: x.x, y: x.y });
     case 'addAsset': return addAsset(x.assetId, x.volumes, draft.size, draws(x.draws));
     case 'random': return randomEdit(draft, { seed: 0, terrain: x.terrain, unplaced: [], unlisted: [] });
     case 'clear': return clearTerrain(draft);
