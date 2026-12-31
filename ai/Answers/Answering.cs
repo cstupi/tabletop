@@ -10,7 +10,7 @@ static class Answering
     {
         if (deadline.Past) return null;
         if (s.Owed is OwedPlacement placement) 
-            return s.Round >= 1 ? Ambushing.Place(new Battle(s), weights, placement) : Deployment.Place(new Battle(s), placement);
+            return s.Round >= 1 ? Ambushing.Place(new Battle(s), weights, placement) : Deployment.Place(new Battle(s), weights, placement);
         if (Ambushing.SetAside(s, weights) is { } aside) return aside;
         if (s.Owed is not OwedAnswer { Ask: var ask }) return null;
         var answer = ask.Legal switch
@@ -19,7 +19,7 @@ static class Answering
             Assignment a => Targets.Aim(a, new Battle(s), weights),
             Allocation a => Reactions.Casualties(a, s),
             Options o => Reactions.Choice(ask, o),
-            PieceSelection p => Deployment.Pick(ask, p, s) ?? Ambushing.Pick(ask, p, new Battle(s), weights) ?? (ask.Question.StartsWith("deploy") ? null : Targets.Pick(ask, p, new Battle(s), weights, plan)),
+            PieceSelection p => Deployment.Pick(ask, p, s, weights) ?? Ambushing.Pick(ask, p, new Battle(s), weights) ?? (ask.Question.StartsWith("deploy") ? null : Targets.Pick(ask, p, new Battle(s), weights, plan)),
             _ => null,
         };
         return answer is null ? null : new AnswerAsk(ask.Id, answer, s.Team);

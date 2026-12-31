@@ -10,7 +10,7 @@ public sealed record Weights
     /// <summary>What Medium and Hard share: a marker counts for two thirds of the first's, the way to one for more, and bad ground for half.</summary>
     static readonly Weights Tuned = new() { Crowds = true, Marker = [60, 87, 127, 213], Approach = 0.9, BadGround = 4 };
     public static Weights Medium { get; } = Tuned with { Foresees = 12, Plays = 6 };
-    public static Weights Hard { get; } = Tuned with { Foresees = 60, Plays = 40 };
+    public static Weights Hard { get; } = Tuned with { Foresees = 60, Plays = 40, Reaches = true };
 
     public static Weights Of(ComputerLevel level) => level switch { ComputerLevel.Easy => First, ComputerLevel.Medium => Medium, _ => Hard };
 
@@ -55,6 +55,9 @@ public sealed record Weights
     /// <summary>A marker, by how the scoring pays: at the end only, by round; or every round.</summary>
     public IReadOnlyList<double> Marker { get; init; } = [90, 130, 190, 320];
     public double MarkerEachRound { get; init; } = 200;
+    /// <summary>A unit is set down where it is soonest at the markers, the dearest unit first: a marker counts for less with others of its side near, and a unit that
+    /// lasts (<see cref="Lasting"/>) goes where the most of them are. Else the cheapest first, each for one marker however far that is.</summary>
+    public bool Reaches { get; init; }
     /// <summary>How likely an enemy that can come to a marker does, still to act this round and having acted.</summary>
     public double Comes { get; init; } = 0.5;
     public double ComesLater { get; init; } = 0.2;

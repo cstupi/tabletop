@@ -17,7 +17,7 @@ project file and `sim/` name it.
   `Force`s, sight, ground), `RuleTable` (what each army-book rule does to an attack, a defence, morale and movement, by name), `Rulebook` (a unit's
   rules read once a game into a `Profile`), `Wounds` and `DangerMap` (average wounds dealt, and what the enemy could do at a spot), `Markers` (what standing at or
   going for each objective is worth, an oval base measured to it as it stands, as the server does), `Helping` (units in each other's way), `Spots` and
-  `Reach` (places worth weighing, and which a move gets to),
+  `Reach` (places worth weighing, and which a move gets to), `Lasting` (which units the enemy cannot shift quickly),
   `Planner` (`Rank`: every option scored roughly, the best formed up exactly), `Foresight` (tells the best plans
   apart by playing on from each), `Skirmish` (the rest of the game in rough, under a millisecond a play) over `Terrain` (the ground in one-inch squares),
   `Levels` (what Easy does with the ranking), `Reasons` (the log line),
@@ -34,6 +34,10 @@ project file and `sim/` name it.
 - Levels are `Weights`: `First` (Easy, which also slips), `Medium` (a short look ahead: 12 plans, 6 plays each to begin with), `Hard` (60 and 40). A play has both sides
   act by `Habits`, the same for both. Half the plans drop out at each step and the rest are played twice as often. Every plan meets the same dice.
   It looks ahead from round 2 (`Weights.LooksFrom`); in round 1 the ranking stands, which scored better in both games.
+- Setting down: Hard puts the dearest unit down first, each where it is soonest at all the markers: one counts for half as much for every full move it is away, and
+  for less with its own units near. A unit that lasts goes where the most markers are and minds no enemy that reaches it (`Weights.Reaches`). Easy and Medium put the
+  cheapest down first, each for the marker the fewest of its units are nearest to. On every level a unit with a range of 24" or more goes down after the others.
+  On Hard, against Hard without it, that gains 2.7 ±1.9 points of score in Age of Fantasy; 1.7 ±2.1 in Grimdark Future, not told from nothing. Not tried on Medium.
 - A charge on Medium and Hard brings every model it can into the fight (`Weights.Crowds`, `UnitFormation.Engaged`). Easy brings the first model to the enemy and the rest behind it.
 - Medium and Hard weigh a marker at two thirds of the first's, the way to one at 0.9 and bad ground at 4 (`Weights.Tuned`). Against the same level
   without them that scores 55% on Medium and 58% on Hard in Grimdark Future, 52% and 49% in Age of Fantasy.
