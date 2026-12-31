@@ -2,8 +2,8 @@
 
 The lab for experiments on the computer opponent (`ai/`), and their log. It plays paired games between two computer players through
 `sim computer` (`sim/AGENTS.md` → Computer matches) in the .NET SDK container, and makes the rows of `experiments.md`: what was tried,
-on which code, and what it scored. The log's games and the code that played them are in the repository beside it (`games/`, `code/`),
-so any clone can check a row, ask the games something new, or play a cell again. Developer-only. Python 3 from the standard library
+on which code, and what it scored. The code that played its games is in the repository beside it (`code/`), and each entry has the
+commands that play them again. The games of the entries up to E25 are there too (`games/`); later ones are not kept. Developer-only. Python 3 from the standard library
 and one shell script, the only Python in the repository; it needs git, and Docker to build and to play, and nothing ships or
 references it. Tests: `test_lab.py` beside it. How an experiment is run, from the question to its entry in the log, is the
 `ai-experiment` skill (`.claude/skills/ai-experiment/SKILL.md`).
@@ -14,8 +14,8 @@ references it. Tests: `test_lab.py` beside it. How an experiment is run, from th
 ./scripts/ai-lab run marker/lower --weights Marker=40/58/85/142 --seeds 7001..7120   # A with a weight changed, on the same seeds
 ./scripts/ai-lab report marker/lower marker/medium                                   # each cell, and the one against the other
 ./scripts/ai-lab row "Marker 40/58/85/142, Medium" marker/lower:marker/medium        # the row for the log
-./scripts/ai-lab pack marker                                                         # the experiment's games, set-ups and code, into games/ and code/
-./scripts/ai-lab verify                                                              # every row of the log made again; the packed games and code checked
+./scripts/ai-lab patch 6a1c81e0                                                      # an experiment's build, into code/ when main has not got it
+./scripts/ai-lab verify                                                              # each row can be played again, and is made again where its games are here
 ./scripts/ai-lab code 6a1c81e0 ../patience                                           # a logged build's code, in a worktree of its own
 ./scripts/ai-lab again order3/medium.patience100 --seeds 4001..4008 --worktree ../patience   # 40 of a cell's games once more: are they the same?
 ./scripts/ai-lab test                                                                # the AI's unit tests, in the container
@@ -24,15 +24,15 @@ python3 scripts/AiLab/test_lab.py                                               
 
 ## Layout
 
-- `lab.py`: every verb. `build`, `test`, `run` and `again` start the container. The others only read games; `pack`, `code` and `verify`
+- `lab.py`: every verb. `build`, `test`, `run` and `again` start the container. The others only read games; `patch`, `pack`, `code` and `verify`
   ask git as well.
 - `job.sh`: runs in the container, one chunk of a cell's games in one of the machine's slots. Every run on the machine shares the slots
   (a Docker volume of locks, `tabletop-ai-lab-locks`), and chunks take them in the order they came.
 - `experiments.md`: the log.
-- `games/`: the log's games. `cells.tsv` has a line for each cell: its set-up, the code that played it, its seeds, and how many games
+- `games/`: the games of the log's entries up to E25. `cells.tsv` has a line for each cell: its set-up, the code that played it, its seeds, and how many games
   it has with a hash of them. `EXP.tsv.gz` has a line for each game of an experiment's cells.
 - `code/`: a patch for each build whose commit main has not got.
-- `.lab/` (git-ignored, or `LAB_HOME`): this machine's games as the container wrote them, until they are packed.
+- `.lab/` (git-ignored, or `LAB_HOME`): this machine's games as the container wrote them.
 - `test_lab.py`: how a game's line is read, the three readings, the interval, the rows, the stamp and the fingerprint, what is packed
   and what is refused; and that the fingerprint covers every file a build of sim reads and the army sets are `ai/Armies/`.
 
@@ -44,8 +44,8 @@ python3 scripts/AiLab/test_lab.py                                               
 - A cell that holds another set-up refuses the run. A finished chunk is skipped: run a cell that stopped again, and widen `--seeds` in
   steps of the chunk for more games. `run` leaves with a failure when a chunk was not played to its end.
 - A cell in `games/` is read from there, on any machine, and is not played over: more seeds of its set-up go into a new cell, and a row
-  pools the two (`ai-lab row LABEL CELL OTHER`). A new experiment takes a name `games/cells.tsv` has not got: `marker` above is free
-  only until somebody packs it.
+  pools the two (`ai-lab row LABEL CELL OTHER`). A new experiment takes a name that neither `games/cells.tsv` nor a
+  `run` line of the log has.
 - `--armies`: `mirror` (the default; each of the five Grimdark Future armies against itself), `cross` (each against the other four), `aof`
   and `aof-cross` (the same for Age of Fantasy), or pairs as in `orcs:dwarves,dwarves:orcs`.
 - The same build, players, weights, armies and seed give the same game, whatever else the machine is doing; 30 games played on arm64 and
@@ -81,8 +81,8 @@ python3 scripts/AiLab/test_lab.py                                               
   code, whatever commit it sits in.
 - `run` refuses when there is no stamp or the sources have changed since the build, and writes both into `cell.txt`; `row` puts the
   code in the row. So a run cannot be of other code than it says, which is how 200 games of the first night were lost (the log's E08).
-- The code is the commit, with `+` and six characters after it when the folder differs from the commit: uncommitted work, which `pack`
-  refuses. Commit an experiment's code before its cells are played. It need not be pushed or merged: `pack` keeps it as a patch.
+- The code is the commit, with `+` and six characters after it when the folder differs from the commit: uncommitted work, which nobody
+  can build again. Commit an experiment's code before its cells are played. It need not be pushed or merged: `patch` keeps it.
 - A folder with the sources of the commit of main it grew from goes by that commit, whatever else its branch holds: an experiment
   that changes a setting, the log or the lab plays main's code, and `pack` writes no patch for it.
 - A folder that holds one of `code/`'s patches on the commit the patch grew from goes by that build's name, so more cells of it can
@@ -92,9 +92,10 @@ python3 scripts/AiLab/test_lab.py                                               
 
 ## The games and code in the repository
 
+- **Games are not packed any more, since 2026-12-31.** An entry goes in with its rows, the commands that play its cells and
+  `ai-lab patch CODE` for each build that is not on main. What follows holds for the games that are there, E01 to E25.
 - `ai-lab pack EXP` (or cells by name) writes the cells' games and set-ups into `games/`, and the code that played them into `code/`
-  when main has not got its commit. Pack an experiment when its entry goes into the log, and commit the entry, `games/` and `code/`
-  together.
+  when main has not got its commit.
 - A cell is packed whole: every army pair of its set-up on the same seeds, every chunk played to its end, on committed code, and on
   the sources its commit has. `--partial` packs a cell whose last chunks were never played, as three cells of the first experiments
   were logged. `--code` names the code of a cell that does not say it, which only the cells of the lab before stamps need
@@ -170,9 +171,13 @@ python3 scripts/AiLab/test_lab.py                                               
 - One entry for each experiment, the ones that found nothing too, added at the end and never rewritten: a later result is a new entry that
   names the old one. Only `The code` and `Where things stand` at the top are kept current.
 - Every figure in it is a row from `ai-lab row`, or a line of `ai-lab report`, `ai-lab same` or `ai-lab again` with its command.
-  `ai-lab verify` makes every row again from the games, packed or on the machine, and checks the packed games and each build's code.
-  It fails on a difference, and on a row whose games are neither packed nor on the machine: an entry goes in with its games.
+  `ai-lab verify` makes again every row whose games are packed or on the machine, and checks the packed games and each build's code.
+  It fails on a difference, and on a row whose cells are neither packed nor in a `./scripts/ai-lab run` line of the log: an entry goes in
+  with the commands that play it.
+- An entry ends with *To run it again*: for each build a line that puts its code in a worktree and builds it, and a line for each cell with
+  its players, weights, armies and seeds written out, each starting `./scripts/ai-lab run`. What the rows do not come from, a count in
+  traced or recorded games, is told in words: what was counted, on which seeds and code.
 - A clone with its history cut short (`git clone --depth`) may not have the commit a patch goes on. `verify` counts such builds and
   passes; `git fetch --unshallow` brings the commits.
 - Before trying something on the AI, read `Where things stand` and search the entries for it. After, add the entry, with the verdict in a
-  sentence, and pack its cells.
+  sentence and the commands that play it.

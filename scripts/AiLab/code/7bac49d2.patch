@@ -1,0 +1,433 @@
+The AI lab's code 7bac49d2: what it adds to main at d12e8a8e, in what a build of sim reads and in the tests.
+  Weigh an attack by the threat it takes out or cripples in one activation, as a switch that is off
+  Count the blows a unit loses with its models, beside the chance to destroy or shake it
+base d12e8a8e0024e803ba7b242baa3c2c307c4ce522
+sources fff70b0b7b9e
+
+diff --git a/ai/Answers/Targets.cs b/ai/Answers/Targets.cs
+index fd757439f5d7d17ca398cb41959aadaa93876599..26623848e40d75f673de1d3a5b2b8fc2bf4b299a 100644
+--- a/ai/Answers/Targets.cs
++++ b/ai/Answers/Targets.cs
+@@ -17,7 +17,8 @@ static class Targets
+             x.Arm.Range is { } range && t.AsTarget(battle.InCover.Contains(t.Id)) is var target && t.EdgeFrom(x.Body.At, x.Body.Radius) is var d && d <= target.Reach(range)
+                 ? Thinking.Wounds.Expect(x.Arm, target, distance: d, tired: x.Force.Shaken, held: x.Force.View.Actions.Contains(Actions.Hold)) : 0);
+         var markers = new Markers(battle, weights);
+-        double Worth(Force t, double wounds) => Dealt(battle, weights, markers, groups.SelectMany(g => g.Arms).Select(x => x.Force).First(), t, wounds, melee: false);
++        var hunt = new Hunt(battle, weights);
++        double Worth(Force t, double wounds) => Dealt(battle, weights, markers, hunt, groups.SelectMany(g => g.Arms).Select(x => x.Force).First(), t, wounds, melee: false);
+         var (best, answer) = (-1.0, (Dictionary<string, Guid>?)null);
+         foreach (var first in targets)
+             foreach (var second in a.MaxDistinctTargets > 1 ? targets : [first])
+@@ -38,11 +39,11 @@ static class Targets
+     }
+ 
+     /// <summary>What so many wounds on average on a unit are worth: its points, its turn still to come, and what it stands on.</summary>
+-    public static double Dealt(Battle battle, Weights weights, Markers markers, Force mine, Force target, double wounds, bool melee)
++    public static double Dealt(Battle battle, Weights weights, Markers markers, Hunt hunt, Force mine, Force target, double wounds, bool melee)
+     {
+         if (wounds <= 0) return 0;
+         var (share, destroys) = Thinking.Wounds.Of(wounds, target.WoundsLeft);
+-        return target.WorthOf(share * target.WoundsLeft, weights, melee) * (target.Acted ? 1 : 1 + weights.ActsFirst) * (battle.LastRound ? weights.LastRoundDamage : 1)
++        return hunt.Blend(target.WorthOf(share * target.WoundsLeft, weights, melee) * (target.Acted ? 1 : 1 + weights.ActsFirst), target, wounds, melee) * (battle.LastRound ? weights.LastRoundDamage : 1)
+             + markers.At(mine, mine.Places, (target.Id, destroys)).Worth - markers.At(mine, mine.Places).Worth;
+     }
+ 
+@@ -58,7 +59,8 @@ static class Targets
+         {
+             var markers = new Markers(battle, weights);
+             var mine = battle.Find(plan.Unit.Id) ?? plan.Unit;
+-            return new SelectedPieces([enemies.MaxBy(x => Dealt(battle, weights, markers, mine, x.Unit!, Thinking.Wounds.Melee(mine, x.Unit!, charging: true), melee: true)
++            var hunt = new Hunt(battle, weights);
++            return new SelectedPieces([enemies.MaxBy(x => Dealt(battle, weights, markers, hunt, mine, x.Unit!, Thinking.Wounds.Melee(mine, x.Unit!, charging: true), melee: true)
+                 - Thinking.Wounds.Melee(x.Unit!, mine, charging: false)).Id]);
+         }
+         return new SelectedPieces([(enemies.Count > 0 ? enemies : offered).MaxBy(x => x.Unit!.Points).Id]);
+diff --git a/ai/Thinking/Hunt.cs b/ai/Thinking/Hunt.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e60d9f7df67a75b42bfd8cc39b9f1191e2241da
+--- /dev/null
++++ b/ai/Thinking/Hunt.cs
+@@ -0,0 +1,72 @@
++namespace Tabletop.Ai.Thinking;
++
++/// <summary>What an attack is worth by whom it takes out: how much its target threatens the army, times how far this one activation takes it out. Models it loses
++/// are blows it no longer strikes, half of them gone it may be Shaken too; wounds that remove no model count for next to nothing.</summary>
++sealed class Hunt(Battle battle, Weights weights)
++{
++    /// <summary>What Shaken costs a unit, as a share of it: an activation spent idle, and what it stood on.</summary>
++    const double Stunned = 0.5;
++
++    Dictionary<Guid, double>? _threats;
++
++    /// <summary>What an enemy does to the army, whatever it costs: the average one counts for its points.</summary>
++    public double Threat(Force enemy) => (_threats ??= Threats()).GetValueOrDefault(enemy.Id, enemy.Points);
++
++    Dictionary<Guid, double> Threats()
++    {
++        var does = battle.Theirs.ToDictionary(e => e.Id, e => battle.Mine.Select(m => m.WorthOf(Math.Min(m.WoundsLeft, Math.Max(Wounds.Melee(e, m, charging: true), Shots(e, m))), weights)).DefaultIfEmpty(0).Average());
++        var (mean, points) = (does.Values.DefaultIfEmpty(0).Average(), battle.Theirs.Select(e => e.Points).DefaultIfEmpty(0).Average());
++        return does.ToDictionary(x => x.Key, x => mean <= 0 ? points : x.Value / mean * points);
++    }
++
++    static double Shots(Force from, Force to)
++    {
++        var target = to.AsTarget(false);
++        return from.Bodies.Sum(b => b.Arms.Where(a => a.Range is not null).Sum(a => Wounds.Expect(a, target, distance: a.Range!.Value)));
++    }
++
++    /// <summary>The wounds that bring a unit to half its strength, where it tests: half its models, or half the Tough of a single one. One wound when it is there already.</summary>
++    public static double ToHalf(Force f)
++    {
++        var models = f.View.Models.Count;
++        var left = models > 1 ? (f.Bodies.Count - models / 2) * (double)f.Tough : f.WoundsLeft - f.StartingWounds / 2.0;
++        return Math.Min(f.WoundsLeft, Math.Max(1, left));
++    }
++
++    /// <summary>The share of a unit's models that so many wounds on average remove: its blows go with them, and a single model strikes in full until it falls.</summary>
++    public static double Removes(double left, int models, int tough, double wounds)
++    {
++        if (wounds <= 0 || models <= 0) return 0;
++        // A crowd of ones loses a model a wound; else each next one falls when the wounds reach through it.
++        if (tough <= 1 && models > 3) return Wounds.Of(wounds, left).Share;
++        var gone = 0.0;
++        for (var k = 1; k <= models; k++) gone += Wounds.Of(wounds, Math.Max(1, left - (models - k) * tough)).Destroys;
++        return gone / models;
++    }
++
++    /// <summary>How far one attack takes a unit out, 0 to 1: the share of its blows that goes with its models, and of what is left the chance that it is Shaken or, after
++    /// a melee, routs. wins: it deals more in the melee than it takes, so its target tests wherever it stands.</summary>
++    public static double TakesOut(Force target, double wounds, bool melee, bool wins = false)
++    {
++        if (wounds <= 0) return 0;
++        var destroys = Wounds.Of(wounds, target.WoundsLeft).Destroys;
++        var halves = Math.Max(destroys, Wounds.Of(wounds, ToHalf(target)).Destroys);
++        var gone = Math.Max(destroys, Removes(target.WoundsLeft, target.Bodies.Count, target.Tough, wounds));
++        var breaks = (halves - destroys) * target.Falters * (melee ? 0.9 : Stunned) + (wins ? (1 - halves) * Math.Min(1, wounds) * target.Falters * Stunned : 0);
++        return gone + (1 - gone) * breaks;
++    }
++
++    /// <summary>What so many wounds on average on a unit are worth, in points.</summary>
++    public double Worth(Force target, double wounds, bool melee, bool wins = false) => Threat(target) * (1 + weights.Destroyed) * TakesOut(target, wounds, melee, wins);
++
++    /// <summary>The share of an enemy that is still to come: one that has acted has an activation fewer left to hurt with.</summary>
++    public double Coming(Force target)
++    {
++        var after = Battle.Rounds - battle.Situation.Round;
++        return (1 + weights.ActsFirst) * (target.Acted ? Math.Max(0.1, after / (after + 1.0)) : 1);
++    }
++
++    /// <summary>Between what the wounds are worth by the points they remove and by whom they take out, as far as the weights hunt.</summary>
++    public double Blend(double byPoints, Force target, double wounds, bool melee, bool wins = false, bool now = true) =>
++        weights.Hunts <= 0 ? byPoints : (1 - weights.Hunts) * byPoints + weights.Hunts * Worth(target, wounds, melee, wins) * (now ? Coming(target) : 1);
++}
+diff --git a/ai/Thinking/Planner.cs b/ai/Thinking/Planner.cs
+index 299b50bf5b4ebf4be7004cbffb65b6ad6ccd1ffe..4b7cca1372a7a0de90858297264498af4282700b 100644
+--- a/ai/Thinking/Planner.cs
++++ b/ai/Thinking/Planner.cs
+@@ -12,6 +12,7 @@ sealed class Planner
+     readonly Battle _battle;
+     readonly Weights _weights;
+     readonly DangerMap _danger;
++    readonly Hunt _hunt;
+     readonly Markers _markers;
+     readonly Helping _helping;
+     readonly Prospects _next;
+@@ -21,6 +22,7 @@ sealed class Planner
+     {
+         (_battle, _weights) = (battle, weights);
+         _danger = new DangerMap(battle, weights);
++        _hunt = new Hunt(battle, weights);
+         _markers = new Markers(battle, weights);
+         _next = new Prospects(battle, weights);
+         _taken = weights.Taken * (1 - weights.Bold * battle.Behind * battle.Situation.Round / Battle.Rounds);
+@@ -130,12 +132,15 @@ sealed class Planner
+             wounds = charge ? Wounds.Melee(u, target, charging: true) : Fire(u, places, target, exact, held: action == Actions.Hold);
+             (share, kills) = Wounds.Of(wounds, target.WoundsLeft);
+             dealt = target.WorthOf(share * target.WoundsLeft, _weights, charge) * (target.Acted ? 1 : 1 + _weights.ActsFirst);
++            var wins = false;
+             if (charge)
+             {
+                 var back = target.Shaken ? 0 : Wounds.Melee(target, u, charging: false, share: 1 - share) + share * target.WoundsLeft * Wounds.Spite(target, u);
+                 // The one that deals more in a melee tests nothing.
+                 taken = u.WorthOf(back, _weights, melee: back + target.Rules.Dread > wounds + u.Rules.Dread);
++                wins = wounds + u.Rules.Dread > back + target.Rules.Dread;
+             }
++            dealt = _hunt.Blend(dealt, target, wounds, charge, wins);
+         }
+         var cover = _battle.Covered(u, places);
+         var spared = target is null ? ((Guid, double)?)null : (target.Id, kills + (action == Actions.Charge ? (1 - kills) * 0.3 : 0));
+diff --git a/ai/Thinking/Prospects.cs b/ai/Thinking/Prospects.cs
+index a924a1904262b30659a4a109b9231ab8f0c9bc6a..f9f19082d4e825e8471de5ffa2f45104643a3e97 100644
+--- a/ai/Thinking/Prospects.cs
++++ b/ai/Thinking/Prospects.cs
+@@ -7,6 +7,7 @@ namespace Tabletop.Ai.Thinking;
+ sealed class Prospects(Battle battle, Weights weights, bool now = false)
+ {
+     readonly Dictionary<(Guid, Guid), (double Melee, double Shooting)> _known = [];
++    readonly Hunt _hunt = new(battle, weights);
+ 
+     /// <summary>spared: how much of one enemy unit the plan removes first, as a share of it.</summary>
+     public (double Worth, Force? Enemy) From(Force mine, IReadOnlyList<Point2> places, (Guid Unit, double Share)? spared = null)
+@@ -39,11 +40,11 @@ sealed class Prospects(Battle battle, Weights weights, bool now = false)
+             var wounds = Wounds.Melee(mine, enemy, charging: true);
+             var share = Wounds.Of(wounds, enemy.WoundsLeft).Share;
+             var back = enemy.Shaken ? 0 : Wounds.Melee(enemy, mine, charging: false, share: 1 - share) + share * enemy.WoundsLeft * Wounds.Spite(enemy, mine);
+-            melee = enemy.WorthOf(share * enemy.WoundsLeft, weights, melee: true) - weights.Taken * mine.WorthOf(back, weights, melee: back + enemy.Rules.Dread > wounds + mine.Rules.Dread);
++            melee = _hunt.Blend(enemy.WorthOf(share * enemy.WoundsLeft, weights, melee: true), enemy, wounds, melee: true, wins: wounds + mine.Rules.Dread > back + enemy.Rules.Dread, now: false) - weights.Taken * mine.WorthOf(back, weights, melee: back + enemy.Rules.Dread > wounds + mine.Rules.Dread);
+         }
+         if (!mine.CanShoot) return (melee, 0);
+         var target = enemy.AsTarget(battle.InCover.Contains(enemy.Id));
+         var shot = mine.Bodies.Sum(b => b.Arms.Where(a => a.Range is not null).Sum(a => Wounds.Expect(a, target, distance: a.Range!.Value)));
+-        return (melee, enemy.WorthOf(Wounds.Of(shot, enemy.WoundsLeft).Share * enemy.WoundsLeft, weights));
++        return (melee, _hunt.Blend(enemy.WorthOf(Wounds.Of(shot, enemy.WoundsLeft).Share * enemy.WoundsLeft, weights), enemy, shot, melee: false, now: false));
+     }
+ }
+diff --git a/ai/Thinking/Skirmish.cs b/ai/Thinking/Skirmish.cs
+index 18fb63a235b7d290264b4dddd35c43be24bd90f0..9a0eacb0c2f84289f36064624c6e8afcf768f55c 100644
+--- a/ai/Thinking/Skirmish.cs
++++ b/ai/Thinking/Skirmish.cs
+@@ -35,6 +35,7 @@ sealed class Skirmish
+     readonly Now[] _start;
+     readonly double[][] _shots;      // [from * n + to]: average wounds by the gap in inches, then the same in cover
+     readonly double[] _charge, _strike, _spite;      // _spite: wounds back for each wound dealt
++    readonly double[] _threat;       // what each unit does to the other side, its average for the average unit's points; empty where attacks count by points
+     readonly Terrain.Way[] _ways;
+     readonly double[,] _edges;       // from each unit to each marker as the models really stand
+     readonly int[] _held;
+@@ -69,6 +70,7 @@ sealed class Skirmish
+                 _strike[i * _n + j] = Wounds.Melee(forces[i], forces[j], charging: false) * (forces[i].Tired ? Fresh(forces[i]) : 1);
+                 _spite[i * _n + j] = Wounds.Spite(forces[i], forces[j]);
+             }
++        _threat = weights.HuntsAhead ? Threats() : [];
+         _ways = [.. s.Markers.Select(m => ground.To(m.Position.Horizontal, deadline))];
+         _edges = new double[_n, _ways.Length];
+         for (var i = 0; i < _n; i++) for (var k = 0; k < _ways.Length; k++) _edges[i, k] = Markers.Edge(forces[i], forces[i].Places, _ways[k].Goal);
+@@ -83,6 +85,31 @@ sealed class Skirmish
+     /// <summary>The unit's reach round its centre once it has formed up: its models side by side in a round block.</summary>
+     static double Disc(Force f) => Math.Sqrt(f.Bodies.Count) * f.Bodies.Average(b => b.Radius) * 1.15;
+ 
++    double[] Threats()
++    {
++        var threat = new double[_n];
++        for (var j = 0; j < _n; j++)
++        {
++            var (sum, count) = (0.0, 0);
++            for (var i = 0; i < _n; i++)
++            {
++                if (_pieces[i].Mine == _pieces[j].Mine || _start[i].Left <= 0) continue;
++                var wounds = Math.Min(_start[i].Left, Math.Max(_charge[j * _n + i], _shots[j * _n + i] is { Length: > 0 } shots ? shots.Max() : 0));
++                sum += _pieces[i].Points * wounds * (1 + 0.4 * wounds * wounds / (_start[i].Left * _start[i].Left));
++                count++;
++            }
++            threat[j] = count == 0 ? 0 : sum / count;
++        }
++        foreach (var mine in new[] { true, false })
++        {
++            var side = Enumerable.Range(0, _n).Where(j => _pieces[j].Mine == mine).ToList();
++            if (side.Count == 0) continue;
++            var (mean, points) = (side.Average(j => threat[j]), side.Average(j => _pieces[j].Points * _start[j].Left));
++            foreach (var j in side) threat[j] = mean <= 0 ? points : threat[j] / mean * points;
++        }
++        return threat;
++    }
++
+     static double[] Shots(Force from, Force to)
+     {
+         var arms = from.Bodies.SelectMany(b => b.Arms).Where(a => a.Range is not null).GroupBy(a => a with { Weapon = Guid.Empty }).Select(g => (Arm: g.Key, Count: g.Count())).ToList();
+@@ -215,11 +242,11 @@ sealed class Skirmish
+                     if (gap > piece.Rush - _s._pieces[j].Shy || !piece.Flying && !_s._ground.Clear(u.At, _now[j].At)) continue;
+                     var (gives, takes) = (_s._charge[i * _s._n + j] * Blows(i), _s._strike[j * _s._n + i] * Blows(j) * (_now[j].Tired || _now[j].Shaken ? 0.35 : 1));
+                     var share = Math.Min(1, gives / _now[j].Left);
+-                    Offer(h.Fight * Worth(j, gives, melee: true) - h.Back * Worth(i, takes * (1 - share) + Math.Min(gives, _now[j].Left) * _s._spite[j * _s._n + i], melee: takes + _s._pieces[j].Dread > gives + piece.Dread) + h.Deny * Denying(j, share, pays) - Leaving(i, pays), i, 4, j);
++                    Offer(h.Fight * Prize(j, gives, melee: true) - h.Back * Worth(i, takes * (1 - share) + Math.Min(gives, _now[j].Left) * _s._spite[j * _s._n + i], melee: takes + _s._pieces[j].Dread > gives + piece.Dread) + h.Deny * Denying(j, share, pays) - Leaving(i, pays), i, 4, j);
+                 }
+                 if (whom >= 0 && piece.Longest > 0 && Up(i, whom) is { } up && Best(i, up, 0) is { To: >= 0 } then)
+                     Offer(then.Worth * h.Shot * h.Up + (wary > 0 ? wary * (here - Danger(i, up, round)) : 0) - Leaving(i, pays), i, 6, whom);
+-                if (whom >= 0 && shot <= 0) Offer(Worth(whom, Math.Max(_s._charge[i * _s._n + whom], 0) * Blows(i), melee: true) * 0.4 * Math.Pow(0.55, Math.Max(0, nearest - piece.Rush) / piece.Rush) - Leaving(i, pays), i, 5, whom);
++                if (whom >= 0 && shot <= 0) Offer(Prize(whom, Math.Max(_s._charge[i * _s._n + whom], 0) * Blows(i), melee: true) * 0.4 * Math.Pow(0.55, Math.Max(0, nearest - piece.Rush) / piece.Rush) - Leaving(i, pays), i, 5, whom);
+             }
+             if (who < 0) return false;
+             Do(who, action, to);
+@@ -334,7 +361,7 @@ sealed class Skirmish
+                 if (_s._pieces[j].Mine == _s._pieces[i].Mine || _now[j].Off || _now[j].Left <= 0) continue;
+                 var wounds = Shots(i, at, j);
+                 if (wounds <= 0) continue;
+-                var worth = Worth(j, wounds, melee: false) * (_now[j].Acted ? 1 : 1 + _s._habits.Fresh);
++                var worth = Prize(j, wounds, melee: false) * (_now[j].Acted ? 1 : 1 + _s._habits.Fresh);
+                 if (worth > best && _s._ground.Sees(at, _now[j].At)) (best, to) = (worth, j);
+             }
+             return (best, to);
+@@ -342,6 +369,22 @@ sealed class Skirmish
+ 
+         void Shoot(int i, int j) { if (j >= 0) Hurt(i, j, Shots(i, _now[i].At, j), melee: false); }
+ 
++        /// <summary>What an attack on a unit is worth to the side that makes it; what a unit loses is always reckoned in points.</summary>
++        double Prize(int j, double wounds, bool melee) => _s._threat.Length > 0 ? Hunted(j, wounds, melee) : Worth(j, wounds, melee);
++
++        /// <summary>As <see cref="Hunt.Worth"/>, from the numbers at hand.</summary>
++        double Hunted(int j, double wounds, bool melee)
++        {
++            if (wounds <= 0) return 0;
++            static double Sure(double wounds, double left) => wounds / left is var r && r * r * r * r is var over ? over / (1 + over) : 0;
++            var (piece, left) = (_s._pieces[j], _now[j].Left);
++            var destroys = Sure(wounds, left);
++            var need = piece.Single ? left - piece.Starting / 2 : left - Math.Floor(piece.Starting / piece.Tough / 2) * piece.Tough;
++            var halves = Math.Max(destroys, Sure(wounds, Math.Min(left, Math.Max(1, need))));
++            var gone = piece.Single ? destroys : Math.Max(destroys, Hunt.Removes(left, (int)Math.Ceiling(left / piece.Tough), piece.Tough, wounds));
++            return _s._threat[j] * Strength(j) * 1.4 * (gone + (1 - gone) * (halves - destroys) * piece.Morale * (melee ? 0.9 : 0.5));
++        }
++
+         double Worth(int j, double wounds, bool melee)
+         {
+             var share = Math.Min(1, wounds / _now[j].Left);
+diff --git a/ai/Thinking/Weights.cs b/ai/Thinking/Weights.cs
+index d0c8e22900698598c28fe1534b2055a9305b80a2..0a6280dbfdc5be8aa70227d8269d629b5fc66ac9 100644
+--- a/ai/Thinking/Weights.cs
++++ b/ai/Thinking/Weights.cs
+@@ -80,6 +80,10 @@ public sealed record Weights
+     public int LooksFrom { get; init; } = 2;
+     /// <summary>A charge brings every model it can into the fight; else one model in contact and the rest behind it as they stood.</summary>
+     public bool Crowds { get; init; }
++    /// <summary>How far an attack counts by whom it takes out (<see cref="Hunt"/>) and not by the points it removes: 0 by points, 1 by the threat it ends alone.</summary>
++    public double Hunts { get; init; }
++    /// <summary>In what it looks ahead to, both sides pick their attacks by whom they take out.</summary>
++    public bool HuntsAhead { get; init; }
+     /// <summary>How both sides play in what it looks ahead to.</summary>
+     public Habits Habits { get; init; } = new();
+     /// <summary>Easy's share of activations picked among the next few plans, and how many those are.</summary>
+diff --git a/tests/Tabletop.Ai.Tests/HuntTests.cs b/tests/Tabletop.Ai.Tests/HuntTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..14dc268d6cfc2ba71e9e29887bf46bb6aacb3393
+--- /dev/null
++++ b/tests/Tabletop.Ai.Tests/HuntTests.cs
+@@ -0,0 +1,130 @@
++using Tabletop.Ai.Thinking;
++using Tabletop.Content;
++using Tabletop.Geometry;
++using Tabletop.Protocol;
++
++namespace Tabletop.Ai.Tests;
++
++/// <summary>What an attack is worth to a level that hunts: whom it takes out, and how much of a threat that one was.</summary>
++public class HuntTests
++{
++    static readonly Weights Not = Weights.Medium, Hunts = Weights.Medium with { Hunts = 1 };
++    static Deadline Time => Deadline.In(TimeSpan.FromSeconds(10));
++
++    static Unit Of(Unit u, int models, int tough) => u with { Models = [.. u.Models.Take(models).Select(m => m with { Properties = [.. m.Properties.Where(p => p.Name != "Tough"), new PropertyInstance("Tough", tough)] })] };
++
++    /// <summary>Two enemies each 10" from a unit of mine, by models and Tough, and the first dearer than the second.</summary>
++    static (TestGame Game, Force First, Force Second) Two((int Models, int Tough) first, (int Models, int Tough) second, int round = 2, bool acted = false, int points = 300)
++    {
++        var g = new TestGame(theirs: a => a with { Units = [Of(a.Units[1], first.Models, first.Tough) with { Points = points }, Of(a.Units[2], second.Models, second.Tough) with { Points = 100 }] });
++        g.Stand(g.MyUnits[1], 30, 20); g.Stand(g.TheirUnits[0], 22, 29); g.Stand(g.TheirUnits[1], 38, 29);
++        g.Facts();
++        g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
++        if (acted) g.Play(new ActionRecorded(g.TheirUnits[1].Id, "Hold"));
++        var t = g.Table();
++        return (g, t.Force(g.TheirUnits[0].Id), t.Force(g.TheirUnits[1].Id));
++    }
++
++    [Theory]
++    [InlineData(3, 3, 6)]       // half of three models is one: two must go
++    [InlineData(5, 1, 3)]
++    [InlineData(4, 1, 2)]
++    [InlineData(1, 6, 3)]       // a single one tests at half its Tough
++    public void Half_is_counted_in_models_and_for_a_single_one_in_wounds(int models, int tough, double wounds) =>
++        Assert.Equal(wounds, Hunt.ToHalf(Two((models, tough), (1, 1)).First));
++
++    [Fact]
++    public void A_scratch_is_worth_next_to_nothing_and_a_kill_nearly_all()
++    {
++        var (_, tank, _) = Two((1, 12), (1, 1));
++        Assert.InRange(Hunt.TakesOut(tank, 2, melee: false), 0, 0.01);
++        Assert.InRange(Hunt.TakesOut(tank, 24, melee: false), 0.9, 1);
++        Assert.InRange(Hunt.TakesOut(tank, 8, melee: false), 0.1, 0.5);        // likely at half, seldom gone
++    }
++
++    [Fact]
++    public void Four_of_ten_gone_is_four_tenths_of_its_blows_and_a_single_ones_wounds_are_none()
++    {
++        Assert.InRange(Hunt.Removes(10, 10, 1, 4), 0.38, 0.42);
++        Assert.InRange(Hunt.Removes(10, 1, 10, 4), 0, 0.03);          // it strikes in full until it falls
++        // Three models of Tough 3: two wounds remove none of them for sure, four one, and nine all.
++        Assert.InRange(Hunt.Removes(9, 3, 3, 1.5), 0, 0.05);
++        Assert.InRange(Hunt.Removes(9, 3, 3, 4), 0.27, 0.40);
++        Assert.InRange(Hunt.Removes(9, 3, 3, 20), 0.95, 1);
++        // One of them down to its last wound falls to the first.
++        Assert.True(Hunt.Removes(7, 3, 3, 1.5) > 0.25);
++    }
++
++    [Fact]
++    public void A_squad_thinned_is_worth_its_lost_blows_beside_a_tank_scratched()
++    {
++        var (_, squad, tank) = Two((5, 1), (1, 12));
++        Assert.InRange(Hunt.TakesOut(squad, 2, melee: false), 0.38, 0.5);        // two of five, and a little for the test
++        Assert.InRange(Hunt.TakesOut(tank, 2, melee: false), 0, 0.01);
++    }
++
++    [Fact]
++    public void Winning_a_melee_may_shake_it_wherever_it_stands()
++    {
++        var (_, tank, _) = Two((1, 12), (1, 1));
++        Assert.True(Hunt.TakesOut(tank, 2, melee: true, wins: true) > Hunt.TakesOut(tank, 2, melee: true) + 0.05);
++    }
++
++    [Fact]
++    public void Of_two_as_easily_taken_out_the_greater_threat_is_worth_more_whatever_it_costs()
++    {
++        var g = new TestGame(theirs: a => a with { Units = [a.Units[1] with { Points = 300, Models = [.. a.Units[1].Models.Select(m => m with { Weapons = [] })] }, a.Units[1] with { Id = Guid.CreateVersion7(), Points = 100, Models = [.. a.Units[1].Models.Select(m => m with { Id = Guid.CreateVersion7() })] }] });
++        g.Stand(g.MyUnits[1], 30, 20); g.Stand(g.TheirUnits[0], 22, 29); g.Stand(g.TheirUnits[1], 38, 29);
++        g.Facts();
++        var t = g.Table();
++        var (harmless, armed) = (t.Force(g.TheirUnits[0].Id), t.Force(g.TheirUnits[1].Id));
++        var hunt = new Hunt(t, Hunts);
++        Assert.True(hunt.Worth(armed, 4, melee: false) > hunt.Worth(harmless, 4, melee: false) * 3);
++        Assert.True(armed.WorthOf(4, Not) < harmless.WorthOf(4, Not));     // by points it is the other way round
++    }
++
++    [Theory, InlineData(1), InlineData(2), InlineData(3), InlineData(4)]
++    public void One_still_to_act_comes_first_and_more_so_the_later_it_is(int round)
++    {
++        var (g, first, second) = Two((5, 1), (5, 1), round, acted: true);
++        var hunt = new Hunt(g.Table(), Hunts);
++        Assert.Equal(new[] { 0.75, 2 / 3.0, 0.5, 0.1 }[round - 1], hunt.Coming(second) / hunt.Coming(first), 6);
++    }
++
++    static Plan Best((TestGame Game, Force First, Force Second) f, Weights w) =>
++        Planner.Rank(f.Game.Table(), w, [new AskOption($"{f.Game.MyUnits[1].Id:N}/Hold", "Hold", [f.Game.MyUnits[1].Id])], Time).Where(p => p.Target is not null).MaxBy(p => p.Score)!;
++
++    [Fact]
++    public void It_shoots_the_one_it_can_take_out_and_not_the_dear_one_it_can_only_scratch()
++    {
++        var f = Two((1, 12), (2, 1), points: 1200);
++        Assert.Equal(f.First.Id, Best(f, Not).Target!.Id);
++        Assert.Equal(f.Second.Id, Best(f, Hunts).Target!.Id);
++    }
++
++    [Fact]
++    public void Half_hunting_lies_between()
++    {
++        var (g, first, _) = Two((1, 12), (2, 1));
++        double At(double h) => new Hunt(g.Table(), Not with { Hunts = h }).Blend(50, first, 3, melee: false);
++        Assert.Equal(50, At(0));
++        Assert.Equal((At(0) + At(1)) / 2, At(0.5), 9);
++    }
++
++    [Fact]
++    public void Looking_ahead_with_it_plays_other_games_and_the_same_ones_twice()
++    {
++        var f = Two((1, 12), (2, 1));
++        double Ends(Weights w)
++        {
++            var battle = f.Game.Table();
++            var plan = Best(f, w) is var p ? p with { Unit = battle.Force(p.Unit.Id), Target = battle.Force(p.Target!.Id) } : p;
++            var skirmish = new Skirmish(battle, w, new Terrain(battle, Time), Time);
++            return Enumerable.Range(0, 200).Sum(i => skirmish.Play(plan, new Random(i)));
++        }
++        Assert.Equal(Ends(Not with { HuntsAhead = true }), Ends(Not with { HuntsAhead = true }));
++        Assert.NotEqual(Ends(Not), Ends(Not with { HuntsAhead = true }));
++    }
++
++    [Fact] public void No_level_hunts_yet() => Assert.All([Weights.First, Weights.Medium, Weights.Hard], w => Assert.True(w.Hunts == 0 && !w.HuntsAhead));
++}

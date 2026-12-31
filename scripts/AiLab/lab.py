@@ -10,11 +10,13 @@ AGENTS.md beside this file has the method; experiments.md is the log.
   ai-lab row LABEL CELL.. [--minus CELL..]  one row of the log, the cells pooled
   ai-lab row LABEL --screen PREFIX WEIGHT   one row of the log, a weight's effect over a screen's cells
   ai-lab screen PREFIX                      every two-level weight's effect over the cells that start with PREFIX
-  ai-lab verify [LOG]                       recompute every row of the log from the games, and check the packed games and code
+  ai-lab verify [LOG]                       check that the log says how to play each row again, recompute the rows whose games are here,
+                                            and check the packed games and code
   ai-lab same CELL OTHER                    are two cells the same games?
   ai-lab pack CELL|EXP.. [--code CODE] [--partial]
                                             the cells' games and set-ups into games/, and their code into code/ when main has not got it
-  ai-lab code CODE DIR                      a packed build's code in a worktree: at its commit, or its patch on the commit it grew from
+  ai-lab patch CODE..                       builds' code into code/, when main has not got it
+  ai-lab code CODE DIR                      a kept build's code in a worktree: at its commit, or its patch on the commit it grew from
   ai-lab again CELL --seeds F..T [--trace] [--worktree DIR]
                                             play some of a cell's seeds once more, and say whether the games are the same;
                                             --trace also writes down how each activation was decided
@@ -690,10 +692,12 @@ def verify_packed():
 
 
 def verify(path):
-    """Every row of the log made again from the games here, and the packed games and code checked. It fails on a row that comes out
-    otherwise, and on one whose games are neither packed nor on this machine: an entry goes into the log with its games."""
+    """Every row of the log whose games are here made again from them, and the packed games and code checked. It fails on a row that comes
+    out otherwise, and on one that nobody could play again: its cells are neither packed nor in an `ai-lab run` line of the log."""
     same = differ = absent = 0
-    for line in text(path).splitlines():
+    log = text(path)
+    told = set(packed()) | set(re.findall(r"(?m)^\./scripts/ai-lab run (\S+)", log))
+    for line in log.splitlines():
         m = ROW.match(line)
         if not m:
             if re.match(r"^\|.*\| `[^`]+` \|$", line): differ += 1; print(f"the log has a row that cannot be read: {line}")
@@ -703,13 +707,16 @@ def verify(path):
         else:
             cut = words.index("--minus") if "--minus" in words else len(words)
             cells, minus, shown = words[:cut], words[cut + 1:], None
-        if not (cells_under(shown[0]) if shown else all(known(c) for part in cells + minus for c in part.split(":"))): absent += 1; continue
+        read = [c for part in cells + minus for c in part.split(":")]
+        lost = [] if shown and any(c.startswith(shown[0]) for c in told) else [shown[0]] if shown else sorted({plain(c) for c in read} - told)
+        if lost: differ += 1; print(f"no `./scripts/ai-lab run` line of the log says how {', '.join(lost)} was played: {line}"); continue
+        if not (cells_under(shown[0]) if shown else all(known(c) for c in read)): absent += 1; continue
         try: again = row(m[1], cells, minus, shown, m[2])
         except SystemExit as e: again = f"no row: {e}"
         if again == line: same += 1
         else: differ += 1; print(f"the log has    {line}\nthe games give {again}")
     print(f"{same} rows agree with the games, {differ} differ, {absent} have no games on this machine")
-    return 1 if verify_packed() or differ or absent else 0
+    return 1 if verify_packed() or differ else 0
 
 
 def report_one(cell):
@@ -781,7 +788,8 @@ def main(argv=None):
     s = sub.add_parser("pack"); s.add_argument("cells", nargs="+", help="EXP/NAME, or EXP for every cell of that experiment on this machine")
     s.add_argument("--code", help="the commit that played cells which do not say theirs")
     s.add_argument("--partial", action="store_true", help="pack a cell that was not played whole, as it is")
-    s = sub.add_parser("code"); s.add_argument("code", help="a build as games/cells.tsv names it"); s.add_argument("directory", help="a worktree at the commit the code grew from, or a folder to make one in")
+    s = sub.add_parser("patch"); s.add_argument("codes", nargs="+", metavar="CODE", help="the commit of a build, as `ai-lab build` printed it")
+    s = sub.add_parser("code"); s.add_argument("code", help="a build as the log names it"); s.add_argument("directory", help="a worktree at the commit the code grew from, or a folder to make one in")
     s = sub.add_parser("again"); s.add_argument("cell"); s.add_argument("--seeds", required=True, help="FROM..TO, among the cell's own")
     s.add_argument("--chunk", type=int, default=40, help="seeds of one army pair to a process, 40 by default"); s.add_argument("--worktree", default=REPO, help=there)
     s.add_argument("--trace", action="store_true", help="write down how each activation was decided, beside the games played again")
@@ -796,6 +804,8 @@ def main(argv=None):
     if a.verb == "verify": return verify(a.log)
     if a.verb == "same": return compare(a.cell, a.other)
     if a.verb == "pack": return pack(a.cells, a.code, a.partial)
+    if a.verb == "patch":
+        for code in a.codes: keep(code)
     if a.verb == "code": return put(a.code, os.path.abspath(a.directory))
     if a.verb == "again": a.worktree = os.path.abspath(a.worktree); return again(a)
     return 0

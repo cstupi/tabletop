@@ -1,0 +1,441 @@
+The AI lab's code e2df14af: what it adds to main at 5613c282, in what a build of sim reads and in the tests.
+  Give units a place in the line when they are set down, as switches that are off
+  Set a unit down for the enemy it can take out or cripple in one activation
+  Read the ways to the enemy only when a place is weighed
+  Let the enemy it can take out settle whether a tough, fast unit goes to the middle or a flank
+base 5613c282710e9520ca4fb76938096bd017bbb6ce
+sources e5e4dab6f048
+
+diff --git a/ai/Answers/Answering.cs b/ai/Answers/Answering.cs
+index c1bce8bc86ef2a16bfe29975e0d0c98274708c35..9f37b6f160dfb42d7230fe52603c5a7a491caf70 100644
+--- a/ai/Answers/Answering.cs
++++ b/ai/Answers/Answering.cs
+@@ -10,7 +10,7 @@ static class Answering
+     {
+         if (deadline.Past) return null;
+         if (s.Owed is OwedPlacement placement) 
+-            return s.Round >= 1 ? Ambushing.Place(new Battle(s), weights, placement) : Deployment.Place(new Battle(s), placement);
++            return s.Round >= 1 ? Ambushing.Place(new Battle(s), weights, placement) : Deployment.Place(new Battle(s), placement, weights, deadline);
+         if (Ambushing.SetAside(s, weights) is { } aside) return aside;
+         if (s.Owed is not OwedAnswer { Ask: var ask }) return null;
+         var answer = ask.Legal switch
+@@ -19,7 +19,7 @@ static class Answering
+             Assignment a => Targets.Aim(a, new Battle(s), weights),
+             Allocation a => Reactions.Casualties(a, s),
+             Options o => Reactions.Choice(ask, o),
+-            PieceSelection p => Deployment.Pick(ask, p, s) ?? Ambushing.Pick(ask, p, new Battle(s), weights) ?? (ask.Question.StartsWith("deploy") ? null : Targets.Pick(ask, p, new Battle(s), weights, plan)),
++            PieceSelection p => Deployment.Pick(ask, p, s, weights, deadline) ?? Ambushing.Pick(ask, p, new Battle(s), weights) ?? (ask.Question.StartsWith("deploy") ? null : Targets.Pick(ask, p, new Battle(s), weights, plan)),
+             _ => null,
+         };
+         return answer is null ? null : new AnswerAsk(ask.Id, answer, s.Team);
+diff --git a/ai/Answers/Deployment.cs b/ai/Answers/Deployment.cs
+index fe911f28d30f66ef73f90dcb20ca87d92ca9fe5e..afa2a7e27fb2c597950fb86faacf6e895d780628 100644
+--- a/ai/Answers/Deployment.cs
++++ b/ai/Answers/Deployment.cs
+@@ -9,15 +9,27 @@ static class Deployment
+ {
+     const double LongRange = 24, Room = 3;
+ 
+-    /// <summary>The cheapest first: what matters most is set down seeing most of the enemy.</summary>
+-    public static AskAnswer? Pick(Ask ask, PieceSelection p, Situation s) => ask.Question is not (AskQuestions.Deploy or AskQuestions.DeployScouts) || p.Eligible.Count == 0 ? null
+-        : new SelectedPieces([p.Eligible.MinBy(id => (Longest(s.Units[id]) >= LongRange ? 10_000 : 0) + (s.Units[id].Definition.Points ?? 0))]);
++    /// <summary>The cheapest first: what matters most is set down seeing most of the enemy. With Counters, first the one with the least to gain by waiting for an enemy.</summary>
++    public static AskAnswer? Pick(Ask ask, PieceSelection p, Situation s, Weights weights, Deadline deadline)
++    {
++        if (ask.Question is not (AskQuestions.Deploy or AskQuestions.DeployScouts) || p.Eligible.Count == 0) return null;
++        double Points(Guid id) => s.Units[id].Definition.Points ?? 0;
++        if (weights.Counters <= 0) return new SelectedPieces([p.Eligible.MinBy(id => (Longest(s.Units[id]) >= LongRange ? 10_000 : 0) + Points(id))]);
++        var line = new Lineup(new Battle(s), weights, deadline);
++        return new SelectedPieces([p.Eligible.OrderBy(line.Waits).ThenBy(Points).First()]);
++    }
+ 
+-    public static Command? Place(Battle battle, OwedPlacement owed)
++    public static Command? Place(Battle battle, OwedPlacement owed, Weights weights, Deadline deadline)
+     {
+         var s = battle.Situation;
+         var unit = s.Units[owed.Unit];
+-        var goal = Goal(battle);
++        if (weights.Scatters)
++        {
++            var random = new Random(unchecked((int)s.Seq * 7919 ^ s.TeamOrdinal));
++            return Deploying.Place(s, owed, _ => random.NextDouble()) is { Count: > 0 } anywhere ? new MoveModels(anywhere) : null;
++        }
++        var line = new Lineup(battle, weights, deadline);
++        var goal = line.Goal(battle, owed.Unit);
+         var far = Longest(unit) >= LongRange;
+         var (across, deep) = (Math.Min(unit.Models.Count, Deploying.PerRow(unit.Models.Count)) * (unit.Models.Max(m => Math.Max(m.Slot.Base.A, m.Slot.Base.B)) + 0.25) / 2, unit.Models.Max(m => m.Slot.Base.A) / 2);
+         // The block as a few points: its middle, ends and corners.
+@@ -28,7 +40,8 @@ static class Deployment
+             var worth = -at.DistanceTo(goal) * (far ? 0.4 : 1);
+             if (Any(battle.BadGround)) worth -= 25;
+             if (Containment.VolumesContaining(Dot(at), battle.Cover).Count > 0) worth += far ? 8 : 4;
+-            foreach (var enemy in battle.Theirs) if (enemy.EdgeFrom(at, 1) <= Math.Max(enemy.Rush, enemy.Advance + enemy.Longest)) worth -= 3;
++            if (weights.Counters > 0) worth += weights.Counters * line.Meets(owed.Unit, at);
++            else foreach (var enemy in battle.Theirs) if (enemy.EdgeFrom(at, 1) <= Math.Max(enemy.Rush, enemy.Advance + enemy.Longest)) worth -= 3;
+             foreach (var friend in battle.Mine) if (friend.EdgeFrom(at, across) < Room) worth -= 4;
+             return worth;
+         }
+@@ -38,14 +51,4 @@ static class Deployment
+     static PlacedModel Dot(Point2 at) => new(new ModelBody(Base.Circle(0.1), 0.1), new Placement(new Point3(at.X, at.Y, 0), new Yaw(0)));
+ 
+     static double Longest(UnitView u) => u.Models.SelectMany(m => m.Slot.Weapons).Select(w => Arm.Of(w, 4, []).Range ?? 0).DefaultIfEmpty(0).Max();
+-
+-    /// <summary>The marker with the fewest of its own units nearest to it, the one nearest its own side of those.</summary>
+-    static Point2 Goal(Battle battle)
+-    {
+-        var s = battle.Situation;
+-        var middle = new Point2(s.Size.Width / 2, s.Size.Length / 2);
+-        if (s.Markers.Count == 0) return middle;
+-        var claims = battle.Mine.GroupBy(f => s.Markers.MinBy(m => Markers.Edge(f, f.Places, m.Position.Horizontal))!.Id).ToDictionary(g => g.Key, g => g.Count());
+-        return s.Markers.OrderBy(m => claims.GetValueOrDefault(m.Id)).ThenBy(m => m.Position.Horizontal.DistanceTo(middle)).First().Position.Horizontal;
+-    }
+ }
+diff --git a/ai/Thinking/Lineup.cs b/ai/Thinking/Lineup.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..820a2ccaa2d400958b5bb16b127b558ee4337b7e
+--- /dev/null
++++ b/ai/Thinking/Lineup.cs
+@@ -0,0 +1,139 @@
++using Tabletop.Content;
++using Tabletop.Geometry;
++using Tabletop.Protocol;
++
++namespace Tabletop.Ai.Thinking;
++
++/// <summary>Who of the army belongs where in its line: at the heart of the table, on a flank, or across from an enemy it beats. Both armies are read from
++/// their lists, so units still to be set down count too.</summary>
++sealed class Lineup
++{
++    /// <summary>A Rush of so many inches is fast: 12" is any unit's, 16" a Fast one's.</summary>
++    const double Fast = 15;
++    /// <summary>How near objectives lie that make one heart, in inches.</summary>
++    const double Near = 18;
++
++    readonly Situation _s;
++    readonly Weights _weights;
++    readonly Dictionary<Guid, Force> _forces = [];
++    readonly Dictionary<(Guid, Guid), (double Melee, double Shooting)> _known = [];
++    readonly Dictionary<Guid, double> _threat = [];
++    IReadOnlyList<(Force Enemy, Point2 At, Terrain.Way Way)>? _down;
++    readonly Battle _battle;
++    readonly Deadline _deadline;
++    readonly Point2 _middle, _own;
++    readonly bool _wide;        // the line runs along the table's width
++    readonly double _lasts;
++
++    public Lineup(Battle battle, Weights weights, Deadline deadline)
++    {
++        (_s, _weights, _battle, _deadline) = (battle.Situation, weights, battle, deadline);
++        _middle = new Point2(_s.Size.Width / 2, _s.Size.Length / 2);
++        foreach (var u in _s.Units.Values) if (u.Models.Count > 0) _forces[u.Id] = Force.Waiting(u, _s.Rules);
++        _lasts = Mine.Select(Lasts).DefaultIfEmpty(0).Average();
++        var zone = _s.Zones.FirstOrDefault(z => z.TeamOrdinal == _s.TeamOrdinal);
++        var corners = zone is null ? [] : ZoneStyles.Resolve(zone.Shape, _s.Size, _s.Legs).SelectMany(p => p.Vertices).ToList();
++        _own = corners.Count == 0 ? new Point2(_middle.X, 0) : new Point2((corners.Min(c => c.X) + corners.Max(c => c.X)) / 2, (corners.Min(c => c.Y) + corners.Max(c => c.Y)) / 2);
++        _wide = Math.Abs(_own.Y - _middle.Y) >= Math.Abs(_own.X - _middle.X);
++        if (weights.Counters <= 0) return;
++        // An enemy is as much of a target as what it does to the army, whatever it costs: the average one counts for its points.
++        foreach (var e in Theirs) _threat[e.Id] = Mine.Select(m => m.WorthOf(Math.Min(m.WoundsLeft, Math.Max(Wounds.Melee(e, m, charging: true), Shots(e, m))), weights)).DefaultIfEmpty(0).Average();
++        var (mean, points) = (_threat.Values.DefaultIfEmpty(0).Average(), Theirs.Select(e => e.Points).DefaultIfEmpty(0).Average());
++        foreach (var e in Theirs) _threat[e.Id] = mean <= 0 ? points : _threat[e.Id] / mean * points;
++    }
++
++    /// <summary>The enemies that are down, and the ways to each: read when a place is first weighed, as picking who goes next needs none.</summary>
++    IReadOnlyList<(Force Enemy, Point2 At, Terrain.Way Way)> Down()
++    {
++        if (_battle.Theirs.Count == 0) return [];
++        var ground = new Terrain(_battle, _deadline);
++        return [.. _battle.Theirs.Select(e => (_forces[e.Id], e.Centre, ground.To(e.Centre, _deadline)))];
++    }
++
++    IEnumerable<Force> Mine => _forces.Values.Where(f => f.Team == _s.Team);
++    IEnumerable<Force> Theirs => _forces.Values.Where(f => f.Team != _s.Team);
++
++    /// <summary>The hits it takes to remove a unit, about.</summary>
++    static double Lasts(Force f) => f.WoundsLeft * 6.0 / Math.Max(1, f.Defense - 1);
++
++    public bool IsFast(Guid unit) => _forces[unit].Rush >= Fast;
++    /// <summary>One for the thick of it: it does not get about, and it lasts longer than most of the army or has to come to blows to do anything.</summary>
++    public bool IsAnchor(Guid unit) => _forces[unit] is var f && !IsFast(unit) && (f.Longest <= 0 || Lasts(f) >= _lasts);
++
++    /// <summary>Fast, and yet one for the thick of it: it lasts longer than most of the army and only fights hand to hand.</summary>
++    public bool IsTorn(Guid unit) => _forces[unit] is var f && IsFast(unit) && f.Longest <= 0 && Lasts(f) >= _lasts;
++
++    /// <summary>The middle of its own zone's depth, across from a point.</summary>
++    Point2 Facing(Point2 at) => _wide ? new Point2(at.X, _own.Y) : new Point2(_own.X, at.Y);
++
++    double Across(Point2 a, Point2 b) => Math.Abs(_wide ? a.X - b.X : a.Y - b.Y);
++
++    /// <summary>The marker with the most others about it, the table's middle counting for half a one.</summary>
++    Marker Heart() => _s.Markers.MaxBy(m => _s.Markers.Sum(o => Math.Pow(0.5, o.Position.Horizontal.DistanceTo(m.Position.Horizontal) / Near)) + 0.5 * Math.Pow(0.5, _middle.DistanceTo(m.Position.Horizontal) / Near))!;
++
++    /// <summary>The marker a unit is set down for.</summary>
++    public Point2 Goal(Battle battle, Guid unit)
++    {
++        if (_s.Markers.Count == 0) return _middle;
++        // Across from it: the zone is far from most markers, and one beside another's line would take the unit for its own by the distance alone.
++        var claims = battle.Mine.GroupBy(f => (_weights.Spreads
++                ? _s.Markers.OrderBy(m => Across(f.Centre, m.Position.Horizontal)).ThenBy(m => f.Centre.DistanceTo(m.Position.Horizontal)).First()
++                : _s.Markers.MinBy(m => Markers.Edge(f, f.Places, m.Position.Horizontal))!).Id).ToDictionary(g => g.Key, g => g.Count());
++        var heart = Heart().Position.Horizontal;
++        if (_weights.Anchors && IsAnchor(unit)) return heart;
++        var least = _s.Markers.OrderBy(m => claims.GetValueOrDefault(m.Id));
++        if (_weights.Flanks && IsFast(unit))
++        {
++            var wing = least.ThenByDescending(m => Across(m.Position.Horizontal, heart)).First().Position.Horizontal;
++            // One that is fit for both goes where the better enemy to take out is; to the flank when that is no matter.
++            return _weights.Anchors && _weights.Counters > 0 && IsTorn(unit) && Meets(unit, Facing(heart)) > Meets(unit, Facing(wing)) + 1 ? heart : wing;
++        }
++        return least.ThenBy(m => m.Position.Horizontal.DistanceTo(_middle)).First().Position.Horizontal;
++    }
++
++    static double Shots(Force from, Force to)
++    {
++        var target = to.AsTarget(false);
++        return from.Bodies.Sum(b => b.Arms.Where(a => a.Range is not null).Sum(a => Wounds.Expect(a, target, distance: a.Range!.Value)));
++    }
++
++    /// <summary>How surely one activation takes a unit out, by a charge and by shooting: whole when it is destroyed, half when it is brought to half its wounds, where
++    /// it tests and may be Shaken or rout. Wounds that do neither count for next to nothing.</summary>
++    (double Melee, double Shooting) TakesOut(Force from, Force to)
++    {
++        if (_known.TryGetValue((from.Id, to.Id), out var known)) return known;
++        double Chance(double wounds) => wounds <= 0 ? 0 : (Wounds.Of(wounds, to.WoundsLeft).Destroys + Wounds.Of(wounds, to.WoundsLeft / 2.0).Destroys) / 2;
++        return _known[(from.Id, to.Id)] = (Chance(Wounds.Melee(from, to, charging: true)), Chance(Shots(from, to)));
++    }
++
++    /// <summary>The same from where each stands, less the farther it still has to come: on foot to charge, straight to shoot.</summary>
++    double Reaches(Force from, Force to, double way, double straight)
++    {
++        var (melee, shooting) = TakesOut(from, to);
++        double Late(double chance, double gap, double reach) => chance * Math.Pow(_weights.Farther, Math.Max(0, gap - reach) / from.Rush);
++        return Math.Max(Late(melee, way, from.Charges(to)), Late(shooting, straight, from.Advance + from.Longest));
++    }
++
++    /// <summary>What a unit there has across from it, in points: the enemy that threatens the army the most of those it can take out or cripple in one activation, less
++    /// itself where an enemy can do that to it.</summary>
++    public double Meets(Guid unit, Point2 at)
++    {
++        var mine = _forces[unit];
++        var (gives, takes) = (0.0, 0.0);
++        foreach (var (enemy, there, way) in _down ??= Down())
++        {
++            var straight = at.DistanceTo(there);
++            gives = Math.Max(gives, _threat[enemy.Id] * Reaches(mine, enemy, way.From(at, mine.Flying), straight));
++            takes = Math.Max(takes, mine.Points * Reaches(enemy, mine, way.From(at, enemy.Flying), straight));
++        }
++        return gives - _weights.Taken * takes;
++    }
++
++    /// <summary>What a unit gains by waiting: the most threatening enemy it can take out that is still to be set down.</summary>
++    public double Waits(Guid unit) => Theirs.Where(e => _s.Units[e.Id].Standing.Count == 0 && !e.View.Conditions.Contains(Force.SetAsideCondition))
++        .Select(e => _threat[e.Id] * (TakesOut(_forces[unit], e) is var (melee, shooting) ? Math.Max(melee, shooting) : 0)).DefaultIfEmpty(0).Max();
++
++    /// <summary>For a look at what it makes of two lists: each of mine against each of theirs.</summary>
++    internal IEnumerable<(Force Mine, Force Enemy, double Threat, double Chance)> Matches() =>
++        Mine.SelectMany(m => Theirs.Select(e => (m, e, _threat[e.Id], TakesOut(m, e) is var (melee, shooting) ? Math.Max(melee, shooting) : 0)));
++}
+diff --git a/ai/Thinking/Weights.cs b/ai/Thinking/Weights.cs
+index d0c8e22900698598c28fe1534b2055a9305b80a2..87245523dbc666081418352f4ae81eaf6074fde0 100644
+--- a/ai/Thinking/Weights.cs
++++ b/ai/Thinking/Weights.cs
+@@ -80,6 +80,17 @@ public sealed record Weights
+     public int LooksFrom { get; init; } = 2;
+     /// <summary>A charge brings every model it can into the fight; else one model in contact and the rest behind it as they stood.</summary>
+     public bool Crowds { get; init; }
++    /// <summary>Setting down, a unit counts for the marker it stands across from; else for the one nearest it, which is often not the one it was set down for.</summary>
++    public bool Spreads { get; init; }
++    /// <summary>Units that are not fast and last long, or only fight hand to hand, are set down at the heart of the markers.</summary>
++    public bool Anchors { get; init; }
++    /// <summary>Fast units are set down for the outermost markers.</summary>
++    public bool Flanks { get; init; }
++    /// <summary>Setting down, the inches a point is worth of the enemy across from it that a unit can take out or cripple in one activation, by how much that enemy threatens the army,
++    /// less the unit itself where an enemy can do that to it. None: each enemy that reaches it counts alike.</summary>
++    public double Counters { get; init; }
++    /// <summary>Units are set down anywhere: what setting down is worth is measured against it.</summary>
++    public bool Scatters { get; init; }
+     /// <summary>How both sides play in what it looks ahead to.</summary>
+     public Habits Habits { get; init; } = new();
+     /// <summary>Easy's share of activations picked among the next few plans, and how many those are.</summary>
+diff --git a/tests/Tabletop.Ai.Tests/LineupTests.cs b/tests/Tabletop.Ai.Tests/LineupTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0c8db7817ed13506e0c70297e50459dc8c43f2c8
+--- /dev/null
++++ b/tests/Tabletop.Ai.Tests/LineupTests.cs
+@@ -0,0 +1,154 @@
++using Tabletop.Ai.Thinking;
++using Tabletop.Content;
++using Tabletop.Geometry;
++using Tabletop.Protocol;
++
++namespace Tabletop.Ai.Tests;
++
++/// <summary>Where a unit is set down, for a level that gives its units a place in the line.</summary>
++public class LineupTests
++{
++    static readonly Weights Plain = Weights.Medium;
++    static Deadline Time => Deadline.In(TimeSpan.FromSeconds(5));
++    static Marker Objective(double x, double y) => new(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(x, y, 0), new Yaw(0), 1.5, null, VisualRef.OfBuiltin("objective"));
++    // As on a table of the simulator's: two objectives close together on the right, one alone on the far left.
++    static readonly Marker[] Lopsided = [Objective(6, 21), Objective(61, 14), Objective(50, 30)];
++
++    static Unit With(Unit u, params (string Name, int? X)[] rules) => u with { Models = [.. u.Models.Select(m => m with { Properties = [.. m.Properties, .. rules.Select(r => new PropertyInstance(r.Name, r.X))] })] };
++    static Unit Unarmed(Unit u) => u with { Models = [.. u.Models.Select(m => m with { Weapons = [.. m.Weapons.Where(w => !w.Stats.ContainsKey("Range"))] })] };
++
++    /// <summary>Sets a unit down as the AI would and gives the middle of where it stands.</summary>
++    static Point2 SetDown(TestGame g, Unit unit)
++    {
++        var ask = g.Open(AskQuestions.Deploy, new PieceSelection([unit.Id], 1, 1));
++        g.Close(ask, new SelectedPieces([unit.Id]));
++        var moves = Assert.IsType<MoveModels>(g.Player.Decide(TimeSpan.FromSeconds(5), default)!.Command).Moves;
++        g.Play(new ModelsMoved(moves));
++        g.Play(new TurnEnded(g.MyTeam, false, []));
++        var at = moves.Select(m => ((OnTable)m.To).Placement.Position.Horizontal).ToList();
++        return new Point2(at.Average(p => p.X), at.Average(p => p.Y));
++    }
++
++    static TestGame Game(Weights w, IReadOnlyList<Marker>? markers = null, Func<Army, Army>? mine = null, Func<Army, Army>? theirs = null, IReadOnlyList<TerrainPlacement>? terrain = null)
++    {
++        var g = new TestGame(markers: markers ?? Lopsided, deploy: true, weights: w, mine: mine, theirs: theirs, terrain: terrain);
++        g.Facts();
++        return g;
++    }
++
++    static double Nearest(IEnumerable<Point2> at, Marker m) => at.Min(p => Math.Abs(p.X - m.Position.X));
++
++    [Fact]
++    public void Every_objective_gets_a_unit_across_from_it_where_they_lie_unevenly()
++    {
++        IReadOnlyList<Point2> All(Weights w) { var g = Game(w); return [.. g.MyUnits.Take(3).Select(u => SetDown(g, u))]; }
++        Assert.All(Lopsided, m => Assert.True(Nearest(All(Plain with { Spreads = true }), m) <= 8));
++        Assert.Contains(Lopsided, m => Nearest(All(Plain), m) > 25);      // as it is, the one alone gets none
++    }
++
++    [Fact]
++    public void Who_is_fast_and_who_is_for_the_middle()
++    {
++        var g = Game(Plain, mine: a => a with { Units = [With(a.Units[1], ("Fast", null)), With(Unarmed(a.Units[2]), ("Tough", 1)), With(a.Units[1] with { Id = Guid.CreateVersion7(), Models = [.. a.Units[1].Models.Take(1).Select(m => m with { Id = Guid.CreateVersion7() })] })] });
++        var line = new Lineup(g.Table(), Plain, Time);
++        var (fast, blows, few) = (g.MyUnits[0].Id, g.MyUnits[1].Id, g.MyUnits[2].Id);
++        Assert.True(line.IsFast(fast) && !line.IsAnchor(fast));
++        Assert.True(!line.IsFast(blows) && line.IsAnchor(blows));       // it only fights hand to hand
++        Assert.True(!line.IsFast(few) && !line.IsAnchor(few));          // it shoots, and one model does not last
++    }
++
++    [Fact]
++    public void One_that_lasts_goes_to_the_heart_of_the_objectives()
++    {
++        Marker[] markers = [Objective(8, 24), Objective(36, 24), Objective(58, 20), Objective(64, 28), Objective(66, 18)];
++        var w = Plain with { Spreads = true };
++        Point2 Of(Weights weights) { var g = Game(weights, markers, a => a with { Units = [With(a.Units[1], ("Tough", 6)), a.Units[2]] }); return SetDown(g, g.MyUnits[0]); }
++        Assert.InRange(Of(w with { Anchors = true }).X, 55, 68);
++        Assert.InRange(Of(w).X, 30, 42);
++    }
++
++    [Fact]
++    public void A_fast_one_takes_a_flank()
++    {
++        Marker[] markers = [Objective(8, 24), Objective(36, 24), Objective(60, 24)];
++        var w = Plain with { Spreads = true };
++        Point2 Of(Weights weights) { var g = Game(weights, markers, a => a with { Units = [With(a.Units[1], ("Fast", null)), a.Units[2]] }); return SetDown(g, g.MyUnits[0]); }
++        Assert.InRange(Of(w with { Flanks = true }).X, 0, 16);
++        Assert.InRange(Of(w).X, 30, 42);
++    }
++
++    [Theory, InlineData(36, 28, 44), InlineData(8, 0, 20), InlineData(null, 0, 20), InlineData(36, 0, 20, 5)]
++    public void A_tough_fast_one_goes_where_the_enemy_it_can_take_out_is(int? enemyAt, double from, double to, int models = 1)
++    {
++        // The heart is the objective in the middle, its flank the one on the left: the right one has a unit already.
++        Marker[] markers = [Objective(8, 24), Objective(36, 24), Objective(64, 24)];
++        var g = Game(Plain with { Spreads = true, Anchors = true, Flanks = true, Counters = 0.15 }, markers,
++            mine: a => a with { Units = [With(Unarmed(a.Units[2]), ("Fast", null), ("Tough", 6)), a.Units[1]] },
++            theirs: a => a with { Units = [Unarmed(a.Units[2]) with { Models = [.. a.Units[2].Models.Take(models)] }] });      // one it takes out, five it does not
++        g.Player.Receive(new ModelFacts(g.Board.Armies.SelectMany(a => a.Snapshot.Units).SelectMany(u => u.Models).ToDictionary(m => m.Id, m => m.Properties.LastOrDefault(p => p.Name == "Tough")?.Parameter ?? 1)));
++        g.Stand(g.MyUnits[1], 62, 6);
++        if (enemyAt is { } x) g.Stand(g.TheirUnits[0], x - 3, 38);
++        var line = new Lineup(g.Table(), Plain with { Spreads = true, Anchors = true, Flanks = true, Counters = 0.15 }, Time);
++        Assert.True(line.IsTorn(g.MyUnits[0].Id));
++        Assert.InRange(line.Goal(g.Table(), g.MyUnits[0].Id).X, from, to);
++    }
++
++    [Theory, InlineData(12), InlineData(60)]
++    public void One_that_beats_an_enemy_is_set_down_across_from_it(double x)
++    {
++        // Theirs is worth a lot and helpless; mine cuts through it.
++        var g = Game(Plain with { Counters = 1 }, [Objective(36, 24)], theirs: a => a with { Units = [Unarmed(a.Units[1]) with { Points = 400 }, a.Units[2]] });
++        g.Stand(g.TheirUnits[0], x - 3, 40);
++        // In reach of it, and no farther from the objective in the middle than that takes.
++        var at = SetDown(g, g.MyUnits[0]).X;
++        Assert.True(Math.Abs(at - x) < 14 && Math.Abs(at - 36) > 6, $"{at}");
++    }
++
++    [Fact]
++    public void It_is_set_down_for_the_one_it_can_take_out_and_not_for_one_it_only_scratches()
++    {
++        // The tough one is the bigger threat by far, and out of reach of one attack; the frail one is not.
++        var g = Game(Plain with { Counters = 1 }, [Objective(36, 24)], mine: a => a with { Units = [Unarmed(a.Units[1]), a.Units[2]] },
++            theirs: a => a with { Units = [With(a.Units[1], ("Tough", 12)), Unarmed(a.Units[2]) with { Models = [.. a.Units[2].Models.Take(1)] }] });
++        g.Stand(g.TheirUnits[0], 8, 40); g.Stand(g.TheirUnits[1], 62, 40);
++        g.Player.Receive(new ModelFacts(g.Board.Armies.SelectMany(a => a.Snapshot.Units).SelectMany(u => u.Models).ToDictionary(m => m.Id, m => m.Properties.LastOrDefault(p => p.Name == "Tough")?.Parameter ?? 1)));
++        var by = new Lineup(g.Table(), Plain with { Counters = 1 }, Time).Matches().Where(m => m.Mine.Id == g.MyUnits[0].Id).ToDictionary(m => m.Enemy.Id);
++        Assert.True(by[g.TheirUnits[0].Id].Threat > by[g.TheirUnits[1].Id].Threat);
++        Assert.InRange(by[g.TheirUnits[0].Id].Chance, 0, 0.05);
++        Assert.InRange(by[g.TheirUnits[1].Id].Chance, 0.5, 1);
++        var line = new Lineup(g.Table(), Plain with { Counters = 1 }, Time);
++        Assert.True(line.Meets(g.MyUnits[0].Id, new Point2(62, 8)) > line.Meets(g.MyUnits[0].Id, new Point2(8, 8)) + 5);
++        Assert.InRange(SetDown(g, g.MyUnits[0]).X, 38, 72);     // the objective is at 36
++    }
++
++    [Fact]
++    public void One_waits_for_the_enemy_it_beats_and_not_for_one_held_back()
++    {
++        var g = Game(Plain with { Counters = 0.2 });
++        var unit = g.MyUnits[0].Id;
++        double Waits() => new Lineup(g.Table(), Plain with { Counters = 0.2 }, Time).Waits(unit);
++        Assert.True(Waits() > 0);
++        foreach (var u in g.TheirUnits.Skip(1)) g.Play(new ConditionSet(new Subject(SubjectKind.Unit, u.Id), Force.SetAsideCondition, true));
++        Assert.True(Waits() > 0);
++        g.Stand(g.TheirUnits[0], 30, 40);
++        Assert.Equal(0, Waits());
++    }
++
++    [Fact]
++    public void A_wall_in_the_way_makes_an_enemy_worth_less()
++    {
++        var wall = new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfBuiltin("wall"), new Point3(36, 24, 0), new Yaw(0), 1,
++            [new TerrainVolume(Guid.CreateVersion7(), new Volume(VolumeKind.Solid, Footprint.Rect(50, 2), new Point2(0, 0), new Yaw(0), 0, 6, TerrainDeclarations.Impassable, null))]);
++        double Of(IReadOnlyList<TerrainPlacement> terrain)
++        {
++            var g = Game(Plain with { Counters = 1 }, [Objective(36, 24)], mine: a => a with { Units = [Unarmed(a.Units[1]), a.Units[2]] }, theirs: a => a with { Units = [Unarmed(a.Units[1])] }, terrain: terrain);
++            g.Stand(g.TheirUnits[0], 33, 40);
++            return new Lineup(g.Table(), Plain with { Counters = 1, Taken = 0 }, Time).Meets(g.MyUnits[0].Id, new Point2(36, 8));
++        }
++        Assert.True(Of([wall]) < Of([]) * 0.8);
++    }
++
++    [Fact]
++    public void No_level_does_any_of_it_yet() => Assert.All([Weights.First, Weights.Medium, Weights.Hard],
++        w => Assert.True(!w.Spreads && !w.Anchors && !w.Flanks && !w.Scatters && w.Counters == 0));
++}
+diff --git a/tests/Tabletop.Ai.Tests/TestGame.cs b/tests/Tabletop.Ai.Tests/TestGame.cs
+index 31d6e2ecb62c4dcdf07b6b16a168292b6d37bb1d..e4746b740ca546f2e5a1892f9234b765a94d8692 100644
+--- a/tests/Tabletop.Ai.Tests/TestGame.cs
++++ b/tests/Tabletop.Ai.Tests/TestGame.cs
+@@ -16,7 +16,7 @@ sealed class TestGame
+     long _seq;
+ 
+     public TestGame(bool person = true, IReadOnlyList<TerrainPlacement>? terrain = null, IReadOnlyList<Marker>? markers = null,
+-        ComputerLevel level = ComputerLevel.Medium, bool deploy = false, Func<Army, Army>? theirs = null, Func<Army, Army>? mine = null)
++        ComputerLevel level = ComputerLevel.Medium, bool deploy = false, Func<Army, Army>? theirs = null, Func<Army, Army>? mine = null, Weights? weights = null)
+     {
+         Game = new GameInfo(Guid.CreateVersion7(), "Test", GameStatus.Playing, Theirs, RuleSets.Gf360Id, "hash", SchedulerShape.AlternatingActivation, Enforcement.Strict,
+             false, 0, [new Team(TheirTeam, 1), new Team(MyTeam, 2)],
+@@ -29,7 +29,7 @@ sealed class TestGame
+             new ArmyInPlay(Theirs, ArmySnapshot.Of(theirs?.Invoke(enemy) ?? enemy, Guid.CreateVersion7())),
+             new ArmyInPlay(Mine, ArmySnapshot.Of(mine?.Invoke(own) ?? own, Guid.CreateVersion7())),
+         ]);
+-        Player = new ComputerPlayer(level, 1);
++        Player = new ComputerPlayer(level, 1, weights);
+         Player.Receive(new Welcome(Mine, Game));
+         Player.Receive(new BoardMessage(Board));
+         if (deploy) Play(new PhaseStarted("deployment"));

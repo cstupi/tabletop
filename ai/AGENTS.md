@@ -71,5 +71,5 @@ TABLETOP_WRITE_AI_ARMY=1 dotnet test tests/Tabletop.Management.Tests --filter Co
 
 - `docs/superpowers/specs/2026-12-26-ai-opponent-design.md`, `docs/superpowers/specs/2026-12-27-ai-armies-and-levels-design.md`
 - `scripts/AiLab/experiments.md`: what has been tried on the AI, on which code, and what it scored. Read *Where things stand* before
-  tuning, and add an entry after. Its games and the code that played them are beside it (`scripts/AiLab/games/`, `code/`).
+  tuning, and add an entry after. An entry has the commands that play it again, and its code is beside the log (`scripts/AiLab/code/`).
 - `.claude/skills/ai-experiment/SKILL.md`: how an experiment on the AI is run, from the question to its entry in the log.
