@@ -1,0 +1,455 @@
+The AI lab's code e54639a8: what it adds to main at c31ed5b9, in what a build of sim reads and in the tests.
+  Measure what two units could do together at each decision of the look-ahead
+  Name the follow-up apart from the target
+  Start a pair of activations where the two are told better than the plan taken, off by default
+base c31ed5b9b124d98aa1ed368416b4114f119363af
+sources d0345e958a59
+
+diff --git a/ai/ComputerPlayer.cs b/ai/ComputerPlayer.cs
+index ffb6f40bb13d9e2096fdeeb9bd51828236f10319..9c1fda7a981b17086add978b7f46679aa8945d69 100644
+--- a/ai/ComputerPlayer.cs
++++ b/ai/ComputerPlayer.cs
+@@ -31,6 +31,8 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
+     long _planned;
+     /// <summary>The move question the plan steered: any later move in the activation (a consolidation) is weighed afresh.</summary>
+     Guid? _steered;
++    /// <summary>What a friend is to do next after the last activation, and the round it holds for.</summary>
++    (Follow Then, int Round)? _next;
+ 
+     public ComputerLevel Level { get; } = level;
+ 
+@@ -42,7 +44,7 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
+         lock (_gate)
+         {
+             _following.Receive(message);
+-            if (message is EventsMessage { Events: { } events } && events.Any(e => e.Payload is Undone u && u.ToSeq <= _planned)) _plan = null;
++            if (message is EventsMessage { Events: { } events } && events.Any(e => e.Payload is Undone u && u.ToSeq <= _planned)) (_plan, _next) = (null, null);
+         }
+     }
+ 
+@@ -77,7 +79,15 @@ public sealed class ComputerPlayer(ComputerLevel level, ulong seed, Weights? wei
+             _steered = null;
+             _planned = s.Seq;
+             _plan = Levels.Pick(ranked, Level, weighed, new Random(unchecked((int)(seed * 0x9E3779B97F4A7C15 >> 33) ^ (int)s.Seq)));
+-            Watch?.Invoke(Decided.By(battle, asWeighed, _plan, seen!));
++            if (weighed.Pairs > 0)
++            {
++                var seeds = unchecked((int)seed ^ (int)s.Seq);
++                var then = _next is { } next && next.Round == s.Round && weighed.Follows ? Pairs.Following(battle, asWeighed, next.Then) : null;
++                (_plan, var follow) = then is not null ? (then, null) : Pairs.Better(battle, weighed, asWeighed, _plan, seeds, deadline);
++                if (stop.IsCancellationRequested) return null;
++                _next = follow is { } f ? (f, s.Round) : null;
++            }
++            if (Watch is not null) Watch(Decided.By(battle, asWeighed, _plan, seen!) with { Note = Pairs.Of(battle, weighed, asWeighed, _plan, unchecked((int)seed ^ (int)s.Seq)) });
+             // Offered Activate alone, the unit has a choice to make first: its action is asked after it, and carries the reason.
+             var acts = $"{_plan.Unit.Id:N}/{_plan.Action}";
+             var offered = choices.Any(c => c.Id == acts);
+diff --git a/ai/Thinking/Decided.cs b/ai/Thinking/Decided.cs
+index 0c098a3168e4a4aab74e1b6478dc8f0e6b1055d6..6e8ed9778b459ff35fe70ab42f0a8d6cd8167d1c 100644
+--- a/ai/Thinking/Decided.cs
++++ b/ai/Thinking/Decided.cs
+@@ -7,6 +7,9 @@ namespace Tabletop.Ai.Thinking;
+ public sealed record Decided(int Round, long Seq, int Ranked, int Tried, int Place, double Score, double BestScore, string Action, string BestAction, bool SameUnit, bool SameMove,
+     Glance? Taken, Glance? Best, Standing Mine, Standing Theirs, bool EachRound)
+ {
++    /// <summary>What else was measured there, for the trace to write as it is.</summary>
++    public object? Note { get; init; }
++
+     /// <summary>Of the plan taken, among the plans as the weighing ranked them and what looking ahead saw of them.</summary>
+     internal static Decided By(Battle battle, IReadOnlyList<Plan> ranked, Plan taken, IReadOnlyList<(Plan Plan, Glance Glance)> seen)
+     {
+diff --git a/ai/Thinking/Pairs.cs b/ai/Thinking/Pairs.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..2ab65d2623c9371ac539df7a7734aa5c45fd590d
+--- /dev/null
++++ b/ai/Thinking/Pairs.cs
+@@ -0,0 +1,143 @@
++using System.Diagnostics;
++using Tabletop.Geometry;
++
++namespace Tabletop.Ai.Thinking;
++
++/// <summary>Two activations judged as one: a plan and what a friend does right after it, the enemy's answer between them. Every pair is chosen on some dice and told on others, so being
++/// picked out of many does not flatter it.</summary>
++static class Pairs
++{
++    const int First = 8, Second = 24, Third = 72, Fresh = 240;
++    const string Nothing = "alone";
++
++    sealed class Tried(Plan plan, Follow? then, string kind, double instinct)
++    {
++        public Plan Plan => plan;
++        public Follow? Then => then;
++        public string Kind => kind;
++        public double Instinct => instinct;
++        public double Sum;
++        public int Plays;
++        public double Worth => (Plays == 0 ? 0 : Sum / Plays) + instinct;
++    }
++
++    /// <summary>Every pair there is, tried: the plan taken with the best that could follow it, that plan with nothing named, and the best pair of each kind.</summary>
++    sealed class Search
++    {
++        readonly Skirmish _skirmish;
++        readonly int _seed;
++        public Tried Own { get; }
++        public Tried Alone { get; }
++        public IReadOnlyList<(Tried Best, int Count)> Kinds { get; }
++        public int Plans { get; }
++        public int Pairs { get; }
++
++        Search(Battle battle, Weights weights, IReadOnlyList<Plan> ranked, List<Plan> plans, Plan taken, List<Follow> follows, Skirmish skirmish, int seed, Deadline deadline)
++        {
++            (_skirmish, _seed) = (skirmish, seed);
++            var all = new List<Tried>();
++            foreach (var p in plans)
++            {
++                var instinct = weights.Instinct * Math.Max(-1, (p.Score - ranked[0].Score) / 200);
++                all.Add(new Tried(p, null, Nothing, instinct));
++                foreach (var f in follows) if (f.Unit != p.Unit.Id) all.Add(new Tried(p, f, Kind(battle, p, f), instinct));
++            }
++            Play(all, First, deadline);
++            (Plans, Pairs) = (plans.Count, all.Count);
++            Own = Best(all.Where(t => ReferenceEquals(t.Plan, taken)), deadline);
++            Alone = all.First(t => ReferenceEquals(t.Plan, taken) && t.Then is null);
++            Kinds = [.. all.GroupBy(t => t.Kind).Select(g => (Best(g, deadline), g.Count()))];
++        }
++
++        /// <summary>Null where nothing could follow, where it does not look ahead, and out of time.</summary>
++        public static Search? In(Battle battle, Weights weights, IReadOnlyList<Plan> ranked, Plan taken, int seed, Deadline deadline)
++        {
++            if (battle.Situation.Round < weights.LooksFrom || weights.Plays == 0 || deadline.Past) return null;
++            var plans = ranked.GroupBy(p => (p.Unit.Id, p.Action, p.Target?.Id, p.Marker)).SelectMany(g => g.Take(2)).Take(weights.Foresees).ToList();
++            if (!plans.Contains(taken)) plans.Add(taken);
++            var skirmish = new Skirmish(battle, weights, new Terrain(battle, deadline), deadline);
++            var follows = skirmish.Follows().ToList();
++            if (deadline.Past || !plans.Any(p => follows.Any(f => f.Unit != p.Unit.Id))) return null;
++            var search = new Search(battle, weights, ranked, plans, taken, follows, skirmish, seed, deadline);
++            return deadline.Past ? null : search;
++        }
++
++        // Every pair meets the same swings of luck, play for play.
++        Random Dice(int play) => new(unchecked(_seed * 397 + play * 7919));
++
++        void Play(IEnumerable<Tried> some, int plays, Deadline deadline)
++        {
++            foreach (var t in some) for (var i = 0; i < plays && !deadline.Past; i++, t.Plays++) t.Sum += _skirmish.Play(t.Plan, Dice(t.Plays), t.Then);
++        }
++
++        Tried Best(IEnumerable<Tried> some, Deadline deadline)
++        {
++            var left = some.OrderByDescending(t => t.Worth).Take(12).ToList();
++            Play(left.Where(t => t.Plays == First), Second, deadline);
++            left = [.. left.OrderByDescending(t => t.Worth).Take(3)];
++            Play(left.Where(t => t.Plays == First + Second), Third, deadline);
++            return left.MaxBy(t => t.Worth)!;
++        }
++
++        /// <summary>How it comes out on dice it was not chosen on: on average, and the share won.</summary>
++        public (double Mean, double Won) Told(Tried t)
++        {
++            var (sum, won) = (0.0, 0.0);
++            for (var i = 0; i < Fresh; i++) { var end = _skirmish.Play(t.Plan, Dice(1_000_000 + i), t.Then); sum += end; won += Math.Round(end * 2) / 2; }
++            return (sum / Fresh, won / Fresh);
++        }
++    }
++
++    /// <summary>The plan to take in place of the one taken and what a friend then does, when the two are worth more by <see cref="Weights.Pairs"/> than it with the best that could follow it,
++    /// both on the dice they were chosen on and on new ones. Else the plan as it was, with that follow-up.</summary>
++    public static (Plan Plan, Follow? Then) Better(Battle battle, Weights weights, IReadOnlyList<Plan> ranked, Plan taken, int seed, Deadline deadline)
++    {
++        if (Search.In(battle, weights, ranked, taken, seed, deadline) is not { } search) return (taken, null);
++        var (own, best) = (search.Own, search.Kinds.MaxBy(k => k.Best.Worth).Best);
++        var better = !ReferenceEquals(best.Plan, taken) && best.Worth - own.Worth >= weights.Pairs && search.Told(best).Mean + best.Instinct - search.Told(own).Mean - own.Instinct >= weights.Pairs;
++        return better ? (best.Plan, best.Then) : (taken, own.Then);
++    }
++
++    /// <summary>The plan that does what was to follow, the best of them as weighed: null when the unit can no longer do it.</summary>
++    public static Plan? Following(Battle battle, IReadOnlyList<Plan> ranked, Follow then) => ranked.Where(p => p.Unit.Id == then.Unit && then.How switch
++    {
++        Then.Charge => p.Action == Actions.Charge && p.Target?.Id == then.At,
++        Then.Shoot => p.Action != Actions.Charge && p.Target?.Id == then.At,
++        _ => p.Action != Actions.Charge && On(battle, p.Unit, p.Places, then.At),
++    }).MaxBy(p => p.Score);
++
++    /// <summary>What was found, for who watches: the best pair of each kind beside the plan taken with the best that could follow it.</summary>
++    public static object? Of(Battle battle, Weights weights, IReadOnlyList<Plan> ranked, Plan taken, int seed)
++    {
++        var clock = Stopwatch.StartNew();
++        if (Search.In(battle, weights, ranked, taken, seed, Deadline.In(TimeSpan.FromSeconds(20))) is not { } search) return null;
++        object Row(Tried t, int count)
++        {
++            var (mean, won) = search.Told(t);
++            return new
++            {
++                t.Kind, Count = count, Unit = t.Plan.Unit.Id, Name = t.Plan.Unit.View.Definition.Name, t.Plan.Action, Target = t.Plan.Target?.Id, t.Plan.Marker, Same = ReferenceEquals(t.Plan, taken),
++                Then = t.Then is { } f ? new { f.Unit, Name = battle.Situation.Units[f.Unit].Definition.Name, How = f.How.ToString(), f.At } : null,
++                Chose = Math.Round(t.Worth, 4), Mean = Math.Round(mean, 4), Won = Math.Round(won, 4), Instinct = Math.Round(t.Instinct, 4),
++            };
++        }
++        return new { Taken = Row(search.Own, 0), Alone = Row(search.Alone, 0), Kinds = search.Kinds.Select(k => Row(k.Best, k.Count)).ToList(), search.Plans, search.Pairs, Ms = clock.ElapsedMilliseconds };
++    }
++
++    static bool On(Battle battle, Force unit, IReadOnlyList<Point2> places, Guid marker) =>
++        Markers.Edge(unit, places, battle.Situation.Markers.First(m => m.Id == marker).Position.Horizontal) <= battle.Situation.MarkerRange;
++
++    /// <summary>How two activations help each other, in a word.</summary>
++    static string Kind(Battle battle, Plan plan, Follow then)
++    {
++        var s = battle.Situation;
++        var hit = plan.Target is null ? null : plan.Action == Actions.Charge ? "charge" : "shoot";
++        if (then.How == Then.Go)
++            return plan.Target is { } from && On(battle, from, from.Places, then.At) ? "clear+take" : On(battle, plan.Unit, plan.Places, then.At) ? "both to one" : "apart";
++        var blow = then.How == Then.Charge ? "charge" : "shoot";
++        if (plan.Target?.Id == then.At) return $"{hit}+{blow}";
++        var target = battle.All.First(f => f.Id == then.At);
++        if (s.Markers.Any(m => On(battle, target, target.Places, m.Id) && On(battle, plan.Unit, plan.Places, m.Id))) return "take+clear";
++        return hit is null ? "move+attack" : "two targets";
++    }
++}
+diff --git a/ai/Thinking/Skirmish.cs b/ai/Thinking/Skirmish.cs
+index 18fb63a235b7d290264b4dddd35c43be24bd90f0..b5decc7b11f53c71201905a572da6f5427aac80b 100644
+--- a/ai/Thinking/Skirmish.cs
++++ b/ai/Thinking/Skirmish.cs
+@@ -2,6 +2,10 @@ using Tabletop.Geometry;
+ 
+ namespace Tabletop.Ai.Thinking;
+ 
++/// <summary>What a unit does right after a friend: an enemy it charges or shoots, or a marker it goes to.</summary>
++enum Then { Charge, Shoot, Go }
++readonly record struct Follow(Guid Unit, Then How, Guid At);
++
+ /// <summary>
+ /// The rest of the game in rough: each unit a disc with wounds left, every attack an average with a swing, both sides taking turns to do what looks best to
+ /// them. One play takes well under a millisecond, so a plan is judged by how often the side comes out ahead after it. It is an estimate as <see cref="Wounds"/> is: it judges nothing,
+@@ -104,13 +108,34 @@ sealed class Skirmish
+     }
+ 
+     /// <summary>How the game ends for the side after a plan, played once: 1 won, 0 lost, a half drawn, with a little for how clearly.</summary>
+-    public double Play(Plan plan, Random random)
++    public double Play(Plan plan, Random random, Follow? then = null)
+     {
+-        var game = new Game(this, random);
++        var game = new Game(this, random, then);
+         game.Do(plan);
+         return game.End();
+     }
+ 
++    /// <summary>What each unit of the side still to act could do next, as things stand or once the enemy has come a move nearer.</summary>
++    public IEnumerable<Follow> Follows()
++    {
++        const double Nearer = 6;
++        for (var i = 0; i < _n; i++)
++        {
++            var (piece, now) = (_pieces[i], _start[i]);
++            if (!piece.Mine || now.Acted || now.Shaken || now.Off || now.Left <= 0) continue;
++            for (var j = 0; j < _n; j++)
++            {
++                if (_pieces[j].Mine || _start[j].Off || _start[j].Left <= 0) continue;
++                var gap = Math.Max(0, now.At.DistanceTo(_start[j].At) - piece.Radius - _pieces[j].Radius);
++                if (_charge[i * _n + j] > 0 && gap <= piece.Rush - _pieces[j].Shy + Nearer) yield return new(piece.Id, Then.Charge, _pieces[j].Id);
++                if (piece.Longest > 0 && gap <= piece.Longest + piece.Advance + Nearer) yield return new(piece.Id, Then.Shoot, _pieces[j].Id);
++            }
++            for (var k = 0; k < _ways.Length; k++)
++                if (_edges[i, k] <= _battle.Situation.MarkerRange || _ways[k].From(now.At, piece.Flying) - piece.Radius - _battle.Situation.MarkerRange <= piece.Rush)
++                    yield return new(piece.Id, Then.Go, _battle.Situation.Markers[k].Id);
++        }
++    }
++
+     /// <summary>One play from the position to the game's end.</summary>
+     sealed class Game
+     {
+@@ -122,9 +147,12 @@ sealed class Skirmish
+         double _scored;
+         /// <summary>The side that has first finished its activations this round: it opens the next.</summary>
+         bool? _done;
++        /// <summary>What the side does in its next activation, should it still be able to: after that it does what looks best again.</summary>
++        Follow? _then;
+ 
+-        public Game(Skirmish s, Random random)
++        public Game(Skirmish s, Random random, Follow? then)
+         {
++            _then = then;
+             (_s, _random, _now, _edge, _held, _scored) = (s, random, (Now[])s._start.Clone(), (double[,])s._edges.Clone(), (int[])s._held.Clone(), s._scored);
+         }
+ 
+@@ -175,6 +203,11 @@ sealed class Skirmish
+         /// <summary>One activation of a side: what looks best to it, or false with no unit left to act.</summary>
+         bool Act(bool mine, int round)
+         {
++            if (mine && _then is { } friend)
++            {
++                _then = null;
++                if (round == _s._round && Does(friend)) return true;
++            }
+             var h = _s._habits;
+             var (best, who, action, to) = (double.MinValue, -1, 0, -1);
+             void Offer(double worth, int i, int what, int at)
+@@ -226,6 +259,38 @@ sealed class Skirmish
+             return true;
+         }
+ 
++        /// <summary>The follow-up it was given, or false when it can no longer be done: the unit or its target is gone, or out of reach.</summary>
++        bool Does(Follow then)
++        {
++            if (!_s._index.TryGetValue(then.Unit, out var i) || !Ready(i) || _now[i].Shaken) return false;
++            var (piece, at) = (_s._pieces[i], _now[i].At);
++            if (then.How == Then.Go)
++            {
++                var k = 0;
++                while (_s._battle.Situation.Markers[k].Id != then.At) k++;
++                var range = _s._battle.Situation.MarkerRange;
++                if (_edge[i, k] <= range) { Do(i, 1, Best(i, at, 0).To); return true; }
++                var far = _s._ways[k].From(at, piece.Flying) - piece.Radius - range;
++                if (far > piece.Rush) return false;
++                Do(i, far <= piece.Advance ? 2 : 3, k);
++                return true;
++            }
++            if (!_s._index.TryGetValue(then.At, out var j) || _now[j].Off || _now[j].Left <= 0) return false;
++            if (then.How == Then.Charge)
++            {
++                if (Gap(i, at, j) > piece.Rush - _s._pieces[j].Shy || !piece.Flying && !_s._ground.Clear(at, _now[j].At)) return false;
++                Do(i, 4, j);
++                return true;
++            }
++            if (Shots(i, at, j) <= 0 || !_s._ground.Sees(at, _now[j].At))
++            {
++                if (Up(i, j) is not { } up || Shots(i, up, j) <= 0 || !_s._ground.Sees(up, _now[j].At)) return false;
++                Move(i, up);
++            }
++            Do(i, 1, j);
++            return true;
++        }
++
+         void Do(int i, int action, int to)
+         {
+             ref var u = ref _now[i];
+diff --git a/ai/Thinking/Weights.cs b/ai/Thinking/Weights.cs
+index d0c8e22900698598c28fe1534b2055a9305b80a2..32aa8162036eacb0b85e9cdace721cd8578d552c 100644
+--- a/ai/Thinking/Weights.cs
++++ b/ai/Thinking/Weights.cs
+@@ -78,6 +78,10 @@ public sealed record Weights
+     public double Instinct { get; init; } = 0.4;
+     /// <summary>The first round it looks ahead in: before that too much is still to come for the rough play to tell.</summary>
+     public int LooksFrom { get; init; } = 2;
++    /// <summary>How much more a plan and a friend's next move must be worth together, as a chance to win, to be started in place of the plan looking ahead took: 0 it does not look for
++    /// pairs. And whether the friend then does its part if it still can.</summary>
++    public double Pairs { get; init; } = 0;
++    public bool Follows { get; init; } = false;
+     /// <summary>A charge brings every model it can into the fight; else one model in contact and the rest behind it as they stood.</summary>
+     public bool Crowds { get; init; }
+     /// <summary>How both sides play in what it looks ahead to.</summary>
+diff --git a/sim/Computer/ComputerTrace.cs b/sim/Computer/ComputerTrace.cs
+index a4ad6306b63a150a4ef952b09f09e19078e9ca7d..80ad6ce4c3644a0f0a325220f7223711c9f7870a 100644
+--- a/sim/Computer/ComputerTrace.cs
++++ b/sim/Computer/ComputerTrace.cs
+@@ -26,7 +26,7 @@ public sealed class ComputerTrace(TextWriter output, string armyA, string armyB)
+     {
+         Seed = seed, ArmyA = armyA, ArmyB = armyB, Seat = seat, Team = team, Level = level, d.Round, d.Seq, d.Ranked, d.Tried, d.Place,
+         Score = Short(d.Score), BestScore = Short(d.BestScore), d.Action, d.BestAction, d.SameUnit, d.SameMove,
+-        Taken = Look(d.Taken), Best = Look(d.Best), Mine = Side(d.Mine), Theirs = Side(d.Theirs), d.EachRound,
++        Taken = Look(d.Taken), Best = Look(d.Best), Mine = Side(d.Mine), Theirs = Side(d.Theirs), d.EachRound, d.Note,
+     });
+ 
+     internal void Ended(ComputerResult r) => Write(new { r.Seed, ArmyA = armyA, ArmyB = armyB, Winner = r.Winner ?? "draw", r.Margin, Failed = r.Failure is not null });
+diff --git a/tests/Tabletop.Ai.Tests/PairsTests.cs b/tests/Tabletop.Ai.Tests/PairsTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f46aa6a5256d3fdd5eb65b37ccb9d4dfae0db77c
+--- /dev/null
++++ b/tests/Tabletop.Ai.Tests/PairsTests.cs
+@@ -0,0 +1,95 @@
++using Tabletop.Ai.Thinking;
++using Tabletop.Content;
++using Tabletop.Geometry;
++using Tabletop.Protocol;
++
++namespace Tabletop.Ai.Tests;
++
++/// <summary>Two activations judged as one: what a friend could do next, which pair is started, and what is made of it when the friend's turn comes.</summary>
++public class PairsTests
++{
++    static readonly Weights Looks = Weights.Medium with { Pairs = 0.02 };
++
++    static (TestGame Game, Battle Battle, IReadOnlyList<Plan> Plans) Position(int units = 3, int round = 2)
++    {
++        var g = new TestGame(markers: [new Marker(Guid.CreateVersion7(), MarkerKind.Objective, new Point3(36, 24, 0), new Yaw(0), 1.5, "1", VisualRef.OfBuiltin("marker"))]);
++        for (var i = 1; i <= units; i++) g.Stand(g.MyUnits[i], 10 + 12 * i, 14);
++        g.Stand(g.TheirUnits[1], 30, 30); g.Stand(g.TheirUnits[4], 44, 30);
++        g.Facts();
++        g.Play(new RoundStarted(round, [g.MyTeam, g.TheirTeam], []));
++        var battle = g.Table();
++        return (g, battle, Planner.Rank(battle, Looks, TestGame.Offers([.. g.MyUnits.Skip(1).Take(units)]), Soon, broad: true));
++    }
++
++    static Deadline Soon => Deadline.In(TimeSpan.FromSeconds(20));
++    static Skirmish Rough(Battle battle) => new(battle, Looks, new Terrain(battle, Soon), Soon);
++
++    [Fact]
++    public void A_friend_could_charge_or_shoot_an_enemy_or_go_to_the_marker()
++    {
++        var (g, battle, _) = Position();
++        var follows = Rough(battle).Follows().ToList();
++        Assert.All(follows, f => Assert.Contains(f.Unit, g.MyUnits.Skip(1).Take(3).Select(u => u.Id)));
++        Assert.Equal(new[] { Then.Charge, Then.Shoot, Then.Go }, follows.Select(f => f.How).Distinct().Order());
++        Assert.All(follows, f => Assert.Contains(f.At, f.How == Then.Go ? battle.Situation.Markers.Select(m => m.Id) : g.TheirUnits.Select(u => u.Id)));
++        Assert.Equal(follows.Count, follows.Distinct().Count());
++    }
++
++    /// <summary>Of a plan that leaves the marker to a friend, the friend that is told to go there wins it more often than one that shoots.</summary>
++    [Fact]
++    public void What_is_to_follow_is_what_follows()
++    {
++        var (g, battle, plans) = Position(units: 2, round: 4);
++        var rough = Rough(battle);
++        var still = plans.Where(p => p.Unit.Id == g.MyUnits[1].Id && !p.Moves).MaxBy(p => p.Score)!;
++        double Ends(Follow then) => Enumerable.Range(0, 300).Average(i => rough.Play(still, new Random(i), then));
++        var friend = g.MyUnits[2].Id;
++        Assert.True(Ends(new(friend, Then.Go, battle.Situation.Markers[0].Id)) > Ends(new(friend, Then.Shoot, g.TheirUnits[1].Id)) + 0.1);
++    }
++
++    [Fact]
++    public void What_cannot_follow_leaves_the_play_as_it_was()
++    {
++        var (g, battle, plans) = Position();
++        var rough = Rough(battle);
++        var gone = new Follow(g.MyUnits[2].Id, Then.Charge, g.TheirUnits[2].Id);      // an enemy that is not on the table
++        Assert.All(Enumerable.Range(0, 20), i => Assert.Equal(rough.Play(plans[0], new Random(i)), rough.Play(plans[0], new Random(i), gone)));
++    }
++
++    [Fact]
++    public void A_poor_plan_gives_way_to_a_pair_and_the_one_nothing_beats_stands()
++    {
++        var (_, battle, plans) = Position();
++        var (plan, then) = Pairs.Better(battle, Looks, plans, plans[^1], 1, Soon);
++        Assert.NotSame(plans[^1], plan);
++        Assert.NotNull(then);
++        Assert.NotEqual(plan.Unit.Id, then.Value.Unit);
++        Assert.Same(plans[^1], Pairs.Better(battle, Looks with { Pairs = 3 }, plans, plans[^1], 1, Soon).Plan);
++    }
++
++    [Fact]
++    public void The_last_unit_to_act_and_the_first_round_and_no_time_have_no_pair()
++    {
++        foreach (var (p, by) in new[] { (Position(units: 1), Soon), (Position(round: 1), Soon), (Position(), Deadline.In(TimeSpan.Zero)) })
++            Assert.Equal((p.Plans[^1], (Follow?)null), Pairs.Better(p.Battle, Looks, p.Plans, p.Plans[^1], 1, by));
++    }
++
++    [Fact]
++    public void The_friend_does_its_part_by_the_best_plan_that_does_it()
++    {
++        var (g, battle, plans) = Position();
++        var (friend, marker) = (g.MyUnits[2].Id, battle.Situation.Markers[0].Id);
++        var goes = Pairs.Following(battle, plans, new(friend, Then.Go, marker))!;
++        Assert.Equal(friend, goes.Unit.Id);
++        Assert.True(Markers.Edge(goes.Unit, goes.Places, battle.Situation.Markers[0].Position.Horizontal) <= battle.Situation.MarkerRange);
++        var shot = plans.Last(p => p.Unit.Id == friend && p.Target is not null && p.Action != Actions.Charge);
++        var shoots = Pairs.Following(battle, plans, new(friend, Then.Shoot, shot.Target!.Id))!;
++        Assert.Equal((friend, shot.Target.Id), (shoots.Unit.Id, shoots.Target!.Id));
++        Assert.NotEqual(Actions.Charge, shoots.Action);
++        Assert.True(shoots.Score >= shot.Score);
++        Assert.Null(Pairs.Following(battle, plans, new(friend, Then.Charge, g.TheirUnits[2].Id)));
++    }
++
++    [Fact]
++    public void Pairs_are_off_as_shipped() => Assert.All(new[] { Weights.First, Weights.Medium, Weights.Hard }, w => Assert.Equal((0.0, false), (w.Pairs, w.Follows)));
++}

@@ -202,18 +202,28 @@ class Rows(LabTest):
         v = self.cell("t/v", [game(s, "A" if s % 4 else "B") for s in range(1, 9)], meta="a=medium b=medium weights=Approach=0.9 armies=mirror")
         rows = [lab.row("Approach 0.9", [v], code="1234abcd"), lab.row(None, (), screen=("s/p", "Marker"), code="1234abcd"),
                 "| Played elsewhere | 1234abcd | 1..8 | 8 | +1.0 ±1.0 | +1.96 | `gone/cell` |"]
+        how = "\n```bash\n./scripts/ai-lab run t/v --weights Approach=0.9 --seeds 1..8\n./scripts/ai-lab run s/p1 --seeds 1..4\n```\n"
         log = os.path.join(self.home, "log.md")
-        lab.write(log, "# Log\n\n| What | Code | Seeds | Games | Gain | z | Cells |\n| --- | --- | --- | --- | --- | --- | --- |\n" + "\n".join(rows) + "\n")
+        lab.write(log, "# Log\n\n| What | Code | Seeds | Games | Gain | z | Cells |\n| --- | --- | --- | --- | --- | --- | --- |\n" + "\n".join(rows) + "\n" + how)
         out = io.StringIO()
         with contextlib.redirect_stdout(out): status = lab.verify(log)
-        self.assertEqual((status, out.getvalue().strip()), (1, "2 rows agree with the games, 0 differ, 1 have no games on this machine"))    # an entry goes in with its games
-        lab.write(log, "\n".join(rows[:2]) + "\n")
+        self.assertEqual((status, out.getvalue().splitlines()[-1]), (1, "2 rows agree with the games, 1 differ, 0 have no games on this machine"))
+        self.assertIn("says how gone/cell was played", out.getvalue())                 # an entry says how its cells are played
+        lab.write(log, "\n".join(rows) + "\n" + how + "./scripts/ai-lab run gone/cell --seeds 1..8\n")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): status = lab.verify(log)
+        self.assertEqual((status, out.getvalue().strip()), (0, "2 rows agree with the games, 0 differ, 1 have no games on this machine"))    # its games need not be here
+        lab.write(log, rows[1] + "\n")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out): self.assertEqual(lab.verify(log), 1)
+        self.assertIn("says how s/p was played", out.getvalue())
+        lab.write(log, "\n".join(rows[:2]) + "\n" + how)
         with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(lab.verify(log), 0)
-        lab.write(log, rows[0].replace("+25.0", "+26.0") + "\n")
+        lab.write(log, rows[0].replace("+25.0", "+26.0") + "\n" + how)
         with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(lab.verify(log), 1)
-        lab.write(log, rows[0].replace("+1.53", "about 1.5") + "\n")                # a row that is no longer one is not passed over
+        lab.write(log, rows[0].replace("+1.53", "about 1.5") + "\n" + how)                # a row that is no longer one is not passed over
         with contextlib.redirect_stdout(io.StringIO()): self.assertEqual(lab.verify(log), 1)
-        lab.write(log, rows[0].replace("`t/v`", "`t/v:t/v`") + "\n" + rows[0] + "\n")  # a row that cannot be made stops nothing after it
+        lab.write(log, rows[0].replace("`t/v`", "`t/v:t/v`") + "\n" + rows[0] + "\n" + how)  # a row that cannot be made stops nothing after it
         out = io.StringIO()
         with contextlib.redirect_stdout(out): self.assertEqual(lab.verify(log), 1)
         self.assertIn("1 rows agree with the games, 1 differ", out.getvalue())
@@ -589,6 +599,8 @@ class Packing(TreeTest):
             self.assertIn("does not give the code", str(e.exception))
         finally: lab.fingerprint = real
         self.assertFalse(os.path.exists(path))
+        self.assertIn(f"wrote code/{tried}.patch", self.said(lab.main, ["patch", tried])[0])        # the code alone, for an entry whose games are not kept
+        os.remove(path)
         self.assertIn(f"wrote code/{tried}.patch: {tried} on {self.first}, sources {sources}", self.said(lab.pack, [c])[0])
         patch = lab.text(path)
         self.assertIn("  Patience, a weight for waiting\n", patch.split("diff --git")[0])
