@@ -4,14 +4,14 @@ The generator for the client's built-in terrain meshes, `client/content/builtin/
 (seeded `System.Random` and hash noise); no Godot, no packages. Tests: `tests/Tabletop.TerrainMeshes.Tests`.
 
 ```bash
-./scripts/terrain-meshes                         # writes all 50 into client/content/builtin/terrain/
+./scripts/terrain-meshes                         # writes all 59 into client/content/builtin/terrain/
 ./scripts/terrain-meshes client/content/builtin/terrain dunes quicksand   # or just the named ones
 godot --headless --path client --import          # then refresh the .import files
 ```
 
 ## Layout
 
-- `Catalog`: name → builder, the 50 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
+- `Catalog`: name → builder, the 59 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
   painted by `Bake` at its authored inches (a unit-box mesh at its `Typical` size); `All` builds each once per process,
   `Generate` afresh. `Program` writes each (or the ones named after the output directory) and prints its triangles and size.
 - `Bake`: the painter's finish over the vertex colours (spec `docs/superpowers/specs/2026-10-19-tabletop-look-design.md` →
@@ -69,6 +69,12 @@ godot --headless --path client --import          # then refresh the .import file
   (`ork-walkway-short`, `ork-walkway`, `ork-platform`, `ork-ramp`, `ork-ladder`, `ork-railing`) and `OrkBuildings` (`ork-hut`, `ork-watchtower`,
   `ork-palisade`, `ork-gate`), and the fortifications: `Palisade` (`palisade`, `palisade-long`), `Bunker` (`bunker`, `bunker-long`), `Sandbags`
   (`sandbags-long`) and `LowWall` (`low-wall-long`).
+- Looks: another mesh for an entry already there, the same rules and size (the entry's `looks`; its own `mesh` is the first look). `CraterLooks.Flooded`,
+  `CraterLooks.Cluster` and `Paving.Blown` (`crater-flooded`, `crater-cluster`, `crater-paved`), `RockLooks.Spires` and `RockLooks.Boulders`
+  (`rock-spires`, `rock-boulders`), `HillRocky` (`hill-rocky`, for all three round hills), `BarricadeLooks.Scrap` and `BarricadeLooks.Crates`
+  (`barricade-scrap`, `barricade-crates`) and `RuinsCollapsed` (`ruins-collapsed`, for all three ruins). They take the first look's colours and
+  scatter from its class (`Crater`, `Rock`, `Hill`, `Barricade`, `RuinPieces`).
+- `Salvage`: drums, tyres, barrels and crates, authored in inches, turned on `Lathe` or nailed up.
 - `Cast`: poured concrete's skin, authored in inches: `Face`, a wall's or roof's face as one smooth grid fine enough to paint on, with holes through it, and
   `Reveal`, the stepped inside of a hole. The arrises are worn and chipped by a function of place, and a hole's reveal takes the face's own stations, so
   faces meet without a crack. `Skin` is the grid under both. `Bunker` uses it, `LowWall` for its render.
@@ -78,6 +84,10 @@ godot --headless --path client --import          # then refresh the .import file
 
 - `MeshLoader.LoadBuiltin` scales the box non-uniformly onto the placement's first volume (a hill is fitted 3–4 times wider
   than tall, a wall 12 times longer than deep), so details meant to look round are authored tall in the box.
+- A look keeps its first look's box: round or not, the same `Inches` (a unit-box mesh the same `Typical` size), the same kept surfaces below. It differs in
+  outline or layout, not only in colour. To add one: write its builder, append it to `Catalog.All` and to `meshes` in `catalog.json`, add
+  `{"id": "<entry id>-<word>", "label": …, "mesh": …}` to the `looks` of every entry that draws the first look's mesh (the id is unique among entries and looks),
+  and run the full generator. `LookTests` checks it against the first look.
 - A mesh is shared only by the same terrain at another size (`hill`, `woods`, `ruins`); every other entry has its own. The ones
   with an `Inches` model are authored at their entry's footprint and top, so a 0.1" mine field keeps its mines, wire and plates within 0.1".
 - What is drawn matches what collides (client UX spec → Physical collision): every mesh a Solid entry draws reaches y = 1; the
@@ -93,7 +103,7 @@ godot --headless --path client --import          # then refresh the .import file
 - An ork deck is flat on top at its height, its beams are inside the 0.25" it collides as, and below it only the corner posts stand, all
   within 0.4" of a corner. Its outermost planks have straight edges on the piece's own edge, so decks placed end to end read as one.
   The ramp's high end is the back (the mesh's −z), its boards one plane (`OrkKitTests`).
-- At most 50 000 triangles and 3 MB per file, 60 MiB for all of them (`Budget`); `GlbPreflightTests` also checks the shipped files. The tests judge winding in the
+- At most 50 000 triangles and 3 MB per file, 80 MiB for all of them (`Budget`); `GlbPreflightTests` also checks the shipped files. The tests judge winding in the
   authored inches, where a thin piece's slopes are as drawn.
 - Godot's runtime glTF import leaves vertex colours off on a mesh's first primitive; `MeshLoader` turns them on, and takes a
   node whose surfaces are all alpha-blended out of the shadow pass.
