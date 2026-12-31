@@ -4,14 +4,14 @@ The generator for the client's built-in terrain meshes, `client/content/builtin/
 (seeded `System.Random` and hash noise); no Godot, no packages. Tests: `tests/Tabletop.TerrainMeshes.Tests`.
 
 ```bash
-./scripts/terrain-meshes                         # writes all 44 into client/content/builtin/terrain/
+./scripts/terrain-meshes                         # writes all 50 into client/content/builtin/terrain/
 ./scripts/terrain-meshes client/content/builtin/terrain dunes quicksand   # or just the named ones
 godot --headless --path client --import          # then refresh the .import files
 ```
 
 ## Layout
 
-- `Catalog`: name → builder, the 44 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
+- `Catalog`: name → builder, the 50 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
   painted by `Bake` at its authored inches (a unit-box mesh at its `Typical` size); `All` builds each once per process,
   `Generate` afresh. `Program` writes each (or the ones named after the output directory) and prints its triangles and size.
 - `Bake`: the painter's finish over the vertex colours (spec `docs/superpowers/specs/2026-10-19-tabletop-look-design.md` →
@@ -67,7 +67,11 @@ godot --headless --path client --import          # then refresh the .import file
   6" × 4" × 1", wall stumps, rubble heaps, cracked slabs and girders), and `StoreyRuin` (`two-storey-ruin`, 8.5" × 6.5" × 7": three
   walls of hewn courses with real openings, a planked upper floor at 3", a ladder, flagstones and rubble), `OrkDecks`
   (`ork-walkway-short`, `ork-walkway`, `ork-platform`, `ork-ramp`, `ork-ladder`, `ork-railing`) and `OrkBuildings` (`ork-hut`, `ork-watchtower`,
-  `ork-palisade`, `ork-gate`).
+  `ork-palisade`, `ork-gate`), and the fortifications: `Palisade` (`palisade`, `palisade-long`), `Bunker` (`bunker`, `bunker-long`), `Sandbags`
+  (`sandbags-long`) and `LowWall` (`low-wall-long`).
+- `Cast`: poured concrete's skin, authored in inches: `Face`, a wall's or roof's face as one smooth grid fine enough to paint on, with holes through it, and
+  `Reveal`, the stepped inside of a hole. The arrises are worn and chipped by a function of place, and a hole's reveal takes the face's own stations, so
+  faces meet without a crack. `Skin` is the grid under both. `Bunker` uses it, `LowWall` for its render.
 - `OrkTimber`: what the ork pieces share: `Sheet` (dented or corrugated plate, its paint worn to rust), `Lashing`, `Horn` and `Skull`.
 
 ## Rules the meshes keep
@@ -82,6 +86,10 @@ godot --headless --path client --import          # then refresh the .import file
 - `StoreyRuin.Walls` holds the walls' stretches and openings; `StoreyRuin.Volumes` turns them into the prisms the catalog entry
   declares (table frame, y to the back, the mesh's −z), and `StoreyRuin.Build` lays the courses inside the same stretches. Change a wall there and
   both follow. Masonry stays within 0.25" of the prisms, the openings are clear, and nothing hangs under the floor's 0.25" (`StoreyRuinTests`).
+- `Bunker.Short` and `Bunker.Long` hold the bunkers' walls and openings, `Plan.Volumes` the prisms their entries declare, and `Bunker.Build` casts the
+  concrete inside the same ones. The outer faces stand 0.12" in from the footprint, under the roof's eave; what lies at the walls' foot, the door leaves
+  and the rungs fill that strip. A slit's sill is at 0.6", under the 0.625" eye of a model 1.25" tall. A doorway runs up to the roof: a model climbs over
+  a floor's edge only where no wall stands in it, so the doorways are the way up (`BunkerTests`, `BunkerPlayTests`).
 - An ork deck is flat on top at its height, its beams are inside the 0.25" it collides as, and below it only the corner posts stand, all
   within 0.4" of a corner. Its outermost planks have straight edges on the piece's own edge, so decks placed end to end read as one.
   The ramp's high end is the back (the mesh's −z), its boards one plane (`OrkKitTests`).

@@ -10,7 +10,7 @@ const catalog = parseCatalog(packed);
 describe('the terrain list', () => {
   it('groups every piece once, in the order a table is balanced', () => {
     const groups = terrainGroups(catalog);
-    expect(groups.map((g) => g.title)).toEqual(['Blocks line of sight', 'Impassable', 'Dangerous', 'Cover', 'Difficult', OPEN_GROUP, 'Ork village']);
+    expect(groups.map((g) => g.title)).toEqual(['Blocks line of sight', 'Impassable', 'Dangerous', 'Cover', 'Difficult', OPEN_GROUP, 'Fortifications', 'Ork village']);
     expect(groups.flatMap((g) => g.entries).length).toBe(catalog.terrain.size);
     const titleOf = (id: string) => groups.find((g) => g.entries.some((e) => e.id === id))!.title;
     expect(titleOf('large-forest')).toBe('Blocks line of sight');
@@ -51,9 +51,9 @@ describe('the terrain list', () => {
 
     const tiles = terrainTiles(both);
     expect([tiles.at(-1)!.entry.id, tiles.at(-1)!.kind.key]).toEqual(['two-floors', 'blocks-sight']);
-    expect(tileSections(tiles).map((s) => s.heading)).toEqual([null, 'Ork village', 'Test village']);
+    expect(tileSections(tiles).map((s) => s.heading)).toEqual([null, 'Fortifications', 'Ork village', 'Test village']);
     expect(tileSections(tiles).flatMap((s) => s.tiles)).toEqual(tiles);
-    expect(tileSections(terrainTiles(catalog)).map((s) => s.heading)).toEqual([null, 'Ork village']);
+    expect(tileSections(terrainTiles(catalog)).map((s) => s.heading)).toEqual([null, 'Fortifications', 'Ork village']);
   });
 
   it('says what a piece does in words', () => {
