@@ -45,6 +45,10 @@ public sealed partial class BuiltinCatalog
     public TerrainPlacement Place(string name, Point3 position, Yaw yaw, double scale = 1) =>
         new(Guid.CreateVersion7(), VisualRef.OfBuiltin(name), position, yaw, scale, VolumesOf(name));
 
+    /// <summary>The look a piece added to this terrain takes: the one fewest pieces there have, the first of those in the catalog's order.</summary>
+    public string NextLook(string name, IReadOnlyList<TerrainPlacement> terrain) =>
+        BuiltinTerrain.LooksOf(name, Terrain).MinBy(l => terrain.Count(t => t.Mesh.Builtin == l.Name))?.Name ?? name;
+
     /// <summary>The built-in's volumes, each under a new id.</summary>
     public IReadOnlyList<TerrainVolume> VolumesOf(string name) => Terrain[name].Volumes.Select(v => new TerrainVolume(Guid.CreateVersion7(), v)).ToList();
 

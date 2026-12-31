@@ -8,8 +8,11 @@ import type { Api } from '../api/client';
 import { DECLARATIONS } from '../board/palette';
 import type { Point3, TerrainPlacement, TerrainVolume, Volume, Yaw } from '../protocol/wire.generated';
 
-/** A built-in piece: its volumes, and the terrain list's heading it stands under where the entry names one. */
-export interface BuiltinTerrain { readonly id: string; readonly label: string; readonly volumes: readonly Volume[]; readonly group?: string }
+/** A built-in piece: its volumes, and the terrain list's heading it stands under where the entry names one. Another look of a piece carries
+ *  that piece's id as `lookOf` and its own name as `look`. */
+export interface BuiltinTerrain {
+  readonly id: string; readonly label: string; readonly volumes: readonly Volume[]; readonly group?: string; readonly lookOf?: string; readonly look?: string;
+}
 export interface Catalog { readonly terrain: ReadonlyMap<string, BuiltinTerrain>; readonly textures: readonly string[] }
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -22,7 +25,7 @@ interface RawVolume {
   bottom?: unknown; top?: unknown; declarations?: unknown; notes?: unknown;
 }
 interface RawTerrain extends RawVolume {
-  id?: unknown; label?: unknown; mesh?: unknown; group?: unknown; volumes?: unknown; size?: { a?: unknown; b?: unknown; top?: unknown };
+  id?: unknown; label?: unknown; mesh?: unknown; group?: unknown; looks?: unknown; volumes?: unknown; size?: { a?: unknown; b?: unknown; top?: unknown };
 }
 
 const names = (value: unknown, what: string): string[] => {
@@ -102,7 +105,15 @@ export function parseCatalog(json: unknown): Catalog {
     if (typeof t.label !== 'string' || t.label.trim() === '' || t.label.length > 64) throw new Error(`Terrain '${id}' has no label, or one over 64 characters.`);
     if (typeof t.mesh !== 'string' || !meshes.includes(t.mesh)) throw new Error(`Terrain '${id}' names mesh '${String(t.mesh)}', which the catalog does not list.`);
     if (t.group != null && (typeof t.group !== 'string' || t.group.trim() === '' || t.group.length > 64)) throw new Error(`Terrain '${id}' has a blank group, or one over 64 characters.`);
-    terrain.set(id, { id, label: t.label, volumes: volumesOf(id, t), ...(typeof t.group === 'string' ? { group: t.group } : {}) });
+    const piece: BuiltinTerrain = { id, label: t.label, volumes: volumesOf(id, t), ...(typeof t.group === 'string' ? { group: t.group } : {}) };
+    terrain.set(id, piece);
+    for (const l of (Array.isArray(t.looks) ? t.looks : []) as ({ id?: unknown; label?: unknown; mesh?: unknown } | null)[]) {
+      const look = typeof l?.id === 'string' && NAME.test(l.id) ? l.id : fail(`Terrain '${id}' has a look whose id '${String(l?.id ?? '')}' is not a name.`);
+      if (terrain.has(look)) throw new Error(`Terrain '${look}' is listed twice.`);
+      if (typeof l?.label !== 'string' || l.label.trim() === '' || l.label.length > 64) throw new Error(`Terrain '${look}' has no label, or one over 64 characters.`);
+      if (typeof l.mesh !== 'string' || !meshes.includes(l.mesh)) throw new Error(`Terrain '${look}' names mesh '${String(l.mesh ?? '')}', which the catalog does not list.`);
+      terrain.set(look, { ...piece, id: look, lookOf: id, look: l.label });
+    }
   }
   if (terrain.size === 0) throw new Error('The catalog has no terrain.');
   return { terrain, textures };
@@ -119,6 +130,18 @@ export async function loadCatalog(api: Api, packed: unknown = packedCatalog): Pr
 export function declarationsWire(declared: readonly string[]): string {
   const present = DECLARATIONS.filter((d) => declared.includes(d));
   return present.length === 0 ? 'none' : present.join(', ');
+}
+
+/** BuiltinTerrain.LooksOf: the piece's looks, itself first, in the catalog's order; the same list from any of them. */
+export function looksOf(id: string, catalog: Catalog): BuiltinTerrain[] {
+  const piece = catalog.terrain.get(id);
+  return piece === undefined ? [] : [...catalog.terrain.values()].filter((t) => (t.lookOf ?? t.id) === (piece.lookOf ?? piece.id));
+}
+
+/** BuiltinCatalog.NextLook: the look fewest pieces of the terrain have, the first of those in the catalog's order. */
+export function nextLook(entry: BuiltinTerrain, catalog: Catalog, terrain: readonly TerrainPlacement[]): BuiltinTerrain {
+  const count = (l: BuiltinTerrain) => terrain.filter((t) => t.mesh.builtin === l.id).length;
+  return looksOf(entry.id, catalog).reduce((least, l) => (count(l) < count(least) ? l : least), entry);
 }
 
 /** BuiltinCatalog.Place: a new placement of the built-in with the entry's volumes copied from the catalog, new ids. */

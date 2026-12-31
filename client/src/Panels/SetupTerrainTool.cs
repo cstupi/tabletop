@@ -141,7 +141,7 @@ public partial class SetupTerrainTool : SetupToolBody
         button.AddChild(face);
         face.MinimumSizeChanged += () => { if (IsInstanceValid(button)) button.CustomMinimumSize = new Vector2(TileWidth, Math.Max(TileHeight, face.GetCombinedMinimumSize().Y + 2 * Space.XS)); };
         var name = tile.Entry.Name;
-        button.Pressed += () => { if (SetupLimits.CannotAddTerrain(S.Draft) is null) Guarded.Send(S, SetupEdits.AddBuiltin(name, SizeNow(S), Random.Shared.NextDouble)); };
+        button.Pressed += () => { if (S.Draft is { } d && SetupLimits.CannotAddTerrain(d) is null) Guarded.Send(S, SetupEdits.AddBuiltin(name, SizeNow(S), d.Terrain, Random.Shared.NextDouble)); };
         return button;
     }
 

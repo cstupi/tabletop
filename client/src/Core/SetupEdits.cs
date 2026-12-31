@@ -18,13 +18,15 @@ public static class SetupEdits
     public static SetTableSize TableSize(double width, double length) => new(new TableSize(width, length));
     public static SetTexture Texture(string builtin) => new(VisualRef.OfBuiltin(builtin));
 
-    public static AddTerrain AddBuiltin(string name, TableSize size, Func<double> random) => new(BuiltinContent.Place(name, Beside(size, random), new Yaw(0)));
+    /// <summary>A tile clicked: the piece beside the table, in the look fewest pieces there have (BuiltinCatalog.NextLook).</summary>
+    public static AddTerrain AddBuiltin(string name, TableSize size, IReadOnlyList<TerrainPlacement> terrain, Func<double> random) =>
+        new(BuiltinContent.Place(BuiltinContent.Catalog.NextLook(name, terrain), Beside(size, random), new Yaw(0)));
 
     /// <summary>A tile dropped on the table (spec 2026-11-07-ux-redesign-1-client-shell.md → Setup): the piece where it lands, as a lifted
     /// setup drag lands (DragBodies.Piece): at the drop when its footprint enters no Impassable piece, else at the nearest spot that does not.</summary>
     public static AddTerrain DropBuiltin(string name, IReadOnlyList<TerrainPlacement> terrain, Point2 at)
     {
-        var piece = BuiltinContent.Place(name, new Point3(at.X, at.Y, 0), new Yaw(0));
+        var piece = BuiltinContent.Place(BuiltinContent.Catalog.NextLook(name, terrain), new Point3(at.X, at.Y, 0), new Yaw(0));
         var end = DragBodies.Piece([.. terrain, piece], piece.Id, new Placement(piece.Position, piece.Yaw), at, free: false, level: null);
         return new(piece with { Position = end.Lands });
     }

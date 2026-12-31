@@ -16,7 +16,7 @@
   import TeamIcon from '../lobby/TeamIcon.svelte';
   import { columnLine, columnsOf, stillToDo } from '../lobby/teamColumns';
   import type { Edit, TableState } from '../protocol/wire.generated';
-  import type { BuiltinTerrain, Catalog } from './catalog';
+  import { nextLook, type BuiltinTerrain, type Catalog } from './catalog';
   import {
     ZONE_STYLES, addAsset as addAssetEdit, addBuiltin as addBuiltinEdit, clearTerrain, objective, removeMarker, swapZones, tableSize, texture, zones,
   } from './edits';
@@ -72,7 +72,7 @@
     armiesFor((r) => api.listArmies(r), gameRules, () => gameRules).then((list) => { if (list !== null) armies = list; }).catch(() => {});
   });
 
-  const addBuiltin = (entry: BuiltinTerrain) => send(addBuiltinEdit(entry, draft.size));
+  const addBuiltin = (entry: BuiltinTerrain) => send(addBuiltinEdit(nextLook(entry, catalog, draft.terrain), draft.size));
   const dragTile = (e: DragEvent, entry: BuiltinTerrain) => {
     if (e.dataTransfer === null || addTerrain !== null) { e.preventDefault(); return; }
     e.dataTransfer.setData(TILE_TYPE, entry.id); e.dataTransfer.effectAllowed = 'copy';

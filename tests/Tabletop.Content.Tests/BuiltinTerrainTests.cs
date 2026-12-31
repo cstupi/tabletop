@@ -93,4 +93,30 @@ public class BuiltinTerrainTests
         Assert.Equal(a.GetHashCode(), b.GetHashCode());
         Assert.NotEqual(a, b with { Volumes = [.. b.Volumes.Skip(1)] });
     }
+
+    static IReadOnlyDictionary<string, BuiltinTerrain> WithLooks(string looks) => BuiltinTerrain.Parse(JsonDocument.Parse($$"""
+        [{ "id": "wood", "label": "Wood", "mesh": "wood", "kind": "area", "footprint": { "kind": "circle", "a": 3 }, "top": 6, "declarations": ["cover"], "looks": {{looks}} },
+         { "id": "hill", "label": "Hill", "mesh": "hill", "kind": "solid", "footprint": { "kind": "circle", "a": 3 }, "top": 2, "declarations": [] }]
+        """).RootElement, ["wood", "wood-pine", "hill"]);
+
+    [Fact]
+    public void A_look_is_its_piece_with_another_mesh()
+    {
+        var terrain = WithLooks("""[{ "id": "wood-pine", "label": "Pines", "mesh": "wood-pine" }]""");
+        Assert.Equal(["wood", "wood-pine", "hill"], terrain.Keys);
+        Assert.Equal(terrain["wood"] with { Name = "wood-pine", Mesh = "wood-pine", LookOf = "wood", Look = "Pines" }, terrain["wood-pine"]);
+        Assert.Equal(["wood", "wood-pine"], BuiltinTerrain.LooksOf("wood", terrain).Select(t => t.Name));
+        Assert.Equal(["wood", "wood-pine"], BuiltinTerrain.LooksOf("wood-pine", terrain).Select(t => t.Name));
+        Assert.Equal(["hill"], BuiltinTerrain.LooksOf("hill", terrain).Select(t => t.Name));
+        Assert.Empty(BuiltinTerrain.LooksOf("nothing", terrain));
+    }
+
+    [Theory]
+    [InlineData("""[{ "id": "No", "label": "Pines", "mesh": "wood" }]""", "Terrain 'wood' has a look whose id 'No' is not a name.")]
+    [InlineData("[null]", "Terrain 'wood' has a look whose id '' is not a name.")]
+    [InlineData("""[{ "id": "wood", "label": "Pines", "mesh": "wood" }]""", "Terrain 'wood' is listed twice.")]
+    [InlineData("""[{ "id": "hill", "label": "Pines", "mesh": "wood" }]""", "Terrain 'hill' is listed twice.")]
+    [InlineData("""[{ "id": "wood-pine", "label": " ", "mesh": "wood" }]""", "Terrain 'wood-pine' has no label, or one over 64 characters.")]
+    [InlineData("""[{ "id": "wood-pine", "label": "Pines", "mesh": "oak" }]""", "Terrain 'wood-pine' names mesh 'oak', which the catalog does not list.")]
+    public void A_faulty_look_is_named(string looks, string fault) => Assert.Equal(fault, Assert.Throws<FormatException>(() => WithLooks(looks)).Message);
 }

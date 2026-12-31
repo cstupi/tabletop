@@ -27,13 +27,17 @@ public sealed record TerrainSize(Footprint Footprint, double Top, double Bottom 
 }
 
 /// <summary>A built-in terrain piece: its volumes (the data), the mesh it draws with and the box that mesh fills (builtin content spec).
-/// <paramref name="Group"/> is the terrain list's heading it stands under; null groups it by what it does. Equal by value, volumes included.</summary>
-public sealed partial record BuiltinTerrain(string Name, string Label, IReadOnlyList<Volume> Volumes, string Mesh, TerrainSize Size, string? Group = null)
+/// <paramref name="Group"/> is the terrain list's heading it stands under; null groups it by what it does.
+/// <paramref name="LookOf"/> names the piece this one is another look of, the same but for its mesh, and <paramref name="Look"/> that look; both null for a piece
+/// the catalog lists itself. Equal by value, volumes included.</summary>
+public sealed partial record BuiltinTerrain(string Name, string Label, IReadOnlyList<Volume> Volumes, string Mesh, TerrainSize Size, string? Group = null,
+    string? LookOf = null, string? Look = null)
 {
     /// <summary>Everything any of the piece's volumes declares.</summary>
     public TerrainDeclarations Declarations => Volumes.Aggregate(TerrainDeclarations.None, (d, v) => d | v.Declarations);
 
-    public bool Equals(BuiltinTerrain? o) => o is not null && Name == o.Name && Label == o.Label && Mesh == o.Mesh && Size == o.Size && Group == o.Group && Volumes.SequenceEqual(o.Volumes);
+    public bool Equals(BuiltinTerrain? o) => o is not null && Name == o.Name && Label == o.Label && Mesh == o.Mesh && Size == o.Size && Group == o.Group
+        && LookOf == o.LookOf && Look == o.Look && Volumes.SequenceEqual(o.Volumes);
     public override int GetHashCode() => HashCode.Combine(Name, Label, Mesh, Size, Group, Volumes.Count);
 
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
@@ -64,11 +68,23 @@ public sealed partial record BuiltinTerrain(string Name, string Label, IReadOnly
             if (t.Mesh is null || !meshes.Contains(t.Mesh)) throw new FormatException($"Terrain '{id}' names mesh '{t.Mesh}', which the catalog does not list.");
             if (t.Group is { } group && (string.IsNullOrWhiteSpace(group) || group.Length > 64)) throw new FormatException($"Terrain '{id}' has a blank group, or one over 64 characters.");
             var (volumes, size) = t.Volumes is { Count: > 0 } several ? Several(id, t, several) : Single(id, t);
-            result[id] = new BuiltinTerrain(id, t.Label, volumes, t.Mesh, size, t.Group);
+            var piece = result[id] = new BuiltinTerrain(id, t.Label, volumes, t.Mesh, size, t.Group);
+            foreach (var l in t.Looks ?? [])
+            {
+                var look = l?.Id is { } name && NamePattern().IsMatch(name) ? name : throw new FormatException($"Terrain '{id}' has a look whose id '{l?.Id}' is not a name.");
+                if (result.ContainsKey(look)) throw new FormatException($"Terrain '{look}' is listed twice.");
+                if (string.IsNullOrWhiteSpace(l.Label) || l.Label.Length > 64) throw new FormatException($"Terrain '{look}' has no label, or one over 64 characters.");
+                if (l.Mesh is null || !meshes.Contains(l.Mesh)) throw new FormatException($"Terrain '{look}' names mesh '{l.Mesh}', which the catalog does not list.");
+                result[look] = piece with { Name = look, Mesh = l.Mesh, LookOf = id, Look = l.Label };
+            }
         }
         if (result.Count == 0) throw new FormatException("The catalog has no terrain.");
         return result;
     }
+
+    /// <summary>The piece's looks, itself first, in the catalog's order; the same list from any of them. Empty for a name the catalog lacks.</summary>
+    public static IReadOnlyList<BuiltinTerrain> LooksOf(string name, IReadOnlyDictionary<string, BuiltinTerrain> catalog) =>
+        catalog.TryGetValue(name, out var piece) ? catalog.Values.Where(t => (t.LookOf ?? t.Name) == (piece.LookOf ?? piece.Name)).ToList() : [];
 
     /// <summary>An entry that is one volume from the table up: its mesh fills it.</summary>
     static (IReadOnlyList<Volume>, TerrainSize) Single(string id, TerrainDto t)
@@ -130,7 +146,8 @@ public sealed partial record BuiltinTerrain(string Name, string Label, IReadOnly
     }
 
     sealed record TerrainDto(string? Id, string? Label, string? Mesh, string? Group, string? Kind, FootprintDto? Footprint, double? Top, List<string>? Declarations, string? Notes,
-        List<VolumeDto>? Volumes, SizeDto? Size);
+        List<VolumeDto>? Volumes, SizeDto? Size, List<LookDto?>? Looks);
+    sealed record LookDto(string? Id, string? Label, string? Mesh);
     sealed record VolumeDto(string? Kind, FootprintDto? Footprint, OffsetDto? Offset, double Yaw, double Bottom, double? Top, List<string>? Declarations, string? Notes);
     sealed record FootprintDto(string? Kind, double A, double? B);
     sealed record OffsetDto(double X, double Y);

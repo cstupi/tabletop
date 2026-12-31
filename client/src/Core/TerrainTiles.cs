@@ -43,10 +43,10 @@ public static class TerrainTiles
     /// <summary>The group of a piece with these declarations.</summary>
     public static TerrainKind KindOf(TerrainDeclarations declarations) => Rule.FirstOrDefault(r => (declarations & r.Any) != 0).Kind ?? Open;
 
-    /// <summary>The tiles matching the query, the hidden groups left out, by group then name; the pieces of a named group last, by its title then name.</summary>
+    /// <summary>The tiles matching the query, one for all a piece's looks, the hidden groups left out, by group then name; the pieces of a named group last, by its title then name.</summary>
     public static IReadOnlyList<TerrainTile> Of(IEnumerable<BuiltinTerrain> catalog, string query = "", IReadOnlySet<string>? hidden = null,
         IReadOnlyDictionary<string, string>? given = null) =>
-        catalog.Where(e => TerrainGroups.Matches(e, query, given))
+        catalog.Where(e => e.LookOf is null && TerrainGroups.Matches(e, query, given))
             .Select(e => new TerrainTile(e, KindOf(e.Declarations), TerrainGroups.Summary(e, given)))
             .Where(t => hidden is null || !hidden.Contains(t.Kind.Key))
             .OrderBy(t => t.Entry.Group is not null).ThenBy(t => t.Entry.Group, StringComparer.CurrentCulture)

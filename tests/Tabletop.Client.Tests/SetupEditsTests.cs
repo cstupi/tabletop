@@ -26,7 +26,7 @@ public class SetupEditsTests
     public void A_built_in_piece_is_placed_beside_the_table_at_yaw_zero()
     {
         var name = BuiltinContent.Terrain.Keys.Order().First();
-        var edit = SetupEdits.AddBuiltin(name, Size, Draws(0.5, 0.5));
+        var edit = SetupEdits.AddBuiltin(name, Size, [], Draws(0.5, 0.5));
         var expected = BuiltinContent.Place(name, SetupEdits.Beside(Size, Draws(0.5, 0.5)), new Yaw(0));
         Assert.Equal(expected with { Id = edit.Placement.Id, Volumes = edit.Placement.Volumes }, edit.Placement);
         Assert.Equal(expected.Volumes.Select(v => v.Volume), edit.Placement.Volumes.Select(v => v.Volume));

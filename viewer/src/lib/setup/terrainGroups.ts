@@ -51,7 +51,7 @@ export function terrainGroups(catalog: Catalog, query = '', given?: TerrainWords
   const groups = new Map<string, BuiltinTerrain[]>([...GROUPS.map(([title]) => [title, []] as [string, BuiltinTerrain[]]), [OPEN_GROUP, []]]);
   const named = new Map<string, BuiltinTerrain[]>();
   for (const entry of catalog.terrain.values()) {
-    if (!matches(entry, query, given)) continue;
+    if (entry.lookOf !== undefined || !matches(entry, query, given)) continue;
     if (entry.group !== undefined) { named.set(entry.group, [...(named.get(entry.group) ?? []), entry]); continue; }
     const on = declaredBy(entry);
     const title = GROUPS.find(([, names]) => names.some((n) => on.has(n)))?.[0] ?? OPEN_GROUP;
@@ -89,9 +89,9 @@ export function kindOf(entry: BuiltinTerrain): TerrainKind {
   return TERRAIN_KINDS[at < 0 ? TERRAIN_KINDS.length - 1 : at]!;
 }
 
-/** The catalog as tiles: matching the query, the hidden groups left out, by group then name; the pieces of a named group last, by its title then name. */
+/** The catalog as tiles, one for all a piece's looks: matching the query, the hidden groups left out, by group then name; the pieces of a named group last, by its title then name. */
 export function terrainTiles(catalog: Catalog, query = '', hidden: ReadonlySet<string> = new Set(), given?: TerrainWords | null): TerrainTile[] {
-  return [...catalog.terrain.values()].filter((e) => matches(e, query, given))
+  return [...catalog.terrain.values()].filter((e) => e.lookOf === undefined && matches(e, query, given))
     .map((entry) => ({ entry, kind: kindOf(entry), summary: terrainSummary(entry, given) }))
     .filter((t) => !hidden.has(t.kind.key))
     .sort((a, b) => Number(a.entry.group !== undefined) - Number(b.entry.group !== undefined)

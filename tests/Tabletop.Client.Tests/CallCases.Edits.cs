@@ -233,7 +233,7 @@ public static partial class CallCases
 
         yield return E("size", "terrain", Obj(("width", 60), ("length", 44)), _ => SetupEdits.TableSize(60, 44));
         yield return E("texture", "terrain", Obj(("builtin", "desert")), _ => SetupEdits.Texture("desert"));
-        yield return E("addBuiltin", "terrain", Obj(("name", "ruin"), ("draws", J(draws))), s => SetupEdits.AddBuiltin("ruin", s.Draft!.Size, Draw(draws)));
+        yield return E("addBuiltin", "terrain", Obj(("name", "ruin"), ("draws", J(draws))), s => SetupEdits.AddBuiltin("ruin", s.Draft!.Size, s.Draft!.Terrain, Draw(draws)));
         // A tile dropped on the table: onto a standing piece, so the landing moves it clear when that piece is Impassable.
         var under = terrain.Board.Table.Terrain.FirstOrDefault(t => t.Volumes.Any(v => v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable))) ?? piece;
         var at = new Point2(under.Position.X, under.Position.Y);
