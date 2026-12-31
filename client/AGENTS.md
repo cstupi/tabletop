@@ -236,6 +236,8 @@ A change a player sees carries pictures in its pull request, taken by a shot scr
 2. Write the script beside the pictures, `docs/superpowers/specs/assets/<feature>/<feature>.shots`, and run
    `scripts/shots docs/superpowers/specs/assets/<feature>/<feature>.shots --out docs/superpowers/specs/assets/<feature>`. Exit 1 names the
    failed line on stderr. It needs a display: a headless Godot draws nothing.
+   `--rendering-driver opengl3` draws no `GeometryInstance3D.Transparency`: terrain that fades over a model in it (`TerrainFade`) and the
+   battle effects' fades stay opaque. Take those with `--rendering-method forward_plus` (llvmpipe under Xvfb is slow and right).
 3. Look at every picture before it goes in. Keep the crops (`<name>.crop.png`) for detail and one full frame for where it sits; shrink a full
    frame (`sips -Z 1600`, `magick -resize`) when it is over a megabyte.
 4. Pictures stay out of the tree (`docs/**/*.png` is ignored), so link them by commit. Commit the script and the pictures (`git add -f`)
