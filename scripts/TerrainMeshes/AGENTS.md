@@ -4,14 +4,14 @@ The generator for the client's built-in terrain meshes, `client/content/builtin/
 (seeded `System.Random` and hash noise); no Godot, no packages. Tests: `tests/Tabletop.TerrainMeshes.Tests`.
 
 ```bash
-./scripts/terrain-meshes                         # writes all 50 into client/content/builtin/terrain/
+./scripts/terrain-meshes                         # writes all 57 into client/content/builtin/terrain/
 ./scripts/terrain-meshes client/content/builtin/terrain dunes quicksand   # or just the named ones
 godot --headless --path client --import          # then refresh the .import files
 ```
 
 ## Layout
 
-- `Catalog`: name → builder, the 50 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
+- `Catalog`: name → builder, the 57 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
   painted by `Bake` at its authored inches (a unit-box mesh at its `Typical` size); `All` builds each once per process,
   `Generate` afresh. `Program` writes each (or the ones named after the output directory) and prints its triangles and size.
 - `Bake`: the painter's finish over the vertex colours (spec `docs/superpowers/specs/2026-10-19-tabletop-look-design.md` →
@@ -30,6 +30,8 @@ godot --headless --path client --import          # then refresh the .import file
   detail, all flat-shaded: bark tubes, branching trees with clump foliage of single-triangle or diamond leaf cards
   (`Broadleaf`), conifers of drooping needle sprays (`Conifer`), fronds, blades, grass tufts, faceted stones, leaf litter, and
   faceted ground (`Field`, `Disc`, `Rect`). Leaves, blades and fronds go on `DoubleSided` materials.
+- `Stand` (with `Soil`): a round piece of planted ground 6" across and 6" high: its base, its `Trunks`, and the ferns, bushes, grass, stones,
+  litter and log strewn clear of them. The woods, `JungleLooks` and `SporeGrowth` are built on it.
 - `Crag` (with `Pen`, flat triangles authored in inches, divided by a scale for unit-box models): the stone pieces' detail.
   `Stack` builds a stratified outcrop from rows by height and columns by angle: layers of random thickness, each set back,
   shifted, grooved at its bedding plane and lipped at its top, dipping; flat joint planes through every layer and through one,
@@ -54,7 +56,7 @@ godot --headless --path client --import          # then refresh the .import file
 - `Glb`: one primitive per material, identical vertices shared; POSITION, NORMAL (float), COLOR_0 (linear, normalized bytes), 16- or 32-bit indices;
   PBR factors (base colour white, the colour is the vertex colour). Opaque materials in one node, alpha-blended ones in a
   second, neither transformed.
-- Pieces, by catalog mesh: `Hill.Round` (`hill`), `Hill.Square` (`hill-rect`), `Woods` (`woods`), `Ruins.Build` and
+- Pieces, by catalog mesh: `Hill.Round` (`hill`), `Hill.Square` (`hill-rect`), `Woods` (`woods`, and its looks, below), `Ruins.Build` and
   `Ruins.Overgrown` (`ruins`, `overgrown-ruins`), `Building` (`building`), `Huts` (`huts`, the group of small buildings),
   `Tower` (`tower`, the large sight blocker), `Wall` (`wall`), `Barricade` (`barricade`), `Rock` (`rock`), `Crumbly.Rock` and
   `Crumbly.Dunes` (`crumbly-rock`, `dunes`), `Field` (`field`, low wheat), `Crops.Tall` and `Crops.Plantation` (`tall-crops`,
@@ -74,11 +76,22 @@ godot --headless --path client --import          # then refresh the .import file
   faces meet without a crack. `Skin` is the grid under both. `Bunker` uses it, `LowWall` for its render.
 - `OrkTimber`: what the ork pieces share: `Sheet` (dented or corrugated plate, its paint worn to rust), `Lashing`, `Horn` and `Skull`.
 
+## Another look of a piece
+
+A catalog entry's `looks` lists other meshes for the same rules and size (`{ "id": "forest-pine", "label": "Pines", "mesh": "woods-pine" }`; the id is
+the entry's and a word). A look keeps the first mesh's roundness, inches and room for bases, and differs from it in layout and outline, not only colour (`PlantLooksTests`).
+
+- `Woods.Look` describes a wood: soil, trees (`Tree`: place, `Species`, height), bark, canopies, undergrowth. `Mixed` is the first (`woods`); `Pine`,
+  `Autumn`, `Dead` and `Birch` are `woods-pine`, `woods-autumn`, `woods-dead` and `woods-birch`. `WoodTrees` holds the birch, the dead tree and the snag.
+- `JungleLooks.Ferns` and `JungleLooks.Palms` (`jungle-ferns`, `jungle-palms`), `SporeGrowth` (`deadly-vegetation-spore`).
+- To add one: a `Look` (or a builder on `Stand`), its line in `Catalog.Builders` and, for a unit-box mesh, in `Catalog.Typical`; its name in the catalog's `meshes`, its
+  `looks` line in each entry; the full generator; its `.glb.import` (`importer="keep"`).
+
 ## Rules the meshes keep
 
 - `MeshLoader.LoadBuiltin` scales the box non-uniformly onto the placement's first volume (a hill is fitted 3–4 times wider
   than tall, a wall 12 times longer than deep), so details meant to look round are authored tall in the box.
-- A mesh is shared only by the same terrain at another size (`hill`, `woods`, `ruins`); every other entry has its own. The ones
+- A mesh, and each look of it, is shared only by the same terrain at another size (`hill`, `woods`, `ruins`); every other entry has its own. The ones
   with an `Inches` model are authored at their entry's footprint and top, so a 0.1" mine field keeps its mines, wire and plates within 0.1".
 - What is drawn matches what collides (client UX spec → Physical collision): every mesh a Solid entry draws reaches y = 1; the
   hills' plateau is flat at y = 1 inside `Hill.Top`; the rocks' and the beast lair's tops are flat at their volume's top; the

@@ -124,9 +124,9 @@ public static class Foliage
 
     /// <summary>Branches grown from <paramref name="from"/> along <paramref name="dir"/>: each limb a bent bark tube that splits into two or
     /// three children <paramref name="depth"/> times, each child shorter and thinner and turned out and up. Returns the twig tips and
-    /// the points along the finest limbs, where foliage goes.</summary>
+    /// the points along the finest limbs, where foliage goes. A twig ends at <paramref name="tip"/> of its radius.</summary>
     public static List<(Vector3 At, Vector3 Dir)> Branches(Quill bark, Random rng, Vector3 from, Vector3 dir, float length, float radius, int depth,
-        Func<Vector3, Vector4> colour, Func<Vector3, Vector3> confine, float spread = 0.7f, float rise = 0.3f, float shrink = 0.7f, int seed = 0)
+        Func<Vector3, Vector4> colour, Func<Vector3, Vector3> confine, float spread = 0.7f, float rise = 0.3f, float shrink = 0.7f, int seed = 0, float tip = 0.6f)
     {
         var tips = new List<(Vector3, Vector3)>();
         void Grow(Vector3 a, Vector3 d, float len, float r, int level, int id)
@@ -135,7 +135,7 @@ public static class Foliage
             var mid = confine(a + d * len * 0.5f + bend * len * 0.3f);
             var b = confine(a + Vector3.Normalize(d + bend * 0.6f) * len);
             var sides = r > 0.1f ? 7 : r > 0.05f ? 5 : r > 0.025f ? 4 : 3;
-            if (level == 0) Tube(bark, [a, b], [r, r * 0.6f], sides, colour, seed * 31 + id, 0.2f);
+            if (level == 0) Tube(bark, [a, b], [r, r * tip], sides, colour, seed * 31 + id, 0.2f);
             else Tube(bark, [a, mid, b], [r, r * 0.86f, r * 0.7f], sides, colour, seed * 31 + id, 0.2f);
             var heading = Vector3.Normalize(b - a);
             if (level == 0) { tips.Add((b, heading)); tips.Add((mid, heading)); return; }
@@ -194,6 +194,19 @@ public static class Foliage
                 pen.Face(a, a + d * (1 - gap), tip, normal.LengthSquared() > 1e-12f ? normal : up, baseColour, baseColour, tipColour);
                 if (extra > 0) pen.Face(a + d * 0.5f, b + d * 0.5f, tip + d * extra, normal.LengthSquared() > 1e-12f ? normal : up, baseColour, baseColour, tipColour);
             }
+        }
+    }
+
+    /// <summary>A fern: <paramref name="fronds"/> arching fronds of <paramref name="points"/> points round <paramref name="root"/>, each
+    /// <paramref name="length"/> and up to <paramref name="vary"/> more, falling by <paramref name="fall"/> at the tip; <paramref name="width"/>
+    /// is the leaflets' reach and <paramref name="phase"/> how wide a frond already is at its foot.</summary>
+    public static void Fern(Quill pen, Random rng, Vector3 root, int fronds, int points, float length, float vary, float fall, float width, float phase, float droop, Vector4 dark, Vector4 light)
+    {
+        for (var f = 0; f < fronds; f++)
+        {
+            var o = Flat(f * 6.28f / fronds + U(rng) * 0.5f); var l = length + vary * U(rng);
+            var spine = Enumerable.Range(0, points).Select(i => { var u = i / (points - 1f); return root + o * l * u + Up * (l * 0.9f * u - l * fall * u * u); }).ToList();
+            Frond(pen, spine, u => width * MathF.Sin(MathF.PI * (phase + 0.85f * u)) + 0.01f, dark, Shade(light, 0.85f + 0.3f * U(rng)), 0.5f, droop, 0.2f);
         }
     }
 
@@ -352,9 +365,10 @@ public static class Foliage
     }
 
     /// <summary>A conifer: a straight tapering trunk to the tip and whorls of drooping branches up it, each a twig with two needle
-    /// sprays in a shallow V, longest at the foot of the crown.</summary>
+    /// sprays in a shallow V, longest at the foot of the crown. Fewer <paramref name="segments"/> and no <paramref name="twigs"/> make a
+    /// cheaper one, its sprays <paramref name="wide"/> times as broad.</summary>
     public static void Conifer(Quill bark, Quill needles, Random rng, Vector3 foot, float height, float radius, float girth, Func<Vector3, Vector4> barkColour,
-        Vector4 dark, Vector4 light, Func<Vector3, Vector3> confine, int seed, float start = 0.16f, float step = 0.2f)
+        Vector4 dark, Vector4 light, Func<Vector3, Vector3> confine, int seed, float start = 0.16f, float step = 0.2f, int segments = 4, bool twigs = true, float wide = 1)
     {
         Tube(bark, [foot - Up * 0.05f, foot + Up * girth * 1.5f, foot + Up * height * 0.5f, foot + Up * height * 0.97f], [girth * 1.6f, girth * 1.05f, girth * 0.6f, 0], 6, barkColour, seed, 0.2f);
         Roots(bark, rng, foot, girth, 4, barkColour, seed + 100, 3.5f);
@@ -372,11 +386,11 @@ public static class Foliage
                 var l = length * (0.8f + 0.35f * U(rng));
                 var root = foot + Up * y;
                 var droop = 0.25f + 0.25f * U(rng);
-                var spine = Enumerable.Range(0, 5).Select(i => { var u = i / 4f; return confine(root + o * l * u + Up * (l * 0.12f * u - l * droop * u * u)); }).ToList();
-                if (l > 0.35f) Tube(bark, [spine[0], spine[2], spine[4]], [girth * 0.25f, girth * 0.14f, 0.008f], 3, barkColour, seed + whorl * 11 + k, 0.1f);
+                var spine = Enumerable.Range(0, segments + 1).Select(i => { var u = i / (float)segments; return confine(root + o * l * u + Up * (l * 0.12f * u - l * droop * u * u)); }).ToList();
+                if (twigs && l > 0.35f) Tube(bark, [spine[0], spine[segments / 2], spine[segments]], [girth * 0.25f, girth * 0.14f, 0.008f], 3, barkColour, seed + whorl * 11 + k, 0.1f);
                 var shade = 0.82f + 0.3f * t + 0.1f * S(rng);
                 var b = Shade(dark, shade); var tip = Shade(light, shade);
-                float W(float u) => l * (0.3f - 0.18f * u) + 0.04f;
+                float W(float u) => (l * (0.3f - 0.18f * u) + 0.04f) * wide;
                 Frond(needles, spine, W, b, tip, 0.55f, 0.35f, 0.35f);
                 Frond(needles, spine, u => W(u) * 0.8f, Shade(b, 0.9f), tip, 0.4f, 0.2f, -0.25f);
             }

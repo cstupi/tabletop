@@ -11,7 +11,8 @@ public static class Catalog
     /// largest catalog entry's footprint and top.</summary>
     static readonly Dictionary<string, Vector3> Typical = new()
     {
-        ["hill"] = new(8, 2, 8), ["hill-rect"] = new(6, 2, 6), ["woods"] = new(6, 6, 6), ["ruins"] = new(6, 4, 6), ["overgrown-ruins"] = new(6, 4, 6),
+        ["hill"] = new(8, 2, 8), ["hill-rect"] = new(6, 2, 6), ["woods"] = new(6, 6, 6), ["woods-pine"] = new(6, 6, 6), ["woods-autumn"] = new(6, 6, 6),
+        ["woods-dead"] = new(6, 6, 6), ["woods-birch"] = new(6, 6, 6), ["ruins"] = new(6, 4, 6), ["overgrown-ruins"] = new(6, 4, 6),
         ["field"] = new(6, 1, 6), ["water"] = new(3, 0.5f, 12),
         ["lake"] = new(8, 0.5f, 8),
     };
@@ -30,6 +31,9 @@ public static class Catalog
         ("ork-watchtower", OrkBuildings.Watchtower), ("ork-palisade", OrkBuildings.Palisade), ("ork-gate", OrkBuildings.Gate),
         ("palisade", Palisade.Build), ("palisade-long", Palisade.BuildLong), ("bunker", Bunker.Build), ("bunker-long", Bunker.BuildLong),
         ("sandbags-long", Sandbags.Build), ("low-wall-long", LowWall.Build),
+        // Other looks of the pieces above.
+        ("woods-pine", Woods.BuildPine), ("woods-autumn", Woods.BuildAutumn), ("woods-dead", Woods.BuildDead), ("woods-birch", Woods.BuildBirch),
+        ("jungle-ferns", JungleLooks.Ferns), ("jungle-palms", JungleLooks.Palms), ("deadly-vegetation-spore", SporeGrowth.Build),
     ];
 
     static readonly ConcurrentDictionary<string, Lazy<Model>> Built = new();
