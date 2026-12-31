@@ -16,8 +16,11 @@ godot --headless --path client --import                                       # 
 - `Field`: tileable noise over the unit square: gradient noise (one period per axis for streaks), fractal sums, cellular
   distances and ids, per-pixel grain.
 - `Texture`: a name, a size and `At(u, v)` → sRGB colour and height; `Render` is RGBA bytes, alpha the height; `Png` writes it.
-- `Boards`: the seven prints the catalog lists under `textures`, 1024² for a 12" repeat: `grass`, `desert`, `urban`, `snow`,
-  `ash`, `wasteland`, `alien`.
+- `Boards`: the eleven prints the catalog lists under `textures`, 1024² for a 12" repeat: `grass`, `desert`, `urban`, `snow`,
+  `ash`, `wasteland`, `alien`, and `CityBoards`' `city-block`, `ruined-city`, `medieval-city`, `industrial`.
+- `CityBoards`: a street each way per repeat, 3.2" wide, round a block about 7" square (`industrial`: 3" plates and a painted line).
+  `board.gdshader` lays a second copy of a print at (0.5 − u, 0.75 − v), so anything that must line up across the two (streets, kerbs,
+  joints) is drawn by its distance from u = 0.25 and v = 0.375; loose detail (cracks, stones, stains) goes anywhere.
 - `Details`: `wood` (1024² for 24"), and the grains `detail-stone`, `detail-ground`, `detail-foliage`, `detail-wood`,
   `detail-metal` (512², grey about 0.88, height in alpha), which `TerrainLook` maps by `SurfaceFamily`.
 - `Png`: 8-bit RGBA writer (per-row filter, zlib smallest) and reader.

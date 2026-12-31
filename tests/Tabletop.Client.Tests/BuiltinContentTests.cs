@@ -84,8 +84,8 @@ public class BuiltinContentTests
         Assert.Contains("desert", BuiltinContent.Textures);
         Assert.Equal(["objective-ring"], BuiltinContent.MarkerVisuals);
         Assert.True(BuiltinContent.Terrain.ContainsKey("hill-small")); Assert.True(BuiltinContent.Terrain.ContainsKey("ruin"));
-        // Every piece names one of the catalog's meshes: 44 files for 49 pieces, shared only by the same terrain at other sizes.
-        Assert.Equal(44, BuiltinContent.TerrainMeshGroups.Count);
+        // Every piece names one of the catalog's meshes: 50 files for 55 pieces, shared only by the same terrain at other sizes.
+        Assert.Equal(50, BuiltinContent.TerrainMeshGroups.Count);
         Assert.All(BuiltinContent.Terrain.Values, t => Assert.Contains(BuiltinContent.MeshPathOf(t.Name), BuiltinContent.TerrainMeshGroups.Select(BuiltinCatalog.MeshPath)));
         Assert.Equal("terrain/hill.glb", BuiltinContent.MeshPathOf("steep-hill"));
         Assert.Equal("terrain/sludge-canal.glb", BuiltinContent.MeshPathOf("sludge-stream"));
@@ -113,7 +113,7 @@ public class BuiltinContentTests
         Assert.Equal(BuiltinContent.Packed.Textures.Order(), Directory.GetFiles(Path.Combine(root, "textures"), "*.png").Select(Path.GetFileNameWithoutExtension).Order());
         Assert.Null(BuiltinContent.Packed.Version);
         Assert.Empty(BuiltinContent.Packed.Files);
-        Assert.Equal(49, BuiltinContent.Packed.Terrain.Count);
+        Assert.Equal(55, BuiltinContent.Packed.Terrain.Count);
     }
 
     /// <summary>Each shipped mesh's POSITION bounds, read under BuiltinContent.MeshOrientation in the Orientation convention

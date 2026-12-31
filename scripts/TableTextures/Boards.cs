@@ -12,6 +12,8 @@ public static class Boards
     [
         new("grass", Size, Grass), new("desert", Size, Desert), new("urban", Size, Urban), new("snow", Size, Snow),
         new("ash", Size, Ash), new("wasteland", Size, Wasteland), new("alien", Size, Alien),
+        new("city-block", Size, CityBoards.CityBlock), new("ruined-city", Size, CityBoards.RuinedCity), new("medieval-city", Size, CityBoards.MedievalCity),
+        new("industrial", Size, CityBoards.Industrial),
     ];
 
     /// <summary>A scatter of small stones: per cell of a <paramref name="period"/>² grid, one stone in <paramref name="share"/> of them,

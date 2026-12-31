@@ -11,11 +11,18 @@ public class LevelEntriesTests
     static readonly IReadOnlyDictionary<string, BuiltinTerrain> Entries =
         BuiltinTerrain.FromCatalog(File.ReadAllText(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../client/content/builtin/catalog.json"))));
 
+    static IReadOnlyList<Volume> Declared(IReadOnlyList<StoreyRuin.Prism> prisms) => [.. prisms.Select(p =>
+        new Volume(p.Kind == "solid" ? VolumeKind.Solid : VolumeKind.Area, Footprint.Rect(p.A, p.B), new Point2(p.X, p.Y), new Yaw(0), p.Bottom, p.Top,
+            p.Declarations.Aggregate(TerrainDeclarations.None, (d, name) => d | BuiltinTerrain.DeclarationNames[name]), null))];
+
     [Fact]
-    public void The_ruins_entry_is_the_volumes_its_masonry_is_laid_in() => Assert.Equal(
-        StoreyRuin.Volumes.Select(p => new Volume(p.Kind == "solid" ? VolumeKind.Solid : VolumeKind.Area, Footprint.Rect(p.A, p.B), new Point2(p.X, p.Y), new Yaw(0), p.Bottom, p.Top,
-            p.Declarations.Aggregate(TerrainDeclarations.None, (d, name) => d | BuiltinTerrain.DeclarationNames[name]), null)),
-        Entries["two-storey-ruin"].Volumes);
+    public void The_ruins_entry_is_the_volumes_its_masonry_is_laid_in() => Assert.Equal(Declared(StoreyRuin.Volumes), Entries["two-storey-ruin"].Volumes);
+
+    [Fact]
+    public void The_bunkers_entries_are_the_volumes_their_concrete_is_cast_in()
+    {
+        foreach (var plan in new[] { Bunker.Short, Bunker.Long }) Assert.Equal(Declared(plan.Volumes), Entries[plan.Name].Volumes);
+    }
 
     [Theory]
     [InlineData("ork-walkway-short", 0.05f)]

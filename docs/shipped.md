@@ -2,6 +2,15 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-31, city surfaces and fortifications
+
+- Four table surfaces: city block, ruined city, medieval city, industrial. The cities' streets run every 12" round blocks about 7" square, so a 6"×6" building
+  stands on a block.
+- Six terrain pieces under Fortifications: palisade (6") and long palisade (12"), 2" high; bunker (7"×4.5") and long bunker (12"×4.5"), 3" high; long
+  sandbags and a long low wall, 12" long and 1" high.
+- A bunker has slits at the front and both ends, 0.6" to 1.4" up, doorways at the back, cover inside, and a flat roof models stand on. A model
+  climbs onto the roof at a doorway; its walls are impassable.
+
 ## 2026-12-29, terrain with levels
 
 Spec `2026-12-29-terrain-with-levels-design.md`.

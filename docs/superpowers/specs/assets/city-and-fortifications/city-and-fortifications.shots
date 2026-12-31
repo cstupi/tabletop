@@ -1,0 +1,25 @@
+# The city block surface with the fortifications: units in the long bunker, on the short one's roof and behind the walls, on the dev stack.
+account viewer-e2e-forts-a
+game 01a2cdea-73ff-78fe-a036-0539bf38a387
+window 1600x1000
+focus 36 24
+zoom 48
+wait 3
+shot table
+focus 33 18
+zoom 20
+wait 1
+shot bunkers
+focus 44 26
+zoom 20
+wait 1
+shot walls
+focus 20 32
+zoom 18
+wait 1
+shot palisade
+click "Veterans"
+focus 33 14
+zoom 14
+wait 2
+shot inside

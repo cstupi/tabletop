@@ -48,7 +48,38 @@ public class LevelPiecesTests
 
     [Fact]
     public void The_ork_village_holds_only_the_kit() =>
-        Assert.Equal(Kit.Keys.Order(), RepoCatalog.Terrain.Values.Where(t => t.Group is not null).Select(t => t.Name).Order());
+        Assert.Equal(Kit.Keys.Order(), RepoCatalog.Terrain.Values.Where(t => t.Group == "Ork village").Select(t => t.Name).Order());
+
+    static readonly Dictionary<string, (string Label, double A, double B, double Top, TerrainDeclarations Declarations)> Walls = new()
+    {
+        ["palisade"] = ("Palisade", 6, 0.5, 2, Cover | Difficult | Sight),
+        ["palisade-long"] = ("Palisade, Long", 12, 0.5, 2, Cover | Difficult | Sight),
+        ["sandbags-long"] = ("Sandbags, Long", 12, 1, 1, Cover | Difficult),
+        ["low-wall-long"] = ("Low Wall, Long", 12, 0.5, 1, Cover | Difficult),
+    };
+
+    [Fact]
+    public void The_fortifications_are_the_palisades_the_bunkers_and_the_long_walls()
+    {
+        var pieces = RepoCatalog.Terrain.Values.Where(t => t.Group == "Fortifications").ToDictionary(t => t.Name);
+        Assert.Equal(Walls.Keys.Concat(["bunker", "bunker-long"]).Order(), pieces.Keys.Order());
+        Assert.All(pieces.Values, p => Assert.Equal(p.Name, p.Mesh));
+        foreach (var (id, (label, a, b, top, declarations)) in Walls)
+        {
+            Assert.Equal((label, new TerrainSize(Footprint.Rect(a, b), top)), (pieces[id].Label, pieces[id].Size));
+            Assert.Equal(Solid(a, b, 0, top, declarations), Assert.Single(pieces[id].Volumes));
+        }
+    }
+
+    [Theory, InlineData("bunker", "Bunker", 7), InlineData("bunker-long", "Bunker, Long", 12)]
+    public void A_bunker_has_walls_a_roof_and_ground_that_gives_cover(string id, string label, double length)
+    {
+        var bunker = RepoCatalog.Terrain[id];
+        Assert.Equal((label, new TerrainSize(Footprint.Rect(length, 4.5), 3)), (bunker.Label, bunker.Size));
+        Assert.Equal(Area(length, 4.5, 0, 2.75, Cover), Assert.Single(bunker.Volumes, v => v.Kind == VolumeKind.Area));
+        Assert.Equal(Solid(length, 4.5, 2.75, 3, Sight), Assert.Single(bunker.Volumes, v => v.Kind == VolumeKind.Solid && !v.Declarations.HasFlag(Impassable)));
+        Assert.All(bunker.Volumes.Where(v => v.Declarations.HasFlag(Impassable)), v => Assert.Equal((VolumeKind.Solid, Impassable | Sight), (v.Kind, v.Declarations)));
+    }
 
     [Fact]
     public void The_ruin_has_walls_a_floor_and_ground_that_gives_cover()
@@ -63,12 +94,14 @@ public class LevelPiecesTests
 
     /// <summary>No volume carries a note: a table holds only so many characters of them.</summary>
     [Fact]
-    public void Their_volumes_carry_no_notes() => Assert.All(Kit.Keys.Append("two-storey-ruin"), id => Assert.All(RepoCatalog.Terrain[id].Volumes, v => Assert.Null(v.Notes)));
+    public void Their_volumes_carry_no_notes() => Assert.All(Kit.Keys.Concat(["two-storey-ruin", "bunker", "bunker-long", .. Walls.Keys]), id => Assert.All(RepoCatalog.Terrain[id].Volumes, v => Assert.Null(v.Notes)));
 
     [Theory]
     [InlineData("ork-walkway")]
     [InlineData("ork-platform")]
     [InlineData("two-storey-ruin")]
+    [InlineData("bunker")]
+    [InlineData("bunker-long")]
     public void Ten_32_mm_bases_fit_wholly_on_the_deck_in_coherency(string id)
     {
         const double radius = 0.63, gap = 0.02;

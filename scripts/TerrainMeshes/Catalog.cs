@@ -28,6 +28,8 @@ public static class Catalog
         ("two-storey-ruin", StoreyRuin.Build), ("ork-walkway-short", OrkDecks.ShortWalkway), ("ork-walkway", OrkDecks.Walkway), ("ork-platform", OrkDecks.Platform),
         ("ork-ramp", OrkDecks.Ramp), ("ork-ladder", OrkDecks.Ladder), ("ork-railing", OrkDecks.Railing), ("ork-hut", OrkBuildings.Hut),
         ("ork-watchtower", OrkBuildings.Watchtower), ("ork-palisade", OrkBuildings.Palisade), ("ork-gate", OrkBuildings.Gate),
+        ("palisade", Palisade.Build), ("palisade-long", Palisade.BuildLong), ("bunker", Bunker.Build), ("bunker-long", Bunker.BuildLong),
+        ("sandbags-long", Sandbags.Build), ("low-wall-long", LowWall.Build),
     ];
 
     static readonly ConcurrentDictionary<string, Lazy<Model>> Built = new();
