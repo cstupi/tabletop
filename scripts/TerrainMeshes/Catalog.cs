@@ -36,6 +36,8 @@ public static class Catalog
         ("jungle-ferns", JungleLooks.Ferns), ("jungle-palms", JungleLooks.Palms), ("deadly-vegetation-spore", SporeGrowth.Build),
         ("crater-flooded", CraterLooks.Flooded), ("crater-cluster", CraterLooks.Cluster), ("crater-paved", Paving.Blown), ("rock-spires", RockLooks.Spires), ("rock-boulders", RockLooks.Boulders),
         ("hill-rocky", HillRocky.Build), ("barricade-scrap", BarricadeLooks.Scrap), ("barricade-crates", BarricadeLooks.Crates), ("ruins-collapsed", RuinsCollapsed.Build),
+        ("hillside", Hillside.Block), ("hillside-half", Hillside.Half), ("hillside-corner", Hillside.Corner), ("hillside-summit", Hillside.Summit),
+        ("hillside-path", Hillside.Path), ("hillside-cliff", Hillside.Cliff),
     ];
 
     static readonly ConcurrentDictionary<string, Lazy<Model>> Built = new();

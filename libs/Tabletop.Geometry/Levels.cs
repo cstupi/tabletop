@@ -13,6 +13,9 @@ public static class Levels
 {
     /// <summary>Raised tops at one height count as one floor across a gap no wider than this.</summary>
     public const double Joint = 0.25;
+
+    /// <summary>How far a base standing against a hill block can be in its slope: the slope runs 0.05" out past the block's Solid. Deeper in, it stands on the slope.</summary>
+    internal const double SlopeMargin = 0.1;
     /// <summary>What a base may stand off a floor by rounding.</summary>
     const double Slack = 1e-3;
 
@@ -192,11 +195,14 @@ public static class Levels
         return impassable.Count > 0 && Movement.Check(at, at.Placement.Position.Horizontal, 0, impassable, [], null, null).CrossesImpassable;
     }
 
-    /// <summary>Whether a move this long meets terrain that has levels: a raised Solid, or an impassable volume off its piece's base. Where none is in reach a
+    /// <summary>A steep Area is a slope: it costs the body that meets it in height, climbing, and not one on the top above it.</summary>
+    internal static bool IsSlope(this WorldVolume v) => v.Volume.Kind == VolumeKind.Area && v.Volume.Declarations.HasFlag(TerrainDeclarations.Steep);
+
+    /// <summary>Whether a move this long meets terrain that has levels: a raised Solid, a slope, or an impassable volume off its piece's base. Where none is in reach a
     /// move is the plan search (MoveSpace).</summary>
     public static bool Apply(PlacedModel start, double reach, IReadOnlyList<WorldVolume> surfaces, IReadOnlyList<WorldVolume> impassable)
     {
-        foreach (var v in surfaces) if (v.IsRaised() && Distance.EdgeToEdge(start, v) <= reach + Tolerance.Distance) return true;
+        foreach (var v in surfaces) if ((v.IsRaised() || v.IsSlope()) && Distance.EdgeToEdge(start, v) <= reach + Tolerance.Distance) return true;
         foreach (var v in impassable) if (v.Volume.Bottom > Tolerance.Distance && Distance.EdgeToEdge(start, v) <= reach + Tolerance.Distance) return true;
         return false;
     }

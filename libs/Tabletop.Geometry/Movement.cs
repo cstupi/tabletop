@@ -256,12 +256,28 @@ public static partial class Movement
     /// <summary>The steep volumes a move from this start goes onto: those the start's base does not stand on, sharing no interior with their footprint
     /// in plan (a base on the footprint rests on the top, Collision.Surfaces; one only touching its edge stands beside it). A move from one the base
     /// stands on is moving off it or along its top, open ground for the whole move (3.6.0 p.12 Steep "units moving off it count it as open terrain";
-    /// 3.5.1 p.12 Hills "Difficult when moving up").</summary>
+    /// 3.5.1 p.12 Hills "Difficult when moving up"). Steep pieces that touch, or stand within Levels.Joint, are one hill: the base stands on each it can get to
+    /// from its own without going up. A slope (a steep Area, Levels.IsSlope) is stood on from its top up, or by a base deeper in it than one beside its piece's Solid can be.</summary>
     public static IReadOnlyList<WorldVolume> SteepEntering(PlacedModel start, IReadOnlyList<WorldVolume> steep)
     {
         if (steep.Count == 0) return [];
         var footing = start.BaseOutline();
-        return steep.Where(v => !Outline.InteriorsIntersect(footing, v.WorldOutline())).ToList();
+        var onto = new List<WorldVolume>();
+        var stood = new Queue<WorldVolume>();
+        foreach (var v in steep)
+            if (Outline.InteriorsIntersect(footing, v.WorldOutline()) && (!v.IsSlope() || start.Bottom() >= v.WorldTop() - Tolerance.Distance || Outline.Depth(footing, v.WorldOutline()) > Levels.SlopeMargin)) stood.Enqueue(v); else onto.Add(v);
+        while (onto.Count > 0 && stood.TryDequeue(out var on))
+        {
+            var outline = on.WorldOutline();
+            for (var i = onto.Count - 1; i >= 0; i--)
+                if (onto[i].WorldTop() <= on.WorldTop() + Tolerance.Distance
+                    && (Outline.InteriorsIntersect(outline, onto[i].WorldOutline()) || Outline.Separation(outline, onto[i].WorldOutline()).Distance <= Levels.Joint + Tolerance.Distance))
+                {
+                    stood.Enqueue(onto[i]);
+                    onto.RemoveAt(i);
+                }
+        }
+        return onto;
     }
 
     /// <summary>

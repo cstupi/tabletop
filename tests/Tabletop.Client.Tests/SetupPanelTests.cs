@@ -14,7 +14,7 @@ public class SetupPanelTests
     public void The_terrain_list_groups_every_piece_once_in_the_order_a_table_is_balanced()
     {
         var groups = TerrainGroups.Of(Catalog);
-        Assert.Equal(["Blocks line of sight", "Impassable", "Dangerous", "Cover", "Difficult", TerrainGroups.Open, "Fortifications", "Ork village"], groups.Select(g => g.Title));
+        Assert.Equal(["Blocks line of sight", "Impassable", "Dangerous", "Cover", "Difficult", TerrainGroups.Open, "Fortifications", "Hillside", "Ork village"], groups.Select(g => g.Title));
         Assert.Equal(Catalog.Count(t => t.LookOf is null), groups.Sum(g => g.Entries.Count));
         string TitleOf(string name) => groups.First(g => g.Entries.Any(e => e.Name == name)).Title;
         Assert.Equal("Blocks line of sight", TitleOf("large-forest"));
@@ -53,9 +53,9 @@ public class SetupPanelTests
         var tiles = TerrainTiles.Of(catalog);
         Assert.Equal("two-floors", tiles[^1].Entry.Name);
         Assert.Equal(TerrainTiles.BlocksSight, tiles[^1].Kind);
-        Assert.Equal([null, "Fortifications", "Ork village", "Test village"], TerrainTiles.Sections(tiles).Select(s => s.Heading));
+        Assert.Equal([null, "Fortifications", "Hillside", "Ork village", "Test village"], TerrainTiles.Sections(tiles).Select(s => s.Heading));
         Assert.Equal(tiles, TerrainTiles.Sections(tiles).SelectMany(s => s.Tiles));
-        Assert.Equal([null, "Fortifications", "Ork village"], TerrainTiles.Sections(TerrainTiles.Of(Catalog)).Select(s => s.Heading));
+        Assert.Equal([null, "Fortifications", "Hillside", "Ork village"], TerrainTiles.Sections(TerrainTiles.Of(Catalog)).Select(s => s.Heading));
     }
 
     [Fact]

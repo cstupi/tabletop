@@ -1,5 +1,5 @@
 {
-  "meshes": ["hill", "hill-rect", "woods", "ruins", "overgrown-ruins", "building", "huts", "tower", "wall", "barricade", "rock", "crumbly-rock", "dunes", "field", "tall-crops", "water", "stream", "toxic-river", "sludge-canal", "lake", "crater", "haze", "death-marsh", "sludge-field", "mine-field", "quicksand", "deadly-vegetation", "jungle", "plantation", "beast-lair", "ruined-corner", "ruined-wall", "rubble-field", "two-storey-ruin", "ork-walkway-short", "ork-walkway", "ork-platform", "ork-ramp", "ork-ladder", "ork-railing", "ork-hut", "ork-watchtower", "ork-palisade", "ork-gate", "palisade", "palisade-long", "bunker", "bunker-long", "sandbags-long", "low-wall-long", "woods-pine", "woods-autumn", "woods-dead", "woods-birch", "woods-cactus", "jungle-ferns", "jungle-palms", "deadly-vegetation-spore", "crater-flooded", "crater-cluster", "crater-paved", "rock-spires", "rock-boulders", "hill-rocky", "barricade-scrap", "barricade-crates", "ruins-collapsed"],
+  "meshes": ["hill", "hill-rect", "woods", "ruins", "overgrown-ruins", "building", "huts", "tower", "wall", "barricade", "rock", "crumbly-rock", "dunes", "field", "tall-crops", "water", "stream", "toxic-river", "sludge-canal", "lake", "crater", "haze", "death-marsh", "sludge-field", "mine-field", "quicksand", "deadly-vegetation", "jungle", "plantation", "beast-lair", "ruined-corner", "ruined-wall", "rubble-field", "two-storey-ruin", "ork-walkway-short", "ork-walkway", "ork-platform", "ork-ramp", "ork-ladder", "ork-railing", "ork-hut", "ork-watchtower", "ork-palisade", "ork-gate", "palisade", "palisade-long", "bunker", "bunker-long", "sandbags-long", "low-wall-long", "woods-pine", "woods-autumn", "woods-dead", "woods-birch", "woods-cactus", "jungle-ferns", "jungle-palms", "deadly-vegetation-spore", "crater-flooded", "crater-cluster", "crater-paved", "rock-spires", "rock-boulders", "hill-rocky", "barricade-scrap", "barricade-crates", "ruins-collapsed", "hillside", "hillside-half", "hillside-corner", "hillside-summit", "hillside-path", "hillside-cliff"],
   "textures": ["grass", "desert", "urban", "snow", "ash", "wasteland", "alien", "city-block", "ruined-city", "medieval-city", "industrial"],
   "terrain": [
     { "id": "barricade", "label": "Barricade", "mesh": "barricade", "kind": "solid", "footprint": {"kind": "rect", "a": 3, "b": 1}, "top": 1, "declarations": ["cover", "difficult"], "looks": [{"id": "barricade-scrap", "label": "Scrap", "mesh": "barricade-scrap", "boards": ["desert", "ash", "wasteland", "urban", "city-block", "ruined-city", "industrial"]}, {"id": "barricade-crates", "label": "Crates", "mesh": "barricade-crates"}] },
@@ -162,6 +162,45 @@
         { "kind": "area", "footprint": { "kind": "rect", "a": 12, "b": 4.5 }, "top": 2.75, "declarations": ["cover"] }
       ] },
     { "id": "sandbags-long", "label": "Sandbags, Long", "mesh": "sandbags-long", "group": "Fortifications", "kind": "solid", "footprint": { "kind": "rect", "a": 12, "b": 1 }, "top": 1, "declarations": ["cover", "difficult"] },
-    { "id": "low-wall-long", "label": "Low Wall, Long", "mesh": "low-wall-long", "group": "Fortifications", "kind": "solid", "footprint": { "kind": "rect", "a": 12, "b": 0.5 }, "top": 1, "declarations": ["cover", "difficult"] }
+    { "id": "low-wall-long", "label": "Low Wall, Long", "mesh": "low-wall-long", "group": "Fortifications", "kind": "solid", "footprint": { "kind": "rect", "a": 12, "b": 0.5 }, "top": 1, "declarations": ["cover", "difficult"] },
+    { "id": "hillside", "label": "Hillside", "mesh": "hillside", "group": "Hillside", "size": { "a": 24, "b": 12, "top": 2 },
+      "volumes": [
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 23.9, "b": 11.9}, "top": 2, "declarations": ["blocks_line_of_sight", "cover"] },
+        { "kind": "area", "footprint": {"kind": "rect", "a": 24, "b": 12}, "top": 1.9, "declarations": ["steep", "blocks_line_of_sight"] }
+      ] },
+    { "id": "hillside-half", "label": "Hillside, Half", "mesh": "hillside-half", "group": "Hillside", "size": { "a": 12, "b": 12, "top": 2 },
+      "volumes": [
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 11.9, "b": 11.9}, "top": 2, "declarations": ["blocks_line_of_sight", "cover"] },
+        { "kind": "area", "footprint": {"kind": "rect", "a": 12, "b": 12}, "top": 1.9, "declarations": ["steep", "blocks_line_of_sight"] }
+      ] },
+    { "id": "hillside-corner", "label": "Hillside, Corner", "mesh": "hillside-corner", "group": "Hillside", "size": { "a": 12, "b": 12, "top": 2 },
+      "volumes": [
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 11.9, "b": 5.9}, "offset": { "x": 0, "y": -3 }, "top": 2, "declarations": ["blocks_line_of_sight", "cover"] },
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 5.9, "b": 11.9}, "offset": { "x": -3, "y": 0 }, "top": 2, "declarations": ["blocks_line_of_sight", "cover"] },
+        { "kind": "solid", "footprint": {"kind": "circle", "a": 5.95}, "top": 2, "declarations": ["blocks_line_of_sight", "cover"] },
+        { "kind": "area", "footprint": {"kind": "rect", "a": 12, "b": 6}, "offset": { "x": 0, "y": -3 }, "top": 1.9, "declarations": ["steep", "blocks_line_of_sight"] },
+        { "kind": "area", "footprint": {"kind": "rect", "a": 6, "b": 12}, "offset": { "x": -3, "y": 0 }, "top": 1.9, "declarations": ["steep", "blocks_line_of_sight"] },
+        { "kind": "area", "footprint": {"kind": "circle", "a": 6}, "top": 1.9, "declarations": ["steep", "blocks_line_of_sight"] }
+      ] },
+    { "id": "hillside-summit", "label": "Hillside, Summit", "mesh": "hillside-summit", "group": "Hillside", "size": { "a": 12, "b": 12, "top": 2 },
+      "volumes": [
+        { "kind": "solid", "footprint": {"kind": "circle", "a": 5.95}, "top": 2, "declarations": ["blocks_line_of_sight", "cover"] },
+        { "kind": "area", "footprint": {"kind": "circle", "a": 6}, "top": 1.9, "declarations": ["steep", "blocks_line_of_sight"] }
+      ] },
+    { "id": "hillside-path", "label": "Hill Path", "mesh": "hillside-path", "group": "Hillside", "size": { "a": 4, "b": 6, "top": 2 },
+      "volumes": [
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 4, "b": 0.75}, "offset": { "x": 0, "y": -2.625 }, "top": 0.25, "declarations": [] },
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 4, "b": 0.75}, "offset": { "x": 0, "y": -1.875 }, "top": 0.5, "declarations": [] },
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 4, "b": 0.75}, "offset": { "x": 0, "y": -1.125 }, "top": 0.75, "declarations": [] },
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 4, "b": 0.75}, "offset": { "x": 0, "y": -0.375 }, "top": 1, "declarations": [] },
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 4, "b": 0.75}, "offset": { "x": 0, "y": 0.375 }, "top": 1.25, "declarations": [] },
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 4, "b": 0.75}, "offset": { "x": 0, "y": 1.125 }, "top": 1.5, "declarations": [] },
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 4, "b": 0.75}, "offset": { "x": 0, "y": 1.875 }, "top": 1.75, "declarations": [] },
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 4, "b": 0.75}, "offset": { "x": 0, "y": 2.625 }, "top": 2, "declarations": [] }
+      ] },
+    { "id": "hillside-cliff", "label": "Cliff", "mesh": "hillside-cliff", "group": "Hillside", "size": { "a": 12, "b": 1.5, "top": 4 },
+      "volumes": [
+        { "kind": "solid", "footprint": {"kind": "rect", "a": 12, "b": 1.5}, "top": 4, "declarations": ["impassable", "blocks_line_of_sight"] }
+      ] }
   ]
 }
