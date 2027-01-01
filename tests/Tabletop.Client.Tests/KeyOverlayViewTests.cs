@@ -65,7 +65,7 @@ public class KeyOverlayViewTests
             R("to the active unit", "Space")], KeyOverlayView.Camera(KeyBindings.Default).Rows);
         Assert.Equal([R("ruler from the point", "Ctrl"), R("measure tool", "M"), R("2D or 3D", "H"), R("sight check", "L")], KeyOverlayView.Measure(KeyBindings.Default).Rows);
         Assert.Equal([R("range rings", "V"), R("all enemy threats", "T"), R("model hitboxes", "B"), R("terrain hitboxes", "⇧", "B"), R("roster", "R"), R("log", "G"),
-            R("undo", "Ctrl", "Z"), R("ping", "Tab"), R("remove (setup)", "Del"), R("this overlay", "F1")], KeyOverlayView.Table(KeyBindings.Default).Rows);
+            R("undo", "Ctrl", "Z"), R("ping", "Tab"), R("remove (setup)", "Del"), R("copy (setup)", "Ctrl", "C"), R("paste (setup)", "Ctrl", "V"), R("duplicate (setup)", "Ctrl", "D"), R("this overlay", "F1")], KeyOverlayView.Table(KeyBindings.Default).Rows);
         var move = KeyOverlayView.Of(AskMode.Move, "Advance", MoveActions, KeyBindings.Default)[0].Rows;
         Assert.Contains(R("turn each held model", "⇧", "Q", "E"), move);
         Assert.Contains(R("lower or raise held", "PgDn", "PgUp"), move);

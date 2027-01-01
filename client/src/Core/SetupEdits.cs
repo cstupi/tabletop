@@ -34,6 +34,39 @@ public static class SetupEdits
         return new(piece with { Position = end.Lands });
     }
 
+    /// <summary>A copied piece pasted on the table: its mesh, volumes, facing and scale under new ids, landing as a dropped tile does.</summary>
+    public static AddTerrain Paste(TerrainPlacement copied, TableState draft, Point2 at)
+    {
+        var piece = Copy(copied, new Point3(at.X, at.Y, 0));
+        var end = DragBodies.Piece([.. draft.Terrain, piece], piece.Id, new Placement(piece.Position, piece.Yaw), at, free: false, level: null);
+        return new(piece with { Position = end.Lands });
+    }
+
+    /// <summary>A copy edge to edge with the piece, at its height: past its right end, else its left, its back or its front (as the piece faces),
+    /// the first side on the table with no piece in the way. With none free it is pasted at the first side on the table.</summary>
+    public static AddTerrain Duplicate(TerrainPlacement piece, TableState draft)
+    {
+        var size = piece.Volumes.Count == 0 ? Footprint.Rect(4, 4) : TerrainSize.Around(piece.Volumes.Select(v => v.Volume).ToList()).Footprint;
+        double w = size.A * piece.Scale, l = size.B * piece.Scale;
+        var turn = piece.Yaw.Degrees * Math.PI / 180;
+        var (cos, sin) = (Math.Cos(turn), Math.Sin(turn));
+        Point2[] sides = [.. new[] { (w, 0.0), (-w, 0.0), (0.0, l), (0.0, -l) }
+            .Select(d => new Point2(piece.Position.X + d.Item1 * cos - d.Item2 * sin, piece.Position.Y + d.Item1 * sin + d.Item2 * cos))];
+        bool OnTable(Point2 p) => p.X >= 0 && p.X <= draft.Size.Width && p.Y >= 0 && p.Y <= draft.Size.Length;
+        bool Taken(Point2 p) => draft.Terrain.Any(t =>
+        {
+            double dx = t.Position.X - p.X, dy = t.Position.Y - p.Y;
+            return Math.Abs(t.Position.Z - piece.Position.Z) < 0.05 && Math.Abs(dx * cos + dy * sin) < w / 2 - 0.05 && Math.Abs(dy * cos - dx * sin) < l / 2 - 0.05;
+        });
+        var on = sides.Where(OnTable).ToList();
+        foreach (var side in on.Where(p => !Taken(p)))
+            if (Paste(piece, draft, side) is var copy && copy.Placement.Position is var at && at.Horizontal.DistanceTo(side) < 0.01 && Math.Abs(at.Z - piece.Position.Z) < 0.01) return copy;
+        return Paste(piece, draft, on.Count > 0 ? on[0] : sides[0]);
+    }
+
+    static TerrainPlacement Copy(TerrainPlacement piece, Point3 at) =>
+        piece with { Id = Guid.CreateVersion7(), Position = at, Volumes = Fresh(piece.Volumes.Select(v => v.Volume).ToList()) };
+
     public static AddTerrain AddAsset(Guid assetId, IReadOnlyList<Volume> volumes, TableSize size, Func<double> random) =>
         new(new TerrainPlacement(Guid.CreateVersion7(), VisualRef.OfAsset(assetId), Beside(size, random), new Yaw(0), 1, Fresh(volumes)));
 

@@ -9,6 +9,9 @@ public class KeyBindingsTests
     {
         (HotKey.Ctrl, _, _) => Intent.MeasureHeld,
         (HotKey.Z, _, true) => Intent.Undo,
+        (HotKey.C, _, true) => Intent.Copy,
+        (HotKey.V, _, true) => Intent.Paste,
+        (HotKey.D, _, true) => Intent.Duplicate,
         (HotKey.H, _, _) => Intent.MeasureMode,
         (_, _, true) => null,
         (>= HotKey.Key1 and <= HotKey.Key9, _, _) => Intent.Option1 + (key - HotKey.Key1),

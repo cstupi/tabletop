@@ -2,6 +2,12 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-31, copying terrain in setup
+
+- Ctrl+C copies the selected terrain piece with its look, facing, scale and edited volumes; Ctrl+V pastes it under the pointer, as often as wanted, landing
+  as a dropped tile does. Ctrl+D puts a copy edge to edge with the selected piece: right, left, back or front of it, the first side that is free.
+- The new piece is selected, so Ctrl+D again carries the row on. In both apps; Godot's keys can be rebound.
+
 ## 2026-12-31, hillside pieces
 
 - Six pieces under Hillside, for building a large hill by hand (owner's request): hillside (24"×12"), half (12"×12"), corner, summit (12" round), each 2" high;

@@ -8,7 +8,7 @@ import type {
   AddSetupMarker, AddTerrain, Edit, Marker, MoveTerrain, OverrideTerrainVolumes, RemoveSetupMarker, RemoveTerrain, ReplaceDraft, ScaleTerrain,
   SetTableSize, SetTexture, SetZoneStyle, SwapTerrainMesh, SwapZones, TableSize, TableState, TerrainPlacement, Volume,
 } from '../protocol/wire.generated';
-import { type BuiltinTerrain, type Catalog, declarationsWire, placeAsset, placeBuiltin, themed } from './catalog';
+import { type BuiltinTerrain, type Catalog, declarationsWire, placeAsset, placeBuiltin, sizeAround, themed } from './catalog';
 import { NOTES, beside, freeSpot } from './limits';
 
 export const TERRAIN_TURN = 15, SCALE_MIN = 0.25, SCALE_MAX = 4, SCALE_STEP = 0.25;
@@ -108,6 +108,35 @@ export const dropBuiltin = (geometry: Geometry, entry: BuiltinTerrain, terrain: 
   const end = geometry.landPiece([...terrain, placement], placement.id, { position: placement.position, yaw: placement.yaw }, at);
   return { kind: 'add_terrain', placement: { ...placement, position: end.lands } };
 };
+/** A copied piece pasted on the board (SetupEdits.Paste): its mesh, volumes, facing and scale under new ids, landing as a dropped tile does. */
+export const paste = (geometry: Geometry, copied: TerrainPlacement, terrain: readonly TerrainPlacement[], at: { x: number; y: number }): AddTerrain => {
+  const placement: TerrainPlacement = {
+    ...copied, id: crypto.randomUUID(), position: { x: at.x, y: at.y, z: 0 }, volumes: copied.volumes.map(({ volume }) => ({ id: crypto.randomUUID(), volume })),
+  };
+  const end = geometry.landPiece([...terrain, placement], placement.id, { position: placement.position, yaw: placement.yaw }, at);
+  return { kind: 'add_terrain', placement: { ...placement, position: end.lands } };
+};
+
+/** A copy edge to edge with the piece at its height (SetupEdits.Duplicate): right, left, back, front as it faces, the first side on the table with
+ *  no piece in the way; with none free, pasted at the first side on the table. */
+export function duplicate(geometry: Geometry, piece: TerrainPlacement, d: TableState): AddTerrain {
+  const [a, b] = piece.volumes.length === 0 ? [4, 4] : sizeAround(piece.volumes.map((v) => v.volume));
+  const w = a * piece.scale, l = b * piece.scale, turn = (piece.yaw.degrees * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
+  const sides = [[w, 0], [-w, 0], [0, l], [0, -l]].map(([x, y]) => ({ x: piece.position.x + x! * cos - y! * sin, y: piece.position.y + x! * sin + y! * cos }));
+  const taken = (p: { x: number; y: number }) => d.terrain.some((t) => {
+    const dx = t.position.x - p.x, dy = t.position.y - p.y;
+    return Math.abs(t.position.z - piece.position.z) < 0.05 && Math.abs(dx * cos + dy * sin) < w / 2 - 0.05 && Math.abs(dy * cos - dx * sin) < l / 2 - 0.05;
+  });
+  const on = sides.filter((p) => onTable(d.size, p));
+  for (const side of on.filter((p) => !taken(p))) {
+    const copy = paste(geometry, piece, d.terrain, side), at = copy.placement.position;
+    if (Math.hypot(at.x - side.x, at.y - side.y) < 0.01 && Math.abs(at.z - piece.position.z) < 0.01) return copy;
+  }
+  return paste(geometry, piece, d.terrain, on[0] ?? sides[0]!);
+}
+
+export const onTable = (size: TableSize, p: { x: number; y: number }): boolean => p.x >= 0 && p.x <= size.width && p.y >= 0 && p.y <= size.length;
+
 /** The asset's volumes under new ids, scale 1 (the asset's own scale is already in its mesh and volumes). */
 export const addAsset = (assetId: string, volumes: readonly Volume[], size: TableSize, random?: () => number): AddTerrain =>
   ({ kind: 'add_terrain', placement: placeAsset(assetId, volumes.map((volume) => ({ id: crypto.randomUUID(), volume })), beside(size, random)) });
