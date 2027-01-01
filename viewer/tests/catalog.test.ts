@@ -10,7 +10,7 @@ const piece = (over: object = {}) => ({ id: 'x', label: 'X', mesh: 'm', kind: 's
 describe('the built-in catalog', () => {
   it('parses the packed catalog', () => {
     const c = parseCatalog(packed);
-    expect([...c.terrain.values()].filter((t) => t.lookOf === undefined).length).toBe(55);
+    expect([...c.terrain.values()].filter((t) => t.lookOf === undefined).length).toBe(61);
     expect(c.textures[0]).toBe('grass');
     expect(c.terrain.get('barricade')!.volumes[0]).toMatchObject({
       kind: 'solid', footprint: { kind: 'rect', a: 3, b: 1 }, bottom: 0, top: 1, declarations: 'cover, difficult',

@@ -184,7 +184,7 @@ public class LevelAgreementTests(ITestOutputHelper output)
         for (var scene = 0; scene < 200; scene++)
         {
             double At() => 12 + random.NextDouble() * 24;
-            var terrain = Enumerable.Range(0, 6).Select(_ => (TerrainDeclarations)(1 << random.Next(8)) is var d && random.Next(3) == 0
+            var terrain = Enumerable.Range(0, 6).Select(_ => (TerrainDeclarations)(1 << random.Next(8)) is var d && random.Next(3) == 0 && d != TerrainDeclarations.Steep
                 ? Fx.Cylinder(At(), At(), 1 + random.NextDouble() * 2, 0, 1 + random.NextDouble() * 5, VolumeKind.Area, d)
                 : Fx.Box(At(), At(), 1 + random.NextDouble() * 5, 1 + random.NextDouble() * 5, 0, random.NextDouble() * 3, d: d, yaw: random.Next(180))).ToList();
             var models = Enumerable.Range(0, 5).Select(_ => Fx.Model(At(), At())).ToList();

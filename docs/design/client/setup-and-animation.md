@@ -40,7 +40,7 @@ Table section names the 12–144" range; a layout name (Enter saves) and a marke
 name in a menu dialog stop at 64 characters, a volume's notes at 500; an empty or invalid layout name
 is caught before the request.
 
-The built-in catalog is data, `client/content/builtin/catalog.json`: 55 terrain names with their volumes and
+The built-in catalog is data, `client/content/builtin/catalog.json`: 61 terrain names with their volumes and
 declarations and the mesh each draws with, and eleven textures. The client packs it (`BuiltinContent.Packed`) with its
 meshes and textures, and the server publishes it with each release, which the client caches and uses in place of the
 packed one (spec `2026-10-18-builtin-content-from-server-design.md`). `BuiltinContent` adds two marker visuals and the
@@ -53,10 +53,10 @@ looks. The terrain list shows one tile a piece; a piece added takes, of the look
 (`BuiltinTerrain.Themed`; the client sends `swap_terrain_mesh` for each). The terrain card's Look offers every look and keeps the volumes. The browser board draws footprints, so a
 look shows only in Godot.
 
-The art is 78 files: 67 meshes and eleven textures. Each piece draws a mesh that looks like what it is; a mesh is shared only by
+The art is 84 files: 73 meshes and eleven textures. Each piece draws a mesh that looks like what it is; a mesh is shared only by
 the same terrain at another size: `hill` (hill, large hill, steep hill), `woods` (forest, large forest), `ruins` (ruins or
 debris, large ruins, ruin). Every other piece has its own (`client/content/builtin/catalog.json`, `meshes`), authored at that
-piece's footprint and height, and round for a circle footprint. `scripts/terrain-meshes` generates all 67
+piece's footprint and height, and round for a circle footprint. `scripts/terrain-meshes` generates all 73
 (`scripts/TerrainMeshes/AGENTS.md`): glTF 2.0 binary, at most 50 000 triangles and 3 MB each, vertex-coloured PBR materials
 (translucent ones, the smog and water surfaces, in a second node), authored glTF Y-up in a unit box: the footprint on x and z in [−0.5, 0.5] (within r = 0.5 for a round one), the height on
 y in [0, 1], base at y = 0. `BuiltinContent.MeshOrientation` (pitch 90) reads it into the table frame, z up, the value

@@ -10,8 +10,9 @@ public static partial class Collision
 
     internal static Part[] PartsOf(PlacedModel model) => [new(model.BaseOutline(), 0, model.Body.Height)];
 
+    /// <summary>A terrain piece's parts; the slopes of one with a Solid are ground on it, no body.</summary>
     internal static Part[] PartsOf(IReadOnlyList<WorldVolume> piece) =>
-        piece.Select(v => new Part(v.WorldOutline(), v.WorldBottom() - v.Transform.Position.Z, v.WorldTop() - v.Transform.Position.Z, v.IsRaised(), IsStep(v))).ToArray();
+        piece.Where(v => !v.IsSlope() || !piece.Any(s => s.Volume.Kind == VolumeKind.Solid)).Select(v => new Part(v.WorldOutline(), v.WorldBottom() - v.Transform.Position.Z, v.WorldTop() - v.Transform.Position.Z, v.IsRaised(), IsStep(v))).ToArray();
 
     /// <summary>A Solid from the ground up that a model can stand on: a ramp's slice, a hill.</summary>
     static bool IsStep(WorldVolume v) => v.Volume.Kind == VolumeKind.Solid && !v.IsRaised() && !v.Volume.Declarations.HasFlag(TerrainDeclarations.Impassable);
@@ -65,9 +66,9 @@ public static partial class Collision
     }
 
     /// <summary>Resting at `rest`, the terrain piece's part has its top level with the Solid's and is no deeper in it than <see cref="DeckOverlap"/>,
-    /// one of the two a raised Solid and the other raised or a step (<see cref="IsStep"/>). Never a model's part, which is neither.</summary>
+    /// each raised or a step (<see cref="IsStep"/>): hill blocks and a path placed by hand butt together as walkways do. Never a model's part, which is neither.</summary>
     static bool Beside(WorldVolume v, Part part, double rest) =>
-        (part.Raised ? v.IsRaised() || IsStep(v) : part.Step && v.IsRaised()) && Math.Abs(rest + part.Top - v.WorldTop()) <= Tolerance.Distance
+        (part.Raised || part.Step) && (v.IsRaised() || IsStep(v)) && Math.Abs(rest + part.Top - v.WorldTop()) <= Tolerance.Distance
         && Outline.Depth(part.Outline, v.WorldOutline()) <= DeckOverlap + Tolerance.Distance;
 
     /// <summary>The surface nearest the level, the higher on a tie; an infinite level the highest.</summary>
