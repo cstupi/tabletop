@@ -65,7 +65,7 @@ public class SetupToolsTests
     [Fact]
     public void The_hint_bar_names_the_setup_keys()
     {
-        Assert.Equal(["Drag place", "Q E turn", "PgUp PgDn level", "Del remove", "Ctrl measure", "Right-drag camera", "Esc menu"],
+        Assert.Equal(["Drag place", "Q E turn", "PgUp PgDn level", "Del remove", "Ctrl C V copy", "Ctrl measure", "Right-drag camera", "Esc menu", "Ctrl D duplicate"],
             SetupTools.Hints.Select(h => $"{h.Keys} {h.Word}"));
     }
 }

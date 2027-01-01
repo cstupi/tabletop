@@ -246,6 +246,9 @@ public partial class TableInput : Node
     /// <summary>The deck, else the table, under a point of the table's viewport: where a terrain tile dropped there lands from.</summary>
     public Point3? TableAt(Vector2 screen) => FloorAt(screen) ?? OnPlane(screen, 0);
 
+    /// <summary>The same under the pointer.</summary>
+    public Point3? TableAtPointer() => TableAt(GetViewport().GetMousePosition());
+
     /// <summary>The terrain on the table, the draft's in setup.</summary>
     IReadOnlyList<TerrainPlacement> Terrain => (_session.Projection?.Board.Table ?? _session.Draft)?.Terrain ?? [];
 
@@ -477,6 +480,13 @@ public partial class TableInput : Node
         _picks = modelId is { } m ? new ModelPicks(unitId, [m]) : ModelPicks.None;
         Selected = _picks.Selection(unitId); _presenceDirty = true;
         SelectionChanged?.Invoke(); UnitClicked?.Invoke(unitId);
+    }
+
+    /// <summary>Selects a terrain piece as a click would: a copy just sent, which the draft brings in a moment.</summary>
+    public void SelectTerrain(Guid id)
+    {
+        _picks = ModelPicks.None; Selected = new Selection(id, []); _presenceDirty = true;
+        SelectionChanged?.Invoke();
     }
 
     void ClearSelection() { _picks = ModelPicks.None; Selected = null; _presenceDirty = true; SelectionChanged?.Invoke(); }

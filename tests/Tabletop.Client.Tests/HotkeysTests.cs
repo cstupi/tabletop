@@ -22,6 +22,7 @@ public class HotkeysTests
             (HotKey.Z, false, false, null), (HotKey.Slash, false, false, null), (HotKey.G, false, true, null), (HotKey.Key1, false, true, null),
             (HotKey.W, false, false, Intent.CameraForward), (HotKey.S, false, false, Intent.CameraBack), (HotKey.A, false, false, Intent.CameraLeft), (HotKey.D, false, false, Intent.CameraRight), (HotKey.R, false, false, Intent.ToggleRoster), (HotKey.V, false, false, Intent.ToggleRangeRings), (HotKey.T, false, false, Intent.ToggleAllThreats), (HotKey.S, false, true, null),
             (HotKey.Delete, false, false, Intent.Remove), (HotKey.H, false, false, Intent.MeasureMode), (HotKey.H, false, true, Intent.MeasureMode), (HotKey.H, true, false, Intent.MeasureMode), (HotKey.Backspace, false, false, Intent.Remove), (HotKey.Delete, false, true, null),
+            (HotKey.C, false, true, Intent.Copy), (HotKey.V, false, true, Intent.Paste), (HotKey.D, false, true, Intent.Duplicate),
             (HotKey.Pagedown, false, false, Intent.Lower), (HotKey.Pageup, false, false, Intent.Raise), (HotKey.Pagedown, true, false, Intent.Lower), (HotKey.Pageup, true, false, Intent.Raise),
         };
         foreach (var (key, shift, ctrl, intent) in table) Assert.True(intent == Hotkeys.Of(key, shift, ctrl), $"{key} shift={shift} ctrl={ctrl}");

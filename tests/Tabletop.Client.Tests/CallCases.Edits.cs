@@ -239,6 +239,9 @@ public static partial class CallCases
         var at = new Point2(under.Position.X, under.Position.Y);
         yield return E("dropBuiltin", "terrain", Obj(("name", "large-sight-blocker"), ("x", at.X), ("y", at.Y)),
             s => SetupEdits.DropBuiltin("large-sight-blocker", s.Draft!, at));
+        yield return E("paste", "terrain", Obj(("pieceId", S(piece.Id)), ("x", 30), ("y", 20)), s => SetupEdits.Paste(s.Draft!.Terrain.Single(t => t.Id == piece.Id), s.Draft!, new Point2(30, 20)));
+        foreach (var (t, i) in terrain.Board.Table.Terrain.Take(4).Select((t, i) => (t, i)))
+            yield return E("duplicate", "terrain", Obj(("pieceId", S(t.Id))), s => SetupEdits.Duplicate(s.Draft!.Terrain.Single(x => x.Id == t.Id), s.Draft!), $"{i}");
         var assetDraws = new[] { 0.0, 0.99 };
         yield return E("addAsset", "terrain", Obj(("assetId", S(AssetId)), ("volumes", J(new[] { ruin.Volumes[0] })), ("draws", J(assetDraws))),
             s => SetupEdits.AddAsset(AssetId, [ruin.Volumes[0]], s.Draft!.Size, Draw(assetDraws)));

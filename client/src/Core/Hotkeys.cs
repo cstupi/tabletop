@@ -6,6 +6,7 @@ public enum Intent
     Option1, Option2, Option3, Option4, Option5, Option6, Option7, Option8, Option9, Option10, Confirm, Cancel, SingleModel, Sight,
     Measure, MeasureHeld, Ping, NextUnit, PreviousUnit, FocusCamera, Undo, ToggleLog, CameraTop, CameraLevel, KeyOverlay, TurnLeft, TurnRight, StopHere,
     CameraForward, CameraBack, CameraLeft, CameraRight, ToggleRoster, ToggleRangeRings, ToggleAllThreats, Remove, MeasureMode, ToggleHitboxes, ToggleTerrainHitboxes, Lower, Raise,
+    Copy, Paste, Duplicate,
 }
 
 /// <summary>The keys the game screen binds, named as Godot.Key names them so the Godot side maps by name. Not `Key`: that would

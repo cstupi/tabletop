@@ -171,7 +171,7 @@
     }}
     onkeydown={(e) => {
       if (e.key === 'Escape' && (pointer.kind === 'dragging' || pointer.kind === 'boxing')) { e.preventDefault(); feed({ type: 'cancel' }); return; }
-      if (interaction?.onKey?.(e.key, modsOf(e)) === true) e.preventDefault();
+      if (interaction?.onKey?.(e.key, { ...modsOf(e), ctrl: e.ctrlKey || e.metaKey }) === true) e.preventDefault();
     }}
   ></canvas>
   {#if floating !== undefined}<canvas class="floating" bind:this={floatCanvas} aria-hidden="true"></canvas>{/if}

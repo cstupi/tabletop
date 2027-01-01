@@ -13,10 +13,10 @@
   import { geometryDownload, loadGeometry, type Geometry } from '../geometry';
   import Loading from '../components/Loading.svelte';
   import { tableToolsText } from '../components/loading';
-  import type { Edit } from '../protocol/wire.generated';
+  import type { AddTerrain, Edit, TerrainPlacement } from '../protocol/wire.generated';
   import { type Catalog, loadCatalog, nameOf, nextLook } from './catalog';
   import { SetupDrag, type Held } from './drag';
-  import { dropBuiltin, removeFromDraft, setupMenu, turnInDraft, type MenuItem, TERRAIN_TURN } from './edits';
+  import { dropBuiltin, duplicate, onTable, paste, removeFromDraft, setupMenu, turnInDraft, type MenuItem, TERRAIN_TURN } from './edits';
   import { cannotAddTerrain } from './limits';
   import { TILE_TYPE } from './setupPanel';
   import PieceMenu from './PieceMenu.svelte';
@@ -35,6 +35,9 @@
   let selected: string | null = $state(null);
   let held = $state.raw<Held | null>(null);
   let menu = $state.raw<{ items: MenuItem[]; at: Point } | null>(null);
+
+  let copied: TerrainPlacement | null = null;   // as it stood when copied: it outlives the piece
+  let pointer: Point | null = null;
 
   const draft = $derived(snap.draft);
   const drag = $derived(geometry === null ? null : new SetupDrag(geometry));
@@ -83,7 +86,18 @@
     ];
   });
 
+  /** Sends a pasted or duplicated piece and selects it once it is taken. */
+  async function add(edit: () => AddTerrain): Promise<void> {
+    const full = cannotAddTerrain(draft);
+    if (full !== null) { problem = full; return; }
+    const sent = edit();
+    await send(sent);
+    if (problem === null) selected = sent.placement.id;
+  }
+
   const interaction: BoardInteraction = {
+    onHover(_hit, at) { pointer = at; },
+    onLeave() { pointer = null; },
     onSelect(hit: BoardHit | null) { menu = null; selected = hit !== null && hit.kind !== 'model' ? hit.id : null; },
     onDragStart(hit: BoardHit, at: Point) {
       menu = null;
@@ -109,6 +123,14 @@
     onKey(key: string, mods: Modifiers) {
       if (draft === null || geometry === null || drag === null) return false;
       const k = key.toLowerCase();
+      if (mods.ctrl) {
+        const piece = draft.terrain.find((t) => t.id === selected), d = draft, g = geometry, at = pointer, copy = copied;
+        if (held !== null) return k === 'c' || k === 'v' || k === 'd';
+        if (k === 'c' && piece !== undefined) { copied = piece; return true; }
+        if (k === 'v' && copy !== null) { if (at !== null && onTable(d.size, at)) void add(() => paste(g, copy, d.terrain, at)); return true; }
+        if (k === 'd') { if (piece !== undefined) void add(() => duplicate(g, piece, d)); return true; }
+        return false;
+      }
       if (k === 'q' || k === 'e') {
         const step = (mods.shift ? 2 : 1) * TERRAIN_TURN * (k === 'q' ? 1 : -1);
         if (held !== null) { held = drag.turn(draft, step); return true; }
@@ -153,7 +175,7 @@
     {#if draft !== null && catalog !== null}
       <SetupTools {draft} {catalog} {api} {snap} {creator} {geometry} {send} {report} />
     {/if}
-    <p class="help dim">Drag terrain and markers. <kbd>Q</kbd> <kbd>E</kbd> turn, <kbd>Del</kbd> removes, right-click for more.</p>
+    <p class="help dim">Drag terrain and markers. <kbd>Q</kbd> <kbd>E</kbd> turn, <kbd>Del</kbd> removes, <kbd>Ctrl</kbd> <kbd>C</kbd> <kbd>V</kbd> copy and paste, <kbd>Ctrl</kbd> <kbd>D</kbd> duplicates, right-click for more.</p>
   </aside>
   <div class="stage">
     {#if loadError !== null}

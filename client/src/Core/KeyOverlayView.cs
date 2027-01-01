@@ -48,7 +48,8 @@ public static class KeyOverlayView
         [
             R("range rings", k.CapsOf(Intent.ToggleRangeRings)), AllThreats(k), R("model hitboxes", k.CapsOf(Intent.ToggleHitboxes)),
             R("terrain hitboxes", k.CapsOf(Intent.ToggleTerrainHitboxes)), R("roster", k.CapsOf(Intent.ToggleRoster)), R("log", k.CapsOf(Intent.ToggleLog)),
-            R("undo", k.CapsOf(Intent.Undo)), R("ping", k.CapsOf(Intent.Ping)), R("remove (setup)", k.CapsOf(Intent.Remove)), R("this overlay", k.CapsOf(Intent.KeyOverlay)),
+            R("undo", k.CapsOf(Intent.Undo)), R("ping", k.CapsOf(Intent.Ping)), R("remove (setup)", k.CapsOf(Intent.Remove)),
+            R("copy (setup)", k.CapsOf(Intent.Copy)), R("paste (setup)", k.CapsOf(Intent.Paste)), R("duplicate (setup)", k.CapsOf(Intent.Duplicate)), R("this overlay", k.CapsOf(Intent.KeyOverlay)),
         ]);
     }
 

@@ -52,6 +52,9 @@ public sealed class KeyBindings
         [Intent.ToggleRangeRings] = [B(HotKey.V)],
         [Intent.ToggleAllThreats] = [B(HotKey.T)],
         [Intent.Remove] = [B(HotKey.Delete), B(HotKey.Backspace)],
+        [Intent.Copy] = [B(HotKey.C, null, true)],
+        [Intent.Paste] = [B(HotKey.V, null, true)],
+        [Intent.Duplicate] = [B(HotKey.D, null, true)],
         [Intent.MeasureMode] = [B(HotKey.H, null, null)],          // with or without Ctrl, so it switches while the measure key is held
         [Intent.ToggleHitboxes] = [B(HotKey.B, false)],
         [Intent.ToggleTerrainHitboxes] = [B(HotKey.B, true)],
@@ -161,7 +164,7 @@ public sealed class KeyBindings
         new("Units", [Intent.NextUnit, Intent.PreviousUnit, Intent.SingleModel, Intent.TurnLeft, Intent.TurnRight, Intent.Lower, Intent.Raise]),
         new("Camera", [Intent.CameraForward, Intent.CameraBack, Intent.CameraLeft, Intent.CameraRight, Intent.CameraTop, Intent.CameraLevel, Intent.FocusCamera]),
         new("Measure and sight", [Intent.MeasureHeld, Intent.Measure, Intent.MeasureMode, Intent.Sight]),
-        new("Table and setup", [Intent.ToggleRangeRings, Intent.ToggleAllThreats, Intent.ToggleHitboxes, Intent.ToggleTerrainHitboxes, Intent.Remove, Intent.Ping, Intent.Undo]),
+        new("Table and setup", [Intent.ToggleRangeRings, Intent.ToggleAllThreats, Intent.ToggleHitboxes, Intent.ToggleTerrainHitboxes, Intent.Remove, Intent.Copy, Intent.Paste, Intent.Duplicate, Intent.Ping, Intent.Undo]),
         new("Interface", [Intent.ToggleRoster, Intent.ToggleLog, Intent.KeyOverlay]),
     ];
 
@@ -176,7 +179,8 @@ public sealed class KeyBindings
         Intent.CameraTop => "Top-down view", Intent.CameraLevel => "Table-level view", Intent.FocusCamera => "Centre on the active unit",
         Intent.MeasureHeld => "Ruler while held", Intent.Measure => "Measure tool", Intent.MeasureMode => "Ruler 2D or 3D", Intent.Sight => "Sight check",
         Intent.ToggleRangeRings => "Range rings", Intent.ToggleAllThreats => "All enemy threats", Intent.ToggleHitboxes => "Model hitboxes",
-        Intent.ToggleTerrainHitboxes => "Terrain hitboxes", Intent.Remove => "Remove (setup)", Intent.Ping => "Ping", Intent.Undo => "Undo",
+        Intent.ToggleTerrainHitboxes => "Terrain hitboxes", Intent.Remove => "Remove (setup)", Intent.Copy => "Copy terrain (setup)", Intent.Paste => "Paste terrain (setup)",
+        Intent.Duplicate => "Duplicate terrain (setup)", Intent.Ping => "Ping", Intent.Undo => "Undo",
         Intent.ToggleRoster => "Roster", Intent.ToggleLog => "Combat log", Intent.KeyOverlay => "Key overlay",
         _ => i.ToString(),
     };

@@ -67,6 +67,10 @@ public partial class TableInput
             case Intent.PreviousUnit: Cycle(-1); return true;
             case Intent.FocusCamera: FocusActive(); return true;
             case Intent.CameraTop or Intent.CameraLevel or Intent.SingleModel or Intent.CameraForward or Intent.CameraBack or Intent.CameraLeft or Intent.CameraRight: return false;   // the camera polls WASD
+            case Intent.Copy or Intent.Paste or Intent.Duplicate:
+                if (_drag is not null) return true;
+                _tape.Clear(); ShowTape();                                                  // their Ctrl anchored the ruler
+                IntentPressed?.Invoke(intent); return true;
             default: IntentPressed?.Invoke(intent); return true;
         }
     }

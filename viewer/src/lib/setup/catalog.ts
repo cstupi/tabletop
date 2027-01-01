@@ -66,11 +66,21 @@ function readVolume(what: string, v: RawVolume): Volume {
   };
 }
 
-/** Whether the volume, its offset and yaw counted, lies in a box a × b × top centred on the piece's origin (TerrainSize.Around). */
-function inside(v: Volume, a: number, b: number, top: number): boolean {
+/** How far the volume, its offset and yaw counted, reaches from the piece's origin along x and y. */
+function reach(v: Volume): [number, number] {
   const turn = (v.yaw.degrees * Math.PI) / 180, cos = Math.abs(Math.cos(turn)), sin = Math.abs(Math.sin(turn)), f = v.footprint;
   const [hx, hy] = f.kind === 'circle' ? [f.a, f.a] : [(cos * f.a + sin * f.b) / 2, (sin * f.a + cos * f.b) / 2];
-  return 2 * (Math.abs(v.offset.x) + hx) <= a + WITHIN && 2 * (Math.abs(v.offset.y) + hy) <= b + WITHIN && v.top <= top + WITHIN;
+  return [Math.abs(v.offset.x) + hx, Math.abs(v.offset.y) + hy];
+}
+
+/** The width and length of the box centred on the piece's origin that holds the volumes (TerrainSize.Around). */
+export const sizeAround = (volumes: readonly Volume[]): [number, number] =>
+  [2 * Math.max(...volumes.map((v) => reach(v)[0])), 2 * Math.max(...volumes.map((v) => reach(v)[1]))];
+
+/** Whether the volume lies in a box a × b × top centred on the piece's origin. */
+function inside(v: Volume, a: number, b: number, top: number): boolean {
+  const [x, y] = reach(v);
+  return 2 * x <= a + WITHIN && 2 * y <= b + WITHIN && v.top <= top + WITHIN;
 }
 
 /** An entry's volumes: its own shape from the table up, or its `volumes`, each inside its `size`. */

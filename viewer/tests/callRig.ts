@@ -29,7 +29,7 @@ import { Violations } from '../src/lib/play/violations';
 import { waitingLines, waitingTeams } from '../src/lib/play/waiting';
 import { dropEdit } from '../src/lib/setup/drag';
 import {
-  addAsset, addBuiltin, clearTerrain, dropBuiltin, objective, overrideVolume, removeMarker, removeTerrain, resetVolumes, scale, setupMenu, swapAsset,
+  addAsset, addBuiltin, clearTerrain, dropBuiltin, duplicate, objective, overrideVolume, paste, removeMarker, removeTerrain, resetVolumes, scale, setupMenu, swapAsset,
   swapBuiltin, swapZones, tableSize, texture, withBottom, withDeclaration, withFootprint, withKind, withNotes, withTop, zones,
 } from '../src/lib/setup/edits';
 import { loadEdit, randomEdit } from '../src/lib/setup/layouts';
@@ -304,6 +304,8 @@ function editOf(c: CallCase, st: ConnectionState, g: Geometry, log: CallLogFiles
     case 'texture': return texture(x.builtin);
     case 'addBuiltin': return addBuiltin(nextLook(entry(x.name), catalog, draft), draft.size, draws(x.draws));
     case 'dropBuiltin': return dropBuiltin(g, nextLook(entry(x.name), catalog, draft), draft.terrain, { x: x.x, y: x.y });
+    case 'paste': return paste(g, draft.terrain.find((t) => t.id === x.pieceId)!, draft.terrain, { x: x.x, y: x.y });
+    case 'duplicate': return duplicate(g, draft.terrain.find((t) => t.id === x.pieceId)!, draft);
     case 'addAsset': return addAsset(x.assetId, x.volumes, draft.size, draws(x.draws));
     case 'random': return randomEdit(draft, catalog, { seed: 0, terrain: x.terrain, unplaced: [], unlisted: [] });
     case 'clear': return clearTerrain(draft);
