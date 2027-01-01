@@ -47,7 +47,7 @@ python3 scripts/AiLab/test_lab.py                                               
   pools the two (`ai-lab row LABEL CELL OTHER`). A new experiment takes a name that neither `games/cells.tsv` nor a
   `run` line of the log has.
 - `--armies`: `mirror` (the default; each of the five Grimdark Future armies against itself), `cross` (each against the other four), `aof`
-  and `aof-cross` (the same for Age of Fantasy), or pairs as in `orcs:dwarves,dwarves:orcs`.
+  and `aof-cross` (the same for Age of Fantasy), `large`, `large-cross`, `aof-large` and `aof-large-cross` (the same at 2,000 and 1,500 points), or pairs as in `orcs:dwarves,dwarves:orcs`.
 - The same build, players, weights, armies and seed give the same game, whatever else the machine is doing; 30 games played on arm64 and
   on emulated x64 were the same too. `ai-lab same CELL OTHER` compares two cells game for game: use it to show that a branch with its new
   switch off still plays main's games, and that a change made in code is the one that was tried as a setting.

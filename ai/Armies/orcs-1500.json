@@ -1,0 +1,1758 @@
+{
+  "id": "01a2c526-3f58-7f69-b837-4624830cc9ba",
+  "name": "Orcs",
+  "gameSystem": "age-of-fantasy",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2c526-3f57-72f2-90e9-89ac1931ddc6",
+      "ordinal": 1,
+      "name": "Iron Warriors (Dual Hand Weapons)",
+      "stats": {
+        "Quality": "5\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f57-779d-ba1a-57eb1f766703",
+          "ordinal": 1,
+          "name": "Iron Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7479-9573-132fa3aa33dc",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7c1d-8333-3b1307b358e4",
+          "ordinal": 2,
+          "name": "Iron Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7f9d-98d8-fabc41f1e745",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-730e-8987-b281260fadf7",
+          "ordinal": 3,
+          "name": "Iron Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7bff-aac1-1f6e56104aa1",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7718-bb56-99abb3907365",
+          "ordinal": 4,
+          "name": "Iron Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-73f4-b398-ae0edd556e7a",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7748-ab4a-ee90dbe73dbc",
+          "ordinal": 5,
+          "name": "Iron Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7946-9f33-2a575261f55e",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7139-a010-268243854f6d",
+          "ordinal": 6,
+          "name": "Iron Warriors 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7f45-a635-0b9c249cbc9e",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-758a-83bf-bf446a6868f5",
+          "ordinal": 7,
+          "name": "Iron Warriors 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-702c-b1ad-29da704d8f2f",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7a06-ba56-78f6e6358980",
+          "ordinal": 8,
+          "name": "Iron Warriors 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7aa9-86a1-ddf3769e9d10",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-78ac-9d0e-089950c0a4ad",
+          "ordinal": 9,
+          "name": "Iron Warriors 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7494-9969-9580d2f67b4e",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-790a-8340-53c644302231",
+          "ordinal": 10,
+          "name": "Iron Warriors 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7e01-8e8d-0002ebb797a7",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 140
+    },
+    {
+      "id": "01a2c526-3f57-71ee-9c9d-076b43e16bbf",
+      "ordinal": 2,
+      "name": "Iron Warriors (Halberd)",
+      "stats": {
+        "Quality": "5\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f57-7cea-8ad6-e59d1197839a",
+          "ordinal": 1,
+          "name": "Iron Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7bd2-9639-033c958c6991",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7008-a640-64dac611f015",
+          "ordinal": 2,
+          "name": "Iron Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7f20-911b-1faaa35744b8",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7a3d-9591-2e35c8184742",
+          "ordinal": 3,
+          "name": "Iron Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7cc6-b7a3-0e9a9b65ddc0",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7702-9ae1-f90eeeba1384",
+          "ordinal": 4,
+          "name": "Iron Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-73b1-a1f8-184ac6d90312",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-72e7-ba1e-dda5a93ca301",
+          "ordinal": 5,
+          "name": "Iron Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7a1c-aafa-4400965712dd",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7e5b-903a-0aa2122a5458",
+          "ordinal": 6,
+          "name": "Iron Warriors 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7dc1-9417-295740b9cb25",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-71c7-96e8-243af9977f4c",
+          "ordinal": 7,
+          "name": "Iron Warriors 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-72aa-8afb-e6df584cdc16",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-748b-9bc1-7464184b65d4",
+          "ordinal": 8,
+          "name": "Iron Warriors 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-733c-8728-88f23ae38e45",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-787d-ab28-b8461d8a3aaf",
+          "ordinal": 9,
+          "name": "Iron Warriors 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-71ee-a49f-5419e9eec16d",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7855-8805-bdb2d44f1387",
+          "ordinal": 10,
+          "name": "Iron Warriors 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-76cd-8946-36845b1f6de3",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 145
+    },
+    {
+      "id": "01a2c526-3f57-7cac-b635-9687d47e9ec4",
+      "ordinal": 3,
+      "name": "Iron Guard #1",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f57-7edf-849e-c6ae668d3b4e",
+          "ordinal": 1,
+          "name": "Iron Guard 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7fa5-ac0d-8272baceb20a",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7b7f-aecf-cb06f8eb2c8b",
+          "ordinal": 2,
+          "name": "Iron Guard 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7779-bb7a-d8b965e9f13c",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-72a9-89b2-f9a81370dff3",
+          "ordinal": 3,
+          "name": "Iron Guard 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-75b3-8713-5ccf506f1fde",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-7bac-ac74-0107c004108c",
+          "ordinal": 4,
+          "name": "Iron Guard 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-76e2-8c83-2d4f0902a8b2",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f57-73e2-9b75-e636cc9d8fde",
+          "ordinal": 5,
+          "name": "Iron Guard 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7454-bb7d-fb7c5e8466d7",
+              "name": "Dual Iron Axes",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 130
+    },
+    {
+      "id": "01a2c526-3f58-7723-aa88-aace962fa4b2",
+      "ordinal": 4,
+      "name": "Iron Guard #2",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f58-7f9e-b1d8-a07b61d71b7f",
+          "ordinal": 1,
+          "name": "Iron Guard 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-73ea-a8b2-20c07a0e86ad",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-7a39-91d5-b760e04096ef",
+          "ordinal": 2,
+          "name": "Iron Guard 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-73d2-9cb2-7cc91136b928",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-7251-adf2-48d840f6e20f",
+          "ordinal": 3,
+          "name": "Iron Guard 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7f24-b5fb-830b8f5971c7",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-7be2-8735-c2fdbc7e6219",
+          "ordinal": 4,
+          "name": "Iron Guard 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f57-7f3b-8c16-82c8985b92a0",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-7cab-8c80-0e0ffbe587cd",
+          "ordinal": 5,
+          "name": "Iron Guard 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Melee Slayer"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-7c28-86a6-076c2cb7e362",
+              "name": "Dual Iron Axes",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 130
+    },
+    {
+      "id": "01a2c526-3f58-7e70-8fe3-e35d6a31926c",
+      "ordinal": 5,
+      "name": "Great Tusk-Beast Guard (Impact(2), Dual Hand Weapons)",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f58-788d-8fd7-19f6524462a6",
+          "ordinal": 1,
+          "name": "Great Tusk-Beast Guard 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Impact",
+              "parameter": 2
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 3.5433070866141736,
+            "b": 2.047244094488189
+          },
+          "height": 3.75,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-723a-a04d-912dc0907052",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-77a0-ba18-2f4125a2a00f",
+          "ordinal": 2,
+          "name": "Great Tusk-Beast Guard 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Impact",
+              "parameter": 2
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 3.5433070866141736,
+            "b": 2.047244094488189
+          },
+          "height": 3.75,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-72e7-be43-938d42b52198",
+              "name": "Dual Hand Weapons",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-76a2-af09-2d1a79e42ceb",
+          "ordinal": 3,
+          "name": "Great Tusk-Beast Guard 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Impact",
+              "parameter": 2
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 3.5433070866141736,
+            "b": 2.047244094488189
+          },
+          "height": 3.75,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-70e9-a196-67e6da0a1c83",
+              "name": "Heavy Dual Hand Weapons",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 175
+    },
+    {
+      "id": "01a2c526-3f58-7031-b55d-ab14f3aa2808",
+      "ordinal": 6,
+      "name": "Great Tusk-Beast Guard (Impact(3), Great Weapon)",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f58-7552-93ad-d8413fa86ace",
+          "ordinal": 1,
+          "name": "Great Tusk-Beast Guard 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 3.5433070866141736,
+            "b": 2.047244094488189
+          },
+          "height": 3.75,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-73d4-bc89-1a6f1bee1743",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-725d-bbd9-652230d50276",
+          "ordinal": 2,
+          "name": "Great Tusk-Beast Guard 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 3.5433070866141736,
+            "b": 2.047244094488189
+          },
+          "height": 3.75,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-7d2f-9658-e23192df0bcc",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-7ffb-ac01-89b1c4c0cb66",
+          "ordinal": 3,
+          "name": "Great Tusk-Beast Guard 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 3.5433070866141736,
+            "b": 2.047244094488189
+          },
+          "height": 3.75,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-7823-a56b-8e77cddd14e2",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 180
+    },
+    {
+      "id": "01a2c526-3f58-7864-9ee8-2ed54dc1962a",
+      "ordinal": 7,
+      "name": "Giant Tusk-Beast Rider",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f58-73f7-91f7-72f19e643b5b",
+          "ordinal": 1,
+          "name": "Giant Tusk-Beast Rider 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Fear",
+              "parameter": 1
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Impact",
+              "parameter": 6
+            },
+            {
+              "name": "Tough",
+              "parameter": 9
+            },
+            {
+              "name": "Ravage",
+              "parameter": 6
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 4.724409448818898,
+            "b": 3.6220472440944884
+          },
+          "height": 4,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-7965-9fc8-6d773f86c805",
+              "name": "Tusks",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f58-783c-a951-078f2395021b",
+              "name": "Great Weapon",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 215
+    },
+    {
+      "id": "01a2c526-3f58-77e1-ae99-876c07b9a965",
+      "ordinal": 8,
+      "name": "Iron Tusk-Beast Riders",
+      "stats": {
+        "Quality": "5\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f58-7597-89ff-a6ebb63c2424",
+          "ordinal": 1,
+          "name": "Iron Tusk-Beast Riders 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-7dec-886c-f7f525c496a5",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-7528-90a9-3cafe4334ca4",
+          "ordinal": 2,
+          "name": "Iron Tusk-Beast Riders 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-76fc-8729-cc105d7bac38",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-7787-9810-87f82f4a0d4f",
+          "ordinal": 3,
+          "name": "Iron Tusk-Beast Riders 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-78ac-8ce4-b441dacb5377",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-72ab-a326-ed341acc3f7f",
+          "ordinal": 4,
+          "name": "Iron Tusk-Beast Riders 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-75e0-81b5-724b4d6d54a3",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        },
+        {
+          "id": "01a2c526-3f58-7cb7-a3d2-d67111701ece",
+          "ordinal": 5,
+          "name": "Iron Tusk-Beast Riders 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-7f97-bbc0-5100372eff61",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 95
+    },
+    {
+      "id": "01a2c526-3f58-759b-b852-b723e22420ac",
+      "ordinal": 9,
+      "name": "Tusk-Beast Chariot",
+      "stats": {
+        "Quality": "5\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f58-7155-abb9-4529bf042323",
+          "ordinal": 1,
+          "name": "Tusk-Beast Chariot 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 4
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 4.724409448818898,
+            "b": 3.6220472440944884
+          },
+          "height": 4,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-7775-b75a-2eddf52a5d22",
+              "name": "Tusks",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f58-70e2-9310-94db3327505c",
+              "name": "Great Weapon Crew",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 120
+    },
+    {
+      "id": "01a2c526-3f58-7e72-bd87-cb6cfc828240",
+      "ordinal": 10,
+      "name": "Swamp Crawler",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [
+        {
+          "name": "Scout"
+        }
+      ],
+      "models": [
+        {
+          "id": "01a2c526-3f58-70f1-923a-11d2925e1ed7",
+          "ordinal": 1,
+          "name": "Swamp Crawler 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fear",
+              "parameter": 1
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Regeneration"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 4.724409448818898,
+            "b": 3.6220472440944884
+          },
+          "height": 4,
+          "weapons": [
+            {
+              "id": "01a2c526-3f58-7f80-8aac-a8ff0e61eb41",
+              "name": "Stomp",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f58-70e0-b2eb-dbe4c08f00e9",
+              "name": "Hobswampling Bow Crew",
+              "stats": {
+                "Attacks": "6",
+                "Range": "24\u0022"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "AQSDPFVL1DiNNnSU"
+        }
+      ],
+      "points": 170
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Age of Fantasy 3.6"
+}

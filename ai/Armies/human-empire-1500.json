@@ -1,0 +1,2251 @@
+{
+  "id": "01a2c526-3ed1-7b53-ae38-f9a00dcea7aa",
+  "name": "Human Empire",
+  "gameSystem": "age-of-fantasy",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2c526-3ed0-75c0-baf6-fcad787275af",
+      "ordinal": 1,
+      "name": "Infantrymen (Halberd)",
+      "stats": {
+        "Quality": "5\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed0-778d-8ab0-2d89ae1fd140",
+          "ordinal": 1,
+          "name": "Infantrymen 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-70e1-90c8-48545665eb72",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7129-917f-c1592e7de24f",
+          "ordinal": 2,
+          "name": "Infantrymen 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-76d1-b9ca-38a539b7c1a1",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7054-a7bb-df093da23595",
+          "ordinal": 3,
+          "name": "Infantrymen 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7abc-a80d-fb1aca03135f",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7dea-a75d-58163b251aa6",
+          "ordinal": 4,
+          "name": "Infantrymen 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7c89-b8d0-9cc30aeae257",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7092-8e88-7d4e144f29bd",
+          "ordinal": 5,
+          "name": "Infantrymen 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-77a6-bf2d-c12acc8a7e59",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-786a-a4e5-718c4ae0ee74",
+          "ordinal": 6,
+          "name": "Infantrymen 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7113-9de1-fb6c02a4201e",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7ec9-bcad-e92b82c69897",
+          "ordinal": 7,
+          "name": "Infantrymen 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7499-ba90-adf81a9658e5",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-70c5-9f5f-ba37218e2a91",
+          "ordinal": 8,
+          "name": "Infantrymen 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7f85-b65f-05b28311e667",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7af6-9352-1bb433340ea1",
+          "ordinal": 9,
+          "name": "Infantrymen 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7618-ba67-a7607d3be4d5",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-76c9-8641-e3b89a3966f5",
+          "ordinal": 10,
+          "name": "Infantrymen 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-70cf-a2a3-e0436efea2cf",
+              "name": "Halberd",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 115
+    },
+    {
+      "id": "01a2c526-3ed0-783c-a27e-9f86cb38b2e5",
+      "ordinal": 2,
+      "name": "Marksmen (Matchlock Rifle)",
+      "stats": {
+        "Quality": "5\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed0-7697-b87b-0f9d61245aac",
+          "ordinal": 1,
+          "name": "Marksmen 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7e02-8f1d-ecabf77e7a10",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-7797-8b6d-d727ac1aca11",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7a40-b254-32becc88c522",
+          "ordinal": 2,
+          "name": "Marksmen 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-72f2-a4f9-068e14c17c41",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-7320-a0aa-a520d9bf4bd2",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-70fe-9276-8e601d3666bf",
+          "ordinal": 3,
+          "name": "Marksmen 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7003-8ec8-8ed0e1f74a7c",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-7a60-9771-a75e7e7c2412",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-788d-8fa4-42c81c0a303b",
+          "ordinal": 4,
+          "name": "Marksmen 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7718-8e43-c9c63aaa8f45",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-7a6b-811d-efd03777f842",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7bf3-a085-07479ff796ef",
+          "ordinal": 5,
+          "name": "Marksmen 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7e9b-9d21-f1efc43ee58c",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-7589-944d-9bca791f1484",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-707d-a264-3d0f3e0ec6ad",
+          "ordinal": 6,
+          "name": "Marksmen 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-71d8-b9ca-5c28ed2baa65",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-71cf-bbb7-e2e33a23e2c6",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7368-8188-ad8ffcb4fba8",
+          "ordinal": 7,
+          "name": "Marksmen 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7e2b-ad61-f84378f0ab53",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-78fc-995c-dc70d33708f4",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-78e4-9be1-919b327227a1",
+          "ordinal": 8,
+          "name": "Marksmen 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7389-b91b-f5954b179b25",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-7e8b-bd24-c40b019c6d5d",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-778e-a75a-d21f14d8c4c2",
+          "ordinal": 9,
+          "name": "Marksmen 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7e15-817e-e1c700e72d04",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-7696-8537-309fa6576ef9",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7aca-bb39-1ac53332ba86",
+          "ordinal": 10,
+          "name": "Marksmen 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7628-8b82-fadaf6eadd3b",
+              "name": "Matchlock Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-7350-9e54-abad156308f3",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 135
+    },
+    {
+      "id": "01a2c526-3ed0-78f0-885e-3c15603e492f",
+      "ordinal": 3,
+      "name": "Marksmen (Crossbow)",
+      "stats": {
+        "Quality": "5\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed0-731c-ace7-fb42c06da5b2",
+          "ordinal": 1,
+          "name": "Marksmen 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7c57-9537-faed0989003a",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3ed0-7e9a-a48a-e58ea4708142",
+              "name": "Crossbow",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7aa1-a430-0321a141ce65",
+          "ordinal": 2,
+          "name": "Marksmen 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7159-abf3-85c5333e58b9",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3ed0-7d8a-a9b3-0a93a34f2b86",
+              "name": "Crossbow",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-758f-a893-bf031ae53f12",
+          "ordinal": 3,
+          "name": "Marksmen 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-77fd-97ac-c8d8cd08f92b",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3ed0-7750-8061-4ee265aaa49e",
+              "name": "Crossbow",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7762-aa84-86b63f3d7343",
+          "ordinal": 4,
+          "name": "Marksmen 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7e35-9fec-25cd6055f2dc",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3ed0-7f4e-b50a-49ff949e4bb4",
+              "name": "Crossbow",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7c4e-a957-7011e5aef2f6",
+          "ordinal": 5,
+          "name": "Marksmen 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-71a1-b33a-7e726b45e57c",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3ed0-7936-ab04-ae98883200b5",
+              "name": "Crossbow",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 80
+    },
+    {
+      "id": "01a2c526-3ed0-7d16-8c40-2ebd21b3cf4b",
+      "ordinal": 4,
+      "name": "Gryph Riders #1",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed0-7447-97b1-00cc83aae070",
+          "ordinal": 1,
+          "name": "Gryph Riders 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-71e1-9827-c002e9a9908b",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-79ad-90b8-41ff29054c48",
+          "ordinal": 2,
+          "name": "Gryph Riders 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7ba4-87d4-21cabdaade61",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-74c0-88f7-e1b43c22dbfc",
+          "ordinal": 3,
+          "name": "Gryph Riders 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7d65-96d9-3a9d41fdac47",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 205
+    },
+    {
+      "id": "01a2c526-3ed0-755e-9e2f-0ededbfef486",
+      "ordinal": 5,
+      "name": "Steam Tank of Water",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "2\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed0-7ea9-9bc2-519e91f64f57",
+          "ordinal": 1,
+          "name": "Steam Tank of Water 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fear",
+              "parameter": 2
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Tough",
+              "parameter": 9
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 4.724409448818898,
+            "b": 3.6220472440944884
+          },
+          "height": 4,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-73d1-a5bc-a0b18f51f182",
+              "name": "Tank Cannon",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-71a3-b299-0305d7ba7a68",
+              "name": "Overrun",
+              "stats": {
+                "Attacks": "3"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 240
+    },
+    {
+      "id": "01a2c526-3ed0-735b-a386-32ea3546adda",
+      "ordinal": 6,
+      "name": "Guard Knights",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed0-73a0-9305-e513c4389ae2",
+          "ordinal": 1,
+          "name": "Guard Knights 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7822-9681-4e0189dea3fc",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7870-9dff-f40426be09db",
+          "ordinal": 2,
+          "name": "Guard Knights 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7cd9-8080-5c51b7de1968",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-767c-ae16-5c67c9d50077",
+          "ordinal": 3,
+          "name": "Guard Knights 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-731d-a6f0-1fb4028b9165",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7cb8-a0c1-cde26a54d68c",
+          "ordinal": 4,
+          "name": "Guard Knights 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7c48-9156-7e2d8b309736",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed0-7c8f-b8ab-e19f9cafcc63",
+          "ordinal": 5,
+          "name": "Guard Knights 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7a6a-b11c-003affdf0196",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 125
+    },
+    {
+      "id": "01a2c526-3ed0-7a52-a6d3-6a17f9064a6c",
+      "ordinal": 7,
+      "name": "Beamer Wagon of Fire",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed0-79ec-9dbb-63d77c18e373",
+          "ordinal": 1,
+          "name": "Beamer Wagon of Fire 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Defense Buff"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 4.724409448818898,
+            "b": 3.6220472440944884
+          },
+          "height": 4,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed0-7521-a32a-1c682d04a923",
+              "name": "Hooves",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3ed0-7d84-af5d-7317028f52cb",
+              "name": "Melting Beam",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 155
+    },
+    {
+      "id": "01a2c526-3ed1-7aec-a08d-79a378df81ca",
+      "ordinal": 8,
+      "name": "Infantrymen (Extended Buff Range, Hand Weapon)",
+      "stats": {
+        "Quality": "5\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed1-7999-95fd-74d206d8cfcc",
+          "ordinal": 1,
+          "name": "Infantrymen 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-755a-8bdd-f0995d88a12f",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-7fd0-b9d8-dfa7176227e0",
+          "ordinal": 2,
+          "name": "Infantrymen 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-7677-98f9-03b9bac3ea4d",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-76ea-a76a-f64d57b78ba2",
+          "ordinal": 3,
+          "name": "Infantrymen 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-7176-9ff4-ad7c1b7d2c31",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-731e-bca3-4d5723c5b378",
+          "ordinal": 4,
+          "name": "Infantrymen 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-79b0-9783-891efaf5136d",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-7aa9-9d8f-1906a9f791f5",
+          "ordinal": 5,
+          "name": "Infantrymen 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-737a-a54c-b7e8d02dc687",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-7b6e-9d77-b752ce628781",
+          "ordinal": 6,
+          "name": "Infantrymen 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-74d3-bd16-6cf6de186133",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-7f04-8c06-2911f23af83d",
+          "ordinal": 7,
+          "name": "Infantrymen (Message Runner) 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Extended Buff Range"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-76a1-9786-65815cde25b3",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-76e6-816b-cc8a48f7e614",
+          "ordinal": 8,
+          "name": "Infantrymen 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-7cfc-9699-b72477080385",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-7091-add4-864bb0200646",
+          "ordinal": 9,
+          "name": "Infantrymen 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-73d6-88ee-b53fa5bde889",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-75e5-9865-21590b5f3e65",
+          "ordinal": 10,
+          "name": "Infantrymen 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-7471-92ab-0af7c2a0a8ce",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Parry",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 115
+    },
+    {
+      "id": "01a2c526-3ed1-7478-9c8b-d52f2e928178",
+      "ordinal": 9,
+      "name": "Gryph Riders #2",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed1-7c29-81f3-595aadadfa1c",
+          "ordinal": 1,
+          "name": "Gryph Riders 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-71e3-b4c6-7bd03172ede6",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-7968-bb87-f1c406f800a4",
+          "ordinal": 2,
+          "name": "Gryph Riders 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-7ee7-992f-0778a9fcd76c",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-794c-9051-692c05edfc23",
+          "ordinal": 3,
+          "name": "Gryph Riders 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Impact",
+              "parameter": 3
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-774a-827c-7595468343f5",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 205
+    },
+    {
+      "id": "01a2c526-3ed1-79d6-afc3-eeb05db877ea",
+      "ordinal": 10,
+      "name": "Knights",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3ed1-7600-a63e-b93da4e04540",
+          "ordinal": 1,
+          "name": "Knights 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-7881-be61-ca171233c244",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-7356-b06a-753ad1979a8f",
+          "ordinal": 2,
+          "name": "Knights (Message Runner) 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Extended Buff Range"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-7567-966c-fd764db30046",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-7cb5-b45a-9658cfdd3e34",
+          "ordinal": 3,
+          "name": "Knights 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Banner"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-70f1-9c01-394a9005eb90",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-7810-aa05-34c13b95a0b7",
+          "ordinal": 4,
+          "name": "Knights 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Musician"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-7fcc-bf5c-957998350a30",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        },
+        {
+          "id": "01a2c526-3ed1-789a-b46a-1575c6c5b858",
+          "ordinal": 5,
+          "name": "Knights 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Impact",
+              "parameter": 1
+            },
+            {
+              "name": "Hold the Line"
+            },
+            {
+              "name": "Sergeant"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3ed1-7f0e-bb2a-72384129e009",
+              "name": "Lance",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "Thrust"
+                }
+              ]
+            }
+          ],
+          "armyBook": "jZ02AVPLx_S48Mnb"
+        }
+      ],
+      "points": 125
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Age of Fantasy 3.6"
+}

@@ -1,0 +1,1512 @@
+{
+  "id": "01a2c526-3f3e-7d14-b349-0ab7d6070d63",
+  "name": "Battle Brothers",
+  "gameSystem": "grimdark-future",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2c526-3f3e-7df3-baa9-e827cd154b60",
+      "ordinal": 1,
+      "name": "Battle Brothers (Fusion Rifle)",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f3e-7210-9404-cb0a89da2dbf",
+          "ordinal": 1,
+          "name": "Battle Brothers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-71dd-89d4-8bff6174462c",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7a84-80a3-f24170ca263a",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-746d-b4bd-6a1a22e48632",
+          "ordinal": 2,
+          "name": "Battle Brothers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-78cd-83e8-b6a8675d26f9",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7bdd-bc23-c9c088bc8fde",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-79b0-99a5-66a5e5c814a5",
+          "ordinal": 3,
+          "name": "Battle Brothers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7590-858c-2dbb190597c5",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7ee6-be60-93c6c88c9971",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7772-b712-7ecbb007fed1",
+          "ordinal": 4,
+          "name": "Battle Brothers 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7080-a58b-045b2a71c717",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-766d-8240-1efa18518958",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-74bf-ad71-420fd6a2984b",
+          "ordinal": 5,
+          "name": "Battle Brothers 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7ebd-86f8-b64c6229049a",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3f3e-7b6e-8ac5-fc8c6e162d56",
+              "name": "Fusion Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 4
+                },
+                {
+                  "name": "Deadly",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 155
+    },
+    {
+      "id": "01a2c526-3f3e-7535-8a3f-f1a4056dd935",
+      "ordinal": 2,
+      "name": "Battle Brothers (Sgt. Arc-Charger Pistol, Sgt. Hand Weapon)",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f3e-7e9a-9181-1a097ef555d9",
+          "ordinal": 1,
+          "name": "Battle Brothers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7b48-a70c-cd749d683d10",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7ac1-a3b8-e756a826eb60",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-72dc-a710-c5c558a8fb40",
+          "ordinal": 2,
+          "name": "Battle Brothers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7521-a629-f0b7c9aaa096",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7d48-b83b-9e149a521511",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7e49-9755-b58e572368e3",
+          "ordinal": 3,
+          "name": "Battle Brothers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7d7a-bc61-6909b45a4447",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-719f-83ab-03c6640d69e5",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7bce-bc48-d938b880c517",
+          "ordinal": 4,
+          "name": "Battle Brothers 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7cbd-b225-249cc2e96b43",
+              "name": "Sgt. Arc-Charger Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "9\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Rending"
+                },
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7811-b0be-d72b0165d72b",
+              "name": "Sgt. Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7006-83e0-22fdca10607f",
+          "ordinal": 5,
+          "name": "Battle Brothers 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7582-9e72-680035d32327",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3f3e-7e4e-97eb-90d9419a1aed",
+              "name": "Flamer",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Reliable"
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 140
+    },
+    {
+      "id": "01a2c526-3f3e-77a6-831b-60abc605d4ed",
+      "ordinal": 3,
+      "name": "Assault Brothers",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f3e-7637-afe1-fbb4e2d94ab0",
+          "ordinal": 1,
+          "name": "Assault Brothers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Flying"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7b2c-a36b-34c50af62044",
+              "name": "Heavy Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "9\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-75c0-9eae-41fe5b922784",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-748b-8616-e384df8c46fd",
+          "ordinal": 2,
+          "name": "Assault Brothers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Flying"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7456-8a58-eaef01765e3b",
+              "name": "Heavy Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "9\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-79e5-9427-6b91080433e6",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7c44-ba00-881560aaec88",
+          "ordinal": 3,
+          "name": "Assault Brothers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Flying"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-76b0-b41e-8906be938b37",
+              "name": "Heavy Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "9\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7455-bafa-a6007d37d9b1",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-75a0-88db-d56e91ed1667",
+          "ordinal": 4,
+          "name": "Assault Brothers (The Founder\u0027s Banner) 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Versatile Reach Aura"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-79a2-8bd2-257c9688a1ae",
+              "name": "Heavy Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "9\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7a40-bdd0-6afb9003a44c",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7a58-9093-97e666e010da",
+          "ordinal": 5,
+          "name": "Assault Brothers 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            },
+            {
+              "name": "Flying"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-719b-9897-330ee41f88b1",
+              "name": "Great Chain-Sword",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "Shred"
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 190
+    },
+    {
+      "id": "01a2c526-3f3e-74b4-b078-2e6e67027c94",
+      "ordinal": 4,
+      "name": "Support Brothers",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f3e-7d30-bd24-eb150523c594",
+          "ordinal": 1,
+          "name": "Support Brothers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Relentless"
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7afa-946a-1eb5b7368006",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3f3e-7b4f-a381-e552132584c7",
+              "name": "Plasma Cannon",
+              "stats": {
+                "Attacks": "1",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7031-998e-e6387979b1b2",
+          "ordinal": 2,
+          "name": "Support Brothers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Relentless"
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7ddf-ae64-cfe396d7fb82",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3f3e-7346-84ab-262fa0f6fa9a",
+              "name": "Plasma Cannon",
+              "stats": {
+                "Attacks": "1",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7835-9342-f2337f1e26fd",
+          "ordinal": 3,
+          "name": "Support Brothers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Relentless"
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7278-8c61-65a89edb9a49",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3f3e-7a85-b52c-bfc356ddeb50",
+              "name": "Plasma Cannon",
+              "stats": {
+                "Attacks": "1",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 210
+    },
+    {
+      "id": "01a2c526-3f3e-7966-9ddc-04e6c5ab1be1",
+      "ordinal": 5,
+      "name": "Brother Bikers",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f3e-783d-84aa-0a198d4d9a4e",
+          "ordinal": 1,
+          "name": "Brother Bikers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7ed4-9a4c-52d7d2beeb9d",
+              "name": "Heavy Bike-Rifle",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7745-96f2-7d63d8dab59e",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-727e-9108-37e220674bbb",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7a62-9f25-42e841fdee42",
+          "ordinal": 2,
+          "name": "Brother Bikers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-71a6-bebd-912b0a7df234",
+              "name": "Heavy Bike-Rifle",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-739a-9313-d34dd2959795",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-742d-836d-23a284c9580f",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7034-9b15-59b6adfe2d3e",
+          "ordinal": 3,
+          "name": "Brother Bikers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.362204724409449,
+            "b": 1.3779527559055118
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7203-a0ea-e1b5c19bb2ea",
+              "name": "Heavy Bike-Rifle",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7c41-9532-05de1ea2e570",
+              "name": "Heavy Rifle",
+              "stats": {
+                "Attacks": "1",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7301-a6d5-08747509cc74",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 260
+    },
+    {
+      "id": "01a2c526-3f3e-77d2-965c-76ca568a5a42",
+      "ordinal": 6,
+      "name": "Destroyers",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f3e-7728-9e8c-f5d8d2b0da69",
+          "ordinal": 1,
+          "name": "Destroyers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-727b-a49b-a5845610dd6b",
+              "name": "Dual Energy Claws",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7980-94e2-651e65eb1b75",
+          "ordinal": 2,
+          "name": "Destroyers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7def-aa45-199bd44f3a1a",
+              "name": "Dual Energy Claws",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        },
+        {
+          "id": "01a2c526-3f3e-7e81-a886-b3b3c7deffd0",
+          "ordinal": 3,
+          "name": "Destroyers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.5748031496062993,
+            "b": 1.5748031496062993
+          },
+          "height": 1.5,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-75e9-86bb-aaf8d96281cb",
+              "name": "Dual Energy Claws",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Surge"
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 255
+    },
+    {
+      "id": "01a2c526-3f3e-735e-9246-cc94ecae1823",
+      "ordinal": 7,
+      "name": "Support Bike #1",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f3e-7fa5-b131-0be5323f9d07",
+          "ordinal": 1,
+          "name": "Support Bike 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7b43-9a7e-54bfdab41f1b",
+              "name": "Bike-Rifle",
+              "stats": {
+                "Attacks": "3",
+                "Range": "24\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3f3e-7b09-87f4-09742fd2cd74",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3f3e-75fc-a59e-ea4b8615c55b",
+              "name": "Anti-Matter Cannon",
+              "stats": {
+                "Attacks": "3",
+                "Range": "36\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Smash"
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 195
+    },
+    {
+      "id": "01a2c526-3f3e-7ca5-9d90-38485508acea",
+      "ordinal": 8,
+      "name": "Combat Walker",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "2\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f3e-7da9-aede-9c906b3a0094",
+          "ordinal": 1,
+          "name": "Combat Walker 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fear",
+              "parameter": 2
+            },
+            {
+              "name": "Tough",
+              "parameter": 12
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 2.362204724409449,
+            "b": 2.362204724409449
+          },
+          "height": 3,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-7d9e-b345-a17e25766d47",
+              "name": "Stomp",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-70dd-a193-8ef426846711",
+              "name": "Walker Combat Fist",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            },
+            {
+              "id": "01a2c526-3f3e-7a55-85c6-19db5efd6cc4",
+              "name": "Walker Combat Fist",
+              "stats": {
+                "Attacks": "4"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 400
+    },
+    {
+      "id": "01a2c526-3f3e-7f27-be7f-f5397858f35c",
+      "ordinal": 9,
+      "name": "Support Bike #2",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "3\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c526-3f3e-7574-a18b-8ed2455ed1de",
+          "ordinal": 1,
+          "name": "Support Bike 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Battleborn"
+            },
+            {
+              "name": "Fearless"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c526-3f3e-715a-a0fd-57f0223c14da",
+              "name": "Bike-Rifle",
+              "stats": {
+                "Attacks": "3",
+                "Range": "24\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3f3e-7011-adc4-ebba87fd5cb5",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c526-3f3e-70f7-b632-e366dfb56e54",
+              "name": "Anti-Matter Cannon",
+              "stats": {
+                "Attacks": "3",
+                "Range": "36\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Smash"
+                }
+              ]
+            }
+          ],
+          "armyBook": "78qp9l5alslt6yj8"
+        }
+      ],
+      "points": 195
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Grimdark Future 3.6"
+}

@@ -121,7 +121,7 @@ Consumed by developers, `tests/Tabletop.Sim.Tests` and `tests/Tabletop.Viewer.Te
   B swap sides every seed. Players: `hard`, `medium`, `easy`, `first` (the AI as first
   released, without slips), `random`, `fallback` (the least legal answer to everything). It prints a line per game and A's
   score, a draw a half, with the average margin in points of the game's score ("by", and how far off it may be), and exits 0 only when every game ended with none of the AI's answers refused and none replaced by the fallback.
-- `--army-a` and `--army` are what A and B bring instead of Battle Brothers, by the AI's own army names (`orc-marauders`) or the simulator's. Another: an Army Forge list under `Lifecycle/Armies/3.6/`, a line in
+- `--army-a` and `--army` are what A and B bring instead of Battle Brothers, by the AI's own army names (`orc-marauders`, and `orc-marauders-2000` or `orcs-1500` at the large size) or the simulator's. Another: an Army Forge list under `Lifecycle/Armies/3.6/`, a line in
   `ComputerArmyTests.The_simulators_armies_are_the_imports_of_its_lists`, then `TABLETOP_WRITE_AI_ARMY=1 dotnet test tests/Tabletop.Management.Tests
   --filter FullyQualifiedName~ComputerArmyTests` writes `Computer/Armies/<name>.json`.
 - `--army every-rule` (and `--army-a`) is a different army for each seed: eight units, each with two of the 3.6 books' rules drawn at random and one on each weapon, but for

@@ -18,9 +18,10 @@ public static partial class MatchArmies
     public static Army Usual(string rules) => ComputerArmies.For(rules, ComputerArmies.All(rules)[0].Name);
     /// <summary>The rule set the army plays.</summary>
     public static string RulesOf(Army army) => RuleSets.All.First(r => r.GameSystem == army.GameSystem && r.Edition == army.Edition).Id;
-    /// <summary>The AI's own, by name.</summary>
-    public static IReadOnlyDictionary<string, (string Rules, string Name)> Shipped { get; } =
-        ComputerArmies.RuleSetsPlayed.SelectMany(r => ComputerArmies.All(r.Id).Select(a => (Rules: r.Id, a.Name))).ToDictionary(a => a.Name.ToLowerInvariant().Replace(' ', '-'));
+    /// <summary>The AI's own, by name: orcs at the usual size, orcs-1500 at another.</summary>
+    public static IReadOnlyDictionary<string, (string Rules, string Name, int Size)> Shipped { get; } =
+        ComputerArmies.RuleSetsPlayed.SelectMany(r => ComputerArmies.Sizes(r.Id).SelectMany(s => ComputerArmies.All(r.Id, s).Select(a => (Rules: r.Id, a.Name, Size: s))))
+            .ToDictionary(a => a.Name.ToLowerInvariant().Replace(' ', '-') + (a.Size == ComputerArmies.Sizes(a.Rules)[0] ? "" : $"-{a.Size}"));
     const string Resource = "computer-army-";
 
     public static IReadOnlyList<string> Names { get; } = [.. typeof(MatchArmies).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(Resource)).Select(n => n[Resource.Length..^".json".Length]).Order(), .. Made.Keys, EveryRule, EveryFantasyRule, .. Shipped.Keys];
@@ -29,7 +30,7 @@ public static partial class MatchArmies
     {
         if (name is EveryRule or EveryFantasyRule) return Drawn(seed, name == EveryRule ? RuleSets.Gf360 : RuleSets.Aof36);
         if (Made.TryGetValue(name, out var made)) return made();
-        if (Shipped.TryGetValue(name, out var shipped)) return ComputerArmies.For(shipped.Rules, shipped.Name);
+        if (Shipped.TryGetValue(name, out var shipped)) return ComputerArmies.For(shipped.Rules, shipped.Name, shipped.Size);
         using var reader = new StreamReader(typeof(MatchArmies).Assembly.GetManifestResourceStream($"{Resource}{name}.json") ?? throw new ArgumentException($"no army {name}; known: {string.Join(", ", Names)}"));
         var ids = new Dictionary<string, string>();
         return ContentJson.Deserialize<Army>(Id().Replace(reader.ReadToEnd(), m =>

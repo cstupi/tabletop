@@ -1,0 +1,2533 @@
+{
+  "id": "01a2c5b4-467c-7667-8a17-223fde5d3724",
+  "name": "Orc Marauders",
+  "gameSystem": "grimdark-future",
+  "source": "ai",
+  "units": [
+    {
+      "id": "01a2c5b4-467a-74c8-94c9-61d9b55e7f6a",
+      "ordinal": 1,
+      "name": "Orc Warriors #1",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467a-7792-b220-cee0232e4ef8",
+          "ordinal": 1,
+          "name": "Orc Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-77ef-a5bb-28072c0af8fc",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-74e7-ad3a-fb45b8b09bba",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467a-77ae-b7f0-598a3821a473",
+          "ordinal": 2,
+          "name": "Orc Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-7955-8e27-6e0ad0834dc9",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-7f08-85e5-999c46a686cd",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467a-7fb1-beb2-437d454b7c96",
+          "ordinal": 3,
+          "name": "Orc Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-7a16-8fd3-d5878e1e6d14",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-7d9c-98d6-c41e329c78b9",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467a-7107-910b-34ea6f3c1bfe",
+          "ordinal": 4,
+          "name": "Orc Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-7246-bd89-dc27b23bb649",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-7f1b-a0d2-a27ead8ae70f",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467a-789e-9a7d-9bd9d3d9798c",
+          "ordinal": 5,
+          "name": "Orc Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-7965-bced-460edd8bcc9b",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-76ea-a967-c762364b92c5",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467a-7d1e-b67f-9841af2ebb7c",
+          "ordinal": 6,
+          "name": "Orc Warriors 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-7d68-8c07-5c0ce563b675",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-77ca-a21d-510ddddf535e",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467a-7b0f-8e06-3a9b41c6d03d",
+          "ordinal": 7,
+          "name": "Orc Warriors 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-7e9a-a6e0-bc431f6b99c5",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-71c2-a4ba-24ad08665fc0",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467a-7839-9907-238a47d74c8a",
+          "ordinal": 8,
+          "name": "Orc Warriors 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-7e7a-a5a6-59b1428c5349",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-7a92-b4dc-0dbdbe719be8",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467a-728a-b7e6-8460d554af6f",
+          "ordinal": 9,
+          "name": "Orc Warriors 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-725d-8294-55f245e4ffe7",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-7367-af49-4bc53cdc7957",
+              "name": "Heavy Machinegun",
+              "stats": {
+                "Attacks": "3",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467a-754e-b646-e0c44ac0c277",
+          "ordinal": 10,
+          "name": "Orc Warriors 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467a-76a9-8f00-bc0ce7602d26",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467a-73c9-bd21-2db729d30cfc",
+              "name": "Heavy Machinegun",
+              "stats": {
+                "Attacks": "3",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 230
+    },
+    {
+      "id": "01a2c5b4-467b-75ee-bb16-da759206078f",
+      "ordinal": 2,
+      "name": "Orc Warriors #2",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467b-7e69-a8f6-e0973519daf0",
+          "ordinal": 1,
+          "name": "Orc Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7fe7-85c4-96f222f0e95d",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-79d6-9d40-c8c7ffe5e3b5",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7392-8764-d0ed1e71f14f",
+          "ordinal": 2,
+          "name": "Orc Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-755d-b1d9-378dc111b318",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-787e-bb1f-3c00c912b204",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-71a1-b10e-2713d179d932",
+          "ordinal": 3,
+          "name": "Orc Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7f2c-aced-af6265fcc4d3",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7875-a631-9b13f80f94f8",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7cac-8dce-e36482dbb05a",
+          "ordinal": 4,
+          "name": "Orc Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7dcc-b5c0-f027c5ac8333",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7d26-90f7-87c2f745d63a",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7bd1-a95e-71e94bfdf5b1",
+          "ordinal": 5,
+          "name": "Orc Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-789b-a15c-4c92aeec5e32",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7c92-8b09-e14b69f61146",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-79df-995a-cc3d12498ac6",
+          "ordinal": 6,
+          "name": "Orc Warriors 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-728a-a156-e8bc30e87046",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-72bb-92e3-8fc7347d1419",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-70fa-b37a-aa303740dcfc",
+          "ordinal": 7,
+          "name": "Orc Warriors 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7af4-9a3f-5705892e352f",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7897-951e-8e32b1d3e0e2",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7e47-bbff-5a5f515ab6e4",
+          "ordinal": 8,
+          "name": "Orc Warriors 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-77d2-a1ed-d114e3956503",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7dfb-96ae-efd2a6a6fcd0",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-72b7-ae31-f09782b80cd0",
+          "ordinal": 9,
+          "name": "Orc Warriors 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7351-b652-708ac3dc9805",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-77ea-8660-e9e24a9ce60b",
+              "name": "Heavy Machinegun",
+              "stats": {
+                "Attacks": "3",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7da9-b17b-540d0915badd",
+          "ordinal": 10,
+          "name": "Orc Warriors 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-77d1-9205-46136126e6d7",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7770-865e-6e0cd6d22f3f",
+              "name": "Heavy Machinegun",
+              "stats": {
+                "Attacks": "3",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 230
+    },
+    {
+      "id": "01a2c5b4-467b-76d4-8b4b-26969552aeaf",
+      "ordinal": 3,
+      "name": "Veterans #1",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467b-773c-8f32-184e9d6be32d",
+          "ordinal": 1,
+          "name": "Veterans 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7fc2-ba02-54a768162026",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-7bc6-8542-a3735e633f4e",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-77a6-9cce-8fd363aec2ca",
+          "ordinal": 2,
+          "name": "Veterans 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-74bd-88ab-44da49957353",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-7ecf-b828-73d930bcc124",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7e65-86a6-3b99feeb9e7a",
+          "ordinal": 3,
+          "name": "Veterans 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7f83-9b47-619094657101",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-7716-8ada-e65ee38f1d43",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-768d-b628-d243672fe6a3",
+          "ordinal": 4,
+          "name": "Veterans 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-77fb-9473-cfb607cd93b5",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-790b-8d6b-b617e26b4221",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7080-aad2-a66d5d686aa5",
+          "ordinal": 5,
+          "name": "Veterans (Field Doctor) 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Regeneration Aura"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7474-bf56-19c6947aa5a4",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-7603-a6be-7ce47c1cb219",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 170
+    },
+    {
+      "id": "01a2c5b4-467b-7e3e-b7bc-964936c6877a",
+      "ordinal": 4,
+      "name": "Veterans #2",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467b-7e21-b332-63617be15739",
+          "ordinal": 1,
+          "name": "Veterans 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7780-b9f6-8017216ca313",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-78ea-9947-925056329cef",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7841-965b-0537d48c015d",
+          "ordinal": 2,
+          "name": "Veterans 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7e18-b0d4-c9c50d5d1aa9",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-749b-bd57-4ffe3f5fb16b",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-718e-9d53-228a5adc8221",
+          "ordinal": 3,
+          "name": "Veterans 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7b03-b0b1-ff44e642aea5",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-794d-b150-ddcd650b7a78",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-78de-93e6-dc37f71796c3",
+          "ordinal": 4,
+          "name": "Veterans 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7255-9643-d16a1914155b",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-7bcd-8f73-3922c39ebf41",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7073-b715-7f3db4bc1582",
+          "ordinal": 5,
+          "name": "Veterans (Field Doctor) 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Regeneration Aura"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7978-9e17-9be40943fbe7",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-776a-bfe9-1698e401c809",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 170
+    },
+    {
+      "id": "01a2c5b4-467b-7069-b515-0508238700c1",
+      "ordinal": 5,
+      "name": "Veterans #3",
+      "stats": {
+        "Quality": "3\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467b-7071-9c1d-80ff81b30fd8",
+          "ordinal": 1,
+          "name": "Veterans 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-74a8-925a-2d37c4928c87",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-7c81-92aa-d9e4d4354508",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7b8d-aeb8-9ab517d827b9",
+          "ordinal": 2,
+          "name": "Veterans 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-794f-bb6e-096154a0011a",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-79a1-beca-06485d2d1b82",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-74e5-80b3-c1f4be18b996",
+          "ordinal": 3,
+          "name": "Veterans 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7edb-9b4e-daaaefb4cbd2",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-744b-9d06-c8def2b947fa",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7a67-9722-1f35f2c39d2a",
+          "ordinal": 4,
+          "name": "Veterans 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7a91-b399-d9444dbd0096",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-724f-9b26-130a5e16b649",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7f6d-8bb0-ae7d5e44d13e",
+          "ordinal": 5,
+          "name": "Veterans (Field Doctor) 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Regeneration Aura"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7ba7-8f47-be61d0c9d6ee",
+              "name": "Pistol",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "Assault"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-7214-99b8-d331bdd93e6c",
+              "name": "Marauder Claw",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 2
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 170
+    },
+    {
+      "id": "01a2c5b4-467b-7688-bc1c-164b3f11494f",
+      "ordinal": 6,
+      "name": "Hover Bikers",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467b-73fa-ae22-8989567f7d7c",
+          "ordinal": 1,
+          "name": "Hover Bikers 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-78e2-b91a-eadd498ca6b0",
+              "name": "Killer-Rocket Pod",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Pierce"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-75a0-a41d-03aedabeac1a",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7bc6-a491-cd9b133f0e10",
+          "ordinal": 2,
+          "name": "Hover Bikers 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7439-a762-9345d78e6e55",
+              "name": "Killer-Rocket Pod",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Pierce"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-7fa3-860b-9d4920a9ffa9",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7756-870b-d3fcebb95e57",
+          "ordinal": 3,
+          "name": "Hover Bikers 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Flying"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-74b5-a9f9-aa6b8705c55d",
+              "name": "Killer-Rocket Pod",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Pierce"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-7724-9057-ccd3f5f137da",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 245
+    },
+    {
+      "id": "01a2c5b4-467b-7bc7-9687-a8d6d2e13aea",
+      "ordinal": 7,
+      "name": "Orc Warriors (Hero, Tough(3), Unpredictable Shooter Aura)",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "5\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467b-7f17-8899-3e90145191fc",
+          "ordinal": 1,
+          "name": "Orc Warriors 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7d21-9d3c-ecf99d64e203",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-74a5-b2bb-39a50beab814",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7bb8-b2a8-e2036ce99540",
+          "ordinal": 2,
+          "name": "Orc Warriors 2",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7c7a-b178-90585435a3b0",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-753b-a8f1-39de81d212c6",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7b71-8896-0ee35683ce94",
+          "ordinal": 3,
+          "name": "Orc Warriors 3",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-76db-983c-407633cae794",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-71e7-af4d-1502c6d9b6c1",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7703-8294-4d7037ec863c",
+          "ordinal": 4,
+          "name": "Orc Warriors 4",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7dac-8c87-0f6d5d69e18a",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-711b-8b03-7a61e3d5a83d",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7b10-8183-e1c785df7f51",
+          "ordinal": 5,
+          "name": "Orc Warriors 5",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7604-9f2b-8bed773e66a1",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7059-b232-6b53ee015f4d",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7ff2-ac59-6ec8e6aa8bbd",
+          "ordinal": 6,
+          "name": "Orc Warriors 6",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7dd2-b5df-fa763ffedd5b",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7c54-9dc3-8249235e4e28",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-717c-b519-d97b1c7e8761",
+          "ordinal": 7,
+          "name": "Orc Warriors 7",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7150-98ea-f3ebc2eb541c",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-75cf-b8e1-74a0c57ac720",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7d1b-8967-9aef7b8789a1",
+          "ordinal": 8,
+          "name": "Orc Warriors 8",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7c51-8676-25c05fd98a99",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7a56-9762-8accd3d57298",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-777e-ace3-80828bb35560",
+          "ordinal": 9,
+          "name": "Orc Warriors 9",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-709e-9a82-e06709f507f6",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7bd3-b868-6bc2c111a031",
+              "name": "Killer-Rocket Pod",
+              "stats": {
+                "Attacks": "3",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Pierce"
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7fb6-820d-889984f503d7",
+          "ordinal": 10,
+          "name": "Orc Warriors 10",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-74ea-951b-32e6b3ff94bd",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-716d-90fc-cc2f84c3c8e2",
+              "name": "Heavy Machinegun",
+              "stats": {
+                "Attacks": "3",
+                "Range": "30\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        },
+        {
+          "id": "01a2c5b4-467b-7a98-a71e-111061e86e83",
+          "ordinal": 11,
+          "name": "Orc Leader 1",
+          "stats": {
+            "Quality": "4\u002B",
+            "Defense": "5\u002B"
+          },
+          "properties": [
+            {
+              "name": "Hero"
+            },
+            {
+              "name": "Tough",
+              "parameter": 3
+            },
+            {
+              "name": "Bad Shot"
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Unpredictable Shooter Aura"
+            }
+          ],
+          "base": {
+            "shape": "circle",
+            "a": 1.2598425196850394,
+            "b": 1.2598425196850394
+          },
+          "height": 1.2499999999999998,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467b-7043-a5ba-251c8a105430",
+              "name": "Carbine",
+              "stats": {
+                "Attacks": "2",
+                "Range": "18\u0022"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467b-7d3e-a020-479255e64258",
+              "name": "Heavy Flamer-Mod",
+              "stats": {
+                "Attacks": "1",
+                "Range": "12\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Blast",
+                  "parameter": 3
+                },
+                {
+                  "name": "Limited"
+                },
+                {
+                  "name": "Reliable"
+                }
+              ]
+            },
+            {
+              "id": "01a2c5b4-467b-71c8-b978-371a8135f62f",
+              "name": "Hand Weapon",
+              "stats": {
+                "Attacks": "1"
+              },
+              "properties": []
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 320
+    },
+    {
+      "id": "01a2c5b4-467c-733b-8173-f6a2f6eb34ca",
+      "ordinal": 8,
+      "name": "Trike #1",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467c-7fae-a7c4-6baee93cdb4b",
+          "ordinal": 1,
+          "name": "Trike 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Agile"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467c-79e1-8975-084fec0cd111",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467c-72b9-9a09-eb18498e12c8",
+              "name": "Killer-Rocket Pod",
+              "stats": {
+                "Attacks": "6",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Pierce"
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 155
+    },
+    {
+      "id": "01a2c5b4-467c-72fe-86fb-e2514184a0f3",
+      "ordinal": 9,
+      "name": "Trike #2",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467c-7da7-a3ca-58d54f2fc81c",
+          "ordinal": 1,
+          "name": "Trike 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Agile"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467c-7167-b669-88ac7826189a",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467c-7916-b607-3214d6e0689c",
+              "name": "Killer-Rocket Pod",
+              "stats": {
+                "Attacks": "6",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Pierce"
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 155
+    },
+    {
+      "id": "01a2c5b4-467c-791d-bdb6-a4e9e611b415",
+      "ordinal": 10,
+      "name": "Trike #3",
+      "stats": {
+        "Quality": "4\u002B",
+        "Defense": "4\u002B"
+      },
+      "properties": [],
+      "models": [
+        {
+          "id": "01a2c5b4-467c-7b8d-bed3-ecbcd3c9a346",
+          "ordinal": 1,
+          "name": "Trike 1",
+          "stats": {},
+          "properties": [
+            {
+              "name": "Fast"
+            },
+            {
+              "name": "Tough",
+              "parameter": 6
+            },
+            {
+              "name": "Ferocious"
+            },
+            {
+              "name": "Agile"
+            }
+          ],
+          "base": {
+            "shape": "oval",
+            "a": 2.952755905511811,
+            "b": 1.8110236220472442
+          },
+          "height": 3.375,
+          "weapons": [
+            {
+              "id": "01a2c5b4-467c-7ac8-8213-38fc3547b8dd",
+              "name": "Strike",
+              "stats": {
+                "Attacks": "2"
+              },
+              "properties": []
+            },
+            {
+              "id": "01a2c5b4-467c-70aa-a870-7aa156ab8ddd",
+              "name": "Killer-Rocket Pod",
+              "stats": {
+                "Attacks": "6",
+                "Range": "18\u0022"
+              },
+              "properties": [
+                {
+                  "name": "AP",
+                  "parameter": 1
+                },
+                {
+                  "name": "Pierce"
+                }
+              ]
+            }
+          ],
+          "armyBook": "1wj1ysgxpuuz9bc7"
+        }
+      ],
+      "points": 155
+    }
+  ],
+  "edition": "3.6",
+  "displayName": "Grimdark Future 3.6"
+}

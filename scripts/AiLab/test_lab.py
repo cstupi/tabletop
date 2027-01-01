@@ -253,15 +253,15 @@ class Setups(LabTest):
         self.assertFalse(lab.finished(chunk + ".none"))
 
     def test_the_sets_are_the_ais_own_armies(self):
-        self.assertEqual([len(lab.pairs_of(s)) for s in ("mirror", "cross", "aof", "aof-cross")], [5, 20, 5, 20])
+        self.assertEqual([len(lab.pairs_of(s)) for s in ("mirror", "cross", "aof", "aof-cross", "large", "aof-large-cross")], [5, 20, 5, 20, 5, 20])
         self.assertTrue(all(a == b for a, b in lab.pairs_of("mirror") + lab.pairs_of("aof")) and all(a != b for a, b in lab.pairs_of("cross") + lab.pairs_of("aof-cross")))
         self.assertEqual(lab.pairs_of("orcs:dwarves,dwarves:orcs"), [("orcs", "dwarves"), ("dwarves", "orcs")])
         for bad in ("", "mirrored", "orcs", "orcs:", "orcs:dwarves:orcs", "orcs:dwarves,"):
             with self.assertRaises(SystemExit): lab.pairs_of(bad)
-        for name in lab.ARMIES["gf"] + lab.ARMIES["aof"]:
+        for name in sum(lab.ARMIES.values(), []):
             self.assertTrue(os.path.exists(os.path.join(lab.REPO, "ai", "Armies", name + ".json")), name)
         shipped = {f[:-5] for f in os.listdir(os.path.join(lab.REPO, "ai", "Armies")) if f.endswith(".json")}
-        self.assertEqual(shipped, set(lab.ARMIES["gf"] + lab.ARMIES["aof"]))
+        self.assertEqual(shipped, set(sum(lab.ARMIES.values(), [])))
 
     def test_the_stamp_covers_every_file_a_build_of_sim_reads(self):
         seen, todo, read = set(), [os.path.join(lab.REPO, "sim", "Tabletop.Sim.csproj")], []
