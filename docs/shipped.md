@@ -8,6 +8,12 @@ What each batch built, with the owner's rulings made along the way. `docs/handof
   as a dropped tile does. Ctrl+D puts a copy edge to edge with the selected piece: right, left, back or front of it, the first side that is free.
 - The new piece is selected, so Ctrl+D again carries the row on. In both apps; Godot's keys can be rebound.
 
+## 2026-12-31, hillside pieces
+
+- Six pieces under Hillside, for building a large hill by hand (owner's request): hillside (24"×12"), half (12"×12"), corner, summit (12" round), each 2" high;
+  hill path (4" wide, up 2") and cliff (12" long, 4" high, impassable). Blocks butt together and stack. The random table never lays them.
+- A block's slope is steep: climbing it is difficult, walking off it or along joined blocks is open ground. The path is open ground both ways.
+
 ## 2026-12-31, looks for terrain pieces
 
 - The same piece, size and rules in different looks (owner's request): forests (pines, autumn, dead, birches), dense vegetation (tree ferns, palms), deadly

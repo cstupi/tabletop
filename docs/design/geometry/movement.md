@@ -201,7 +201,7 @@ Dangerous is what neither a clean walk nor a clean jump reaches. They take sever
 
 `docs/superpowers/specs/2026-12-29-terrain-with-levels-design.md`. A Solid whose own bottom is above its piece's base is *raised* (`Levels.IsRaised`): a deck, an upper floor. Every
 question takes a `Climb` last: `Step`, the most a step between two surfaces rises or drops (the rule set's, 3"), and `To`, the height asked for where the move ends. Where a raised
-Solid, or an impassable volume off its piece's base, lies in reach (`Levels.Apply`), the search is `LevelSpace` and the reach `LevelReach`; everywhere else, and with no `Climb`,
+Solid, a slope (a steep Area), or an impassable volume off its piece's base, lies in reach (`Levels.Apply`), the search is `LevelSpace` and the reach `LevelReach`; everywhere else, and with no `Climb`,
 it is `MoveSpace`, which knows no step limit and stops a base at a wall in plan.
 
 - **Levels.** Level 0 is the table with every Solid that stands there. Each height raised tops stand at is one more, its domain the base centres on those tops, gaps up to `Levels.Joint` (0.25")

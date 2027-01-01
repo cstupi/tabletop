@@ -59,7 +59,7 @@ public static class Bake
             {
                 var (at, n) = keys[i];
                 var ao = cache[(at, n)];
-                var edge = (edges.TryGetValue((Weld(at), Weld(n)), out var e) ? e : 0) * Math.Clamp(Brush / Math.Max(span[i], 1e-3f), 0, 1);
+                var edge = !p.Material.Brushed ? 0 : (edges.TryGetValue((Weld(at), Weld(n)), out var e) ? e : 0) * Math.Clamp(Brush / Math.Max(span[i], 1e-3f), 0, 1);
                 colours[i] = Finish(colours[i], ao, edge, n.Y, p.Material.DoubleSided);
             }
         }

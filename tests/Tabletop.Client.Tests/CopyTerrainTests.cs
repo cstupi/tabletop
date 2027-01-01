@@ -46,6 +46,15 @@ public class CopyTerrainTests
     }
 
     [Fact]
+    public void A_hillside_block_duplicates_into_a_joined_hill_on_either_tier()
+    {
+        var (low, high) = (Put("hillside", 20, 24), Put("hillside-half", 20, 24, 2));
+        var right = SetupEdits.Duplicate(low, Table(low)).Placement;
+        Assert.Equal(new Point3(44, 24, 0), right.Position);
+        Assert.Equal(new Point3(32, 24, 2), SetupEdits.Duplicate(high, Table(low, right, high)).Placement.Position);
+    }
+
+    [Fact]
     public void A_duplicate_takes_the_next_free_side_on_the_table()
     {
         var forest = Put("forest", 66, 24);

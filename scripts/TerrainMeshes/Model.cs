@@ -2,8 +2,9 @@ using System.Numerics;
 
 namespace Tabletop.TerrainMeshes;
 
-/// <summary>A glTF PBR material. <see cref="Colour"/> multiplies the vertex colours; colours are sRGB here and written linear.</summary>
-public sealed record Material(string Name, float Roughness, float Metallic = 0, float Alpha = 1, bool DoubleSided = false, Vector3? Emissive = null)
+/// <summary>A glTF PBR material. <see cref="Colour"/> multiplies the vertex colours; colours are sRGB here and written linear. <paramref name="Brushed"/>: <see cref="Bake"/> drybrushes its edges;
+/// false where another piece carries the surface on past them.</summary>
+public sealed record Material(string Name, float Roughness, float Metallic = 0, float Alpha = 1, bool DoubleSided = false, Vector3? Emissive = null, bool Brushed = true)
 {
     public bool Blend => Alpha < 1;
 }

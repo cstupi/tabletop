@@ -140,6 +140,16 @@ public class MovementTests
         Assert.Equal([hill.Id], Movement.SteepEntering(foot, [hill]).Select(v => v.Id));
     }
 
+    [Fact] public void Steep_pieces_that_touch_are_one_hill_and_the_tier_above_is_still_a_climb()
+    {
+        var low = Fx.Cylinder(0, 0, 6, 0, 2, VolumeKind.Solid, TerrainDeclarations.Steep);
+        var joined = Fx.Cylinder(12, 0, 6, 0, 2, VolumeKind.Solid, TerrainDeclarations.Steep);
+        var tier = Fx.Cylinder(0, 9, 3, 0, 4, VolumeKind.Solid, TerrainDeclarations.Steep);
+        var apart = Fx.Cylinder(26, 0, 6, 0, 2, VolumeKind.Solid, TerrainDeclarations.Steep);
+        Assert.Equal([tier.Id, apart.Id], Movement.SteepEntering(Fx.Model(0, 0, 2), [low, joined, tier, apart]).Select(v => v.Id));
+        Assert.Equal([apart.Id], Movement.SteepEntering(Fx.Model(0, 9, 4), [low, joined, tier, apart]).Select(v => v.Id));
+    }
+
     [Fact] public void Check_applies_the_difficult_cap()
     {
         var r = Movement.Check(Start, new(4, 0), 12, [], [Forest], 6, null);                // in the forest

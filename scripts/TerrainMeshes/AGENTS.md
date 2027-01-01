@@ -4,14 +4,14 @@ The generator for the client's built-in terrain meshes, `client/content/builtin/
 (seeded `System.Random` and hash noise); no Godot, no packages. Tests: `tests/Tabletop.TerrainMeshes.Tests`.
 
 ```bash
-./scripts/terrain-meshes                         # writes all 67 into client/content/builtin/terrain/
+./scripts/terrain-meshes                         # writes all 73 into client/content/builtin/terrain/
 ./scripts/terrain-meshes client/content/builtin/terrain dunes quicksand   # or just the named ones
 godot --headless --path client --import          # then refresh the .import files
 ```
 
 ## Layout
 
-- `Catalog`: name → builder, the 67 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
+- `Catalog`: name → builder, the 73 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
   painted by `Bake` at its authored inches (a unit-box mesh at its `Typical` size); `All` builds each once per process,
   `Generate` afresh. `Program` writes each (or the ones named after the output directory) and prints its triangles and size.
 - `Bake`: the painter's finish over the vertex colours (spec `docs/superpowers/specs/2026-10-19-tabletop-look-design.md` →
@@ -70,7 +70,7 @@ godot --headless --path client --import          # then refresh the .import file
   walls of hewn courses with real openings, a planked upper floor at 3", a ladder, flagstones and rubble), `OrkDecks`
   (`ork-walkway-short`, `ork-walkway`, `ork-platform`, `ork-ramp`, `ork-ladder`, `ork-railing`) and `OrkBuildings` (`ork-hut`, `ork-watchtower`,
   `ork-palisade`, `ork-gate`), and the fortifications: `Palisade` (`palisade`, `palisade-long`), `Bunker` (`bunker`, `bunker-long`), `Sandbags`
-  (`sandbags-long`) and `LowWall` (`low-wall-long`).
+  (`sandbags-long`) and `LowWall` (`low-wall-long`), and `Hillside` (`hillside`, `hillside-half`, `hillside-corner`, `hillside-summit`, `hillside-path`, `hillside-cliff`).
 - Looks: another mesh for an entry already there, the same rules and size (the entry's `looks`; its own `mesh` is the first look). `CraterLooks.Flooded`,
   `CraterLooks.Cluster` and `Paving.Blown` (`crater-flooded`, `crater-cluster`, `crater-paved`), `RockLooks.Spires` and `RockLooks.Boulders`
   (`rock-spires`, `rock-boulders`), `HillRocky` (`hill-rocky`, for all three round hills), `BarricadeLooks.Scrap` and `BarricadeLooks.Crates`
@@ -114,6 +114,8 @@ the entry's and a word). A look keeps the first mesh's roundness, inches and roo
 - An ork deck is flat on top at its height, its beams are inside the 0.25" it collides as, and below it only the corner posts stand, all
   within 0.4" of a corner. Its outermost planks have straight edges on the piece's own edge, so decks placed end to end read as one.
   The ramp's high end is the back (the mesh's −z), its boards one plane (`OrkKitTests`).
+- A hillside block is turf level right out to the footprint's edge at 2", its bank inside the footprint, so blocks side by side make one top and one stands on
+  another. The turf's material is not `Brushed`: a pale edge would draw the join (`HillsideTests`). The path's high end is the back (the mesh's −z).
 - At most 50 000 triangles and 3 MB per file, 80 MiB for all of them (`Budget`); `GlbPreflightTests` also checks the shipped files. The tests judge winding in the
   authored inches, where a thin piece's slopes are as drawn.
 - Godot's runtime glTF import leaves vertex colours off on a mesh's first primitive; `MeshLoader` turns them on, and takes a
