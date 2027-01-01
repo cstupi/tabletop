@@ -56,7 +56,7 @@ internal static class BuiltinTablesWriter
             if (laid.Unplaced.Count > 0) continue;
             var markers = BuiltinTableChecks.Objectives.Select(o =>
                 new Marker(Id(ids), MarkerKind.Objective, new Point3(o.X, o.Y, 0), new Yaw(0), 3, null, VisualRef.OfBuiltin("objective-ring"))).ToList();
-            var state = new TableState(TableId(planet), $"{planet} planet", Size, VisualRef.OfBuiltin(texture), laid.Pieces.Select(p => p.Placement).ToList(), markers, zones);
+            var state = new TableState(TableId(planet), $"{planet} planet", Size, VisualRef.OfBuiltin(texture), BuiltinTerrain.Themed(laid.Pieces.Select(p => p.Placement).ToList(), texture, terrain), markers, zones);
             if (BuiltinTableChecks.Problem(state, BuiltinTableChecks.DifficultPercent(planet)) is null) return JsonSerializer.Serialize(state, Indented) + "\n";
         }
         throw new InvalidOperationException($"No seed from 1 to 100000 gives a {planet} table that passes the checks.");

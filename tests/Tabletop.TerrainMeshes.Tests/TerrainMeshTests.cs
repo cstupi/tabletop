@@ -36,7 +36,15 @@ public class TerrainMeshTests
     [Fact]
     public void Only_the_same_terrain_at_other_sizes_shares_a_mesh()
     {
-        var shared = Client().Terrain.GroupBy(t => t.Mesh).Where(g => g.Count() > 1).ToDictionary(g => g.Key, g => g.Select(t => t.Id).Order().ToList());
+        var catalog = BuiltinTerrain.FromCatalog(File.ReadAllText(Path.Combine(Root, "catalog.json")));
+        // Looks share a mesh only where their pieces share theirs, and no look draws its piece's own.
+        foreach (var g in catalog.Values.Where(t => t.LookOf is not null).GroupBy(t => t.Mesh))
+        {
+            var own = Assert.Single(g.Select(l => catalog[l.LookOf!].Mesh).Distinct());
+            Assert.NotEqual(own, g.Key);
+            Assert.Equal(catalog.Values.Where(t => t.LookOf is null && t.Mesh == own).Select(t => t.Name).Order(), g.Select(l => l.LookOf!).Order());
+        }
+        var shared = Client().Terrain.Where(t => catalog[t.Id].LookOf is null).GroupBy(t => t.Mesh).Where(g => g.Count() > 1).ToDictionary(g => g.Key, g => g.Select(t => t.Id).Order().ToList());
         Assert.Equal(new Dictionary<string, List<string>>
         {
             ["hill"] = ["hill", "large-hill", "steep-hill"],

@@ -15,7 +15,7 @@ public class SetupRedesignTests
     public void Tiles_are_every_piece_once_by_group_then_name_with_the_groups_icon_key()
     {
         var tiles = TerrainTiles.Of(Catalog);
-        Assert.Equal(Catalog.Count, tiles.Count);
+        Assert.Equal(Catalog.Count(t => t.LookOf is null), tiles.Count);
         Assert.Equal(["blocks-sight", "impassable", "dangerous", "cover", "difficult", "open-ground"], tiles.Select(t => t.Kind.Key).Distinct());
         string KeyOf(string name) => tiles.Single(t => t.Entry.Name == name).Kind.Key;
         Assert.Equal("blocks-sight", KeyOf("large-forest"));
@@ -55,10 +55,10 @@ public class SetupRedesignTests
     [Fact]
     public void A_tile_dropped_on_the_table_lands_where_it_was_dropped_or_clear_of_impassable_terrain()
     {
-        var open = SetupEdits.DropBuiltin("hill", [], new Point2(30, 20));
+        var open = SetupEdits.DropBuiltin("hill", TableUx.Board.Table with { Terrain = [] }, new Point2(30, 20));
         Assert.Equal((30.0, 20.0), (open.Placement.Position.X, open.Placement.Position.Y));
         var blocker = BuiltinContent.Place("large-sight-blocker", new Point3(30, 20, 0), new Yaw(0));
-        var dropped = SetupEdits.DropBuiltin("large-sight-blocker", [blocker], new Point2(30, 20));
+        var dropped = SetupEdits.DropBuiltin("large-sight-blocker", TableUx.Board.Table with { Terrain = [blocker] }, new Point2(30, 20));
         Assert.NotEqual((30.0, 20.0), (dropped.Placement.Position.X, dropped.Placement.Position.Y));
         Assert.NotEqual(blocker.Id, dropped.Placement.Id);
     }

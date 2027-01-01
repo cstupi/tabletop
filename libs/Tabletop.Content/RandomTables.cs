@@ -38,7 +38,22 @@ public static partial class RandomTables
         var teams = anchors.Keys.Order().ToList();
         var units = Allocate(pieces, teams.Count).OrderByDescending(u => u.Area).ToList();
         var (laid, unplaced) = Place(units, size, anchors, teams, rng);
-        return new LaidTable(seed, laid, unplaced, unlisted);
+        return new LaidTable(seed, Dress(laid, terrain, rng), unplaced, unlisted);
+    }
+
+    /// <summary>The pieces of one kind take its looks in turn, from a look drawn per kind. Drawn last, so looks move no piece.</summary>
+    static List<LaidPiece> Dress(List<LaidPiece> laid, IReadOnlyDictionary<string, BuiltinTerrain> terrain, Random rng)
+    {
+        var next = new Dictionary<string, int>();
+        return laid.Select(p =>
+        {
+            var name = p.Placement.Mesh.Builtin!;
+            var looks = BuiltinTerrain.LooksOf(name, terrain);
+            if (looks.Count < 2) return p;
+            var at = next.TryGetValue(name, out var n) ? n : rng.Next(looks.Count);
+            next[name] = at + 1;
+            return p with { Placement = p.Placement with { Mesh = VisualRef.OfBuiltin(looks[at % looks.Count].Name) } };
+        }).ToList();
     }
 
     static Piece MakePiece(BuiltinTerrain t)

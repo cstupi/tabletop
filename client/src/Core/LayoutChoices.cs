@@ -13,6 +13,7 @@ public static class LayoutChoices
         .. saved.Select(l => new LayoutChoice($"{l.Name} ({l.Size.Width}×{l.Size.Length}, {l.Terrain} terrain)", null, l.Id)),
     ];
 
-    /// <summary>The draft Random sends: the current draft with the new terrain; size, texture, markers and zones kept.</summary>
-    public static TableState WithTerrain(TableState draft, RandomTable table) => draft with { Terrain = table.Terrain };
+    /// <summary>The draft Random sends: the current draft with the new terrain; size, texture, markers and zones kept,
+    /// and the pieces in looks that suit the texture.</summary>
+    public static TableState WithTerrain(TableState draft, RandomTable table) => draft with { Terrain = BuiltinTerrain.Themed(table.Terrain, draft.Texture.Builtin, BuiltinContent.Terrain) };
 }

@@ -2,6 +2,12 @@
 
 What each batch built, with the owner's rulings made along the way. `docs/handoff.md` holds the current state.
 
+## 2026-12-31, looks for terrain pieces
+
+- The same piece, size and rules in different looks (owner's request): forests (pines, autumn, dead, birches), dense vegetation (tree ferns, palms), deadly
+  vegetation (giant fungi), crater (flooded, cluster, broken paving), large rock (spires, boulders), hills (rocky), barricade (scrap, crates), ruins (collapsed).
+- One tile a piece. Each piece added takes the look fewest on the table have, a random table mixes them, and the terrain card's Look changes one.
+
 ## 2026-12-31, city surfaces and fortifications
 
 - Four table surfaces: city block, ruined city, medieval city, industrial. The cities' streets run every 12" round blocks about 7" square, so a 6"×6" building

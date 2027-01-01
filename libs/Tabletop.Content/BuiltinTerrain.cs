@@ -27,13 +27,17 @@ public sealed record TerrainSize(Footprint Footprint, double Top, double Bottom 
 }
 
 /// <summary>A built-in terrain piece: its volumes (the data), the mesh it draws with and the box that mesh fills (builtin content spec).
-/// <paramref name="Group"/> is the terrain list's heading it stands under; null groups it by what it does. Equal by value, volumes included.</summary>
-public sealed partial record BuiltinTerrain(string Name, string Label, IReadOnlyList<Volume> Volumes, string Mesh, TerrainSize Size, string? Group = null)
+/// <paramref name="Group"/> is the terrain list's heading it stands under; null groups it by what it does.
+/// <paramref name="LookOf"/> names the piece this one is another look of, the same but for its mesh, and <paramref name="Look"/> that look; both null for a piece
+/// the catalog lists itself. <paramref name="Boards"/> are the board textures its mesh suits; null suits every one. Equal by value, volumes and boards included.</summary>
+public sealed partial record BuiltinTerrain(string Name, string Label, IReadOnlyList<Volume> Volumes, string Mesh, TerrainSize Size, string? Group = null,
+    string? LookOf = null, string? Look = null, IReadOnlyList<string>? Boards = null)
 {
     /// <summary>Everything any of the piece's volumes declares.</summary>
     public TerrainDeclarations Declarations => Volumes.Aggregate(TerrainDeclarations.None, (d, v) => d | v.Declarations);
 
-    public bool Equals(BuiltinTerrain? o) => o is not null && Name == o.Name && Label == o.Label && Mesh == o.Mesh && Size == o.Size && Group == o.Group && Volumes.SequenceEqual(o.Volumes);
+    public bool Equals(BuiltinTerrain? o) => o is not null && Name == o.Name && Label == o.Label && Mesh == o.Mesh && Size == o.Size && Group == o.Group
+        && LookOf == o.LookOf && Look == o.Look && (Boards ?? []).SequenceEqual(o.Boards ?? []) && Volumes.SequenceEqual(o.Volumes);
     public override int GetHashCode() => HashCode.Combine(Name, Label, Mesh, Size, Group, Volumes.Count);
 
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
@@ -64,10 +68,54 @@ public sealed partial record BuiltinTerrain(string Name, string Label, IReadOnly
             if (t.Mesh is null || !meshes.Contains(t.Mesh)) throw new FormatException($"Terrain '{id}' names mesh '{t.Mesh}', which the catalog does not list.");
             if (t.Group is { } group && (string.IsNullOrWhiteSpace(group) || group.Length > 64)) throw new FormatException($"Terrain '{id}' has a blank group, or one over 64 characters.");
             var (volumes, size) = t.Volumes is { Count: > 0 } several ? Several(id, t, several) : Single(id, t);
-            result[id] = new BuiltinTerrain(id, t.Label, volumes, t.Mesh, size, t.Group);
+            var piece = result[id] = new BuiltinTerrain(id, t.Label, volumes, t.Mesh, size, t.Group, Boards: Suited(id, t.Boards));
+            foreach (var l in t.Looks ?? [])
+            {
+                var look = l?.Id is { } name && NamePattern().IsMatch(name) ? name : throw new FormatException($"Terrain '{id}' has a look whose id '{l?.Id}' is not a name.");
+                if (result.ContainsKey(look)) throw new FormatException($"Terrain '{look}' is listed twice.");
+                if (string.IsNullOrWhiteSpace(l.Label) || l.Label.Length > 64) throw new FormatException($"Terrain '{look}' has no label, or one over 64 characters.");
+                if (l.Mesh is null || !meshes.Contains(l.Mesh)) throw new FormatException($"Terrain '{look}' names mesh '{l.Mesh}', which the catalog does not list.");
+                result[look] = piece with { Name = look, Mesh = l.Mesh, LookOf = id, Look = l.Label, Boards = Suited(look, l.Boards) };
+            }
         }
         if (result.Count == 0) throw new FormatException("The catalog has no terrain.");
         return result;
+    }
+
+    /// <summary>The piece's looks, itself first, in the catalog's order; the same list from any of them. Empty for a name the catalog lacks.</summary>
+    public static IReadOnlyList<BuiltinTerrain> LooksOf(string name, IReadOnlyDictionary<string, BuiltinTerrain> catalog) =>
+        catalog.TryGetValue(name, out var piece) ? catalog.Values.Where(t => (t.LookOf ?? t.Name) == (piece.LookOf ?? piece.Name)).ToList() : [];
+
+    /// <summary>Whether the piece's mesh belongs on a board texture. A board that is not a built-in (null) suits every piece.</summary>
+    public bool Suits(string? board) => board is null || Boards is null || Boards.Contains(board);
+
+    /// <summary>The piece's looks that suit the board, in the catalog's order; all of them when none does.</summary>
+    public static IReadOnlyList<BuiltinTerrain> LooksFor(string name, string? board, IReadOnlyDictionary<string, BuiltinTerrain> catalog)
+    {
+        var looks = LooksOf(name, catalog);
+        return looks.Where(l => l.Suits(board)).ToList() is { Count: > 0 } suited ? suited : looks;
+    }
+
+    /// <summary>The look a piece joining this terrain on this board takes: of those that suit the board the one fewest pieces there have, the first of those in the catalog's order.</summary>
+    public static string NextLook(string name, string? board, IEnumerable<TerrainPlacement> terrain, IReadOnlyDictionary<string, BuiltinTerrain> catalog) =>
+        LooksFor(name, board, catalog).MinBy(l => terrain.Count(t => t.Mesh.Builtin == l.Name))?.Name ?? name;
+
+    /// <summary>The terrain on this board: a piece whose look does not suit it takes the next that does (<see cref="NextLook"/>); the others stay as they are.</summary>
+    public static IReadOnlyList<TerrainPlacement> Themed(IReadOnlyList<TerrainPlacement> terrain, string? board, IReadOnlyDictionary<string, BuiltinTerrain> catalog)
+    {
+        var themed = terrain.ToList();
+        for (var i = 0; i < themed.Count; i++)
+            if (themed[i].Mesh.Builtin is { } name && catalog.TryGetValue(name, out var piece) && !piece.Suits(board) && NextLook(name, board, themed, catalog) is var next && next != name)
+                themed[i] = themed[i] with { Mesh = VisualRef.OfBuiltin(next) };
+        return themed;
+    }
+
+    static IReadOnlyList<string>? Suited(string id, List<string?>? boards)
+    {
+        if (boards is null) return null;
+        if (boards.Count == 0) throw new FormatException($"Terrain '{id}' suits no board.");
+        foreach (var b in boards) if (b is null || !NamePattern().IsMatch(b)) throw new FormatException($"Terrain '{id}' suits a board '{b}' that is not a name.");
+        return boards!;
     }
 
     /// <summary>An entry that is one volume from the table up: its mesh fills it.</summary>
@@ -130,7 +178,8 @@ public sealed partial record BuiltinTerrain(string Name, string Label, IReadOnly
     }
 
     sealed record TerrainDto(string? Id, string? Label, string? Mesh, string? Group, string? Kind, FootprintDto? Footprint, double? Top, List<string>? Declarations, string? Notes,
-        List<VolumeDto>? Volumes, SizeDto? Size);
+        List<VolumeDto>? Volumes, SizeDto? Size, List<LookDto?>? Looks, List<string?>? Boards);
+    sealed record LookDto(string? Id, string? Label, string? Mesh, List<string?>? Boards);
     sealed record VolumeDto(string? Kind, FootprintDto? Footprint, OffsetDto? Offset, double Yaw, double Bottom, double? Top, List<string>? Declarations, string? Notes);
     sealed record FootprintDto(string? Kind, double A, double? B);
     sealed record OffsetDto(double X, double Y);

@@ -15,7 +15,7 @@ public class SetupPanelTests
     {
         var groups = TerrainGroups.Of(Catalog);
         Assert.Equal(["Blocks line of sight", "Impassable", "Dangerous", "Cover", "Difficult", TerrainGroups.Open, "Fortifications", "Ork village"], groups.Select(g => g.Title));
-        Assert.Equal(Catalog.Count, groups.Sum(g => g.Entries.Count));
+        Assert.Equal(Catalog.Count(t => t.LookOf is null), groups.Sum(g => g.Entries.Count));
         string TitleOf(string name) => groups.First(g => g.Entries.Any(e => e.Name == name)).Title;
         Assert.Equal("Blocks line of sight", TitleOf("large-forest"));
         Assert.Equal("Impassable", TitleOf("large-lake"));
@@ -37,7 +37,7 @@ public class SetupPanelTests
         var barricade = BuiltinContent.Packed.Terrain["barricade"];
         Assert.True(TerrainGroups.Matches(barricade, "diff"));
         Assert.False(TerrainGroups.Matches(barricade, "arricade"));
-        Assert.Equal(Catalog.Count, TerrainGroups.Of(Catalog, "   ").Sum(g => g.Entries.Count));
+        Assert.Equal(Catalog.Count(t => t.LookOf is null), TerrainGroups.Of(Catalog, "   ").Sum(g => g.Entries.Count));
     }
 
     [Fact]

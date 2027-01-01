@@ -118,7 +118,7 @@ public sealed class MeshLoader(AssetCache cache, ManagementClient management, Gu
             if (file is null || !Godot.FileAccess.FileExists(file)) return null;
             scene = await Build(file, 1, BuiltinContent.MeshOrientation, builtin: true);
             if (scene is null) return null;
-            await TerrainLook.ApplyAsync(scene);
+            await TerrainLook.ApplyAsync(scene, Path.GetFileNameWithoutExtension(path));
         }
         finally { if (!ready) Progress.Finished(key); }
         if (_disposed) { scene.QueueFree(); return null; }
@@ -177,6 +177,7 @@ public sealed class MeshLoader(AssetCache cache, ManagementClient management, Gu
             // triangles and a table of 150 of them few pixels each, in the camera's view and every shadow split.
             foreach (var mesh in state.GetMeshes()) mesh.Mesh?.GenerateLods(LodNormalMergeAngle, 0, []);
             if (low) LowDetailMesh.Apply(state);
+            if (builtin) TerrainLook.Measure(state);
             return (doc, state);
         });
         if (parsed is not var (d, s)) return null;

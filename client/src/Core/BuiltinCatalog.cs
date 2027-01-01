@@ -45,6 +45,9 @@ public sealed partial class BuiltinCatalog
     public TerrainPlacement Place(string name, Point3 position, Yaw yaw, double scale = 1) =>
         new(Guid.CreateVersion7(), VisualRef.OfBuiltin(name), position, yaw, scale, VolumesOf(name));
 
+    /// <summary>The look a piece added to this table takes (<see cref="BuiltinTerrain.NextLook"/>).</summary>
+    public string NextLook(string name, TableState table) => BuiltinTerrain.NextLook(name, table.Texture.Builtin, table.Terrain, Terrain);
+
     /// <summary>The built-in's volumes, each under a new id.</summary>
     public IReadOnlyList<TerrainVolume> VolumesOf(string name) => Terrain[name].Volumes.Select(v => new TerrainVolume(Guid.CreateVersion7(), v)).ToList();
 

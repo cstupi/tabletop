@@ -34,7 +34,7 @@ describe('layouts', () => {
 
   it('randomEdit replaces only the terrain', () => {
     const d = draft();
-    const edit = randomEdit(d, { seed: 1, terrain: [piece('a'), piece('b')], unplaced: [], unlisted: [] });
+    const edit = randomEdit(d, { terrain: new Map(), textures: [] }, { seed: 1, terrain: [piece('a'), piece('b')], unplaced: [], unlisted: [] });
     expect(edit.draft.terrain.map((t) => t.id)).toEqual(['a', 'b']);
     expect(edit.draft.texture).toEqual(d.texture);
     expect(edit.draft.markers).toEqual(d.markers);

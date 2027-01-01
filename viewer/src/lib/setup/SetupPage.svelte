@@ -14,7 +14,7 @@
   import Loading from '../components/Loading.svelte';
   import { tableToolsText } from '../components/loading';
   import type { Edit } from '../protocol/wire.generated';
-  import { type Catalog, loadCatalog, nameOf } from './catalog';
+  import { type Catalog, loadCatalog, nameOf, nextLook } from './catalog';
   import { SetupDrag, type Held } from './drag';
   import { dropBuiltin, removeFromDraft, setupMenu, turnInDraft, type MenuItem, TERRAIN_TURN } from './edits';
   import { cannotAddTerrain } from './limits';
@@ -129,8 +129,8 @@
     acceptsDrop: (types) => types.includes(TILE_TYPE) && geometry !== null && catalog !== null && draft !== null && cannotAddTerrain(draft) === null,
     onDrop(data, at) {
       const entry = catalog?.terrain.get(data.getData(TILE_TYPE));
-      if (entry === undefined || draft === null || geometry === null) return;
-      void send(dropBuiltin(geometry, entry, draft.terrain, at));
+      if (catalog === null || entry === undefined || draft === null || geometry === null) return;
+      void send(dropBuiltin(geometry, nextLook(entry, catalog, draft), draft.terrain, at));
     },
   };
 

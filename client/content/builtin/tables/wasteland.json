@@ -520,7 +520,7 @@
     {
       "id": "6ba7be3e-0157-4c3f-a41a-28c9163d9de0",
       "mesh": {
-        "builtin": "crater"
+        "builtin": "crater-cluster"
       },
       "position": {
         "x": 3.6809985766564495,
@@ -678,7 +678,7 @@
     {
       "id": "f01bce4c-e194-4761-8665-1ee3f8906a97",
       "mesh": {
-        "builtin": "large-rock"
+        "builtin": "large-rock-boulders"
       },
       "position": {
         "x": 8.43690747042974,

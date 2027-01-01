@@ -143,7 +143,7 @@ public partial class TerrainCard : VBoxContainer
 
     /// <summary>
     /// Setup (spec 2026-10-27-godot-setup-screen-design.md → Terrain card): facing (MenuModel.TurnInDraft, as Q/E)
-    /// and scale; then Mesh (the source, swap, my asset, reset volumes) and Volumes, folded as the player left them.
+    /// and scale, and the look of a piece that has several; then Mesh (the source, swap, my asset, reset volumes) and Volumes, folded as the player left them.
     /// </summary>
     void RenderPieceEdits(TerrainCardContent c, TerrainPlacement t)
     {
@@ -160,11 +160,21 @@ public partial class TerrainCard : VBoxContainer
         var scale = new SpinBox { MinValue = 0.25, MaxValue = 4, Step = 0.25, Value = t.Scale, Prefix = "×" }; size.AddChild(scale);
         scale.ValueChanged += v => Guarded.Send(s, SetupEdits.Scale(t.Id, v));
 
+        if (t.Mesh.Builtin is { } drawn && BuiltinTerrain.LooksOf(drawn, BuiltinContent.Terrain) is { Count: > 1 } looks)
+        {
+            var row = new HFlowContainer(); _body.AddChild(row);
+            row.AddChild(new Label { Text = "Look" });
+            var look = new OptionButton(); foreach (var l in looks) look.AddItem(l.Look ?? "Standard");
+            look.Select(looks.Select(l => l.Name).ToList().IndexOf(drawn));
+            look.ItemSelected += i => Guarded.Send(s, SetupEdits.SwapBuiltin(t.Id, looks[(int)i].Name));
+            row.AddChild(look);
+        }
+
         var mesh = new Fold(_folds, SetupFold.PieceMesh, GameStatus.Setup, () => SetupFolds.Title(SetupFold.PieceMesh)); _body.AddChild(mesh);
         mesh.Body.AddChild(Wrap(c.Source, Variation.Dim));
         var swapRow = new HFlowContainer(); mesh.Body.AddChild(swapRow);
-        var swap = new OptionButton(); var names = BuiltinContent.Terrain.Keys.Order().ToList(); foreach (var n in names) swap.AddItem(n);
-        if (t.Mesh.Builtin is { } b && names.IndexOf(b) is >= 0 and var at) swap.Select(at);
+        var swap = new OptionButton(); var names = BuiltinContent.Terrain.Values.Where(x => x.LookOf is null).Select(x => x.Name).Order().ToList(); foreach (var n in names) swap.AddItem(n);
+        if (t.Mesh.Builtin is { } b && names.IndexOf(BuiltinContent.Terrain.GetValueOrDefault(b)?.LookOf ?? b) is >= 0 and var at) swap.Select(at);
         swapRow.AddChild(swap);
         swapRow.AddChild(Btn("Swap", () => Guarded.Send(s, SetupEdits.SwapBuiltin(t.Id, names[swap.Selected]))));
         swapRow.TooltipText = "Swap the mesh; the volumes stay";

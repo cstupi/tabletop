@@ -27,7 +27,7 @@ public class LayoutChoicesTests
         var table = new RandomTable(9, [Sample.Terrain[0] with { Id = Guid.CreateVersion7() }], [], []);
         var draft = Sample with { Terrain = [] };
         var next = LayoutChoices.WithTerrain(draft, table);
-        Assert.Same(table.Terrain, next.Terrain);
+        Assert.Equal(table.Terrain, next.Terrain);
         Assert.Equal(draft.Id, next.Id);
         Assert.Equal(draft.Name, next.Name);
         Assert.Equal(draft.Size, next.Size);

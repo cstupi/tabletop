@@ -364,7 +364,7 @@
     {
       "id": "85a83b7e-97a6-4654-b8f5-964a2b10b370",
       "mesh": {
-        "builtin": "hill"
+        "builtin": "hill-rocky"
       },
       "position": {
         "x": 49.374078188731374,
@@ -403,7 +403,7 @@
     {
       "id": "08543182-312f-49aa-954c-72c11f1f8fde",
       "mesh": {
-        "builtin": "forest"
+        "builtin": "forest-birch"
       },
       "position": {
         "x": 44.52413366200595,
@@ -520,7 +520,7 @@
     {
       "id": "824ad15e-129d-4b95-8489-af1485bca269",
       "mesh": {
-        "builtin": "forest"
+        "builtin": "forest-pine"
       },
       "position": {
         "x": 25.287404962483514,
@@ -559,7 +559,7 @@
     {
       "id": "4ba17a79-b844-4b32-bccb-f7130252c881",
       "mesh": {
-        "builtin": "forest"
+        "builtin": "forest-pine"
       },
       "position": {
         "x": 39.42128069671862,

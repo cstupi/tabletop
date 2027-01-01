@@ -6,7 +6,7 @@
   import type { AssetDto } from '../api/types';
   import type { Geometry } from '../geometry';
   import type { Edit, TableState } from '../protocol/wire.generated';
-  import type { Catalog } from './catalog';
+  import { looksOf, type Catalog } from './catalog';
   import {
     SCALE_MAX, SCALE_MIN, SCALE_STEP, TERRAIN_TURN, overrideVolume, removeMarker, removeTerrain, resetVolumes as resetVolumesEdit, scale, swapAsset, swapBuiltin, turnInDraft, withBottom, withDeclaration, withFootprint, withKind,
     withNotes, withTop,
@@ -24,10 +24,13 @@
   const card = $derived(terrainCardOf(draft, 'setup', selected, catalog, terrainWords));
   const marker = $derived(markerCardOf(draft, 'setup', selected));
   const piece = $derived(card === null ? undefined : draft.terrain.find((t) => t.id === card.pieceId));
-  const meshes = $derived([...catalog.terrain.values()].sort((a, b) => a.label.localeCompare(b.label)));
+  const meshes = $derived([...catalog.terrain.values()].filter((t) => t.lookOf === undefined).sort((a, b) => a.label.localeCompare(b.label)));
+
+  const drawn = $derived(piece?.mesh.builtin === undefined ? undefined : catalog.terrain.get(piece.mesh.builtin));
+  const looks = $derived(drawn === undefined ? [] : looksOf(drawn.id, catalog));
 
   let swap = $state('');
-  $effect(() => { swap = piece?.mesh.builtin !== undefined && catalog.terrain.has(piece.mesh.builtin) ? piece.mesh.builtin : meshes[0]?.id ?? ''; });
+  $effect(() => { swap = drawn?.lookOf ?? drawn?.id ?? meshes[0]?.id ?? ''; });
   let assets: AssetDto[] | null = $state(null);
   let asset = $state('');
 
@@ -91,6 +94,9 @@
 
     <div class="group">
       <h3>Look</h3>
+      {#if looks.length > 1}
+        <select aria-label="Look" value={drawn?.id} onchange={(e) => send(swapBuiltin(piece.id, e.currentTarget.value))}>{#each looks as l (l.id)}<option value={l.id}>{l.look ?? 'Standard'}</option>{/each}</select>
+      {/if}
       <div class="inline">
         <select aria-label="Mesh" bind:value={swap}>{#each meshes as m (m.id)}<option value={m.id}>{m.label}</option>{/each}</select>
         <button class="small" title="Swap the mesh; the volumes stay" onclick={() => send(swapBuiltin(piece.id, swap))}>Swap</button>

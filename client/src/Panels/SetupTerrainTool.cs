@@ -141,7 +141,7 @@ public partial class SetupTerrainTool : SetupToolBody
         button.AddChild(face);
         face.MinimumSizeChanged += () => { if (IsInstanceValid(button)) button.CustomMinimumSize = new Vector2(TileWidth, Math.Max(TileHeight, face.GetCombinedMinimumSize().Y + 2 * Space.XS)); };
         var name = tile.Entry.Name;
-        button.Pressed += () => { if (SetupLimits.CannotAddTerrain(S.Draft) is null) Guarded.Send(S, SetupEdits.AddBuiltin(name, SizeNow(S), Random.Shared.NextDouble)); };
+        button.Pressed += () => { if (S.Draft is { } d && SetupLimits.CannotAddTerrain(d) is null) Guarded.Send(S, SetupEdits.AddBuiltin(name, d, Random.Shared.NextDouble)); };
         return button;
     }
 
@@ -149,7 +149,7 @@ public partial class SetupTerrainTool : SetupToolBody
     public void DropTile(string name, Point2 at)
     {
         if (S.Draft is not { } d || SetupLimits.CannotAddTerrain(d) is not null) { Screen.Toast(SetupLimits.CannotAddTerrain(S.Draft) ?? "The table has not arrived yet."); return; }
-        Guarded.Send(S, SetupEdits.DropBuiltin(name, d.Terrain, at));
+        Guarded.Send(S, SetupEdits.DropBuiltin(name, d, at));
     }
 
     /// <summary>The tool's primary tile: a faint accent panel with an accent edge.</summary>

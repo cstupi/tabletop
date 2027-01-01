@@ -1,0 +1,8 @@
+# The pieces that have looks, on one board: a game per board, each laid with the looks that suit it.
+account viewer-e2e-looks-a
+game 01a2cecb-82e1-710c-a5af-ebd270a806f3
+window 1600x1000
+focus 34 27
+zoom 40
+wait 7
+shot grass

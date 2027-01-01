@@ -23,7 +23,7 @@ public partial class WarmupScene : Node
     /// <summary>The bar's steps: each built-in terrain mesh on hand as it loads, the rest of the table, then each Quality.</summary>
     public async Task Run(GraphicsQuality current, Action<LoadingLine> progress)
     {
-        var names = BuiltinContent.Terrain.GroupBy(t => t.Value.Mesh).Select(g => g.First().Key)
+        var names = BuiltinContent.Terrain.Where(t => t.Value.LookOf is null).GroupBy(t => t.Value.Mesh).Select(g => g.First().Key)
             .Where(n => BuiltinContent.File(BuiltinContent.MeshPathOf(n)!) is not null).ToList();
         var steps = names.Count + 1; var done = 0;
         void Step() => progress(GraphicsWarmup.Line(++done, steps));
@@ -172,7 +172,7 @@ public partial class WarmupScene : Node
         {
             if (Miniature(variant, bytes) is not { } scene) continue;
             Rename(scene, word);
-            await TerrainLook.ApplyAsync(scene);
+            await TerrainLook.ApplyAsync(scene, "");
             dressed.Add(scene);
         }
         return dressed;

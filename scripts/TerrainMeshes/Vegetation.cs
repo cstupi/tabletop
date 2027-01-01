@@ -180,29 +180,12 @@ public static class Vegetation
         var barkA = Rgb(0.38f, 0.32f, 0.24f); var barkB = Rgb(0.5f, 0.46f, 0.38f);
         Func<Vector3, Vector4> BarkPaint(int k) => p => Shade(Mix(barkA, barkB, Smooth(0.3f, 0.75f, Fbm(p.X * 3, p.Y * 5, p.Z * 3, k))), 0.75f + 0.4f * Noise(p.X * 18, p.Y * 9, p.Z * 18, k + 1));
         var used = new List<Vector2>();
-        // Palms: a ringed trunk curving up, a crown of long pinnate fronds drooping from it, a cluster of nuts under it.
+        // Palms, leaning in over the piece.
         foreach (var (r, t, h, k) in new[] { (2.0f, 0.3f, 5.5f, 0), (1.9f, 2.4f, 4.8f, 1), (2.1f, 4.4f, 5.2f, 2) })
         {
             var spot = new Vector2(r * MathF.Cos(t), r * MathF.Sin(t)); used.Add(spot);
             var foot = On(spot); var lean = At(0.7f + 0.3f * U(rng), t + MathF.PI + 0.4f * (U(rng) - 0.5f));
-            const int rings = 18;
-            var pts = Enumerable.Range(0, rings + 1).Select(i => { var u = i / (float)rings; return foot - Vector3.UnitY * 0.05f + lean * u * u + Vector3.UnitY * (h - 0.9f) * u; }).ToList();
-            Foliage.Tube(bark, pts, pts.Select((_, i) => (0.14f - 0.04f * i / rings) * (i % 2 == 0 ? 1.12f : 0.92f) + (i == 0 ? 0.08f : 0)).ToArray(), 7,
-                p => Shade(Mix(Rgb(0.42f, 0.34f, 0.24f), Rgb(0.55f, 0.48f, 0.36f), Noise(0, p.Y * 6, 0, k)), 0.8f + 0.25f * Noise(p.X * 20, p.Y * 20, p.Z * 20, k)), 310 + k, 0.08f);
-            var crown = pts[^1];
-            var fronds = 10 + rng.Next(3);
-            for (var f = 0; f < fronds; f++)
-            {
-                var a = 2 * MathF.PI * f / fronds + U(rng) * 0.4f; var o = At(1, a);
-                var length = 1.5f + 0.6f * U(rng); var rise = 0.25f + 0.35f * U(rng);
-                var spine = Enumerable.Range(0, 15).Select(i => { var u = i / 14f; return confine(crown + o * length * u + Vector3.UnitY * (rise * u - (rise + 0.9f) * u * u)); }).ToList();
-                var green = Shade(greens[(f + k) % greens.Length], 0.85f + 0.3f * U(rng));
-                var tip = Mix(green, yellow, 0.2f + 0.3f * U(rng));
-                Foliage.Frond(leaf, spine, u => 0.5f * MathF.Sin(MathF.PI * (0.1f + 0.85f * u)) + 0.04f, Shade(green, 0.85f), tip, 0.9f, 1.1f, 0.25f, gap: 0.55f);
-                Foliage.Tube(bark, [spine[0], spine[5], spine[10]], [0.03f, 0.02f, 0.008f], 3, _ => Rgb(0.4f, 0.42f, 0.2f), 320 + f, 0);
-            }
-            for (var n = 0; n < 5; n++)
-                Foliage.Stone(bark, crown - Vector3.UnitY * 0.12f + At(0.12f, n * 1.3f), new Vector3(0.08f), 330 + k * 5 + n, 0, (_, nn) => Shade(Rgb(0.42f, 0.3f, 0.14f), 0.8f + 0.2f * nn.Y), 0, 0.15f);
+            Palm(bark, leaf, rng, confine, foot, lean, h, k, greens, yellow);
         }
         // Broadleaf jungle trees: buttressed trunks, big leaves in clumps, vines hanging from the limbs.
         foreach (var (r, t, h, k) in new[] { (0.6f, 1.2f, 4.5f, 0), (1.1f, 3.9f, 3.9f, 1), (0.9f, 5.6f, 3.5f, 2) })
@@ -233,40 +216,14 @@ public static class Vegetation
             var spot = Spot(rng, 2.7f);
             if (!Clear(spot, 0.3f)) continue;
             var foot = On(spot);
-            var leaves = 3 + rng.Next(3);
-            for (var l = 0; l < leaves; l++)
-            {
-                var a = U(rng) * 6.28f; var o = At(1, a);
-                var h = 0.3f + 0.8f * U(rng); var size = 0.45f + 0.4f * U(rng);
-                var stem = foot + o * 0.12f + Vector3.UnitY * h;
-                Foliage.Tube(flesh, [foot - Vector3.UnitY * 0.02f, foot + o * 0.06f + Vector3.UnitY * h * 0.6f, stem], [0.025f, 0.022f, 0.016f], 3, _ => Rgb(0.26f, 0.38f, 0.14f), 370 + l, 0.05f);
-                var green = Shade(greens[rng.Next(greens.Length)], 0.85f + 0.3f * U(rng));
-                var dir = Vector3.Normalize(o + Vector3.UnitY * (0.1f - 0.5f * U(rng)));
-                var side = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, dir));
-                var normal = Vector3.Normalize(Vector3.Cross(dir, side));
-                // The blade, folded down either side of its midrib.
-                var b0 = stem; var tip = stem + dir * size; var mid = stem + dir * size * 0.4f;
-                var l1 = mid + side * size * 0.38f - normal * size * 0.12f; var l2 = mid - side * size * 0.38f - normal * size * 0.12f;
-                var lobe1 = stem - dir * size * 0.08f + side * size * 0.18f; var lobe2 = stem - dir * size * 0.08f - side * size * 0.18f;
-                leaf.Face(b0, l1, tip, normal, green, Shade(green, 0.9f), Shade(green, 1.1f));
-                leaf.Face(b0, tip, l2, normal, green, Shade(green, 1.1f), Shade(green, 0.9f));
-                leaf.Face(b0, lobe1, l1, normal, green, green, Shade(green, 0.9f));
-                leaf.Face(b0, l2, lobe2, normal, green, Shade(green, 0.9f), green);
-            }
+            ElephantEars(flesh, leaf, rng, foot, greens);
         }
         var fernDark = Rgb(0.14f, 0.3f, 0.1f); var fernLight = Rgb(0.34f, 0.52f, 0.18f);
         for (var k = 0; k < 14; k++)
         {
             var spot = Spot(rng, 2.6f);
             if (!Clear(spot, 0.4f)) continue;
-            var root = On(spot);
-            var fronds = 7 + rng.Next(3);
-            for (var f = 0; f < fronds; f++)
-            {
-                var o = At(1, f * 6.28f / fronds + U(rng) * 0.5f); var l = 0.6f + 0.4f * U(rng);
-                var spine = Enumerable.Range(0, 8).Select(i => { var u = i / 7f; return root + o * l * u + Vector3.UnitY * (l * 0.9f * u - l * 0.8f * u * u); }).ToList();
-                Foliage.Frond(leaf, spine, u => 0.14f * MathF.Sin(MathF.PI * (0.12f + 0.85f * u)) + 0.01f, fernDark, Shade(fernLight, 0.85f + 0.3f * U(rng)), 0.5f, 0.3f, 0.2f);
-            }
+            Foliage.Fern(leaf, rng, On(spot), 7 + rng.Next(3), 8, 0.6f, 0.4f, 0.8f, 0.14f, 0.12f, 0.3f, fernDark, fernLight);
         }
         for (var k = 0; k < 8; k++)
         {
@@ -292,5 +249,53 @@ public static class Vegetation
         for (var k = 0; k < 160; k++)
             Foliage.Litter(leaf, rng, On(Spot(rng, 2.85f)) + Vector3.UnitY * 0.012f, 0.12f + 0.08f * U(rng), Shade(fallen[rng.Next(fallen.Length)], 0.8f + 0.3f * U(rng)));
         return model;
+    }
+
+    /// <summary>A palm: a ringed trunk curving up by <paramref name="lean"/>, a crown of long pinnate fronds drooping from it, a cluster of nuts under it.</summary>
+    public static void Palm(Quill bark, Quill leaf, Random rng, Func<Vector3, Vector3> confine, Vector3 foot, Vector3 lean, float h, int k, Vector4[] greens, Vector4 yellow)
+    {
+        const int rings = 18;
+        var pts = Enumerable.Range(0, rings + 1).Select(i => { var u = i / (float)rings; return foot - Vector3.UnitY * 0.05f + lean * u * u + Vector3.UnitY * (h - 0.9f) * u; }).ToList();
+        Foliage.Tube(bark, pts, pts.Select((_, i) => (0.14f - 0.04f * i / rings) * (i % 2 == 0 ? 1.12f : 0.92f) + (i == 0 ? 0.08f : 0)).ToArray(), 7,
+            p => Shade(Mix(Rgb(0.42f, 0.34f, 0.24f), Rgb(0.55f, 0.48f, 0.36f), Noise(0, p.Y * 6, 0, k)), 0.8f + 0.25f * Noise(p.X * 20, p.Y * 20, p.Z * 20, k)), 310 + k, 0.08f);
+        var crown = pts[^1];
+        var fronds = 10 + rng.Next(3);
+        for (var f = 0; f < fronds; f++)
+        {
+            var a = 2 * MathF.PI * f / fronds + U(rng) * 0.4f; var o = At(1, a);
+            var length = 1.5f + 0.6f * U(rng); var rise = 0.25f + 0.35f * U(rng);
+            var spine = Enumerable.Range(0, 15).Select(i => { var u = i / 14f; return confine(crown + o * length * u + Vector3.UnitY * (rise * u - (rise + 0.9f) * u * u)); }).ToList();
+            var green = Shade(greens[(f + k) % greens.Length], 0.85f + 0.3f * U(rng));
+            var tip = Mix(green, yellow, 0.2f + 0.3f * U(rng));
+            Foliage.Frond(leaf, spine, u => 0.5f * MathF.Sin(MathF.PI * (0.1f + 0.85f * u)) + 0.04f, Shade(green, 0.85f), tip, 0.9f, 1.1f, 0.25f, gap: 0.55f);
+            Foliage.Tube(bark, [spine[0], spine[5], spine[10]], [0.03f, 0.02f, 0.008f], 3, _ => Rgb(0.4f, 0.42f, 0.2f), 320 + f, 0);
+        }
+        for (var n = 0; n < 5; n++)
+            Foliage.Stone(bark, crown - Vector3.UnitY * 0.12f + At(0.12f, n * 1.3f), new Vector3(0.08f), 330 + k * 5 + n, 0, (_, nn) => Shade(Rgb(0.42f, 0.3f, 0.14f), 0.8f + 0.2f * nn.Y), 0, 0.15f);
+    }
+
+    /// <summary>A clump of elephant-ear leaves on stems.</summary>
+    public static void ElephantEars(Quill flesh, Quill leaf, Random rng, Vector3 foot, Vector4[] greens)
+    {
+        var leaves = 3 + rng.Next(3);
+        for (var l = 0; l < leaves; l++)
+        {
+            var a = U(rng) * 6.28f; var o = At(1, a);
+            var h = 0.3f + 0.8f * U(rng); var size = 0.45f + 0.4f * U(rng);
+            var stem = foot + o * 0.12f + Vector3.UnitY * h;
+            Foliage.Tube(flesh, [foot - Vector3.UnitY * 0.02f, foot + o * 0.06f + Vector3.UnitY * h * 0.6f, stem], [0.025f, 0.022f, 0.016f], 3, _ => Rgb(0.26f, 0.38f, 0.14f), 370 + l, 0.05f);
+            var green = Shade(greens[rng.Next(greens.Length)], 0.85f + 0.3f * U(rng));
+            var dir = Vector3.Normalize(o + Vector3.UnitY * (0.1f - 0.5f * U(rng)));
+            var side = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, dir));
+            var normal = Vector3.Normalize(Vector3.Cross(dir, side));
+            // The blade, folded down either side of its midrib.
+            var b0 = stem; var tip = stem + dir * size; var mid = stem + dir * size * 0.4f;
+            var l1 = mid + side * size * 0.38f - normal * size * 0.12f; var l2 = mid - side * size * 0.38f - normal * size * 0.12f;
+            var lobe1 = stem - dir * size * 0.08f + side * size * 0.18f; var lobe2 = stem - dir * size * 0.08f - side * size * 0.18f;
+            leaf.Face(b0, l1, tip, normal, green, Shade(green, 0.9f), Shade(green, 1.1f));
+            leaf.Face(b0, tip, l2, normal, green, Shade(green, 1.1f), Shade(green, 0.9f));
+            leaf.Face(b0, lobe1, l1, normal, green, green, Shade(green, 0.9f));
+            leaf.Face(b0, l2, lobe2, normal, green, Shade(green, 0.9f), green);
+        }
     }
 }

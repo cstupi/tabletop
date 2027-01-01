@@ -10,12 +10,35 @@ public class RandomTablesPinTests
     [Fact]
     public void Twenty_seeds_lay_the_tables_they_always_laid()
     {
+        var plain = RepoCatalog.Terrain.Where(t => t.Value.LookOf is null).ToDictionary();   // each piece in its one look
         var text = new StringBuilder();
         foreach (var planet in Enum.GetValues<Planet>())
             for (var seed = 0; seed < 20; seed++)
-                text.AppendLine(ContentJson.Serialize(RandomTables.Lay(planet, new TableSize(72, 48), TableSidesTests.Zones("frontline"), seed, RepoCatalog.Terrain)));
+                text.AppendLine(ContentJson.Serialize(RandomTables.Lay(planet, new TableSize(72, 48), TableSidesTests.Zones("frontline"), seed, plain)));
         var hash = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
         Assert.True(hash == "e5724ac2d84e573c88db27b1c736dc3531ed75a9e02c55f86a37099ea54d9120", hash);
+    }
+
+    /// <summary>Looks change the meshes drawn and nothing else: the same places, ids and volumes, and pieces of one kind take the looks in turn.</summary>
+    [Fact]
+    public void Looks_move_no_piece_and_are_taken_in_turn()
+    {
+        var plain = RepoCatalog.Terrain.Where(t => t.Value.LookOf is null).ToDictionary();
+        var catalog = new Dictionary<string, BuiltinTerrain>(plain);
+        foreach (var t in plain.Values)
+            foreach (var word in new[] { "one", "two" }) catalog[$"{t.Name}-{word}"] = t with { Name = $"{t.Name}-{word}", LookOf = t.Name, Look = word };
+        var firsts = new HashSet<string>();
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var (bare, dressed) = (RandomTables.Lay(Planet.Hospitable, new TableSize(72, 48), [], seed, plain), RandomTables.Lay(Planet.Hospitable, new TableSize(72, 48), [], seed, catalog));
+            Assert.Equal(ContentJson.Serialize(bare.Pieces), ContentJson.Serialize(dressed.Pieces.Select(p => p with { Placement = p.Placement with { Mesh = VisualRef.OfBuiltin(catalog[p.Placement.Mesh.Builtin!].LookOf ?? p.Placement.Mesh.Builtin!) } }).ToList()));
+            foreach (var kind in dressed.Pieces.GroupBy(p => catalog[p.Placement.Mesh.Builtin!].LookOf ?? p.Placement.Mesh.Builtin!))
+            {
+                Assert.Equal(Math.Min(3, kind.Count()), kind.Select(p => p.Placement.Mesh.Builtin).Distinct().Count());
+                if (kind.Key == "forest") firsts.Add(kind.First().Placement.Mesh.Builtin!);
+            }
+        }
+        Assert.Equal(3, firsts.Count);
     }
 
     /// <summary>A piece of several volumes is laid by the box round them, dealt by what any of them declares, and placed with them all.</summary>

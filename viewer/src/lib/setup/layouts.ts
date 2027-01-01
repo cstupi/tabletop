@@ -4,6 +4,7 @@
 
 import { nameProblem } from '../api/names';
 import type { LayoutSummary, Planet, RandomTable, RandomTableRequest } from '../api/types';
+import { type Catalog, themed } from './catalog';
 import type { ReplaceDraft, TableState, ZoneLegs } from '../protocol/wire.generated';
 
 export const PLANETS: readonly { readonly planet: Planet; readonly label: string }[] = [
@@ -19,9 +20,9 @@ export function randomRequest(draft: TableState, planet: Planet, legs: ZoneLegs 
   return { size: draft.size, planet, ...(draft.zones.length === 0 ? {} : { zones: draft.zones }), ...(legs === null ? {} : { legs }) };
 }
 
-/** The random table's edit: the draft with its terrain replaced; size, texture, markers and zones kept. */
-export const randomEdit = (draft: TableState, answer: RandomTable): ReplaceDraft =>
-  ({ kind: 'replace_draft', draft: { ...draft, terrain: answer.terrain } });
+/** The random table's edit: the draft with its terrain replaced; size, texture, markers and zones kept, and the pieces in looks that suit the texture. */
+export const randomEdit = (draft: TableState, catalog: Catalog, answer: RandomTable): ReplaceDraft =>
+  ({ kind: 'replace_draft', draft: { ...draft, terrain: themed(answer.terrain, draft.texture.builtin, catalog) } });
 
 /** The line after a random table: how many pieces, and what did not fit or is not in the catalog. */
 export function randomSummary(answer: RandomTable): string {

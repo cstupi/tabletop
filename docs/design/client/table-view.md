@@ -84,7 +84,8 @@ The look (spec `docs/superpowers/specs/2026-10-19-tabletop-look-design.md`): `Sl
 `HeightNormals` derives from its alpha height, two blended samples against tiling), its edge the print's mean colour darkened,
 over a wooden table that fades into the room; a served print is read from its PNG, a packed one through its lossless import,
 and an unknown one leaves a flat edge colour. `TableLighting` lights the scene (warm shadowed key, cool fill, sky ambient,
-SSAO, AgX). `MeshLoader` hands every built-in mesh to `TerrainLook`, which gives each surface its `SurfaceFamily`'s
+SSAO, AgX). `SlabNode` tells `TerrainLook` the board, whose `BoardTones` colour the pieces' soil, grass, leaves and rock, lay its print on their flat ground and settle snow,
+sand or ash on what looks up (`terrain.gdshaderinc`). `MeshLoader` hands every built-in mesh to `TerrainLook`, which gives each surface its `SurfaceFamily`'s
 triplanar detail print and normal map over the baked vertex paint; asset meshes are drawn as uploaded. The other nodes: `MarkerNode` is a disc of the marker's diameter with a label. `ZoneNode` resolves
 `ZoneStyles.Resolve(zone.Shape, size)` into flat `ArrayMesh` fans 0.02" above the slab, with no
 frame conversion, and draws nothing plus a warning for an unknown shape id. `OrbitCamera` orbits

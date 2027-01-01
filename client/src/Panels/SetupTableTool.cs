@@ -52,7 +52,7 @@ public partial class SetupTableTool : SetupToolBody
             swatch.AddThemeStyleboxOverride("pressed", Framed());
             swatch.AddThemeStyleboxOverride("hover_pressed", Framed());
             var pick = name;
-            swatch.Pressed += () => { if (S.Draft?.Texture.Builtin != pick) Guarded.Send(S, SetupEdits.Texture(pick)); };
+            swatch.Pressed += () => { if (S.Draft is { } d && d.Texture.Builtin != pick) Guarded.Send(S, [SetupEdits.Texture(pick), .. SetupEdits.Retheme(d, pick)]); };
             _swatches.AddChild(swatch);
             Guarded.Run(async () => { if (await Swatches.Of(pick) is { } texture && IsInstanceValid(swatch)) swatch.Icon = texture; }, _ => { });
         }

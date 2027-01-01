@@ -8,7 +8,7 @@ import type {
   AddSetupMarker, AddTerrain, Edit, Marker, MoveTerrain, OverrideTerrainVolumes, RemoveSetupMarker, RemoveTerrain, ReplaceDraft, ScaleTerrain,
   SetTableSize, SetTexture, SetZoneStyle, SwapTerrainMesh, SwapZones, TableSize, TableState, TerrainPlacement, Volume,
 } from '../protocol/wire.generated';
-import { type BuiltinTerrain, declarationsWire, placeAsset, placeBuiltin } from './catalog';
+import { type BuiltinTerrain, type Catalog, declarationsWire, placeAsset, placeBuiltin, themed } from './catalog';
 import { NOTES, beside, freeSpot } from './limits';
 
 export const TERRAIN_TURN = 15, SCALE_MIN = 0.25, SCALE_MAX = 4, SCALE_STEP = 0.25;
@@ -97,6 +97,9 @@ export const clearTerrain = (d: TableState): ReplaceDraft => ({ kind: 'replace_d
 // One function per toolbar and card control (SetupEdits.cs).
 export const tableSize = (width: number, length: number): SetTableSize => ({ kind: 'set_table_size', size: { width, length } });
 export const texture = (builtin: string): SetTexture => ({ kind: 'set_texture', texture: { builtin } });
+/** What follows a new board (SetupEdits.Retheme): a mesh for each piece whose look does not suit it. */
+export const retheme = (d: TableState, builtin: string, catalog: Catalog): SwapTerrainMesh[] =>
+  themed(d.terrain, builtin, catalog).filter((t, i) => t !== d.terrain[i]).map((t) => ({ kind: 'swap_terrain_mesh', placementId: t.id, mesh: t.mesh }));
 export const addBuiltin = (entry: BuiltinTerrain, size: TableSize, random?: () => number): AddTerrain =>
   ({ kind: 'add_terrain', placement: placeBuiltin(entry, beside(size, random), { degrees: 0 }) });
 /** A tile dropped on the board (SetupEdits.DropBuiltin): the piece where a lifted setup drag lands it, clear of Impassable pieces. */
