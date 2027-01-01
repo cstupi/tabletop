@@ -54,12 +54,12 @@ public class TableTextureTests
         Assert.True(seamV < insideV * 2 + 0.02f, $"{name}: v seam {seamV} vs {insideV}");
     }
 
-    /// <summary>board.gdshader lays each print a second time at (0.5 − u, 0.75 − v): the cities' streets are centred on that turn's fixed lines,
+    /// <summary>board_print.gdshaderinc lays each print a second time at (0.5 − u, 0.75 − v): the cities' streets are centred on that turn's fixed lines,
     /// so a street runs on where one copy gives way to the other.</summary>
     [Fact]
     public void Streets_are_centred_on_the_fixed_lines_of_the_boards_second_copy()
     {
-        Assert.Contains("vec2 b_uv = vec2(0.5, 0.75) - a_uv;", File.ReadAllText(Path.Combine(Client, "shaders", "board.gdshader")));
+        Assert.Contains("b_uv = vec2(0.5, 0.75) - a_uv;", File.ReadAllText(Path.Combine(Client, "shaders", "board_print.gdshaderinc")));
         Assert.Equal(CityBoards.StreetU, 0.5f - CityBoards.StreetU);
         Assert.Equal(CityBoards.StreetV, 0.75f - CityBoards.StreetV);
     }

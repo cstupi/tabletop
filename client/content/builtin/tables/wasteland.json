@@ -520,7 +520,7 @@
     {
       "id": "6ba7be3e-0157-4c3f-a41a-28c9163d9de0",
       "mesh": {
-        "builtin": "crater-flooded"
+        "builtin": "crater-cluster"
       },
       "position": {
         "x": 3.6809985766564495,

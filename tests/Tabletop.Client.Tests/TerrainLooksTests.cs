@@ -18,14 +18,16 @@ public class TerrainLooksTests
 
     static TerrainPlacement At(BuiltinCatalog c, string name) => c.Place(name, new Point3(0, 0, 0), new Yaw(0));
 
+    static TableState On(IReadOnlyList<TerrainPlacement> terrain) => TableUx.Board.Table with { Terrain = terrain };
+
     [Fact]
     public void Pieces_added_one_after_another_take_the_looks_in_turn()
     {
         var c = Catalog(); var table = new List<TerrainPlacement>();
-        for (var i = 0; i < 4; i++) table.Add(At(c, c.NextLook("hill", table)));
+        for (var i = 0; i < 4; i++) table.Add(At(c, c.NextLook("hill", On(table))));
         Assert.Equal(["hill", "hill-rocky", "hill-bare", "hill"], table.Select(t => t.Mesh.Builtin));
-        Assert.Equal("hill-rocky", c.NextLook("hill", [At(c, "hill"), At(c, "hill-bare"), At(c, "pond")]));
-        Assert.Equal("pond", c.NextLook("pond", [At(c, "pond")]));
+        Assert.Equal("hill-rocky", c.NextLook("hill", On([At(c, "hill"), At(c, "hill-bare"), At(c, "pond")])));
+        Assert.Equal("pond", c.NextLook("pond", On([At(c, "pond")])));
         Assert.Equal(c.Terrain["hill"].Volumes, At(c, "hill-bare").Volumes.Select(v => v.Volume));
     }
 

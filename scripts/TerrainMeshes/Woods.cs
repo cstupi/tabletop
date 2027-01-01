@@ -3,7 +3,7 @@ using static Tabletop.TerrainMeshes.Paint;
 
 namespace Tabletop.TerrainMeshes;
 
-public enum Species { Broadleaf, Conifer, Birch, Dead, Snag }
+public enum Species { Broadleaf, Conifer, Birch, Dead, Snag, Cactus }
 
 /// <summary>A tree of a wood: where it stands, its species and height; <paramref name="Radius"/> is a conifer's reach at the foot of its
 /// crown and <paramref name="Start"/> how far up the trunk that is.</summary>
@@ -11,7 +11,7 @@ public sealed record Tree(Vector2 At, Species Species, float Height, float Radiu
 
 /// <summary>A wood on a flocked area base (authored in inches at 6" across and 6" high, drawn in the unit box): trees spaced so models
 /// stand between them, over undergrowth, stones, a fallen log and litter. Round. Each look is a <see cref="Look"/>, grown by the same
-/// <see cref="Grow"/>: broadleaves and conifers, all pines, autumn broadleaves, dead trees and birches.</summary>
+/// <see cref="Grow"/>: broadleaves and conifers, all pines, autumn broadleaves, dead trees, birches and cacti.</summary>
 public static class Woods
 {
     public static readonly Material Floor = new("forest-floor", 0.95f), Bark = new("bark", 0.9f), Leaves = new("leaves", 0.8f, DoubleSided: true),
@@ -100,11 +100,24 @@ public static class Woods
         [Rgb(0.74f, 0.66f, 0.24f), Rgb(0.6f, 0.5f, 0.2f), Rgb(0.8f, 0.76f, 0.4f)],
         new(-2.3f, 1.35f), new(-1.1f, 2.5f), Rgb(0.4f, 0.5f, 0.2f), Ferns: 8, Bushes: 0, Tufts: 140, Stones: 10, Litter: 90, LitterSize: 0.06f);
 
+    /// <summary>Six ribbed cacti, the tall ones with raised arms, on dry sandy ground strewn with stones.</summary>
+    public static readonly Look Cactus = new("woods-cactus", 131,
+        new(Rgb(0.6f, 0.44f, 0.27f), Rgb(0.68f, 0.52f, 0.33f), Rgb(0.74f, 0.6f, 0.38f), Rgb(0.52f, 0.38f, 0.25f), Rgb(0.42f, 0.3f, 0.19f)),
+        [
+            new(new(-0.55f, -0.75f), Species.Cactus, 5.95f), new(new(1.55f, 0.35f), Species.Cactus, 4.9f), new(new(-1.6f, 0.95f), Species.Cactus, 4.2f), new(new(0.25f, 1.85f), Species.Cactus, 2.9f),
+            new(new(1.35f, -1.75f), Species.Cactus, 3.5f), new(new(-2.1f, -1.15f), Species.Cactus, 2.1f),
+        ],
+        Rgb(0.45f, 0.38f, 0.28f), Rgb(0.68f, 0.6f, 0.47f), [[Rgb(0.5f, 0.5f, 0.26f), Rgb(0.58f, 0.55f, 0.3f), Rgb(0.44f, 0.45f, 0.22f)]],
+        Rgb(0.7f, 0.62f, 0.32f), Rgb(0.34f, 0.35f, 0.17f), Rgb(0.52f, 0.44f, 0.24f), Rgb(0.78f, 0.69f, 0.42f),
+        [Rgb(0.6f, 0.47f, 0.29f), Rgb(0.7f, 0.58f, 0.37f), Rgb(0.45f, 0.35f, 0.23f)],
+        new(-0.5f, 2.6f), new(-1.9f, 2.0f), Rgb(0.6f, 0.53f, 0.4f), Ferns: 0, Bushes: 7, Tufts: 70, Stones: 30, Litter: 60);
+
     public static Model Build() => Grow(Mixed);
     public static Model BuildPine() => Grow(Pine);
     public static Model BuildAutumn() => Grow(Autumn);
     public static Model BuildDead() => Grow(Dead);
     public static Model BuildBirch() => Grow(Birch);
+    public static Model BuildCactus() => Grow(Cactus);
 
     static Model Grow(Look look)
     {
@@ -145,6 +158,7 @@ public static class Woods
                 break;
             case Species.Birch: WoodTrees.Birch(stand, foot, h, k, Leaf); break;
             case Species.Dead: WoodTrees.Dead(stand, foot, h, k); break;
+            case Species.Cactus: WoodTrees.Cactus(stand, foot, h, k); break;
             case Species.Snag: WoodTrees.Snag(stand, foot, h, k); break;
         }
     }

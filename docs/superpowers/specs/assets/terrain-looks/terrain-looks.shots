@@ -1,28 +1,8 @@
-# Every look of the pieces that have several, laid in setup on the dev stack.
+# The pieces that have looks, on one board: a game per board, each laid with the looks that suit it.
 account viewer-e2e-looks-a
-game 01a2ce7f-def0-7e96-997b-0aca915437f9
+game 01a2cecb-82e1-710c-a5af-ebd270a806f3
 window 1600x1000
-focus 36 26
-zoom 48
-wait 6
-shot table
-focus 20 41
-zoom 24
-wait 1
-shot forests
-focus 53 41
-zoom 22
-wait 1
-shot vegetation
-focus 17 33
-zoom 22
-wait 1
-shot craters
-focus 25 25
-zoom 28
-wait 1
-shot rocks-barricades
-focus 18 17
-zoom 24
-wait 1
-shot hills-ruins
+focus 34 27
+zoom 40
+wait 7
+shot grass

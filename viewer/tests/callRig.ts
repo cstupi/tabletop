@@ -302,10 +302,10 @@ function editOf(c: CallCase, st: ConnectionState, g: Geometry, log: CallLogFiles
     }
     case 'size': return tableSize(x.width, x.length);
     case 'texture': return texture(x.builtin);
-    case 'addBuiltin': return addBuiltin(nextLook(entry(x.name), catalog, draft.terrain), draft.size, draws(x.draws));
-    case 'dropBuiltin': return dropBuiltin(g, nextLook(entry(x.name), catalog, draft.terrain), draft.terrain, { x: x.x, y: x.y });
+    case 'addBuiltin': return addBuiltin(nextLook(entry(x.name), catalog, draft), draft.size, draws(x.draws));
+    case 'dropBuiltin': return dropBuiltin(g, nextLook(entry(x.name), catalog, draft), draft.terrain, { x: x.x, y: x.y });
     case 'addAsset': return addAsset(x.assetId, x.volumes, draft.size, draws(x.draws));
-    case 'random': return randomEdit(draft, { seed: 0, terrain: x.terrain, unplaced: [], unlisted: [] });
+    case 'random': return randomEdit(draft, catalog, { seed: 0, terrain: x.terrain, unplaced: [], unlisted: [] });
     case 'clear': return clearTerrain(draft);
     case 'load': return loadEdit(x.layout);
     case 'objective': return objective(draft.size, draft.markers);

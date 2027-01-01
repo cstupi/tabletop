@@ -46,6 +46,9 @@ Built-in meshes keep vertex colours as the paint and gain:
   - Hills, craters, fields, water banks: flocked ground with tufts, stones and broken edges, not smooth domes.
 - **The painter's finish** (`Bake`, at bake time): a warm-brown wash darkening recesses by ambient occlusion (cosine
   rays against the model and the table, 1.6" reach) and a pale drybrush on convex edges a brush-width wide.
+- **Board tones** (client, `BoardTones`, `terrain.gdshaderinc`): a piece's bare ground, grass, leaves and natural rock are drawn toward the board's own
+  tones, shaded by the paint. Flat ground takes the board's print in world space, so a base runs into the mat; on a street board it is dusty soil instead.
+  Snow, sand or ash settles on faces that look up. Built stone, metal, and plants with colours of their own (autumn leaves, cacti, the deadly plants) keep their paint.
 - **Surface grain** (client, `TerrainLook`): each built-in surface gets a world-space triplanar detail texture by family
   (`SurfaceFamily`, client Core, from the glTF material name): stone, ground, foliage, wood, metal; water and smog keep
   their own. The detail multiplies the vertex colour around 1 and adds its normal map; roughness matte (0.85–0.95), metal

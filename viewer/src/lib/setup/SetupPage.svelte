@@ -130,7 +130,7 @@
     onDrop(data, at) {
       const entry = catalog?.terrain.get(data.getData(TILE_TYPE));
       if (catalog === null || entry === undefined || draft === null || geometry === null) return;
-      void send(dropBuiltin(geometry, nextLook(entry, catalog, draft.terrain), draft.terrain, at));
+      void send(dropBuiltin(geometry, nextLook(entry, catalog, draft), draft.terrain, at));
     },
   };
 

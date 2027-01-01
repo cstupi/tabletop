@@ -4,14 +4,14 @@ The generator for the client's built-in terrain meshes, `client/content/builtin/
 (seeded `System.Random` and hash noise); no Godot, no packages. Tests: `tests/Tabletop.TerrainMeshes.Tests`.
 
 ```bash
-./scripts/terrain-meshes                         # writes all 66 into client/content/builtin/terrain/
+./scripts/terrain-meshes                         # writes all 67 into client/content/builtin/terrain/
 ./scripts/terrain-meshes client/content/builtin/terrain dunes quicksand   # or just the named ones
 godot --headless --path client --import          # then refresh the .import files
 ```
 
 ## Layout
 
-- `Catalog`: name → builder, the 66 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
+- `Catalog`: name → builder, the 67 meshes `client/content/builtin/catalog.json` lists under `meshes`, in its order, each
   painted by `Bake` at its authored inches (a unit-box mesh at its `Typical` size); `All` builds each once per process,
   `Generate` afresh. `Program` writes each (or the ones named after the output directory) and prints its triangles and size.
 - `Bake`: the painter's finish over the vertex colours (spec `docs/superpowers/specs/2026-10-19-tabletop-look-design.md` →
@@ -88,10 +88,12 @@ A catalog entry's `looks` lists other meshes for the same rules and size (`{ "id
 the entry's and a word). A look keeps the first mesh's roundness, inches and room for bases, and differs from it in layout and outline, not only colour (`LookTests`, `PlantLooksTests`).
 
 - `Woods.Look` describes a wood: soil, trees (`Tree`: place, `Species`, height), bark, canopies, undergrowth. `Mixed` is the first (`woods`); `Pine`,
-  `Autumn`, `Dead` and `Birch` are `woods-pine`, `woods-autumn`, `woods-dead` and `woods-birch`. `WoodTrees` holds the birch, the dead tree and the snag.
+  `Autumn`, `Dead`, `Birch` and `Cactus` are `woods-pine`, `woods-autumn`, `woods-dead`, `woods-birch` and `woods-cactus`. `WoodTrees` holds the birch, the dead tree, the snag and the cactus.
 - `JungleLooks.Ferns` and `JungleLooks.Palms` (`jungle-ferns`, `jungle-palms`), `SporeGrowth` (`deadly-vegetation-spore`).
 - To add one: a `Look` (or a builder on `Stand`), its line in `Catalog.Builders` and, for a unit-box mesh, in `Catalog.Typical`; its name in the catalog's `meshes`, its
-  `looks` line in each entry; the full generator; its `.glb.import` (`importer="keep"`).
+  `looks` line in each entry, with the `boards` it suits; the full generator; its `.glb.import` (`importer="keep"`).
+
+- The client colours soil, grass, leaves and rock for the board by the material's name (`client/src/Core/BoardTones.cs`, `PartOf`): reuse those names, or add the new one there.
 
 ## Rules the meshes keep
 

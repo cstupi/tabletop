@@ -100,7 +100,7 @@ public partial class Main : Node
     public override void _ExitTree()
     {
         _screen?.Free(); _screen = null;
-        MeshLoader.FreeBuiltins(); PrintTextures.Clear();
+        MeshLoader.FreeBuiltins(); TerrainLook.Clear(); PrintTextures.Clear();
     }
 
     /// <summary>The theme images at 2× when the UI draws above 1.2× (the UI scale times the screen's own scale).</summary>

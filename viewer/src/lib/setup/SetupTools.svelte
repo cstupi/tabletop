@@ -18,7 +18,7 @@
   import type { Edit, TableState } from '../protocol/wire.generated';
   import { nextLook, type BuiltinTerrain, type Catalog } from './catalog';
   import {
-    ZONE_STYLES, addAsset as addAssetEdit, addBuiltin as addBuiltinEdit, clearTerrain, objective, removeMarker, swapZones, tableSize, texture, zones,
+    ZONE_STYLES, addAsset as addAssetEdit, addBuiltin as addBuiltinEdit, clearTerrain, objective, removeMarker, retheme, swapZones, tableSize, texture, zones,
   } from './edits';
   import LayoutsSection from './LayoutsSection.svelte';
   import { MARKERS, MAX_EDGE, MIN_EDGE, TERRAIN, cannotAddMarker, cannotAddTerrain, cannotClearTerrain } from './limits';
@@ -72,11 +72,15 @@
     armiesFor((r) => api.listArmies(r), gameRules, () => gameRules).then((list) => { if (list !== null) armies = list; }).catch(() => {});
   });
 
-  const addBuiltin = (entry: BuiltinTerrain) => send(addBuiltinEdit(nextLook(entry, catalog, draft.terrain), draft.size));
+  const addBuiltin = (entry: BuiltinTerrain) => send(addBuiltinEdit(nextLook(entry, catalog, draft), draft.size));
   const dragTile = (e: DragEvent, entry: BuiltinTerrain) => {
     if (e.dataTransfer === null || addTerrain !== null) { e.preventDefault(); return; }
     e.dataTransfer.setData(TILE_TYPE, entry.id); e.dataTransfer.effectAllowed = 'copy';
   };
+
+  async function setBoard(name: string) {
+    for (const edit of [texture(name), ...retheme(draft, name, catalog)]) await send(edit);
+  }
 
   async function randomTable() {
     rolling = true;
@@ -84,7 +88,7 @@
     try {
       // The server rolls and lays the table, balanced across the teams; the draft keeps its size, texture, markers and zones.
       const answer = await api.randomTable(randomRequest(draft, planet, snap.zones));
-      await send(randomEdit(draft, answer));
+      await send(randomEdit(draft, catalog, answer));
       if (answer.unplaced.length > 0 || answer.unlisted.length > 0) report(randomSummary(answer));
     } catch (e) { report((e as Error).message); }
     rolling = false;
@@ -224,7 +228,7 @@
       <div class="swatches" role="group" aria-label="Surface">
         {#each catalog.textures as t (t)}
           <button class="swatch" class:on={draft.texture.builtin === t} aria-pressed={draft.texture.builtin === t}
-            onclick={() => { if (draft.texture.builtin !== t) void send(texture(t)); }}>{textureLabel(t)}</button>
+            onclick={() => { if (draft.texture.builtin !== t) void setBoard(t); }}>{textureLabel(t)}</button>
         {/each}
       </div>
     </div>

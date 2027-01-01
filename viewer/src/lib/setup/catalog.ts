@@ -6,12 +6,14 @@
 import packedCatalog from '@builtin-catalog';
 import type { Api } from '../api/client';
 import { DECLARATIONS } from '../board/palette';
-import type { Point3, TerrainPlacement, TerrainVolume, Volume, Yaw } from '../protocol/wire.generated';
+import type { Point3, TableState, TerrainPlacement, TerrainVolume, Volume, Yaw } from '../protocol/wire.generated';
 
 /** A built-in piece: its volumes, and the terrain list's heading it stands under where the entry names one. Another look of a piece carries
  *  that piece's id as `lookOf` and its own name as `look`. */
 export interface BuiltinTerrain {
   readonly id: string; readonly label: string; readonly volumes: readonly Volume[]; readonly group?: string; readonly lookOf?: string; readonly look?: string;
+  /** The board textures its mesh suits; none suits every one. */
+  readonly boards?: readonly string[];
 }
 export interface Catalog { readonly terrain: ReadonlyMap<string, BuiltinTerrain>; readonly textures: readonly string[] }
 
@@ -25,7 +27,7 @@ interface RawVolume {
   bottom?: unknown; top?: unknown; declarations?: unknown; notes?: unknown;
 }
 interface RawTerrain extends RawVolume {
-  id?: unknown; label?: unknown; mesh?: unknown; group?: unknown; looks?: unknown; volumes?: unknown; size?: { a?: unknown; b?: unknown; top?: unknown };
+  id?: unknown; label?: unknown; mesh?: unknown; group?: unknown; looks?: unknown; boards?: unknown; volumes?: unknown; size?: { a?: unknown; b?: unknown; top?: unknown };
 }
 
 const names = (value: unknown, what: string): string[] => {
@@ -105,18 +107,27 @@ export function parseCatalog(json: unknown): Catalog {
     if (typeof t.label !== 'string' || t.label.trim() === '' || t.label.length > 64) throw new Error(`Terrain '${id}' has no label, or one over 64 characters.`);
     if (typeof t.mesh !== 'string' || !meshes.includes(t.mesh)) throw new Error(`Terrain '${id}' names mesh '${String(t.mesh)}', which the catalog does not list.`);
     if (t.group != null && (typeof t.group !== 'string' || t.group.trim() === '' || t.group.length > 64)) throw new Error(`Terrain '${id}' has a blank group, or one over 64 characters.`);
-    const piece: BuiltinTerrain = { id, label: t.label, volumes: volumesOf(id, t), ...(typeof t.group === 'string' ? { group: t.group } : {}) };
+    const piece: BuiltinTerrain = { id, label: t.label, volumes: volumesOf(id, t), ...(typeof t.group === 'string' ? { group: t.group } : {}), ...suited(id, t.boards) };
     terrain.set(id, piece);
-    for (const l of (Array.isArray(t.looks) ? t.looks : []) as ({ id?: unknown; label?: unknown; mesh?: unknown } | null)[]) {
+    for (const l of (Array.isArray(t.looks) ? t.looks : []) as ({ id?: unknown; label?: unknown; mesh?: unknown; boards?: unknown } | null)[]) {
       const look = typeof l?.id === 'string' && NAME.test(l.id) ? l.id : fail(`Terrain '${id}' has a look whose id '${String(l?.id ?? '')}' is not a name.`);
       if (terrain.has(look)) throw new Error(`Terrain '${look}' is listed twice.`);
       if (typeof l?.label !== 'string' || l.label.trim() === '' || l.label.length > 64) throw new Error(`Terrain '${look}' has no label, or one over 64 characters.`);
       if (typeof l.mesh !== 'string' || !meshes.includes(l.mesh)) throw new Error(`Terrain '${look}' names mesh '${String(l.mesh ?? '')}', which the catalog does not list.`);
-      terrain.set(look, { ...piece, id: look, lookOf: id, look: l.label });
+      const { boards: _, ...shared } = piece;
+      terrain.set(look, { ...shared, id: look, lookOf: id, look: l.label, ...suited(look, l.boards) });
     }
   }
   if (terrain.size === 0) throw new Error('The catalog has no terrain.');
   return { terrain, textures };
+}
+
+/** The boards an entry or look names; none named suits every board. */
+function suited(id: string, boards: unknown): { boards?: string[] } {
+  if (!Array.isArray(boards)) return {};
+  if (boards.length === 0) throw new Error(`Terrain '${id}' suits no board.`);
+  for (const b of boards) if (typeof b !== 'string' || !NAME.test(b)) throw new Error(`Terrain '${id}' suits a board '${String(b ?? '')}' that is not a name.`);
+  return { boards: boards as string[] };
 }
 
 function fail(message: string): never { throw new Error(message); }
@@ -138,10 +149,24 @@ export function looksOf(id: string, catalog: Catalog): BuiltinTerrain[] {
   return piece === undefined ? [] : [...catalog.terrain.values()].filter((t) => (t.lookOf ?? t.id) === (piece.lookOf ?? piece.id));
 }
 
-/** BuiltinCatalog.NextLook: the look fewest pieces of the terrain have, the first of those in the catalog's order. */
-export function nextLook(entry: BuiltinTerrain, catalog: Catalog, terrain: readonly TerrainPlacement[]): BuiltinTerrain {
-  const count = (l: BuiltinTerrain) => terrain.filter((t) => t.mesh.builtin === l.id).length;
-  return looksOf(entry.id, catalog).reduce((least, l) => (count(l) < count(least) ? l : least), entry);
+/** BuiltinTerrain.Suits: whether the piece belongs on the board texture; a board that is not a built-in suits every piece. */
+const suits = (piece: BuiltinTerrain, board: string | undefined): boolean => board === undefined || piece.boards === undefined || piece.boards.includes(board);
+
+/** BuiltinTerrain.NextLook: of the looks that suit the board (all when none does) the one fewest pieces have, the first of those in the catalog's order. */
+export function nextLook(entry: BuiltinTerrain, catalog: Catalog, table: Pick<TableState, 'texture' | 'terrain'>): BuiltinTerrain {
+  const count = (l: BuiltinTerrain) => table.terrain.filter((t) => t.mesh.builtin === l.id).length;
+  const looks = looksOf(entry.id, catalog), fitting = looks.filter((l) => suits(l, table.texture.builtin));
+  return (fitting.length > 0 ? fitting : looks).reduce((least, l) => (count(l) < count(least) ? l : least));
+}
+
+/** BuiltinTerrain.Themed: the terrain on this board, each piece whose look does not suit it in the next that does. */
+export function themed(terrain: readonly TerrainPlacement[], board: string | undefined, catalog: Catalog): TerrainPlacement[] {
+  const on = [...terrain];
+  on.forEach((t, i) => {
+    const piece = t.mesh.builtin === undefined ? undefined : catalog.terrain.get(t.mesh.builtin);
+    if (piece !== undefined && !suits(piece, board)) on[i] = { ...t, mesh: { builtin: nextLook(piece, catalog, { texture: { builtin: board }, terrain: on }).id } };
+  });
+  return on;
 }
 
 /** BuiltinCatalog.Place: a new placement of the built-in with the entry's volumes copied from the catalog, new ids. */

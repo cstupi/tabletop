@@ -26,7 +26,7 @@ public class SetupEditsTests
     public void A_built_in_piece_is_placed_beside_the_table_at_yaw_zero()
     {
         var name = BuiltinContent.Terrain.Keys.Order().First();
-        var edit = SetupEdits.AddBuiltin(name, Size, [], Draws(0.5, 0.5));
+        var edit = SetupEdits.AddBuiltin(name, TableUx.Board.Table with { Size = Size, Terrain = [] }, Draws(0.5, 0.5));
         var expected = BuiltinContent.Place(name, SetupEdits.Beside(Size, Draws(0.5, 0.5)), new Yaw(0));
         Assert.Equal(expected with { Id = edit.Placement.Id, Volumes = edit.Placement.Volumes }, edit.Placement);
         Assert.Equal(expected.Volumes.Select(v => v.Volume), edit.Placement.Volumes.Select(v => v.Volume));
@@ -75,6 +75,25 @@ public class SetupEditsTests
     }
 
     [Fact]
+    public void A_new_board_changes_the_mesh_of_the_pieces_that_do_not_suit_it_and_no_other()
+    {
+        TerrainPlacement At(string name) => BuiltinContent.Place(name, new Point3(5, 5, 0), new Yaw(0));
+        var (autumn, pine, hill) = (At("forest-autumn"), At("forest-pine"), At("hill"));
+        var draft = TableUx.Board.Table with { Terrain = [autumn, pine, hill] };
+        var swap = Assert.Single(SetupEdits.Retheme(draft, "grass"));
+        Assert.Equal((autumn.Id, "forest"), (swap.PlacementId, swap.Mesh.Builtin));
+        Assert.Equal([autumn.Id, pine.Id], SetupEdits.Retheme(draft, "desert").Select(s => s.PlacementId));
+    }
+
+    [Fact]
+    public void A_piece_added_or_dropped_suits_the_board()
+    {
+        var desert = TableUx.Board.Table with { Terrain = [], Texture = VisualRef.OfBuiltin("desert") };
+        foreach (var name in new[] { SetupEdits.AddBuiltin("forest", desert, Draws(0, 0)).Placement.Mesh.Builtin!, SetupEdits.DropBuiltin("forest", desert, new Point2(30, 20)).Placement.Mesh.Builtin! })
+            Assert.True(BuiltinContent.Terrain[name].Suits("desert"), name);
+    }
+
+    [Fact]
     public void Clear_terrain_keeps_everything_but_the_terrain()
     {
         var draft = TableUx.Board.Table;
@@ -86,7 +105,7 @@ public class SetupEditsTests
     public void Random_and_load_replace_the_draft()
     {
         var draft = TableUx.Board.Table; var laid = new RandomTable(1, [Piece(Vol())], [], []);
-        Assert.Equal(LayoutChoices.WithTerrain(draft, laid), SetupEdits.Random(draft, laid).Draft);
+        Assert.Equal(laid.Terrain, SetupEdits.Random(draft, laid).Draft.Terrain);
         Assert.Equal(draft, SetupEdits.Load(draft).Draft);
     }
 

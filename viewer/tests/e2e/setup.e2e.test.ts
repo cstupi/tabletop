@@ -9,7 +9,8 @@ import { liveFeed } from '../../src/lib/feed/liveFeed';
 import type { Geometry } from '../../src/lib/geometry';
 import type { Edit, TableState } from '../../src/lib/protocol/wire.generated';
 import { watchUrl } from '../../src/lib/shell/route';
-import { loadCatalog, placeBuiltin, type Catalog } from '../../src/lib/setup/catalog';
+import packedCatalog from '@builtin-catalog';
+import { loadCatalog, parseCatalog, placeBuiltin, type Catalog } from '../../src/lib/setup/catalog';
 import { SetupDrag } from '../../src/lib/setup/drag';
 import { objective, overrideVolume, withDeclaration, zoneShapes } from '../../src/lib/setup/edits';
 import { loadEdit, randomEdit, randomRequest } from '../../src/lib/setup/layouts';
@@ -113,11 +114,12 @@ describe.skipIf(process.env.TABLETOP_E2E !== '1')('browser play, lobby to playin
       // The random table: the server lays it; the objective and the spearhead zones stay.
       const answer = await apiA.randomTable(randomRequest(a.state.draft!, 'hospitable'));
       expect(answer.terrain.length).toBeGreaterThan(0);
-      await sendOk(a, randomEdit(a.state.draft!, answer));
+      const edit = randomEdit(a.state.draft!, parseCatalog(packedCatalog), answer);
+      await sendOk(a, edit);
       // The server gives a replaced draft's pieces ids of its own, so the terrain is compared by what and where, not by id.
       const key = (t: { mesh: { builtin?: string }; position: { x: number; y: number } }) => `${t.mesh.builtin}@${t.position.x},${t.position.y}`;
       const random = await waitFor(b, (s) => s.draft?.terrain.length === answer.terrain.length
-        && answer.terrain.map(key).sort().join('|') === s.draft.terrain.map(key).sort().join('|'), 'B has the random terrain');
+        && edit.draft.terrain.map(key).sort().join('|') === s.draft.terrain.map(key).sort().join('|'), 'B has the random terrain');
       expect(random.draft!.markers.filter((m) => m.kind === 'objective' && m.position.x === marker.marker.position.x && m.position.y === marker.marker.position.y)).toHaveLength(1);
       expect(random.draft!.zones.map((z) => z.shape).sort()).toEqual(['spearhead/1', 'spearhead/2']);
 

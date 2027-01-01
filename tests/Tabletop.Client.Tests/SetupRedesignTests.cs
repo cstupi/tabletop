@@ -55,10 +55,10 @@ public class SetupRedesignTests
     [Fact]
     public void A_tile_dropped_on_the_table_lands_where_it_was_dropped_or_clear_of_impassable_terrain()
     {
-        var open = SetupEdits.DropBuiltin("hill", [], new Point2(30, 20));
+        var open = SetupEdits.DropBuiltin("hill", TableUx.Board.Table with { Terrain = [] }, new Point2(30, 20));
         Assert.Equal((30.0, 20.0), (open.Placement.Position.X, open.Placement.Position.Y));
         var blocker = BuiltinContent.Place("large-sight-blocker", new Point3(30, 20, 0), new Yaw(0));
-        var dropped = SetupEdits.DropBuiltin("large-sight-blocker", [blocker], new Point2(30, 20));
+        var dropped = SetupEdits.DropBuiltin("large-sight-blocker", TableUx.Board.Table with { Terrain = [blocker] }, new Point2(30, 20));
         Assert.NotEqual((30.0, 20.0), (dropped.Placement.Position.X, dropped.Placement.Position.Y));
         Assert.NotEqual(blocker.Id, dropped.Placement.Id);
     }

@@ -47,15 +47,16 @@ packed one (spec `2026-10-18-builtin-content-from-server-design.md`). `BuiltinCo
 zone style ids. A minimal art set ships with it, so that a generated table looks like a table.
 
 An entry may list `looks`: other meshes of the same piece, each under its own id (`forest-pine`) with the entry's volumes and size
-(`BuiltinTerrain.LookOf`, `Look`), sixteen meshes in all. A placed piece names its look as its built-in, so the wire and the rules know nothing of
-looks. The terrain list shows one tile a piece; a piece added takes the look fewest pieces on the table have (`BuiltinCatalog.NextLook`), a random
-table takes each kind's looks in turn, and the terrain card's Look swaps the mesh and keeps the volumes. The browser board draws footprints, so a
+(`BuiltinTerrain.LookOf`, `Look`), seventeen meshes in all. An entry and each look may list the `boards` (texture names) its mesh suits; none listed suits every one. A placed piece names its look as its built-in, so the wire and the rules know nothing of
+looks. The terrain list shows one tile a piece; a piece added takes, of the looks that suit the board, the one fewest pieces on the table have
+(`BuiltinTerrain.NextLook`); a random table's pieces, and after a change of board the pieces whose look does not suit it, go the same way
+(`BuiltinTerrain.Themed`; the client sends `swap_terrain_mesh` for each). The terrain card's Look offers every look and keeps the volumes. The browser board draws footprints, so a
 look shows only in Godot.
 
-The art is 77 files: 66 meshes and eleven textures. Each piece draws a mesh that looks like what it is; a mesh is shared only by
+The art is 78 files: 67 meshes and eleven textures. Each piece draws a mesh that looks like what it is; a mesh is shared only by
 the same terrain at another size: `hill` (hill, large hill, steep hill), `woods` (forest, large forest), `ruins` (ruins or
 debris, large ruins, ruin). Every other piece has its own (`client/content/builtin/catalog.json`, `meshes`), authored at that
-piece's footprint and height, and round for a circle footprint. `scripts/terrain-meshes` generates all 66
+piece's footprint and height, and round for a circle footprint. `scripts/terrain-meshes` generates all 67
 (`scripts/TerrainMeshes/AGENTS.md`): glTF 2.0 binary, at most 50 000 triangles and 3 MB each, vertex-coloured PBR materials
 (translucent ones, the smog and water surfaces, in a second node), authored glTF Y-up in a unit box: the footprint on x and z in [−0.5, 0.5] (within r = 0.5 for a round one), the height on
 y in [0, 1], base at y = 0. `BuiltinContent.MeshOrientation` (pitch 90) reads it into the table frame, z up, the value

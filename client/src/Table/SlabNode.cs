@@ -24,28 +24,36 @@ public partial class SlabNode : Node3D
     public async Task Set(TableSize size, VisualRef texture, Core.AssetProgress? progress = null)
     {
         var version = ++_version;
-        if (!texture.IsBuiltin) { await Draw(size, null, version); return; }
+        if (!texture.IsBuiltin) { TerrainLook.SetBoard(null, null); await Draw(size, null, version); return; }
         var path = Core.BuiltinCatalog.TexturePath(texture.Builtin!);
-        if (Core.BuiltinContent.File(path) is { } file) { await Draw(size, file, version); return; }
+        if (Core.BuiltinContent.File(path) is { } file) { await Themed(file); return; }
         var key = $"builtin:{path}";
         progress?.Started(key);
         try
         {
             await Draw(size, null, version);
             var fetched = await Core.BuiltinContent.FileAsync(path);
-            if (version == _version) await Draw(size, fetched, version);
+            if (version == _version) await Themed(fetched);
         }
         finally { progress?.Finished(key); }
+
+        // The terrain takes the board's tones as the board is drawn.
+        async Task Themed(string? print)
+        {
+            var drawn = await Draw(size, print, version);
+            if (version == _version) TerrainLook.SetBoard(texture.Builtin, drawn?.Albedo);
+        }
     }
 
     /// <summary>The board with this print file (the shader warm-up's); null draws it untextured.</summary>
     public Task SetPrint(TableSize size, string? printFile) => Draw(size, printFile, ++_version);
 
-    async Task Draw(TableSize size, string? printFile, int version)
+    /// <returns>The print drawn, null when there is none.</returns>
+    async Task<PrintTextures.Print?> Draw(TableSize size, string? printFile, int version)
     {
         var print = printFile is null ? null : await PrintTextures.LoadAsync(printFile, BoardRelief / BoardPixel);
         var wood = await PrintTextures.LoadAsync(TableWood, WoodRelief / WoodPixel);
-        if (version != _version || !IsInstanceValid(this)) return;
+        if (version != _version || !IsInstanceValid(this)) return null;
         _mesh?.QueueFree(); _table?.QueueFree();
         float w = (float)size.Width, l = (float)size.Length;
         var edge = print is null ? new Color(0.22f, 0.24f, 0.2f) : print.Mean.Darkened(0.45f);
@@ -60,6 +68,7 @@ public partial class SlabNode : Node3D
         AddChild(_mesh);
         _table = Table(w, l, wood);
         if (_table is not null) AddChild(_table);
+        return print;
     }
 
     /// <summary>The table under the board, 60" past each edge, its wood fading to the clear colour from 3" to 30" out.</summary>

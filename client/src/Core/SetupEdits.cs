@@ -17,17 +17,20 @@ public static class SetupEdits
 
     public static SetTableSize TableSize(double width, double length) => new(new TableSize(width, length));
     public static SetTexture Texture(string builtin) => new(VisualRef.OfBuiltin(builtin));
+    /// <summary>What follows a new board: a mesh for each piece whose look does not suit it (BuiltinTerrain.Themed).</summary>
+    public static IReadOnlyList<SwapTerrainMesh> Retheme(TableState draft, string builtin) =>
+        BuiltinTerrain.Themed(draft.Terrain, builtin, BuiltinContent.Terrain).Where((t, i) => t.Mesh != draft.Terrain[i].Mesh).Select(t => new SwapTerrainMesh(t.Id, t.Mesh)).ToList();
 
-    /// <summary>A tile clicked: the piece beside the table, in the look fewest pieces there have (BuiltinCatalog.NextLook).</summary>
-    public static AddTerrain AddBuiltin(string name, TableSize size, IReadOnlyList<TerrainPlacement> terrain, Func<double> random) =>
-        new(BuiltinContent.Place(BuiltinContent.Catalog.NextLook(name, terrain), Beside(size, random), new Yaw(0)));
+    /// <summary>A tile clicked: the piece beside the table, in the look that suits the board and fewest pieces there have (BuiltinTerrain.NextLook).</summary>
+    public static AddTerrain AddBuiltin(string name, TableState draft, Func<double> random) =>
+        new(BuiltinContent.Place(BuiltinContent.Catalog.NextLook(name, draft), Beside(draft.Size, random), new Yaw(0)));
 
     /// <summary>A tile dropped on the table (spec 2026-11-07-ux-redesign-1-client-shell.md → Setup): the piece where it lands, as a lifted
     /// setup drag lands (DragBodies.Piece): at the drop when its footprint enters no Impassable piece, else at the nearest spot that does not.</summary>
-    public static AddTerrain DropBuiltin(string name, IReadOnlyList<TerrainPlacement> terrain, Point2 at)
+    public static AddTerrain DropBuiltin(string name, TableState draft, Point2 at)
     {
-        var piece = BuiltinContent.Place(BuiltinContent.Catalog.NextLook(name, terrain), new Point3(at.X, at.Y, 0), new Yaw(0));
-        var end = DragBodies.Piece([.. terrain, piece], piece.Id, new Placement(piece.Position, piece.Yaw), at, free: false, level: null);
+        var piece = BuiltinContent.Place(BuiltinContent.Catalog.NextLook(name, draft), new Point3(at.X, at.Y, 0), new Yaw(0));
+        var end = DragBodies.Piece([.. draft.Terrain, piece], piece.Id, new Placement(piece.Position, piece.Yaw), at, free: false, level: null);
         return new(piece with { Position = end.Lands });
     }
 

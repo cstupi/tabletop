@@ -3,7 +3,7 @@ using static Tabletop.TerrainMeshes.Paint;
 
 namespace Tabletop.TerrainMeshes;
 
-/// <summary>The trees only one look of the woods has: the birch, the bare dead tree and the snag, a dead trunk snapped off.</summary>
+/// <summary>The trees only one look of the woods has: the birch, the bare dead tree, the snag (a dead trunk snapped off) and the cactus.</summary>
 public static class WoodTrees
 {
     /// <summary>A slim birch: a white trunk crossed by dark marks and black at the foot, thin limbs rising off its upper half, their
@@ -103,6 +103,72 @@ public static class WoodTrees
             var o = Foliage.Flat(side + 1.1f * MathF.Sin(i * 2.1f)); var s = 0.08f + 0.07f * stand.U();
             Foliage.Stone(stand.Stone, Axis(0.22f + 0.15f * i + 0.1f * stand.U()) + o * girth * 1.0f, new Vector3(s * 1.3f, s * 0.35f, s * 1.3f), stand.Seed + 420 + i, 0,
                 (_, n) => n.Y > 0.1f ? Rgb(0.5f, 0.45f, 0.38f) : Rgb(0.7f, 0.67f, 0.6f), 1, 0.15f);
+        }
+    }
+
+    static readonly Material Flesh = new("cactus-plant", 0.8f);
+
+    /// <summary>A ribbed column of a cactus with a domed top; over 3" it has arms that leave it level and turn up, and flowers on its crown.</summary>
+    public static void Cactus(Stand stand, Vector3 foot, float height, int k)
+    {
+        var flesh = stand.Pen(Flesh); var girth = 0.15f + 0.03f * height;
+        var lean = Foliage.Flat(stand.U() * 6.28f) * 0.03f * height;
+        Vector3 Axis(float u) => foot + Foliage.Up * (height - 0.12f) * u + lean * u * u;
+        Column(flesh, Enumerable.Range(0, 11).Select(i => Axis(i / 10f)).ToList(), girth, stand.Seed + k);
+        var turn = stand.U() * 6.28f;
+        for (var i = 0; i < (height > 4.5f ? 3 : height > 3 ? 2 : 0); i++)
+        {
+            var o = Foliage.Flat(turn + i * 2.4f); var u = 0.3f + 0.13f * i + 0.06f * stand.U(); var rise = height * (0.3f - 0.05f * i) * (0.85f + 0.3f * stand.U());
+            var root = Axis(u); var reach = girth + 0.36f;
+            Column(flesh, [root, root + o * reach * 0.6f + Foliage.Up * 0.03f, root + o * reach * 0.9f + Foliage.Up * 0.14f, root + o * reach + Foliage.Up * 0.34f,
+                root + o * reach + Foliage.Up * (0.34f + rise * 0.5f), root + o * (reach - 0.03f) + Foliage.Up * (0.34f + rise)], girth * 0.66f, stand.Seed + 40 + k * 7 + i);
+            Flowers(stand, root + o * (reach - 0.03f) + Foliage.Up * (0.34f + rise), girth * 0.4f, 3);
+        }
+        Flowers(stand, Axis(1), girth * 0.55f, 5);
+    }
+
+    /// <summary>A ribbed tube along a spine, each rib's crest pale with spines and its groove dark, closed by a dome.</summary>
+    static void Column(Quill flesh, IReadOnlyList<Vector3> spine, float girth, int seed)
+    {
+        const int sides = 20;   // ten ribs
+        var last = spine.Count - 1;
+        var rings = new List<Vector3[]>();
+        void Ring(Vector3 at, Vector3 along, float r)
+        {
+            along = Vector3.Normalize(along);
+            var x = Vector3.Normalize(Vector3.Cross(along, MathF.Abs(along.Z) > 0.9f ? Vector3.UnitX : Vector3.UnitZ)); var z = Vector3.Cross(x, along);
+            rings.Add(Enumerable.Range(0, sides).Select(j => at + (x * MathF.Cos(6.2832f * j / sides) + z * MathF.Sin(6.2832f * j / sides)) * r * (j % 2 == 0 ? 1 : 0.8f)).ToArray());
+        }
+        for (var i = 0; i <= last; i++)
+            Ring(spine[i], spine[Math.Min(i + 1, last)] - spine[Math.Max(i - 1, 0)], girth * (i == 0 ? 0.9f : 1 + 0.09f * (Noise(i * 1.7f, 0, 0, seed) - 0.5f)));
+        var up = Vector3.Normalize(spine[last] - spine[last - 1]);
+        Ring(spine[last] + up * girth * 0.28f, up, girth * 0.78f); Ring(spine[last] + up * girth * 0.46f, up, girth * 0.42f);
+        var tip = spine[last] + up * girth * 0.5f;
+        for (var i = 0; i + 1 < rings.Count; i++)
+        {
+            var middle = (rings[i].Aggregate((a, b) => a + b) + rings[i + 1].Aggregate((a, b) => a + b)) / (2 * sides);
+            for (var j = 0; j < sides; j++)
+            {
+                var (a, b, c, d) = (rings[i][j], rings[i][(j + 1) % sides], rings[i + 1][(j + 1) % sides], rings[i + 1][j]);
+                var (crestA, crestB) = j % 2 == 0 ? (a, d) : (b, c);
+                flesh.Quad(a, b, c, d, (a + b + c + d) / 4 - middle, p => Paint(p, crestA, crestB));
+            }
+        }
+        for (var j = 0; j < sides; j++) flesh.Face(rings[^1][j], rings[^1][(j + 1) % sides], tip, up, p => Paint(p, rings[^1][j - j % 2], tip));
+        Vector4 Paint(Vector3 p, Vector3 from, Vector3 to)
+        {
+            var axis = to - from; var t = Math.Clamp(Vector3.Dot(p - from, axis) / MathF.Max(axis.LengthSquared(), 1e-6f), 0, 1);
+            var crest = 1 - Smooth(0, girth * 0.3f, Vector3.Distance(p, from + axis * t));
+            return Shade(Mix(Rgb(0.19f, 0.31f, 0.16f), Rgb(0.53f, 0.62f, 0.34f), crest), 0.85f + 0.3f * Noise(p.X * 7, p.Y * 3, p.Z * 7, seed));
+        }
+    }
+
+    static void Flowers(Stand stand, Vector3 at, float spread, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            var o = Foliage.Flat(6.28f * i / count + stand.U());
+            Foliage.Stone(stand.Leaves, stand.Confine(at + o * spread + Foliage.Up * 0.03f), new Vector3(0.05f, 0.05f, 0.05f), stand.Seed + 600 + i, 0, (_, n) => n.Y > 0.4f ? Rgb(0.95f, 0.86f, 0.55f) : Rgb(0.86f, 0.34f, 0.4f), 0);
         }
     }
 

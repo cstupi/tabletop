@@ -172,7 +172,7 @@ public partial class WarmupScene : Node
         {
             if (Miniature(variant, bytes) is not { } scene) continue;
             Rename(scene, word);
-            await TerrainLook.ApplyAsync(scene);
+            await TerrainLook.ApplyAsync(scene, "");
             dressed.Add(scene);
         }
         return dressed;

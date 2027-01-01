@@ -11,7 +11,7 @@ public class PlantLooksTests
     /// <summary>Every look of a planted piece beside the mesh it stands in for.</summary>
     public static TheoryData<string, string> Looks => new()
     {
-        { "woods", "woods-pine" }, { "woods", "woods-autumn" }, { "woods", "woods-dead" }, { "woods", "woods-birch" },
+        { "woods", "woods-pine" }, { "woods", "woods-autumn" }, { "woods", "woods-dead" }, { "woods", "woods-birch" }, { "woods", "woods-cactus" },
         { "jungle", "jungle-ferns" }, { "jungle", "jungle-palms" }, { "deadly-vegetation", "deadly-vegetation-spore" },
     };
 
@@ -56,7 +56,7 @@ public class PlantLooksTests
     [Fact]
     public void The_woods_trunks_stand_a_base_apart()
     {
-        foreach (var look in new[] { Woods.Mixed, Woods.Pine, Woods.Autumn, Woods.Dead, Woods.Birch })
+        foreach (var look in new[] { Woods.Mixed, Woods.Pine, Woods.Autumn, Woods.Dead, Woods.Birch, Woods.Cactus })
             foreach (var (t, i) in look.Trees.Select((t, i) => (t, i)))
             {
                 Assert.All(look.Trees.Skip(i + 1), u => Assert.True(Vector2.Distance(t.At, u.At) >= 1.4f, $"{look.Name}: {t.At} and {u.At}"));
@@ -65,7 +65,7 @@ public class PlantLooksTests
     }
 
     /// <summary>A 32 mm base and a model 1.25" tall fit between the trunks, stems and stones in as many places as in the first woods, or nearly.</summary>
-    [Theory, InlineData("woods-pine"), InlineData("woods-autumn"), InlineData("woods-dead"), InlineData("woods-birch")]
+    [Theory, InlineData("woods-pine"), InlineData("woods-autumn"), InlineData("woods-dead"), InlineData("woods-birch"), InlineData("woods-cactus")]
     public void Models_stand_between_the_trunks(string look)
     {
         var (first, here) = (Room("woods"), Room(look));

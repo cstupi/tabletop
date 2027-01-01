@@ -20,6 +20,13 @@ public static class Guarded
         catch (Exception e) { GD.PushWarning($"Edit send failed: {e.Message}"); }
     }
 
+    /// <summary>Edits that belong together, sent in order; the first that fails is logged and ends them.</summary>
+    public static async void Send(Session s, IReadOnlyList<Edit> edits)
+    {
+        try { foreach (var edit in edits) await s.SendEditAsync(edit); }
+        catch (Exception e) { GD.PushWarning($"Edit send failed: {e.Message}"); }
+    }
+
     /// <summary>A command send that fails is logged and reported, never thrown into the engine.</summary>
     public static async void Command(Session s, Command command, Action<string> report)
     {

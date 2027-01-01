@@ -481,7 +481,7 @@
     {
       "id": "e7d8b687-e956-422f-ac00-3dda7c48ff5c",
       "mesh": {
-        "builtin": "forest-pine"
+        "builtin": "forest"
       },
       "position": {
         "x": 46.712595037516486,
@@ -520,7 +520,7 @@
     {
       "id": "824ad15e-129d-4b95-8489-af1485bca269",
       "mesh": {
-        "builtin": "forest-autumn"
+        "builtin": "forest-pine"
       },
       "position": {
         "x": 25.287404962483514,
@@ -559,7 +559,7 @@
     {
       "id": "4ba17a79-b844-4b32-bccb-f7130252c881",
       "mesh": {
-        "builtin": "forest-dead"
+        "builtin": "forest-pine"
       },
       "position": {
         "x": 39.42128069671862,
